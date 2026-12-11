@@ -57,7 +57,7 @@ namespace sw
          * @details 확인 상태: 이 파일은 Windows 개발 기계에서 지어 보지 못했다(libdbus 가 없다). 리눅스 CI 에서 `-DSW_ENABLE_ATSPI=ON` 으로 짓고 Orca + at-spi2 세션(`Candidates-ui.md` ATSPIBridge)에서
          *          트리 · 포커스 · 누르기를 확인해야 한다. 특히 이벤트 서명(`siiva{sv}`)은 at-spi2-core 판마다 달랐던 부분이라 실기에서 확인한다.
          */
-        namespace ATSPIInternal
+        namespace
         {
             constexpr const utf8* kPathPrefix  = "/org/a11y/atspi/accessible";
             constexpr const utf8* kRootPath    = "/org/a11y/atspi/accessible/root";
@@ -173,7 +173,7 @@ namespace sw
                 appendInt( &variant, value );
                 dbus_message_iter_close_container( pIter, &variant );
             }
-        } // namespace ATSPIInternal
+        } // namespace
 
         class Bridge final : public IUIAccessibilityBridge
         {
@@ -190,7 +190,7 @@ namespace sw
             {
                 if ( _pBus != nullptr )
                 {
-                    dbus_connection_unregister_object_path( _pBus, ATSPIInternal::kPathPrefix );
+                    dbus_connection_unregister_object_path( _pBus, kPathPrefix );
                     dbus_connection_close( _pBus );
                     dbus_connection_unref( _pBus );
                 }
@@ -207,7 +207,6 @@ namespace sw
             /** @brief 세션 버스 → 접근성 버스 주소 → 접근성 버스 연결 → 객체 등록 → 레지스트리 등록. 어느 단계든 못 하면 이유를 남기고 false 입니다. */
             bool connect()
             {
-                using namespace ATSPIInternal;
                 DBusError error;
                 dbus_error_init( &error );
                 _pSession = dbus_bus_get_private( DBUS_BUS_SESSION, &error );
@@ -281,7 +280,7 @@ namespace sw
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
                     const UIAccessibleFocusChange& change = arrChange[index];
-                    const string                   path   = ATSPIInternal::makeNodePath( change._screen, change._widget.getKey() );
+                    const string                   path   = makeNodePath( change._screen, change._widget.getKey() );
                     emitObjectEvent( path.c_str(), "StateChanged", "focused", change._bGained ? 1 : 0 );
                 }
             }
@@ -290,7 +289,6 @@ namespace sw
             {
                 if ( _pBus == nullptr )
                     return;
-                using namespace ATSPIInternal;
                 const string    textCopy( text );
                 DBusMessage*    pSignal = dbus_message_new_signal( kRootPath, kIfaceEvent, "Announcement" );
                 DBusMessageIter iter;
@@ -334,11 +332,11 @@ namespace sw
             {
                 DBusError error;
                 dbus_error_init( &error );
-                DBusMessage* pCall  = dbus_message_new_method_call( "org.a11y.Bus", "/org/a11y/bus", ATSPIInternal::kIfaceProps, "Get" );
+                DBusMessage* pCall  = dbus_message_new_method_call( "org.a11y.Bus", "/org/a11y/bus", kIfaceProps, "Get" );
                 const utf8*  pIface = "org.a11y.Status";
                 const utf8*  pName  = "ScreenReaderEnabled";
                 dbus_message_append_args( pCall, DBUS_TYPE_STRING, &pIface, DBUS_TYPE_STRING, &pName, DBUS_TYPE_INVALID );
-                DBusMessage* pRep = dbus_connection_send_with_reply_and_block( _pSession, pCall, ATSPIInternal::kTimeoutMs, &error );
+                DBusMessage* pRep = dbus_connection_send_with_reply_and_block( _pSession, pCall, kTimeoutMs, &error );
                 dbus_message_unref( pCall );
                 if ( pRep == nullptr )
                 {
@@ -365,12 +363,12 @@ namespace sw
             /** @brief 세션 버스의 `PropertiesChanged` 에서 `ScreenReaderEnabled` 가 바뀌었으면 반영합니다. */
             void onSessionSignal( DBusMessage* pMessage )
             {
-                if ( dbus_message_is_signal( pMessage, ATSPIInternal::kIfaceProps, "PropertiesChanged" ) == FALSE )
+                if ( dbus_message_is_signal( pMessage, kIfaceProps, "PropertiesChanged" ) == FALSE )
                     return;
                 DBusMessageIter iter;
                 if ( dbus_message_iter_init( pMessage, &iter ) == FALSE )
                     return;
-                const utf8* pIface       = ATSPIInternal::readString( &iter );
+                const utf8* pIface       = readString( &iter );
                 const bool  bStatusIface = pIface != nullptr && string( pIface ) == "org.a11y.Status";
                 if ( bStatusIface == false || dbus_message_iter_get_arg_type( &iter ) != DBUS_TYPE_ARRAY )
                     return;
@@ -380,7 +378,7 @@ namespace sw
                 {
                     DBusMessageIter entry;
                     dbus_message_iter_recurse( &dict, &entry );
-                    const utf8* pKey       = ATSPIInternal::readString( &entry );
+                    const utf8* pKey       = readString( &entry );
                     const bool  bReaderKey = pKey != nullptr && string( pKey ) == "ScreenReaderEnabled";
                     if ( bReaderKey && dbus_message_iter_get_arg_type( &entry ) == DBUS_TYPE_VARIANT )
                     {
@@ -420,7 +418,6 @@ namespace sw
 
             void emitObjectEvent( const utf8* pPath, const utf8* pMember, const utf8* pDetail, int32 detail1 )
             {
-                using namespace ATSPIInternal;
                 DBusMessage*    pSignal = dbus_message_new_signal( pPath, kIfaceEvent, pMember );
                 DBusMessageIter iter;
                 dbus_message_iter_init_append( pSignal, &iter );
@@ -454,16 +451,16 @@ namespace sw
             }
 
             /** @brief 객체 경로가 가리키는 대상입니다. 루트나 지금 있는 노드가 아니면 false(사라진 위젯). */
-            [[nodiscard]] bool resolve( const utf8* pPath, ATSPIInternal::Target& outTarget )
+            [[nodiscard]] bool resolve( const utf8* pPath, Target& outTarget )
             {
-                if ( string( pPath ) == ATSPIInternal::kRootPath )
+                if ( string( pPath ) == kRootPath )
                 {
                     outTarget._bRoot = SW_TRUE;
                     return true;
                 }
                 uint32 screen    = 0;
                 uint64 widgetKey = 0;
-                if ( ATSPIInternal::parseNodePath( pPath, screen, widgetKey ) == false )
+                if ( parseNodePath( pPath, screen, widgetKey ) == false )
                     return false;
                 const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
                 const optional<uint32>         index     = pSnapshot->findNodeByWidgetKey( screen, widgetKey );
@@ -474,7 +471,7 @@ namespace sw
                 return true;
             }
 
-            vector<uint32> listChildren( const ATSPIInternal::Target& target )
+            vector<uint32> listChildren( const Target& target )
             {
                 vector<uint32>                 list;
                 const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
@@ -489,30 +486,29 @@ namespace sw
 
             void appendNodeRef( DBusMessageIter* pIter, uint32 node )
             {
-                const string path = ATSPIInternal::makeNodePath( findSnapshot()->_listNode[node] );
-                ATSPIInternal::appendRef( pIter, _busName, path.c_str() );
+                const string path = makeNodePath( findSnapshot()->_listNode[node] );
+                appendRef( pIter, _busName, path.c_str() );
             }
 
-            void appendParentRef( DBusMessageIter* pIter, const ATSPIInternal::Target& target )
+            void appendParentRef( DBusMessageIter* pIter, const Target& target )
             {
                 if ( target._bRoot )
                 {
-                    ATSPIInternal::appendRef( pIter, string{}, ATSPIInternal::kNullPath );
+                    appendRef( pIter, string{}, kNullPath );
                     return;
                 }
                 const optional<uint32>& parent = findSnapshot()->_listNode[target._node]._parent;
                 if ( parent.has_value() == false )
-                    ATSPIInternal::appendRef( pIter, _busName, ATSPIInternal::kRootPath );
+                    appendRef( pIter, _busName, kRootPath );
                 else
                     appendNodeRef( pIter, *parent );
             }
 
-            const AccessibleNode& getNodeOf( const ATSPIInternal::Target& target ) { return findSnapshot()->_listNode[target._node]; }
+            const AccessibleNode& getNodeOf( const Target& target ) { return findSnapshot()->_listNode[target._node]; }
 
             /** @brief 속성 @p pName 의 값을 변이로 덧붙입니다. 모르는 속성이면 false. */
-            bool appendProperty( DBusMessageIter* pIter, const utf8* pIface, const utf8* pName, const ATSPIInternal::Target& target )
+            bool appendProperty( DBusMessageIter* pIter, const utf8* pIface, const utf8* pName, const Target& target )
             {
-                using namespace ATSPIInternal;
                 const string    iface( pIface );
                 const string    name( pName );
                 DBusMessageIter variant;
@@ -575,9 +571,8 @@ namespace sw
                 return true;
             }
 
-            DBusHandlerResult handleProperties( DBusMessage* pMessage, const ATSPIInternal::Target& target )
+            DBusHandlerResult handleProperties( DBusMessage* pMessage, const Target& target )
             {
-                using namespace ATSPIInternal;
                 const utf8*  pMember = dbus_message_get_member( pMessage );
                 const string member( pMember != nullptr ? pMember : "" );
                 if ( member == "Get" )
@@ -630,9 +625,8 @@ namespace sw
                 return DBUS_HANDLER_RESULT_HANDLED;
             }
 
-            DBusHandlerResult handleAccessible( DBusMessage* pMessage, const string& member, const ATSPIInternal::Target& target )
+            DBusHandlerResult handleAccessible( DBusMessage* pMessage, const string& member, const Target& target )
             {
-                using namespace ATSPIInternal;
                 DBusMessage*    pRep = dbus_message_new_method_return( pMessage );
                 DBusMessageIter iter;
                 dbus_message_iter_init_append( pRep, &iter );
@@ -746,9 +740,8 @@ namespace sw
                 outY = static_cast<int32>( y );
             }
 
-            DBusHandlerResult handleComponent( DBusMessage* pMessage, const string& member, const ATSPIInternal::Target& target )
+            DBusHandlerResult handleComponent( DBusMessage* pMessage, const string& member, const Target& target )
             {
-                using namespace ATSPIInternal;
                 if ( target._bRoot )
                     return replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "the application root has no extents" );
                 const AccessibleNode& node = getNodeOf( target );
@@ -807,9 +800,8 @@ namespace sw
                 return bOk ? DBUS_HANDLER_RESULT_HANDLED : replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "unsupported Component method" );
             }
 
-            DBusHandlerResult handleAction( DBusMessage* pMessage, const string& member, const ATSPIInternal::Target& target )
+            DBusHandlerResult handleAction( DBusMessage* pMessage, const string& member, const Target& target )
             {
-                using namespace ATSPIInternal;
                 if ( target._bRoot )
                     return replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "the application root has no actions" );
                 const AccessibleNode& node  = getNodeOf( target );
@@ -835,7 +827,6 @@ namespace sw
 
             DBusHandlerResult handle( DBusMessage* pMessage )
             {
-                using namespace ATSPIInternal;
                 if ( _bReaderOn == false )
                     return replyError( pMessage, DBUS_ERROR_NO_SERVER, "no screen reader is attached" ); // 붙은 스크린 리더가 없으면 트리를 뽑지 않는다
                 const utf8* pPath      = dbus_message_get_path( pMessage );

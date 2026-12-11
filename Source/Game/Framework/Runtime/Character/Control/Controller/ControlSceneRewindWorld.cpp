@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    namespace ControlSceneRewindWorldInternal
+    namespace
     {
         /**
          * @brief 키에 드는 서브시스템을 씬 · 엔진 범위 · 게임 범위 차례로 @p outListEntry 에 채웁니다. 씬은 등록 줄의 선언, 엔진 · 게임 범위는 컬렉션이 붙인 형식의 선언(`Subsystem::getSimulationState`)이다.
@@ -56,7 +56,7 @@ namespace sw
             if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
                 pDispatcher->processEvents();
         }
-    } // namespace ControlSceneRewindWorldInternal
+    } // namespace
 
     ControlSceneRewindWorld::ControlSceneRewindWorld( IGameStateHost& instance, GameObjectManager& manager, float32 fixedDeltaSeconds )
         : _instance{ instance }
@@ -87,9 +87,9 @@ namespace sw
     {
         // 키 = [씬 스냅샷 길이 · 씬 스냅샷][씬 · 엔진 · 게임 범위 서브시스템의 시뮬레이션 상태 덩이들]. 덩이는 `carried` 를 고른 서브시스템만 싣는다.
         // 큐에 남은 이벤트는 키에 실을 수 없어(형식이 지워진 값) 먼저 나눈다.
-        ControlSceneRewindWorldInternal::dispatchQueuedEvents();
+        dispatchQueuedEvents();
         vector<SubsystemSimulationEntry> listEntry;
-        ControlSceneRewindWorldInternal::collectSimulationStateEntries( _manager, listEntry );
+        collectSimulationStateEntries( _manager, listEntry );
         vector<uint8> snapshot;
         vector<uint8> subsystems;
         if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || SubsystemSimulationChunks::write( listEntry, subsystems ) == false )
@@ -127,7 +127,7 @@ namespace sw
         // 남기면 키에 없던 바디가 세어져 되돌리기가 거절됐다(`PhysicsScene.SimulationStateBodyCount`).
         _manager.processDeferredDestruction();
         vector<SubsystemSimulationEntry> listEntry;
-        ControlSceneRewindWorldInternal::collectSimulationStateEntries( _manager, listEntry );
+        collectSimulationStateEntries( _manager, listEntry );
         if ( SubsystemSimulationChunks::restore( subsystems, listEntry, SubsystemSimulationRestoreContext{ mapObjectID } ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
@@ -164,7 +164,7 @@ namespace sw
         if ( ControlSystem* const pControl = ControlSystem::find( _manager ) )
             pControl->setPlaybackHistory( nullptr );
         // 이 틱이 큐에 넣은 이벤트를 다음 틱 앞에 나눈다(플레이의 프레임 경계와 같은 자리).
-        ControlSceneRewindWorldInternal::dispatchQueuedEvents();
+        dispatchQueuedEvents();
         // 다음 틱에 처음 의도를 낸 폰의 트랙을 지금 건다(다음 조종 단계 전). 자동 빙의가 AI 인 폰(감독이 세운 적)은 걸지 않고 그 단계가 세우는 AI 조종자가 몬다.
         // 틱이 오르지 않은 프레임은 걸지 않는다(같은 트랙을 다시 걸면 커서가 처음으로 돌아간다).
         const uint32 tickAfter = getTick();

@@ -15,15 +15,6 @@
 
 namespace sw
 {
-    namespace StepCountInternal
-    {
-        /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
-        [[noreturn]] inline void reportOutOfRange( const utf8* pWhat ) noexcept
-        {
-            SW_LOW_LEVEL_FATAL( "StepCount: %s", pWhat );
-        }
-    } // namespace StepCountInternal
-
     /**
      * @class StepCount
      * @brief 꼬리표 @p TTag 의 걸음 수입니다. 0 에서 시작해 `advance` 로 하나씩 오릅니다. 꼬리표가 다르면 서로 견주거나 바뀌지 않습니다.
@@ -42,7 +33,7 @@ namespace sw
         constexpr void advance()
         {
             if ( _ticks == std::numeric_limits<uint64>::max() )
-                StepCountInternal::reportOutOfRange( "advance past the last uint64 step" );
+                internal::reportOutOfRange( "StepCount", "advance past the last uint64 step" );
             ++_ticks;
         }
 
@@ -58,7 +49,7 @@ namespace sw
         constexpr uint64 getStepsSince( StepCount earlier ) const
         {
             if ( earlier._ticks > _ticks )
-                StepCountInternal::reportOutOfRange( "getStepsSince with a later step" );
+                internal::reportOutOfRange( "StepCount", "getStepsSince with a later step" );
             return _ticks - earlier._ticks;
         }
 

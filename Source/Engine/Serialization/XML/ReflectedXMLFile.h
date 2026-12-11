@@ -42,7 +42,7 @@ namespace sw
     };
 
     /** @brief `ReflectedXMLFile::finishAsset` 이 종류의 검사 · 읽은 뒤 단계가 있는지 묻는 형식 특성입니다. 템플릿이 쓰므로 헤더에 둔다. */
-    namespace ReflectedXMLFileInternal
+    namespace internal
     {
         template <typename TAsset, typename = void>
         struct HasValidate : std::false_type
@@ -71,7 +71,7 @@ namespace sw
         /** @brief 에셋 종류(`kAssetType`)이거나 검사 · 읽은 뒤 단계가 있는 형식입니다. 이 형식은 `loadAsset*` 로만 읽는다(`loadDesc*` 가 컴파일을 막는다). */
         template <typename TDesc>
         constexpr bool kIsDataAsset = HasAssetType<TDesc>::value || HasValidate<TDesc>::value || HasPostLoad<TDesc>::value;
-    } // namespace ReflectedXMLFileInternal
+    } // namespace internal
 
     /**
      * @struct ReflectedXMLFile
@@ -92,7 +92,7 @@ namespace sw
         template <typename DescType>
         [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc, const ReflectedXMLReadParams& params = {} )
         {
-            static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAsset or ReflectedXMLAsset" );
+            static_assert( internal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAsset or ReflectedXMLAsset" );
             return readStaged( outDesc, params, [&assetID]( DescType& staged, const ReflectedXMLReadParams& stagedParams )
             { return loadDescInternal( assetID, &staged, DescType::StaticType(), stagedParams ); } );
         }
@@ -107,7 +107,7 @@ namespace sw
         template <typename DescType>
         [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc, const ReflectedXMLReadParams& params = {} )
         {
-            static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDiskFile or ReflectedXMLAsset" );
+            static_assert( internal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDiskFile or ReflectedXMLAsset" );
             return readStaged( outDesc, params, [&diskPath]( DescType& staged, const ReflectedXMLReadParams& stagedParams )
             { return loadDescFromDiskFileInternal( diskPath, &staged, DescType::StaticType(), stagedParams ); } );
         }
@@ -116,7 +116,7 @@ namespace sw
         template <typename DescType>
         [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadParams& params = {} )
         {
-            static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDetachedText or ReflectedXMLAsset" );
+            static_assert( internal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDetachedText or ReflectedXMLAsset" );
             return readStaged( outDesc, params, [text, sourceName]( DescType& staged, const ReflectedXMLReadParams& stagedParams )
             { return parseDesc( sourceName, AssetID{}, string( text ), &staged, DescType::StaticType(), stagedParams ); } );
         }
@@ -154,7 +154,7 @@ namespace sw
             return readStaged( outAsset, params, [text, sourceName]( TAsset& staged, const ReflectedXMLReadParams& stagedParams )
             {
                 const bool bRead = parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), stagedParams );
-                if constexpr ( ReflectedXMLFileInternal::HasPostLoad<TAsset>::value )
+                if constexpr ( internal::HasPostLoad<TAsset>::value )
                     return bRead && staged.postLoad( sourceName );
                 return bRead;
             } );
@@ -223,8 +223,8 @@ namespace sw
         template <typename TAsset>
         [[nodiscard]] static bool finishAsset( const bool bRead, const string_view sourceLabel, TAsset& asset )
         {
-            constexpr bool bHasValidate = ReflectedXMLFileInternal::HasValidate<TAsset>::value;
-            constexpr bool bHasPostLoad = ReflectedXMLFileInternal::HasPostLoad<TAsset>::value;
+            constexpr bool bHasValidate = internal::HasValidate<TAsset>::value;
+            constexpr bool bHasPostLoad = internal::HasPostLoad<TAsset>::value;
             static_assert( bHasValidate || bHasPostLoad, "a data asset needs `void validate( ValidationContext& ) const` or a public `bool postLoad( string_view )`" );
             bool bOk = bRead;
             if constexpr ( bHasValidate )

@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    namespace FrameFeatureTableInternal
+    namespace
     {
         /**
          * @enum FrameFeature
@@ -45,7 +45,7 @@ namespace sw
         {
             return EnumUtil::bit<uint32>( feature );
         }
-    } // namespace FrameFeatureTableInternal
+    } // namespace
 
     /**
      * @struct FrameRenderer::FeatureHooks
@@ -55,7 +55,7 @@ namespace sw
      */
     struct FrameRenderer::FeatureHooks
     {
-        using FrameFeature = FrameFeatureTableInternal::FrameFeature;
+        using FrameFeature = FrameFeature;
         using DeviceFn     = void ( * )( FrameRenderer& renderer, IRHIDevice& device );
         using WarmFn       = void ( * )( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc );
         using UploadFn     = void ( * )( FrameRenderer& renderer, const RHIUploadPhase& phase ); ///< 프레임 단계(그래프 앞) — 업로드 토큰을 받는다
@@ -157,7 +157,7 @@ namespace sw
             { FrameFeature::LightBuffer,          0,                                  nullptr,                    nullptr,              &beginLightBuffer,    nullptr,             &releaseLightBuffer, nullptr },
             { FrameFeature::RainOcclusion,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseRainOcclusion, nullptr },
             { FrameFeature::VolumetricFog,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseVolumetricFog, nullptr },
-            { FrameFeature::RealtimeProbes,       FrameFeatureTableInternal::computeFeatureBit( FrameFeature::LightBuffer ), nullptr,                    nullptr,              &beginRealtimeProbes, nullptr,             &releaseRealtimeProbes, &discardRealtimeProbeHistory },
+            { FrameFeature::RealtimeProbes,       computeFeatureBit( FrameFeature::LightBuffer ), nullptr,                    nullptr,              &beginRealtimeProbes, nullptr,             &releaseRealtimeProbes, &discardRealtimeProbeHistory },
             { FrameFeature::LensFlare,            0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseLensFlare, nullptr },
             { FrameFeature::DecalBuffer,          0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseDecalBuffer, nullptr },
             { FrameFeature::LightCookieAtlas,     0,                                  nullptr,                    &warmLightCookieAtlas, nullptr,             nullptr,             &releaseLightCookieAtlas, nullptr },
@@ -181,7 +181,7 @@ namespace sw
             uint32 earlierMask = 0;
             for ( const Row& row : kArrRow )
             {
-                const uint32 bit = FrameFeatureTableInternal::computeFeatureBit( row._feature );
+                const uint32 bit = computeFeatureBit( row._feature );
                 if ( ( earlierMask & bit ) != 0 || ( row._afterMask & ~earlierMask ) != 0 )
                     return false;
                 earlierMask |= bit;

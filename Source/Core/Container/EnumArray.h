@@ -85,14 +85,14 @@ namespace sw
     template <typename E, typename T, size_t N>
     constexpr EnumArray<E, T> makeKeyedEnumTable( const EnumTableRow<E, T> ( &arrRow )[N] );
 
-    namespace EnumArrayInternal
+    namespace internal
     {
         /** @brief constexpr 가 아니라서 상수 평가 중에 닿으면 "non-constexpr 함수 호출" 컴파일 오류가 된다. 런타임에 닿으면 멈춘다. */
         [[noreturn]] inline void reportKeyOutOfOrder() noexcept
         {
             SW_LOW_LEVEL_FATAL( "makeKeyedEnumTable: a row's enumerator is not at its position" );
         }
-    } // namespace EnumArrayInternal
+    } // namespace internal
 
     /**
      * @class EnumArray
@@ -177,7 +177,7 @@ namespace sw
         for ( size_t index = 0; index < N; ++index )
         {
             if ( static_cast<size_t>( arrRow[index]._key ) != index )
-                EnumArrayInternal::reportKeyOutOfOrder();
+                internal::reportKeyOutOfOrder();
         }
         return EnumArray<E, T>( typename EnumArray<E, T>::CopyTag{}, arrRow, std::make_index_sequence<N>{} );
     }

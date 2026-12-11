@@ -21,12 +21,18 @@ namespace sw
     struct RealClockTag;
     struct StepClockTag;
 
-    namespace TimeSecondsInternal
+    namespace internal
     {
         /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
         [[noreturn]] inline void reportNotFinite( float32 seconds ) noexcept
         {
             SW_LOW_LEVEL_FATAL( "TimeSeconds: a time length must be finite (got %f)", static_cast<float64>( seconds ) );
+        }
+
+        /** @brief `Countdown` · `StepCount` 가 범위 밖 값을 받으면 멈춥니다. @p pOwner 는 형식 이름입니다. */
+        [[noreturn]] inline void reportOutOfRange( const utf8* pOwner, const utf8* pWhat ) noexcept
+        {
+            SW_LOW_LEVEL_FATAL( "%s: %s", pOwner, pWhat );
         }
 
         /** @brief @p seconds 가 유한하면 그대로 돌려주고, NaN · 무한이면 멈춥니다. */
@@ -36,7 +42,7 @@ namespace sw
                 reportNotFinite( seconds );
             return seconds;
         }
-    } // namespace TimeSecondsInternal
+    } // namespace internal
 
     /**
      * @brief 시계 꼬리표가 붙은 초 길이입니다. 직접 쓰지 않고 아래 별칭을 씁니다.
@@ -49,7 +55,7 @@ namespace sw
     public:
         constexpr TimeSeconds() noexcept = default;
         constexpr explicit TimeSeconds( float32 seconds ) noexcept
-            : _seconds{ TimeSecondsInternal::requireFinite( seconds ) }
+            : _seconds{ internal::requireFinite( seconds ) }
         {
         }
         /**
@@ -74,12 +80,12 @@ namespace sw
         friend constexpr float32 operator/( TimeSeconds left, TimeSeconds right ) noexcept { return left._seconds / right._seconds; }
         constexpr TimeSeconds&   operator+=( TimeSeconds other ) noexcept
         {
-            _seconds = TimeSecondsInternal::requireFinite( _seconds + other._seconds );
+            _seconds = internal::requireFinite( _seconds + other._seconds );
             return *this;
         }
         constexpr TimeSeconds& operator-=( TimeSeconds other ) noexcept
         {
-            _seconds = TimeSecondsInternal::requireFinite( _seconds - other._seconds );
+            _seconds = internal::requireFinite( _seconds - other._seconds );
             return *this;
         }
         friend constexpr bool operator==( TimeSeconds left, TimeSeconds right ) noexcept { return left._seconds == right._seconds; }

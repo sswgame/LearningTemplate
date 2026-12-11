@@ -28,7 +28,7 @@ namespace sw
         }
     } // namespace
 
-    namespace GPUMaterialRegistryInternal
+    namespace
     {
         /**
          * @brief 켜 둔 런타임 스위치(`bShaderFeature="0"`)가 있으면 true 입니다. 그런 머티리얼만 지금 조합과 다른 기본 변형을 가진다(`Material::computeBaseShaderDefines`).
@@ -47,7 +47,7 @@ namespace sw
             }
             return bEnabled && runtimeCount <= Material::kMaxRuntimeStaticSwitchCount;
         }
-    } // namespace GPUMaterialRegistryInternal
+    } // namespace
 
     uint64 GPUMaterialRegistry::computePermutationHashFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither )
     {
@@ -127,7 +127,7 @@ namespace sw
             const uint32 index        = it->second;
             const bool   bBaseMissing = inoutSnapshot._pListShaderPermutation != nullptr && index < inoutSnapshot._pListShaderPermutation->size() &&
                                       ( *inoutSnapshot._pListShaderPermutation )[index]._basePermutation == kInvalidShaderPermutation;
-            if ( bBaseMissing && GPUMaterialRegistryInternal::hasEnabledRuntimeSwitch( *pMaterial ) )
+            if ( bBaseMissing && hasEnabledRuntimeSwitch( *pMaterial ) )
             {
                 shared_ptr<vector<GPUShaderPermutation>> pList     = make_shared<vector<GPUShaderPermutation>>( *inoutSnapshot._pListShaderPermutation );
                 const uint32                             baseIndex = addBasePermutation( *pMaterial, hash, *pList );

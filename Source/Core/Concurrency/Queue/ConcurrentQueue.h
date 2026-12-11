@@ -45,7 +45,7 @@ namespace sw
         Overflow, ///< 잠금 넘침 목록에 쌓는다(넣기가 실패하지 않고 기다리지도 않는다)
     };
 
-    namespace ConcurrentQueueInternal
+    namespace internal
     {
         /**
          * @brief 슬롯 하나입니다. 시퀀스 번호로 소유권을 넘깁니다.
@@ -154,7 +154,7 @@ namespace sw
             vector<T> _listOverflow SW_GUARDED_BY( _overflowMutex );
             size_t _overflowHead    SW_GUARDED_BY( _overflowMutex ){ 0 }; ///< 넘침 목록에서 다음에 꺼낼 자리
         };
-    } // namespace ConcurrentQueueInternal
+    } // namespace internal
 
     /**
      * @brief 스레드 사이 큐입니다(시퀀스 번호 링).
@@ -164,12 +164,12 @@ namespace sw
      * @tparam TFull    링이 찼을 때 넣기가 하는 일
      */
     template <typename T, uint32 Capacity = 1024, QueueMode TMode = QueueMode::MultiProducerMultiConsumer, QueueFullPolicy TFull = QueueFullPolicy::Fail>
-    class ConcurrentQueue : private ConcurrentQueueInternal::Storage<T, Capacity>
+    class ConcurrentQueue : private internal::Storage<T, Capacity>
     {
         static_assert( ( Capacity & ( Capacity - 1 ) ) == 0, "Capacity must be a power of 2!" );
 
-        using Cell        = ConcurrentQueueInternal::Cell<T>;
-        using StorageBase = ConcurrentQueueInternal::Storage<T, Capacity>;
+        using Cell        = internal::Cell<T>;
+        using StorageBase = internal::Storage<T, Capacity>;
 
         static constexpr bool kSingleProducerSingleConsumer = TMode == QueueMode::SingleProducerSingleConsumer;
         static constexpr bool kOverflow                     = TFull == QueueFullPolicy::Overflow;
@@ -406,7 +406,7 @@ namespace sw
         }
 
     private:
-        ConcurrentQueueInternal::OverflowList<T, TFull> _overflow; ///< 넘침 큐가 아니면 빈 형식이다
+        internal::OverflowList<T, TFull> _overflow; ///< 넘침 큐가 아니면 빈 형식이다
         alignas( 64 ) atomic<uint32> _enqueuePosition{ 0 };
         alignas( 64 ) atomic<uint32> _dequeuePosition{ 0 };
     };

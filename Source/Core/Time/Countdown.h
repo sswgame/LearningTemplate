@@ -14,15 +14,6 @@
 
 namespace sw
 {
-    namespace CountdownInternal
-    {
-        /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
-        [[noreturn]] inline void reportOutOfRange( const utf8* pWhat ) noexcept
-        {
-            SW_LOW_LEVEL_FATAL( "Countdown: %s", pWhat );
-        }
-    } // namespace CountdownInternal
-
     /**
      * @struct CountdownT
      * @brief 시계 @p TClockTag 로 흐르는 쿨다운, 지속 시간, 반복 간격 하나를 나타냅니다. `update` 가 시간을 흘리고, 끝난 스텝에 true 를 반환합니다.
@@ -129,7 +120,7 @@ namespace sw
         {
             const float32 totalSeconds = toRemaining( total );
             if ( totalSeconds <= 0.0f )
-                CountdownInternal::reportOutOfRange( "getProgress needs a positive total duration" );
+                internal::reportOutOfRange( "Countdown", "getProgress needs a positive total duration" );
             const float32 progress = 1.0f - getRemaining() / totalSeconds;
             return progress > 0.0f ? progress : 0.0f;
         }
@@ -203,7 +194,7 @@ namespace sw
         constexpr void add( float32 amount )
         {
             if ( MathUtil::isFinite( amount ) == false )
-                CountdownInternal::reportOutOfRange( "RateAccumulator::add needs a finite amount" );
+                internal::reportOutOfRange( "Countdown", "RateAccumulator::add needs a finite amount" );
             _fraction += amount;
         }
 

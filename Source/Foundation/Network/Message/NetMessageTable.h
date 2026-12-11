@@ -96,7 +96,7 @@ namespace sw
         static constexpr uint32 kMaxPerPoll = MaxPerPoll;
     };
 
-    namespace NetMessageTraitsInternal
+    namespace internal
     {
         template <typename TMessage, typename = void>
         struct MaxPerPoll : std::integral_constant<uint32, 0u>
@@ -124,18 +124,18 @@ namespace sw
         struct HasBody<TMessage, std::void_t<typename TMessage::Body>> : std::true_type
         {
         };
-    } // namespace NetMessageTraitsInternal
+    } // namespace internal
 
     /** @brief 메시지 서술자 @p TMessage 가 선언한 것을 컴파일 시간에 읽습니다(`std::iterator_traits` 꼴 — 술어마다 형식을 두지 않는다). */
     template <typename TMessage>
     struct NetMessageTraits
     {
         /** @brief 본문 형식(`Body`)이 있으면 true 입니다 — 표가 본문을 읽어 처리기에 넘긴다. */
-        static constexpr bool kHasBody = NetMessageTraitsInternal::HasBody<TMessage>::value;
+        static constexpr bool kHasBody = internal::HasBody<TMessage>::value;
         /** @brief 보류를 선언했으면 true 입니다(`NetHeldMessageDesc`). */
-        static constexpr bool kIsHeld = NetMessageTraitsInternal::IsHeld<TMessage>::value;
+        static constexpr bool kIsHeld = internal::IsHeld<TMessage>::value;
         /** @brief 서버 수신 상한입니다(`NetLimitedMessageDesc`). 선언하지 않았으면 0 입니다. */
-        static constexpr uint32 kMaxPerPoll = NetMessageTraitsInternal::MaxPerPoll<TMessage>::value;
+        static constexpr uint32 kMaxPerPoll = internal::MaxPerPoll<TMessage>::value;
     };
 
     /**

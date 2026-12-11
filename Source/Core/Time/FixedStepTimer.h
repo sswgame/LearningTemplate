@@ -16,14 +16,14 @@
 
 namespace sw
 {
-    namespace FixedStepTimerInternal
+    namespace internal
     {
         /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
         [[noreturn]] inline void reportInvalidPolicy( float32 step, float32 maxFrameTime ) noexcept
         {
             SW_LOW_LEVEL_FATAL( "FixedStepTimer needs a positive step and frame limit (step %f, frame limit %f)", static_cast<float64>( step ), static_cast<float64>( maxFrameTime ) );
         }
-    } // namespace FixedStepTimerInternal
+    } // namespace internal
 
     /**
      * @struct FixedStepTimer
@@ -107,7 +107,7 @@ namespace sw
         static constexpr void requireValidPolicy( float32 step, float32 maxFrameTime )
         {
             if ( ( step > 0.0f && maxFrameTime > 0.0f ) == false )
-                FixedStepTimerInternal::reportInvalidPolicy( step, maxFrameTime );
+                internal::reportInvalidPolicy( step, maxFrameTime );
         }
 
         constexpr int32 accumulate( float32 deltaTime, float32 timeScale, int32 maxStepCount )
