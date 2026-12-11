@@ -131,9 +131,10 @@ namespace sw
         const MoveCatalog*             _pMoves;
         const ActionComboDef*          _pCombo;
         SW_CODEC_STATE MoveTimeline    _timeline; ///< 손 본문이 싣는다 — 기술을 `initialize` 의 기술 표에서 id 로 다시 찾는다
-        SW_CODEC_STATE WeaponState     _gun;      ///< 손 본문이 싣는다 — `equipGun` 이 세운 무기 정의와 견준다(Runtime 형식의 손 코덱)
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{}; ///< 값 코덱(탄 수치 · id 검사)이 싣고, 편 · 화면 평면은 손 본문이 읽은 뒤 본다
+        PROPERTY( RuntimeState )
+        WeaponState  _gun{}; ///< `equipGun` 이 세운 무기 정의와 id 를 견주는 검사는 WeaponState 의 읽기 검사가 한다(읽기 전에 장비한다)
         SW_TRANSIENT NotificationBuffer<ActionPlatformerCombatEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = -1 )
         int32 _comboIndex{ constant::invalid_index::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중)
