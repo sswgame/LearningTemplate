@@ -673,6 +673,7 @@ namespace sw
          * @brief 플레이 중에 붙어 줄을 선 컴포넌트의 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 중에 선 것은 다음 번에 돕니다.
          * @details 씬 프레임의 시작 단계가 부르고, 상태 복원도 다시 세운 오브젝트를 그 자리에서 시작하려고 부른다(`GameStateSnapshot`).
          *          머리에서 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다(`restoreDerivedStates`). 하나라도 입혔거나 시작했으면 true 다.
+         *          그 몸의 시작이 입힌 칸을 바꾸면 시작 뒤에 그 컴포넌트 기록만 다시 입힌다(`ComponentStateCodec::restoreChangedEntries`). 스폰 초기화가 읽은 상태를 덮지 못한다.
          *          상태 복원은 시작이 또 세운 파생까지 시작하고 입히려고 false 가 될 때까지 부른다.
          */
         bool dispatchPendingBeginPlay();

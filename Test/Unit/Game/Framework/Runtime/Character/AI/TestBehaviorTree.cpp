@@ -539,6 +539,53 @@ SW_TEST_CASE( BehaviorTreeTest, StateRoundTripContinuesTheRunningBranch )
     SW_EXPECT_TRUE( source._probe._arrAbort[action] > 0u ); // 시간 제한이 작업을 끊는 데까지 갔다
 }
 
+/**
+ * @brief [BehaviorTreeTest] 결함: 첫 틱 전(트리를 받기 전)에 뜬 상태는 목록이 비어, 트리를 받은 실행기에 되돌리면 노드 수가 달라 거절했다.
+ *        자동 플레이 AI 를 세운 프레임에 찍힌 리플레이 키가 그 조종자 상태를 읽지 못했다(shooter3dreplay). 처음 상태로 받고, 트리 없는 실행기는 빈 채로 둔다.
+ */
+SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
+{
+    BehaviorFixture target;
+    BehaviorFixture fresh;
+    for ( BehaviorFixture* pRig : { &target, &fresh } )
+    {
+        const int32 root = pRig->_tree.addSequence( nullopt ).value();
+        (void)pRig->_tree.addWait( root, sw::Duration::fromSeconds( 0.5f ) );
+        (void)pRig->addAction( root, ActionResult::Running );
+        pRig->build();
+    }
+    const int32 action = 2;
+    for ( int32 step = 0; step < 3; ++step )
+    {
+        (void)target.tick( 0.1f ); // 대기 도중으로 옮겨 둔다 — 되돌리면 처음부터다
+    }
+
+    BehaviorTreeRunner      unstarted;
+    BehaviorTreeRunnerState captured;
+    unstarted.captureState( captured );
+    SW_REQUIRE_FALSE( captured.isStarted() );
+    SW_REQUIRE_TRUE( target._runner.restoreState( captured ) );
+    BehaviorTreeRunnerState restored;
+    BehaviorTreeRunnerState expected;
+    target._runner.captureState( restored );
+    fresh._runner.captureState( expected );
+    SW_EXPECT_TRUE( restored._listCursor == expected._listCursor );
+    SW_EXPECT_TRUE( restored._listTimer == expected._listTimer );
+    SW_EXPECT_TRUE( restored._listActive == expected._listActive );
+    for ( int32 step = 0; step < 8; ++step )
+    {
+        SW_EXPECT_TRUE( fresh.tick( 0.1f ) == target.tick( 0.1f ) );
+        SW_EXPECT_EQUAL( fresh._probe._arrStart[action], target._probe._arrStart[action] );
+    }
+    SW_EXPECT_TRUE( fresh._probe._arrStart[action] > 0u ); // 대기를 지나 작업까지 갔다
+
+    BehaviorTreeRunner restoredUnstarted;
+    SW_REQUIRE_TRUE( restoredUnstarted.restoreState( captured ) );
+    BehaviorTreeRunnerState again;
+    restoredUnstarted.captureState( again );
+    SW_EXPECT_FALSE( again.isStarted() ); // 트리를 받기 전이면 다시 떠도 같은 빈 상태다(키 복원 뒤 다시 뜬 바이트가 같다)
+}
+
 // ---------------------------------------------------------------------- 이동
 
 SW_TEST_CASE( BehaviorMoveToTest, NeedsAMoverAndATarget )

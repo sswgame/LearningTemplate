@@ -140,6 +140,17 @@ namespace sw
                 return listEntry;
             }
 
+            /** @brief @p listEntry 에서 @p wanted 와 형식 이름 · 열쇠가 같은 기록입니다. 없으면 nullptr 입니다. */
+            static const CapturedEntry* findSameEntry( const vector<CapturedEntry>& listEntry, const CapturedEntry& wanted )
+            {
+                for ( const CapturedEntry& entry : listEntry )
+                {
+                    if ( entry._typeName == wanted._typeName && entry._stableKey == wanted._stableKey )
+                        return &entry;
+                }
+                return nullptr;
+            }
+
             /** @brief 기록 하나(@p stableKey 의 주인, @p stateBytes)의 몸 상태를 매니저에 둡니다. 주인이 없거나 바이트가 깨졌으면 경고하고 버린다(몸은 새 판의 값으로 선다). */
             static void restoreDerivedBodies( GameObject& object, const string& stableKey, const vector<uint8>& stateBytes )
             {
@@ -250,27 +261,40 @@ namespace sw
             text += entry._stableKey;
             text += ")";
         };
-        const auto findSame = []( const vector<CapturedEntry>& listEntry, const CapturedEntry& wanted ) -> const CapturedEntry*
-        {
-            for ( const CapturedEntry& entry : listEntry )
-            {
-                if ( entry._typeName == wanted._typeName && entry._stableKey == wanted._stableKey )
-                    return &entry;
-            }
-            return nullptr;
-        };
         for ( const CapturedEntry& entry : listBefore )
         {
-            const CapturedEntry* const pAfter = findSame( listAfter, entry );
+            const CapturedEntry* const pAfter = ComponentStateCodecInternal::findSameEntry( listAfter, entry );
             if ( pAfter == nullptr || pAfter->_stateBytes != entry._stateBytes )
                 appendEntry( entry );
         }
         for ( const CapturedEntry& entry : listAfter )
         {
-            if ( findSame( listBefore, entry ) == nullptr )
+            if ( ComponentStateCodecInternal::findSameEntry( listBefore, entry ) == nullptr )
                 appendEntry( entry );
         }
         return text;
+    }
+
+    void ComponentStateCodec::restoreChangedEntries( GameObject& object, const vector<uint8>& bytes, const vector<uint8>& current )
+    {
+        using Internal                                    = ComponentStateCodecInternal;
+        const vector<Internal::CapturedEntry> listCurrent = Internal::readCapturedEntries( current );
+        Archive                               arch;
+        for ( const Internal::CapturedEntry& entry : Internal::readCapturedEntries( bytes ) )
+        {
+            // 몸 상태는 주인의 시작이 몸을 다시 세우며 이미 짝지었다. 다시 두면 그 짝을 잃는다.
+            if ( string_view( entry._typeName ) == Internal::kDerivedBodiesName )
+                continue;
+            const Internal::CapturedEntry* const pCurrent = Internal::findSameEntry( listCurrent, entry );
+            if ( pCurrent != nullptr && pCurrent->_stateBytes == entry._stateBytes )
+                continue;
+            arch << string_view( entry._typeName ) << string_view( entry._stableKey ) << entry._stateBytes;
+        }
+        if ( arch.getSize() == 0 )
+            return;
+        vector<uint8> changed;
+        changed.assign( arch.getData(), arch.getData() + arch.getSize() );
+        restoreObject( object, changed );
     }
 
     void ComponentStateCodec::finishRestore( Component& component, bool bRestored )

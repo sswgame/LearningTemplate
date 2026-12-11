@@ -348,7 +348,9 @@ namespace sw
             target = origin.toLocal( target );
         }
         // 실행기는 트리를 읽어야 노드 수를 안다. 판단 전에 세운 조종자(키 복원 뒤 자동 빙의)도 여기서 트리를 읽는다.
-        (void)prepareBehaviorTree(); // 읽지 못하면 오류를 남겼다 — 노드 수가 맞지 않아 아래에서 거절된다
+        // 첫 판단 전에 뜬 상태는 실행기 목록이 비었다(트리는 첫 판단이 읽는다). 그때는 읽지 않아야 다시 뜬 바이트가 같고, 첫 판단이 기록처럼 트리를 읽는다.
+        if ( runnerState.isStarted() )
+            (void)prepareBehaviorTree(); // 읽지 못하면 오류를 남겼다 — 노드 수가 맞지 않아 아래에서 거절된다
         if ( io.check( _runner.restoreState( runnerState ) ) == false )
             return;
         _blackboard    = std::move( blackboard );
