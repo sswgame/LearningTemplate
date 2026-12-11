@@ -3,7 +3,9 @@ PreToolUse(Agent) 훅. 작업자에게 일을 맡기는 호출을 표(`HookRules
 
 - 지시문의 `작업 종류: <키>` 가 `kinds` 의 한 줄을 고른다. 호출의 subagent_type · model · effort 가 그 줄 밖이면 거절한다.
   일의 무게에 맞는 모델 · effort 를 고르게 해 토큰을 아낀다(사용자 요청 2026-11-26).
-- 코드를 고치는 종류(edits)는 필수 문구도 본다. C++20 을 써 통합 빌드가 수백 곳 깨졌고(2026-11-13), 빌드 금지 · 새 린트 금지를 빠뜨린 지시도 되풀이됐다.
+- 코드를 고치는 종류(edits)는 저장소 에이전트(`_subagentStart.editors.agentTypes`)로만 띄운다. 작업 규칙(C++17 · 빌드 금지 · 새 린트 금지 …)은
+  SubagentStart 훅이 그 에이전트에게 주입한다. C++20 을 써 통합 빌드가 수백 곳 깨졌고(2026-11-13) 빌드 금지를 빠뜨린 지시도 되풀이돼 지시문마다 문구를
+  요구했는데, 그 상용구를 주입 글 한 곳으로 옮겼다(2026-12-12). 지시문에서는 그 띄움에만 있는 것(범위 · 완료 조건)만 본다.
 - 이 기계에서 실패하는 isolation 값(`refusedIsolation`, worktree)은 종류와 상관없이 거절하고 대신할 길을 알린다.
 """
 from __future__ import annotations
@@ -32,8 +34,8 @@ def find_forbidden(prompt: str, rules: dict) -> list[str]:
     return found
 
 
-def check(tool_input: dict, rules: dict) -> str | None:
-    """거절 사유를 돌려준다. 통과면 None."""
+def check(tool_input: dict, rules: dict, editor_types: tuple[str, ...] = ()) -> str | None:
+    """거절 사유를 돌려준다. 통과면 None. @p editor_types 는 작업 규칙을 주입받는 에이전트(`_subagentStart.editors.agentTypes`)다."""
     refused = rules["refusedIsolation"].get(tool_input.get("isolation", ""))
     if refused:
         return refused
@@ -57,6 +59,8 @@ def check(tool_input: dict, rules: dict) -> str | None:
     if wrong:
         return f"작업 종류 {name} 에 맞지 않는 호출: " + ", ".join(wrong) + " (.claude/hooks/HookRules.json _agentPrompt.kinds)."
     if kind["edits"]:
+        if subagent_type not in editor_types:
+            return f"작업 종류 {name} 는 코드를 고친다 — 작업 규칙을 주입받는 에이전트({' | '.join(editor_types)})로만 띄운다(.claude/hooks/HookRules.json _subagentStart.editors)."
         missing = find_missing(prompt, rules, kind)
         if missing:
             return "작업자 지시문에 빠진 것: " + " · ".join(missing) + " — 지시문에 적고 다시 맡긴다(.claude/hooks/HookRules.json _agentPrompt)."
@@ -69,8 +73,8 @@ def check(tool_input: dict, rules: dict) -> str | None:
 def main() -> int:
     payload = json.load(sys.stdin)
     with open(RULES_PATH, encoding="utf-8") as stream:
-        rules = json.load(stream)["_agentPrompt"]
-    reason = check(payload.get("tool_input", {}), rules)
+        table = json.load(stream)
+    reason = check(payload.get("tool_input", {}), table["_agentPrompt"], tuple(table["_subagentStart"]["editors"]["agentTypes"]))
     if reason:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}, ensure_ascii=False))
     return 0
