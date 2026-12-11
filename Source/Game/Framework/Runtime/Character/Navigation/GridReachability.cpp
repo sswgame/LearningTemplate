@@ -43,7 +43,7 @@ namespace sw
         return true;
     }
 
-    void GridReachability::collectRangeCells( const int2& center, int32 minRange, int32 maxRange, int32 width, int32 height, vector<int2>& outListCell )
+    void GridReachability::collectRangeCells( const int2& center, int32 minRange, int32 maxRange, const GridTopology& topology, vector<int2>& outListCell )
     {
         outListCell.clear();
         for ( int32 offsetY = -maxRange; offsetY <= maxRange; ++offsetY )
@@ -52,7 +52,7 @@ namespace sw
             {
                 const int32 distance = MathUtil::abs( offsetX ) + MathUtil::abs( offsetY );
                 const int2  cell{ center._x + offsetX, center._y + offsetY };
-                const bool  bOutsideRange = distance < minRange || distance > maxRange || cell._x < 0 || cell._y < 0 || cell._x >= width || cell._y >= height;
+                const bool  bOutsideRange = distance < minRange || distance > maxRange || topology.isInside( cell ) == false;
                 if ( bOutsideRange )
                     continue;
                 outListCell.push_back( cell );
@@ -70,10 +70,10 @@ namespace sw
         collectReachable( listStand );
         for ( const int2& stand : listStand )
         {
-            collectRangeCells( stand, minRange, maxRange, _topology._width, _topology._height, listRange );
+            collectRangeCells( stand, minRange, maxRange, _topology, listRange );
             for ( const int2& cell : listRange )
             {
-                if ( _cellMarks.visit( computeIndex( cell ), constant::invalid_index::kInt32 ) )
+                if ( _cellMarks.visit( _topology.toIndex( cell ), constant::invalid_index::kInt32 ) )
                     outListCell.push_back( cell );
             }
         }

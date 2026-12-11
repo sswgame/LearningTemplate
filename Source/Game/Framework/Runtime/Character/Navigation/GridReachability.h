@@ -45,9 +45,10 @@ namespace sw
             _listParent.assign( cellCount, -1 );
             _listStoppable.assign( cellCount, SW_FALSE );
             _listOpen.clear();
-            if ( isInside( start ) == false )
+            const optional<int32> foundStart = _topology.findIndex( start );
+            if ( foundStart.has_value() == false )
                 return;
-            const int32 startIndex                            = computeIndex( start );
+            const int32 startIndex                            = *foundStart;
             _listCost[static_cast<size_t>( startIndex )]      = 0;
             _listStoppable[static_cast<size_t>( startIndex )] = SW_TRUE; // 제자리는 늘 선다
             pushOpen( 0, startIndex );
@@ -62,14 +63,15 @@ namespace sw
                 const int2 cell = _topology.toCell( entry._index );
                 for ( int32 direction = 0; direction < directionCount; ++direction )
                 {
-                    const int2 next = GridTopology::getNeighbor( cell, direction );
-                    if ( isInside( next ) == false )
+                    const int2            next      = GridTopology::getNeighbor( cell, direction );
+                    const optional<int32> foundNext = _topology.findIndex( next );
+                    if ( foundNext.has_value() == false )
                         continue;
                     const int32 step = stepCost( cell, next );
                     if ( step < 0 )
                         continue;
                     const int32 newCost   = entry._cost + step;
-                    const int32 nextIndex = computeIndex( next );
+                    const int32 nextIndex = *foundNext;
                     const int32 oldCost   = _listCost[static_cast<size_t>( nextIndex )];
                     if ( newCost > movePoints || ( oldCost != kUnreached && oldCost <= newCost ) )
                         continue;
@@ -92,14 +94,12 @@ namespace sw
         /** @brief 설 수 있는 셀에서 사거리(맨해튼 @p minRange..@p maxRange) 안에 드는 셀입니다. SRPG 의 "빨간 칸" 이며, 서는 셀과 겹쳐도 넣습니다. */
         void collectAttackCells( int32 minRange, int32 maxRange, vector<int2>& outListCell ) const;
         /** @brief 한 셀에서 사거리 안의 셀들입니다(격자 밖은 뺀다). */
-        static void collectRangeCells( const int2& center, int32 minRange, int32 maxRange, int32 width, int32 height, vector<int2>& outListCell );
+        static void collectRangeCells( const int2& center, int32 minRange, int32 maxRange, const GridTopology& topology, vector<int2>& outListCell );
 
     private:
         using OpenEntry = GridOpenEntry<int32>;
 
-        bool  isInside( const int2& cell ) const { return _topology.isInside( cell ); }
-        int32 computeIndex( const int2& cell ) const { return _topology.toIndex( cell ); }
-        void  pushOpen( int32 cost, int32 index )
+        void pushOpen( int32 cost, int32 index )
         {
             _listOpen.push_back( OpenEntry{ cost, index } );
             std::push_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
