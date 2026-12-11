@@ -8,13 +8,17 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
 
 #include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Input/RawInputEvent.h"
+
+namespace sw
+{
+    struct Ray;
+} // namespace sw
 
 namespace sw::editor
 {

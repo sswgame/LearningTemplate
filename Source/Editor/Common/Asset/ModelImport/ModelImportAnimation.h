@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     struct AnimationRawClip;
 
     class Skeleton;

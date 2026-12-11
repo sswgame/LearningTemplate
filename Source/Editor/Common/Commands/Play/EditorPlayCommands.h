@@ -5,12 +5,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Path/AbsolutePath.h"
-#include "Core/Process/Process.h"
 
 namespace sw
 {
+    class AbsolutePath;
     class CommandLine;
+    struct ProcessCommand;
 } // namespace sw
 
 namespace sw::editor

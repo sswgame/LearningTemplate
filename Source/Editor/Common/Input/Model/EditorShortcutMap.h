@@ -11,7 +11,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -24,6 +23,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class InputSubsystem;
 } // namespace sw
 

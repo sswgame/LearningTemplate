@@ -39,7 +39,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/Ray.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -51,9 +50,10 @@
 
 namespace sw
 {
-    struct ObjectSnapshot;
     struct EnumInfo;
+    struct ObjectSnapshot;
     struct PropertyInfo;
+    struct Ray;
     struct TypeInfo;
 
     class Component;

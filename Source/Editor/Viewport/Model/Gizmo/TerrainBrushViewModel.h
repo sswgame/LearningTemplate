@@ -10,14 +10,19 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
+
+namespace sw
+{
+    struct Ray;
+} // namespace sw
 
 namespace sw::editor
 {
+    struct TerrainBrushParams;
+
     /** @brief 도구가 이번 프레임에 그릴 값입니다(`TerrainBrushViewModel::gather`). */
     struct TerrainBrushViewState
     {

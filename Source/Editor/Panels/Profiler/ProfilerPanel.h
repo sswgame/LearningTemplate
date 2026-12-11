@@ -11,7 +11,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Widgets/Model/EditorTimelineState.h"
@@ -22,6 +21,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class FrameProfilerSubsystem;
 } // namespace sw
 

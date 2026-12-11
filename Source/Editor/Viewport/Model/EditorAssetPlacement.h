@@ -5,13 +5,20 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
-
-#include "Editor/Viewport/Model/EditorPlacementDrag.h"
 
 #include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
+
+namespace sw
+{
+    struct Ray;
+} // namespace sw
+
+namespace sw::editor
+{
+    struct EditorPlacementHit;
+} // namespace sw::editor
 
 namespace sw
 {

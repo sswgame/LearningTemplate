@@ -11,13 +11,16 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
 {
+    struct CatalogXMLElement;
+    class CatalogXMLText;
+
     /** @class CatalogInheritanceView @brief 파일 머리말을 참고하세요. */
     class CatalogInheritanceView
     {

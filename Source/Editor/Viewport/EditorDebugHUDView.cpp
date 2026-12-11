@@ -12,6 +12,8 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
 
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+
 #include <imgui.h>
 
 namespace sw::editor

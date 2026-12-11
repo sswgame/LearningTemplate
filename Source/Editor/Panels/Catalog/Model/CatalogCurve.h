@@ -11,13 +11,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
-
-#include "Engine/Curve/FloatCurve.h"
+namespace sw
+{
+    struct FloatCurve;
+} // namespace sw
 
 namespace sw::editor
 {
     class CatalogDocument;
+    class CatalogXMLText;
 
     /** @brief 곡선 키 하나입니다. 값을 못 읽은 키는 `_bValid` 가 false 입니다(글 상자로 고치게 둔다). */
     struct CatalogCurveKey

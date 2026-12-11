@@ -8,13 +8,17 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/EditorExports.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class AbsolutePath;
+} // namespace sw
 
 namespace sw::editor
 {

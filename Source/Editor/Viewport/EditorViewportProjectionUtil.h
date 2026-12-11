@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Math/Ray.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -15,6 +14,7 @@ struct ImVec2;
 
 namespace sw
 {
+    struct Ray;
     struct float2;
     struct float3;
     struct float4x4;

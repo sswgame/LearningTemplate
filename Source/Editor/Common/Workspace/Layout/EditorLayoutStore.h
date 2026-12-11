@@ -6,12 +6,16 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Workspace/Layout/EditorPanelVisibility.h"
+namespace sw
+{
+    class AbsolutePath;
+} // namespace sw
 
 namespace sw::editor
 {
+    struct EditorPanelVisibility;
+
     /**
      * @class EditorLayoutStore
      * @brief 레이아웃 하나는 폴더 안의 파일 둘입니다 — `<이름>.imgui.ini`(ImGui 도킹 · 창 배치, ImGui 의 형식)와 `<이름>.windows.json`(패널 가시성, `EditorPanelVisibility`).

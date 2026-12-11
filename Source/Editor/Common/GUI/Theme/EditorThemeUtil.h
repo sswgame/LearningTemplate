@@ -8,7 +8,6 @@
 #include "Core/Math/Color.h"
 
 #include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/EditorExports.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -21,6 +20,8 @@ struct ImVec4;
 
 namespace sw::editor
 {
+    struct EditorThemeConfig;
+
     /**
      * @struct EditorColorUtil
      * @brief `Color` ↔ ImGui 색 변환입니다.
@@ -45,10 +46,7 @@ namespace sw::editor
 {
     class EditorAssetType;
     class EditorStyleScope;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorIconLabel
      * @brief "아이콘 + 공백 두 개 + 라벨" 문자열 값입니다(`EditorThemeUtil::makeIconLabel` 이 만듭니다). 자기 버퍼를 들고 `const utf8*` 로 바뀝니다.

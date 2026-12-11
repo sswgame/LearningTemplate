@@ -13,7 +13,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistration.h"

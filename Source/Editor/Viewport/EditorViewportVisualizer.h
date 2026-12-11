@@ -10,7 +10,6 @@
 
 #include "Editor/Common/Config/EditorIconName.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
 #include "Engine/Graphics/View/SceneViewQuery.h"
 
@@ -19,6 +18,8 @@ struct ImDrawList;
 // 뷰포트 시각화가 마지막으로 그린 양입니다. 뷰포트(`EditorViewportClient`)가 값으로 들고, 에디터 자체 테스트와 시나리오 감시 값이 읽습니다. 예전에는 시각화마다 모듈 지역 단일체(`static T& get()`)에 적었다. 그 모양은 뷰포트가 둘이면 서로의 값을 덮고, 뷰포트가 없어도 값이 남는다. 그래서 값은 뷰포트가 들고 시각화는 그리기 인자(`EditorViewportVisualizerArgs::_pStats`)로 받아 적는다.
 namespace sw::editor
 {
+    class EditorVisualizerToggles;
+
     /**
      * @brief `debug_draw` 시각화가 마지막으로 그린 양입니다. 에디터 자체 테스트(`sceneView.debugDraw`)가 그려졌는지 확인할 때 읽습니다.
      * @details 그린 프레임 번호(ImGui 프레임)를 함께 기록한다.

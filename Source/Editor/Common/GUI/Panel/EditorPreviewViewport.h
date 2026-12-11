@@ -16,12 +16,12 @@
 #include "Editor/Common/EditorExports.h"
 
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
 namespace sw
 {
     class GameObject;
     class Scene;
+    struct ScenePreviewPolicy;
 } // namespace sw
 
 namespace sw::editor

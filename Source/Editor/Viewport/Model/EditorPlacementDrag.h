@@ -8,7 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -22,6 +21,7 @@
 namespace sw
 {
     class GameObjectManager;
+    struct Ray;
 } // namespace sw
 
 namespace sw::editor

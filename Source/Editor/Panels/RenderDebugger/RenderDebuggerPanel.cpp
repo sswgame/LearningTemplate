@@ -16,6 +16,7 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Commands/Scene/LightProbeBakeInput.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Environment/Sky/SkyComponent.h"

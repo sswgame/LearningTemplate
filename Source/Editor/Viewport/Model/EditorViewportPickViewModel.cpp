@@ -3,6 +3,7 @@
 #include "Editor/Viewport/Model/EditorViewportPickViewModel.h"
 
 #include "Core/Math/AABB.h"
+#include "Core/Math/Ray.h"
 
 #include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"

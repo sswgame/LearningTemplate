@@ -5,9 +5,13 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
+
+namespace sw
+{
+    class AbsolutePath;
+} // namespace sw
 
 namespace sw::editor
 {

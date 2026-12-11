@@ -13,6 +13,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

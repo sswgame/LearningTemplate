@@ -7,17 +7,23 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
-#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
 #include "Editor/Common/Asset/ModelImport/VrmAvatarDef.h"
 
 #include <cgltf.h>
 
+namespace sw::editor
+{
+    struct ModelImportPBRMaterial;
+    struct ModelImportResult;
+    struct ModelImportTexture;
+} // namespace sw::editor
+
 namespace sw
 {
+    class AbsolutePath;
     class AssetPaths;
 } // namespace sw
 

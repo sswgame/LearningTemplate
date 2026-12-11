@@ -7,22 +7,21 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
-
-#include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
     class CommandStack;
     class Component;
+    class ComponentHandle;
     class GameObject;
+    class GameObjectHandle;
     class GameObjectManager;
     class Scene;
     class SceneKey;
+    class Subscription;
 } // namespace sw
 
 namespace sw::editor

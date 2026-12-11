@@ -10,11 +10,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
 {
+    class DataPath;
     class JSONValue;
 } // namespace sw
 
