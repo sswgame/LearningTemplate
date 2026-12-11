@@ -96,6 +96,9 @@
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다(6f1ca6b516, 로그는 남지 않았다). 코드 읽기로 뺀 곳은 테스트의 목록 인덱스(256 칸 안), `ConcurrentQueue` · `InlineSuccessorList` · `MemoryProfiler` 태그 칸(C 배열 · 태그를 자른다)이다. Core 에서 "index N (size N)" 을 내는 해제 길 후보는 `DenseHashTable::eraseAt`(끝 · 낡은 반복자로 지우기)와 `vector::erase(position)` 다. 6f1ca6b516 의 태그 단언을 const `listShared` 로 되살린 실행에서 스택을 받아 고친다.
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
+- `AccountSeedEntry::_password` 가 평문 `string` 이다. 텍스트 설정에서 읽는데 `SecretText` 는 텍스트 읽기를 막는다. 비밀 칸을 텍스트에서 읽는 길(`JSONValue::readSecret` 꼴)을 설정 읽기에 두고 `SecretText` 로 옮긴다.
+- 개발 인증서 개인 키가 평문 문자열로 돈다(디스크에도 있는 개발용). Dev 경로도 `readSecretPem` 처럼 지우는 그릇(`SecretBuffer`)으로 읽게 한다.
+- 일반 형식 올리기 단계(`FormatUpgradeStep` 밖)가 `serializeObject` 임시 아카이브에 새 본문을 써서 비밀 칸 사본이 지워지지 않는다. `BinarySerializer::serializeSecret` · `Archive::makeSecret` 으로 옮긴다.
 
 ## 3. 단일화
 
