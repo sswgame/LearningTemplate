@@ -8,6 +8,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"

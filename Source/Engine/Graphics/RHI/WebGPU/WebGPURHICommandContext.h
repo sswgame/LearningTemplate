@@ -13,8 +13,10 @@
 
 namespace sw
 {
-    class WebGPURHIDevice;
+    struct RHIBufferTransition;
+    struct RHITextureTransition;
     struct WebGPUPipelineRecord;
+    class WebGPURHIDevice;
 
     /** @brief 바인드 포인트 하나의 루트 상수 칸입니다 — 지금 루트 상수를 담은 상수 링 칸(같은 값이면 그리기마다 새 칸을 받지 않는다: 바인드 그룹 캐시가 맞으려면 칸이 같아야 한다). */
     struct WebGPURootSlice

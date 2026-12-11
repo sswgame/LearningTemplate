@@ -10,7 +10,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
@@ -24,9 +23,10 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    struct AssetComposeContext;
     struct MeshAssetFormat;
     struct MeshSkinBinding;
-    struct AssetComposeContext;
 
     class DataInheritanceSource;
 

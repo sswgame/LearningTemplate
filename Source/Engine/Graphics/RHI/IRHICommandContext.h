@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Engine/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
@@ -12,12 +11,16 @@
 namespace sw
 {
     class IRHIDevice;
+    class RHIBufferKindSet;
+    struct RHIBufferSlice;
+    struct RHIBufferTransition;
     class RHICheckedBufferCopy;
     class RHICheckedBufferReadback;
     class RHICheckedBufferWrite;
     class RHICheckedIndirectArgs;
     class RHICheckedTextureBlit;
     class RHICheckedUAVBarrier;
+    struct RHITextureTransition;
     enum class RHISurfaceTransform : uint8; // 정의는 RHISurfaceTransform.h(리플렉션 열거라 이 헤더가 끌지 않는다)
     struct RHISurfaceRotation;
 

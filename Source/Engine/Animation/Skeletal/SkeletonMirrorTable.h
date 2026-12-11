@@ -17,13 +17,13 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class AssetID;
     class Skeleton;
 
     /** @brief 좌우 짝 한 줄입니다. 둘 다 스켈레톤에 있어야 하고 서로 달라야 합니다. */

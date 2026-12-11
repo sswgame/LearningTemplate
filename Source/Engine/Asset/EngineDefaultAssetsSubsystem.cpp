@@ -10,6 +10,7 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
 

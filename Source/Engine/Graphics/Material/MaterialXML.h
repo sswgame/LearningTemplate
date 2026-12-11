@@ -9,15 +9,15 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class Texture2D;
+    struct DataInheritanceSchema;
     struct MaterialParameterCollectionDef;
+    class Texture2D;
+    class XMLNode;
 
     /**
      * @brief 머티리얼 속성 항목 하나(`<_properties><item name type …>`)의 칸입니다. 칸 · 기본값은 여기 PROPERTY 가 정본이다(`MaterialXML::parsePropertyNode` 가 `MaterialProperty` 로 옮긴다).

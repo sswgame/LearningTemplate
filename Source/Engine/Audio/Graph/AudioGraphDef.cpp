@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/DependencyGraph.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Audio/AudioMixerDef.h"

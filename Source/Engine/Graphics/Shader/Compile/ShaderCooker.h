@@ -9,13 +9,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw
 {
+    class AbsolutePath;
     class AssetPaths;
 
     /**

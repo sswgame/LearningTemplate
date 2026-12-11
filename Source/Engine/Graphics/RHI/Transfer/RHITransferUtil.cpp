@@ -4,6 +4,8 @@
 
 #include "Core/Concurrency/thread.h"
 
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
+
 #include <chrono>
 #include <thread>
 

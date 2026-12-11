@@ -16,6 +16,7 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
+#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 

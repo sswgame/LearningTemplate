@@ -7,11 +7,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
+    class Subscription;
+
     /**
      * @class IContentFolderWatch
      * @brief 기능 · 게임이 자기 데이터 폴더의 다시 읽기를 걸 때 찾는 감시 창구입니다(`game::findSubsystem<IContentFolderWatch>()`).

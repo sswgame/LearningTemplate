@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHICommandContext.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
+#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 

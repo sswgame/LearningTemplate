@@ -13,10 +13,11 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
+    class AbsolutePath;
+
     /**
      * @class AssetScanCache
      * @brief 훑기 한 번의 캐시입니다: `load` → 파일마다 `find`(없으면 읽어 `record`) → `save`. 한 스레드가 부릅니다.

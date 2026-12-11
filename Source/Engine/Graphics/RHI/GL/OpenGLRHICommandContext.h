@@ -6,6 +6,8 @@
 namespace sw
 {
     struct OpenGLRecordingState;
+    struct RHIBufferTransition;
+    struct RHITextureTransition;
 
     class OpenGLRHIDevice;
 

@@ -13,11 +13,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 
 namespace sw
 {
+    struct AudioBlockView;
+
     /** @brief 이펙트 파라미터 하나의 서술입니다. */
     struct AudioEffectParameterInfo
     {

@@ -11,6 +11,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/SceneIterationKey.h"
 
 #include <limits>
 

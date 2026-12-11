@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -15,6 +14,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class AssetID;
 
     /**

@@ -9,6 +9,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
+#include "Engine/Behavior/GameplayContext.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

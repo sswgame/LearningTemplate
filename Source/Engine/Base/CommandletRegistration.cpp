@@ -2,6 +2,7 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 

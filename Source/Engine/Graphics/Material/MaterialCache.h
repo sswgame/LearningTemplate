@@ -12,9 +12,13 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/FrameTimeBudget.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/Material/MaterialChangeLog.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
+
+namespace sw
+{
+    class AssetID;
+} // namespace sw
 
 namespace sw
 

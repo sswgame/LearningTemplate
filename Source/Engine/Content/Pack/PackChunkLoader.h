@@ -18,18 +18,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
 {
+    class AbsolutePath;
     class IClock;
-    class PackManager;
     struct PackChunkPackFile;
-} // namespace sw
-
-namespace sw
-{
+    class PackManager;
 
     /** @brief 받기 하나가 끝났습니다(성공이면 true). 아무 스레드에서나 올 수 있다. */
     SW_DECLARE_DELEGATE( void, PackChunkFetchDoneDelegate, bool );

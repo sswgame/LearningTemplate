@@ -14,7 +14,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -36,6 +35,7 @@ namespace sw
     class GameObjectManager;
     class SkeletalMeshComponent;
     class SkeletonBoneLOD;
+    class Subscription;
 
     /**
      * @enum AnimationPhase

@@ -26,15 +26,15 @@
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Presentation/IEngineAudio.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 
 namespace sw
 {
+    class AssetID;
     class AudioEngine;
-    class AudioSubsystem;
     struct AudioSettings;
+    class AudioSubsystem;
 
     /** @brief 서비스 @p service 를 당길 출력 장치를 만듭니다(`AudioBackendRegistrar` — 장치는 만들 때 받은 서비스로 엔진을 당기고 유실을 알린다). */
     using AudioOutputDeviceCreateFunction = unique_ptr<IAudioOutputDevice> ( * )( AudioSubsystem& service );

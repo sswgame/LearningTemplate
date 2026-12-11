@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {

@@ -16,11 +16,11 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
+    class AssetID;
     class Skeleton;
     class ValidationContext;
     class XMLNode;

@@ -38,7 +38,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/DestructionProfile.h"
 #include "Engine/Destruction/DestructionState.h"
@@ -56,6 +55,7 @@ namespace sw
 {
     struct DestructionRandom;
     struct FractureAsset;
+    struct WorldOrigin;
 
     class FractureLeafShapeTableSubsystem;
     class GameObjectManager;

@@ -5,6 +5,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 namespace sw
 {

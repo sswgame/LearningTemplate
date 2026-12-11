@@ -13,16 +13,17 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
+
     /**
      * @struct MeshVertexAnimationElement
      * @brief 정점 하나의 한 프레임입니다(8 B). 위치는 표의 경계(`MeshVertexAnimation::_boundsCenter` · `_boundsHalfExtent`)로 정규화한 `snorm16` 셋이고,

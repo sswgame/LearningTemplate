@@ -5,7 +5,6 @@
  *          (가장 이른 시각이지 번호가 낮은 슬롯이 아닙니다) 기록되지 않은 슬롯을 음수로 표시하는 규칙은 네 백엔드가 같으므로 여기 한 벌만 둡니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -14,6 +13,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /**
      * @struct RHIQueueClockSample
      * @brief 두 큐의 GPU 시계를 CPU 시계와 함께 이어서 찍은 표본 하나입니다(DX12 `GetClockCalibration` — 주파수와 시계는 큐마다 묻는다).

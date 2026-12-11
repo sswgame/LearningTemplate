@@ -9,7 +9,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -21,6 +20,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     struct AssetComposeContext;
 
     class Skeleton;

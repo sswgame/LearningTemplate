@@ -3,6 +3,7 @@
 #include "Engine/Audio/DSP/AudioEffect.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"

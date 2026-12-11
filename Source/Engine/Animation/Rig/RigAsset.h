@@ -17,12 +17,12 @@
 
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
     struct AssetComposeContext;
+    class AssetID;
 
     /** @brief 노드 하나를 만드는 함수입니다. */
     using RigNodeFactory = unique_ptr<RigNode> ( * )();

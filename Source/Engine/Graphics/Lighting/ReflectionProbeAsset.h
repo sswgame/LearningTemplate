@@ -18,15 +18,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
-    class ValidationContext;
+    class AbsolutePath;
     struct ReflectionProbeFace;
+    class ValidationContext;
 
     /**
      * @struct OctahedralRadianceMap

@@ -12,7 +12,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/File/ByteRange.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
@@ -20,6 +19,8 @@
 
 namespace sw
 {
+    struct ByteRange;
+
     enum class Priority : uint8;
 
     class AssetReadOrigin;

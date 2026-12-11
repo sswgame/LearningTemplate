@@ -18,15 +18,16 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Environment/Placement/SurfaceLayerWeights.h"
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
+
     /**
      * @struct LayerWeightsAsset
      * @brief 레이어 가중치 맵 한 장의 원시 값입니다. 읽기와 쓰기만 하고 월드 좌표는 모릅니다(`TerrainHeightfield` 가 압니다).

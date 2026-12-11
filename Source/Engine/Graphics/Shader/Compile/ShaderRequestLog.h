@@ -13,12 +13,12 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw
 {
+    class AbsolutePath;
     class ShaderSourceResolver;
 
     /** @struct ShaderWarmSummary @brief 기록을 컴파일한 결과의 수입니다. */

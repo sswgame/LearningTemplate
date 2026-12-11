@@ -15,13 +15,15 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 
 namespace sw
 {
     struct DDSImageData;
+    struct RHITextureDesc;
+    struct RHITextureRegionUploadDesc;
+    struct RHITextureUploadDesc;
     struct TextureMipLayout;
 
     /** @brief 텍스처 품질이 읽을 때 버리는 위쪽 밉입니다(`Texture2D::computeMipDrop`). */

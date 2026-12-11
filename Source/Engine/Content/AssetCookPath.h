@@ -9,11 +9,12 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/EngineMinimal.h"
 
 namespace sw
 {
+    struct AssetTypeDef;
+
     /**
      * @class CookSourceFile
      * @brief 쿠커가 구울 저작 소스 하나(에셋 id와 디스크 경로)입니다. `AssetCookPath::collectFilesToCook` 만 만든다.

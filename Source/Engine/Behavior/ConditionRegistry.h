@@ -7,6 +7,7 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Reflection/InstancedStruct.h"
 
 namespace sw
