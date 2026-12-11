@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Behavior/FlagRegistry.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"

@@ -11,6 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/UI/Screen/UIScreen.h"

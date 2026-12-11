@@ -14,6 +14,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

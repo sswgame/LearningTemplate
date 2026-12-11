@@ -18,6 +18,7 @@
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"

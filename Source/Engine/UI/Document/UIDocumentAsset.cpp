@@ -13,6 +13,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"

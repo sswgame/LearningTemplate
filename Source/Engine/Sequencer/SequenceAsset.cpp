@@ -13,6 +13,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"

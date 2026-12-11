@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/IAssetKindSource.h"
 
 namespace sw
@@ -267,14 +268,20 @@ namespace sw
         } );
     }
 
-    AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDef& def )
-        : _def{ def }
+    AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site )
+        : _def{ def } // 인자는 등록 줄의 임시값일 수 있다. 레지스트리는 주소를 들므로 자기 사본을 올린다
+        , _registrar{ &_def, &AssetTypeRegistrar::attachType, &AssetTypeRegistrar::detachType, site }
     {
-        AssetTypeRegistry::registerType( _def ); // 인자는 등록 줄의 임시값일 수 있다 — 레지스트리는 주소를 들므로 자기 사본을 올린다
     }
 
-    AssetTypeRegistrar::~AssetTypeRegistrar()
+    bool AssetTypeRegistrar::attachType( const AssetTypeDef* pDef )
     {
-        AssetTypeRegistry::unregisterType( _def );
+        AssetTypeRegistry::registerType( *pDef );
+        return true;
+    }
+
+    void AssetTypeRegistrar::detachType( const AssetTypeDef* pDef )
+    {
+        AssetTypeRegistry::unregisterType( *pDef );
     }
 } // namespace sw

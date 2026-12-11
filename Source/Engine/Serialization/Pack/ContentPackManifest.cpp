@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Content/IContentFolderWatch.h"

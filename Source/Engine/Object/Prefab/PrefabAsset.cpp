@@ -11,6 +11,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetReadOrigin.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

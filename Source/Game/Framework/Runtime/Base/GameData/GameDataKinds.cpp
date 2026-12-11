@@ -3,6 +3,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
 

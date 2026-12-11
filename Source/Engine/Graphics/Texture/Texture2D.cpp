@@ -12,6 +12,7 @@
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"

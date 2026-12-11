@@ -9,6 +9,7 @@
 #include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"

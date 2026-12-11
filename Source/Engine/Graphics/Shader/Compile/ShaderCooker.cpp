@@ -17,6 +17,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"

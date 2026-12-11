@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"

@@ -8,6 +8,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetReadOrigin.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"

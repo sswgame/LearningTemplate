@@ -11,6 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
 namespace sw

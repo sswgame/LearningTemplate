@@ -141,4 +141,6 @@ namespace sw
     SW_ASSET_TYPE( ModSupportSettings, AssetTypeDef::makePackData( ModSupportSettings::kDataKind, AssetTypeLoader::with<ModSupportSettings, &ModSupportSettings::loadFromAsset>() ) );
 } // namespace sw
 
+#include "Engine/Content/AssetTypeRegistrar.h"
+
 #include "ModSupportSettings.cpp.gen.inl"
