@@ -13,7 +13,7 @@ SW_TEST_CASE( GlobalDiskPathTest, RelativeValueBecomesAbsolute )
 {
     GlobalVariableManager manager;
     GlobalDiskPath        value;
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testDiskPath", GlobalVariableType::DiskPath, &value, string{}, "test" ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testDiskPath", value, string{}, "test" ) );
 
     // 기준은 기동 때 명령줄이 정했다(App --test 의 작업 폴더 - 테스트 중에 바뀌지 않는다).
     const optional<AbsolutePath> base = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );

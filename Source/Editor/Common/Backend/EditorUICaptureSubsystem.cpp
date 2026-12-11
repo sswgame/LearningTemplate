@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -222,7 +223,7 @@ namespace sw::editor
         if ( _uiFrameCount == 1u && gv_screenshotEditor.get().empty() == false )
             EditorUICaptureSubsystemInternal::expectStartupCapture(); // 첫 사진(기본 60 프레임 뒤)보다 앞서 알린다
         const bool bGlobalDue = gv_screenshotEditor.get().empty() == false && _bGlobalRequested == SW_FALSE &&
-                                _uiFrameCount >= static_cast<uint32>( gv_screenshotEditorFrame > 1 ? gv_screenshotEditorFrame : 1 );
+                                _uiFrameCount >= static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_screenshotEditorFrame ), 1 ) );
         if ( bGlobalDue )
         {
             _bGlobalRequested = SW_TRUE;

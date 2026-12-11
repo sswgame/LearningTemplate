@@ -461,7 +461,7 @@ namespace sw
             // 고정한 등급은 페이드 없이 바로 그 등급의 끝 상태다 — 시간을 멈춘(gv_timeScale=0) 검증이 같은 시각의 두 장을 견줄 수 있게.
             if ( gv_animationLODGrade >= 0 )
             {
-                state._lodGrade        = static_cast<uint8>( MathUtil::min( gv_animationLODGrade, 255 ) );
+                state._lodGrade        = static_cast<uint8>( MathUtil::min( static_cast<int32>( gv_animationLODGrade ), 255 ) );
                 state._nodeFadeSeconds = Duration::zero();
             }
         }

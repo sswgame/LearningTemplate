@@ -25,9 +25,9 @@ namespace
     {
         sw::GlobalVariableManager _manager;
         sw::GlobalString          _stringValue;
-        float32                   _floatValue;
-        int32                     _intValue;
-        bool                      _bValue; ///< NOLINT(sw-bool-flag): `registerVariable` 이 주소(`bool*`)를 받는다
+        sw::GlobalValue<float32>  _floatValue;
+        sw::GlobalValue<int32>    _intValue;
+        sw::GlobalValue<bool>     _bValue;
         uint8                     _bAllRegistered : 1;
 
         /** @brief 기본값으로 네 변수를 등록합니다. */
@@ -39,13 +39,24 @@ namespace
             , _bValue{ true }
             , _bAllRegistered{ SW_FALSE }
         {
-            const bool bBoolRegistered   = _manager.registerVariable( "gv_testBool", sw::GlobalVariableType::Boolean, &_bValue, true, "Unit Test Bool Global Variable" );
-            const bool bIntRegistered    = _manager.registerVariable( "gv_testInt", sw::GlobalVariableType::Int32, &_intValue, int32{ 60 }, "Unit Test Int32 Global Variable" );
-            const bool bFloatRegistered  = _manager.registerVariable( "gv_testFloat", sw::GlobalVariableType::Float, &_floatValue, 45.0f, "Unit Test Float Global Variable" );
-            const bool bStringRegistered = _manager.registerVariable( "gv_testString", sw::GlobalVariableType::String, &_stringValue, sw::string{ "InitialValue" }, "Unit Test String Global Variable" );
+            const bool bBoolRegistered   = _manager.registerVariable( "gv_testBool", _bValue, true, "Unit Test Bool Global Variable" );
+            const bool bIntRegistered    = _manager.registerVariable( "gv_testInt", _intValue, int32{ 60 }, "Unit Test Int32 Global Variable" );
+            const bool bFloatRegistered  = _manager.registerVariable( "gv_testFloat", _floatValue, 45.0f, "Unit Test Float Global Variable" );
+            const bool bStringRegistered = _manager.registerVariable( "gv_testString", _stringValue, sw::string{ "InitialValue" }, "Unit Test String Global Variable" );
             _bAllRegistered              = bBoolRegistered && bIntRegistered && bFloatRegistered && bStringRegistered;
         }
     };
+
+    /** @brief enum 변수 테스트의 열거 형식입니다. 이름(`TestMode`)은 등록 때 따로 주고, 글 파서는 테스트가 건다. */
+    enum class TestMode : int32
+    {
+    };
+
+    /** @brief enum 칸의 지금 값을 정수로 읽습니다. */
+    int32 readMode( const sw::GlobalValue<TestMode>& variable )
+    {
+        return static_cast<int32>( static_cast<TestMode>( variable ) );
+    }
 
     /** @brief 명령줄의 디스크 경로 인자 기준 폴더입니다 — 이 케이스 폴더(경로 인자는 쓰지 않지만 `parse` 가 받는다). */
     sw::AbsolutePath makeGlobalVariableTestBaseFolder()
@@ -86,7 +97,7 @@ SW_TEST_CASE( GlobalVariableTest, Registration )
 
     SW_EXPECT_EQUAL( 4u, fixture._manager.getVariableCount() );
     SW_EXPECT_LOG( "Registration.DuplicateName" ); // 이미 등록된 이름은 공용 겹침 줄을 남기고 거절한다(`DuplicateNamePolicy::Reject`)
-    SW_EXPECT_FALSE( fixture._manager.registerVariable( "gv_testInt", sw::GlobalVariableType::Int32, &fixture._intValue, int32{ 0 }, "duplicate" ) );
+    SW_EXPECT_FALSE( fixture._manager.registerVariable( "gv_testInt", fixture._intValue, int32{ 0 }, "duplicate" ) );
 }
 
 /**
@@ -96,16 +107,16 @@ SW_TEST_CASE( GlobalVariableTest, ModificationAndReset )
 {
     GlobalVariableFixture fixture;
     SW_EXPECT_TRUE( fixture._manager.setValueFromString( "gv_testInt", "144" ) );
-    SW_EXPECT_EQUAL( 144, fixture._intValue );
+    SW_EXPECT_EQUAL( 144, static_cast<int32>( fixture._intValue ) );
 
     SW_EXPECT_TRUE( fixture._manager.setValueFromString( "gv_testBool", "false" ) );
-    SW_EXPECT_FALSE( fixture._bValue );
+    SW_EXPECT_FALSE( static_cast<bool>( fixture._bValue ) );
 
     SW_EXPECT_TRUE( fixture._manager.resetToDefault( "gv_testInt" ) );
-    SW_EXPECT_EQUAL( 60, fixture._intValue );
+    SW_EXPECT_EQUAL( 60, static_cast<int32>( fixture._intValue ) );
 
     SW_EXPECT_TRUE( fixture._manager.resetToDefault( "gv_testBool" ) );
-    SW_EXPECT_TRUE( fixture._bValue );
+    SW_EXPECT_TRUE( static_cast<bool>( fixture._bValue ) );
 }
 
 /**
@@ -119,9 +130,9 @@ SW_TEST_CASE( GlobalVariableTest, BooleanTextThatIsNotABooleanIsRefused )
     sw::GlobalVariableManager& manager = fixture._manager;
     SW_REQUIRE_TRUE( manager.resetToDefault( "gv_testBool" ) );
     SW_EXPECT_FALSE( manager.setValueFromString( "gv_testBool", "ture" ) );
-    SW_EXPECT_TRUE( fixture._bValue );
+    SW_EXPECT_TRUE( static_cast<bool>( fixture._bValue ) );
     SW_EXPECT_TRUE( manager.setValueFromString( "gv_testBool", "Off" ) );
-    SW_EXPECT_FALSE( fixture._bValue );
+    SW_EXPECT_FALSE( static_cast<bool>( fixture._bValue ) );
     SW_EXPECT_TRUE( manager.resetToDefault( "gv_testBool" ) );
 }
 
@@ -134,23 +145,23 @@ SW_TEST_CASE( GlobalVariableTest, DirectValueModificationAndReset )
     sw::GlobalVariableInfo* pBoolInfo = fixture._manager.findVariable( "gv_testBool" );
     SW_REQUIRE_NOT_NULL( pBoolInfo );
     SW_EXPECT_TRUE( pBoolInfo->setValue<bool>( false ) );
-    SW_EXPECT_FALSE( fixture._bValue );
+    SW_EXPECT_FALSE( static_cast<bool>( fixture._bValue ) );
     pBoolInfo->resetToDefault();
-    SW_EXPECT_TRUE( fixture._bValue );
+    SW_EXPECT_TRUE( static_cast<bool>( fixture._bValue ) );
 
     sw::GlobalVariableInfo* pIntInfo = fixture._manager.findVariable( "gv_testInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
     SW_EXPECT_TRUE( pIntInfo->setValue<int32>( 999 ) );
-    SW_EXPECT_EQUAL( 999, fixture._intValue );
+    SW_EXPECT_EQUAL( 999, static_cast<int32>( fixture._intValue ) );
     pIntInfo->resetToDefault();
-    SW_EXPECT_EQUAL( 60, fixture._intValue );
+    SW_EXPECT_EQUAL( 60, static_cast<int32>( fixture._intValue ) );
 
     sw::GlobalVariableInfo* pFloatInfo = fixture._manager.findVariable( "gv_testFloat" );
     SW_REQUIRE_NOT_NULL( pFloatInfo );
     SW_EXPECT_TRUE( pFloatInfo->setValue<float32>( 123.5f ) );
-    SW_EXPECT_NEAR( 123.5f, fixture._floatValue, 1e-4f );
+    SW_EXPECT_NEAR( 123.5f, static_cast<float32>( fixture._floatValue ), 1e-4f );
     pFloatInfo->resetToDefault();
-    SW_EXPECT_NEAR( 45.0f, fixture._floatValue, 1e-4f );
+    SW_EXPECT_NEAR( 45.0f, static_cast<float32>( fixture._floatValue ), 1e-4f );
 
     sw::GlobalVariableInfo* pStrInfo = fixture._manager.findVariable( "gv_testString" );
     SW_REQUIRE_NOT_NULL( pStrInfo );
@@ -191,7 +202,7 @@ SW_TEST_CASE( GlobalVariableTest, CommandLineIntegration )
     SW_EXPECT_TRUE( cmd.getParseErrors().empty() );
     SW_EXPECT_TRUE( fixture._manager.setValueFromString( "gv_testInt", sw::to_string( parsedInt ) ) );
     SW_EXPECT_TRUE( fixture._manager.setValueFromString( "gv_testString", parsedString ) );
-    SW_EXPECT_EQUAL( 777, fixture._intValue );
+    SW_EXPECT_EQUAL( 777, static_cast<int32>( fixture._intValue ) );
     SW_EXPECT_EQUAL( sw::string( "FromCLI" ), fixture._stringValue.get() );
 }
 
@@ -204,10 +215,10 @@ SW_TEST_CASE( GlobalVariableTest, EnumTakesEnumeratorNamesFromTheCommandLine )
 {
     SW_EXPECT_LOG( "GlobalVariable.EnumTextNotApplied" ); // 모르는 열거자 이름(Bogus)을 오류로 알린다
     sw::GlobalVariableManager manager;
-    int32                     namedValue{ 0 };
-    int32                     unknownValue{ 0 };
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumByName", sw::GlobalVariableType::Enum, &namedValue, int32{ 0 }, "", "TestMode" ) );
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumUnknown", sw::GlobalVariableType::Enum, &unknownValue, int32{ 0 }, "", "TestMode" ) );
+    sw::GlobalValue<TestMode> namedValue{ TestMode{} };
+    sw::GlobalValue<TestMode> unknownValue{ TestMode{} };
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumByName", namedValue, int32{ 0 }, "", "TestMode" ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumUnknown", unknownValue, int32{ 0 }, "", "TestMode" ) );
 
     sw::CommandLine cmd;
     cmd.initialize();
@@ -218,7 +229,7 @@ SW_TEST_CASE( GlobalVariableTest, EnumTakesEnumeratorNamesFromTheCommandLine )
     utf8* argv[]      = { argument0, argument1, argument2 };
     cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
     manager.updateFromCommandLine( &cmd );
-    SW_EXPECT_EQUAL( 0, namedValue ); // 파서가 걸리기 전에는 이름을 적용하지 않는다
+    SW_EXPECT_EQUAL( 0, readMode( namedValue ) ); // 파서가 걸리기 전에는 이름을 적용하지 않는다
 
     // 파서는 이 매니저의 것이라 되돌릴 일이 없다(매니저가 사라지면 함께 사라진다).
     manager.setEnumTextParser( SW_DELEGATE_LAMBDA( sw::GlobalVariableEnumTextParser, []( sw::string_view enumType, sw::string_view text, int32& outValue ) -> bool
@@ -230,17 +241,17 @@ SW_TEST_CASE( GlobalVariableTest, EnumTakesEnumeratorNamesFromTheCommandLine )
     } ) );
 
     SW_EXPECT_FALSE( manager.applyPendingEnumText() ); // Bogus
-    SW_EXPECT_EQUAL( 2, namedValue );
-    SW_EXPECT_EQUAL( 0, unknownValue );
+    SW_EXPECT_EQUAL( 2, readMode( namedValue ) );
+    SW_EXPECT_EQUAL( 0, readMode( unknownValue ) );
     SW_EXPECT_TRUE( manager.applyPendingEnumText() ); // 한 번 적용하면 비운다
 
     // 콘솔 · 에디터 입력도 같은 이름과 숫자를 받는다.
     SW_EXPECT_TRUE( manager.setValueFromString( "gv_testEnumUnknown", "Second" ) );
-    SW_EXPECT_EQUAL( 2, unknownValue );
+    SW_EXPECT_EQUAL( 2, readMode( unknownValue ) );
     SW_EXPECT_TRUE( manager.setValueFromString( "gv_testEnumUnknown", "1" ) );
-    SW_EXPECT_EQUAL( 1, unknownValue );
+    SW_EXPECT_EQUAL( 1, readMode( unknownValue ) );
     SW_EXPECT_FALSE( manager.setValueFromString( "gv_testEnumUnknown", "Bogus" ) );
-    SW_EXPECT_EQUAL( 1, unknownValue );
+    SW_EXPECT_EQUAL( 1, readMode( unknownValue ) );
 }
 
 /**
@@ -251,8 +262,8 @@ SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOnTheCommandLine )
 {
     SW_EXPECT_LOG( "GlobalVariable.EnumTextNotApplied" ); // 명령줄의 숫자를 오류로 알린다
     sw::GlobalVariableManager manager;
-    int32                     numberValue{ 0 };
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumNumber", sw::GlobalVariableType::Enum, &numberValue, int32{ 0 }, "", "TestMode" ) );
+    sw::GlobalValue<TestMode> numberValue{ TestMode{} };
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumNumber", numberValue, int32{ 0 }, "", "TestMode" ) );
 
     sw::CommandLine cmd;
     cmd.initialize();
@@ -262,27 +273,27 @@ SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOnTheCommandLine )
     utf8* argv[]      = { argument0, argument1 };
     cmd.parse( 2, argv, makeGlobalVariableTestBaseFolder() );
     manager.updateFromCommandLine( &cmd );
-    SW_EXPECT_EQUAL( 0, numberValue ); // 숫자는 파서가 없어도 있어도 바로 적용하지 않는다
+    SW_EXPECT_EQUAL( 0, readMode( numberValue ) ); // 숫자는 파서가 없어도 있어도 바로 적용하지 않는다
 
     manager.setEnumTextParser( SW_DELEGATE_LAMBDA( sw::GlobalVariableEnumTextParser, []( sw::string_view, sw::string_view, int32& ) -> bool
     {
         return false;
     } ) );
     SW_EXPECT_FALSE( manager.applyPendingEnumText() );
-    SW_EXPECT_EQUAL( 0, numberValue );
+    SW_EXPECT_EQUAL( 0, readMode( numberValue ) );
 
     sw::GlobalVariableInfo* pInfo = manager.findVariable( "gv_testEnumNumber" );
     SW_REQUIRE_NOT_NULL( pInfo );
     const sw::expected<void> number = pInfo->setValueFromCommandLine( "1" );
     SW_REQUIRE_FALSE( number.has_value() );
     SW_EXPECT_TRUE( number.error().kind() == sw::ErrorKind::InvalidArgument ); // 거절은 이유와 함께 돌아온다
-    SW_EXPECT_EQUAL( 0, numberValue );
+    SW_EXPECT_EQUAL( 0, readMode( numberValue ) );
     const sw::expected<void> unknownName = pInfo->setValueFromCommandLine( "NoSuchMode" ); // 파서가 이름을 받지 않는다
     SW_REQUIRE_FALSE( unknownName.has_value() );
     SW_EXPECT_FALSE( unknownName.error().message().empty() );
-    SW_EXPECT_EQUAL( 0, numberValue );
+    SW_EXPECT_EQUAL( 0, readMode( numberValue ) );
     SW_EXPECT_TRUE( pInfo->setValueFromString( "1" ) ); // 안쪽 글(에디터 · 프리셋)은 숫자를 받는다
-    SW_EXPECT_EQUAL( 1, numberValue );
+    SW_EXPECT_EQUAL( 1, readMode( numberValue ) );
 }
 
 /**
@@ -419,21 +430,22 @@ SW_TEST_CASE( GlobalVariableTest, FoundPointerSurvivesOtherRegistrations )
 {
     sw::GlobalVariableManager gvm;
 
-    int32 watched{ 11 };
-    SW_REQUIRE_TRUE( gvm.registerVariable( "gv_watched", sw::GlobalVariableType::Int32, &watched, int32{ 11 }, "" ) );
+    sw::GlobalValue<int32> watched{ 11 };
+    SW_REQUIRE_TRUE( gvm.registerVariable( "gv_watched", watched, int32{ 11 }, "" ) );
 
     sw::GlobalVariableInfo* pWatched = gvm.findVariable( "gv_watched" );
     SW_REQUIRE_NOT_NULL( pWatched );
 
     // 맵을 여러 번 재할당시킨다 — 값이 밀집 배열 안에 있었다면 pWatched 는 여기서 죽는다.
-    constexpr size_t  kFillCount = 256;
-    sw::vector<int32> listStorage( kFillCount, 0 );
+    constexpr size_t                                     kFillCount = 256;
+    sw::vector<sw::unique_ptr<sw::GlobalValue<int32>>> listStorage;
     for ( size_t fillIndex = 0; fillIndex < kFillCount; ++fillIndex )
     {
         sw::StringBuilder<sw::constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "gv_filler%#", fillIndex );
         const sw::string name{ nameBuilder.view() };
-        SW_REQUIRE_TRUE( gvm.registerVariable( name, sw::GlobalVariableType::Int32, &listStorage[fillIndex], int32{ 0 }, "" ) );
+        listStorage.push_back( sw::make_unique<sw::GlobalValue<int32>>( 0 ) );
+        SW_REQUIRE_TRUE( gvm.registerVariable( name, *listStorage.back(), int32{ 0 }, "" ) );
     }
 
     SW_EXPECT_TRUE_MSG( pWatched == gvm.findVariable( "gv_watched" ),
@@ -457,10 +469,10 @@ SW_TEST_CASE( GlobalVariableTest, RegistrationGenerationTracksRegisterAndUnload 
     sw::GlobalVariableManager gvm;
     const uint64              generationEmpty = gvm.getRegistrationGeneration();
 
-    int32 gameValue{ 1 };
-    int32 coreValue{ 2 };
-    SW_REQUIRE_TRUE( gvm.registerVariable( "gv_genGame", sw::GlobalVariableType::Int32, &gameValue, int32{ 1 }, "", "", "Game" ) );
-    SW_REQUIRE_TRUE( gvm.registerVariable( "gv_genCore", sw::GlobalVariableType::Int32, &coreValue, int32{ 2 }, "" ) );
+    sw::GlobalValue<int32> gameValue{ 1 };
+    sw::GlobalValue<int32> coreValue{ 2 };
+    SW_REQUIRE_TRUE( gvm.registerVariable( "gv_genGame", gameValue, int32{ 1 }, "", "", "Game" ) );
+    SW_REQUIRE_TRUE( gvm.registerVariable( "gv_genCore", coreValue, int32{ 2 }, "" ) );
     const uint64 generationRegistered = gvm.getRegistrationGeneration();
     SW_EXPECT_TRUE( generationRegistered > generationEmpty );
 
@@ -495,12 +507,12 @@ SW_TEST_CASE( GlobalVariableTest, ModulePendingValueOfWrongTypeWarnsOutsideTheLo
     utf8* argv[]      = { argument0, argument1, argument2 };
     cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
 
-    int32 lateValue{ 1 };
-    int32 lateGoodValue{ 1 };
-    SW_EXPECT_TRUE( manager.registerVariable( "gv_testModuleLate", sw::GlobalVariableType::Int32, &lateValue, int32{ 1 }, "", "", "Game" ) );
-    SW_EXPECT_TRUE( manager.registerVariable( "gv_testModuleLateGood", sw::GlobalVariableType::Int32, &lateGoodValue, int32{ 1 }, "", "", "Game" ) );
-    SW_EXPECT_EQUAL( 1, lateValue );
-    SW_EXPECT_EQUAL( 5, lateGoodValue );
+    sw::GlobalValue<int32> lateValue{ 1 };
+    sw::GlobalValue<int32> lateGoodValue{ 1 };
+    SW_EXPECT_TRUE( manager.registerVariable( "gv_testModuleLate", lateValue, int32{ 1 }, "", "", "Game" ) );
+    SW_EXPECT_TRUE( manager.registerVariable( "gv_testModuleLateGood", lateGoodValue, int32{ 1 }, "", "", "Game" ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( lateValue ) );
+    SW_EXPECT_EQUAL( 5, static_cast<int32>( lateGoodValue ) );
 }
 
 #if defined( SW_DO_CHECKS )
@@ -522,10 +534,10 @@ namespace
 SW_TEST_CASE( GlobalVariableTest, UnregisterDuringBroadcastAsserts )
 {
     sw::GlobalVariableManager manager;
-    int32                     watchedValue{ 1 };
-    int32                     otherValue{ 2 };
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testBroadcastWatched", sw::GlobalVariableType::Int32, &watchedValue, int32{ 1 }, "", "", "Game" ) );
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testBroadcastOther", sw::GlobalVariableType::Int32, &otherValue, int32{ 2 }, "", "", "Other" ) );
+    sw::GlobalValue<int32>    watchedValue{ 1 };
+    sw::GlobalValue<int32>    otherValue{ 2 };
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testBroadcastWatched", watchedValue, int32{ 1 }, "", "", "Game" ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testBroadcastOther", otherValue, int32{ 2 }, "", "", "Other" ) );
     sw::GlobalVariableInfo* pWatched = manager.findVariable( "gv_testBroadcastWatched" );
     SW_REQUIRE_NOT_NULL( pWatched );
     const sw::Subscription subscription = pWatched->registerOnValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &unregisterOtherModuleOnValueChanged ) );
@@ -550,7 +562,7 @@ SW_TEST_CASE( GlobalSecretTest, TextFormIsMaskedAndMaskIsRejected )
 {
     sw::GlobalVariableManager manager;
     sw::GlobalSecret          value;
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testSecret", sw::GlobalVariableType::Secret, &value, sw::string{}, "test" ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testSecret", value, sw::string{}, "test" ) );
     const sw::GlobalVariableInfo* pInfo = manager.findVariable( "gv_testSecret" );
     SW_REQUIRE_NOT_NULL( pInfo );
     SW_EXPECT_TRUE( pInfo->getValueAsString().empty() );

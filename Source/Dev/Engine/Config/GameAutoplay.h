@@ -12,6 +12,9 @@
 
 namespace sw
 {
+    template <typename T>
+    class GlobalValue;
+
     /**
      * @brief 게임 하나의 자동 플레이 등록 줄입니다. 문자열 · 값은 등록한 이미지(게임 모듈)의 정적 저장소에 있습니다.
      * @details 켜짐 상태는 그 게임의 전역 변수(`-gv_<게임>AutoPlay`) 하나에 있습니다 — 명령줄 · 전역 변수 패널 · 콘솔 · 툴바가 모두 같은 값을
@@ -19,10 +22,10 @@ namespace sw
      */
     struct GameAutoplayRegistration
     {
-        const utf8* _pGameName;     ///< 게임 이름(툴팁)
-        const utf8* _pDescription;  ///< 무엇을 자동으로 하는가(툴팁)
-        const utf8* _pVariableName; ///< 켜짐을 든 전역 변수 이름(`gv_hubAutoPlay`)
-        int32*      _pValue;        ///< 그 전역 변수(0 = 꺼짐)
+        const utf8*         _pGameName;     ///< 게임 이름(툴팁)
+        const utf8*         _pDescription;  ///< 무엇을 자동으로 하는가(툴팁)
+        const utf8*         _pVariableName; ///< 켜짐을 든 전역 변수 이름(`gv_hubAutoPlay`)
+        GlobalValue<int32>* _pValue;        ///< 그 전역 변수(0 = 꺼짐)
 
         static constexpr const utf8* kEntryKind = "Game autoplay";
 

@@ -13,6 +13,9 @@
 
 namespace sw
 {
+    template <typename T>
+    class GlobalValue;
+
     /**
      * @class ShooterAutoAimControllerComponent
      * @brief 자동 플레이가 켜지면 디렉터가 `prefabs/autoplay_ai.prefab.xml` 로 세워 플레이어 폰에 빙의시킵니다(`gv_hubAutoPlay` · 에디터 툴바 스위치 하나 — 끄면 플레이어 조종자가 다시 쥔다).
@@ -36,12 +39,12 @@ namespace sw
          *        쏘면서 근접도 치면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접을 보는 시나리오가 판마다 갈렸다.
          * @details 값이 아니라 스위치를 가리킨다 — 개발 부분의 갱신은 게임 플레이 중에만 돌아(에디터의 넷 시뮬은 아니다) 매 프레임 옮기면 그 월드에는 닿지 않았다.
          */
-        const int32* _pForceMelee{ nullptr };
+        const GlobalValue<int32>* _pForceMelee{ nullptr };
 
-        const int32* _pEnemiesOff{ nullptr }; ///< 감독이 적을 내지 않을 스위치입니다(`-gv_shooterNoEnemies` — 두 사람 대전 시나리오). 판이 시작할 때 본다
+        const GlobalValue<int32>* _pEnemiesOff{ nullptr }; ///< 감독이 적을 내지 않을 스위치입니다(`-gv_shooterNoEnemies` — 두 사람 대전 시나리오). 판이 시작할 때 본다
 
-        bool isEnemiesOff() const { return _pEnemiesOff != nullptr && *_pEnemiesOff != 0; }
-        bool isMeleeForced() const { return _pForceMelee != nullptr && *_pForceMelee != 0; }
+        bool isEnemiesOff() const;
+        bool isMeleeForced() const;
     };
 
     REFLECT( Category = "Shooter", DisplayName = "Shooter Auto Aim Controller", Tooltip = "AI controller that aims, shoots, picks weapons and circles the arena with the player pawn when auto play is on" )

@@ -62,13 +62,13 @@ namespace sw
             static void fill( RenderDiagnosticsPolicy& inoutPolicy )
             {
                 inoutPolicy._bGPUMessages        = gv_gpuMessages ? SW_TRUE : SW_FALSE;
-                inoutPolicy._gpuMessageLogBudget = static_cast<uint8>( MathUtil::clamp( gv_gpuMessageLogBudget, kUint8FieldMin, kUint8FieldMax ) );
+                inoutPolicy._gpuMessageLogBudget = static_cast<uint8>( MathUtil::clamp( static_cast<int32>( gv_gpuMessageLogBudget ), kUint8FieldMin, kUint8FieldMax ) );
                 inoutPolicy._bNanCheck           = gv_nanCheck ? SW_TRUE : SW_FALSE;
                 inoutPolicy._bShaderDebugCodegen = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
                 inoutPolicy._bindlessIndexCheck  = gv_validateBindlessIndex;
                 inoutPolicy._lightGridProducer   = gv_lightCulling;
                 inoutPolicy._fogDebugView        = gv_fogDebugView;
-                inoutPolicy._fogDebugSlice       = static_cast<uint8>( MathUtil::clamp( gv_fogDebugSlice, kUint8FieldMin, kUint8FieldMax ) );
+                inoutPolicy._fogDebugSlice       = static_cast<uint8>( MathUtil::clamp( static_cast<int32>( gv_fogDebugSlice ), kUint8FieldMin, kUint8FieldMax ) );
             }
         };
     } // namespace

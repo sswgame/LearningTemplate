@@ -39,14 +39,14 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
     SW_EXPECT_TRUE( pBoolInfo->_type == sw::GlobalVariableType::Boolean );
     SW_EXPECT_TRUE( pBoolInfo->getValue<bool>() );
     SW_EXPECT_EQUAL( sw::string( "Unit Test Bool Global Variable" ), pBoolInfo->_description );
-    SW_EXPECT_TRUE( pBoolInfo->_pData == &gv_testMacroBool );
+    SW_EXPECT_TRUE( pBoolInfo->_pData == sw::getGlobalVariableData( gv_testMacroBool ) );
     SW_EXPECT_TRUE( pBoolInfo->_bTestOnly );
 
     sw::GlobalVariableInfo* pIntInfo = manager.findVariable( "gv_testMacroInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
     SW_EXPECT_TRUE( pIntInfo->_type == sw::GlobalVariableType::Int32 );
     SW_EXPECT_EQUAL( 60, pIntInfo->getValue<int32>() );
-    SW_EXPECT_TRUE( pIntInfo->_pData == &gv_testMacroInt );
+    SW_EXPECT_TRUE( pIntInfo->_pData == sw::getGlobalVariableData( gv_testMacroInt ) );
     SW_EXPECT_TRUE( pIntInfo->_bTestOnly ); // Shipping 에도 남는 테스트용도 표시는 같다
 
     sw::GlobalVariableInfo* pFloatInfo = manager.findVariable( "gv_testMacroFloat" );
@@ -77,15 +77,15 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     SW_EXPECT_TRUE( pEnumInfo->_type == sw::GlobalVariableType::Enum );
     SW_EXPECT_EQUAL( sw::string( "TestGlobalVariableMode" ), pEnumInfo->_enumType );
     SW_EXPECT_EQUAL( 1u, pEnumInfo->_typeSize );
-    SW_EXPECT_TRUE( pEnumInfo->_pData == &gv_testMacroEnum );
+    SW_EXPECT_TRUE( pEnumInfo->_pData == sw::getGlobalVariableData( gv_testMacroEnum ) );
     SW_EXPECT_TRUE( std::holds_alternative<int32>( pEnumInfo->_defaultValue ) );
     SW_EXPECT_EQUAL( static_cast<int32>( TestGlobalVariableMode::Second ), std::get<int32>( pEnumInfo->_defaultValue ) );
 
     // 쓰고 되돌리면 등록 때 변수에서 읽은 기본값으로 돌아온다. 1 바이트 enum 에 1 바이트만 쓴다.
     SW_EXPECT_TRUE( pEnumInfo->setValue<int32>( static_cast<int32>( TestGlobalVariableMode::First ) ) );
-    SW_EXPECT_TRUE( gv_testMacroEnum == TestGlobalVariableMode::First );
+    SW_EXPECT_TRUE( static_cast<TestGlobalVariableMode>( gv_testMacroEnum ) == TestGlobalVariableMode::First );
     pEnumInfo->resetToDefault();
-    SW_EXPECT_TRUE( gv_testMacroEnum == TestGlobalVariableMode::Second );
+    SW_EXPECT_TRUE( static_cast<TestGlobalVariableMode>( gv_testMacroEnum ) == TestGlobalVariableMode::Second );
 
     sw::GlobalVariableInfo* pStringInfo = manager.findVariable( "gv_testMacroString" );
     SW_REQUIRE_NOT_NULL( pStringInfo );
@@ -103,7 +103,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
 namespace
 {
     /** @brief 엔진 리플렉션 enum(`RHIBackend`)을 형식으로 둔 케이스 전용 변수의 저장소입니다 — 실행 중인 `gv_rhiBackend` 는 교체기가 변경 콜백을 걸어 두어 건드리지 않는다. */
-    sw::RHIBackend s_testEngineEnumVariable = sw::RHIBackend::DirectX12;
+    sw::GlobalValue<sw::RHIBackend> s_testEngineEnumVariable{ sw::RHIBackend::DirectX12 };
     /** @brief 변경 콜백이 불린 횟수입니다. */
     int32 s_testEngineEnumChangedCount = 0;
 
@@ -124,8 +124,8 @@ namespace
 SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
 {
     sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
-    SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, sw::GlobalVariableType::Enum, &s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
-                                               "engine enum test variable", "RHIBackend", kTestEngineEnumModule, static_cast<uint32>( sizeof( sw::RHIBackend ) ), true ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
+                                               "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
     sw::GlobalVariableInfo* pInfo = manager.findVariable( kTestEngineEnumVariable );
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )
@@ -147,8 +147,8 @@ SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
 SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSkipsIt )
 {
     sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
-    SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, sw::GlobalVariableType::Enum, &s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
-                                               "engine enum test variable", "RHIBackend", kTestEngineEnumModule, static_cast<uint32>( sizeof( sw::RHIBackend ) ), true ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
+                                               "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
     sw::GlobalVariableInfo* pInfo = manager.findVariable( kTestEngineEnumVariable );
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )

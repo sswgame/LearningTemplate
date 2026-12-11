@@ -322,7 +322,7 @@ namespace sw
         if ( _bStarted == SW_FALSE )
         {
             _bStarted = SW_TRUE;
-            SW_LOG_INFO_ID( "ServerPoseOverlaySubsystem.AuthorityGhostPollingServer", "Authority ghost polling the server debug channel on 127.0.0.1:%#", gv_serverPoseOverlayPort );
+            SW_LOG_INFO_ID( "ServerPoseOverlaySubsystem.AuthorityGhostPollingServer", "Authority ghost polling the server debug channel on 127.0.0.1:%#", static_cast<int32>( gv_serverPoseOverlayPort ) );
         }
         schedulePoll();
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
