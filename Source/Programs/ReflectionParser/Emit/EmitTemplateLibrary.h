@@ -4,10 +4,11 @@
  */
 #pragma once
 #include "Core/CoreMinimal.h"
-#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
+    class AbsolutePath;
+
     // ------------------------------------------------------------------------------
     // 1) emit — *.tpl 골격 이름
     // ------------------------------------------------------------------------------

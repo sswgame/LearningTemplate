@@ -5,7 +5,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 namespace sw
 {

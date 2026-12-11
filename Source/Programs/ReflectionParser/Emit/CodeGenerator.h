@@ -9,12 +9,17 @@
 #include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
-#include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
-#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 
 namespace sw
 {
+    class LayoutSchemaGenerator;
+    struct ParsedEnumInfo;
+    struct ParsedFunctionInfo;
+    struct ParsedHeader;
+    struct ParsedPropertyInfo;
+    struct ParsedTypeInfo;
+
     // ------------------------------------------------------------------------------
     // 1) generate — 파싱 메타 → .gen.cpp / .gen.h 텍스트
     // ------------------------------------------------------------------------------

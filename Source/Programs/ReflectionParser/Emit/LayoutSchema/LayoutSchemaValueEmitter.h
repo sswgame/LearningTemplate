@@ -11,6 +11,8 @@
 
 namespace sw
 {
+    struct ParsedTypeInfo;
+
     /** @brief 정규 문자열을 짓는 버퍼입니다. 필드마다 임시 글을 만들지 않고 한 버퍼에 이어 붙인 뒤 끝에 한 번만 `string` 으로 옮깁니다. */
     using LayoutCanonicalBuilder = StringBuilder<constant::buffer::kMax1024>;
 

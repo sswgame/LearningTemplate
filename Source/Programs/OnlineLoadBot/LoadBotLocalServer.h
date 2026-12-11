@@ -16,22 +16,21 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
-#include "Programs/OnlineLoadBot/LoadBotMetrics.h"
-
 namespace sw
 {
-    class ServiceStore;
+    class IClock;
     class IStreamTransport;
+    struct LoadBotServerStats;
     class MetricRegistry;
     class OnlineServerRuntime;
     class OnlineServiceHost;
+    class ServiceStore;
 
     struct ServerConfig;
     struct ServiceStoreCommitStats;

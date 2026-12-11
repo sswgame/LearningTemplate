@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
