@@ -6,11 +6,11 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - C++17 만(`concept` · `consteval` · 20 모듈 금지). 다중 상속 · 가변 정적(숨은 싱글턴) 금지.
 - 결함은 형식 · API · 접근 제어(`private` · `= delete` · `static_assert`)로 막고, 린트는 형식으로 못 막는 틈에만 둔다. 성능을 떨어뜨리지 않는다.
-- 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 모양이 틀렸으면 재지 않고 고친다(측정은 조절 값 · 퇴행 확인에만).
+- 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 측정을 쓰는 자리는 "리팩토링 · 성능 판단" 을 본다.
 - 앞으로의 규모(에셋 수십만 · DLC · 모드)로 고른다. 언리얼 · 유니티 · Godot 을 영역마다 견줘 나은 쪽만 빌린다. "X 와 같다" 는 근거가 아니다.
 - 쓰는 곳이 하나면 새 형식 · 래퍼 · 기반 가상을 만들지 않는다(형식 방어 장치는 예외). 호출자가 하나인 래퍼는 기존 함수의 꼴을 바꾼다.
 - 정책 값은 Config JSON 에 두고 없으면 오류로 멈춘다(폴백 없음). 개발 전용은 `Config/Dev/`, 웹 제한은 웹 전용 깃발, 외부 라이브러리 수정은 vcpkg overlay.
-- 사용자가 세운 구조를 뒤집기 전에 `git log -S` 로 이유를 찾고, 뒤집을 판단이면 먼저 묻는다.
+- 사용자가 세운 구조를 뒤집기 전에 `git log -S` 로 이유를 찾는다. 뒤집을지는 CLAUDE.md 원칙 3 대로 상용 엔진과 견줘 정하고 이유를 남긴다.
 - 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수. `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존).
 - 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`. 오래 살고 인스턴스가 적은 클래스는 pimpl, 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자).
 - 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
@@ -19,7 +19,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new` 등)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
 - 부르는 곳 없는 공개 API 는 지우지 않는다(지우는 것은 중복 · 잔재). 안 쓰는 실행 · ctest · 스크립트 인자는 지우고 옛 이름은 `_bannedNames` 에 올린다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
-- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(인터페이스 데코레이터 · `DecoratorSlot` · `ObserverSlot` · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
+- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(인터페이스 데코레이터 · `ObserverSlot` · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
 - 값을 읽기만 하는 감시 값과 함수 하나를 부르는 개발 명령은 Dev 파일 대신 런타임 형식의 `FUNCTION( Watch = "…" )` · `FUNCTION( DevCommand = "…" )` 로 적는다(언리얼 `UFUNCTION(Exec)`). Dev 는 형식 이름으로 찾아 부르므로 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템이면 `kSubsystemName` 이 형식 이름과 같아야 하고(생성 코드가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다). 벽시계 감시 값 · 여러 단계를 잇는 명령 · HUD 그리기는 Dev 파일에 남는다.
 
 ## C++ style
@@ -73,7 +73,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
 - 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
 - 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. `FormatDesc` 가 머리 쓰기 · 검사 · 거절을 맡는다. 손으로 짠 매직 · 버전 비교 금지.
-- 저장 형식 판(`FormatDesc` 판 · `REFLECT( Version )` · 도구 상태 파일 판)의 첫 판은 0 이다. 출시 전에는 옛 판을 읽는 이전 경로(판 분기 · 변환 단계)를 두지 않고 옛 파일은 오류로 멈춘다. 0 이 아닌 저장 형식 판은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만 둔다(사용자 결정 8f74a997ac · 2026-12-03). 캐시 무효화 키(`kBakeVersion` · `kImporterVersion` · 스탬프 머리 글 숫자)는 저장 형식이 아니라 0 에서 시작해 출력이 바뀔 때 올린다.
+- 저장 형식 판(`FormatDesc` 판 · `REFLECT( Version )` · 도구 상태 파일 판)의 첫 판은 0 이다. 출시 전에는 옛 판을 읽는 이전 경로(판 분기 · 변환 단계)를 두지 않고 옛 파일은 오류로 멈춘다. 0 이 아닌 저장 형식 판은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만 둔다. 캐시 무효화 키(`kBakeVersion` · `kImporterVersion` · 스탬프 머리 글 숫자)는 저장 형식이 아니라 0 에서 시작해 출력이 바뀔 때 올린다.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
 - **래칫**(`Config/Rules/Lint/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
@@ -157,7 +157,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | --- | --- | --- |
 | 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · `SW_ASSERT` | `printf` · `assert` |
 | 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
-| 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기는 `isWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 리소스 신원") | 문자열 경로 오버로드(private) |
+| 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기 허가는 `FileWritePolicy::validateWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 에셋 신원") | 문자열 경로 오버로드(private) |
 | 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::execute` · `DynamicLibrary::loadAt`(Scripts 는 `common/run_process.py`) | `getenv` · `system` · `dlopen` · Python `subprocess`(`code-patterns`) |
 | 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `sscanf` · 손으로 쪼개는 루프 |
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |

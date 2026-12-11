@@ -26,7 +26,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 - **ViewModel 헤더는 가볍게**: 값 헤더만. 되돌리기 배선의 소유 객체는 전방 선언한 `unique_ptr` 이다. 공용 GUI 헤더(`EditorPanel.h` · `EditorPanelRegistrySubsystem.h` · `EditorPreviewPanel.h` · `EditorDocumentPanel.h`)는 막힌 폴더에 닿지 않게 둔다.
 - **트리와 긴 목록**: ViewModel 이 펼침 상태(`SetNextItemOpen` 을 넣고 `TreeNodeEx` 결과를 명령으로 돌려받는다)를 쥐고, 구조가 바뀔 때까지 납작하게 편 행을 캐시하며, 화면에 보이는 행만 세부를 채운다(`HierarchyViewModel`). 끝이 없는 납작 목록은 `EditorVirtualList` 로 그리고, `ImGuiListClipper` 를 그대로 쓰거나 모든 행을 그리지 않는다.
 - **인스펙터 확장**(`IComponentInspector`)은 `EditorPropertyGridTarget` 을 값으로 받고 컴포넌트 포인터를 받지 않으며 컴포넌트 헤더를 include 하지 않는다. 값은 편집 모델에서 오고 등록은 `SW_EDITOR_INSPECTOR_FOR_TYPE`.
-- **속성 격자**(`Common/Widgets/PropertyGrid`, ViewModel `Model/PropertyGridViewModel`): View 는 행 id 만 쥐고 명령은 행 id 를 받는다(`setRowValue` · `setPropertyText` · `setAssetPath` · 컨테이너 · 맵 명령 …). 위젯은 그린 직후 쓰기 명령 **앞에서** `PropertyGridUndo::trackRowEdit` 를 부른다. 값 구조를 바꾸는 편집은 모든 행을 그린 뒤 돈다. 그리기 함수(`IPropertyDrawer::draw( const PropertyValueRow&, PropertyGridViewModel& )`)는 편집을 명령으로 돌려주고, 필요한 씬 읽기는 `Model/` 의 값 수집기가 한다.
+- **속성 격자**(`Common/Widgets/PropertyGrid`, ViewModel `Model/PropertyGridViewModel`): View 는 행 id 만 쥐고 명령은 행 id 를 받는다(`setRowValue` · `setPropertyText` · `setAssetPath` · 컨테이너 · 맵 명령 …). 위젯은 그린 직후 쓰기 명령 **앞에서** `PropertyGridUndo::trackRow` 를 부른다. 값 구조를 바꾸는 편집은 모든 행을 그린 뒤 돈다. 그리기 함수(`IPropertyDrawer::draw( const PropertyValueRow&, PropertyGridViewModel& )`)는 편집을 명령으로 돌려주고, 필요한 씬 읽기는 `Model/` 의 값 수집기가 한다.
 - **AssetTypeActions 와 뷰포트 시각화도 같은 모양으로 나눈다**: 등록 · 배치는 `Model/`, 시각화는 `EditorVisualizerDrawList` 에 모아(`SW_EDITOR_VISUALIZER_GATHER`) 값만 그린다. 상호작용 도구는 `SW_EDITOR_VISUALIZER_TOOL`(View TU 에서만)로 등록하고 Model 에서 그려 명령을 돌려보내며, 집기는 `EditorViewportPickViewModel` 에서 id 를 받는다.
 
 ## 숫자가 아니라 토큰
@@ -36,7 +36,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 - 여러 패널에서 보이는 결함은 한 번에 고친다 — 토큰, `EditorThemeUtil`, 공용 위젯(`EditorWidgets` · `EditorChrome`)에서. 패널마다 `PushStyleColor` 나 크기 리터럴을 쓰는 것은 틀린 고침이다.
 - 공용 모양을 쓴다: 도구 모음 `EditorCommandGUI::drawToolbarButton`(대화상자는 `drawCommandButton`, 툴팁 · 단축키는 명령에서 온다), 묶음 `drawToolbarSeparator`, 그 밖의 버튼 · 토글 `EditorWidgets::drawButton( EditorButtonDesc )`(모양은 `EditorButtonShape`, 보기 옵션 팝업은 `Filter` 아이콘의 `Icon` 버튼), 검색 줄 `drawFilterBar`(칸만은 `drawSearchField`), 빈 상태 `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`, 상태 `drawPanelStatus`, 개수 `drawCountLabel`, 잘린 이름 `drawClampedLabel`, 너비 `EditorChrome::setNextItemWidthColumns`.
 - 라벨은 짧게 두고 긴 글은 툴팁(`drawPropertyRowLabel` · `drawInlineLabel` · `drawTooltip` · `drawHelpMarker`), 드문 설정은 `beginAdvancedSection` 아래에 둔다. 라벨은 왼쪽(`drawTextField` · `drawTextFieldMultiline` · `beginCombo`)이고 보이는 라벨이 있는 `ImGui::BeginCombo` 는 쓰지 않는다.
-- 형식이 막는다: 에디터 코드는 ImGui 입력 위젯 · 버튼(`Button` · `SmallButton` · `ImageButton`)을 부를 수 없고(`EditorImGuiInputGuard.h`, `EditorWidgets.cpp` 만 예외) 버튼은 `drawButton` 을 지난다. `EditorWidgets::inputInt` · `dragFloat` · `combo` … 은 `EditorWidgetID`(`SW_WIDGET_ID( "##…" )` 는 컴파일 때 검사, 또는 `EditorWidgetID::fromString`)를 받는다.
+- 버튼은 `drawButton` 을 지난다(ImGui 버튼은 아래 "입력과 맥락 메뉴" 의 가드가 막는다). `EditorWidgets::inputInt` · `dragFloat` · `combo` … 은 `EditorWidgetID`(`SW_WIDGET_ID( "##…" )` 는 컴파일 때 검사, 또는 `EditorWidgetID::fromString`)를 받는다.
 
 ## 에디터의 앱 화면 규칙
 
@@ -101,4 +101,4 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 | R12 | 끌 수 있는 목록 행은 누를 때가 아니라 끌기 문턱 아래로 뗄 때 선택한다(`wasItemClickedWithoutDrag`) |
 | R13 | 속성 붙여넣기는 클립보드가 칸의 형식으로 읽힐 때만 켜진다(`canPasteText`). 칸 위의 Ctrl+C · Ctrl+V 는 행 메뉴의 복사 · 붙여넣기(`property.copyValue` · `property.pasteValue`)이고, 에셋 칸의 메뉴는 에셋으로 찾아가기 · 참조 찾기를 더한다 |
 
-형식이 막는다: `Common/Input/EditorImGuiInputGuard.h` 가 모든 에디터 타깃에서 ImGui 입력 · 팝업 · 끌어놓기 · 입력 위젯 함수를 `[[deprecated]]` 오류로 다시 선언한다. CMake 소스 속성(`SW_EDITOR_INPUT_ADAPTER` · `SW_EDITOR_NODE_GRAPH_ADAPTER` · `SW_EDITOR_WIDGET_ADAPTER`)이 표시한 어댑터 파일만 예외다 — 소스 안 `#define` 은 재정의 오류다. 끌기 페이로드는 POD 하나 `{kind, uint64 id}`(`EditorDragPayload`)이고 이름이 아니라 종류로 받는다. 명령은 대상(`EditorCommandTarget`)을 받아 다음 프레임 시작에 돈다(`queueCommand`).
+형식이 막는다: `Common/Input/EditorImGuiInputGuard.h` 가 모든 에디터 타깃에서 ImGui 입력 · 팝업 · 끌어놓기 · 입력 위젯 · 버튼(`Button` · `SmallButton` · `ImageButton`) 함수를 `[[deprecated]]` 오류로 다시 선언한다. CMake 소스 속성(`SW_EDITOR_INPUT_ADAPTER` · `SW_EDITOR_NODE_GRAPH_ADAPTER` · `SW_EDITOR_WIDGET_ADAPTER`)이 표시한 어댑터 파일만 예외다 — 소스 안 `#define` 은 재정의 오류다. 끌기 페이로드는 POD 하나 `{kind, uint64 id}`(`EditorDragPayload`)이고 이름이 아니라 종류로 받는다. 명령은 대상(`EditorCommandTarget`)을 받아 다음 프레임 시작에 돈다(`queueCommand`).

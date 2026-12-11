@@ -177,7 +177,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 업계 공용어는 그대로(Cook · Pawn · Possess). 한 엔진 · 게임 고유 이름 · 브랜드는 내용으로(`BugReport`) |
 | Pack(`.pack`) · Watch(자동화 감시 값 — Probe 는 라이트 · 리플렉션 프로브, 카메라 충돌 프로브, 운영 상태 프로브만. 확인용 컴포넌트는 `…TestComponent`, 자체 테스트 상태는 `…TestState`) · Scene(씬 컨테이너 — World 는 월드 공간 뜻만) |
 | Module 은 동적으로 올리는 코드 단위만(모듈 문맥의 Image → Library). 렌더러 확장점은 `RenderExtension` (언리얼 SceneViewExtension) |
-| Host = 엔진을 돌리는 프로세스와 그 쪽(`HostSubsystem`, 짝 `EngineSubsystems`). 네트워크 끝점 `NetEndpoint*`, 에디터 패널 진입점 `IEditorPanelSubsystem`, 온라인 키트 `IOnlineServerService` · `OnlineClientService` |
+| Host = 엔진을 돌리는 프로세스와 그 쪽(호스트 범위 서브시스템 `HostLaunch::addHostSubsystem`, 짝 `EngineSubsystems`). 네트워크 끝점 `NetEndpoint*`, 에디터 패널 진입점 `IEditorPanelSubsystem`, 온라인 키트 `IOnlineServerService` · `OnlineClientService` |
 | Runtime = 모든 호스트에서 도는 것(키트 `Runtime/`, [FolderLayout](FolderLayout.md) "층 격자" 의 종류). 정의 하나의 실행 중 상태에는 꼬리 `…Runtime` 대신 `…State` 를 쓴다. 모듈 C-ABI 계약은 `Source/Host/ModuleAPI` (언리얼 모듈 형식) |
 | 층 낱말: 층 이름(Core · Foundation · Engine · Game · Editor · Dev · Host)은 최상위 폴더 이름과 같다. 층을 내보내는 매크로는 `SW_<층>_API` 이고 층 이름을 줄이지 않는다(DLL 하나에 매크로 하나, Dev 층은 `SW_DEV_<칸>_API`). 형식이 놓인 층과 다른 층 이름을 접두로 붙이지 않는다(Engine 의 `GameNet…`, Core 의 `Dev…`). `GameObject` · `GameMode` · `GameInstance` 같은 업계 합성어는 층 낱말이 아니다 (언리얼 `CORE_API` · `ENGINE_API`) |
 | `Foundation` 은 최상위 층 이름으로만 쓴다. 층 안 폴더 이름이나 주석의 "바닥 층" 뜻으로 쓰지 않는다. 층 · 모듈 바닥 폴더는 `Base` 다(폴더는 린트 `folder-layout` 의 `_layerOnlyFolderNames` 가 막는다) |
@@ -198,14 +198,13 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 실행 중 바꿔 끼우기는 `HotReload`(모듈 · 셰이더 · 설정 · 에셋 — `Live` 는 `LiveOps` 만). 망 상태 흉내는 `NetEmulation`. 로그 창은 `OutputLog`, 명령 입력은 `DevConsole`. 속성 그리드 위젯 · 행 그리기 확장은 `PropertyGrid*` · `IPropertyDrawer`, 패널만 `Inspector` (언리얼 Hot Reload · NetEmulation · Output Log, 유니티 PropertyDrawer) |
 | 알림: 버스의 "바뀌었다" 는 `<X>Changed` · `<X>Revoked`, 플레이어 알림 `<X>Notification`, 운영 공지 `Announcement`. `Notice` 는 영어 관용구만 (Apple · Google 서버 알림) |
 | 은유 대신 내용: 셈 `Stats`, 기록 `History`, `InstancedStruct`. 매크로는 낱말마다 `_`(`SW_THEME_COLOR`) (언리얼 FCookStats) |
-| Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 두고, 바꾸기 전에 사용자에게 묻는다 |
+| Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 둔다 |
 | Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다 |
-| 키트 규칙 값 묶음은 `Rules`(옛 `MatgoSettings` 류), 사용자 · 프로젝트 전역 설정은 `Settings`, 초기화 인자는 `Desc`(초기화 인자로 쓰인 Config · Params 포함) <!-- keep-old-name --> |
 | 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 |
 | 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 (언리얼 APawn · Instigator) |
 | `Window` 는 OS · UI 창만, 시간 구간(격투 hit · cancel window 포함)은 `Interval` · `Span`. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` |
 | 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(글 표기는 소문자 16진 32 자). 금지어와 고른 낱말은 `_bannedTerms` |
-| `GameObjectStore` 는 나눈다(컴포넌트 풀 · id 표 `SlotHandleTable` · beginPlay 대기열을 떼고 남는 소유자는 `GameObjectRegistry`). `SubsystemScope` 는 `SubsystemCollection` 에 합친다(언리얼 FSubsystemCollection). `LRUMap` → `LRUCache`. 게임 슬롯은 `Slot` 을 유지하고 역할별 이름은 나눠 둔다. 에디터 뿌리 이름에 Engine 낱말을 쓰지 않고, `EditorContext` 는 이름 전에 구조부터 본다 |
+| 에디터 뿌리 이름에 Engine 낱말을 쓰지 않고, `EditorContext` 는 이름 전에 구조부터 본다 |
 | 모든 낱말을 업계 용어와 대조한다(형식 이름은 기전을 말하고 장르 어휘를 쓰지 않는다). 개명이 있는 묶음마다 `api-diff` 를 돌린다 |
 | 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget`, `GlobalVariable`, `GameObjectManager` · `Kit` · `GameFeature`, Foundation/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` |
 

@@ -1,6 +1,6 @@
 # SW Engine Project Instructions
 
-아래 공통 규칙과 빌드 명령을 지키고, 세부 규칙은 표에서 일에 맞는 `docs/agents/` 파일만 읽는다(큰 파일은 `## ` 절만). 린트 · 훅 · 컴파일이 강제하는 규칙은 "강제" 로 표시돼 있다. 할 일 · 계획은 `docs/NEXT.md` 하나. 사용자가 따로 요청하지 않으면 기존 프로젝트 관례를 지킨다.
+아래 공통 규칙과 빌드 명령을 지키고, 세부 규칙은 표에서 일에 맞는 `docs/agents/` 파일만 읽는다(큰 파일은 `## ` 절만). 린트 · 훅 · 컴파일이 강제하는 규칙은 "강제" 로 표시돼 있다. 사용자가 따로 요청하지 않으면 기존 프로젝트 관례를 지킨다.
 
 ## 규칙 파일 — 일에 맞는 하나만 읽는다
 
@@ -29,8 +29,7 @@
 
 - 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋은 CC0 만 쓴다(`Content/common/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
 - 에셋 정체성은 GUID 다(글 칸은 `guid:`). 에셋은 `move-asset` 으로 옮긴다. 판 번호는 모두 0 이다(배포 전).
-- 모바일 하한은 2020 년 이후 출시 스마트폰이다. bindless · GPU 주도 · 기능 하한은 이 기기군의 실제 지원으로 정한다.
-- Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 기기 질의로 있을 때만 쓰는 덧붙임이고, 1.2 경로(legacy `vkCmdPipelineBarrier`)가 정본이다.
+- 모바일 · Vulkan 하한은 [Platform](docs/agents/Platform.md).
 - 네이버 액세스 토큰 로그인은 설정에서 거절한 채 둔다. 실제 서비스 테스트 때 공식 문서로 검증 방식을 확인하고 푼다.
 
 ### DLL 내보내기 매크로
@@ -59,9 +58,8 @@ cmake --preset Ninja-Debug
 cmake --build --preset Ninja-Debug
 ```
 
-- 빌드는 메인 작업 폴더에서만 하고 작업자는 빌드하지 않는다(훅 강제). 묶음 검증은 `preflight` 스킬이다(Release · ASan · Server, Debug 없음).
-- 단언은 Shipping 이 아닌 모든 빌드에서 켜진다(`SW_DO_CHECKS`). Debug 에서만 도는 진단은 `build::kDebug` 와 `if constexpr` 로 갈라 검증 빌드에서도 컴파일되게 한다.
+- 묶음 검증은 `preflight` 스킬이다. 단언 · Debug 전용 진단은 [CppStyle](docs/agents/CppStyle.md) "Build configuration switches".
 
 ## 쓰기
 
-업계에서 굳은 외래어 · 영어 용어를 쓰고 지어낸 말을 쓰지 않는다. 새로 쓰는 로그 · 단언 문자열은 한국어로 쓰고, 이미 영어로 적힌 것은 고치지 않는다(사용자 결정 2026-12-03). 커밋 메시지는 요약 줄 다음에 `원인:` → `조치:` → `결과:`(commit-msg 훅 강제). `docs/NEXT.md` 한 줄을 끝내는 커밋은 꼬리말 `NEXT: <그 줄 첫 낱말> 끝` 으로 맺는다(줄마다 하나). 그 줄이 남아 있으면 `py -3 -m Scripts next-done` 이 preflight 를 멈춘다. 작업자는 `docs/NEXT.md` 를 고치지 않고, 통합 커밋이 끝난 줄을 지운다(감사 줄은 커밋 메시지에 `감사 <ID>` 를 적고, 주석의 `감사 <ID>` 는 `git log --grep` 으로 찾는다). NEXT 묶음은 시작 전에 코드와 다시 대조한다. NEXT 에는 할 일만 둔다: 규칙 · 결정은 `docs/agents/`, 진행은 git(린트 `docs-shape`).
+새로 쓰는 로그 · 단언 문자열은 한국어로 쓰고, 이미 영어로 적힌 것은 고치지 않는다. `docs/NEXT.md` 한 줄을 끝내는 커밋은 꼬리말 `NEXT: <그 줄 첫 낱말> 끝` 으로 맺는다(줄마다 하나). 그 줄이 남아 있으면 `py -3 -m Scripts next-done` 이 preflight 를 멈춘다. 작업자는 `docs/NEXT.md` 를 고치지 않고, 통합 커밋이 끝난 줄을 지운다(감사 줄은 커밋 메시지에 `감사 <ID>` 를 적고, 주석의 `감사 <ID>` 는 `git log --grep` 으로 찾는다).

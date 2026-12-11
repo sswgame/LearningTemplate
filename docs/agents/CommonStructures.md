@@ -2,9 +2,7 @@
 
 같은 일을 하는 형식은 하나만 둔다. 새 형식 · 함수 · 열거를 만들기 전에 이 표에서 그 일을 찾는다. 있으면 정본을 쓰고, 정본이 받지 못하면 정본을 넓힌다(옆에 새로 만들지 않는다). 따로 둘 근거는 CppStyle 의 둘뿐이다: 합치면 성능이 숫자로 떨어짐, 형식이 막던 결함을 옮길 수 없음.
 
-공용 형식(Core · Foundation 의 새 형식, 여러 폴더가 쓸 결과 형식 · 열거 · 도움 함수)은 공용 형식 갈래(작업 종류 `restructure`)만 만든다. 결함 수정 · 기능 작업자(`implement`)는 표에 없는 공용 형식이 필요하면 만들지 않고 자기 폴더 안에서 끝내거나, 필요한 형식을 보고에 적는다. 통합 담당이 그 보고를 모아 공용 형식 갈래를 띄운다.
-
-통합 담당(에이전트 `integrator`)은 갈래를 합칠 때 갈래끼리 따로 들인 같은 일 형식을 정본 하나로 모으고, 옛 이름을 `Config/Rules/Lint/NamingWordsBannedNames.json` 에 올리고, 이 표에 줄을 더한다.
+공용 형식(Core · Foundation 의 새 형식, 여러 폴더가 쓸 결과 형식 · 열거 · 도움 함수)은 공용 형식 갈래(작업 종류 `restructure`)만 만든다. 결함 수정 · 기능 작업자(`implement`)는 표에 없는 공용 형식이 필요하면 만들지 않고 자기 폴더 안에서 끝내거나, 필요한 형식을 보고에 적는다. 통합 담당이 그 보고를 모아 공용 형식 갈래를 띄우고, 갈래끼리 따로 들인 같은 일 형식은 합칠 때 정본으로 모은다(에이전트 `integrator`).
 
 ## 표
 
@@ -76,6 +74,5 @@
 | 탈퇴 후속 작업(지운 계정의 키트 레코드 정리 · 고친 정리의 소급) | 판 있는 탈퇴 훅 `IAfterDeleteAccount`(`getVersion`). 판을 올리면 계정 키트가 묘비 선 계정 모두에 한 번 다시 부른다(`LoginStoreLogic::replayAfterDeleteAccount`, 판 있는 서버 백필) | Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h | 키트마다 소급 정리 예약 작업 · 진행 레코드, 다른 키트가 원장 묘비로 탈퇴 판정 |
 | 판 있는 서버 백필(색인 채우기 · 고친 훅 다시 돌기 — 판 · 커서 · 쪽 · 배포 창 · 회차 차지) | 진행 줄과 쪽 하나는 `ServiceBackfillRecord::runPage` · `readDone`, 쪽의 일은 `IServiceBackfillStep`, 예약 회차는 `ServiceBackfillJob`, 배포 창은 `OnlineServerConfig::getBackfillRollout` | Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h, Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h | 쓰는 곳마다 진행 레코드 · 판 비교 · 커서 · 끝 표지를 손으로 돌리기, 서비스마다 `holdRun` · `request` · 끝 표지 회차 짝을 다시 짜기 |
 | 계정이 낀 묶음 찾기(탈퇴 정리가 계정의 채널 · 관계를 읽기) | 계정이 앞 칸인 색인 표(`ServiceKey`, 예 `ChatWhisperParticipantKey` `<참여자>/<날짜 끝>/<상대>`)를 쓰는 트랜잭션에 함께 넣고 TTL 색인 규칙으로 같은 기간에 지운다. 옛 데이터는 판 있는 서버 백필로 채운다 | Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.cpp | 계정마다 표 전체를 훑어 참여자 칸으로 고르기(N × C) |
-| 프로파일 구간의 종류(CPU · GPU 패스 · GPU 프레임 · GPU 컴퓨트) | `ProfileScopeKind`(`FrameProfilerSubsystem::registerScope` 가 받고 `getScopeKind` 로 읽는다) | Engine/Profiling/ProfileScopeID.h | 구간 이름 앞머리(`GPU.`)로 가르기 |
 | 프로파일 구간의 통계 그룹(GPU 패스 · GPU 프레임 · 씬 서비스 …)과 장치(CPU · GPU) | 그룹은 등록 표 `ProfileStatGroup`(새 그룹은 상수 선언 + `SW_DEFINE_PROFILE_STAT_GROUP` 한 줄, `registerScope` 가 받고 `findScopeGroup` 의 주소로 견준다), 장치는 그룹이 드는 `ProfileDevice`(`getScopeDevice`) | Engine/Profiling/ProfileStatGroup.h | 구간 이름 앞머리(`GPU.`)로 가르기, 그룹마다 열거 값 · switch 늘리기 |
 | 그래프 노드의 캔버스 id(지우기 · 이름 바꾸기 · 되돌리기를 넘어 같은 노드를 가리킴) | `EditorGraphNodeIDTable`(모델이 발급) | Editor/Common/Widgets/Model/EditorNodeGraphRules.h | 노드 배열 번호 + 1 을 id 로 쓰기 |
