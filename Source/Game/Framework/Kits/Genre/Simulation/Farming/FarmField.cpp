@@ -210,6 +210,17 @@ namespace sw
         return &_listTile[static_cast<size_t>( _topology.toIndex( x, y ) )];
     }
 
+    uint32 FarmField::getTilledCount() const
+    {
+        uint32 tilledCount = 0;
+        for ( const FarmTile& tile : _listTile )
+        {
+            if ( tile._bTilled == SW_TRUE )
+                ++tilledCount;
+        }
+        return tilledCount;
+    }
+
     uint32 FarmField::getCropCount() const
     {
         uint32 cropCount = 0;

@@ -77,7 +77,9 @@ namespace sw
         [[nodiscard]] bool submitEntryFeeChange( int32 delta );
 
         // ---- 읽기(클라이언트 모듈. 디렉터는 틱 뒤에만 쓴다) ----
-        const ThemeParkSimulation&   getSimulation() const { return _simulation; }
+        const ThemeParkSimulation& getSimulation() const { return _simulation; }
+        FUNCTION( Watch = "ThemePark.GuestCount", Tooltip = "Guests in the park of the first park game mode" )
+        uint32                       getGuestCount() const { return _simulation.getGuestCount(); }
         const vector<RidePlacement>& getPlacements() const { return _listPlacement; }
         /** @brief 공원 원점의 요(라디안)입니다 — 놀이기구 모습이 공원과 함께 돈다. */
         float32 getParkYaw() const { return _parkYaw; }

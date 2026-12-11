@@ -26,6 +26,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -95,9 +96,17 @@ namespace sw
         const FarmField& getField() const { return _field; }
         /** @brief 농부 자리입니다(절대 — 뷰 · AI 는 `WorldOrigin::toLocal` 로 옮겨 쓴다). */
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition{ _playerPosition }; }
-        bool             isRaining() const { return _bRaining == SW_TRUE; }
+        FUNCTION( Watch = "Farm.FarmerX", Tooltip = "World X of the farmer" )
+        float32 getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "Farm.Raining", Tooltip = "1 while the shared session weather is rain (its wetness is half or more)" )
+        bool isRaining() const { return _bRaining == SW_TRUE; }
         /** @brief 지난 틱에 농부가 걸었으면(이동 의도가 있었으면) true 입니다. 농부는 물리 없이 위치를 옮겨 `Object.Speed` 로는 볼 수 없다. */
-        bool               isFarmerWalking() const { return _bFarmerWalking == SW_TRUE; }
+        FUNCTION( Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
+        bool isFarmerWalking() const { return _bFarmerWalking == SW_TRUE; }
+        FUNCTION( Watch = "Farm.TilledCount", Tooltip = "Tilled field tiles" )
+        uint32 getTilledCount() const { return _field.getTilledCount(); }
+        FUNCTION( Watch = "Farm.CropCount", Tooltip = "Field tiles with a crop" )
+        uint32             getCropCount() const { return _field.getCropCount(); }
         [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override
         {
             outHourOfDay = _hourOfDay;
@@ -107,7 +116,8 @@ namespace sw
         // ---- 자동 농부(조종자)가 읽는 것. 틱 밖(조종 시스템의 판단)에서 읽는다 ----
         /** @brief 농부가 바라보는 방향(네 방향 단위 벡터)입니다. */
         const float3& getFacing() const { return _facing; }
-        FarmTool      getTool() const { return _tool; }
+        FUNCTION( Watch = "Farm.FarmerTool", Tooltip = "FarmTool name of the tool in the farmer's hand" )
+        FarmTool getTool() const { return _tool; }
         /** @brief 끝낸(밭이 바뀐) 도구 사용 수입니다. 오를 때마다 농부 몸이 그 도구의 동작을 한 번 한다(`FarmerComponent`). 저장하지 않는 화면용 값이다. */
         uint32 getToolUseCount() const { return _toolUseCount; }
         /** @brief 마지막으로 끝낸 도구 사용의 도구입니다. */
@@ -124,6 +134,8 @@ namespace sw
         bool                         isNearShop() const;
         /** @brief 농부 폰을 지금 자동 농부 AI 가 조종하고 있으면 true 를 반환합니다(시나리오 프로브). */
         bool isFarmerDrivenByAI() const;
+        FUNCTION( Watch = "Farm.FarmerControllerKind", Tooltip = "PawnControllerKind name of who holds the farmer (AI is the auto farmer AI)" )
+        PawnControllerKind getFarmerControllerKind() const { return isFarmerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player; }
         /** @brief 폰 버튼의 이름을 반환합니다(입력 맵 액션 이름과 같습니다). */
         static const utf8* getButtonName( FarmButton button );
 

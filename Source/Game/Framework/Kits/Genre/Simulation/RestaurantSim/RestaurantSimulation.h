@@ -409,9 +409,11 @@ namespace sw
         vector<float32> _listSatisfaction{}; ///< 최근 N 손님이며 오래된 것이 앞이다
         SW_TRANSIENT NotificationBuffer<RestaurantEvent> _eventBuffer;
         SW_TRANSIENT vector<IngredientSpoilage> _listSpoilageScratch;
-        SW_CODEC_STATE Crafter                  _crafter;  ///< Runtime 형식(`Crafter`)이라 제 손 본문으로 싣는다
-        SW_CODEC_STATE ShopManager              _market;   ///< Runtime 형식(`ShopManager`)이라 제 손 본문으로 싣는다
-        SW_TRANSIENT RestaurantRules            _settings; ///< `initialize` 가 받는 설정이라 싣지 않는다
+        PROPERTY( RuntimeState )
+        Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — `initialize` 가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
+        PROPERTY( RuntimeState )
+        ShopManager                  _market{}; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — `initialize` 가 카탈로그로 세운 가게 목록에 짝지어 읽는다
+        SW_TRANSIENT RestaurantRules _settings; ///< `initialize` 가 받는 설정이라 싣지 않는다
         PROPERTY( RuntimeState )
         RestaurantDaySummary _today{};
         PROPERTY( RuntimeState )
