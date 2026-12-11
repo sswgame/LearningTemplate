@@ -6,7 +6,7 @@
   둘 다 끝까지 돌아 `ReplaySubsystem.PlaybackFinished` 가 두 번, `Replay.Diverged` 는 0 번이다.
   실행: App -scenario=game/testbed/automation/shooter3dreplay_freecamera.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
 -->
-<Scenario name="game.playground.shooter3dreplay_freecamera" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3dreplay_freecamera" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>

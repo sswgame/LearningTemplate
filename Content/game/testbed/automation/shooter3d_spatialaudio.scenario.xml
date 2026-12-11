@@ -6,7 +6,7 @@
   ③ 존과 상자를 플레이어 자리로 옮기면(object.place — 플레이어는 이동 컴포넌트가 자리를 쥐므로 옮기는 쪽을 존으로 둔다) 잔향 세기가 오르고 환경음은 리스너 자리에서 난다(언리얼 Audio Volume 의 가장 가까운 점). ④ 되돌리면 다시 0 이다.
   실행: App -scenario=game/testbed/automation/shooter3d_spatialaudio.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_spatialaudio" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_spatialaudio" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Audio.InstanceCount" atLeast="2" timeoutWallSeconds="10"/>

@@ -10,7 +10,7 @@
   잠금 · 포커스가 바뀌기는 감시 값(Input.MouseLockActive · Input.WindowFocused)으로 기다리고, OS 커서 클립은 그 뒤 단계(ExpectCursorClip)가 본다.
   실행: App -scenario=game/testbed/automation/desktop/closewindow.scenario.xml -unattended (ctest -R Scenario.playground.desktop.closewindow)
 -->
-<Scenario name="game.playground.closewindow" requireForeground="true" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="mixed">
+<Scenario name="game.testbed.closewindow" requireForeground="true" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="mixed">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 1인칭 카메라가 첫 틱에 잠금을 켠다 — 전경이면 바로 잡는다 -->

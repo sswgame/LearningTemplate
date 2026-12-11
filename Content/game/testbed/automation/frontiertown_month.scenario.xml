@@ -6,7 +6,7 @@
   감기 사이의 2 프레임은 지나간 날 경계 알림을 다음 틱의 디렉터가 받는 자리다(그 틱이 돌아야 한다).
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/frontiertown_month.scenario.xml -unattended
 -->
-<Scenario name="game.playground.frontiertown_month" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.frontiertown_month" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="frontiertown"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 시계는 6 시에 시작하고 하루가 실제 24 초다(씬의 CityGameModeComponent) — 시작 전 프레임까지 합쳐 한 시간이 지나기 전이다. -->

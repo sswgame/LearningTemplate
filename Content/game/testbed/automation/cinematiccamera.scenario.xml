@@ -6,7 +6,7 @@
   40 프레임(0.5)은 직선과 같은 -2 · 0.5 rad 다. 칸 _fovY 는 도로 읽힌다(36.526° · 28.648°, 허용 0.06° ≈ 0.001 rad). 0.25 배속(시퀀스 한 프레임이 틱 여덟)으로 틀어 그 프레임에 머무는 동안 값을 본다. 역재생으로 같은 프레임에 닿아도 같은 값이다(시간 → 값).
   실행: App -scenario=game/testbed/automation/cinematiccamera.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.cinematiccamera" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.cinematiccamera" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Object.X" target="CutA" near="-3" tolerance="0.001"/>

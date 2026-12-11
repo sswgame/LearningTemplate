@@ -28,7 +28,7 @@ NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo")
 LOAD = CtestItem("Scenario.playground.load.l", ("App", f"-scenario={GAME}/automation/load/l.scenario.xml"), "", labels=("load",))
 ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD]
 NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/netpair/n.scenario.xml",)}
-SCENARIO_NAMES = {f"Content/{GAME}/automation/a.scenario.xml": "game.playground.a", f"Content/{GAME}/automation/b.scenario.xml": "game.playground.b",
+SCENARIO_NAMES = {f"Content/{GAME}/automation/a.scenario.xml": "game.hub.a", f"Content/{GAME}/automation/b.scenario.xml": "game.hub.b",
                   "Content/engine/automation/editor/e.scenario.xml": "editor.e"}
 # Content 기준 참조 표: a 시나리오 → 숲 씬 → 나무 머티리얼, 편집기 씬 → 바위 머티리얼(편집기 체인이 명령줄로 연다)
 REFERENCES = {
@@ -61,7 +61,7 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
         self.assertEqual(find_golden_scenario("Content/engine/automation/editor/golden/editor.e.shot.dx12.ppm", list(SCENARIO_NAMES), SCENARIO_NAMES),
                          "Content/engine/automation/editor/e.scenario.xml", "골든 앞머리는 파일 줄기가 아니라 <Scenario name> 이다")
-        list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.playground.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
+        list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
                                        f"Content/{GAME}/automation/netpair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.playground", "Scenario.playground.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
         self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
@@ -72,7 +72,7 @@ class GpuScopeTest(unittest.TestCase):
         """같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오는 돌 단계에서 빠진다 — 닿은 단계가 모두 그것이면 항목도 돌지 않는다."""
         list_run, list_skip, _ = scope(f"Content/{GAME}/materials/tree.material", passed=(A,))
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []))
-        list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.playground.b.shot.dx12.ppm", f"Content/{GAME}/materials/tree.material", passed=(A,))
+        list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/materials/tree.material", passed=(A,))
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.playground"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
 
     def test_unreached_asset_is_noted_not_run_in_full(self) -> None:

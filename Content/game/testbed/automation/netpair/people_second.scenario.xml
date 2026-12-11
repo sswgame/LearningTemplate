@@ -4,7 +4,7 @@
   두 계정의 친구 · 거래(둘째 사람) — `people_first` 의 짝. 받은 친구 신청을 받고, 거래를 받아 잠그고 확정한다. 모자란 거래는 상대가 물려 취소로 끝난다.
   realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
-<Scenario name="game.playground.netpair.people_second" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.people_second" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWallSeconds="30"/>
 	<DevCommand line="playground.online.login 2"/>

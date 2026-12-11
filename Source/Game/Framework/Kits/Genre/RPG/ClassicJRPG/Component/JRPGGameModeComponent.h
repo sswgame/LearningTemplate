@@ -8,7 +8,7 @@
  *          적의 공격에 한 번 누를 때를 받고(`submitTiming`) 라운드를 돌린다. 창이 없는 판은 마지막 명령이 바로 라운드를 돌린다.
  *          쉼터에서는 돈을 내고 쉬며 쓰러진 멤버를 일으키고 전직한다(`submitClassChange`). 장비는 걷는 동안 가방에서 낀다(`submitEquip`). 자동 플레이(`isAutoPlayOn`)도 같은 명령을 쓴다.
  *          보스를 이기면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHoldSeconds` 뒤 미니게임을 끝내고(디렉터 계약 ③) 번 돈을 결과 값으로 낸다.
- *          장르 완결 루프 시나리오: `game/hub/automation/classicjrpg_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `game/classicjrpg/automation/classicjrpg_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

@@ -8,7 +8,7 @@
   ③ 하위 레벨: themepark 에 들어가 minigame.quit(같은 길)으로 나온다 — 하위 레벨이 빠지고 결과 quit 가 온다.
   실행: 체인 ctest -R Scenario.playground
 -->
-<Scenario name="game.playground.minigamequit" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.hub.minigamequit" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

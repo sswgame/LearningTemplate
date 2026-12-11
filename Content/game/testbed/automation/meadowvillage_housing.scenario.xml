@@ -7,7 +7,7 @@
   밭 · 마을은 같은 판에서 그대로 돈다(자동 플레이가 시계를 8 배로 흘린다) — 짓기가 끝나면 스위치를 꺼 사진 앞의 시간을 고정한다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/meadowvillage_housing.scenario.xml -unattended
 -->
-<Scenario name="game.playground.meadowvillage_housing" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.meadowvillage_housing" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Housing.LandBound" target="VillageState" equals="1" timeoutFrames="10"/> <!-- 부지가 열려 공유 땅을 차지했다 -->

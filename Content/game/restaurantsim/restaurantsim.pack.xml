@@ -5,4 +5,5 @@
   <Data kind="RestaurantCatalog" owner="restaurantsim" asset="b440c4aa457f4ee4a6c684b36d341994"/>
   <Data kind="friendship" owner="restaurantsim" asset="e52df26b4b94461e80012d3386f74c4e"/>
   <Data kind="minigame" owner="restaurantsim" asset="ecae4f66396c4aceab548d94a5ef47b8"/>
+  <Data kind="RecipeCatalog" owner="restaurantsim" asset="b7999fb75704436296adea6b0e37587d"/>
 </ContentPack>

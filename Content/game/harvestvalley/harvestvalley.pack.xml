@@ -4,4 +4,6 @@
 <ContentPack>
   <Data kind="crops" owner="harvestvalley" asset="9c2564bf5a22995137a67e7208dcda89"/>
   <Data kind="minigame" owner="harvestvalley" asset="59863fdef4924e9db8e584591409f9d0"/>
+  <Data kind="tags" asset="42ea6e516e597ed0495b2b8afc4b6036"/>
+  <Data kind="flags" asset="077a0b5d9fdfc31faf31bd77f261e555"/>
 </ContentPack>

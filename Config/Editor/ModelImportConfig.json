@@ -6,7 +6,7 @@
     },
     {
       "name": "StarSkirmish_KitLayoutOffset",
-      "filter": { "includePatterns": ["raw/common/models/*.glb"] },
+      "filter": { "includePatterns": ["raw/common/models/kenney/space_kit/*.glb"] },
       "translation": [-2.0, 0.0, -1.5]
     },
     {

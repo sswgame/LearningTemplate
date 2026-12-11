@@ -6,7 +6,7 @@
   골든을 뜰 때 볼 것: 소품마다 텍스처 색이 있고(흰 기본 머티리얼이 아니다) 노멀맵 요철이 빛을 받는다. 시간 구동 회전 · 흔들림은 끈다(Animate 0).
   실행: App -game=Playground -scenario=game/testbed/automation/scanprops.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.scanprops" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.scanprops" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_stressTestMeshes" value="64"/>
 	<Launch variable="gv_stressTestScanProps" value="1"/>
 	<Launch variable="gv_stressTestAnimate" value="0"/>

@@ -1,0 +1,10 @@
+<?asset guid="e70d93cc6551a451b6ebd55de4fcbb72"?>
+<!--
+	협동 수집 팩의 플래그 표 — 시설의 방마다 잠긴 문을 여는 플래그다(data/scavenger.xml 의 <Facility unlockFlags>).
+	DeclarationTableSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다. 여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add · 플래그 칸이 써도 로드 오류다.
+-->
+<Flags>
+	<Flag name="scavenger.unlocked.room1" />
+	<Flag name="scavenger.unlocked.room2" />
+	<Flag name="scavenger.unlocked.room3" />
+</Flags>

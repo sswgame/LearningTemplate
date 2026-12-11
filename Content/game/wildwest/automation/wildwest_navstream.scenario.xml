@@ -8,7 +8,7 @@
      대략 그래프로 가상 이동해 닿는다(Nav.RouteReplanCount 가 오른다). 소스 콘텐츠는 셀이 없어(모두 올라 있다) 세밀 경로 하나로 닿는다 — 판정은 두 길에서 같다.
   실행: ctest -R Scenario.playground · App -scenario=game/wildwest/automation/wildwest_navstream.scenario.xml -unattended [-cooked-content]
 -->
-<Scenario name="game.playground.wildwest_navstream" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.wildwest.wildwest_navstream" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

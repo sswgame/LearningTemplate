@@ -6,7 +6,7 @@
   ⑵ 기록 중 옮기기 · 버리기 · 구매를 한다 → 명령 트랙에 실려 틀면 같은 틱에 다시 나고 `Replay.Diverged` 가 없다(재생 끝의 돈 · 버린 픽업이 기록과 같다).
   실행: App -scenario=game/testbed/automation/inventory_replay_readonly.scenario.xml -unattended
 -->
-<Scenario name="game.playground.inventory_replay_readonly" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.inventory_replay_readonly" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/inventorydemo.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>

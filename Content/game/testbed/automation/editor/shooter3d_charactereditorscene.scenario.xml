@@ -11,7 +11,7 @@
   그래서 고정 이름의 내보내기 폴더가 다른 프로세스와 겹치지 않는다. UI 단계 사이는 다른 편집기 시나리오처럼 정지 상태 대기(EditorWaitStable, Test/Integration/Scenario/README)다 — 누른 채인 구간만 프레임 대기.
   실행: App -EnableEditor -scenario=game/testbed/automation/editor/shooter3d_charactereditorscene.scenario.xml -unattended
 -->
-<Scenario name="game.playground.shooter3d_charactereditorscene" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
+<Scenario name="game.testbed.shooter3d_charactereditorscene" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
 	<!-- 가져오기 폴더를 사본으로 선언한다 — 체인은 백엔드마다 App 을 나란히 띄우므로 고정 이름이면 한 App 의 폴더 지우기가 다른 App 의 가져오기를 지웠다. 실행기가 단계의 id 를 이 프로세스의 이름(_p<pid>)으로 바꾼다(원본 폴더는 쓰지 않는다 — 처음에 지운다) -->
 	<Scratch from="engine/automation/editor/lightprobebake" as="scratch/import/shooter3d.charactereditorscene"/>
 	<EditorWaitStable/>

@@ -5,7 +5,7 @@
   자동 플레이를 끄고 왼쪽 버튼을 한 프레임 눌러 `Shooter.ShotCount` 가 정확히 하나 늘고, 길게 눌러도(연사 소총) 계속 쏘는지 본다. 방향 계산 자체는 `ControlTest.TriggerLookCarriesTheControlRotationAtTheClick` 가 본다.
   실행: App -scenario=game/testbed/automation/shooter3d_firelook.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_firelook" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_firelook" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Shooter.ShotCount" equals="0"/>

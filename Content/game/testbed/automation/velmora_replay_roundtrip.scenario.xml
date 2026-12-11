@@ -8,7 +8,7 @@
   기다림은 모두 조건이다. 시간은 고정 dt 로 시뮬레이션 프레임을 센다.
   실행: App -scenario=game/testbed/automation/velmora_replay_roundtrip.scenario.xml -unattended
 -->
-<Scenario name="game.playground.velmora_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<ActionAxis name="Move" x="1" holdSeconds="5.0833"/>

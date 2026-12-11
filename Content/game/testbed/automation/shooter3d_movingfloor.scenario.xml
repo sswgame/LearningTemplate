@@ -5,7 +5,7 @@
   값: 바닥 X 가 끝(6) 가까이 갔다가 시작(0) 가까이 돌아오고, 그동안 캐릭터가 같은 쪽으로 따라가며 떨어지지 않는다(바닥 윗면 Y 0.25).
   실행: App -scenario=game/testbed/automation/shooter3d_movingfloor.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_movingfloor" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_movingfloor" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d_movingfloor"/>
 	<WaitUntil watch="Object.Y" target="Rider" near="0.25" tolerance="0.1" timeoutFrames="60"/>
 	<WaitUntil watch="Object.X" target="Floor" atLeast="5" timeoutFrames="180"/>

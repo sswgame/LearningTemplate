@@ -2,6 +2,7 @@
 <!--
 	공용 팩의 플래그 표 — 공용 데이터(지역 프로필의 동작 flag.add)와 프레임워크 코드가 쓰는 게임 플래그다. DeclarationTableSubsystem 이 기동 때 읽는다.
 	여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add · 플래그 칸이 써도 로드 오류다.
+	visited 는 에디터가 새 대화 Branch 노드에 채우는 기본 본문(flag(visited) == 1)이 읽는다(에디터 팩 표와 같은 선언).
 	sample.* 는 시퀀스 트리거 넷 시뮬 샘플(SequenceNetSimGame)이 코드로 세우는 트리거의 진행 플래그다.
 -->
 <Flags>
@@ -9,4 +10,5 @@
 	<Flag name="sample.everyoneSeen" />
 	<Flag name="sample.playerSeen" />
 	<Flag name="sandWarnings" />
+	<Flag name="visited" />
 </Flags>

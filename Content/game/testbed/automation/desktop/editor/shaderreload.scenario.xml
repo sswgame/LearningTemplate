@@ -9,7 +9,7 @@
   편집 모드에서 누른다. 에디터 패널이 키보드를 쥔 동안에도 셸 디버그 키 맵은 Ctrl 조합을 읽는다(InputMap::setToolShortcutReader). 셰이더 캐시 · 재컴파일기는 플레이와 편집이 같다.
   실행: App -EnableEditor -scenario=game/testbed/automation/desktop/editor/shaderreload.scenario.xml -unattended (ctest -R Scenario.playground.desktop.editor.shaderreload)
 -->
-<Scenario name="game.playground.shaderreload" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
+<Scenario name="game.testbed.shaderreload" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
 	<Launch variable="gv_shaderHotReload" value="1"/>
 	<Scratch from="game/testbed/automation/desktop/editor/shaderreload" as="scratch/shaderreload"/>
 	<EditorWaitStable/>

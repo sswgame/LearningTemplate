@@ -7,7 +7,7 @@
   아래 · 오른쪽 띠는 지도 밖 빈 곳(어두운 배경)이 커서 쓰지 않는다. 180 프레임은 옛 시나리오의 찍는 프레임 그대로다(공원이 돌아가는 시뮬레이션 시간).
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/themepark_shadow.scenario.xml -unattended
 -->
-<Scenario name="game.playground.themepark_shadow" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.themepark_shadow" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/themepark_stage/stage.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 무대의 ParkEntrance(원점)에 공원을 하위 레벨로 얹는다 -->

@@ -9,7 +9,7 @@
   사진 두 장(흐림 · 구멍)은 골든과 견준다(골든은 통합 때 기록한다 — -scenario-record-missing-golden).
   실행: App -scenario=game/testbed/automation/shooter3d_cameraocclusion.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_cameraocclusion" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_cameraocclusion" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Variable name="gv_cameraFieldOfView" value="70"/> <!-- 프리셋 시야각 그대로 -->

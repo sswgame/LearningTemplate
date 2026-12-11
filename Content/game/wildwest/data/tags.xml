@@ -1,0 +1,11 @@
+<?asset guid="00fc5c918c039baafdae7a3146b65942"?>
+<!--
+	서부극 팩의 태그 표 — 들 수 있는 보급 상자(maps/prairie)의 태그다.
+	DeclarationTableSubsystem 이 기동 때 이 팩 매니페스트의 tags 줄로 읽는다. 공용 태그는 common/data/tags.xml 에 있고, 같은 이름은 어느 표든 같은 철자로 적는다.
+	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
+-->
+<Tags>
+	<Tag name="West">
+		<Tag name="Carryable" />
+	</Tag>
+</Tags>

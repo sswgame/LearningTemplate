@@ -5,9 +5,9 @@
   기본(포워드) 파이프라인의 왜곡 누적(Distortion) · 적용(DistortionApply) 패스를 본다. 렌즈 표면은 알파 0 이라 두 사진의 차이는 왜곡뿐이다.
   결정적: 애니메이션 없는 무대(maps/distortion), 고정 프레임 시간. 렌즈는 순간이동으로 시야 밖(땅 아래)에 치운다.
   골든: distortion_on — 통합에서 처음 기록한다(이 작업에서는 돌리지 못했다). 그 전까지는 같은 실행의 두 사진 견주기가 판정이다.
-  실행: ctest -R Scenario.game.playground.distortion
+  실행: ctest -R Scenario.game.testbed.distortion
 -->
-<Scenario name="game.playground.distortion" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.distortion" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/distortion.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

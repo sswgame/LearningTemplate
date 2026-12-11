@@ -7,9 +7,9 @@
   합친 판과 단계 판(forwardpipelinestaged.xml)의 FXAA 그림이 같은지도 본다. 두 판의 차례(FXAA → 블룸 → 외곽선 → 톤맵)가 어긋나면 가장자리 화소가 갈린다.
   포워드 시간 업스케일: 품질 low(렌더 배율 0.5)에서 TAA 가 출력 해상도로 키운 그림이 배율 1 과 거의 같아야 한다. 출력 공간 패스가 렌더 크기로 그리면 한 귀퉁이만 남아 크게 갈린다.
   결정적: 애니메이션 없는 무대(maps/rendertest3d), 고정 프레임 시간, 카메라는 순간이동으로만 둔다. 사진마다 렌더 안정(TAA 누적 · 노출)을 기다린다.
-  실행: ctest -R Scenario.game.playground.antialiasing
+  실행: ctest -R Scenario.game.testbed.antialiasing
 -->
-<Scenario name="game.playground.antialiasing" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.antialiasing" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>
 	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다 — 기준 상태(높음)로 못 박는다 -->
 	<Launch variable="gv_postQuality" value="2"/>

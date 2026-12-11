@@ -6,7 +6,7 @@
   meadowvillage_day 시나리오는 AdvanceGameTime 으로 시계를 감아 보지만 이 시나리오는 스위치가 만든 시간 흐름만 본다. 시나리오 시한은 조건 대기 프레임도 세므로 40 초보다 길다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/meadowvillage_autoplayclock.scenario.xml -unattended
 -->
-<Scenario name="game.playground.meadowvillage_autoplayclock" fixedDelta="0.0166667" timeoutFrames="2600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.meadowvillage_autoplayclock" fixedDelta="0.0166667" timeoutFrames="2600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Clock.Day" atLeast="1" timeoutSeconds="40"/>

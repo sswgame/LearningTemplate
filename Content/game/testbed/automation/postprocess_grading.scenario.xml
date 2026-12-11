@@ -4,9 +4,9 @@
   컬러 그레이딩(post_grade.hlsli 의 CameraGrade::applyColorGrading · applyLut) — 레이어 Grading 의 무한 볼륨이 화이트 밸런스 4000 K, 그림자 · 밝은 부분 게인,
   세피아 LUT(세기 0.5)를 건다. 켠 그림은 끈 그림과 달라야 하고(그레이딩 · LUT 가 돌지 않으면 같다), 끄면 처음 그림으로 돌아와야 한다(중립 값은 그림을 바꾸지 않는다).
   LUT 는 비동기로 읽힌다 — 레이어를 켠 뒤 에셋 대기가 끝나야 LUT 가 걸린다.
-  실행: ctest -R Scenario.game.playground.postprocess_grading
+  실행: ctest -R Scenario.game.testbed.postprocess_grading
 -->
-<Scenario name="game.playground.postprocess_grading" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.postprocess_grading" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/postprocessvolume.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

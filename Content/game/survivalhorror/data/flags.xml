@@ -1,0 +1,9 @@
+<?asset guid="3ab5383d98d0c9c6765b1e14bc1d0f46"?>
+<!--
+	서바이벌 호러 팩의 플래그 표 — 자물쇠 · 문 진행이다.
+	DeclarationTableSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다. 여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add · 플래그 칸이 써도 로드 오류다.
+-->
+<Flags>
+	<Flag name="gateOpen" />
+	<Flag name="redDoorOpen" />
+</Flags>

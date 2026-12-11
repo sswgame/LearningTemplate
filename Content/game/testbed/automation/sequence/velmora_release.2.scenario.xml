@@ -5,7 +5,7 @@
   그 자리는 지금 표의 어느 지역도 아니므로 디렉터가 경고를 남기고 일어설 지역(난롯마을)의 자리(0, 0)로 옮긴다 — 판은 거절되지 않고 이어지며, 다시 걸을 수 있다.
   CTest 항목 Scenario.playground.sequence.velmora_release 가 ① → ② 를 잇는다.
 -->
-<Scenario name="game.playground.velmora_release.2" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_release.2" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<Expect watch="Mods.ActiveCount" equals="0"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>

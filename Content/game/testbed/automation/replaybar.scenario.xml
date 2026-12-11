@@ -8,7 +8,7 @@
   자유 시점을 켠 채 틀어도 재생기가 틱마다 기록 해시와 견주므로 갈라지면 `Replay.Diverged` 로 멈추고 ④ 가 진다.
   실행: App -scenario=game/testbed/automation/replaybar.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.replaybar" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.replaybar" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/photomode.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 

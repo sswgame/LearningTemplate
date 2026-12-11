@@ -9,7 +9,7 @@
           · Velmora.Alive · Adventure.Falls · Quest.Status · Session.Money · Autosave.LastCheckpoint · Save.Written · Save.Loaded.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/velmora_vale.scenario.xml -unattended
 -->
-<Scenario name="game.playground.velmora_vale" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Quest.Status" target="ember_oath" is="Active"/>

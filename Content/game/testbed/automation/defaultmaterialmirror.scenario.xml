@@ -6,9 +6,9 @@
   패스 PSO 로 그려져 앞면이 버려진다(안쪽 면이 보인다).
   ① 큐브가 정말 그려지는지 본다 — 큐브를 끈 그림과 다르다(음성 대조). ② 뒤집은 판(defaultmaterialcube_mirrored)은 큐브가 X 축에 대칭이라 뒤집지 않은 판과 같은 그림이다(상한).
   골든은 두지 않는다 — 판정은 같은 실행의 그림끼리 견준다.
-  실행: ctest -R Scenario.game.playground.defaultmaterialmirror
+  실행: ctest -R Scenario.game.testbed.defaultmaterialmirror
 -->
-<Scenario name="game.playground.defaultmaterialmirror" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.defaultmaterialmirror" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/defaultmaterialcube.scene.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

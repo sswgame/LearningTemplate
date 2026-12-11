@@ -4,4 +4,5 @@
 <ContentPack>
   <Data kind="GhostCatalog" owner="ghosthunt" asset="4a25d6ca496e4a39bfbc4c15f0586d03"/>
   <Data kind="minigame" owner="ghosthunt" asset="e017c695bbdd4c43a6e2a615423271bf"/>
+  <Data kind="flags" asset="26719f839fd891613adfe18bd2d6c48b"/>
 </ContentPack>

@@ -1,0 +1,12 @@
+<?asset guid="42ea6e516e597ed0495b2b8afc4b6036"?>
+<!--
+	농장 마을 팩의 태그 표 — 주민 일정(ai/villagers.schedules.xml)의 직업 태그다.
+	DeclarationTableSubsystem 이 기동 때 이 팩 매니페스트의 tags 줄로 읽는다. 공용 태그는 common/data/tags.xml 에 있고, 같은 이름은 어느 표든 같은 철자로 적는다.
+	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
+-->
+<Tags>
+	<Tag name="Job">
+		<Tag name="Doctor" />
+		<Tag name="Shopkeeper" />
+	</Tag>
+</Tags>

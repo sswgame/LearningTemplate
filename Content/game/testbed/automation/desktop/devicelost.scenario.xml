@@ -8,7 +8,7 @@
   판정 규칙은 단위 EngineRendererTest.RecreatePolicyQuitsOnBackendsThatCannotRecreate.
   실행: App -scenario=game/testbed/automation/desktop/devicelost.scenario.xml -unattended (ctest -R Scenario.playground.desktop.devicelost)
 -->
-<Scenario name="game.playground.devicelost" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.devicelost" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_rhiBackend" value="DirectX12"/>
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<AllowLog id="D3D12.RemovingD3D12DeviceRequest" reason="rhi.removeDevice 가 일부러 장치를 제거한다"/>

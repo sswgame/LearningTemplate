@@ -8,7 +8,7 @@
   골든은 통합 담당이 뜬다(-scenario-record-missing-golden). 얼굴 모프는 이 몸(KayKit 해골)에 모프 타깃이 없어 덮지 않는다.
   실행: App -scenario=game/shooter3d/automation/showcase/customizebody.scenario.xml -unattended
 -->
-<Scenario name="game.playground.customizebody" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter3d.customizebody" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

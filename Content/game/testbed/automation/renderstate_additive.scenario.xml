@@ -5,7 +5,7 @@
   같은 실행의 두 장을 견주는 음성 대조다(`ExpectImagesDiffer`) — 칸이 그림을 바꾸지 않으면 진다. 바뀐 그림은 골든으로도 지킨다.
   실행: ctest -R Scenario.playground
 -->
-<Scenario name="game.playground.renderstate_additive" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.renderstate_additive" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/renderstate_base.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_postQuality" value="2"/>

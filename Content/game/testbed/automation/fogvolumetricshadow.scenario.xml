@@ -8,7 +8,7 @@
      씬을 다시 불러 바꾸지 않는다. 씬 전환은 로딩 화면 뒤 검은 페이드를 남겨 컷 바로 뒤 사진(stability none)이 검은 화면이 된다.
   실행: App -scenario=game/testbed/automation/fogvolumetricshadow.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.fogvolumetricshadow" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.fogvolumetricshadow" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogvolumetricshadow.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

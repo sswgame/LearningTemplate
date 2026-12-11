@@ -7,7 +7,7 @@
   영역은 16:9 창에서 카메라(0,1.3,-4, fovY 0.9)가 머리 높이 2 근처 · 가로 -1.4 · 0 · 1.4 를 놓는 자리다.
   실행: App -scenario=game/shooter3d/automation/showcase/itemvariant.scenario.xml -unattended -gv_firstScene=game/shooter3d/maps/itemvariantshowcase.scene.xml
 -->
-<Scenario name="game.playground.itemvariant" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter3d.itemvariant" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/itemvariantshowcase.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Plain" key="Head" is="helmet_knight" timeoutFrames="5"/>

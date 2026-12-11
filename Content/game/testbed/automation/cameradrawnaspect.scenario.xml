@@ -6,7 +6,7 @@
   창 크기는 900x720(1.25) 과 1600x900(1.778) 이다. 게임 뷰가 창 크기와 다르게 잡히는 실행이면 값이 다르니 통합에서 값을 맞춘다.
   실행: App -scenario=game/testbed/automation/cameradrawnaspect.scenario.xml -unattended
 -->
-<Scenario name="game.playground.cameradrawnaspect" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.cameradrawnaspect" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/matparamcollection.scene.xml"/>
 	<WaitUntil watch="Camera.DrawnAspect" target="GameCamera" atLeast="0.1" timeoutFrames="60"/>
 	<ResizeWindow width="900" height="720"/>

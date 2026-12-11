@@ -7,7 +7,7 @@
   끝나면 앱이 나가고 서버가 연결 끝에 진행을 저장한다. 이어 `hub_return.scenario.xml` 이 같은 계정으로 다시 붙어 같은 진행을 읽는지 본다.
   realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
-<Scenario name="game.playground.netpair.hub_first" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.hub_first" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Expect watch="Hub.RulesValid" equals="1"/>
 	<Expect watch="Hub.NetRole" is="Alone"/>
 	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_netpair hub_netpair_pw_1 playground_hub {gv_gameServerAddress}"/>

@@ -4,4 +4,5 @@
 <ContentPack>
   <Data kind="SurvivalHorrorCatalog" owner="survivalhorror" asset="5f686ca24dc648d59771a5d1c1bf01ac"/>
   <Data kind="minigame" owner="survivalhorror" asset="b2ad1b3876e9482d91d5d67c0ed3de7a"/>
+  <Data kind="flags" asset="3ab5383d98d0c9c6765b1e14bc1d0f46"/>
 </ContentPack>

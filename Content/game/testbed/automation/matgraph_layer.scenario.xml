@@ -3,9 +3,9 @@
 <!--
   머티리얼 층 — 흙 층을 켠 머티리얼(layered_stone.gen.material)과 층 무게 칸만 0 으로 적은 자식(layered_stone_clean.material)을 그린 두 장이 다른지 본다.
   같은 실행의 두 장을 겹쳐 대조한다(`ExpectImagesDiffer`) — 층이 그림을 바꾸지 않거나 무게 칸이 셰이더에 닿지 않으면 진다. 골든은 쓰지 않는다.
-  실행: ctest -R Scenario.game.playground.matgraph_layer
+  실행: ctest -R Scenario.game.testbed.matgraph_layer
 -->
-<Scenario name="game.playground.matgraph_layer" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.matgraph_layer" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/matgraph_layer_on.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_postQuality" value="2"/>

@@ -10,7 +10,7 @@
   판정 로직의 음성 대조 단위 테스트: AppearanceResolverTest.PartHideRulesIgnoreWearOrderAndReleaseOnlyTheirOwn. 골든은 통합 담당이 뜬다.
   실행: App -scenario=game/shooter3d/automation/showcase/customizevisibility.scenario.xml -unattended
 -->
-<Scenario name="game.playground.customizevisibility" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter3d.customizevisibility" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

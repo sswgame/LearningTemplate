@@ -4,9 +4,9 @@
   세이브 불러오기가 찍은 씬으로 옮긴 뒤 적용한다(감사 G-7) · 교체에서 진 복원 뒤 세이브를 막고 그 씬을 다시 연다(감사 P0-6).
   1) 맵 A(rendertest3d)에서 저장 → 다른 씬(fogshowcase — 타이틀 자리)으로 옮김 → game.load: 머리의 씬 정체로 A 를 다시 열고 적용한다(활성 씬 경로 · 오브젝트 수).
   2) 결함 주입(gv_saveRestoreBreakReplace)으로 교체 단계를 지게 한 game.load: 세이브 막힘(Save.Blocked)이 걸리고, A 를 다시 연 뒤 풀려 저장이 다시 된다.
-  실행: ctest -R Scenario.game.playground.savetravel
+  실행: ctest -R Scenario.game.testbed.savetravel
 -->
-<Scenario name="game.playground.savetravel" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.savetravel" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>
 	<Store watch="Scene.ObjectCount" as="savedCount"/>
 	<DevCommand line="game.save savetravel/a"/>

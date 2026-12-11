@@ -5,9 +5,9 @@
   인스턴스끼리는 셰이더 · 파라미터 값이 같고 알베도 맵만 다르다(-gv_stressTestMaterialTextures=1, 설정 _listBenchTexture 넷을 돌려 쓴다).
   네이티브 bindless(DX12 · Vulkan)는 텍스처를 병합 키에 넣지 않아 메시 8 종이 멀티 드로우 하나로 묶이고, 에뮬(DX11 · GL · WebGPU)은 텍스처 칸이 달라 따로 그린다.
   지금은 카운터를 <Store> 로 로그(Automation.FrameStore)에 남기기만 한다 — RT.Draw.indirectCalls 상한은 통합이 백엔드별로 잰 뒤 <Expect atMost> 로 건다.
-  실행: ctest -R Scenario.game.playground.materialtexturemerge · 백엔드별로 -dx12 · -vulkan · -dx11 을 붙여 견준다.
+  실행: ctest -R Scenario.game.testbed.materialtexturemerge · 백엔드별로 -dx12 · -vulkan · -dx11 을 붙여 견준다.
 -->
-<Scenario name="game.playground.materialtexturemerge" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.materialtexturemerge" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestMeshes" value="200"/>
 	<Launch variable="gv_stressTestMeshVariants" value="8"/>
 	<Launch variable="gv_stressTestMaterialInstances" value="1"/>

@@ -5,9 +5,9 @@
   ① 가림 판정을 켠 채 시작한다 — 2 단계를 쓸 수 있는 백엔드(컬링 · 간접 멀티 드로우: DX12 · Vulkan · GL)는 깊이 프리패스 뒤 뒤 단계가 돈다
      (Render.OcclusionLatePhase = Render.OcclusionTwoPhase. DX11 · WebGPU 는 둘 다 0). 켜고 끄기 · 문턱은 EngineConfig _render._occlusionCulling.
   ② 켠 그림을 찍고, 끄고 찍는다. 두 그림이 같아야 한다 — 앞 단계(지난 HZB)가 뺀 것을 뒤 단계(이번 프리패스 깊이)가 돌려놓고, 판정이 보수적이다.
-  실행: ctest -R Scenario.game.playground.occlusion_twophase
+  실행: ctest -R Scenario.game.testbed.occlusion_twophase
 -->
-<Scenario name="game.playground.occlusion_twophase" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.occlusion_twophase" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/postprocessvolume.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="1"/>
 	<Launch variable="gv_renderScale" value="1"/>

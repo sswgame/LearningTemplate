@@ -5,9 +5,9 @@
   먼지 마스크(BloomDirt) · 렌즈 플레어(LensFlare)를 하나씩 켠다. 켠 그림마다 점광만 켠 그림과 달라야 한다(그 효과가 돌지 않으면 같다).
   포워드(후처리 체인 Present 의 SW_POST_BLOOM)를 본다 — 디퍼드(반해상도 밝은 부분 BloomBright)의 플레어는 postprocess_ssr 이 디퍼드로 띄운 김에 함께 본다.
   먼지 마스크는 비동기로 읽힌다 — 레이어를 켠 뒤 에셋 대기가 끝나야 걸린다.
-  실행: ctest -R Scenario.game.playground.postprocess_bloomlens
+  실행: ctest -R Scenario.game.testbed.postprocess_bloomlens
 -->
-<Scenario name="game.playground.postprocess_bloomlens" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.postprocess_bloomlens" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/postprocessvolume.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

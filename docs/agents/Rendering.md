@@ -118,7 +118,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 - `Custom` 은 `Body` 를 `sw_custom_<번호>( PixelContext context, 입력… )` 함수 본문으로 펼친다(언리얼 Custom 노드).
 - `CustomFunction` 은 `File`(도메인 `shaders` 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다(유니티 Custom Function File 모드). 붙여 넣는 이유는 미리보기 생성물이 작업 도메인에 있어 상대 include 가 닿지 않아서이고, 파일 글이 내용 해시에 들어 파일만 고쳐도 다시 쿠킹된다. 그래서 붙여 넣는 파일에 `#include`(엔진 헤더는 이미 들어와 있다), 본문에 전처리 줄을 쓰지 못한다.
-- 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `game/hub/materials/matgraph/custom_nodes.matgraph.xml`.
+- 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `game/testbed/materials/matgraph/custom_nodes.matgraph.xml`.
 
 ### 하위 그래프 · 층
 

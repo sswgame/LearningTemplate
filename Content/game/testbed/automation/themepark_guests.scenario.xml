@@ -7,7 +7,7 @@
   자동 건설(gv_playgroundAutoPlay)이 첫 놀이기구를 지으면 입구(RideEntrance)가 선다. 시나리오 시한은 조건 대기 프레임도 세므로 세 대기의 시한(80 초)보다 길다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/themepark_guests.scenario.xml -unattended
 -->
-<Scenario name="game.playground.themepark_guests" fixedDelta="0.0166667" timeoutFrames="5000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.themepark_guests" fixedDelta="0.0166667" timeoutFrames="5000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/themepark_stage/stage.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<!-- 무대의 ParkEntrance(원점)에 공원을 하위 레벨로 얹는다 -->

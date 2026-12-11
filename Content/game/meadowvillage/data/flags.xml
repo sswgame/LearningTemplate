@@ -1,0 +1,8 @@
+<?asset guid="dd0f71b4a7d2d846c888031bc72974e6"?>
+<!--
+	초원 마을 팩의 플래그 표 — 밭 수확 진행이다.
+	DeclarationTableSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다. 여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add · 플래그 칸이 써도 로드 오류다.
+-->
+<Flags>
+	<Flag name="farm.harvested" />
+</Flags>

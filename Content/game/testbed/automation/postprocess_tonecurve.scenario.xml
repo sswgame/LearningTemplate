@@ -3,9 +3,9 @@
 <!--
   톤 곡선 선택(display_encode.hlsli 의 DisplayEncode::applyToneCurve, PostProcessValues::_toneCurve) — 레이어 ToneACES · ToneAgx 의 무한 볼륨이 곡선을 바꾼다.
   Reinhard(기본) · ACES 근사 · AgX 세 장은 서로 달라야 하고(곡선 번호가 셰이더에 닿지 않으면 같다), 끄면 처음 그림으로 돌아와야 한다(기본은 Reinhard 그대로).
-  실행: ctest -R Scenario.game.playground.postprocess_tonecurve
+  실행: ctest -R Scenario.game.testbed.postprocess_tonecurve
 -->
-<Scenario name="game.playground.postprocess_tonecurve" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.postprocess_tonecurve" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/postprocessvolume.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

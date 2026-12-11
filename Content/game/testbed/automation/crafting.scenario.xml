@@ -6,7 +6,7 @@
   ④ 배워도 레벨이 모자라면 거절 ⑤ 도구는 닳지 않는다 ⑥ 대기열 중의 세이브 · 불러오기 뒤 이어서 끝난다.
   실행: App -scenario=game/testbed/automation/crafting.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.crafting" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.crafting" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/inventorydemo.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>

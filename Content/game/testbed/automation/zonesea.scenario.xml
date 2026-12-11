@@ -6,7 +6,7 @@
   ③ 뗏목(좌석이 있는 탈것)도 물리 바디로 같은 필드를 받아 뜨고, 탈것 대상 할 일이 규칙 신호 afloatVehicles 를 올린다.
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/zonesea.scenario.xml -unattended
 -->
-<Scenario name="game.playground.zonesea" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.zonesea" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/zoneshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="object.place Walker 28 -0.5 0"/>

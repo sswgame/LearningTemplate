@@ -6,9 +6,9 @@
   덮개를 기다리지 않고 찍으면 "covered by" 대기 로그가 없어 진다(음성 대조). 첫 사진과 LoadScene 사이에 다른 대기를 두지 않는다. 그 대기 동안 페이드가 걷히면 판정이 비어 버린다.
   둘째 LoadScene 뒤에는 <WaitRenderStable/> 이 덮개를 기다리므로, 바로 뒤 None 사진은 덮개를 다시 기다리지 않는다. 사진 쪽 "covered by" 로그는 첫 사진의 한 줄뿐이어야 한다.
   WaitRenderStable 이 덮개를 보지 않으면(TAA 문턱이 페이드보다 먼저 선다) 둘째 사진이 덮개를 기다려 두 줄이 되어 진다(음성 대조).
-  실행: ctest -R Scenario.game.playground.screenshotcover · App -scenario=game/testbed/automation/screenshotcover.scenario.xml -unattended
+  실행: ctest -R Scenario.game.testbed.screenshotcover · App -scenario=game/testbed/automation/screenshotcover.scenario.xml -unattended
 -->
-<Scenario name="game.playground.screenshotcover" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.screenshotcover" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxvariant.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<LoadScene path="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" timeoutFrames="600"/> <!-- editortest -->

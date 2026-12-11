@@ -8,7 +8,7 @@
   두 장은 같은 실행에서 찍어 서로만 견준다(골든 없음) — 컷 카메라가 다르니 시간이 끼어도 차이는 카메라가 낸다.
   실행: ctest -R Scenario.playground · App -scenario=game/wildwest/automation/wildwest_arrivalcut.scenario.xml -unattended
 -->
-<Scenario name="game.playground.wildwest_arrivalcut" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.wildwest.wildwest_arrivalcut" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

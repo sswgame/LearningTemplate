@@ -5,7 +5,7 @@
   ① 쉬는 얼굴은 모든 모프가 0 ② Happy 0.5 → 리그 데이터대로 smile 0.5 · mouthWide 0.15 ③ Surprised 1 을 더하면 타깃마다 더해진다 ④ 표정을 0 으로 되돌리면 모프도 0 ⑤ 리그에 없는 표정은 거절한다.
   실행: App -scenario=game/testbed/automation/facial.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.facial" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.facial" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/facial.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="smile" equals="0" timeoutFrames="60"/>

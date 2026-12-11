@@ -7,7 +7,7 @@
   ④ 물체 대상 할 일: 열쇠(Item.Key)가 빠지면 제자리(KeyHome, x −2)로 돌아온다.
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/zoneswamp.scenario.xml -unattended
 -->
-<Scenario name="game.playground.zoneswamp" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.zoneswamp" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/zoneshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Zone.Sources" target="Walker" is="None"/>

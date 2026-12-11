@@ -6,7 +6,7 @@
   사이에 액션 단계로 도구를 바꾸고(Nile.NextTool → Nile.RoadTool) 자동 계획이 끝까지 도시를 키우는지 본다.
   실행: App -scenario=game/testbed/automation/nilecity_determinism.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.nilecity_determinism" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.nilecity_determinism" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="nilecity"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<AdvanceSimulation frames="20"/> <!-- 자동 계획이 돌 시간 — 기록 프레임이 시험 내용 -->

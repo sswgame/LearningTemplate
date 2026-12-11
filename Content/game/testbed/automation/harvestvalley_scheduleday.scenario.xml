@@ -8,7 +8,7 @@
   일정은 harvestvalley/data/villagers.schedules.xml, 감시 값은 GameFramework Schedule.* · Clock.*(GameStateWatches).
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/harvestvalley_scheduleday.scenario.xml -unattended
 -->
-<Scenario name="game.playground.harvestvalley_scheduleday" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.harvestvalley_scheduleday" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Variable name="gv_timeScale" value="16"/>

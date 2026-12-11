@@ -11,7 +11,7 @@
   프로세스 밖 상태(빌드 트리 · 다시 지은 모듈 DLL · Config/Editor)를 바꾸므로 백엔드 넷이 함께 도는 체인에 넣지 못한다 — desktop/editor/ 는 CTest 가 편집기를 켜고 하나씩 혼자(RUN_SERIAL) 돌린다.
   실행: App -EnableEditor -scenario=game/testbed/automation/desktop/editor/playreload.scenario.xml -unattended (ctest -R Scenario.playground.desktop.editor.playreload)
 -->
-<Scenario name="game.playground.playreload" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
+<Scenario name="game.testbed.playreload" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
 	<Scratch from="game/testbed/automation/desktop/editor/playreload" as="scratch/playreload"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/playreload/playreload.scene.xml"/>

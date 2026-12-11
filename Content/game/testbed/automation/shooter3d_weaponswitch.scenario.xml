@@ -6,7 +6,7 @@
   "한 칸보다 더 바뀌지 않았다" 는 WaitUntil 이 아니라 진행(AdvanceSimulation) 뒤의 Expect 로 본다 — WaitUntil 은 매 프레임 도는 결함에서 지나가는 값에 서 버린다.
   실행: App -scenario=game/testbed/automation/shooter3d_weaponswitch.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_weaponswitch" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_weaponswitch" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Shooter.WeaponIndex" equals="0"/>

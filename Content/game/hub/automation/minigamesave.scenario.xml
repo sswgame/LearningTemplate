@@ -9,7 +9,7 @@
   ⑤ 저장을 막는 미니게임(kitdemo_actioncombat, saveAllowed="false")은 안에서 저장이 막히고, 나오면 풀린다.
   실행: App -scenario=game/hub/automation/minigamesave.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.minigamesave" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.hub.minigamesave" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

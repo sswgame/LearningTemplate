@@ -109,3 +109,20 @@ SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
     SW_EXPECT_TRUE( list->contains( "GAME/B/" ) );
     SW_EXPECT_FALSE( list->contains( "common" ) );
 }
+
+/** @brief [ContentPackListTest] 데이터 줄은 제 팩의 에셋만 가리킨다 — 다른 팩의 에셋 · 팩 루트 자체 · 이름만 같은 이웃 팩은 오류, 팩 안이면 그 id */
+SW_TEST_CASE( ContentPackListTest, EntryAssetMustLieInsideItsPack )
+{
+    ContentPackEntry entry;
+    entry._kind = "quests";
+    entry._guid = AssetGUID::tryParse( "0000000000000000000000000000a001" );
+    SW_REQUIRE_TRUE( entry._guid.has_value() );
+
+    const expected<string> inside = ContentPackManifest::makeEntryID( "game/velmora/", entry, string{ "game/velmora/data/quests.xml" } );
+    SW_REQUIRE_TRUE( inside.has_value() );
+    SW_EXPECT_EQUAL( string{ "game/velmora/data/quests.xml" }, *inside );
+
+    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game/hub", entry, string{ "game/velmora/data/quests.xml" } ).error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game/hub", entry, string{ "game/hubextra/data/quests.xml" } ).error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game/hub", entry, string{ "game/hub" } ).error().kind() == ErrorKind::InvalidArgument );
+}

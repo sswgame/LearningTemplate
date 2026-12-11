@@ -7,7 +7,7 @@
   관통 다중 명중의 순서 · 시간표는 단위 테스트 KillcamTest 가 본다). 사진 둘(따라가기 · 클로즈업)은 서로만 견준다(골든 없음).
   실행: App -scenario=game/testbed/automation/shooter3d_pierce_killcam.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_pierce_killcam" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_pierce_killcam" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<Variable name="gv_playgroundAutoPlay" value="1"/>

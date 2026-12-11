@@ -9,7 +9,7 @@
   품질 low 는 그림자 칸 하한 · 컬링 슬롯 수도 바꾼다 — 이 장면(점광 그림자 없음)에서는 그림이 같아 업스케일만 남는다. 후처리 품질은 gv_postQuality 로 고정한다.
   실행: ctest -R Scenario.game.playground (체인)
 -->
-<Scenario name="game.playground.temporalupscale" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.temporalupscale" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/deferredtransparent.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="1"/>
 	<Launch variable="gv_postQuality" value="2"/>

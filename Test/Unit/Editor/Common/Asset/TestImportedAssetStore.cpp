@@ -93,7 +93,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, KeyWithoutSettingsIsTheCommittedContentNam
 
     // 커밋한 원본 하나의 바이트가 제 파일 이름을 다시 낸다
     vector<uint8> committed;
-    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/game/hub/textures/_shared/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
+    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/game/testbed/textures/_shared/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
     SW_EXPECT_EQUAL( string( "14e2857fcdbad500" ), ImportedAssetStore::makeKey( committed.data(), committed.size(), string_view{} ) );
 }
 

@@ -6,7 +6,7 @@
   머티리얼 테셀레이션이 없는 백엔드(OpenGL · WebGPU — RHICapabilities::_bMaterialTessellation)는 변위 판을 그리지 않고 오류를 남기는 것이 규칙이라 이 시나리오를 건너뛴다.
   실행: ctest -R Scenario.playground
 -->
-<Scenario name="game.playground.displacement" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.displacement" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/displacement_flat.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_renderScale" value="1"/>

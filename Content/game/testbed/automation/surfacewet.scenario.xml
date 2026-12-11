@@ -6,7 +6,7 @@
   ⑤ 얕은 물(바닥 -0.3 m): 잠긴 비율 0.3/1.8 ≈ 0.17. ⑥ 깊은 물(바닥 -1.5 m): 0.83 — 젖음이 빨리 오르고 흙(washPerSecond 0.25)은 씻기며 상처(씻김 0)는 남는다. ⑦ 물 밖: 비율 0.
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/surfacewet.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.surfacewet" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.surfacewet" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/surfaceinteraction.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="object.place Walker -3 0.05 0"/>

@@ -6,7 +6,7 @@
   기억 시간(2 s)이 지나면 잊는다 ④ 벽 뒤에서 소리(반경 15 m)를 내면 들리지만 보이지는 않고, 거두면 들리지 않는다 ⑤ 사라진 대상은 보이지 않고 잊는다.
   실행: App -scenario=game/testbed/automation/perception.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.perception" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.perception" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/guarddemo.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 

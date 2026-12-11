@@ -6,7 +6,7 @@
   감시 값 Mesh.LODIndex 도 있다. 볼 값: 해골 줄의 단계 수 · 화면 크기 · 고른 쪽을 통합 실행 로그에서 확인한다.
   실행: App -scenario=game/testbed/automation/meshlodexplain.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.meshlodexplain" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.meshlodexplain" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Mesh.LODIndex" target="BoxLeft" equals="0" timeoutFrames="10"/>

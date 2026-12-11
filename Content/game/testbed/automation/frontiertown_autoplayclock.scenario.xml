@@ -7,7 +7,7 @@
   배치가 땅과 맞지 않아 거절되면 `[City] ... was refused` 가 남는다 — 끝에서 그 줄이 없는지 본다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/frontiertown_autoplayclock.scenario.xml -unattended
 -->
-<Scenario name="game.playground.frontiertown_autoplayclock" fixedDelta="0.0166667" timeoutFrames="2000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.frontiertown_autoplayclock" fixedDelta="0.0166667" timeoutFrames="2000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="frontiertown"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Clock.Day" atLeast="2" timeoutSeconds="30"/>

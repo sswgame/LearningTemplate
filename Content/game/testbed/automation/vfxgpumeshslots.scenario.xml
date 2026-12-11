@@ -8,9 +8,9 @@
   ② 모두 죽은 뒤 · 재생이 끝나기 전(3 ~ 4 초): 방출기는 아직 되읽혀(VFX.GPUMeshEmitters 1) 0 이 배치에서 센 값이다 — 그린 수가 0 이다.
   ③ 재생이 끝난 뒤: 방출기가 배치를 숨겨 되읽을 방출기가 없고 그린 수는 0 이다.
   다섯 백엔드 모두 컬링 컴퓨트가 간접 인자를 만든다(간접 인자는 원시 버퍼다 — DX11 도 같다).
-  실행: ctest -R Scenario.game.playground.vfxgpumeshslots
+  실행: ctest -R Scenario.game.testbed.vfxgpumeshslots
 -->
-<Scenario name="game.playground.vfxgpumeshslots" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.vfxgpumeshslots" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxgpumeshslots.scene.xml"/>
 	<!-- ① 터진 동안(1 초에 24 개, 수명 1.5 ~ 2 초) -->
 	<WaitUntil watch="VFX.GPUMeshEmitters" equals="1" timeoutFrames="120"/>

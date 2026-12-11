@@ -8,4 +8,5 @@
   <Data kind="friendship" owner="meadowvillage" asset="9c5f88908651f224eeaf6e17c5d0cc8e"/>
   <Data kind="quests" owner="meadowvillage" asset="cbb1257bfaa9e0989b4266fd483082de"/>
   <Data kind="minigame" owner="meadowvillage" asset="3b39bc3e0aa04168b030773bca6eb749"/>
+  <Data kind="flags" asset="dd0f71b4a7d2d846c888031bc72974e6"/>
 </ContentPack>

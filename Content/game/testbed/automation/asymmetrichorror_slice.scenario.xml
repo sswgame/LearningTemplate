@@ -7,7 +7,7 @@
   감시 값: AsymmetricHorror.Result(MatchResult 이름: Ongoing · Win · Lose · Draw) · .Generators · .GatesPowered · .OpenGates · .Escaped · .Sacrificed · .PlayerX · .PlayerActivity.
   실행: App -scenario=game/testbed/automation/asymmetrichorror_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.asymmetrichorror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.asymmetrichorror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="asymmetrichorror"/>
 	<Launch variable="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-16" tolerance="0.01" timeoutFrames="120"/>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="c9af8efa8d9ae611e85c423caa3f34e1"?>
+<!--
+  벨모라의 몬스터 정의(MonsterCatalog). 게임 기능 ActionCombat 가 미니게임 velmora 범위에 걸고, 지역 전투(data/regions.xml)가 종 id 로 찾는다.
+  atk 는 닿은 피해이고 단위는 4분의 1 하트다. 속도 0 이라 제자리에 서고, 쏘지 않아 탄 카탈로그가 필요 없다.
+  보상은 지역 클리어가 진행시키는 퀘스트(data/quests.xml)가 준다(처치 드롭은 쓰지 않는다). 확장 팩이 층으로 종을 더한다.
+-->
+<MonsterCatalog>
+	<Monster id="ember_imp" name="Ember Imp" archetype="MeleePatrol">
+		<Stats hp="50" maxHP="50" atk="2" def="4" speed="0" radius="0.5" invincibility="0"/>
+	</Monster>
+	<Monster id="ashen_warden" name="Ashen Warden" archetype="ChargerRush">
+		<Stats hp="120" maxHP="120" atk="4" def="4" speed="0" radius="0.7" invincibility="0"/>
+	</Monster>
+</MonsterCatalog>

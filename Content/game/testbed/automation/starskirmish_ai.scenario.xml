@@ -8,7 +8,7 @@
   시한(timeoutFrames)은 조건 대기 프레임도 세므로 두 대기의 시한(60 초)보다 길다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/starskirmish_ai.scenario.xml -unattended
 -->
-<Scenario name="game.playground.starskirmish_ai" fixedDelta="0.0166667" timeoutFrames="3900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.starskirmish_ai" fixedDelta="0.0166667" timeoutFrames="3900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
 	<Launch variable="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Skirmish.AITask" key="1" is="GatherIdle" timeoutSeconds="2"/>

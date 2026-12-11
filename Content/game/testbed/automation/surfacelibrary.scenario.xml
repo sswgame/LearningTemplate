@@ -9,9 +9,9 @@
   골든을 뜰 때 볼 것 — 줄 세우기: 자기 찻잔의 날카로운 코트 하이라이트, 빙렬 균열, 은의 갈색 변색, 칠 벗겨진 금속의 밝은 칩, 녹 줄, 벽돌 · 타일 · 돌담 줄눈 범프, 마루 판자 이음과 결,
   네온 · 화면 · 용암 틈 · 녹아 사라짐 경계의 발광, 홀로그램 · 역장 반투명. 비: 바닥이 어둡고 번들거리며 평평한 곳에 웅덩이 거울. 눈: 위를 보는 면이 희다.
   지형: 비탈 바위(3 축), 자갈 띠, 물가 모래 · 진흙(늘 젖어 웅덩이), 중턱 이끼, 봉우리 눈(반짝이), 레이어 경계가 높이 섞기로 깨진다.
-  실행: App -game=Playground -scenario=game/testbed/automation/surfacelibrary.scenario.xml -unattended (체인: ctest -R Scenario.game.playground.surfacelibrary). Shipping 은 개발 명령이 없어 건너뛴다.
+  실행: App -game=Playground -scenario=game/testbed/automation/surfacelibrary.scenario.xml -unattended (체인: ctest -R Scenario.game.testbed.surfacelibrary). Shipping 은 개발 명령이 없어 건너뛴다.
 -->
-<Scenario name="game.playground.surfacelibrary" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.surfacelibrary" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/materiallineup.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

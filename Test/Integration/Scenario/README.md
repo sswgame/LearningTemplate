@@ -81,7 +81,7 @@
 
 - 리로드: `<RebuildModule name="SWGame" variant="probe-next"/>`(판 표 `Config/Dev/DevConfig.json:_moduleRebuildVariants` 으로 모듈을 다시 지어 갈아 끼운다 — 끝은 `Module.ReloadPending`), `<OverwriteConfig configFile="Editor/…json" from="…"/>`, `<RestoreOverwrites/>`. 바꾼 파일은 시나리오 끝에 늘 되돌린다. 결과 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.StaleCount` · `Reload.LastMs.<길>`(Config · Asset · Shader · Module), `Shader.RecompilePassCount`.
 - 씬 · 연출: `<LoadScene path="…" timeoutFrames="600"/>`, `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>`, `<PlaySequence object="이름"/>` · `<WaitSequence object="이름"/>`.
-- 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps)을 산출물 폴더에 쓴다. 예: `game.playground.benchmark`.
+- 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps)을 산출물 폴더에 쓴다. 예: `game.testbed.benchmark`.
 - 리플레이(`.swreplay`): 시작과 끝을 짝으로 쓰고 사이는 조건으로 기다린다. `<ReplayStartRecording keyIntervalTicks="120"/>` 로 활성 장면 기록을 시작하고, 틱 수로 끊을 때는 `<WaitUntil watch="Replay.RecordedTicks" atLeast="30"/>`, 조건으로 끊을 때는 그 조건을 기다린 뒤 `<ReplayStopRecording file="a.swreplay"/>` 로 산출물 폴더에 쓴다. `<ReplayStartPlayback file="a.swreplay" seekSeconds="0.25" ticksPerFrame="4"/>` 로 틀기 시작하고 `<ExpectReplayFinished timeoutFrames="600"/>` 이 끝까지 기다려 기록과 같았어야 통과다(사이에 `replay.speed` · `replay.seek` · `replay.freecam` 으로 조작할 수 있다). `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>` 는 두 기록의 틱 상태 해시가 같아야 통과다. 의도만 다른 폰에 틀 때는 `<Intent>` · 개발 명령 `intent.play`.
 
 ## CTest 항목

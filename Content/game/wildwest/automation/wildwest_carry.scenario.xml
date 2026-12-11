@@ -6,7 +6,7 @@
   ③ 든 채로 옮기면 상자가 따라온다. ④ 다시 누르면 내려놓고 상자가 바닥에 떨어진다. 값으로 판정한다(골든 없음).
   실행: ctest -R Scenario.playground · App -scenario=game/wildwest/automation/wildwest_carry.scenario.xml -unattended
 -->
-<Scenario name="game.playground.wildwest_carry" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.wildwest.wildwest_carry" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/> <!-- 키 입력을 받을 조종자가 쥐었다 -->

@@ -24,24 +24,45 @@ namespace
 {
     struct InputMapViewModelTestUtil
     {
-        /** @brief 묶음 픽스처입니다(공통 맵 · 게임 차이). 어느 팩 매니페스트도 게임 설정으로 적지 않아 테스트가 임시 도메인에서 선언한다(`declareSourceList`). */
-        static constexpr const utf8* kSourceListPath = "game/hub/input/bundletest/data/gamesettings.xml";
+        /** @brief 임시 도메인에 두는 묶음의 게임 설정 자리입니다. 데이터 줄은 제 팩의 에셋만 적을 수 있어(`ContentPackManifest::makeEntryID`) 설정 파일도 임시 도메인에 둔다. */
+        static constexpr const utf8* kSourceListRelative = "data/gamesettings.xml";
+        /** @brief 묶음 픽스처 game/testbed/input/bundletest 의 게임 설정과 같은 글입니다(공통 맵, 게임 차이 차례). */
+        static constexpr const utf8* kSourceListText = R"(<GameSettings><startMap>guid:3fcd0f83c113a08accb7a73b7f3ca1bc</startMap>)"
+                                                       R"(<inputMap path="guid:57301c319cb069c3cce0247d667d4dd5"/><inputMap path="guid:1ab17931478ac0b02affeb3d742fb595"/>)"
+                                                       R"(<defaultLanguage>ko_kr</defaultLanguage></GameSettings>)";
+
+        /** @brief 케이스 동안 지금 색인의 사본을 걸고, 끝날 때(중간에 멈춰도) 원래 색인으로 되돌립니다. 사본에 적은 줄(`AssetIndex::record`)이 다른 케이스로 새지 않는다. */
+        struct IndexScope
+        {
+            AssetIndex _previous;
+
+            IndexScope()
+                : _previous{ AssetIndex::install( AssetIndex{} ) }
+            {
+                (void)AssetIndex::install( _previous );
+            }
+            ~IndexScope() { (void)AssetIndex::install( std::move( _previous ) ); }
+            IndexScope( const IndexScope& )            = delete;
+            IndexScope& operator=( const IndexScope& ) = delete;
+        };
 
         /**
-         * @brief 임시 도메인 @p domain 의 매니페스트에 묶음 픽스처를 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
-         * @details 게임 설정인지는 팩 매니페스트가 답한다(`InputMapSourceList::isSettingsFile`). 도메인을 떼면 선언도 사라진다.
+         * @brief 임시 도메인 @p domain 에 묶음의 게임 설정을 쓰고 그 도메인 매니페스트에 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
+         * @details 게임 설정인지는 팩 매니페스트가 답한다(`InputMapSourceList::isSettingsFile`). 도메인을 떼면 선언도 사라진다. GUID 는 색인에 적으므로 부르는 쪽이 `IndexScope` 를 먼저 둔다.
          */
         static bool declareSourceList( const test::ScopedScratchDomain& domain )
         {
-            const optional<AssetGUID> fixtureGUID = AssetIndex::resolveGUID( kSourceListPath );
-            if ( fixtureGUID.has_value() == false )
+            (void)domain.makeDiskFolder( "data" );
+            if ( FileUtil::writeFile( domain.makeDiskPath( kSourceListRelative ), kSourceListText ).has_value() == false )
                 return false;
+            const AssetGUID                          sourceListGUID = AssetGUID::create();
             StringBuilder<constant::buffer::kMax256> manifest;
-            manifest.appendFormat( R"(<ContentPack><Data kind="%#" asset="%#"/></ContentPack>)", constant::path::kGameSettingsKind, fixtureGUID->toString() );
+            manifest.appendFormat( R"(<ContentPack><Data kind="%#" asset="%#"/></ContentPack>)", constant::path::kGameSettingsKind, sourceListGUID.toString() );
             StringBuilder<constant::buffer::kMax256> manifestName;
             manifestName.appendFormat( "%#.pack.xml", test::ScopedScratchDomain::kDomain );
             if ( FileUtil::writeFile( domain.makeDiskPath( manifestName.view() ), manifest.view() ).has_value() == false )
                 return false;
+            AssetIndex::record( sourceListGUID, test::ScopedScratchDomain::makeID( kSourceListRelative ).str() );
             engine::getSubsystem<IAssetKindSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다 — 종류 표를 다시 짓게 한다
             return true;
         }
@@ -76,7 +97,8 @@ namespace
 SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
 {
     const test::ScopedScratchDomain domain;
-    const string_view               sourceListPath = Util::kSourceListPath;
+    const Util::IndexScope          indexScope;
+    const string                    sourceListPath = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
     SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( sourceListPath ) ); // 선언하기 전에는 이름이 gamesettings.xml 이어도 맵 파일로 본다
     SW_REQUIRE_TRUE( Util::declareSourceList( domain ) );
     InputMapViewModelTestRecorder documentRecorder;
@@ -85,8 +107,8 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_EXPECT_TRUE( InputMapViewModel::isSourceListPath( sourceListPath ) );
     SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() ); // 공통 맵 · 게임 차이(기본 맵은 없다)
-    SW_EXPECT_EQUAL( string( "game/hub/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
-    SW_EXPECT_EQUAL( string( "game/hub/input/bundletest/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
+    SW_EXPECT_EQUAL( string( "game/testbed/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "game/testbed/input/bundletest/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
     SW_EXPECT_TRUE( document.describeActionSource( hashed_string( "Missing" ) ).empty() );
 }
 
@@ -449,10 +471,11 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
 {
     const test::ScopedScratchDomain domain;
+    const Util::IndexScope          indexScope;
     SW_REQUIRE_TRUE( Util::declareSourceList( domain ) );
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
-    const string_view             path = Util::kSourceListPath;
+    const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
     SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
     const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );
@@ -460,7 +483,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Use" ) ) );
     SW_REQUIRE_TRUE( document.applyText( path, before ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() );
-    SW_EXPECT_EQUAL( string( "game/hub/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "game/testbed/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_TRUE( document.captureText( path ) == before );
 }
 

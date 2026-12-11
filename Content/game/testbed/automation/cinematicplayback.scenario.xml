@@ -9,7 +9,7 @@
   ④ 재생 범위 25..35: 그 안만 돌고 35 에서 끝난다. ⑤ 왕복(PingPong, 범위 0..20, 2 배속): 끝에서 꺾여 거꾸로 가다 처음에서 다시 꺾인다.
   실행: App -scenario=game/testbed/automation/cinematicplayback.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.cinematicplayback" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.cinematicplayback" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Camera.FrameObject" is="GameCamera" timeoutFrames="10"/>

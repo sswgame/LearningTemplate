@@ -6,13 +6,13 @@
   짝인 modsupport_off 가 바로 다음 단계에서 모드 없이 기본 글을 읽는다 — 세션이 끝나면 모드 팩이 내려가 다음 단계에 남지 않는다.
   실행: App -scenario=game/testbed/automation/modsupport.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.modsupport" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.modsupport" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
 	<Launch variable="gv_modList" value="demo_lantern"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWallSeconds="10"/> <!-- 모드가 적용됐다 -->
 	<ExpectLog id="ModSession.Applied" contains="Mods applied: 1 [demo_lantern@1.0.0#" atLeast="1"/>
 	<DevCommand line="mod.status"/>
-	<DevCommand line="mod.read game/hub/data/mods/welcome.xml &quot;Lantern mod welcome&quot;"/>
+	<DevCommand line="mod.read game/testbed/data/mods/welcome.xml &quot;Lantern mod welcome&quot;"/>
 	<DevCommand line="mod.read mods/demo_lantern/data/lantern.xml amber"/>
 	<!-- 넷 세션 와이어 버전 · 세이브 머리가 이 구성 해시를 싣는다(혼자 하는 실행이라 세션은 열리지 않는다 — 단위 테스트 GameStateSnapshotTest.HeaderCarriesTheContentConfiguration) -->
 	<!-- 배포 형태로 묶기: Saved/ModPacks/demo_lantern/(mod.xml + content.pack) — 배포 패키지(Scripts/package/package.py 의 mods 인자에 demo_lantern)가 여기서 베낀다 -->

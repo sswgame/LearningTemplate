@@ -10,7 +10,7 @@
   프레임: 시퀀스 30 fps · 고정 60 Hz 라 시퀀스 한 프레임이 틱 둘이다. 시한은 조건 대기로 둔다.
   실행: App -scenario=game/testbed/automation/cinematic.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.cinematic" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.cinematic" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

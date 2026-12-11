@@ -10,7 +10,7 @@
   ⑧ 내리기: Helmsman 이 갑판(하차 위치)에 선다.
   판정값의 범위는 2026-11-08 통합에서 실측으로 맞췄다. 실행: App -scenario=game/testbed/automation/boat.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.boat" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.boat" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/boat.scene.xml"/>
 	<Launch variable="gv_environmentAnimate" value="0"/> <!-- 시작 전 · 에셋 대기(벽시계) 프레임 수는 실행마다 달라 그동안 흐른 파도 시간이 사진(boat_storm)의 위상을 흔든다 — 그동안 멈춘다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

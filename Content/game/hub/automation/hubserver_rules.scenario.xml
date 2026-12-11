@@ -5,7 +5,7 @@
   허브 서버 자체(전투 · 채집 · 성장 · 파티 · 저장 후 재접속)는 두 프로세스 시나리오(`py -3 -m Scripts login-connect-session mmo` — automation/netpair/)와 단위 테스트(`UnitTests.Playground` 의 Hub*)가 본다.
   실행: App -scenario=game/hub/automation/hubserver_rules.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.hubserver_rules" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.hub.hubserver_rules" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
 	<WaitUntil watch="Hub.RulesValid" equals="1" timeoutFrames="30"/> <!-- 규칙 표를 읽었다 -->
 	<Expect watch="Hub.NetRole" is="Alone"/>

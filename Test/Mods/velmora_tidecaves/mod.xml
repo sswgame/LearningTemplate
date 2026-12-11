@@ -8,7 +8,7 @@
   켜기: App -gv_firstMinigame=velmora -gv_modList=velmora_tidecaves (시나리오 game/testbed/automation/sequence/velmora_carry.2)
 -->
 <Mod id="velmora_tidecaves" version="1.0.0" minContentVersion="0" maxContentVersion="0" priority="0">
-	<Layer path="game/hub/data/regions.xml"/>
-	<Layer path="game/hub/data/quests.xml"/>
-	<Layer path="game/hub/data/monsters.xml"/>
+	<Layer path="game/velmora/data/regions.xml"/>
+	<Layer path="game/velmora/data/quests.xml"/>
+	<Layer path="game/velmora/data/monsters.xml"/>
 </Mod>

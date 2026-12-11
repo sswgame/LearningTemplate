@@ -5,7 +5,7 @@
   둘 다 끝까지 돌아 `ReplaySubsystem.PlaybackFinished` 가 두 번, `Replay.Diverged` 는 0 번이다. 백엔드 교체는 동적 모듈 구성에만 있다(`SwapBackend`).
   실행: App -scenario=game/testbed/automation/shooter3dreplay_crossbackend.scenario.xml -unattended
 -->
-<Scenario name="game.playground.shooter3dreplay_crossbackend" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3dreplay_crossbackend" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<SwapBackend backend="dx12"/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="60"/>

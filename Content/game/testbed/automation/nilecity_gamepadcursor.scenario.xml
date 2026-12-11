@@ -8,7 +8,7 @@
   커서 속도 900 px/s(`VirtualCursorSettings::_speed`)라 30 프레임(0.5 초)이면 약 450 px 간다. 시작 위치는 창의 10 %, 문턱 300 px 은 창이 1280 px 보다 좁지 않다는 가정이다.
   실행: App -scenario=game/testbed/automation/nilecity_gamepadcursor.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.nilecity_gamepadcursor" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.nilecity_gamepadcursor" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="nilecity"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>

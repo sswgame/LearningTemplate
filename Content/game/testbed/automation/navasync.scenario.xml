@@ -8,7 +8,7 @@
   ④ 취소: 하나 걸러 낸 질의를 워커에 넘어간 뒤 버린다 — 수확 뒤에도 결과가 나오면 샌 것이다(0 이어야 한다).
   실행: App -scenario=game/testbed/automation/navasync.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.navasync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.navasync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/navasync/navasync.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="PlaygroundNav.TestPathLength" target="Prober" atLeast="6" timeoutSeconds="5"/>

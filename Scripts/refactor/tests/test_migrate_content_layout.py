@@ -66,7 +66,7 @@ class AssignTest(unittest.TestCase):
         self.assertEqual(make_new_rel(f"{P}/shooter3d/maps/a.scene.xml", "shooter3d"), "game/shooter3d/maps/a.scene.xml")
         self.assertEqual(make_new_rel(f"{P}/kitdemo_tactics/maps/a.scene.xml", "kitdemos"), "game/kitdemos/maps/a.scene.xml")
         self.assertEqual(make_new_rel(f"{P}/materials/x.material", COMMON), "common/materials/x.material")
-        self.assertEqual(make_new_rel(f"{P}/starskirmish/data/units.xml", COMMON), "common/data/units.xml")
+        self.assertEqual(make_new_rel(f"{P}/starskirmish/data/units.xml", COMMON), "game/starskirmish/data/units.xml")
         self.assertEqual(make_new_rel(f"{P}/playground.pack.xml", HUB), "game/hub/hub.pack.xml")
 
 
