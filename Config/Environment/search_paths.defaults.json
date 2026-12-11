@@ -1,5 +1,5 @@
 {
-    "_comment": "*_sha256 · *_git_commit 는 받은 것과 대조하는 고정 값이다(다르면 멈춘다). 판을 올리면 함께 바꾼다. ninja_sha256 만은 공식 해시가 없어 공식 릴리스 주소에서 받은 파일로 계산한 값이다. emsdk_git_commit 은 emsdk_version 태그의 커밋, vcpkg_git_commit 은 vcpkg.json builtin-baseline 과 같아야 한다.",
+    "_comment": "*_sha256 · *_git_commit 는 받은 것과 대조하는 고정 값이다(다르면 멈춘다). 판을 올리면 함께 바꾼다. ninja_sha256 은 공식 해시가 없어 공식 릴리스 주소에서 받은 파일로 계산한 값이다. renderdoc_sha256 도 공식 해시가 없다(renderdoc.org/builds 는 .sig 만 낸다). 받은 파일을 공식 키(지문 1B03 9DB9 A471 8A2D 699D E031 AC61 2C31 20C3 4695)로 gpg --verify 한 뒤 계산했다. RenderDoc 은 Windows 판만 받는다(Linux 는 배포판 꾸러미의 librenderdoc.so 를 동적 링커가 찾는다). emsdk_git_commit 은 emsdk_version 태그의 커밋, vcpkg_git_commit 은 vcpkg.json builtin-baseline 과 같아야 한다.",
     "ninja_tools_subdir": "Tools/Ninja",
     "ninja_download_urls": {
         "windows": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-win.zip",
@@ -71,6 +71,14 @@
     "android_ndk_version": "29.0.14206865",
     "android_platform": "36",
     "android_build_tools": "36.1.0",
+    "renderdoc_tools_subdir": "Tools/RenderDoc",
+    "renderdoc_version": "1.47",
+    "renderdoc_download_urls": {
+        "windows": "https://renderdoc.org/stable/${renderdoc_version}/RenderDoc_${renderdoc_version}_64.zip"
+    },
+    "renderdoc_sha256": {
+        "windows": "b51712e58d40066b34ca30c7869d15f72e4b5c001b2d92232f6783a636d5a3c1"
+    },
     "lldb_python_version": "3.10.11",
     "lldb_python_embed_url": "https://www.python.org/ftp/python/${lldb_python_version}/python-${lldb_python_version}-embed-amd64.zip",
     "lldb_python_embed_sha256": "608619f8619075629c9c69f361352a0da6ed7e62f83a0e19c63e0ea32eb7629d"

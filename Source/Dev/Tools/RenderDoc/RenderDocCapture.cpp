@@ -25,17 +25,34 @@ namespace sw
             inline static RENDERDOC_API_1_6_0* _s_pAPI = nullptr;
             inline static atomic<bool>         _s_bTried{ false };
 
-            /** @brief 설치된 RenderDoc 라이브러리를 로드하고 프로세스 끝까지 둡니다(API 포인터가 기댄다). Windows 는 설치 폴더(`%ProgramFiles%/RenderDoc`), Linux 는 동적 링커 검색 경로입니다. 없으면 빈 뷰입니다. */
+            /**
+             * @brief 프로젝트가 받아 두는 RenderDoc 폴더(프로젝트 루트 기준)입니다. `py -3 -m Scripts setup --install` 이 판을 고정해 받는 자리와 같다
+             *        (`Config/Environment/search_paths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
+             */
+            static constexpr const utf8* kToolsFolder = "Tools/RenderDoc";
+
+            /**
+             * @brief RenderDoc 라이브러리를 로드하고 프로세스 끝까지 둡니다(API 포인터가 기댄다). 없으면 빈 뷰입니다.
+             * @details Windows 는 프로젝트 `Tools/RenderDoc`, 그다음 설치 폴더(`%ProgramFiles%/RenderDoc`) 차례로 찾는다. Linux 는 동적 링커 검색 경로다(배포판 꾸러미).
+             */
             static DynamicLibraryView loadInstalledLibrary( const string& libraryName )
             {
 #if defined( SW_PLATFORM_WINDOWS )
-                string programFiles;
-                if ( Process::tryReadEnvironmentNonEmpty( "ProgramFiles", programFiles ) == false )
-                    return {};
-                const AbsolutePath libraryPath = AbsolutePath::tryMake( programFiles ).value_or( AbsolutePath{} ).join( "RenderDoc" ).join( libraryName );
-                if ( libraryPath.empty() || FileUtil::isRegularFile( libraryPath ) == false )
-                    return {}; // 설치하지 않았다 - 로드 실패 경고를 내지 않는다
-                return DynamicLibrary::loadAt( libraryPath ).leakForProcessLifetime();
+                vector<AbsolutePath> listFolder{ ProcessRoots::get()._project.join( kToolsFolder ) };
+                string               programFiles;
+                if ( Process::tryReadEnvironmentNonEmpty( "ProgramFiles", programFiles ) )
+                {
+                    const optional<AbsolutePath> programFilesPath = AbsolutePath::tryMake( programFiles );
+                    if ( programFilesPath.has_value() )
+                        listFolder.push_back( programFilesPath->join( "RenderDoc" ) );
+                }
+                for ( const AbsolutePath& folder : listFolder )
+                {
+                    const AbsolutePath libraryPath = folder.join( libraryName );
+                    if ( FileUtil::isRegularFile( libraryPath ) )
+                        return DynamicLibrary::loadAt( libraryPath ).leakForProcessLifetime();
+                }
+                return {}; // 받지도 설치하지도 않았다 - 로드 실패 경고를 내지 않는다
 #elif defined( SW_PLATFORM_POSIX )
                 return DynamicLibrary::loadSystem( libraryName ).leakForProcessLifetime();
 #else
@@ -43,7 +60,10 @@ namespace sw
 #endif
             }
 
-            /** @brief 이미 로드된(또는 @p bLoadIfMissing 이면 설치 경로에서 로드한) RenderDoc 의 `RENDERDOC_GetAPI` 입니다. 없으면 nullptr 입니다. */
+            /**
+             * @brief RenderDoc 의 `RENDERDOC_GetAPI` 입니다. 없으면 nullptr 입니다.
+             * @details 찾는 차례는 여기 하나다: 이미 로드된 것(RenderDoc UI 가 주입) → @p bLoadIfMissing 이면 `loadInstalledLibrary`(프로젝트 Tools → 설치 폴더).
+             */
             static pRENDERDOC_GetAPI findGetAPI( bool bLoadIfMissing )
             {
                 // 주입된 RenderDoc 은 참조 없이 빌리지 않는다 - 고정해 API 포인터(`_s_pAPI`)가 사는 동안 내려가지 않게 한다.
@@ -91,7 +111,7 @@ namespace sw
         if ( pfnGetAPI == nullptr )
         {
             if ( bLoadIfMissing )
-                SW_LOG_WARNING_ID( "RenderDoc.RenderdocRenderDocNotInstalled", "-renderdoc: RenderDoc is not installed in the default location - captures are unavailable" );
+                SW_LOG_WARNING_ID( "RenderDoc.RenderdocRenderDocNotInstalled", "-renderdoc: RenderDoc not found (Tools/RenderDoc or the default install location; run 'py -3 -m Scripts setup --install') - captures are unavailable" );
             return;
         }
         void* pAPI = nullptr;

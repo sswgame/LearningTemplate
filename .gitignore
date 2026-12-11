@@ -68,6 +68,8 @@ Tools/_deps/
 /vcpkg/
 Tools/vcpkg/
 Tools/Tracy/
+Tools/RenderDoc/
+Tools/_RenderDoc_staging/
 Tools/emsdk/
 Tools/JDK/
 Tools/Android/
