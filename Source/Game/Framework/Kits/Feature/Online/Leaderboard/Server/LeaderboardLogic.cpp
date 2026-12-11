@@ -744,20 +744,15 @@ namespace sw
             }
 
             /** @brief 계정 목록의 점수를 읽어 목록 안 순위를 매깁니다. 손상된 점수는 건너뛰지 않고 이 읽기를 실패로 돌려준다. */
-            static LeaderboardRead<vector<LeaderboardEntry>> readScoresOf( IServiceStoreConnection& connection, const string& boardID, uint64 periodID, const vector<AccountID>& listAccountID,
+            static LeaderboardRead<vector<LeaderboardEntry>> readScoresOf( IServiceStoreConnection& connection, const ServiceKeySegment& boardID, uint64 periodID, const vector<AccountID>& listAccountID,
                                                                            LeaderboardOrder order )
             {
                 LeaderboardRead<vector<LeaderboardEntry>> read;
                 for ( const AccountID accountID : listAccountID )
                 {
-                    const optional<LeaderboardScoreKey> scoreKey = LeaderboardScoreKey::tryMake( boardID, periodID, accountID );
-                    if ( scoreKey.has_value() == false )
-                    {
-                        read._value.clear();
-                        return read;
-                    }
-                    ServiceRecord            record;
-                    const ServiceStoreResult readResult = connection.readRecord( LeaderboardLogic::getScoreTable(), scoreKey->view(), record );
+                    const LeaderboardScoreKey scoreKey{ boardID, periodID, accountID };
+                    ServiceRecord             record;
+                    const ServiceStoreResult  readResult = connection.readRecord( LeaderboardLogic::getScoreTable(), scoreKey.view(), record );
                     if ( readResult == ServiceStoreResult::NotFound )
                         continue; // 이 기간에 점수가 없다
                     LeaderboardEntry entry;
@@ -814,7 +809,7 @@ namespace sw
              * @details 결과가 있는 사람은 건너뛰므로 다시 돌아도 한 번만 처리된다. 실패하면 다음 실행(임대가 지나 다른 서버가 맡거나 다시 부름)이 남은 사람부터 잇는다.
              *          한 사람의 쓰기 수는 세지 않고 따로 짜 본 뒤 넣는다 — 커밋당 사람 수를 상수로 두었더니 우편이 쓰기(보낸 기록 TTL 색인)를 하나 늘리자 모든 커밋이 상한을 넘어 정산이 멈췄다.
              */
-            static bool writeSettlementPage( IServiceStoreConnection& connection, const LeaderboardDef& board, const LeaderboardSeason& season, const vector<LeaderboardScoreRow>& listPage,
+            static bool writeSettlementPage( IServiceStoreConnection& connection, const LeaderboardBoard& board, const LeaderboardSeason& season, const vector<LeaderboardScoreRow>& listPage,
                                              int32 firstRank, UnixMilliseconds now )
             {
                 ServiceTransaction transaction;
@@ -851,28 +846,26 @@ namespace sw
             }
 
             /** @brief 한 사람의 결과와 보상을 붙입니다. 이미 결과가 있으면 건너뜁니다. 저장소나 우편이 실패하면 false 를 반환합니다. */
-            static bool stagePlayer( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, const LeaderboardDef& board, const LeaderboardSeason& season,
+            static bool stagePlayer( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, const LeaderboardBoard& board, const LeaderboardSeason& season,
                                      const LeaderboardScoreRow& row, int32 rank, UnixMilliseconds now )
             {
-                using Internal                                                = LeaderboardLogicInternal;
-                const optional<LeaderboardSeasonResultKey>     key            = LeaderboardSeasonResultKey::tryMake( board._boardID, season._seasonID, row._accountID );
-                const optional<LeaderboardSeasonRewardMailKey> idempotencyKey = LeaderboardSeasonRewardMailKey::tryMake( board._boardID, season._seasonID, row._accountID );
-                if ( key.has_value() == false || idempotencyKey.has_value() == false )
-                    return false; // 보드 id 가 키 모양 밖이다
-                ServiceRecord            existing;
-                const ServiceStoreResult read = connection.readRecord( LeaderboardLogic::getSeasonResultTable(), key->view(), existing );
+                using Internal                                      = LeaderboardLogicInternal;
+                const LeaderboardSeasonResultKey     key            = LeaderboardSeasonResultKey{ board._keyID, season._seasonID, row._accountID };
+                const LeaderboardSeasonRewardMailKey idempotencyKey = LeaderboardSeasonRewardMailKey{ board._keyID, season._seasonID, row._accountID };
+                ServiceRecord                        existing;
+                const ServiceStoreResult             read = connection.readRecord( LeaderboardLogic::getSeasonResultTable(), key.view(), existing );
                 if ( read == ServiceStoreResult::Ok )
                     return true; // 앞선 실행이 이미 정산했다
                 if ( read != ServiceStoreResult::NotFound )
                     return false;
-                inoutTransaction.put( LeaderboardLogic::getSeasonResultTable(), key->view(), LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
-                inoutTransaction.put( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, key->view() ),
+                inoutTransaction.put( LeaderboardLogic::getSeasonResultTable(), key.view(), LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
+                inoutTransaction.put( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, key.view() ),
                                       ServiceRecord::kAnyVersion ); // 정산 창이 닫힌 뒤부터 잰다 - 창 안에서는 이 결과가 다시 돌기의 멱등이다
                 const LeaderboardRewardTier* pTier = findTier( season, rank );
                 if ( pTier == nullptr )
                     return true;
                 return Internal::stageRewardMail( connection, inoutTransaction, row._accountID, pTier->_assetID, pTier->_amount, pTier->_mailTitleKey, Internal::kSeasonSender,
-                                                  idempotencyKey->str(), now ) == LedgerResult::Ok;
+                                                  idempotencyKey.str(), now ) == LedgerResult::Ok;
             }
 
             static const LeaderboardRewardTier* findTier( const LeaderboardSeason& season, int32 rank )
@@ -946,7 +939,9 @@ namespace sw
 
     bool LeaderboardLogic::registerBoard( const LeaderboardDef& definition )
     {
-        const bool bValid = LeaderboardNameRule::isValidID( definition._boardID ) &&
+        // 보드 id 규칙(`[0-9a-z_]`)은 키 칸 글자(`ServiceKeySegment`) 안이다. 여기서 한 번 만들어 두면 키를 만드는 곳마다 실패 분기가 없다.
+        const optional<ServiceKeySegment> keyID  = ServiceKeySegment::tryMake( definition._boardID );
+        const bool                        bValid = keyID.has_value() && LeaderboardNameRule::isValidID( definition._boardID ) &&
                             ( definition._sourceStat.empty() || LeaderboardNameRule::isValidID( definition._sourceStat ) ) &&
                             definition._order < LeaderboardOrder::Count && definition._update < LeaderboardUpdate::Count && definition._reset < LeaderboardReset::Count;
         // 통계에 연결된 보드는 통계의 누적값을 받는다 — Sum 이면 누적값을 또 더해 부풀린다.
@@ -966,22 +961,19 @@ namespace sw
             }
             return false;
         }
-        const bool bAlreadyRegistered = _boardCatalog.replace( definition ); // 다시 등록하면 제자리에서 바꾼다(순회 순서는 처음 등록 순서)
-        if ( bAlreadyRegistered == false && _boardCatalog.tryAdd( definition ).has_value() == false )
+        LeaderboardBoard board;
+        static_cast<LeaderboardDef&>( board ) = definition;
+        board._keyID                          = *keyID;
+        const bool bAlreadyRegistered         = _boardCatalog.replace( board ); // 다시 등록하면 제자리에서 바꾼다(순회 순서는 처음 등록 순서)
+        if ( bAlreadyRegistered == false && _boardCatalog.tryAdd( board ).has_value() == false )
             return false; // id 는 위에서 보았다
         const bool bSkipSeasonJobs = definition._reset != LeaderboardReset::Season || _pScheduler == nullptr || bAlreadyRegistered;
         if ( bSkipSeasonJobs )
             return true; // 같은 보드를 다시 등록해도 정산 작업은 한 번만 만든다
         for ( const LeaderboardSeason& season : definition._listSeason )
         {
-            optional<string> jobID = makeSettlementJobID( definition._boardID, season._seasonID );
-            if ( jobID.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "LeaderboardLogic.SettlementJobIDLayout", "Leaderboard '%#' cannot name its settlement job - the board id breaks the job id layout", definition._boardID.c_str() );
-                return false;
-            }
             ScheduleDef job;
-            job._jobID       = std::move( *jobID );
+            job._jobID       = makeSettlementJobID( board._keyID, season._seasonID );
             job._kind        = ScheduleKind::Window;
             job._windowStart = season._end;
             job._windowEnd   = season._end + LeaderboardLogicInternal::kSettlementWindow;
@@ -1001,15 +993,12 @@ namespace sw
         return _achievementCatalog.replace( definition ) || _achievementCatalog.tryAdd( definition ).has_value();
     }
 
-    optional<string> LeaderboardLogic::makeSettlementJobID( string_view boardID, uint32 seasonID )
+    string LeaderboardLogic::makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID )
     {
-        const optional<LeaderboardSettlementJobKey> jobKey = LeaderboardSettlementJobKey::tryMake( boardID, seasonID );
-        if ( jobKey.has_value() == false )
-            return nullopt;
-        return jobKey->str();
+        return LeaderboardSettlementJobKey{ boardID, seasonID }.str();
     }
 
-    const LeaderboardDef* LeaderboardLogic::findBoard( string_view boardID ) const
+    const LeaderboardBoard* LeaderboardLogic::findBoard( string_view boardID ) const
     {
         return _boardCatalog.find( string( boardID ) );
     }
@@ -1033,18 +1022,16 @@ namespace sw
             transaction                        = ServiceTransaction{};
             return committed;
         };
-        auto removeScore = [&]( const LeaderboardDef& board, uint64 periodID ) -> ServiceStoreResult
+        auto removeScore = [&]( const LeaderboardBoard& board, uint64 periodID ) -> ServiceStoreResult
         {
-            const optional<LeaderboardScoreKey> key = LeaderboardScoreKey::tryMake( board._boardID, periodID, accountID );
-            if ( key.has_value() == false )
-                return ServiceStoreResult::Invalid; // 등록한 보드 id 는 '/' 가 없다(`registerBoard`)
-            transaction.erase( LeaderboardLogic::getScoreTable(), key->view() );
+            const LeaderboardScoreKey key{ board._keyID, periodID, accountID };
+            transaction.erase( LeaderboardLogic::getScoreTable(), key.view() );
             const optional<UnixMilliseconds> expiryBase = Internal::computeScoreExpiryBase( board, periodID );
             if ( expiryBase.has_value() )
-                transaction.erase( LeaderboardLogic::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *expiryBase, key->view() ) );
+                transaction.erase( LeaderboardLogic::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *expiryBase, key.view() ) );
             return flush();
         };
-        for ( const LeaderboardDef& board : _boardCatalog.getAll() )
+        for ( const LeaderboardBoard& board : _boardCatalog.getAll() )
         {
             ServiceStoreResult erased = ServiceStoreResult::Ok;
             switch ( board._reset )
@@ -1068,14 +1055,9 @@ namespace sw
                         erased = removeScore( board, season._seasonID );
                         if ( erased != ServiceStoreResult::Ok )
                             break;
-                        const optional<LeaderboardSeasonResultKey> resultKey = LeaderboardSeasonResultKey::tryMake( board._boardID, season._seasonID, accountID );
-                        if ( resultKey.has_value() == false )
-                        {
-                            erased = ServiceStoreResult::Invalid;
-                            break;
-                        }
-                        transaction.erase( LeaderboardLogic::getSeasonResultTable(), resultKey->view() );
-                        transaction.erase( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, resultKey->view() ) );
+                        const LeaderboardSeasonResultKey resultKey{ board._keyID, season._seasonID, accountID };
+                        transaction.erase( LeaderboardLogic::getSeasonResultTable(), resultKey.view() );
+                        transaction.erase( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, resultKey.view() ) );
                         erased = flush();
                     }
                     break;
@@ -1114,15 +1096,13 @@ namespace sw
         for ( const AccountID accountID : uniquePending )
         {
             const string member = LeaderboardLogicInternal::makeRankMember( accountID );
-            for ( const LeaderboardDef& board : _boardCatalog.getAll() )
+            for ( const LeaderboardBoard& board : _boardCatalog.getAll() )
             {
                 LeaderboardLogicInternal::collectLiveRankPeriodID( board, computePeriodID( board, now ), now, listPeriodID );
                 for ( const uint64 periodID : listPeriodID )
                 {
-                    const optional<LeaderboardRankKey> rankKeyMade = LeaderboardRankKey::tryMake( board._boardID, periodID );
-                    if ( rankKeyMade.has_value() == false )
-                        continue; // 등록한 보드 id 는 '/' 가 없다(`registerBoard`)
-                    const string& rankKey = rankKeyMade->str();
+                    const LeaderboardRankKey rankKeyMade{ board._keyID, periodID };
+                    const string&            rankKey = rankKeyMade.str();
                     _dependencies._pRouter->submit( CacheRequest::makeScoreRemove( rankKey, member ) );
                     const auto lateIt = _mapRankKeyToLateWrite.find( rankKey ); // 다시 채우는 중이면 채운 뒤 다시 싣는 줄에서도 뺀다
                     if ( lateIt == _mapRankKeyToLateWrite.end() )
@@ -1178,7 +1158,7 @@ namespace sw
     void LeaderboardLogic::submitScore( string_view boardID, AccountID accountID, string_view displayName, int64 score, const NetIdempotencyKey& idempotencyKey,
                                         UnixMilliseconds now, uint64 requestTag )
     {
-        const LeaderboardDef* pBoard = findBoard( boardID );
+        const LeaderboardBoard* pBoard = findBoard( boardID );
         if ( pBoard == nullptr )
         {
             pushCompletion( requestTag, LeaderboardOperation::Submit, LeaderboardResult::UnknownBoard );
@@ -1197,15 +1177,9 @@ namespace sw
             pushCompletion( requestTag, LeaderboardOperation::Submit, LeaderboardResult::NotRanked );
             return;
         }
-        const optional<LeaderboardScoreKey> scoreKey = LeaderboardScoreKey::tryMake( pBoard->_boardID, periodID, accountID );
-        if ( scoreKey.has_value() == false )
-        {
-            pushCompletion( requestTag, LeaderboardOperation::Submit, LeaderboardResult::UnknownBoard ); // 등록한 보드 id 는 '/' 가 없다(`registerBoard`)
-            return;
-        }
         LeaderboardWriteInput input;
         input._pTable         = &LeaderboardLogic::getScoreTable();
-        input._key            = scoreKey->str();
+        input._key            = LeaderboardScoreKey{ pBoard->_keyID, periodID, accountID }.str();
         input._displayName    = string( displayName );
         input._value          = score;
         input._now            = now;
@@ -1320,11 +1294,11 @@ namespace sw
             }
             return;
         }
-        const LeaderboardDef*              pBoard      = findBoard( boardID );
-        const optional<LeaderboardRankKey> rankKeyMade = LeaderboardRankKey::tryMake( boardID, periodID );
-        if ( pBoard == nullptr || _dependencies._pRouter == nullptr || rankKeyMade.has_value() == false )
+        const LeaderboardBoard* pBoard = findBoard( boardID );
+        if ( pBoard == nullptr || _dependencies._pRouter == nullptr )
             return;
-        const string& rankKey = rankKeyMade->str();
+        const LeaderboardRankKey rankKeyMade{ pBoard->_keyID, periodID };
+        const string&            rankKey = rankKeyMade.str();
         submitCacheScore( rankKey, accountID, toCacheScore( pBoard->_order, finalScore ) );
         // 기간 보드의 정렬 집합은 기간이 끝나면 캐시가 지우게 한다. 기간마다 이 프로세스에서 한 번만 건다(점수 쓰기마다 요청이 늘지 않게).
         const Duration expireAfter = computeRankRetention( *pBoard, periodID, now );
@@ -1386,18 +1360,18 @@ namespace sw
     void LeaderboardLogic::readTop( string_view boardID, int32 offset, int32 count, UnixMilliseconds now, uint64 requestTag )
     {
         PendingRead read;
-        read._boardID                = string( boardID );
-        read._requestTag             = requestTag;
-        read._offset                 = offset;
-        read._count                  = count;
-        read._operation              = LeaderboardOperation::Top;
-        const LeaderboardDef* pBoard = findBoard( boardID );
-        const bool            bRange = 0 <= offset && 1 <= count && count <= LeaderboardLimit::kMaxPage;
+        read._requestTag               = requestTag;
+        read._offset                   = offset;
+        read._count                    = count;
+        read._operation                = LeaderboardOperation::Top;
+        const LeaderboardBoard* pBoard = findBoard( boardID );
+        const bool              bRange = 0 <= offset && 1 <= count && count <= LeaderboardLimit::kMaxPage;
         if ( pBoard == nullptr || bRange == false )
         {
             completeRead( read, pBoard == nullptr ? LeaderboardResult::UnknownBoard : LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
+        read._boardID  = pBoard->_keyID;
         read._periodID = computePeriodID( *pBoard, now );
         read._now      = now;
         startRead( read );
@@ -1406,18 +1380,18 @@ namespace sw
     void LeaderboardLogic::readAround( string_view boardID, AccountID accountID, int32 radius, UnixMilliseconds now, uint64 requestTag )
     {
         PendingRead read;
-        read._boardID                = string( boardID );
-        read._accountID              = accountID;
-        read._requestTag             = requestTag;
-        read._count                  = radius;
-        read._operation              = LeaderboardOperation::Around;
-        const LeaderboardDef* pBoard = findBoard( boardID );
-        const bool            bRange = 0 <= radius && radius <= _maxAroundRadius;
+        read._accountID                = accountID;
+        read._requestTag               = requestTag;
+        read._count                    = radius;
+        read._operation                = LeaderboardOperation::Around;
+        const LeaderboardBoard* pBoard = findBoard( boardID );
+        const bool              bRange = 0 <= radius && radius <= _maxAroundRadius;
         if ( pBoard == nullptr || bRange == false )
         {
             completeRead( read, pBoard == nullptr ? LeaderboardResult::UnknownBoard : LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
+        read._boardID  = pBoard->_keyID;
         read._periodID = computePeriodID( *pBoard, now );
         read._now      = now;
         startRead( read );
@@ -1425,14 +1399,9 @@ namespace sw
 
     void LeaderboardLogic::startRead( const PendingRead& read )
     {
-        const optional<LeaderboardRankKey> rankKeyMade = LeaderboardRankKey::tryMake( read._boardID, read._periodID );
-        if ( rankKeyMade.has_value() == false )
-        {
-            completeRead( read, LeaderboardResult::UnknownBoard ); // 등록한 보드 id 는 '/' 가 없다(`registerBoard`)
-            return;
-        }
-        const string& rankKey = rankKeyMade->str();
-        const auto    waitIt  = _mapRankKeyToWaitingRead.find( rankKey );
+        const LeaderboardRankKey rankKeyMade{ read._boardID, read._periodID };
+        const string&            rankKey = rankKeyMade.str();
+        const auto               waitIt  = _mapRankKeyToWaitingRead.find( rankKey );
         if ( waitIt != _mapRankKeyToWaitingRead.end() )
         {
             waitIt->second.push_back( read ); // 다시 채우는 중이므로 대기시킨다
@@ -1449,21 +1418,16 @@ namespace sw
             completeRead( read, LeaderboardServiceResult::fail( OnlineError::kUnavailable ) );
             return;
         }
-        const optional<LeaderboardRankKey> rankKeyMade = LeaderboardRankKey::tryMake( read._boardID, read._periodID );
-        const optional<string>             scorePrefix = LeaderboardScoreKey::tryMakePrefix( read._boardID, read._periodID );
-        if ( rankKeyMade.has_value() == false || scorePrefix.has_value() == false )
-        {
-            completeRead( read, LeaderboardResult::UnknownBoard );
-            return;
-        }
-        const string& rankKey = rankKeyMade->str();
+        const LeaderboardRankKey rankKeyMade{ read._boardID, read._periodID };
+        const string             scorePrefix = LeaderboardScoreKey::makePrefix( read._boardID, read._periodID );
+        const string&            rankKey     = rankKeyMade.str();
         if ( reply._result == ServiceStoreResult::NotFound ) // 캐시를 잃었거나 처음이므로 영속 저장소에서 다시 채운다
         {
             vector<PendingRead>& listWaiting = _mapRankKeyToWaitingRead[rankKey];
             listWaiting.push_back( read );
             if ( listWaiting.size() == 1 )
             {
-                _store.submit( [scorePrefix = *scorePrefix]( IServiceStoreConnection& connection )
+                _store.submit( [scorePrefix]( IServiceStoreConnection& connection )
                 {
                     LeaderboardRead<vector<LeaderboardScoreRow>> rebuild;
                     if ( LeaderboardLogicInternal::readAllScores( connection, scorePrefix, rebuild._value ) )
@@ -1511,8 +1475,8 @@ namespace sw
             }
             return;
         }
-        const LeaderboardDef*  pBoard = listWaiting.empty() ? nullptr : findBoard( listWaiting.front()._boardID );
-        const LeaderboardOrder order  = pBoard != nullptr ? pBoard->_order : LeaderboardOrder::Descending;
+        const LeaderboardBoard* pBoard = listWaiting.empty() ? nullptr : findBoard( listWaiting.front()._boardID.view() );
+        const LeaderboardOrder  order  = pBoard != nullptr ? pBoard->_order : LeaderboardOrder::Descending;
         for ( const LeaderboardScoreRow& row : listScore )
         {
             _dependencies._pRouter->submit( CacheRequest::makeScoreSet( rankKey, LeaderboardLogicInternal::makeRankMember( row._accountID ), toCacheScore( order, row._score ) ) );
@@ -1545,19 +1509,13 @@ namespace sw
             _mapQuery.erase( queryIt );
             return;
         }
-        const optional<LeaderboardRankKey> rankKey = LeaderboardRankKey::tryMake( query._read._boardID, query._read._periodID );
-        if ( rankKey.has_value() == false )
-        {
-            completeRead( query._read, LeaderboardResult::UnknownBoard ); // 앞 단계(`onReadyReply`)가 같은 키를 만들었다
-            _mapQuery.erase( queryIt );
-            return;
-        }
-        const int32 myIndex = static_cast<int32>( reply._integer );
-        const int32 radius  = query._read._count;
-        const int32 offset  = MathUtil::max( 0, myIndex - radius );
-        const int32 count   = myIndex + radius + 1 - offset;
-        query._read._offset = offset;
-        _dependencies._pRouter->submit( CacheRequest::makeScoreRange( rankKey->view(), offset, count ), _replyOwner, [this, queryID]( const CacheReply& rangeReply )
+        const LeaderboardRankKey rankKey{ query._read._boardID, query._read._periodID };
+        const int32              myIndex = static_cast<int32>( reply._integer );
+        const int32              radius  = query._read._count;
+        const int32              offset  = MathUtil::max( 0, myIndex - radius );
+        const int32              count   = myIndex + radius + 1 - offset;
+        query._read._offset              = offset;
+        _dependencies._pRouter->submit( CacheRequest::makeScoreRange( rankKey.view(), offset, count ), _replyOwner, [this, queryID]( const CacheReply& rangeReply )
         { onRangeReply( queryID, rangeReply ); } );
     }
 
@@ -1573,8 +1531,8 @@ namespace sw
             _mapQuery.erase( queryIt );
             return;
         }
-        const LeaderboardDef*  pBoard = findBoard( query._read._boardID );
-        const LeaderboardOrder order  = pBoard != nullptr ? pBoard->_order : LeaderboardOrder::Descending;
+        const LeaderboardBoard* pBoard = findBoard( query._read._boardID.view() );
+        const LeaderboardOrder  order  = pBoard != nullptr ? pBoard->_order : LeaderboardOrder::Descending;
         for ( size_t memberIndex = 0; memberIndex < reply._listMember.size(); ++memberIndex )
         {
             LeaderboardEntry entry;
@@ -1773,7 +1731,7 @@ namespace sw
 
     void LeaderboardLogic::readScoresOf( string_view boardID, const vector<AccountID>& listAccountID, UnixMilliseconds now, uint64 requestTag )
     {
-        const LeaderboardDef* pBoard = findBoard( boardID );
+        const LeaderboardBoard* pBoard = findBoard( boardID );
         if ( pBoard == nullptr )
         {
             pushCompletion( requestTag, LeaderboardOperation::ScoresOf, LeaderboardResult::UnknownBoard );
@@ -1787,7 +1745,7 @@ namespace sw
         vector<AccountID> listUnique = listAccountID;
         VectorUtil::sortUnique( listUnique ); // 같은 계정을 두 번 세지 않는다
         const uint64 periodID = computePeriodID( *pBoard, now );
-        _store.submit( [board = pBoard->_boardID, periodID, listUnique = std::move( listUnique ), order = pBoard->_order]( IServiceStoreConnection& connection )
+        _store.submit( [board = pBoard->_keyID, periodID, listUnique = std::move( listUnique ), order = pBoard->_order]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readScoresOf( connection, board, periodID, listUnique, order ); },
                        [this, requestTag, periodID]( LeaderboardRead<vector<LeaderboardEntry>>& read )
         { applyScores( requestTag, periodID, read._result, std::move( read._value ) ); } );
@@ -1812,14 +1770,13 @@ namespace sw
 
     void LeaderboardLogic::readSeasonResult( string_view boardID, uint32 seasonID, AccountID accountID, uint64 requestTag )
     {
-        const LeaderboardDef*                      pBoard = findBoard( boardID );
-        const optional<LeaderboardSeasonResultKey> key    = LeaderboardSeasonResultKey::tryMake( boardID, seasonID, accountID );
-        if ( pBoard == nullptr || key.has_value() == false || pBoard->_reset != LeaderboardReset::Season )
+        const LeaderboardBoard* pBoard = findBoard( boardID );
+        if ( pBoard == nullptr || pBoard->_reset != LeaderboardReset::Season )
         {
-            pushCompletion( requestTag, LeaderboardOperation::SeasonResult, pBoard == nullptr || key.has_value() == false ? LeaderboardResult::UnknownBoard : LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
+            pushCompletion( requestTag, LeaderboardOperation::SeasonResult, pBoard == nullptr ? LeaderboardResult::UnknownBoard : LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        _store.submit( [key = *key, accountID]( IServiceStoreConnection& connection )
+        _store.submit( [key = LeaderboardSeasonResultKey{ pBoard->_keyID, seasonID, accountID }, accountID]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readSeasonResult( connection, key.str(), accountID ); },
                        [this, requestTag, seasonID]( const LeaderboardRead<LeaderboardEntry>& read )
         { applySeasonResult( requestTag, seasonID, read._result, read._value ); } );
@@ -1839,7 +1796,7 @@ namespace sw
 
     void LeaderboardLogic::settleSeason( string_view boardID, uint32 seasonID, UnixMilliseconds now, const SettlementDelegate& onDone )
     {
-        const LeaderboardDef*    pBoard  = findBoard( boardID );
+        const LeaderboardBoard*  pBoard  = findBoard( boardID );
         const LeaderboardSeason* pSeason = nullptr;
         if ( pBoard != nullptr )
         {
@@ -1863,7 +1820,7 @@ namespace sw
         string_view              boardID;
         uint32                   seasonID = 0;
         const bool               bParsed  = LeaderboardSettlementJobKey::tryParse( run._jobID, boardID, seasonID );
-        const LeaderboardDef*    pBoard   = bParsed ? findBoard( boardID ) : nullptr;
+        const LeaderboardBoard*  pBoard   = bParsed ? findBoard( boardID ) : nullptr;
         const LeaderboardSeason* pSeason  = nullptr;
         if ( pBoard != nullptr )
         {
@@ -1883,22 +1840,16 @@ namespace sw
         startSettlement( *pBoard, *pSeason, run._jobID, run._occurrence, SettlementDelegate{} );
     }
 
-    void LeaderboardLogic::startSettlement( const LeaderboardDef& board, const LeaderboardSeason& season, string jobID, UnixMilliseconds now, const SettlementDelegate& onDone )
+    void LeaderboardLogic::startSettlement( const LeaderboardBoard& board, const LeaderboardSeason& season, string jobID, UnixMilliseconds now, const SettlementDelegate& onDone )
     {
-        const uint64        settlementID   = _settlementIDAllocator.allocate();
-        SettlementProgress& progress       = _mapSettlement[settlementID];
-        progress._board                    = board;
-        progress._season                   = season;
-        progress._jobID                    = std::move( jobID );
-        progress._onDone                   = onDone;
-        progress._now                      = now;
-        const optional<string> scorePrefix = LeaderboardScoreKey::tryMakePrefix( board._boardID, uint64{ season._seasonID } );
-        if ( scorePrefix.has_value() == false )
-        {
-            applySettlementRanking( settlementID, false, vector<LeaderboardScoreRow>{} ); // 빈 접두로 표 전체를 읽지 않는다
-            return;
-        }
-        _store.submit( [scorePrefix = *scorePrefix, order = board._order]( IServiceStoreConnection& connection )
+        const uint64        settlementID = _settlementIDAllocator.allocate();
+        SettlementProgress& progress     = _mapSettlement[settlementID];
+        progress._board                  = board;
+        progress._season                 = season;
+        progress._jobID                  = std::move( jobID );
+        progress._onDone                 = onDone;
+        progress._now                    = now;
+        _store.submit( [scorePrefix = LeaderboardScoreKey::makePrefix( board._keyID, uint64{ season._seasonID } ), order = board._order]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readRanking( connection, scorePrefix, order ); },
                        [this, settlementID]( LeaderboardRead<vector<LeaderboardScoreRow>>& read )
         { applySettlementRanking( settlementID, read._result == LeaderboardResult::Ok, std::move( read._value ) ); } );

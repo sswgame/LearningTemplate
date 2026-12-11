@@ -17,15 +17,50 @@
 
 namespace sw
 {
+    /**
+     * @class ServiceKeySegment
+     * @brief 키 글 칸 하나에 넣을 글입니다. `[0-9a-z_-]` 만 담아 구분 글자('/' · '.')가 없음을 만들 때 한 번 검사합니다.
+     * @details 이 형식으로 넘긴 글 칸은 키 모양을 깨지 못하므로 `ServiceKey` 의 생성자 · `makePrefix` 가 받는다(`tryMake` 의 실패 분기가 없다).
+     *          설정에서 읽은 id(순위표 보드 등)를 등록할 때 한 번 만들어 들고 다닌다. 기본값은 빈 글이다(빈 글도 구분 글자가 없다).
+     */
+    class ServiceKeySegment
+    {
+    public:
+        ServiceKeySegment() = default;
+
+        /** @brief @p text 가 비어 있지 않고 `[0-9a-z_-]` 만이면 그 글, 아니면 없음입니다. */
+        [[nodiscard]] static optional<ServiceKeySegment> tryMake( string_view text )
+        {
+            if ( text.empty() )
+                return nullopt;
+            for ( const utf8 c : text )
+            {
+                const bool bAllowed = ( '0' <= c && c <= '9' ) || ( 'a' <= c && c <= 'z' ) || c == '_' || c == '-';
+                if ( bAllowed == false )
+                    return nullopt;
+            }
+            ServiceKeySegment segment;
+            segment._text = string( text );
+            return segment;
+        }
+
+        [[nodiscard]] string_view   view() const { return _text; }
+        [[nodiscard]] const string& str() const { return _text; }
+
+    private:
+        string _text;
+    };
+
     /** @brief `ServiceKey` 의 모양 글(`kLayout`)을 읽고 칸을 붙이거나 꺼내는 도우미입니다. 직접 부르지 않는다. */
     struct ServiceKeyLayout
     {
         enum class Kind : uint8
         {
-            Hex,   ///< 64 비트 부호 없는 정수. "%x" 칸(16진 16자)만 받는다
-            Hex32, ///< 32 비트 이하 부호 없는 정수. "%x" 칸과 "%h" 칸(16진 8자)을 받는다
-            Time,  ///< "%t": 유닉스 시각. 음수는 0 으로 붙여 16진 16자(키 순서가 시각 순서다)
-            Text   ///< "%s": 글 그대로. 뒤따르는 구분 글자를 담지 못한다(읽기가 거기서 칸을 끊는다). "%p": 구분 글자를 담는 경로 글. 뒤에는 폭이 정해진 칸과 글자만 온다(읽기가 뒤에서 센다)
+            Hex,    ///< 64 비트 부호 없는 정수. "%x" 칸(16진 16자)만 받는다
+            Hex32,  ///< 32 비트 이하 부호 없는 정수. "%x" 칸과 "%h" 칸(16진 8자)을 받는다
+            Time,   ///< "%t": 유닉스 시각. 음수는 0 으로 붙여 16진 16자(키 순서가 시각 순서다)
+            Text,   ///< "%s": 글 그대로. 뒤따르는 구분 글자를 담지 못한다(읽기가 거기서 칸을 끊는다). "%p": 구분 글자를 담는 경로 글. 뒤에는 폭이 정해진 칸과 글자만 온다(읽기가 뒤에서 센다)
+            Segment ///< "%s" · "%p" 에 넣는 `ServiceKeySegment`. 구분 글자가 없으니 만들기가 실패하지 않는다. 꺼낼 때는 `string_view` 로 받는다
         };
 
         template <typename U>
@@ -35,7 +70,7 @@ namespace sw
 
         /** @brief @p T 가 칸 값이 될 수 있으면 true 입니다. 생성자가 칸 값만 받게 해 복사 · `optional` 변환이 그 생성자로 새지 않게 한다. */
         template <typename T>
-        static constexpr bool kIsPart = std::disjunction_v<std::is_same<std::decay_t<T>, UnixMilliseconds>, IsUnsignedPart<std::decay_t<T>>,
+        static constexpr bool kIsPart = std::disjunction_v<std::is_same<std::decay_t<T>, UnixMilliseconds>, std::is_same<std::decay_t<T>, ServiceKeySegment>, IsUnsignedPart<std::decay_t<T>>,
                                                            std::is_convertible<const std::decay_t<T>&, string_view>>;
 
         template <typename T>
@@ -45,6 +80,10 @@ namespace sw
             if constexpr ( std::is_same_v<U, UnixMilliseconds> )
             {
                 return Kind::Time;
+            }
+            else if constexpr ( std::is_same_v<U, ServiceKeySegment> )
+            {
+                return Kind::Segment;
             }
             else if constexpr ( IsUnsignedPart<U>::value )
             {
@@ -71,7 +110,7 @@ namespace sw
                     return kind == Kind::Time;
                 case 's':
                 case 'p':
-                    return kind == Kind::Text;
+                    return kind == Kind::Text || kind == Kind::Segment;
                 default:
                     return false;
             }
@@ -186,6 +225,8 @@ namespace sw
                 ServiceKeyUtil::appendHex64( outKey, static_cast<uint64>( value.count() < 0 ? 0 : value.count() ) );
             else if constexpr ( kKind == Kind::Text )
                 outKey.append( string_view( value ) );
+            else if constexpr ( kKind == Kind::Segment )
+                outKey.append( value.view() );
             else if ( mark == 'h' )
                 ServiceKeyUtil::appendHex32( outKey, static_cast<uint32>( value ) );
             else
@@ -230,6 +271,7 @@ namespace sw
                 return false;
             [[maybe_unused]] const utf8 mark  = takeMark( inoutLayout );
             constexpr Kind              kKind = getKind<T>();
+            static_assert( kKind != Kind::Segment, "read a segment part as string_view and check it with ServiceKeySegment::tryMake" );
             if constexpr ( kKind == Kind::Text )
             {
                 size_t end = string_view::npos;
@@ -287,6 +329,7 @@ namespace sw
      *          인자 수 · 종류가 모양과 다르면 컴파일되지 않고, 표마다 형식이 달라 다른 표의 키를 섞어 넘기지 못한다(DynamoDB 키 스키마, 언리얼 `FUniqueNetId` 처럼 종류가 붙은 키).
      *          저장된 키의 칸은 `tryParse` 로 꺼낸다. 글 칸은 뒤따르는 구분 글자까지라, 그 글자를 담은 값은 다른 칸 값과 같은 키가 되거나 다른 주인의 접두에 걸린다.
      *          그래서 구분 글자가 뒤에 붙는 글 칸이 있는 모양은 생성자 · `makePrefix` 를 막고(컴파일 오류) `tryMake` · `tryMakePrefix` 만 열어 그런 값을 실패로 돌려준다.
+     *          그 칸에 `ServiceKeySegment`(구분 글자 없음을 검사한 글)를 넘기면 생성자 · `makePrefix` 가 열린다.
      *          "%p" 는 구분 글자를 담는 계층 이름(감사 주체 `liveops/<id>`)이다. 뒤 칸이 모두 폭이 정해져 끝에서 세어 읽고, 그 접두는 아래 이름까지 고른다(운영자 접두 조회가 바라는 동작).
      * @code
      *   struct SocialLinkKeyShape { static constexpr const utf8* kLayout = "%x/%x"; }; // <주인>/<상대>

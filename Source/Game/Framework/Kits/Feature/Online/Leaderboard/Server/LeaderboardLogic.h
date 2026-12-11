@@ -42,6 +42,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
@@ -104,6 +105,15 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 등록한 보드입니다. 정의에 저장소 키 칸으로 검사한 보드 id(`_keyID`)를 붙인다.
+     * @details 키를 만드는 곳마다 `tryMake` 의 실패 분기를 두지 않으려고 `registerBoard` 에서 한 번 검사한다. 정의(`LeaderboardDef`)는 클라이언트와 함께 쓰는 키트 형식이라 저장소 형식을 넣지 않고 서버가 여기서 붙인다.
+     */
+    struct LeaderboardBoard : LeaderboardDef
+    {
+        ServiceKeySegment _keyID{};
+    };
+
     /** @brief 계정 하나의 점수입니다. 다시 채우기와 정산에서 씁니다. */
     struct LeaderboardScoreRow
     {
@@ -151,8 +161,8 @@ namespace sw
         void shutdown();
 
         /** @brief 보드를 등록합니다. 기동할 때 게임 데이터로 부르며, 규칙에 맞지 않으면 false 를 반환합니다. 통계에 연결된 보드는 Sum 일 수 없습니다(통계의 누적값을 또 더한다). */
-        [[nodiscard]] bool    registerBoard( const LeaderboardDef& definition );
-        const LeaderboardDef* findBoard( string_view boardID ) const;
+        [[nodiscard]] bool      registerBoard( const LeaderboardDef& definition );
+        const LeaderboardBoard* findBoard( string_view boardID ) const;
         /** @brief 현재 기간 id 를 반환합니다. 기간 시작 시각이며 None 이면 0입니다. */
         uint64 computePeriodID( const LeaderboardDef& definition, UnixMilliseconds now ) const;
         /** @brief 지난 기간 점수를 남기는 기간입니다. 키트 조립이 보존 규칙과 같은 값을 넣습니다(탈퇴 정리가 지울 기간을 정한다). */
@@ -219,8 +229,8 @@ namespace sw
         /** @brief 시즌 하나를 정산합니다. 예약 작업이 부르며 테스트와 운영은 직접 부릅니다. 끝나면 @p onDone 을 부르며 인자는 모두 정산했는지 여부입니다. */
         void settleSeason( string_view boardID, uint32 seasonID, UnixMilliseconds now, const SettlementDelegate& onDone );
         void pollAchievementUnlocks( vector<AchievementUnlock>& outListUnlock ) { _unlockBuffer.moveAllTo( outListUnlock ); }
-        /** @brief 시즌 정산 작업 id `lb.settle.<보드>.<시즌 16진 8자리>` 를 만듭니다. 보드 id 에 '.' 가 들면 작업 id 레이아웃 오류라 없음입니다. */
-        [[nodiscard]] static optional<string> makeSettlementJobID( string_view boardID, uint32 seasonID );
+        /** @brief 시즌 정산 작업 id `lb.settle.<보드>.<시즌 16진 8자리>` 를 만듭니다. 키 칸 형식이라 보드 id 에 '.' 가 들 수 없다. */
+        [[nodiscard]] static string makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID );
 
         /** @brief 지난 기간 점수의 TTL 규칙입니다(TTL 색인 규칙). 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다. */
         static ServiceTTLRule makeScoreTTLRule( Duration expireAfter );
@@ -266,7 +276,7 @@ namespace sw
 
         struct PendingRead
         {
-            string               _boardID{};
+            ServiceKeySegment    _boardID{}; ///< 등록한 보드의 키 칸(`LeaderboardBoard::_keyID`). 보드를 찾지 못한 요청은 비어 있다
             AccountID            _accountID{ kInvalidAccountID };
             uint64               _periodID{ 0 };
             uint64               _requestTag{ 0 };
@@ -299,7 +309,7 @@ namespace sw
         struct SettlementProgress
         {
             vector<LeaderboardScoreRow> _listRanked{};
-            LeaderboardDef              _board{};
+            LeaderboardBoard            _board{};
             LeaderboardSeason           _season{};
             string                      _jobID{}; ///< 예약 작업에서 왔으면 그 id, 직접 부른 정산이면 빈 글
             SettlementDelegate          _onDone{};
@@ -319,7 +329,7 @@ namespace sw
         /** @brief 점수 · 통계 쓰기 일 하나를 맡깁니다. 완료가 `applyScoreWrite` 로 간다. */
         void submitWrite( const LeaderboardWriteInput& input, const string& boardID, AccountID accountID, uint64 periodID, uint64 requestTag, LeaderboardOperation operation );
         /** @brief 정산 하나를 시작합니다. 순위 읽기 일을 맡깁니다. */
-        void startSettlement( const LeaderboardDef& board, const LeaderboardSeason& season, string jobID, UnixMilliseconds now, const SettlementDelegate& onDone );
+        void startSettlement( const LeaderboardBoard& board, const LeaderboardSeason& season, string jobID, UnixMilliseconds now, const SettlementDelegate& onDone );
         /** @brief 다음 페이지를 맡기거나, 남은 사람이 없으면 성공으로 마칩니다. */
         void submitNextSettlementPage( uint64 settlementID );
         /** @brief 정산을 마치고 예약 작업과 완료 델리게이트에 알립니다. */
@@ -327,7 +337,7 @@ namespace sw
         void applySettlement( const string& jobID, const SettlementDelegate& onDone, bool bSucceeded );
 
     private:
-        using BoardCatalog       = GameCatalog<LeaderboardDef, GameCatalogNoBase, &LeaderboardDef::_boardID>;
+        using BoardCatalog       = GameCatalog<LeaderboardBoard, GameCatalogNoBase, &LeaderboardBoard::_boardID>;
         using AchievementCatalog = GameCatalog<OnlineAchievementDef, GameCatalogNoBase, &OnlineAchievementDef::_achievementID>;
 
     private:
