@@ -46,10 +46,6 @@ namespace sw
         , _player{}
         , _wallet{}
         , _flags{}
-        , _random{}
-        , _timer{}
-        , _attackCooldown{}
-        , _respawnDelay{}
         , _listEnemy{}
         , _listEvent{}
         , _command{}
@@ -502,10 +498,6 @@ namespace sw
             return;
         io.value( _wallet );
         io.value( _flags );
-        io.value( _random );
-        io.value( _timer );
-        io.value( _attackCooldown );
-        io.value( _respawnDelay );
         io.list( listVisited );
         io.list( listDiscovered );
         io.expect( static_cast<uint32>( _listEnemy.size() ) ); // 적은 씬 배치가 정한다

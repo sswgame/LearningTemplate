@@ -29,7 +29,6 @@ namespace sw
         : _pCatalog{ nullptr }
         , _healthMachine{}
         , _stamina{}
-        , _riposteWindow{}
     {
     }
 
@@ -148,12 +147,11 @@ namespace sw
 
     void MetroidvaniaDuelist::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 받는 피해 배율 · 막기
+        io.reflected( *this ); // 받는 피해 배율 · 막기 · 반격 창
         io.value( _sinceParryPress );
         io.check( _sinceParryPress.has_value() == false || 0.0f <= *_sinceParryPress ); // NaN 은 비교가 거짓이라 함께 걸린다
-        io.value( _healthMachine );                                                     // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 형식과 `Countdown`
+        io.value( _healthMachine );                                                     // Runtime 형식이라 리플렉션 밖에서 싣는다
         io.value( _stamina );
-        io.value( _riposteWindow );
         io.check( 0.0f < _damageTakenScale ); // 0 을 뺀 바닥이라 Min(포함)으로는 못 적는다
     }
 

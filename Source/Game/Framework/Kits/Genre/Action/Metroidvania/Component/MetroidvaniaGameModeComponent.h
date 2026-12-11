@@ -239,10 +239,15 @@ namespace sw
         SW_CODEC_STATE MetroidvaniaDuelist        _player;
         SW_CODEC_STATE Wallet                     _wallet;
         SW_CODEC_STATE GameFlags                  _flags;
-        SW_CODEC_STATE GameRandom                 _random;
-        SW_CODEC_STATE FixedStepTimer             _timer;
-        SW_CODEC_STATE Countdown                  _attackCooldown;
-        SW_CODEC_STATE Countdown                  _respawnDelay;
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
+        PROPERTY( RuntimeState )
+        Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _respawnDelay{};
+        /// 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 전투원이 Runtime 형식(체력 · 지구력)을 들고 있어 손 본문이 싣는다.
         SW_CODEC_STATE vector<MetroidvaniaEnemy> _listEnemy;
         SW_TRANSIENT vector<MetroidvaniaDeathRestEvent> _listEvent;
         SW_TRANSIENT MetroidvaniaPlayerCommand          _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다

@@ -613,10 +613,11 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     sw::Archive written;
     original.writeState( written );
 
-    // 리플렉션 머리 뒤 배율(4) 막기(1), 패리를 누른 뒤 시간(있음 깃발 1 + 4), 손 본문의 체력 · 지구력 다음 맨 끝이 반격 창(4)이다.
-    const size_t            size    = static_cast<size_t>( written.getSize() );
-    const size_t            scaleAt = sw::StateIO::kReflectedHeaderBytes;
-    const size_t            sinceAt = scaleAt + 4 + 1 + 1;
+    // 리플렉션 머리 뒤 배율(4) 막기(1) 반격 창(4), 손 본문의 패리를 누른 뒤 시간(있음 깃발 1 + 4), 그 뒤 체력 · 지구력이다.
+    const size_t            size       = static_cast<size_t>( written.getSize() );
+    const size_t            scaleAt    = sw::StateIO::kReflectedHeaderBytes;
+    const size_t            riposteAt  = scaleAt + 4 + 1;
+    const size_t            sinceAt    = riposteAt + 4 + 1;
     sw::MetroidvaniaDuelist target;
     SW_REQUIRE_TRUE( target.initialize( catalog ) );
     const auto expectRejected = [&]( size_t offset, auto value )
@@ -632,7 +633,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     SW_REQUIRE_EQUAL( uint8{ 1 }, written.getData()[sinceAt - 1] ); // 눌러 둔 패리가 있다
     expectRejected( sinceAt, -1.0f );
     expectRejected( sinceAt, nan );
-    expectRejected( size - 4, nan ); // 반격 창
+    expectRejected( riposteAt, nan ); // 반격 창
     expectRejected( scaleAt, 0.0f );
     expectRejected( scaleAt, -1.0f );
     expectRejected( scaleAt, infinity );
