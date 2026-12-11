@@ -38,9 +38,8 @@ namespace sw::editor
     {
         using Internal = AnimationGraphLayerEditModelInternal;
         AnimationGraphLayerDef layer{};
-        layer._name     = hashed_string( EditorNaming::makeUnique( "Layer", "", [&inoutGraph]( string_view name )
-            { return inoutGraph.findLayer( hashed_string( name ) ) != nullptr; } )
-                                             .c_str() );
+        layer._name     = EditorNaming::makeUniqueInterned( "Layer", "", [&inoutGraph]( const hashed_string& name )
+            { return inoutGraph.findLayer( name ) != nullptr; } );
         layer._clipName = Internal::findFirstClipName( inoutGraph );
         inoutGraph._listLayer.push_back( layer );
         return static_cast<int32>( inoutGraph._listLayer.size() ) - 1;
@@ -59,9 +58,8 @@ namespace sw::editor
     int32 AnimationGraphLayerEditModel::addMask( AnimationGraphAsset& inoutGraph )
     {
         AnimationBoneMaskDef mask{};
-        mask._name = hashed_string( EditorNaming::makeUnique( "Mask", "", [&inoutGraph]( string_view name )
-        { return inoutGraph.findBoneMask( hashed_string( name ) ) != nullptr; } )
-                                        .c_str() );
+        mask._name = EditorNaming::makeUniqueInterned( "Mask", "", [&inoutGraph]( const hashed_string& name )
+        { return inoutGraph.findBoneMask( name ) != nullptr; } );
         addMaskEntry( mask );
         inoutGraph._listBoneMask.push_back( std::move( mask ) );
         return static_cast<int32>( inoutGraph._listBoneMask.size() ) - 1;

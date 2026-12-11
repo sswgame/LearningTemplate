@@ -1080,8 +1080,7 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenSkipOnlyRequests )
     pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::KeepState ) );
     pPlayer->setBinding( 1, pHero->getHandle() );
 
-    pPlayer->play();
-    pPlayer->setRemoteDriven( true );
+    SW_REQUIRE_TRUE( pPlayer->playRemote( 0 ) );
     SW_EXPECT_TRUE( pPlayer->requestSkip() );
     SW_EXPECT_TRUE( pPlayer->isPlaying() );
     SW_EXPECT_TRUE( pPlayer->consumeSkipRequest() );
@@ -1107,8 +1106,7 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenClearsWhenPlaybackFinishesLocall
     pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::KeepState ) );
     pPlayer->setBinding( 1, pHero->getHandle() );
 
-    pPlayer->play();
-    pPlayer->setRemoteDriven( true );
+    SW_REQUIRE_TRUE( pPlayer->playRemote( 0 ) );
     for ( int32 tickIndex = 0; tickIndex < 20 && pPlayer->isPlaying(); ++tickIndex )
     {
         Util::update( manager, *pPlayer, 0.05f );

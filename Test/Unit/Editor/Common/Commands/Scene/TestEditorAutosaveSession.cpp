@@ -162,6 +162,38 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
 }
 
 /**
+ * @brief [EditorAutosaveSessionTest] 끝난 세션의 기록에 적힌 폴더는 주인 기록이 없어도(열다 · 지우다 끊겼다) 넘겨받는다
+ * @details 넘겨받지 않고 끝난 기록을 지우면 그 폴더를 가리키는 기록이 사라져 아무도 거두지 않는다. 사본이 들었으면 복구 후보에서도 빠진다.
+ */
+SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovered )
+{
+    using Session                       = sw::editor::EditorAutosaveSession;
+    using Internal                      = EditorAutosaveSessionTestInternal;
+    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    sw::FileSession        endedFileSession;
+    SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
+    const Session                endedSession{ endedFileSession.getID() };
+    sw::vector<sw::AbsolutePath> listRecoveredFolder;
+    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    const sw::AbsolutePath endedCopy = Internal::writeCopy( root, endedSession );
+    SW_REQUIRE_TRUE( sw::FileUtil::removeFile( endedSession.makeFolder( root ).join( Session::kOwnerFileName ) ).has_value() );
+    endedFileSession.close();
+
+    sw::FileSession recoveringFileSession;
+    SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
+    const Session recoveringSession{ recoveringFileSession.getID() };
+    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRecoveredFolder.size() );
+    sw::string ownerID;
+    SW_REQUIRE_TRUE( Session::readOwner( endedSession.makeFolder( root ), ownerID ) );
+    SW_EXPECT_TRUE( ownerID == recoveringSession._sessionID );
+
+    recoveringSession.removeOwned( root, sessionsRoot );
+    SW_EXPECT_FALSE( sw::FileUtil::exists( endedCopy ) );
+}
+
+/**
  * @brief [EditorAutosaveSessionTest] 끝난 세션의 기록에 남은 옛 줄이 살아 있는 세션의 폴더를 가리켜도 넘겨받지 않는다
  * @details 넘겨받은 뒤 끝난 기록을 지우지 못하면 그 줄이 남는다. 다음 회수가 주인 기록을 보지 않고 넘겨받으면 살아 있는 에디터의 사본을 빼앗아 그 에디터가 끝날 때 지운다.
  */

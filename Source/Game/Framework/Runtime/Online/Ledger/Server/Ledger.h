@@ -12,7 +12,7 @@
  *            분개를 넣는 트랜잭션이 TTL 색인 `ledger_journal_expiry`(`<이동 시각>/<분개 키>`)를 함께 넣어 쓸기가 기간이 지난 분개만 범위로 읽는다.
  *            분개는 감사 내역이라 지워지지만 공급 합은 남는다. 멱등 기록이 필요한 쪽(영수증 지급)은 분개가 아니라 자기 표에 지우지 않는 레코드를 둔다.
  *            PlayFab 이 영수증 거래 id 를 거래 내역과 따로 타이틀 수명 동안 두는 자리다. 분개 쓸기 규칙은 `makeJournalTTLRule` 하나로만 만든다.
- *          - 계정 삭제: 탈퇴 정리가 계정을 지우는 트랜잭션에 묘비(`ledger_tombstone`, 키 `acct/<16 진>`)와 소각 대기(`ledger_deletion_queue`)를 함께 넣는다(`stageAccountDeletion`).
+ *          - 계정 삭제: 탈퇴 정리가 계정을 지우는 트랜잭션에 묘비(`ledger_tombstone`, 키 `LedgerHolder::makeAccountKey` 꼴 `acct.<16 진>`)와 소각 대기(`ledger_deletion_queue`)를 함께 넣는다(`stageAccountDeletion`).
  *            묘비가 선 계정은 어떤 이동에도 들 수 없고(`AccountDeleted` — 묘비가 없어야 함을 커밋 조건으로 건다), 남은 잔액은 `burnDeletedAccounts` 가 소각 분개(사유
  *            `account.delete`)로 Sink 에 보내고 빚은 Mint 에서 메워 0 으로 만든다. 잔액 레코드는 사라지고 공급 합은 분개 · 이월에 남아 감사 균형이 맞는다.
  *            Nakama 의 DeleteAccount 가 남기는 user_tombstone, 회계의 잔액 소각 · 대손 상각과 같은 자리다. 묘비는 지우지 않는다(지우면 늦게 온 이동이 유령 잔액을 만든다).

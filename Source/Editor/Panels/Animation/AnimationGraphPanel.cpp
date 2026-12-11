@@ -817,12 +817,7 @@ namespace sw::editor
             {
                 // 새 섹션은 마지막 섹션 뒤 시작이다(차례 계약). 이름은 번호로 유일하게.
                 AnimationMontageSection added{};
-                for ( size_t number = edited._listSection.size() + 1u; added._name.empty() || VectorUtil::findBy<&AnimationMontageSection::_name>( edited._listSection, added._name ) != nullptr; ++number )
-                {
-                    fixed_string<constant::buffer::kMax32> sectionName;
-                    sectionName.assignFormat( "Section%#", number );
-                    added._name = hashed_string( sectionName.view() );
-                }
+                added._name         = AnimationGraphEditModel::makeNewSectionName( edited._listSection );
                 added._startSeconds = edited._listSection.back()._startSeconds + AnimationGraphPanelInternal::kNewSectionGap;
                 edited._listSection.push_back( added );
                 bEdited = true;

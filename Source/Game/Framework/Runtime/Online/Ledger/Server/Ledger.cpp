@@ -173,7 +173,8 @@ namespace sw
             [[nodiscard]] static bool stageHistoryRemoval( const LedgerJournalEntry& entry, string_view journalKey, ServiceTransaction& inoutTransaction )
             {
                 vector<Delta> listDelta;
-                collectDeltas( entry._listPosting, listDelta ); // 넣을 때(`stageTransfer`)와 같은 보유자 키 · 같은 순서다
+                if ( collectDeltas( entry._listPosting, listDelta ) == false ) // 넣을 때(`stageTransfer`)와 같은 보유자 키 · 같은 순서다
+                    return false;
                 const string* pLastHolderKey = nullptr;
                 for ( const Delta& delta : listDelta )
                 {
@@ -250,23 +251,29 @@ namespace sw
                 return LedgerResult::Ok;
             }
 
-            static Delta& getOrCreateDelta( vector<Delta>& inoutListDelta, const LedgerHolder& holder, const LedgerAssetID& assetID )
+            /** @brief @p holder · @p assetID 의 순변화 칸입니다. 보유자 키를 만들 수 없으면(규칙 밖 맡김 도메인) nullptr 입니다. */
+            static Delta* findOrCreateDelta( vector<Delta>& inoutListDelta, const LedgerHolder& holder, const LedgerAssetID& assetID )
             {
-                const string holderKey = holder.makeKey();
+                optional<string> holderKey = holder.tryMakeKey();
+                if ( holderKey.has_value() == false )
+                    return nullptr;
                 for ( Delta& delta : inoutListDelta )
                 {
-                    if ( delta._holderKey == holderKey && delta._assetID == assetID )
-                        return delta;
+                    if ( delta._holderKey == *holderKey && delta._assetID == assetID )
+                        return &delta;
                 }
                 Delta& delta     = inoutListDelta.emplace_back();
                 delta._holder    = holder;
-                delta._holderKey = holderKey;
+                delta._holderKey = std::move( *holderKey );
                 delta._assetID   = assetID;
-                return delta;
+                return &delta;
             }
 
-            /** @brief 계정 · 맡김의 순변화를 (보유자 키, 자산) 순으로 모읍니다 — 읽기 · 쓰기 순서가 결정적이다. */
-            static void collectDeltas( const vector<LedgerPosting>& listPosting, vector<Delta>& outListDelta )
+            /**
+             * @brief 계정 · 맡김의 순변화를 (보유자 키, 자산) 순으로 모읍니다 — 읽기 · 쓰기 순서가 결정적이다.
+             * @return 보유자 키를 만들 수 없는 다리가 있으면 false 입니다(`validate` 를 지난 요청은 늘 true, 저장된 분개는 깨졌을 때만 false).
+             */
+            [[nodiscard]] static bool collectDeltas( const vector<LedgerPosting>& listPosting, vector<Delta>& outListDelta )
             {
                 outListDelta.clear();
                 for ( size_t postingIndex = 0; postingIndex < listPosting.size(); ++postingIndex )
@@ -274,20 +281,25 @@ namespace sw
                     const LedgerPosting& posting = listPosting[postingIndex];
                     if ( posting._from.isSystem() == false )
                     {
-                        Delta& debit = getOrCreateDelta( outListDelta, posting._from, posting._assetID );
-                        debit._delta -= posting._amount;
-                        if ( debit._firstDebitIndex.has_value() == false )
-                            debit._firstDebitIndex = static_cast<int32>( postingIndex );
+                        Delta* const pDebit = findOrCreateDelta( outListDelta, posting._from, posting._assetID );
+                        if ( pDebit == nullptr )
+                            return false;
+                        pDebit->_delta -= posting._amount;
+                        if ( pDebit->_firstDebitIndex.has_value() == false )
+                            pDebit->_firstDebitIndex = static_cast<int32>( postingIndex );
                     }
                     if ( posting._to.isSystem() == false )
                     {
-                        Delta& credit = getOrCreateDelta( outListDelta, posting._to, posting._assetID );
-                        credit._delta += posting._amount;
-                        if ( credit._firstCreditIndex.has_value() == false )
-                            credit._firstCreditIndex = static_cast<int32>( postingIndex );
+                        Delta* const pCredit = findOrCreateDelta( outListDelta, posting._to, posting._assetID );
+                        if ( pCredit == nullptr )
+                            return false;
+                        pCredit->_delta += posting._amount;
+                        if ( pCredit->_firstCreditIndex.has_value() == false )
+                            pCredit->_firstCreditIndex = static_cast<int32>( postingIndex );
                     }
                 }
                 VectorUtil::sort( outListDelta, Ascending<&LedgerInternal::Delta::_holderKey, &LedgerInternal::Delta::_assetID>{} );
+                return true;
             }
 
             static int64 computeCap( const LedgerTransferRequest& request, const LedgerHolder& holder, const LedgerAssetID& assetID )
@@ -381,7 +393,8 @@ namespace sw
                     return finish( outResult, LedgerResult::Unavailable );
 
                 vector<Delta> listDelta;
-                collectDeltas( request._listPosting, listDelta );
+                if ( collectDeltas( request._listPosting, listDelta ) == false )
+                    return finish( outResult, LedgerResult::Invalid ); // `validate` 를 지난 보유자는 키가 있다
 
                 ServiceTransaction pending;
                 if ( tombstoneRule == TombstoneRule::Refuse )
@@ -513,7 +526,7 @@ namespace sw
                     bDone = listBalance.empty();
                     if ( bDone )
                     {
-                        transaction.erase( Ledger::getDeletionQueueTable(), account.makeKey() );
+                        transaction.erase( Ledger::getDeletionQueueTable(), LedgerHolder::makeAccountKey( accountID ) );
                     }
                     else
                     {
@@ -579,14 +592,14 @@ namespace sw
 
     void Ledger::stageAccountDeletion( uint64 accountID, int64 timeMs, ServiceTransaction& inoutTransaction )
     {
-        const string key = LedgerHolder::makeAccount( accountID ).makeKey();
+        const string key = LedgerHolder::makeAccountKey( accountID );
         inoutTransaction.put( getTombstoneTable(), key, LedgerTombstoneRecord{ UnixMilliseconds{ timeMs }, {} } );
         inoutTransaction.put( getDeletionQueueTable(), key );
     }
 
     void Ledger::requireNoTombstone( uint64 accountID, ServiceTransaction& inoutTransaction )
     {
-        inoutTransaction.requireVersion( getTombstoneTable(), LedgerHolder::makeAccount( accountID ).makeKey(), ServiceRecord::kAbsentVersion );
+        inoutTransaction.requireVersion( getTombstoneTable(), LedgerHolder::makeAccountKey( accountID ), ServiceRecord::kAbsentVersion );
     }
 
     ServiceRecordPage Ledger::readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outListAccountID )
@@ -770,14 +783,14 @@ namespace sw
         const bool bInvalidPageQuery = holder.isValid() == false || holder.isSystem() || maxCount <= 0;
         if ( bInvalidPageQuery )
             return ServiceStoreResult::Invalid;
-        const string           holderKey = holder.makeKey();
-        const optional<string> prefix    = LedgerBalanceKey::tryMakePrefix( holderKey );
+        const optional<string> holderKey = holder.tryMakeKey();
+        const optional<string> prefix    = holderKey.has_value() ? LedgerBalanceKey::tryMakePrefix( *holderKey ) : nullopt;
         if ( prefix.has_value() == false )
             return ServiceStoreResult::Invalid;
         string cursor;
         if ( afterAssetID.has_value() )
         {
-            const optional<LedgerBalanceKey> afterKey = LedgerBalanceKey::tryMake( holderKey, afterAssetID->getText() );
+            const optional<LedgerBalanceKey> afterKey = LedgerBalanceKey::tryMake( *holderKey, afterAssetID->getText() );
             if ( afterKey.has_value() == false )
                 return ServiceStoreResult::Invalid;
             cursor = afterKey->str();
@@ -811,7 +824,8 @@ namespace sw
         const bool bInvalidBalanceQuery = holder.isValid() == false || holder.isSystem();
         if ( bInvalidBalanceQuery )
             return ServiceStoreResult::Invalid;
-        const optional<LedgerBalanceKey> balanceKey = LedgerBalanceKey::tryMake( holder.makeKey(), assetID.getText() );
+        const optional<string>           holderKey  = holder.tryMakeKey();
+        const optional<LedgerBalanceKey> balanceKey = holderKey.has_value() ? LedgerBalanceKey::tryMake( *holderKey, assetID.getText() ) : nullopt;
         if ( balanceKey.has_value() == false )
             return ServiceStoreResult::Invalid;
         ServiceRecord            record;
@@ -831,7 +845,8 @@ namespace sw
         const bool bInvalidHistoryQuery = holder.isValid() == false || holder.isSystem() || maxCount <= 0;
         if ( bInvalidHistoryQuery )
             return ServiceStoreResult::Invalid;
-        const optional<string> prefix = LedgerHistoryKey::tryMakePrefix( holder.makeKey() );
+        const optional<string> holderKey = holder.tryMakeKey();
+        const optional<string> prefix    = holderKey.has_value() ? LedgerHistoryKey::tryMakePrefix( *holderKey ) : nullopt;
         if ( prefix.has_value() == false )
             return ServiceStoreResult::Invalid;
         vector<ServiceRecord>    listRecord;

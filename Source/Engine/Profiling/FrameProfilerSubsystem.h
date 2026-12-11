@@ -124,10 +124,10 @@ namespace sw
         FrameProfilerToolEnableRequest _timeline;   ///< `profile.trace on|off` 의 링 버퍼 기록
         FrameProfilerToolEnableRequest _gpuTimings; ///< `gpu.timings on|off`
 
-        /** @brief 두 칸을 주인 @p owner(= @p profiler)의 도구 상태 목록에 겁니다. */
-        ProfilerCommandRequests( Subsystem& owner, FrameProfilerSubsystem& profiler )
-            : _timeline{ owner, profiler }
-            , _gpuTimings{ owner, profiler }
+        /** @brief 두 칸을 @p profiler 의 도구 상태 목록에 겁니다. */
+        explicit ProfilerCommandRequests( FrameProfilerSubsystem& profiler )
+            : _timeline{ profiler }
+            , _gpuTimings{ profiler }
         {
         }
     };
@@ -313,7 +313,7 @@ namespace sw
         unique_ptr<Scope[]>     _arrScope{ make_unique<Scope[]>( kMaxScope ) }; ///< 힙에 둔다 — 구간 512 개면 1 MB 라 스택(테스트의 지역 프로파일러)에 못 놓는다
         ProfilerTimeline        _timeline;
         ProfilerTraceSession    _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
-        ProfilerCommandRequests _commandRequests{ *this, *this };
+        ProfilerCommandRequests _commandRequests{ *this };
         atomic<uint32>          _scopeCount{ 0 };
         atomic<uint64>          _frameCount{ 0 };
         ToolState<bool>         _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)

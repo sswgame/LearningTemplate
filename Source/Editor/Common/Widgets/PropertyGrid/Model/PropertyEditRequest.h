@@ -103,6 +103,6 @@ namespace sw::editor
          * @brief 맵 프로퍼티 @p prop 의 컨테이너 @p pContainer 에서 순회 순번 @p ordinal 항목의 키 글입니다(`RemoveMapEntry` 의 `_text` · `MapValue` 마디의 `_keyText`). 없으면 false 입니다.
          * @details UI 프레임이 그린 순번은 그 프레임에서만 뜻이 있어, 요청에 담기 전에 키 글로 바꾼다. 적용 쪽은 키 글로만 찾는다.
          */
-        [[nodiscard]] static bool tryFindMapKeyText( const PropertyInfo& prop, void* pContainer, size_t ordinal, string& outKeyText );
+        [[nodiscard]] static bool tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText );
     };
 } // namespace sw::editor

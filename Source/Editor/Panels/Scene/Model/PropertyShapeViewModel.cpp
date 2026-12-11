@@ -870,9 +870,8 @@ namespace sw::editor
         {
             // 값은 `applyDrag` 로 이미 바뀌었다. 기록 없이 조용히 넘기면 Ctrl+Z 로 돌릴 수 없는 편집이 남는다.
             SW_LOG_ERROR_ID( "PropertyShape.DragNotRecorded", "'%#' was changed by a shape handle drag but no undo step was recorded (%#)", pObject->getName().c_str(),
-                             route == EditorSceneEditRoute::PlayCopy  ? "the play session started during the drag"
-                             : route == EditorSceneEditRoute::Refused ? "scene edits were blocked during the drag"
-                                                                      : ( bCommit ? "the snapshot before the drag is empty" : "the handle went away" ) );
+                             route != EditorSceneEditRoute::Record ? EditorPlaySessionSubsystem::describeUnrecordedRoute( route )
+                                                                   : ( bCommit ? "the snapshot before the drag is empty" : "the handle went away" ) );
         }
         _object = GameObjectHandle{};
         _pBefore.reset();

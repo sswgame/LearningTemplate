@@ -60,7 +60,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름과 대상 꼴은 `QuestObjective::getCountedKindName` · `isTagTargetKind` 의 선언 표가 정한다. */
+    /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름은 열거자 이름이고(`QuestObjective::getCountedKindName`), 대상 꼴은 `isTagTargetKind` 의 표가 정한다. */
+    ENUM()
     enum class QuestCountedKind : uint8
     {
         Defeat = 0, ///< 쓰러뜨린 대상의 태그로 센다(`tag` 를 적는다)
@@ -82,9 +83,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 일지가 스스로 세는 종류의 데이터 이름입니다(`<Objective kind="…">`). */
+        /** @brief 일지가 스스로 세는 종류의 데이터 이름(`<Objective kind="…">`, 열거자 이름)입니다. 리플렉션 이름 표의 이름이라 부를 때마다 이름을 새로 만들지 않는다. */
         static hashed_string getCountedKindName( QuestCountedKind kind );
-        /** @brief 종류 @p kind 의 목표가 태그 대상이면 true 입니다. 선언 표에 없는 종류(게임이 정한 것)는 이름 대상이다. */
+        /** @brief 종류 @p kind 의 목표가 태그 대상이면 true 입니다. `QuestCountedKind` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
         static bool isTagTargetKind( const hashed_string& kind );
 
         PROPERTY( Required )

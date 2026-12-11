@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -10,6 +11,8 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -43,34 +46,31 @@ namespace sw
             return bValid;
         }
 
-        /** @brief 스스로 세는 종류 하나의 데이터 이름과 대상 꼴입니다. */
-        struct QuestCountedKindEntry
-        {
-            const utf8* _pName;
-            bool        _bTagTarget;
-        };
-
-        /** @brief `QuestCountedKind` 순서의 선언 표입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
-        constexpr QuestCountedKindEntry kArrCountedKind[] = {
-            {  "Defeat",  true},
-            {"Interact", false},
-            {     "Cue", false},
-        };
-        static_assert( SW_COUNT_OF( kArrCountedKind ) == static_cast<size_t>( QuestCountedKind::Count ), "one entry per QuestCountedKind" );
+        /** @brief 스스로 세는 종류마다 태그로 세는가입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
+        constexpr EnumArray<QuestCountedKind, bool> kArrTagTarget = makeKeyedEnumTable<QuestCountedKind, bool>( {
+            {  QuestCountedKind::Defeat,  true},
+            {QuestCountedKind::Interact, false},
+            {     QuestCountedKind::Cue, false},
+        } );
     } // namespace
 
     hashed_string QuestObjective::getCountedKindName( QuestCountedKind kind )
     {
-        SW_ASSERT( kind < QuestCountedKind::Count );
-        return hashed_string( kArrCountedKind[static_cast<size_t>( kind )]._pName );
+        const EnumInfo* const pInfo = findEnumInfo<QuestCountedKind>();
+        if ( pInfo == nullptr )
+        {
+            reportEnumInfoMissing( typeFqn<QuestCountedKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
+            return hashed_string{};
+        }
+        return pInfo->getNameByValue( static_cast<int64>( kind ) );
     }
 
     bool QuestObjective::isTagTargetKind( const hashed_string& kind )
     {
-        for ( const QuestCountedKindEntry& entry : kArrCountedKind )
+        for ( const QuestCountedKind counted : EnumRange<QuestCountedKind>{} )
         {
-            if ( kind == hashed_string( entry._pName ) )
-                return entry._bTagTarget;
+            if ( kind == getCountedKindName( counted ) )
+                return kArrTagTarget[counted];
         }
         return false;
     }
@@ -108,7 +108,7 @@ namespace sw
             {
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
-                // 대상은 이름이나 태그 하나다. 태그로 세는 종류(선언 표)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
+                // 대상은 이름이나 태그 하나다. 태그로 세는 종류(`isTagTargetKind`)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
                 const bool bTagKind      = QuestObjective::isTagTargetKind( objective._kind );
                 const bool bTagTarget    = objective._tag.isValid();
                 const bool bNameTarget   = objective._target.empty() == false;

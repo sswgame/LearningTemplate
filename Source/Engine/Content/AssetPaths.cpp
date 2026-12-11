@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/CacheStats.h"
@@ -550,7 +551,7 @@ namespace sw
                     if ( kArrRow[index]._kind != static_cast<ContentRootKind>( index ) )
                         return false;
                 }
-                return SW_COUNT_OF( kArrRow ) == static_cast<size_t>( ContentRootKind::Derived ) + 1;
+                return SW_COUNT_OF( kArrRow ) == kEnumCount<ContentRootKind>;
             }
 
             /** @brief 프로젝트 @p project 아래 @p kind 뿌리의 폴더입니다. */

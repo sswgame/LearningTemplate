@@ -270,6 +270,13 @@ namespace sw::editor
                 return EditorSceneEditRoute::PlayCopy;
             return bEditsHeld ? EditorSceneEditRoute::Refused : EditorSceneEditRoute::Record;
         }
+        /** @brief 끝에서 길을 물은 편집(인스펙터 끌기 · 모양 손잡이)이 길 @p route 때문에 기록되지 않았을 때 잃은 편집 오류에 적는 까닭입니다. `Record` 는 길 탓이 아니라 빈 글이다. */
+        static const utf8* describeUnrecordedRoute( EditorSceneEditRoute route )
+        {
+            if ( route == EditorSceneEditRoute::PlayCopy )
+                return "the play session started during the edit";
+            return route == EditorSceneEditRoute::Refused ? "scene edits were blocked during the edit" : "";
+        }
         /**
          * @brief 씬 편집을 막고 그 막기를 쥔 객체를 돌려줍니다(그 객체가 놓이거나 사라질 때까지). 씬을 읽으며 여러 프레임에 걸쳐 도는 게임 스레드 작업(베이크)이 부른다.
          * @details 편집 경로는 모두 `allowsSceneEdits` 를 묻는다 — 막는 동안 그 답이 false 라 인스펙터 · 기즈모 · 붓이 잠긴다. 플레이 시작은 막지 않는다

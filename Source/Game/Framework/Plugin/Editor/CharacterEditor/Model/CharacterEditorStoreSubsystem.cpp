@@ -2,10 +2,10 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
 
-#include "Core/Base/Constants.h"
-#include "Core/String/StringBuilder.h"
+#include "Core/Algorithm/VectorUtil.h"
 
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
@@ -55,18 +55,11 @@ namespace sw::editor
         if ( pPreset != nullptr && pPreset->_thumbnailSlot.empty() == false )
             return pPreset->_thumbnailSlot;
         // 프리셋 수 + 1 개의 번호 가운데 하나는 반드시 비어 있다.
-        for ( uint32 number = 0;; ++number )
+        return EditorNaming::makeNumbered( CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, "", 0, [&listPreset]( string_view slot )
         {
-            StringBuilder<constant::buffer::kMax64> slot;
-            slot.appendFormat( "%#%#", CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, number );
-            bool bTaken = false;
-            for ( const UserAppearancePresetRecord& preset : listPreset )
-            {
-                bTaken = bTaken || string_view( preset._thumbnailSlot.c_str() ) == slot.view();
-            }
-            if ( bTaken == false )
-                return string{ slot.view() };
-        }
+            return VectorUtil::containsIf( listPreset, [slot]( const UserAppearancePresetRecord& preset )
+            { return string_view( preset._thumbnailSlot.c_str() ) == slot; } );
+        } );
     }
 
     SW_EDITOR_SUBSYSTEM( CharacterEditorStoreSubsystem, 300 );

@@ -89,11 +89,19 @@ namespace sw
         s_pInstance = nullptr;
     }
 
-    HashedStringPool::DeclaredNameTable* HashedStringPool::findDeclaredNameTable( DeclaredNameDomain domain ) noexcept
+    HashedStringPool::DeclaredNameTable* HashedStringPool::findDeclaredNameTable( const uint32 domainKey ) noexcept
     {
-        const size_t domainIndex = static_cast<size_t>( domain );
-        SW_ASSERT( domainIndex < static_cast<size_t>( DeclaredNameDomain::Count ) );
-        return s_pInstance != nullptr ? &s_pInstance->_arrDeclaredNameTable[domainIndex] : nullptr;
+        SW_ASSERT( domainKey != 0 );
+        if ( s_pInstance == nullptr )
+            return nullptr;
+        for ( size_t slot = 0; slot < kMaxDeclaredNameTableCount; ++slot )
+        {
+            // 빈 자리면 잡는다. 이미 잡힌 자리면 heldKey 에 그 키가 든다(같은 종류를 두 스레드가 함께 물어도 한 자리다).
+            uint32 heldKey = 0;
+            if ( s_pInstance->_arrDeclaredNameDomainKey[slot].compare_exchange_strong( heldKey, domainKey, std::memory_order_acq_rel ) || heldKey == domainKey )
+                return &s_pInstance->_arrDeclaredNameTable[slot];
+        }
+        reportFatalError( "HashedStringPool: more declared-name table kinds than kMaxDeclaredNameTableCount (%#)", kMaxDeclaredNameTableCount );
     }
 
     HashedStringPool::ScopedPoolMemoryTag::ScopedPoolMemoryTag() noexcept

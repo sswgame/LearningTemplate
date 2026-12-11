@@ -20,6 +20,7 @@ namespace sw
     class AnimationGraphAsset;
     struct AnimationGraphLink;
     struct AnimationGraphPoseNodeDef;
+    struct AnimationMontageSection;
     struct AnimationPoseNodeType;
 } // namespace sw
 
@@ -60,6 +61,8 @@ namespace sw::editor
         static void setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode );
         /** @brief 포즈 노드 칸을 @p edited 로 바꾸고 "Edit Animation Pose Node" 로 알립니다(계약 검사는 부른 쪽이 먼저 했다). */
         static void setPoseNode( AnimationGraphPoseNodeDef& inoutPoseNode, const DocumentEditRecorder& recorder, AnimationGraphPoseNodeDef&& edited );
+        /** @brief 몽타주 섹션 목록 @p listSection 에 더할 새 섹션 이름("Section<개수 + 1>" 부터 겹치지 않는 번호)입니다. */
+        [[nodiscard]] static hashed_string makeNewSectionName( const vector<AnimationMontageSection>& listSection );
         /** @brief 전이 칸(조건 · 블렌드)을 다 고쳤습니다 — "Edit Animation Transition". */
         static void commitTransitionEdit( const DocumentEditRecorder& recorder );
 

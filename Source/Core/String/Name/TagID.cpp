@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        using TagNameTable = DeclaredNameRegistry<TagID, HashedStringPool::DeclaredNameDomain::Tag>;
+        using TagNameTable = DeclaredNameRegistry<TagID, hashed_string::computeHash( "Tag" )>;
     } // namespace
 } // namespace sw
 

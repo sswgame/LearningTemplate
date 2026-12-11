@@ -40,20 +40,32 @@ namespace sw::editor
             /**
              * @brief 맵 항목마다 순회 순번 · 키 글 · 값 주소를 @p fn 에 넘깁니다. @p fn 이 true 를 돌려주면 뒤 항목은 보지 않습니다.
              * @details 맵 항목을 찾는 길(UI 순번 → 키 글, 경로 마디 · 지우기 · 더하기의 키 글 → 항목)이 모두 이 순회 하나를 쓴다. 키 글은 저작 문맥의 값 글이다.
+             *          @p pContainer 가 const 이면 읽기 순회(`forEach`)이고 값 주소도 const 다.
              */
-            template <typename TFn>
-            static void forEachMapEntry( const PropertyInfo& prop, const IMapContainerWrapper& mapWrapper, void* pContainer, TFn&& fn )
+            template <typename TContainer, typename TFn>
+            static void forEachMapEntry( const PropertyInfo& prop, const IMapContainerWrapper& mapWrapper, TContainer* pContainer, TFn&& fn )
             {
+                static_assert( std::is_void_v<std::remove_const_t<TContainer>>, "forEachMapEntry takes a type-erased container address" );
                 const SerializeContext& context  = SerializeContext::getDefault( SerializePurpose::Authoring );
                 size_t                  ordinal  = 0;
                 bool                    bStopped = false;
-                mapWrapper.forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&]( const void* pKey, void* pValue )
+                const auto              visit    = [&]( const void* pKey, TContainer* pValue )
                 {
                     if ( bStopped )
                         return;
                     const string keyText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context );
                     bStopped             = fn( ordinal++, string_view{ keyText }, pValue );
-                } ) );
+                };
+                if constexpr ( std::is_const_v<TContainer> )
+                {
+                    mapWrapper.forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [&]( const void* pKey, const void* pValue )
+                    { visit( pKey, pValue ); } ) );
+                }
+                else
+                {
+                    mapWrapper.forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&]( const void* pKey, void* pValue )
+                    { visit( pKey, pValue ); } ) );
+                }
             }
 
             /** @brief 키 글이 @p keyText 인 맵 항목입니다. */
@@ -303,13 +315,13 @@ namespace sw::editor
         return bApplied ? PropertyEditResult::Applied : PropertyEditResult::Rejected;
     }
 
-    bool PropertyEditRequest::tryFindMapKeyText( const PropertyInfo& prop, void* pContainer, size_t ordinal, string& outKeyText )
+    bool PropertyEditRequest::tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText )
     {
         const IMapContainerWrapper* pMap = prop._containerWrapper != nullptr ? prop._containerWrapper->asMap() : nullptr;
         if ( pMap == nullptr || pContainer == nullptr )
             return false;
         bool bFound = false;
-        PropertyEditRequestInternal::forEachMapEntry( prop, *pMap, pContainer, [&]( size_t entryOrdinal, string_view keyText, void* /*pValue*/ )
+        PropertyEditRequestInternal::forEachMapEntry( prop, *pMap, pContainer, [&]( size_t entryOrdinal, string_view keyText, const void* /*pValue*/ )
         {
             if ( entryOrdinal != ordinal )
                 return false;
