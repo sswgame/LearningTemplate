@@ -20,6 +20,7 @@ namespace sw
     class Archive;
     class Inventory;
     class ItemStackList;
+    class ValidationContext;
 
     /** @brief 한 번에 들어온 재료 배치입니다. */
     REFLECT()
@@ -59,7 +60,7 @@ namespace sw
      * @details 배치가 없는 아이템(손으로 인벤토리에 넣은 것)은 원가 0 이고 상하지 않는 것으로 본다. 인벤토리 개수가 배치 합보다 적어지면(밖에서 뺀 경우)
      *          `consume` 이 모자람을 알아채 배치를 맞춘다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API IngredientStock
     {
     public:
@@ -87,9 +88,11 @@ namespace sw
 
         /**
          * @brief 배치(재료, 원가, 개수, 남은 날)를 씁니다. 빌린 창고는 저장하지 않습니다(주인이 저장합니다).
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(`validateRead`).
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
+        /** @brief 칸 사이 검사입니다. 재료 id 가 비었거나 남은 날이 0 인 배치(`advanceDay` 가 지운다)를 거절합니다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         /** @brief 배치 합이 인벤토리 개수를 넘으면 오래된 배치부터 줄입니다(밖에서 뺀 만큼). */

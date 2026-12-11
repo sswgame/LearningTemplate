@@ -409,14 +409,11 @@ namespace sw
         vector<float32> _listSatisfaction{}; ///< 최근 N 손님이며 오래된 것이 앞이다
         SW_TRANSIENT NotificationBuffer<RestaurantEvent> _eventBuffer;
         SW_TRANSIENT vector<IngredientSpoilage> _listSpoilageScratch;
-        SW_CODEC_STATE IngredientStock          _stock;
-        SW_CODEC_STATE Crafter                  _crafter;
-        SW_CODEC_STATE ShopManager              _market;
-        SW_CODEC_STATE RestaurantRules          _settings;
+        SW_CODEC_STATE Crafter                  _crafter;  ///< Runtime 형식(`Crafter`)이라 제 손 본문으로 싣는다
+        SW_CODEC_STATE ShopManager              _market;   ///< Runtime 형식(`ShopManager`)이라 제 손 본문으로 싣는다
+        SW_TRANSIENT RestaurantRules            _settings; ///< `initialize` 가 받는 설정이라 싣지 않는다
         PROPERTY( RuntimeState )
-        RestaurantDaySummary          _today{};
-        SW_CODEC_STATE FixedStepTimer _stepTimer;
-        SW_CODEC_STATE GameRandom     _random;
+        RestaurantDaySummary _today{};
         PROPERTY( RuntimeState )
         hashed_string            _weatherID{};
         const RestaurantCatalog* _pCatalog;    ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
@@ -429,13 +426,20 @@ namespace sw
         const ShopCatalog*       _pShopCatalog;
         const ExperienceCurve*   _pStaffCurve; ///< 카탈로그의 직원 곡선(적지 않은 식당이면 nullptr)
         PROPERTY( RuntimeState, Min = 0 )
-        float32                        _minutes{ 0.0f }; ///< 문을 연 뒤 지난 분
-        SW_CODEC_STATE RateAccumulator _arrival;         ///< 손님 도착(명)
+        float32 _minutes{ 0.0f }; ///< 문을 연 뒤 지난 분
         PROPERTY( RuntimeState, Min = 0 )
         int64 _pendingSpoilageCost{ 0 };
         PROPERTY( RuntimeState, Min = 1 )
         uint32 _nextCustomerID{ 1 }; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bOpen{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        IngredientStock _stock{}; ///< 빌린 창고를 가리키는 채로 배치만 읽는다(`initialize` 뒤에 읽는다)
+        PROPERTY( RuntimeState )
+        FixedStepTimer _stepTimer{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) };
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        RateAccumulator _arrival{}; ///< 손님 도착(명)
     };
 } // namespace sw

@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -168,15 +169,14 @@ namespace sw
         { return IngredientStockInternal::makeExpiryKey( lhs ) < IngredientStockInternal::makeExpiryKey( rhs ); } );
     }
 
-    void IngredientStock::serializeState( StateIO& io )
+    void IngredientStock::validateRead( ValidationContext& context ) const
     {
-        io.reflected( *this ); // 원가 · 개수 · 남은 날의 아래 경계는 `PROPERTY( Min )` 이 지킨다
-        if ( io.isWriting() )
-            return;
+        // 원가 · 개수 · 남은 날의 아래 경계는 `PROPERTY( Min )` 이 지킨다.
         for ( const IngredientBatch& batch : _listBatch )
         {
             // 남은 날은 -1(상하지 않는다)이거나 양수이다. `advanceDay` 가 0 을 하루 줄이면 -1 이 되어 상하지 않는 배치로 바뀐다.
-            io.check( batch._itemID.empty() == false && batch._daysLeft != 0 );
+            if ( batch._itemID.empty() || batch._daysLeft == 0 )
+                context.addError( "IngredientStock.BrokenBatch", "batch '%#' has an empty id or zero days left (%#)", batch._itemID.c_str(), batch._daysLeft );
         }
     }
 
