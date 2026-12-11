@@ -16,9 +16,9 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/MovementConstraint.h"
 
 namespace sw
 {

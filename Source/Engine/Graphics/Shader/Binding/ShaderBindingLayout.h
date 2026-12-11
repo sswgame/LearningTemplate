@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 

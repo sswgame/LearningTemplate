@@ -9,7 +9,6 @@
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/FitPartDef.h"
 #include "Engine/Character/Fit/FitTables.h"
@@ -17,6 +16,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"

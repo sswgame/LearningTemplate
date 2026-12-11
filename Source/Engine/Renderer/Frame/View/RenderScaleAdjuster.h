@@ -8,8 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Config/RenderScaleAdjusterSettings.h"
-#include "Engine/EngineMinimal.h"
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Window/PlatformThermal.h"
 

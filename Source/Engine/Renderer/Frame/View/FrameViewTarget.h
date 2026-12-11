@@ -11,12 +11,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Frame/View/FrameViewHistory.h"
 #include "Engine/Renderer/Frame/View/HZBLayout.h"

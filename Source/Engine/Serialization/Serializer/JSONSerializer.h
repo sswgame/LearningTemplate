@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"

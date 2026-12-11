@@ -22,14 +22,13 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Cloth/ClothComponent.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/Physics/Cloth/ClothComponent.h"
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/JointComponent.h"
@@ -38,6 +37,7 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Physics/Wind/WindComponent.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -192,7 +192,7 @@ namespace sw
     SW_AUTOMATION_GETTER_WATCH( jointPosition, "Joint.Position", "Hinge angle (rad), slider distance or distance length of the first joint", JointComponent, &JointComponent::getJointPosition, Simulation );
 } // namespace sw
 
-// Engine/Physics/Cloth/ClothComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Cloth/ClothComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace

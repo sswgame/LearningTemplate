@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 #include "Engine/Renderer/Scene/GPUSceneBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"

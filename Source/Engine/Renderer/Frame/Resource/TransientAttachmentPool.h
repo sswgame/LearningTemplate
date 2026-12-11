@@ -14,7 +14,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 

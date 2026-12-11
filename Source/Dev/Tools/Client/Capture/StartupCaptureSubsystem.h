@@ -14,7 +14,7 @@
 
 #include "Dev/Tools/DevToolsAPI.h"
 
-#include "Engine/EngineFrameHooks.h"
+#include "Engine/Base/EngineFrameHooks.h"
 
 namespace sw
 {

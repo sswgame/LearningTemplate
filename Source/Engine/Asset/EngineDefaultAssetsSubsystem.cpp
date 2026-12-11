@@ -11,7 +11,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Reflection/ReflectionSubsystem.h"
 
 namespace sw
 {
@@ -107,7 +106,8 @@ namespace sw
 
     span<const utf8* const> EngineDefaultAssetsSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName, ReflectionSubsystem::kSubsystemName }; // 엔진 데이터의 enum 이름 풀이가 리플렉션 바인딩 뒤다
+        // 엔진 데이터의 enum 이름 풀이는 리플렉션 바인딩 뒤다. Reflection 은 위 층(Module)이라 그쪽이 이것을 역방향 의존으로 적는다.
+        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw

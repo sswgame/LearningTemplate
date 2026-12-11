@@ -23,7 +23,7 @@ from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PAR
                            find_parser_problem, find_reflection_problems, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_unity_units, make_generated_units,
                            make_header_units, make_parser_arguments, make_units, prepend_include, read_link_binaries, read_other_platform_folders, read_reflection_folders,
-                           rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
+                           retarget_layer_guard, rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
                            write_tree_config_headers)
 from common.compile_database import BUILT_CXX_FOLDERS, added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -169,6 +169,23 @@ class SelectUnitsTest(unittest.TestCase):
             # 아래 Model 폴더의 TU 가 앞에 있어도 자기 폴더 TU 의 명령을 빌린다(Model 층 가드로 보면 뷰 파일이 진다).
             nested = {"source/core/model/edit.cpp": SyntaxUnit(source / "Core/Model/Edit.cpp", "d", "cl -DEdit"), **units}
             self.assertEqual(borrow_unit("Source/Core/NewView.cpp", nested, tree_root).arguments, "cl -DUser")
+
+    def test_layer_guard_follows_this_tree_table_per_file(self) -> None:
+        """DB 명령(본 트리 층)의 층 가드를 파일마다 이 트리의 표로 다시 고른다 — 새 폴더로 옮겨 이웃 명령을 빌린 .cpp 와 표에서 키만 바꾼 테스트가 거짓 위반을 내지 않는다."""
+        maps = {"Core": {"Base": 0, "Time": 2}, "Engine": {"Base": 0, "Physics": 5}, "GameFramework": {"Base": 0, "Character": 3, "Character/Control/TestX.cpp": 5, "Instance": 5},
+                "Editor": {"Common/Asset": 1, "Panels": 4}}
+        command = r"cl -IC:\T\generated\sw\GameFrameworkLayerGuards\layer0 -IC:\T\generated\sw\EditorPanelViewGuards"
+        with mock.patch("verify.syntax.read_tree_layer_maps", return_value=maps):
+            self.assertEqual(retarget_layer_guard(command, "Source/Game/Framework/Runtime/Instance/A.cpp"),
+                             r"cl -IC:\T\generated\sw\GameFrameworkLayerGuards\layer5 -IC:\T\generated\sw\EditorPanelViewGuards")
+            self.assertIn(r"GameFrameworkLayerGuards\layer5", retarget_layer_guard(command, "Test/Unit/Game/Framework/Runtime/Character/Control/TestX.cpp"))
+            self.assertIn("EngineLayerGuards/layer5", retarget_layer_guard("cl -IC:/T/generated/sw/EngineLayerGuards/layer0", "Source/Engine/Physics/B.cpp"))
+            self.assertEqual(retarget_layer_guard(command, "Source/Game/Framework/Client/C.cpp"), command)   # 표가 덮지 않는 파일은 그대로
+            core = "cl -IC:/T/generated/sw/CoreLayerGuards/layer0"
+            self.assertIn("CoreLayerGuards/layer2", retarget_layer_guard(core, "Source/Core/Time/Clock.cpp"))
+            self.assertIn("CoreLayerGuards/layer2", retarget_layer_guard(core, "Source/Core/Root.cpp"))   # Core 바로 아래 .cpp 는 맨 위 층
+            self.assertEqual(retarget_layer_guard(core, "Test/Unit/Core/Time/TestClock.cpp"), core)   # Core 테스트는 DB 의 층을 둔다
+            self.assertIn("EditorLayerGuards/layer4", retarget_layer_guard("cl -IC:/T/generated/sw/EditorLayerGuards/layer1", "Source/Editor/Panels/Scene/View.cpp"))
 
     def test_server_pass_reflection_input_uses_only_its_own_folder(self) -> None:
         """서버 응답 파일에 없는 리플렉션 헤더(Renderer)는 서버 구성에서 위 폴더 대상(Engine 층 0)을 빌리지 않는다."""

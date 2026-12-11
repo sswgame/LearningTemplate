@@ -6,7 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {

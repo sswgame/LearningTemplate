@@ -46,8 +46,8 @@
 namespace sw
 {
     class GameFeatureScope;
-    class GameInstance;
     class GameObject;
+    class IGameStateHost;
     class Scene;
     struct SceneHandle;
     class SubsystemCollection;
@@ -80,7 +80,7 @@ namespace sw
         using FinishedDelegate = MulticastDelegate<void( const MinigameResult& result )>;
 
         /** @brief @p gameScope 는 기능이 서비스를 거는 게임 범위, @p packConfig 는 미니게임 · 카탈로그 경로의 팩 설정, @p owner 는 돌아올 씬을 찍고 복원하는 인스턴스입니다. 셋 다 이 서브시스템보다 오래 산다. */
-        MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, GameInstance& owner );
+        MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, IGameStateHost& owner );
         ~MinigameSubsystem() override;
 
         MinigameSubsystem( const MinigameSubsystem& )            = delete;
@@ -313,7 +313,7 @@ namespace sw
     private:
         SubsystemCollection&         _gameScope;            ///< 기능이 서비스를 거는 게임 범위
         const GamePack&              _gamePack;             ///< 미니게임 · 카탈로그 경로의 팩 설정
-        GameInstance&                _owner;                ///< 돌아올 씬을 찍고 복원하는 인스턴스
+        IGameStateHost&              _owner;                ///< 돌아올 씬을 찍고 복원하는 인스턴스
         MinigameStack                _stack;                ///< 칸 스택 — 맨 위만 켜져 있다
         unique_ptr<GameFeatureScope> _pActive;              ///< 맨 위 칸의 범위(없으면 nullptr)
         unique_ptr<PendingReturn>    _pReturning;           ///< 나가며 돌아갈 씬을 기다리는 중이면 그 자리와 결과(없으면 nullptr)

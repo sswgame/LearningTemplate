@@ -22,7 +22,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"

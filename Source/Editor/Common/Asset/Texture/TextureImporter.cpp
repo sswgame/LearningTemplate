@@ -28,10 +28,10 @@
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "sw/config/ConfigConstants.h"

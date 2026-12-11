@@ -10,8 +10,8 @@
 
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
-#include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/AnimationCore/IAnimationPlayable.h"
 
 namespace sw::test
 {

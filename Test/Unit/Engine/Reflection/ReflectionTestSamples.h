@@ -21,7 +21,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Foundation/Reflection/ReflectedAny.h"

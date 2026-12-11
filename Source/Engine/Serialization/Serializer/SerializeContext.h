@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 namespace sw

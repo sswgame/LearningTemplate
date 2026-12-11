@@ -9,8 +9,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

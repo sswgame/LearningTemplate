@@ -33,6 +33,8 @@ from common.git import move_tracked_file
 from refactor.rename_files import CPP_SUFFIX, C_LIKE_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
 
 BARE_INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"/]+)(")', re.M)
+#: 빌드가 폴더와 무관하게 푸는 진입 헤더(`sw_add_pch_entry_folder`). 뿌리 곁 파일을 옮기면 `#include "pch.h"` 가 `Engine/pch.h` 로 바뀌어 맨 앞 자리를 잃고 층 순환이 났다.
+PCH_ENTRY_NAME = "pch.h"
 
 
 def expand_moves(source: Path, list_pair: list[str]) -> dict[str, str]:
@@ -102,7 +104,7 @@ def rewrite_bare_includes(text: str, old_folder: str, new_folder: str, source: P
     def replace(match: re.Match[str]) -> str:
         name = match.group(2)
         old_target = f"{old_folder}/{name}" if old_folder else name
-        if not (source / old_target).is_file():
+        if name == PCH_ENTRY_NAME or not (source / old_target).is_file():
             return match.group(0)  # pch.h · 생성 헤더처럼 이 폴더 밖에서 풀리는 이름
         new_target = map_file.get(old_target, old_target)
         if new_target.rpartition("/")[0] == new_folder:

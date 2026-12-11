@@ -15,10 +15,10 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
-#include "Game/Framework/Runtime/Character/AI/NoiseEmitterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"

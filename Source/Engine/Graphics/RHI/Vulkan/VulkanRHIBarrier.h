@@ -16,7 +16,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 #include <utility>
 #include <vulkan/vulkan.h>

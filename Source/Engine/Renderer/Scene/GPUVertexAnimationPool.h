@@ -12,8 +12,8 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 namespace sw

@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Renderer/Scene/GPUSceneDirtySlots.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 

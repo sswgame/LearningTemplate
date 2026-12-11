@@ -9,7 +9,7 @@
 
 #include "Dev/Engine/Automation/AutomationResult.h"
 
-#include "Engine/EngineFrameHooks.h"
+#include "Engine/Base/EngineFrameHooks.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 

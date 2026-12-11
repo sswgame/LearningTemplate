@@ -8,8 +8,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 
+#include "Engine/Base/Module/EngineABIDigest.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Module/EngineABIDigest.h"
 
 #include "Host/ModuleAPI/ABI/EditorAPI.h"
 #include "Host/ModuleAPI/ABI/ModuleABIMacros.h"

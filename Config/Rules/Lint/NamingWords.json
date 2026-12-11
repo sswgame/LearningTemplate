@@ -7996,6 +7996,7 @@
     "resource": {
       "paths": [
         "Source/Engine/Graphics",
+        "Source/Engine/GraphicsCore",
         "Source/Engine/Renderer",
         "Source/Engine/Window",
         "Source/Game/Framework/Kits/Genre",
@@ -8011,6 +8012,7 @@
     "resources": {
       "paths": [
         "Source/Engine/Graphics",
+        "Source/Engine/GraphicsCore",
         "Source/Engine/Renderer",
         "Source/Engine/Window",
         "Source/Game/Framework/Kits/Genre",
@@ -8227,13 +8229,13 @@
     },
     "src": {
       "paths": [
-        "Source/Engine/Graphics/RenderState/RenderState.h"
+        "Source/Engine/GraphicsCore/RenderState.h"
       ],
       "hint": "줄임말은 풀어 쓴다(source) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "dst": {
       "paths": [
-        "Source/Engine/Graphics/RenderState/RenderState.h"
+        "Source/Engine/GraphicsCore/RenderState.h"
       ],
       "hint": "줄임말은 풀어 쓴다(destination) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },

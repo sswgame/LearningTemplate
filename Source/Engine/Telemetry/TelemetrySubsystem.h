@@ -20,9 +20,9 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/Countdown.h"
 
+#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/EngineFrameHooks.h"
 #include "Engine/Telemetry/ConsentLink.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetrySchema.h"

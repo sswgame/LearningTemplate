@@ -7,7 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {

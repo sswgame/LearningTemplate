@@ -3,7 +3,7 @@
  * @brief 프로퍼티 값 하나(비트필드 · 컨테이너 · 값)를 옮기고 · 견주고 · 글과 바이트로 쓰고 읽습니다. 저장 목적마다 쓰는 칸을 고르는 판정도 여기 있습니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 namespace sw

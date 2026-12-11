@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
 {

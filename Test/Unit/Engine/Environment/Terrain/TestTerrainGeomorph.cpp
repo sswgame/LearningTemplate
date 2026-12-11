@@ -9,8 +9,8 @@
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
 

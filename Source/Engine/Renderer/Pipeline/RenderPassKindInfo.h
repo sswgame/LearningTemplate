@@ -20,7 +20,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassEngineResource.h"

@@ -110,11 +110,11 @@ sw_apply_target_layer_guard(Engine engine) # 타깃 경계 — Engine 은 GameFr
 sw_allow_dev_headers(engine ${ENGINE_SOURCES} ${list_engine_layer_source}) # 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · 테스트 소스만 본다(층 부분도 이 디렉터리다)
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
-# 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
+# 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Base/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
 sw_define_engine_abi_digest()
 add_dependencies(Engine SwEngineABIDigest)
 target_include_directories(Engine PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Module/EngineABIDigest.cpp" PROPERTIES
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Base/Module/EngineABIDigest.cpp" PROPERTIES
 	OBJECT_DEPENDS "${SW_ENGINE_ABI_DIGEST_HEADER}"
 )
 

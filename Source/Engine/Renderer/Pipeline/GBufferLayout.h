@@ -16,8 +16,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/Material/MaterialDef.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 
 #include "shading_model_ids.hlsli"

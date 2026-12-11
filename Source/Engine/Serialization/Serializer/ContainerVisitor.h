@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Delegate/Delegate.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 #include "Foundation/Reflection/TextAddress.h"
 

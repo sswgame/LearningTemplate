@@ -25,7 +25,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"

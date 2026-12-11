@@ -10,7 +10,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {

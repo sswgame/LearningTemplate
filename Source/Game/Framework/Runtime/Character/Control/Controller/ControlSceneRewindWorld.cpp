@@ -16,7 +16,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
+#include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
@@ -58,7 +58,7 @@ namespace sw
         }
     } // namespace ControlSceneRewindWorldInternal
 
-    ControlSceneRewindWorld::ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, float32 fixedDeltaSeconds )
+    ControlSceneRewindWorld::ControlSceneRewindWorld( IGameStateHost& instance, GameObjectManager& manager, float32 fixedDeltaSeconds )
         : _instance{ instance }
         , _manager{ manager }
         , _history{}

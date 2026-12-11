@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
-#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
+#include "Engine/GraphicsCore/RHISurfaceExtent.h"
 
 namespace sw
 {

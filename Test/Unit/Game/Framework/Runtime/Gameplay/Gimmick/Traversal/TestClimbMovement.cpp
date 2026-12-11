@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovement2DComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Traversal/ClimbZoneComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/ClimbZoneComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"

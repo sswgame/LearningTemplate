@@ -3,7 +3,7 @@
  * @brief 임시 스크래치 인스턴스를 만들고 범위를 벗어나면 파괴합니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

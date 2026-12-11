@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
-#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
+#include "Engine/GraphicsCore/RHISurfaceExtent.h"
 
 namespace sw
 {

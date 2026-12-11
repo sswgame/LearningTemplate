@@ -24,9 +24,10 @@ namespace sw
     struct GameSettings;
     struct LocalStoreCompletion;
 
-    class GameInstance;
+    class IGameStateHost;
     class SaveLock;
     class Scene;
+    class SubsystemCollection;
 } // namespace sw
 
 namespace sw
@@ -47,8 +48,8 @@ namespace sw
         /** @brief 세이브 적용의 끝을 받습니다(성공이면 true) — 자동 저장 되돌리기의 완료(`AutosaveController::RestoreCompletedFunction`)가 여기 온다. */
         using AppliedFunction = Delegate<void( bool bRestored )>;
 
-        /** @brief 셋 다 빌린다 — 게임 인스턴스가 이 서브시스템을 소유하고, 막기 문은 게임 범위보다 먼저 서고 늦게 진다. */
-        SaveGameSubsystem( GameInstance& owner, const GameSettings& settings, SaveLock& saveLock );
+        /** @brief 넷 다 빌린다 — 게임 인스턴스가 이 서브시스템과 게임 범위를 소유하고, 막기 문은 게임 범위보다 먼저 서고 늦게 진다. */
+        SaveGameSubsystem( IGameStateHost& owner, SubsystemCollection& gameScope, const GameSettings& settings, SaveLock& saveLock );
         ~SaveGameSubsystem() override;
 
         SaveGameSubsystem( const SaveGameSubsystem& )            = delete;
@@ -115,7 +116,8 @@ namespace sw
         void holdSlotRequest( Subscription request );
 
     private:
-        GameInstance&        _owner;
+        IGameStateHost&      _owner;
+        SubsystemCollection& _gameScope; ///< 형제 서브시스템(씬 흐름 · 로컬 저장소 · 미니게임 흐름)을 찾는 게임 범위
         const GameSettings&  _settings;
         SaveLock&            _saveLock;
         vector<Subscription> _listSlotRequest; ///< 맡긴 세이브 쓰기 · 읽기의 완료 구독(끝난 것은 꺼져 다음 요청이 걷는다)

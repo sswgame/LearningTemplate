@@ -12,7 +12,7 @@
 #include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
 
-#include "Engine/EngineFrameHooks.h"
+#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Replay/ReplayRawInputTrack.h"
 
 #include "Host/ModuleManager/Host/IHostDevLayer.h"

@@ -5,12 +5,12 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
 #include "Framework/TestCaseRegistration.h"

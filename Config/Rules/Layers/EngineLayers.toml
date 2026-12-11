@@ -7,13 +7,11 @@
 # 표에 없는 파일이 있으면 configure 가 멈춘다 — 새 폴더는 층을 정하고 들어온다.
 [layer]
 # 0 — 엔진 바닥: 공용 형식
-Base = 0
+Base = 0                             # 최소 머리(EngineMinimal) · 엔진 바깥이 붙는 프레임 훅(언리얼 FCoreDelegates 가 Core 에 있는 자리)도 여기다
 Compression = 0
+# 뿌리에는 PCH 진입 파일만 둔다(Core 뿌리의 pch 와 같다). 엔진 루프는 Launch(11)다
 "pch.h" = 0
 "pch.cpp" = 0
-"EngineMinimal.h" = 0
-"EngineFrameHooks.h" = 0                   # 엔진 바깥이 붙는 자리(프레임 훅 · 훅 목록 · 기동 확장) — Core 델리게이트만 쓴다
-"EngineFrameHooks.cpp" = 0
 # 1 — 기반: 리플렉션 · 직렬화 · 설정 · 콘텐츠 파일 시스템 · 관측
 Reflection = 1
 Curve = 1
@@ -25,12 +23,9 @@ Content = 1                          # 에셋 id · 경로 · 낱개 파일 · �
 CoreSubsystems = 1
 Behavior = 1                         # 조건 · 동작 등록: 조건식 · 동작 등록 — 행동 트리 · 스케줄 · 대화가 함께 쓰고, 에셋 조건(_when)도 같은 문법이라 아래층에 둔다
 Console = 1
-"Module/ModuleRegistrarHeads.h" = 1    # 모듈 이미지의 타입 등록 선언(Core 만) — 구현(.cpp)은 리로드 때 씬을 다시 묶어 맨 위 층이다
-"Module/EngineABIDigest.h" = 1       # 엔진 ABI 다이제스트 읽기 선언(Core 만) — RHI 백엔드 로더(4 층)가 모듈의 다이제스트와 대조한다. 구현(.cpp)은 생성 헤더를 읽어 맨 위 층이다
-"Graphics/RHI/RHIFormat.h" = 1          # RHI 열거(형식 · 상태)뿐(Core · 리플렉션 표식만) — 에셋 층의 DDS 형식 표(`DDSFormat.h`)가 DXGI 번호의 RHIFormat 을 적는다
-"Graphics/RHI/RHISurfaceExtent.h" = 1   # 방향 태그가 붙은 화면 크기뿐(Core 만) — 창 표면 계약(`IRenderSurface`, 3 층)이 논리 크기를 낸다
-"Graphics/RenderState/RenderState.h" = 1 # 렌더 상태 값 형식과 열거뿐(Core · 공용 형식 · 리플렉션 표식만) — RHIFormat.h 가 끈다
-"Graphics/Shader/ShaderSourceAsset.h" = 1 # 셰이더 원본 · include 조각의 접미사 표뿐(Content 만) — 팩 설정 · 기본 에셋 표(1 층)가 원본인지 묻는다
+# 그래픽 값 형식: RHI 열거(RHIFormat — 에셋 층의 DDS 형식 표가 적는다) · 방향 태그 화면 크기(창 표면 계약 3 층이 낸다) · 렌더 상태 · 셰이더 원본 접미사 표(팩 설정이 묻는다).
+# Core · Content · 리플렉션 표식만 본다(언리얼 EPixelFormat 이 Core 에, 유니티 GraphicsFormat 이 엔진 코어에 있는 자리). 장치 · 자원은 Graphics(4)다
+GraphicsCore = 1
 # 2 — 콘텐츠: 에셋 · 글 · 현지화
 Asset = 2
 Text = 2
@@ -45,28 +40,23 @@ Graphics = 4
 # 5 — 월드: 컴포넌트 모델 코어 · 씬
 Object = 5
 Scene = 5
-"Automation/Watch" = 5               # 감시 값은 대상 객체를 찾아 읽는다 — 기능(6~9)이 자기 폴더에서 등록한다
+Automation = 5                       # 감시 값 형식(대상 객체를 찾아 읽는다)과 준비 상태 값. 기능(6~9)은 자기 폴더에서 등록한다 — 이 층이라 뿌리에 더한 파일도 기능 · 렌더러를 include 하지 못한다
 # 6~9 — 기능: 각자 자기 컴포넌트 · 씬 서비스를 든다. 한 층에 두면 기능끼리 순환이 자랐다(Animation↔Character · Physics · Visual) — 단으로 가르고,
 #        같은 단 안의 폴더끼리 서로 include 하는 것은 린트 `layers` 가 막는다(같은 부분이라 #error 가드가 없다).
 #        언리얼 PhysicsCore · Engine(메시 · 스켈레탈) → AnimGraphRuntime · ClothingSystem → 게임플레이 플러그인과 같은 방향이다.
 # 6 — 바닥 기능: 서로의 위 단을 모르는 기능
 Visual = 6                           # 렌더용 씬 컴포넌트: 메시 · 빛 · 프로브 컴포넌트와 LOD · 스트리밍 시스템 — 월드 코어(5)는 이것을 모른다(언리얼 UPrimitiveComponent 는 Engine, 그리는 쪽은 Renderer 로 갈린다). 렌더러(10)가 이것을 읽는다. 2D(스프라이트 · 2D 라이트 · 패럴랙스, 언리얼 Paper2D)는 Visual/2D
-Physics = 6
+Physics = 6                          # 씬의 바람(Physics/Wind)도 여기다 — 천(7) · 식생 · 돛(8)이 읽는 힘의 장이다(언리얼 WindDirectionalSource 가 Engine, Chaos 필드가 물리 쪽에 있는 자리)
 Audio = 6
-TileMap = 6
+TileMap = 6                          # 2D 그림자 가림막(TileMap/Shadow)도 여기다 — 타일맵 외곽선을 읽는다(Godot TileMap 이 가림막을 내는 자리, 유니티 ShadowCaster2D 도 Tilemap 위다)
 Network = 6
 UserSettings = 6
 Server = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
-"Automation/Scenario" = 6
 Replay = 6                           # 리플레이 형식 · 덩이 · 검증(뒤에 시계 · 원시 입력 트랙) — 원시 입력(3)과 씬(5)을 읽고, 기록기 · 재생기는 GameFramework 가 든다(언리얼 DemoNetDriver · ReplayStreamer 가 Engine 에 있는 자리)
-"Animation/IAnimationPlayable.h" = 6  # 재생 핵심(시간 커서 · 알림 트랙) — 스프라이트 클립(아래 줄)과 스켈레탈이 함께 쓴다
-"Animation/IAnimationPlayable.cpp" = 6
-"Animation/Sprite" = 6               # 스프라이트 클립 · 라이브러리 에셋 — Visual 의 SpriteComponent 가 든다(언리얼 Paper2D 의 Flipbook 이 스프라이트 컴포넌트 곁에 있는 것과 같다)
+AnimationCore = 6                    # 재생 핵심(시간 커서 · 알림 트랙): 스프라이트 클립(Visual/2D/Sprite)과 스켈레탈(7)이 함께 쓴다(언리얼 AnimationCore 모듈이 AnimGraphRuntime 아래에 있는 자리)
 # 7 — 애니메이션 단: 스켈레탈 메시 · 애니메이터와 그것을 따르는 것
 Animation = 7
-"Environment/Wind" = 6               # 씬의 바람(방향 · 풍속)은 천(7) · 식생 · 돛(8)이 함께 읽는다 — 월드 코어만 본다(언리얼 WindDirectionalSource 가 Engine 에 있는 자리)
-"Physics/Cloth" = 7                  # 천은 조상 스켈레탈 메시의 뼈 · 애니메이션 LOD 를 따른다(언리얼 ClothingSystemRuntime 이 Engine 위)
-"Visual/2D/Shadow" = 7               # 2D 그림자 가림막은 타일맵 외곽선을 읽는다(유니티 ShadowCaster2D 는 Tilemap 위 URP 2D)
+Cloth = 7                            # 천은 조상 스켈레탈 메시의 뼈 · 애니메이션 LOD 를 따른다(언리얼 ClothingSystemRuntime 이 Engine 위)
 # 8 — 합성 기능: 애니메이션 · 물리 · 비주얼을 묶는 기능
 Character = 8
 Navigation = 8
@@ -77,26 +67,22 @@ Sequencer = 8
 Dialogue = 8
 UI = 8
 Telemetry = 8                        # 크래시 · 원격 측정은 엔진 전체(사용자 설정 · 하드웨어 · 팩 설정)를 보고한다 — 엔진 루프(11)만 include 한다
-# 9 — 알림 디스패치: 알림 표의 처리기가 소켓 · 맞힘(Character) · 표면(Environment)을 읽는다. 받는 쪽 창구(Listener)는 애니메이션 단에 있다
-"Animation/Notify" = 9
-"Animation/Notify/IAnimationNotifyListener.h" = 7
-"Environment/Reaction" = 9           # 표면 반응 내기(강체 접촉 → 반응 표 → 소리 · VFX · 데칼): 물리 사건 · 표면 표(8) · VFX 풀(8) · 데칼(6)을 함께 본다. 표면 층(8)은 VFX 를 include 하지 않는다
+# 9 — 알림 디스패치: 알림 표의 처리기가 소켓 · 맞힘(Character) · 표면(Environment)을 읽는다. 받는 쪽 창구(IAnimationNotifyListener)는 Animation(7)에 있다
+AnimationNotify = 9
+SurfaceReaction = 9                  # 표면 반응 내기(강체 접촉 → 반응 표 → 소리 · VFX · 데칼): 물리 사건 · 표면 표(8) · VFX 풀(8) · 데칼(6)을 함께 본다. 표면 층(8)은 VFX 를 include 하지 않는다
 # 10 — 렌더러(렌더 스레드 · GPU 파이프라인, 전용 서버는 짓지 않는다)
 Renderer = 10
 # 11 — 맨 위: 엔진 루프 조립 · 모듈 핫 리로드(씬 · 에셋 · 입력을 다시 묶는다) · 자동화 실행기의 창구
-Module = 11
-# `Automation` 뿌리는 포괄 키가 없다 — 기능의 감시 값 · 차단 조건은 주인 폴더에서 등록한다(뿌리 파일이 모든 층을 include 할 수 있어 렌더 감시 값이 쌓여 전용 서버 빌드가 깨졌다).
-# 뿌리에 새 파일을 더하면 표에 없는 파일이라 configure 가 멈춘다. 실행기 창구 헤더는 개발 전용이라 `Dev/Engine/Automation/` 에 있다.
-"Engine.h" = 11
-"Engine.cpp" = 11
-"HeadlessSubsystem.h" = 11
-"HeadlessSubsystem.cpp" = 11
+Module = 11                          # 모듈 이미지의 타입 등록(ModuleRegistrarHeads)과 기동 때 호스트 라이브러리 타입을 올리는 Reflection 단계. ABI 다이제스트 대조는 Base/Module(0)이다
+# 자동화 실행기 창구 헤더는 개발 전용이라 `Dev/Engine/Automation/` 에 있다.
+Launch = 11                         # 엔진 루프(`Engine`)와 기동의 헤드리스 작업 자리 — 언리얼 FEngineLoop 가 맨 위 Launch 모듈에 있는 자리
 
 # 폴더 하나의 .cpp 가 include 하지 못하는 헤더(Source 기준) — 층 가드는 위 층만 막아, 같은 부분 안에서 아래 층 헤더를 읽는 것은 이 줄로 막는다(`sw_add_folder_guards`).
 [folderGuard]
 # 물리는 시뮬레이션이다. 시간은 고정 스텝 길이로 받는다 — OS 시계를 읽으면 리플레이 · 롤백이 실행마다 갈린다(Jolt · Box2D 도 스텝 길이만 받는다).
 # 렌더러 · 오디오 · IO 와 같은 Engine 타깃 · 같은 층이라 타깃 가드(TargetLayers.toml)로는 가를 수 없다.
 "Physics" = ["Core/Time/MonotonicClock.h", "Core/Time/WallClock.h"]
+"Cloth" = ["Core/Time/MonotonicClock.h", "Core/Time/WallClock.h"]  # 천도 고정 스텝 시뮬레이션이다(Physics 에서 나온 폴더)
 
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]

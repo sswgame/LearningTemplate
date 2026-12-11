@@ -11,7 +11,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {

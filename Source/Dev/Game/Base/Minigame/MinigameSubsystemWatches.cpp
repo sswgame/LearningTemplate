@@ -34,7 +34,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
@@ -47,6 +46,7 @@
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include <type_traits>
 

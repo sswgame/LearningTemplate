@@ -11,8 +11,8 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/SpanAllocator.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
 {

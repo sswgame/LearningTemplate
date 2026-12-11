@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

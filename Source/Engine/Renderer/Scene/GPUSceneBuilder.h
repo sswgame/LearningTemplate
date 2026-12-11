@@ -18,7 +18,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Renderer/Scene/GPUBatchMembershipPatch.h"
 #include "Engine/Renderer/Scene/GPUInstanceRing.h"
 #include "Engine/Renderer/Scene/GPUMaterialRegistry.h"

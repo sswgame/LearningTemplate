@@ -15,10 +15,10 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/RemoveStacksOnJumpComponent.h"
@@ -339,7 +339,7 @@ SW_TEST_CASE( ZoneTest, FirstMatchingCaseAndExpressionValues )
     ZoneFixture   fixture;
     ZoneProfile   profile;
     ZoneModuleDef burn = ZoneFixture::makeModule( "burn", "Action", {
-                                                                        {    "on",                        "Enter"},
+                                                                        {    "on",                                        "Enter"},
                                                                         {"damage", "20 * (1 - zoneAttribute(Target, FireResist))"}
     } );
     burn._listCase.push_back( ZoneFixture::makeCase( "immune", "tag(State.Fireproof)", "" ) );
@@ -371,7 +371,7 @@ SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
     {
         ZoneProfile profile;
         profile._listModule.push_back( ZoneFixture::makeModule( "burn", "Action", {
-                                                                                      {"damage", pDamage}
+                                                                                      { "damage", pDamage }
         } ) );
         return compiled.compile( profile, "test", pCatalog );
     };

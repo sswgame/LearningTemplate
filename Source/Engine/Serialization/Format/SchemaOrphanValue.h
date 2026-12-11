@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Delegate/Delegate.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Format/BinaryWireVersion.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 

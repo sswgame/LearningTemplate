@@ -10,7 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 

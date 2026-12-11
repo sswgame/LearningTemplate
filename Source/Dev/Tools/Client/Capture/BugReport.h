@@ -14,7 +14,7 @@
 
 #include "Dev/Tools/DevToolsAPI.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
 
 namespace sw

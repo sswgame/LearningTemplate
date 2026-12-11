@@ -53,6 +53,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import filecmp
+import functools
 import hashlib
 import io
 import os
@@ -72,6 +73,7 @@ from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, HEADER_EXT
 from common.exit_code import ExitCode
 from common.git import list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
+from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_core_layer_map, read_layer_table
 from common.paths import get_project_root, is_test_path
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, RELEASE_PRESET, RELEASE_SERVER_PRESET
 from common.run_process import run_process
@@ -114,6 +116,9 @@ MAX_ERRORS_PER_UNIT = 5
 FORCED_INCLUDE_PATTERN = re.compile(r'\s/FI("[^"]*"|\S+)')
 #: 모듈 안 층 가드(`generated/sw/CoreLayerGuards/layer3` 류). 빌린 TU 의 층이 헤더의 층과 다를 수 있어 헤더 모드에서 뺀다. 층 검사는 TU 모드가 한다.
 LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*Guards\b\S*")
+#: 층 표 모듈의 층 가드 자리(`…/generated/sw/EngineLayerGuards/layer3`). DB 명령의 층은 본 트리를 지을 때의 표라
+#: 옮긴 파일 · 키를 바꾼 파일은 이 트리의 표와 다르다. TU 를 고를 때 파일마다 이 트리의 표로 다시 고른다(`retarget_layer_guard`).
+MODULE_LAYER_GUARD_PATTERN = re.compile(r"(?<=[/\\]generated[/\\]sw[/\\])(Core|Engine|GameFramework|Editor)LayerGuards([/\\])layer\d+")
 #: 빠진 선언 오류에서 그 이름(`unknown type name 'Foo'` 의 Foo).
 MISSING_NAME_PATTERN = re.compile(r"error: (?:unknown type name|use of undeclared identifier|no (?:template|type|member) named|"
                                   r"variable has incomplete type|member access into incomplete type|incomplete type) '(?:const )?([^']+)'")
@@ -403,6 +408,39 @@ def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path, sa
     return None
 
 
+@functools.cache
+def read_tree_layer_maps() -> dict[str, dict[str, int]]:
+    """이 트리의 층 표 `[layer]`(Core 는 `[sublayer]` 를 합친 표)."""
+    return {"Core": read_core_layer_map(read_layer_table("Core")), **{module: read_layer_table(module)["layer"] for module in ("Engine", "GameFramework", "Editor")}}
+
+
+def find_tree_layer(module: str, relative: str) -> int | None:
+    """이 트리의 표가 .cpp @p relative(`Source/…` · `Test/Unit/…`)에 매긴 층(린트 · 생성기와 같은 판정). 표가 덮지 않으면 None 이다.
+    단위 테스트 짝은 Engine · GameFramework 만 표를 따른다(Core 테스트는 Core CMake 가 맨 위 부분으로 짓고, Editor 테스트는 폴더 층 부분에 들지 않는다)."""
+    map_layer = read_tree_layer_maps()[module]
+    root = MODULE_ROOT_FOLDER[module]
+    prefixes = (f"Source/{root}/", f"Test/Unit/{root}/") if module in ("Engine", "GameFramework") else (f"Source/{root}/",)
+    prefix = next((prefix for prefix in prefixes if relative.startswith(prefix)), None)
+    if prefix is None:
+        return None
+    inner = relative[len(prefix):]
+    if module == "Core":
+        return find_core_layer(map_layer, inner, is_source=True)
+    if module == "Editor":
+        return map_layer.get(get_editor_layer_name(inner))
+    return find_layer(map_layer, inner)
+
+
+def retarget_layer_guard(arguments: str, relative: str) -> str:
+    """@p arguments 의 층 가드 자리를 이 트리의 표가 @p relative 에 매긴 층으로 바꾼다(`find_tree_layer`). 표가 그 파일을 덮지 않으면 그대로다.
+    빌린 명령(새 폴더로 옮긴 .cpp)과 표에서 키만 바꾼 .cpp 가 본 트리 층의 가드로 보여 거짓 위반이 나지 않게 한다."""
+    def replace_layer(match: re.Match[str]) -> str:
+        layer = find_tree_layer(match.group(1), relative)
+        return match.group(0) if layer is None else f"{match.group(1)}LayerGuards{match.group(2)}layer{layer}"
+
+    return MODULE_LAYER_GUARD_PATTERN.sub(replace_layer, arguments)
+
+
 def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path, same_folder: bool = False) -> tuple[dict[str, SyntaxUnit], list[str]]:
     """@p list_file 의 .cpp 와, 헤더를 (다른 헤더를 거쳐서라도) 포함하는 TU 모두. 둘째는 TU 에 닿지 못한 파일 — 이 구성이 짓지 않는 .cpp(본 트리에도 있는데 DB 에 없다)와
     포함하는 TU 가 하나도 없는 헤더. @p same_folder 는 새 .cpp 의 명령 빌리기를 자기 폴더로 묶는다(`borrow_unit`)."""
@@ -420,14 +458,15 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
         if unit is None:
             list_unbuilt.append(relative)
         else:
-            selected[relative.lower()] = unit
+            selected[relative.lower()] = replace(unit, arguments=retarget_layer_guard(unit.arguments, relative))
     index = make_include_index(tree_root)
     for root in list_header:
         # 헤더마다 따로 훑는다 — 함께 훑으면 앞 헤더가 지난 길을 건너뛰어 뒤 헤더가 TU 에 닿았는지 모른다.
         reached = False
         for relative in find_including_sources(root, index, tree_root):
             if relative.lower() in units:
-                selected[relative.lower()] = units[relative.lower()]
+                unit = units[relative.lower()]
+                selected[relative.lower()] = replace(unit, arguments=retarget_layer_guard(unit.arguments, relative))
                 reached = True
             elif relative.lower() in selected:   # DB 에 없어 명령을 빌린 새 .cpp
                 reached = True

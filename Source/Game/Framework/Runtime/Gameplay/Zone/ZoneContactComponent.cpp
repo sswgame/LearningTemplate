@@ -22,8 +22,8 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneProfile.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneSystem.h"

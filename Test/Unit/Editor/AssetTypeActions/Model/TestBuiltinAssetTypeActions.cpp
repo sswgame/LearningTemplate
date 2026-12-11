@@ -8,8 +8,8 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
 

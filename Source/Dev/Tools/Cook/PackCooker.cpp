@@ -43,7 +43,7 @@
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
-#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Compose/AssetTags.h"

@@ -11,6 +11,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
@@ -19,7 +20,6 @@
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/EngineFrameHooks.h"
 #include "Engine/Network/GameConnectSecurity.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Observability/MetricRegistry.h"

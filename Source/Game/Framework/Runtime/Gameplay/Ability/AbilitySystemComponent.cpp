@@ -499,4 +499,17 @@ namespace sw
     {
         return getPortOwner<const AbilitySystemComponent>( *this, offsetof( AbilitySystemComponent, _healthSourcePort ) ).getHealthReading();
     }
+
+    MovementConstraint AbilitySystemComponent::MovementConstraintPort::readMovementConstraint() const
+    {
+        const AbilitySystemComponent& owner = getPortOwner<const AbilitySystemComponent>( *this, offsetof( AbilitySystemComponent, _movementConstraintPort ) );
+        const TagCountContainer&      tags  = owner.getOwnedTagCounts();
+        MovementConstraint            constraint;
+        constraint._bMoveBlocked      = tags.hasMatchingTag( MovementConstraint::getMoveBlockedTag() ) ? SW_TRUE : SW_FALSE;
+        constraint._bJumpBlocked      = ( constraint._bMoveBlocked == SW_TRUE || tags.hasMatchingTag( MovementConstraint::getJumpBlockedTag() ) ) ? SW_TRUE : SW_FALSE;
+        const optional<float32> scale = owner.getAttributeValue( MovementConstraint::getSpeedScaleAttribute() );
+        if ( scale.has_value() )
+            constraint._speedScale = MathUtil::max( *scale, 0.0f );
+        return constraint;
+    }
 } // namespace sw

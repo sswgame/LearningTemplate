@@ -8,7 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {

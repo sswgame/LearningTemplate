@@ -3,7 +3,7 @@
  * @brief `PROPERTY` 가 선언한 제약(`Min` · `Max` · `Required`)을 읽은 값이 지키는지 봅니다. 세 형식의 읽기 끝과 설정 · 데이터 로드가 함께 씁니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 

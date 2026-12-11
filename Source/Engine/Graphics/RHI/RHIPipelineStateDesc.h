@@ -10,8 +10,8 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 namespace sw
 {

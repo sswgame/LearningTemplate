@@ -59,9 +59,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 namespace sw

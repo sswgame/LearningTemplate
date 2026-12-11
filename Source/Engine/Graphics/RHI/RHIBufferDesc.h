@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/EnumUtil.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 #include <initializer_list>
 

@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -31,7 +32,6 @@
 #include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -40,6 +40,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
+#include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -81,7 +82,7 @@ namespace sw
         };
     } // namespace
 
-    MinigameSubsystem::MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, GameInstance& owner )
+    MinigameSubsystem::MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, IGameStateHost& owner )
         : _gameScope( gameScope )
         , _gamePack( packConfig )
         , _owner( owner )
@@ -966,12 +967,12 @@ namespace sw
             _stack.pushResult( pReturn->_scenePath, std::move( pReturn->_result ) );
             return;
         }
-        // 세이브 불러오기와 같은 길이다 — 찍은 씬을 연 뒤 같은 목적의 봉투를 읽는다(`GameInstance::onSaveSceneLoaded`). 입구 씬은 새로 연 그대로다.
+        // 세이브 불러오기와 같은 길이다 — 찍은 씬을 연 뒤 같은 목적의 봉투를 읽는다(`SaveGameSubsystem::onSaveSceneLoaded`). 입구 씬은 새로 연 그대로다.
         if ( const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &pReturn->_frame._returnPoint ) )
         {
             // 세이브에서 되살린 칸은 이 실행에서 찍은 스냅숏이 없다 — 세이브 목적의 봉투로 되살린다.
-            const bool bRestored = pSuspended->_snapshot.empty() ? _owner.restoreSnapshot( SerializePurpose::SaveGame, pSuspended->_saveSnapshot )
-                                                                 : _owner.restoreSnapshot( SerializePurpose::Snapshot, pSuspended->_snapshot );
+            const bool bRestored = pSuspended->_snapshot.empty() ? _owner.restoreSnapshot( SerializePurpose::SaveGame, pSuspended->_saveSnapshot, nullptr )
+                                                                 : _owner.restoreSnapshot( SerializePurpose::Snapshot, pSuspended->_snapshot, nullptr );
             if ( bRestored == false )
             {
                 SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotRestored", "The captured scene could not be restored (see the messages above) - it stays as it opened" );

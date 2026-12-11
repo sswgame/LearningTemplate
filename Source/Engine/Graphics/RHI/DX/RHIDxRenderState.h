@@ -8,7 +8,7 @@
 #include "Core/Container/EnumArray.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

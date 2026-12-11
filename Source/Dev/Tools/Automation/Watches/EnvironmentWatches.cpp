@@ -52,7 +52,6 @@
 #include "Engine/Environment/Water/BuoyancyComponent.h"
 #include "Engine/Environment/Water/BuoyancyVolumeComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -79,6 +78,7 @@
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Physics/Wind/WindComponent.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -468,7 +468,7 @@ namespace sw
     SW_AUTOMATION_WATCH( foliageInfluencerCount, "Foliage.InfluencerCount", "Active foliage influencer spheres in the scene (grass bends around them)", &FoliageInfluencerWatchesInternal::tryGetInfluencerCount, Simulation );
 } // namespace sw
 
-// Engine/Environment/Wind/WindComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Physics/Wind/WindComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace

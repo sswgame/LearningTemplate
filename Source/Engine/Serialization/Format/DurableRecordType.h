@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {

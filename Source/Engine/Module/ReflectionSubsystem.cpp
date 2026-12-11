@@ -1,0 +1,62 @@
+#include "pch.h"
+
+#include "Engine/Module/ReflectionSubsystem.h"
+
+#include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/TypeRegistry.h"
+
+namespace sw
+{
+    ReflectionSubsystem::ReflectionSubsystem( unique_ptr<TypeRegistry> typeRegistry )
+        : _typeRegistry{ std::move( typeRegistry ) }
+    {
+    }
+
+    ReflectionSubsystem::~ReflectionSubsystem() = default;
+
+    SubsystemInitResult ReflectionSubsystem::initializeSubsystem()
+    {
+        if ( engine::registerHostLibraryTypes() == false )
+            return SubsystemInitResult::Failed;
+        return registerEnumNames();
+    }
+
+    void ReflectionSubsystem::shutdownSubsystem()
+    {
+        engine::unregisterGlobalVariableEnumNames();
+    }
+
+    span<const utf8* const> ReflectionSubsystem::getSubsystemDependents() const
+    {
+        // 설정 · 엔진 기본 에셋(enum 이름 풀이)과 파일 IO(기동 로그가 `getEnumName` 으로 백엔드 이름을 읽는다)는 아래 층이라 이 이름을 모른다 — 여기에 적는다.
+        static constexpr const utf8* kArrDependent[] = { ConfigSubsystem::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName };
+        return kArrDependent;
+    }
+
+    SubsystemInitResult ReflectionSubsystem::registerEnumNames()
+    {
+        if ( engine::registerGlobalVariableEnumNames() )
+            return SubsystemInitResult::Succeeded;
+        engine::unregisterGlobalVariableEnumNames();
+        return SubsystemInitResult::Failed;
+    }
+} // namespace sw
+
+namespace sw
+{
+    // 타입 표
+    SW_ENGINE_SUBSYSTEM( ReflectionSubsystem, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    {
+        (void)build;
+        const ReflectionSubsystem& reflection = scope.emplaceSubsystem<ReflectionSubsystem>( sw::make_unique<TypeRegistry>() );
+        (void)scope.exposeMember( reflection, reflection.getTypeRegistry() ); // 새 범위 — 겹치지 않는다
+    } );
+
+    // 위 공장이 건 타입 표의 서브시스템 칸 — 컴포넌트 캐스트 · 직렬화가 프레임마다 읽는다.
+    SW_ENGINE_SUBSYSTEM_SLOT( TypeRegistry, GameVisible );
+} // namespace sw

@@ -9,10 +9,10 @@
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Fog/FogComponent.h"
 #include "Engine/Environment/Sky/SkyComponent.h"
-#include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Physics/Wind/WindComponent.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"

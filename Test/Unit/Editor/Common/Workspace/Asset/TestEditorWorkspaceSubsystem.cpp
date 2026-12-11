@@ -3,7 +3,7 @@
 
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
-#include "Engine/Animation/Notify/AnimationNotifyComponent.h"
+#include "Engine/AnimationNotify/AnimationNotifyComponent.h"
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

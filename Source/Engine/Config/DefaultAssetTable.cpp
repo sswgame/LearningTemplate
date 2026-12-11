@@ -8,7 +8,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"

@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
+#include "Engine/GraphicsCore/RHISurfaceExtent.h"
 
 namespace sw
 {
