@@ -1,10 +1,10 @@
 # Testing
 
-테스트는 부하 · 앞선 실행과 무관하게 결과가 같아야 한다. 쓰는 법은 [Test/Integration/README](../../Test/Integration/README.md)(단위) · [Test/Integration/Scenario/README](../../Test/Integration/Scenario/README.md)(시나리오), 시나리오 실패 추적은 스킬 `scenario-debug`.
+테스트는 부하 · 앞선 실행과 무관하게 결과가 같아야 한다. 쓰는 법은 [Test/Integration/README](../../Test/Integration/README.md)(단위) · [Test/Integration/Scenario/README](../../Test/Integration/Scenario/README.md)(시나리오).
 
 ## 단위 테스트
 
-- 별도 테스트 프레임워크를 들이지 않고 틀(`SW_TEST_CASE` · 단언 매크로 · 시나리오 XML 형식 · 단계 등록)을 바꾸지 않는다. 같은 프로세스 병렬은 `TestExecutionContext` 를 케이스별로 가르기 전에는 하지 않는다.
+- 틀(`SW_TEST_CASE` · 단언 매크로 · 시나리오 XML 형식 · 단계 등록)을 바꾸지 않는다. 실행기(`TestRunner`) 상태가 케이스마다 갈리지 않아 같은 프로세스 병렬은 하지 않고, 나눌 때는 샤드(`--test-shard`)를 쓴다.
 - `Bin` · 고정 파일 이름 · 고정 포트에 쓰지 않는다. 실행마다 임시 경로, 소켓은 포트 0, 프로세스마다 빈 사용자 데이터 폴더.
 - 시간 · 부하에 기대지 않는다. 잠 대신 사건 동기화 · 조건 대기, 상태는 RAII 로 되돌리고, 시한 대신 샤드를 쓴다. "부하 탓" 으로 닫지 않고 흔들리는 시간 문턱은 CI 에 넣지 않는다.
 - 배속으로 돌린다. 고정 초 대기 · 벽시계 진행 · `sleep` 을 새로 넣지 않는다.
