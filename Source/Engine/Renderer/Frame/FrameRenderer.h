@@ -394,6 +394,14 @@ namespace sw
          *          (언리얼 `FSceneViewState` 를 버리는 자리). 디바이스 해제는 그 자원을 쓴 프레임의 GPU 완료 뒤로 미뤄진다(백엔드 해제 큐).
          */
         void discardViewTargets();
+        /**
+         * @brief 감시 값이 읽는 누적 카운터(대신 그린 묶음 · 풀 다시 만들기 · 패스 빼기 판정)를 0 으로 돌립니다. 게임 인스턴스 경계의 렌더러 몫입니다(`EngineRenderer::resetGameInstanceState`).
+         * @details 카운터는 원자라 게임 스레드에서 부릅니다. 부르는 쪽이 받은 패킷을 먼저 끝내 앞 인스턴스의 프레임이 뒤에 더하지 않게 합니다.
+         *          시나리오 중간에도 불리는 `discardViewTargets` 와 나눈 까닭은, 그 자리에서 비우면 `atLeast` 로 기다리는 누적 감시 값이 처음부터 다시 세기 때문입니다.
+         */
+        void resetGameInstanceCounters();
+        /** @brief 소유한 저장소의 머티리얼 변형 PSO 를 모두 놓고 그리기 캐시를 비웁니다(렌더 스레드). 다음 셋업이 쓰는 변형만 다시 만듭니다. 빌린 저장소는 소유자가 놓습니다. */
+        void releaseMaterialPSOVariants();
 
     private:
         friend struct FrameRendererTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다(`Test/Unit/Engine/Renderer/Frame/FrameRendererTestAccess.h`)

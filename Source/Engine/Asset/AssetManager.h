@@ -87,6 +87,11 @@ namespace sw
         void                    shutdownSubsystem() override { shutdown(); }
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
+        /**
+         * @brief 캐시마다 런타임에 바꾼 값을 파일 값으로 되돌리고 되돌린 수를 돌려줍니다(`AssetCacheBase::resetGameInstanceValues`).
+         * @details 게임 인스턴스가 끝날 때 게임 인스턴스 수명의 짝 서브시스템이 부른다. 이 서브시스템은 프로세스 수명이라 경계 함수를 재정의할 수 없다(`kSubsystemLifetimeMatches`).
+         */
+        size_t resetGameInstanceValues();
 
         /**
          * @brief 실행 파일 옆(또는 프로젝트)의 `Packs/` 를 찾아 모두 마운트합니다.

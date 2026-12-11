@@ -33,6 +33,14 @@ namespace
             _value += 100;
             return true;
         }
+        /** @brief 런타임에 바꾼 값이 있으면(음수로 적는다) 되돌리고 1 입니다. */
+        uint32 restoreFileValues()
+        {
+            if ( _value >= 0 )
+                return 0;
+            _value = -_value;
+            return 1;
+        }
     };
 
     /** @brief 코드로 짓는 값 표의 정책입니다. */
@@ -113,6 +121,12 @@ SW_TEST_CASE( AssetCacheTest, FileCacheReloadsHeldValueInPlace )
     SW_EXPECT_TRUE( cache.reloadComposed( "probe.fake" ) );
     SW_EXPECT_EQUAL( 210, pHeld->_value );
     SW_EXPECT_TRUE( cache.reload( AssetID{ string_view( "unheld.fake" ) } ) == ReloadResult::NotTracked );
+
+    // 게임 인스턴스 경계: 쥔 값마다 런타임에 바꾼 것만 되돌린다.
+    SW_EXPECT_EQUAL( size_t( 0 ), cache.resetGameInstanceValues() );
+    pHeld->_value = -pHeld->_value;
+    SW_EXPECT_EQUAL( size_t( 1 ), cache.resetGameInstanceValues() );
+    SW_EXPECT_EQUAL( 210, pHeld->_value );
 
     vector<AssetMemoryEntry> listEntry;
     cache.collectMemoryEntries( listEntry );

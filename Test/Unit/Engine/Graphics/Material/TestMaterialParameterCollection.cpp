@@ -98,6 +98,32 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ReplaceValuesFollowsTheReloadedFi
     SW_EXPECT_TRUE( collection.getGeneration() != second );
 }
 
+/**
+ * @brief [MaterialParameterCollectionTest] 게임 인스턴스 경계의 되돌리기는 런타임 값을 마지막으로 읽은 파일 값으로 돌리고 그 수를 낸다. 바뀐 것이 없으면 세대가 그대로다
+ * @details 변이: 되돌리지 않으면 다음 인스턴스의 '전' 사진이 앞 인스턴스의 '후' 값으로 그려진다(matparamcollection 두 번 이어). 다시 읽은 파일이 정본이라 되돌릴 값도 따라간다.
+ */
+SW_TEST_CASE( MaterialParameterCollectionTest, RestoreFileValuesUndoesRuntimeEdits )
+{
+    MaterialParameterCollection collection{ Util::makeDesc() };
+    const hashed_string         tint( "Tint" );
+    const uint32                untouched = collection.getGeneration();
+    SW_EXPECT_EQUAL( 0u, collection.restoreFileValues() );
+    SW_EXPECT_EQUAL( untouched, collection.getGeneration() );
+
+    SW_REQUIRE_TRUE( collection.setValue( tint, float4{ 0.1f, 0.2f, 0.9f, 1.0f } ) );
+    const uint32 edited = collection.getGeneration();
+    SW_EXPECT_EQUAL( 1u, collection.restoreFileValues() );
+    SW_EXPECT_TRUE( collection.getGeneration() != edited );
+    SW_EXPECT_NEAR( 0.5f, collection.findValue( tint )->_y, 0.0f );
+
+    MaterialParameterCollectionDef reloaded = Util::makeDesc();
+    reloaded._listParameter[0]._value       = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
+    collection.replaceValues( reloaded );
+    SW_REQUIRE_TRUE( collection.setValue( tint, float4{ 1.0f, 1.0f, 1.0f, 1.0f } ) );
+    SW_EXPECT_EQUAL( 1u, collection.restoreFileValues() );
+    SW_EXPECT_NEAR( 0.0f, collection.findValue( tint )->_x, 0.0f );
+}
+
 /** @brief [MaterialParameterCollectionTest] 이름이 비거나 겹치면 읽기 오류다 */
 SW_TEST_CASE( MaterialParameterCollectionTest, ValidateRejectsBadNames )
 {

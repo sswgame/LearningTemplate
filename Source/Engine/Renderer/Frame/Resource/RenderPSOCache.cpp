@@ -490,6 +490,30 @@ namespace sw
             return static_cast<uint32>( listReleased.size() );
         }
 
+        uint32 releaseMaterialPSOs( IRHIDevice* pDevice )
+        {
+            _materialPSOBuilder.discardPending(); // 만드는 중인 결과가 지운 키로 돌아오지 않게
+            vector<RHIPipelineStateHandle> listReleased;
+            {
+                ScopedLock<shared_mutex> lock{ _materialPSOMutex };
+                for ( auto& [key, entry] : _mapMaterialPSO )
+                {
+                    if ( entry._owned.isValid() == false )
+                        continue; // 패스 PSO 를 그대로 가리키는 항목이라 놓을 것이 없다
+                    listReleased.push_back( entry._owned._handle );
+                    entry._owned.release( pDevice );
+                }
+                _mapMaterialPSO.clear();
+            }
+            ScopedLock<shared_mutex> lock{ _layoutMutex };
+            for ( const RHIPipelineStateHandle pso : listReleased )
+            {
+                _mapPSOLayout.erase( pso );
+                _mapPSODesc.erase( pso );
+            }
+            return static_cast<uint32>( listReleased.size() );
+        }
+
         void clearAll()
         {
             _materialPSOBuilder.shutdown( nullptr );
@@ -665,6 +689,11 @@ namespace sw
     uint32 RenderPSOCache::releasePSOsUsingShader( IRHIDevice* pDevice, string_view shaderPath )
     {
         return _impl->releasePSOsUsingShader( pDevice, shaderPath );
+    }
+
+    uint32 RenderPSOCache::releaseMaterialPSOs( IRHIDevice* pDevice )
+    {
+        return _impl->releaseMaterialPSOs( pDevice );
     }
 
     void RenderPSOCache::clearAll()

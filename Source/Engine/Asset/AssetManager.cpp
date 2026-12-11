@@ -303,6 +303,18 @@ namespace sw
         return releasedCount;
     }
 
+    size_t AssetManager::resetGameInstanceValues()
+    {
+        size_t restoredCount = 0;
+        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        {
+            restoredCount += pCache->resetGameInstanceValues();
+        }
+        if ( restoredCount > 0 )
+            SW_LOG_INFO_ID( "Asset.GameInstanceValuesRestored", "Restored %# runtime-edited asset value(s) to their file values at the end of the game instance", restoredCount );
+        return restoredCount;
+    }
+
     uint32 AssetManager::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const
     {
         const vector<AssetCacheBase*> listCache     = getAllAssetCache();
@@ -629,4 +641,46 @@ namespace sw
     // 위 공장이 건 팩 매니저의 서브시스템 칸(아래 층 · 아무 스레드의 에셋 입구가 읽는다). 비어 있을 수 있다 — 엔진 없이 도는 도구 · 쿠커 · 테스트는 팩이 없고
     // 빌드 기본 정책을 읽는다(언리얼 `FPakPlatformFile` 이 플랫폼 파일 계층에 걸리는 자리).
     SW_ENGINE_SUBSYSTEM_SLOT( PackManager, HostOnly );
+
+    /**
+     * @class AssetGameInstanceSubsystem
+     * @brief 게임 인스턴스가 끝나면 캐시에 든 에셋의 런타임 값(머티리얼 파라미터 컬렉션)을 파일 값으로 되돌리는 짝입니다(`AssetManager::resetGameInstanceValues`).
+     * @details 캐시 객체는 다음 인스턴스도 그대로 받으므로 앞 인스턴스가 쓴 값이 새면 결과가 앞 실행에 매인다. 언리얼은 런타임 값을 월드마다 따로 든다(`UMaterialParameterCollectionInstance`).
+     */
+    class AssetGameInstanceSubsystem final : public Subsystem
+    {
+    public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 그리기 값
+        static constexpr const utf8*              kSubsystemName   = "AssetGameInstance";
+
+        explicit AssetGameInstanceSubsystem( AssetManager& assetManager )
+            : _assetManager{ assetManager }
+        {
+        }
+
+        SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
+        void                    shutdownSubsystem() override {}
+        const utf8*             getSubsystemName() const override { return kSubsystemName; }
+        span<const utf8* const> getSubsystemDependencies() const override
+        {
+            static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
+            return kArrDependency;
+        }
+        void resetGameInstanceState( GameInstanceBoundary boundary ) override
+        {
+            if ( boundary == GameInstanceBoundary::Ended )
+                (void)_assetManager.resetGameInstanceValues();
+        }
+        // 되돌리기는 든 값을 모두 파일 값으로 맞추므로 경계 뒤에 남는 것이 없다.
+        const utf8* findGameInstanceState() const override { return nullptr; }
+
+    private:
+        AssetManager& _assetManager;
+    };
+
+    SW_ENGINE_SUBSYSTEM( AssetGameInstanceSubsystem, GameInstance, Startup, ( AssetManager ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    {
+        (void)build;
+        scope.emplaceSubsystem<AssetGameInstanceSubsystem>( scope.get<AssetManager>() );
+    } );
 } // namespace sw

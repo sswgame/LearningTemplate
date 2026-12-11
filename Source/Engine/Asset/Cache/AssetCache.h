@@ -9,7 +9,8 @@
  *          - `using KeyType` · `using ValueType` · `using KeyHash`, `static constexpr const utf8* kAssetKindName`, `static constexpr AssetCacheSource kSource`
  *          - `kSource == AssetCacheSource::File` 이면 키는 에셋 경로(`string`)이고, 읽기 · 다시 읽기는 값 형식이 가진다(주인 우선):
  *            `static shared_ptr<ValueType> ValueType::loadFromAsset( const AssetID& )`(읽지 못하면 오류를 남기고 nullptr),
- *            `bool ValueType::reloadFromAsset( const AssetID& )`(쥔 값을 파일 값으로 바꾼다. 읽지 못하면 오류를 남기고 false, 값은 그대로).
+ *            `bool ValueType::reloadFromAsset( const AssetID& )`(쥔 값을 파일 값으로 바꾼다. 읽지 못하면 오류를 남기고 false, 값은 그대로),
+ *            `uint32 ValueType::restoreFileValues()`(런타임에 바꾼 값을 마지막으로 읽은 파일 값으로 되돌리고 그 수를 돌려준다 — 게임 인스턴스 경계).
  *            함수 포인터 칸으로 받지 않는 것은 다른 이미지에서 dllimport 함수의 주소가 상수식이 아니기 때문이다.
  *
  *          적중 경로는 비가상 인라인입니다(해시 조회 하나 + 계측 칸 하나). 가상 함수는 레지스트리가 훑는 진단 · 비우기 · 다시 읽기뿐입니다.
@@ -173,6 +174,17 @@ namespace sw
                 (void)relativePath;
                 return false;
             }
+        }
+        /** @brief 쥔 값마다 런타임에 바꾼 값을 파일 값으로 되돌립니다(`AssetCacheSource::File`). 코드로 짓는 값은 고치는 쪽이 없어 0 입니다. */
+        size_t resetGameInstanceValues() override
+        {
+            size_t restoredCount{ 0 };
+            if constexpr ( kSource == AssetCacheSource::File )
+            {
+                _table.forEachLive( [&restoredCount]( const KeyType& /*key*/, ValueType& value, uint32 /*referenceCount*/ )
+                { restoredCount += value.restoreFileValues(); } );
+            }
+            return restoredCount;
         }
 
     private:

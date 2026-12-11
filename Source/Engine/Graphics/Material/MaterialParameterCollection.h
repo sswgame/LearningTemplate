@@ -109,6 +109,12 @@ namespace sw
          * @details 같은 객체를 고치므로 쥔 머티리얼이 새 객체를 찾지 않는다. 없어진 이름을 묶은 머티리얼은 다음 동기화에서 오류를 남긴다.
          */
         void replaceValues( const MaterialParameterCollectionDef& desc );
+        /**
+         * @brief 런타임에 바꾼 값(`setValue`)을 마지막으로 읽은 파일 값으로 되돌리고 되돌린 값 수를 돌려줍니다. 게임 인스턴스가 끝날 때 캐시가 부릅니다(`AssetCacheBase::resetGameInstanceValues`).
+         * @details 묶음을 쥔 머티리얼이 프로세스 수명 캐시에 남으면 다음 게임 인스턴스도 같은 객체를 받는다. 되돌리지 않으면 앞 인스턴스가 바꾼 값으로 시작한다.
+         *          언리얼은 런타임 값을 월드마다의 `UMaterialParameterCollectionInstance` 에 두어 월드와 함께 버린다. 묶은 머티리얼이 읽는 값을 되돌렸으면 세대가 오른다.
+         */
+        uint32 restoreFileValues();
         /** @brief 묶은 머티리얼이 읽는 값이 바뀔 때마다 오르는 세대입니다. */
         [[nodiscard]] uint32 getGeneration() const { return _generation.get(); }
         /** @brief @p name 이 셰이더 전역 값이면 true 입니다 — 머티리얼 프로퍼티는 묶지 못한다. */
@@ -121,9 +127,14 @@ namespace sw
         {
             hashed_string      _name;
             float4             _value;
+            float4             _fileValue; ///< 마지막으로 읽은 파일의 값(`restoreFileValues` 가 되돌릴 값)
             MaterialGlobalSlot _global{ MaterialGlobalSlot::None };
         };
 
+        /** @brief @p desc 의 값으로 칸을 다시 채웁니다(생성 · `replaceValues`). */
+        void assignEntries( const MaterialParameterCollectionDef& desc );
+
+    private:
         vector<Entry>         _listEntry;
         MaterialRenderVersion _generation; ///< 값이 바뀔 때마다 오른다 — 묶은 머티리얼이 다시 패킹하므로 렌더 값의 전역 번호도 오른다
     };

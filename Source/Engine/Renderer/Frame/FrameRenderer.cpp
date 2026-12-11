@@ -1691,6 +1691,21 @@ namespace sw
         runFeaturePhase( FrameFeaturePhase::DiscardHistory, _pDevice );
     }
 
+    void FrameRenderer::resetGameInstanceCounters()
+    {
+        _publishedViewTransientRebuildCount.reset();
+        _publishedPSOBaseFallbackBatchesTotal.reset();
+        _state._passVisibility.resetCounters();
+    }
+
+    void FrameRenderer::releaseMaterialPSOVariants()
+    {
+        if ( _pDevice == nullptr || _psoManager.hasOwnCache() == false )
+            return;
+        (void)_psoManager.getCache().releaseMaterialPSOs( _pDevice ); // 놓은 수는 쓰지 않는다 — 빈 자리는 다음 셋업의 지연 생성이 채운다
+        _state._frameContext.resetBindingCache();                     // 그리기 캐시가 놓은 핸들을 쥐고 있을 수 있다
+    }
+
     void FrameRenderer::releaseExtraViews()
     {
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )

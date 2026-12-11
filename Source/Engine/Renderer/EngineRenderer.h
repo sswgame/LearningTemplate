@@ -78,6 +78,16 @@ namespace sw
          */
         [[nodiscard]] static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy );
 
+        /**
+         * @brief 게임 인스턴스가 끝나면(`Ended`) 렌더러 쪽 프로세스 수명 상태 가운데 앞 인스턴스의 것을 비웁니다(게임 인스턴스 수명의 짝 서브시스템이 넘긴다 — 언리얼 PIE 종료의 월드 정리 자리).
+         * @details 감시 값이 읽는 누적 카운터(장치 다시 만들기 · 백엔드 교체 실패 · 렌더러의 누적 수)를 0 으로 돌린다. 새 인스턴스가 개발 지연 장치(`-gv_psoVariantDelayFrames`)를 켰으면
+         *          머티리얼 변형 PSO 도 놓는다. 장치는 변형이 아직 없는 첫 실행을 흉내 내는데, 앞 인스턴스가 만든 변형이 남으면 대신 그리기가 일어나지 않는다.
+         *          장치를 끈 실행(배포는 늘 끔)은 PSO 를 남긴다. 언리얼 PIE 도 PSO 캐시를 비우지 않는다.
+         */
+        void resetGameInstanceState( GameInstanceBoundary boundary );
+        /** @brief 앞 인스턴스의 누적 카운터가 남았으면 그 이름입니다(단계 사이 누수 검사 `Subsystem::findGameInstanceState`). */
+        [[nodiscard]] const utf8* findGameInstanceState() const;
+
     private:
         /**
          * @brief 디바이스 재생성 뒤 내렸던 단계(렌더러 · 렌더 스레드 · 라이브 셰이더 · 씬의 디바이스)를 다시 세웁니다. 모두 섰으면 true 입니다.

@@ -187,6 +187,13 @@ namespace sw
          */
         virtual size_t collectRetiredVersions() { return 0; }
 
+        /**
+         * @brief 게임 인스턴스가 끝날 때(`AssetManager::resetGameInstanceState`) 쥔 값 가운데 런타임에 바꾼 것을 읽은 파일 값으로 되돌립니다. 되돌린 값 수를 돌려줍니다.
+         * @details 캐시는 프로세스 수명이라 다음 게임 인스턴스가 같은 객체를 받는다. 되돌리지 않으면 앞 인스턴스가 바꾼 값으로 시작한다(언리얼은 그런 값을 월드에 두어 PIE 가 끝나면 버린다).
+         *          기본은 런타임에 고치는 값이 없는 캐시다. 쥔 값을 제자리에서 고치는 파일 캐시(`AssetCache` 의 `AssetCacheSource::File`)가 덮어쓴다.
+         */
+        virtual size_t resetGameInstanceValues() { return 0; }
+
         /** @brief 계측 칸을 올린 캐시인지 반환합니다. false 면 `[CacheStats]` 가 `n/a` 로 찍습니다. */
         bool isCounted() const { return _pUncountedReason == nullptr; }
         /** @brief 세지 않는 사유입니다(`isCounted` 면 nullptr). */
