@@ -4,6 +4,7 @@
  * @details 비밀을 `uint8[32]` · `string` 칸으로 두면 JSON · XML 덤프, 인스펙터, 로그 서식이 그 값을 그대로 적는다 — 쓰는 곳마다 가리는 것을 기억해야 한다.
  *          이 형식은 로그 서식 · 글 변환이 없어 `%#` 에 넘기면 컴파일되지 않고, 글 직렬화는 값 대신 `kSecretRedactedText` 를 쓰며 그 글을 다시 읽는 것은 실패다
  *          (가린 글이 값으로 돌아오지 않는다). 값은 `reveal` 로만 꺼낸다 — 검색 한 번으로 비밀을 만지는 곳이 모두 나온다. 사라질 때 바이트를 지운다.
+ *          JSON 의 `SecretText` 칸만 문서의 글을 중간 사본 없이 값으로 읽는다(`JSONValue::readSecret`, 설정 파일의 개발 계정 비밀번호 · 키 파일).
  *          Rust `secrecy::SecretBox`(Debug 는 가리고 꺼내기는 `expose_secret`) · Kubernetes `Secret` 값 형식과 같은 규칙이다. 언리얼 · 유니티 · Godot 엔진엔 이 자리가 없다.
  *
  *          바이너리(`BinarySerializer` · `LayoutSerializer`)는 값을 싣는다 — 저장 레코드와 암호화된 연결의 메시지가 쓴다.
@@ -13,15 +14,27 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct PropertyInfo;
+
     class SerializeContext;
 
     /** @brief 비밀 형식의 글 직렬화가 값 대신 쓰는 글입니다. 이 글을 다시 읽으면 실패한다. */
     inline constexpr const utf8* kSecretRedactedText = "[redacted]";
+
+    /** @brief 반사 칸이 비밀 형식을 품었는지 가립니다. 글 읽기의 거절(`JSONFields`)과 못 읽은 칸 원문 가리기(`SchemaOrphanValue::makeUnreadableText`)가 이 판정 하나를 쓴다. */
+    struct SW_API SecretShape
+    {
+        /** @brief @p typeName 이 비밀 형식(`SecretText` · `SecretBytes` · `Secret32`)이면 true 입니다. */
+        [[nodiscard]] static bool isSecretType( const hashed_string& typeName );
+        /** @brief @p prop 의 값 · 원소 · 키 어느 깊이에든, 구조체 칸 안까지 들어가 비밀 형식이 있으면 true 입니다. */
+        [[nodiscard]] static bool hasSecret( const PropertyInfo& prop, const SerializeContext& context );
+    };
 
     /** @brief 32 바이트 비밀입니다(비밀번호 해시 · 토큰 비밀과 그 다이제스트 · 장치 비밀 · 세션 키). */
     REFLECT()

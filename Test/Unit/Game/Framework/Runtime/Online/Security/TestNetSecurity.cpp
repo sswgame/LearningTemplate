@@ -22,21 +22,26 @@ namespace
         AbsolutePath               _folder;
         string                     _certificateFile{};
         string                     _privateKeyFile{};
+        string                     _keyAndCertificateFile{}; ///< 키 뒤에 인증서를 붙인 한 파일(개발 인증서 파일과 같은 꼴, 차례만 반대)
         string                     _garbageFile{};
 
         explicit NetSecurityTestFiles( string_view caseName )
             : _folder{ test::makeScratchPath( caseName ) }
         {
-            string     certificatePem;
-            string     privateKeyPem;
-            const bool bMade = FileUtil::ensureFolderExists( _folder ).has_value() && _provider.tryMakeSelfSignedCertificate( "localhost", 1, certificatePem, privateKeyPem );
+            string       certificatePem;
+            SecretBuffer privateKeyPem;
+            const bool   bMade = FileUtil::ensureFolderExists( _folder ).has_value() && _provider.tryMakeSelfSignedCertificate( "localhost", 1, certificatePem, privateKeyPem );
             SW_EXPECT_TRUE( bMade );
             _certificateFile = writeFile( "server.crt", certificatePem );
-            _privateKeyFile  = writeFile( "server.key", privateKeyPem );
-            _garbageFile     = writeFile( "garbage.pem", "this is not a certificate" );
+            _privateKeyFile = writeFile( "server.key", privateKeyPem.view() );
+            SecretBuffer pemFileText;
+            pemFileText.append( privateKeyPem.view() );
+            pemFileText.append( certificatePem );
+            _keyAndCertificateFile = writeFile( "key_and_certificate.pem", pemFileText.view() );
+            _garbageFile = writeFile( "garbage.pem", "this is not a certificate" );
         }
 
-        string writeFile( string_view name, const string& text ) const
+        string writeFile( string_view name, string_view text ) const
         {
             const AbsolutePath path = _folder.join( name );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, text ).has_value() );
@@ -87,4 +92,16 @@ SW_TEST_CASE( NetSecurityTest, ClientNeedsANameOrAPinnedCertificate )
     const string missing = string( files._folder.join( "missing.pem" ).str() );
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createClientTLSContext( files._provider, missing, "localhost" ), ErrorKind::NotFound ) );
+}
+
+/**
+ * @brief [NetSecurityTest] 인증서와 키가 한 파일에 들어도(개발 인증서 꼴) 서버 · 클라이언트가 읽는다. 인증서 칸에는 인증서 블록만 옮기고 키는 지우는 그릇에만 둔다
+ * @details 변이: 인증서 블록을 찾는 범위가 어긋나면(키 블록을 인증서로 옮기거나 키 뒤의 인증서를 놓치면) 컨텍스트를 만들지 못한다.
+ */
+SW_TEST_CASE( NetSecurityTest, ReadsTheCertificateBlocksOfAKeyAndCertificateFile )
+{
+    NetSecurityTestFiles files( "net_security_key_and_certificate" );
+    SW_EXPECT_TRUE( NetSecurity::createServerTLSContext( files._provider, files._keyAndCertificateFile, files._keyAndCertificateFile, "" ).has_value() );
+    SW_EXPECT_TRUE( NetSecurity::createClientTLSContext( files._provider, files._keyAndCertificateFile, "" ).has_value() );
+    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createServerTLSContext( files._provider, files._privateKeyFile, files._privateKeyFile, "" ), ErrorKind::InvalidArgument ) );
 }

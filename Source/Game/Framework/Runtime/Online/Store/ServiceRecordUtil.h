@@ -60,6 +60,7 @@ namespace sw
     {
         /** @brief 쓴 값 하나의 상한입니다. 받는 그릇의 상한과 같다(`IServiceStoreConnection::kMaxRecordSize` · `ICacheStore::kMaxValueSize` — 쓰는 곳이 static_assert 로 맞춘다). */
         static constexpr size_t kMaxEncodedSize = 64 * 1024;
+        static_assert( kMaxEncodedSize <= BinarySerializer::kMaxSecretObjectSize, "a record patch writes the new body into a secret archive - every record must fit its object limit" );
 
         /** @brief @p T 의 레코드 판입니다(`REFLECT( Version = N )`, 없으면 0). */
         template <typename T>
@@ -156,11 +157,8 @@ namespace sw
             TNew newRecord{};
             if ( Convert( oldRecord, newRecord ) == false )
                 return false;
-            SecretBytes newBody;
-            if ( BinarySerializer::serializeSecret( &newRecord, *TNew::StaticType(), kMaxEncodedSize, newBody ) == false )
-                return false;
-            outNewBody.writeBytes( newBody.reveal().data(), newBody.size() );
-            return true;
+            // 사슬이 주는 새 본문은 비밀 아카이브라 쓰기가 지우는 블록을 거친다(`BinarySerializer::serializeForArchive`)
+            return BinarySerializer::serialize( &newRecord, *TNew::StaticType(), outNewBody );
         }
 
     private:

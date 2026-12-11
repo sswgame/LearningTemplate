@@ -45,6 +45,17 @@ namespace sw
         [[nodiscard]] static bool serializeSecret( const void* pInstance, const TypeInfo& typeInfo, size_t maxSize, SecretBytes& outBytes, const SerializeWriteParams& params = {},
                                                    const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
+        /** @brief 비밀 아카이브(`Archive::makeSecret`)에 쓰는 객체 하나의 상한입니다. 비밀을 싣는 본문은 저장소 레코드라 그 상한과 같다(`ServiceRecordUtil::kMaxEncodedSize` 가 static_assert 로 묶는다). */
+        static constexpr size_t kMaxSecretObjectSize = 64 * 1024;
+
+        /**
+         * @brief 아카이브 @p target 에 실을 객체 바이트를 씁니다. 비밀 아카이브면 `serializeSecret`(상한 `kMaxSecretObjectSize`)으로 @p outSecret 에, 아니면 @p outPlain 에 쓰고 쓴 쪽을 돌려줍니다.
+         * @details 아카이브의 객체 쓰기는 실패한 쓰기가 반쯤 쓴 바이트를 남기지 않게 임시 버퍼를 거친다. 판 올림 단계가 새 본문(비밀 아카이브)에 객체를 쓸 때 그 버퍼에 비밀 칸 사본이 남지 않게 한다.
+         * @return 쓰지 못하면 nullptr 입니다.
+         */
+        [[nodiscard]] static const vector<uint8>* serializeForArchive( const Archive& target, const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outPlain,
+                                                                       SecretBytes& outSecret, const SerializeWriteParams& params, const SerializeContext& context );
+
         /** @brief Archive 끝에 씁니다. 실패하면 아무것도 싣지 않고 @p outArchive 를 오류 상태로 두며 false 입니다. */
         [[nodiscard]] static bool serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& params = {},
                                              const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );

@@ -176,7 +176,7 @@ namespace sw::test
             (void)settings;
             return unexpected( Error{ ErrorKind::Unsupported, "not supported" } );
         }
-        bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) override
+        bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem ) override
         {
             (void)commonName;
             (void)validDays;

@@ -257,7 +257,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "Serialization.ElementDropped", "'%#' has more elements than it can hold - element %# dropped", _propForOrphan._name.c_str(), elementIndex );
                     string droppedText;
                     (void)_backend.readText( droppedText ); // 구조체 원소면 비어 있다 — 실패로 알리는 것이 목적이다
-                    if ( _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( droppedText ) ) ) == false )
+                    if ( _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, _context, std::move( droppedText ) ) ) == false )
                         return ContainerReadResult::ObjectRejected;
                     return ContainerReadResult::FieldFailed;
                 }
@@ -268,7 +268,7 @@ namespace sw
                 {
                     if ( parseTextValueCoerced( value, typeName, _shape.findBinding( typeName ), text, _context ) )
                         return ContainerReadResult::Read;
-                    if ( _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, text ) ) == false )
+                    if ( _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, _context, text ) ) == false )
                         return ContainerReadResult::ObjectRejected;
                     return ContainerReadResult::FieldFailed;
                 }
@@ -390,7 +390,8 @@ namespace sw
              *          쌓인 orphan 을 지우고 칸 원문 하나로 바꾼다(바이너리 · JSON 이 칸 페이로드 하나를 orphan 으로 남기는 것과 같다).
              * @return 칸 원문을 읽지 못하거나 orphan 상한(`ObjectReadSession::appendOrphan`)을 넘으면 오류를 남기고 false 입니다. 세션이 객체째 실패로 표시한다.
              */
-            [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, IXMLBackend& backend, size_t orphanCountBefore, vector<SchemaOrphanValue>& outListOrphan )
+            [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, const SerializeContext& context, IXMLBackend& backend, size_t orphanCountBefore,
+                                                                vector<SchemaOrphanValue>& outListOrphan )
             {
                 string fieldXML;
                 if ( backend.readCurrentNodeXML( fieldXML ) == false )
@@ -399,7 +400,7 @@ namespace sw
                     return false;
                 }
                 outListOrphan.erase( outListOrphan.begin() + static_cast<ptrdiff_t>( orphanCountBefore ), outListOrphan.end() );
-                return ObjectReadSession::appendOrphan( outListOrphan, SchemaOrphanValue::makeUnreadableText( prop, std::move( fieldXML ) ) );
+                return ObjectReadSession::appendOrphan( outListOrphan, SchemaOrphanValue::makeUnreadableText( prop, context, std::move( fieldXML ) ) );
             }
 
             /**
@@ -438,7 +439,7 @@ namespace sw
                         // 원소 안의 금지된 필드 · 되돌리지 못한 필드(ObjectRejected)는 칸을 되돌려 orphan 으로 넘기지 않고 객체째 실패한다.
                         _session.finishField( ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPointer }, prop.getContainerShape(), reader, _context ) ), [&]()
                         {
-                            return keepContainerFieldOrphan( prop, _backend, orphanCountBefore, *pOutListOrphan );
+                            return keepContainerFieldOrphan( prop, _context, _backend, orphanCountBefore, *pOutListOrphan );
                         } );
                     }
                     _backend.popChild();
@@ -486,7 +487,7 @@ namespace sw
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
                                                          : parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
-                    { return _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, stringValue ) ); } );
+                    { return _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, _context, stringValue ) ); } );
                 }
             };
 

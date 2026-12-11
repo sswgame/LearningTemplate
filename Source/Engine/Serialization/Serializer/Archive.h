@@ -63,7 +63,7 @@ namespace sw
         /**
          * @brief 비밀(저장소 레코드 · 비밀 칸을 품은 본문)을 쓰는 빈 쓰기 아카이브입니다. 버퍼가 늘 때 옛 블록을 지우고 놓고(`SecretBuffer::grow`), 비우거나 사라질 때 지운다.
          * @details 비밀 쓰개 `BitWriter::makeSecret` 와 같은 자리다. 지우는 길은 바이트를 버퍼에 직접 쓰는 곳(`writeBytes` · 수 연산자 · `writeVarUint` · `writeVarInt`)이다.
-         *          `serializeObject` 는 제 임시 버퍼를 거치므로 비밀 객체는 `BinarySerializer::serializeSecret` 으로 쓴 바이트를 `writeBytes` 로 넘긴다.
+         *          객체 쓰기(`serializeObject` · `BinarySerializer::serialize( …, Archive& )`)는 임시 버퍼를 지우는 블록(`BinarySerializer::serializeForArchive`)으로 고르고, 압축은 거절한다.
          */
         [[nodiscard]] static Archive makeSecret();
         /** @brief 복사는 막는다. 같은 바이트를 다른 커서로 읽으려면 `createReadView` 를 쓴다(언리얼 `FArchive` 도 복사하지 않는다). */
@@ -98,6 +98,8 @@ namespace sw
         uint64 getOffset() const { return _offset; }
         /** @brief 읽기 모드인지 반환합니다. */
         bool isReadMode() const { return _bReadMode; }
+        /** @brief 비밀 쓰기 아카이브(`makeSecret`)인지 반환합니다. 객체 쓰기가 임시 버퍼를 지우는 블록으로 고를 때 본다. */
+        bool isSecret() const { return _bSecret != 0; }
 
         /**
          * @brief 오프셋을 직접 설정합니다. 데이터 끝을 넘으면 옮기지 않고 false 를 반환합니다.

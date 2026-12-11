@@ -8,6 +8,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Serialization/Serializer/ValueSerializer.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -22,7 +26,52 @@ namespace sw
                 []( void*, string_view )
             { return false; } ); // 글에는 값이 없다 — 가린 글을 값으로 읽지 않는다
         }
+
+        struct SecretShapeInternal
+        {
+            /** @brief 들어가는 구조체 깊이의 상한입니다. 컨테이너로 자기를 품는 형식에서 끝없이 돌지 않게 한다. */
+            static constexpr int32 kMaxScanDepth = 16;
+
+            [[nodiscard]] static bool hasSecret( const hashed_string& typeName, const SerializeContext& context, const int32 depth )
+            {
+                if ( SecretShape::isSecretType( typeName ) )
+                    return true;
+                const TypeInfo* const pNested = depth < kMaxScanDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
+                if ( pNested == nullptr )
+                    return false;
+                for ( const PropertyInfo& nestedProp : pNested->getPropertiesWithBase() )
+                {
+                    if ( hasSecret( nestedProp, context, depth + 1 ) )
+                        return true;
+                }
+                return false;
+            }
+
+            [[nodiscard]] static bool hasSecret( const PropertyInfo& prop, const SerializeContext& context, const int32 depth )
+            {
+                if ( prop._bIsContainer == SW_FALSE )
+                    return hasSecret( prop._typeName, context, depth );
+                if ( hasSecret( prop._elementTypeName, context, depth ) || hasSecret( prop._keyTypeName, context, depth ) )
+                    return true;
+                for ( const NestedContainerInfo* pLevel = prop._nestedContainer; pLevel != nullptr; pLevel = pLevel->_elementNested )
+                {
+                    if ( hasSecret( pLevel->_elementTypeName, context, depth ) || hasSecret( pLevel->_keyTypeName, context, depth ) )
+                        return true;
+                }
+                return false;
+            }
+        };
     } // namespace
+
+    bool SecretShape::isSecretType( const hashed_string& typeName )
+    {
+        return typeName == SecretText::StaticType()->_name || typeName == SecretBytes::StaticType()->_name || typeName == Secret32::StaticType()->_name;
+    }
+
+    bool SecretShape::hasSecret( const PropertyInfo& prop, const SerializeContext& context )
+    {
+        return SecretShapeInternal::hasSecret( prop, context, 0 );
+    }
 
     void Secret32::registerSerializeHandler( SerializeContext& context )
     {

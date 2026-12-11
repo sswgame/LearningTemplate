@@ -141,8 +141,8 @@ namespace sw
 
         /** @brief TLS 컨텍스트를 만듭니다. 실패하면 오류(바깥 라이브러리 실패는 `ErrorKind::ExternalFailure`, 대상은 그 쪽 오류 글)입니다. */
         virtual expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) = 0;
-        /** @brief 개발용 자체 서명 인증서(EC P-256, SAN = @p commonName · localhost · 127.0.0.1)와 키를 PEM 으로 만듭니다. */
-        [[nodiscard]] virtual bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) = 0;
+        /** @brief 개발용 자체 서명 인증서(EC P-256, SAN = @p commonName · localhost · 127.0.0.1)와 키를 PEM 으로 만듭니다. 키는 지우는 그릇에만 담는다(`TLSContextDesc::_privateKeyPem` 과 같은 형식). */
+        [[nodiscard]] virtual bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem ) = 0;
         /** @brief PEM 인증서(첫 장)의 DER SHA-256 을 소문자 16 진 64 자로 줍니다. */
         [[nodiscard]] virtual bool computeCertificateSHA256( const string& certificatePem, string& outHex ) = 0;
         /** @brief SHA-256 다이제스트(32 B)입니다 — PKCE 코드 확인 · 내용 해시. */

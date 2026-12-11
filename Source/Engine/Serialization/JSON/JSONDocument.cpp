@@ -396,12 +396,20 @@ namespace sw
 
     bool JSONValue::readSecret( string_view key, SecretText& outSecret ) const
     {
+        return get( key ).readSecret( outSecret );
+    }
+
+    bool JSONValue::readSecret( SecretText& outSecret ) const
+    {
         outSecret.secureZero();
-        const JSONImpl* pValue = JSONDocumentInternal::findMember( JSONDocumentInternal::asJSON( _pValue ), key, _keyCase );
+        const JSONImpl* pValue = JSONDocumentInternal::asJSON( _pValue );
         if ( pValue == nullptr || pValue->is_string() == false )
             return false;
-        const JSONDocumentInternal::JSONString& text = pValue->get_ref<const JSONDocumentInternal::JSONString&>();
-        outSecret                                    = SecretText( string_view( text.data(), text.size() ) ); // 중간 글 사본 없이 지우는 형식으로 바로 옮긴다
+        const JSONDocumentInternal::JSONString& stored = pValue->get_ref<const JSONDocumentInternal::JSONString&>();
+        const string_view                       text( stored.data(), stored.size() );
+        if ( text == kSecretRedactedText )
+            return false;               // 비밀 칸을 글로 쓴 문서다 — 가린 글을 값으로 받으면 그 글이 비밀번호가 된다
+        outSecret = SecretText( text ); // 중간 글 사본 없이 지우는 형식으로 바로 옮긴다
         return outSecret.empty() == false;
     }
 
