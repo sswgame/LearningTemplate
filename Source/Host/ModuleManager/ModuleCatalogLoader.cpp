@@ -9,6 +9,8 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Module/ModuleCatalog.h"
+
 namespace sw
 {
     namespace

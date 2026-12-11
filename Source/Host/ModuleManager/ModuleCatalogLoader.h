@@ -5,12 +5,13 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Module/ModuleCatalog.h"
-
 #include "Host/ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
 {
+    class ModuleCatalog;
+    struct ModuleResolution;
+
     /** @brief 매니페스트 읽기 · 해석을 호스트(App · Server)가 같이 쓰는 도우미입니다. */
     struct SW_MODULEMANAGER_API ModuleCatalogLoader
     {

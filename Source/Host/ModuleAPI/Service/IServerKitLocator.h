@@ -14,7 +14,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include <tuple>
@@ -22,6 +21,8 @@
 
 namespace sw
 {
+    class Subscription;
+
     template <class TRequired, class TOptional>
     class ServerKitDependencies;
 
