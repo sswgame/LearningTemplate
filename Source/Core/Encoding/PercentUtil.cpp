@@ -2,6 +2,8 @@
 
 #include "Core/Encoding/PercentUtil.h"
 
+#include "Core/Container/SecretBuffer.h"
+
 namespace sw
 {
     namespace

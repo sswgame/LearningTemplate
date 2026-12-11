@@ -9,6 +9,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
+#include "Core/File/HeldFolder.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Container/vector.h"

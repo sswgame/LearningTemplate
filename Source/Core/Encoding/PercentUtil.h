@@ -8,11 +8,12 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 
 namespace sw
 {
+    class SecretBuffer;
+
     /** @brief 읽을 때 `+` 를 어떻게 볼지입니다. 폼(application/x-www-form-urlencoded)만 공백으로 본다. */
     enum class PercentPlus : uint8
     {
