@@ -197,5 +197,5 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorOcclusionHoleRadius, "CameraDirector.OcclusionHoleRadius", "Radius of the occlusion hole on the target's camera as a fraction of the screen height (0 when none)",
                                &CameraDirectorWatchDevInternal::readOcclusionHoleRadius, true, false, Simulation );
     SW_AUTOMATION_WATCH( photoModeActive, "PhotoMode.Active", "1 while the camera director that drives the view is in photo mode, else 0", &CameraDirectorWatchDevInternal::readPhotoModeActive, Simulation );
-    SW_AUTOMATION_TIMED_STABILITY_CONDITION( cameraBlend, "CameraBlend", &CameraDirectorWatchDevInternal::readCameraBlend );
+    SW_AUTOMATION_BLOCKER( cameraBlend, "CameraBlend", &CameraDirectorWatchDevInternal::readCameraBlend, RenderStableTimed );
 } // namespace sw

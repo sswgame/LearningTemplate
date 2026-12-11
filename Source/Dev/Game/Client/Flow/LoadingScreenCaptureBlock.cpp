@@ -31,5 +31,5 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_CAPTURE_BLOCKER( screenFade, "ScreenFade", &readScreenFade );
+    SW_AUTOMATION_BLOCKER( screenFade, "ScreenFade", &readScreenFade, Capture );
 } // namespace sw

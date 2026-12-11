@@ -111,15 +111,6 @@ namespace sw::reflect::attr
 #undef REGISTER_FUNCTION_NET_ROLE
     };
 #undef SW_ATTR_IN_Function
-#define SW_ATTR_IN_Function SW_ATTR_NAME
-    inline constexpr const utf8* kArrFunctionKey[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
-#define REGISTER_FUNCTION_NET_ROLE( Name ) #Name,
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
-#undef REGISTER_FUNCTION_NET_ROLE
-        nullptr,
-    };
-#undef SW_ATTR_IN_Function
 
 #undef SW_ATTR_IN_Reflect
 #undef SW_ATTR_IN_Enum

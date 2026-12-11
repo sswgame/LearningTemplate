@@ -123,11 +123,11 @@ namespace sw
             static bool collectShaderTargets( const CommandLine& commandLine, vector<RHIBackend>& outListFormat )
             {
                 outListFormat.clear();
-#define SW_COOK_SHADER_TARGET_ROW( Backend, ShaderFolder, Argument, ... ) \
-    if ( commandLine.isFlagGiven( CommandLineArgument::Argument ) )       \
-        outListFormat.push_back( RHIBackend::Backend );
-                SW_RHI_BACKEND_TABLE( SW_COOK_SHADER_TARGET_ROW )
-#undef SW_COOK_SHADER_TARGET_ROW
+                for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+                {
+                    if ( commandLine.isFlagGiven( info._pCommandLineName ) )
+                        outListFormat.push_back( info._backend );
+                }
                 RHIBackend commandLineBackend{};
                 if ( outListFormat.empty() && RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
                     outListFormat.push_back( commandLineBackend );

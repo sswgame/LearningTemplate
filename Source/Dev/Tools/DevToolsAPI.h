@@ -13,8 +13,9 @@
     #error "DevTools headers are only for targets that link DevTools - the engine and shipping targets do not know the dev tools"
 #endif
 
-// `Host/ModuleManager/ModuleManagerAPI.h` 에 같은 정의가 한 벌 더 있다(`makeHostDevLayer` 선언용). 고치면 둘 다 고친다.
-#if defined( SW_STATIC_MODULES )
+// `Host/ModuleManager/ModuleManagerAPI.h` 에 글자까지 같은 정의가 한 벌 더 있다(`makeHostDevLayer` 선언용). 에디터 타깃은 Host 헤더를 못 읽고(TargetLayers.toml)
+// 배포 호스트는 위 검사에 멈춰 한 곳으로 모으지 못한다. 고치면 둘 다 고친다(CMake 가 정의를 주게 하는 일은 NEXT 의 내보내기 매크로 줄).
+#if defined( SW_STATIC_MODULES ) || ( !defined( SW_DEV_TOOLS_EXPORTS ) && !defined( SW_DEV_TOOLS_IMPORTS ) )
     #define SW_DEV_TOOLS_API
 #elif defined( SW_DEV_TOOLS_EXPORTS )
     #define SW_DEV_TOOLS_API SW_DLL_EXPORT

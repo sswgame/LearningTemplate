@@ -189,5 +189,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( ZoneVolumeComponent, ZoneVolumeInspector );
+    SW_EDITOR_INSPECTOR( ZoneVolumeComponent, &ZoneVolumeComponent::StaticType, ZoneVolumeInspector );
 } // namespace sw::editor

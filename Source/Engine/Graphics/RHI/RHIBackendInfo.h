@@ -23,10 +23,12 @@ namespace sw
     struct RHIBackendInfo
     {
         RHIBackend          _backend;
-        const utf8*         _pName{};       ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
-        const utf8*         _pModuleName{}; ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
-        ProfilerGraphicsAPI _profilerAPI;   ///< 외부 프로파일러에 알리는 GPU API 종류
-        RHICapabilities     _capabilities;  ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
+        const utf8*         _pName{};            ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
+        const utf8*         _pModuleName{};      ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
+        const utf8*         _pCommandLineName{}; ///< 명령줄 플래그 철자(`dx12` · `vk` · `wgpu`, 앞의 `-` 없이). 기동 · 쿠커 인자, 골든 꼬리 · 재현 명령이 모두 이것을 읽는다
+        const utf8*         _pShaderFolder{};    ///< 쿠킹한 셰이더 바이너리의 하위 폴더 이름
+        ProfilerGraphicsAPI _profilerAPI;        ///< 외부 프로파일러에 알리는 GPU API 종류
+        RHICapabilities     _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
     };
 } // namespace sw
 
@@ -239,12 +241,15 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 백엔드 기술자 테이블입니다. 항목 순서는 RHIBackend 열거값과 같습니다. */
+    /**
+     * @brief 백엔드 기술자 테이블입니다. 항목 순서는 RHIBackend 열거값과 같습니다.
+     * @details 쿠킹 표의 열을 쓰는 C++ 쪽은 `SW_RHI_BACKEND_TABLE` 을 저마다 펼치지 않고 이 표를 돈다. 쓰는 곳마다 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
+     */
     struct RHIBackendInfoTable
     {
         static constexpr RHIBackendInfo kArrInfo[] = {
-#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                 \
-    { RHIBackend::Backend, #Backend, Module, RHIStaticCapabilities::findProfilerAPI( RHIBackend::Backend ), \
+#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                                                \
+    { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::findProfilerAPI( RHIBackend::Backend ), \
       RHIStaticCapabilities::make##Backend##Capabilities() },
             SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_ROW )
 #undef SW_RHI_BACKEND_INFO_ROW
@@ -257,17 +262,22 @@ namespace sw
             return index < SW_COUNT_OF( kArrInfo ) ? &kArrInfo[index] : nullptr;
         }
 
-        /**
-         * @brief 백엔드의 명령줄 이름(쿠킹 표 `command_line_name` — `dx12` · `vk` · `wgpu`)입니다. 열거 범위 밖이면 nullptr 입니다.
-         * @details 골든 꼬리 · 재현 명령 · 버그 보고의 플래그가 모두 이것을 읽는다 — 저마다 손으로 적은 표가 WebGPU 를 빠뜨렸다.
-         */
+        /** @brief 백엔드의 명령줄 이름(`RHIBackendInfo::_pCommandLineName`)입니다. 열거 범위 밖이면 nullptr 입니다. */
         static constexpr const utf8* findCommandLineName( RHIBackend backend )
         {
-#define SW_RHI_COMMAND_LINE_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) CommandLineName,
-            constexpr const utf8* kArrName[] = { SW_RHI_BACKEND_TABLE( SW_RHI_COMMAND_LINE_NAME_ROW ) };
-#undef SW_RHI_COMMAND_LINE_NAME_ROW
-            const size_t index = static_cast<size_t>( backend );
-            return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : nullptr;
+            const RHIBackendInfo* const pInfo = find( backend );
+            return pInfo != nullptr ? pInfo->_pCommandLineName : nullptr;
+        }
+
+        /** @brief 명령줄 이름이 @p name 인 항목입니다. 별칭 · 대소문자 무시는 두지 않는다(`-vk` 와 같은 철자 하나). 없으면 nullptr 입니다. */
+        static constexpr const RHIBackendInfo* findByCommandLineName( string_view name )
+        {
+            for ( const RHIBackendInfo& info : kArrInfo )
+            {
+                if ( name == info._pCommandLineName )
+                    return &info;
+            }
+            return nullptr;
         }
 
         /**
@@ -329,22 +339,23 @@ namespace sw
 #endif
         }
 
+// 플랫폼 백엔드 목록 X 매크로(`X( Backend )`) 둘을 열거자 배열로 펼친다. 두 함수 뒤에서 #undef 한다.
+#define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
+
         /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Engine/CookContract.json` 의 `platform_rhi_backends` 입니다. */
         static span<const RHIBackend> getPlatformBackendOrder() noexcept
         {
-#define SW_RHI_BACKEND_ORDER_ROW( Backend ) RHIBackend::Backend,
 #if defined( SW_PLATFORM_WINDOWS )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Windows( SW_RHI_BACKEND_ORDER_ROW ) };
+            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_LINUX )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Linux( SW_RHI_BACKEND_ORDER_ROW ) };
+            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_ANDROID )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Android( SW_RHI_BACKEND_ORDER_ROW ) };
+            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_WEB )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Web( SW_RHI_BACKEND_ORDER_ROW ) };
+            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #else
     #error "Unsupported platform"
 #endif
-#undef SW_RHI_BACKEND_ORDER_ROW
             return kArrOrder;
         }
 
@@ -354,21 +365,20 @@ namespace sw
          */
         static span<const RHIBackend> getScenarioBackends() noexcept
         {
-#define SW_RHI_SCENARIO_BACKEND_ROW( Backend ) RHIBackend::Backend,
 #if defined( SW_PLATFORM_WINDOWS )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Windows( SW_RHI_SCENARIO_BACKEND_ROW ) };
+            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_LINUX )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Linux( SW_RHI_SCENARIO_BACKEND_ROW ) };
+            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_ANDROID )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Android( SW_RHI_SCENARIO_BACKEND_ROW ) };
+            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #elif defined( SW_PLATFORM_WEB )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Web( SW_RHI_SCENARIO_BACKEND_ROW ) };
+            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
 #else
     #error "Unsupported platform"
 #endif
-#undef SW_RHI_SCENARIO_BACKEND_ROW
             return kArrScenario;
         }
+#undef SW_RHI_BACKEND_ENUMERATOR_ROW
 
         /** @brief 이 OS/빌드에서 해당 백엔드를 만들 수 있으면 true 입니다. */
         static bool isAvailable( RHIBackend backend ) noexcept

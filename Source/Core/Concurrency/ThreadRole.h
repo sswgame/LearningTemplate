@@ -26,11 +26,6 @@
 
 /** @brief 이 멤버는 잠금 @p lock 을 쥐어야 읽고 쓸 수 있습니다. */
 #define SW_GUARDED_BY( lock ) SW_THREAD_ANNOTATION_INTERNAL( guarded_by( lock ) )
-/**
- * @brief 이 잠금은 @p ... 를 쥔 뒤에만 잡습니다(잠금 순서). 순서 검사는 clang 빌드에 켠 `-Wthread-safety-beta` 가 한다 —
- *        거꾸로 잡으면 컴파일 경고다.
- */
-#define SW_ACQUIRED_AFTER( ... ) SW_THREAD_ANNOTATION_INTERNAL( acquired_after( __VA_ARGS__ ) )
 
 /** @brief 이 함수는 잠금을 독점으로 쥔 채 부릅니다. */
 #define SW_REQUIRES_LOCK( ... ) SW_THREAD_ANNOTATION_INTERNAL( requires_capability( __VA_ARGS__ ) )

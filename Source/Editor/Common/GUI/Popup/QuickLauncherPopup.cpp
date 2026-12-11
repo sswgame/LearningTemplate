@@ -195,7 +195,7 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_CLOCK_HOLDER( quickLauncherIndexing, "QuickLauncherIndexing", &readQuickLauncherIndexing );
+    SW_AUTOMATION_BLOCKER( quickLauncherIndexing, "QuickLauncherIndexing", &readQuickLauncherIndexing, Clock );
 
     QuickLauncherPopup::QuickLauncherPopup()
         : _listItem{}

@@ -68,5 +68,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR_FOR_TYPE( CameraComponent, &InspectorComponentEdit::getCameraComponentType, CameraComponentInspector );
+    SW_EDITOR_INSPECTOR( CameraComponent, &InspectorComponentEdit::getCameraComponentType, CameraComponentInspector );
 } // namespace sw::editor

@@ -28,5 +28,5 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_FINISH_BLOCKER( localStoreRequests, "LocalStoreRequests", &readLocalStoreRequests );
+    SW_AUTOMATION_BLOCKER( localStoreRequests, "LocalStoreRequests", &readLocalStoreRequests, Finish );
 } // namespace sw

@@ -55,7 +55,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( memoryTagCount, "Memory.TagCount", "Memory tags this build counts (the rows of a Tags sheet)", &MemoryExportSubsystemInternal::readTagCountWatch, Simulation );
-    SW_AUTOMATION_FINISH_BLOCKER( memoryExportWrites, "MemoryExportWrites", &MemoryExportSubsystemInternal::readPendingWrites );
+    SW_AUTOMATION_BLOCKER( memoryExportWrites, "MemoryExportWrites", &MemoryExportSubsystemInternal::readPendingWrites, Finish );
     SW_AUTOMATION_WATCH( memoryExportPendingWrites, "Memory.ExportPendingWrites", "Memory snapshot CSV exports still being written on a worker",
                          &MemoryExportSubsystemInternal::readPendingWriteWatch, Simulation );
 

@@ -28,7 +28,6 @@ namespace sw::editor
     EditorShortcutMap::EditorShortcutMap()
         : _map{}
         , _focusedPanelLayer{}
-        , _syncedMapGeneration{ constant::invalid_index::kUint32 }
         , _arrActionName{}
     {
         for ( uint32 index = 0; index < editorinput::kActionCount; ++index )
@@ -54,17 +53,9 @@ namespace sw::editor
         _map.setInputManager( nullptr );
     }
 
-    void EditorShortcutMap::rebuildIfExtensionsChanged()
-    {
-        if ( NamedEntryRegistry<EditorInputMapRegistration>::getList().getGeneration() != _syncedMapGeneration && rebuildMap() == false )
-            SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap2", "EditorInputActionSubsystem: the editor input map could not be rebuilt after an extension module changed - see above" );
-    }
-
     bool EditorShortcutMap::rebuildMap()
     {
-        using MapRegistry    = NamedEntryRegistry<EditorInputMapRegistration>;
-        _syncedMapGeneration = MapRegistry::getList().getGeneration();
-        _focusedPanelLayer   = {};
+        _focusedPanelLayer = {};
 
         const string& basePath = getEditorToolDefaults()._editorInputMap.get();
         if ( _map.loadFromAsset( AssetID{ basePath } ) == false )
@@ -73,16 +64,7 @@ namespace sw::editor
             return false;
         }
         bool bValid = true;
-        for ( uint32 index = 0; index < MapRegistry::getCount(); ++index )
-        {
-            const EditorInputMapRegistration& row = MapRegistry::getAt( index );
-            if ( _map.appendFromAsset( AssetID{ row._pAssetPath } ) == false )
-            {
-                SW_LOG_ERROR_ID( "Editor.EditorInputActionsExtensionInputMap", "EditorInputActionSubsystem: the extension input map '%#' (%#) could not be appended (listed above)", row._pAssetPath, row._pID );
-                bValid = false;
-            }
-        }
-        // 기본 맵 안의 겹침도 데이터 오류다 — 한 번 눌러 두 명령이 돈다. 더한 파일의 겹침은 `appendFromAsset` 가 이미 알렸다.
+        // 맵 안의 겹침도 데이터 오류다 — 한 번 눌러 두 명령이 돈다.
         for ( const hashed_string& action : _map.getActionNames() )
         {
             for ( uint32 bindIndex = 0; bindIndex < _map.getBindingCount( action ); ++bindIndex )
@@ -330,7 +312,4 @@ namespace sw::editor
         if ( DebugKeyActionsSubsystem::saveUserBindings( _map, getUserBindingsPath() ) == false )
             SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould2", "EditorInputActionSubsystem: the user bindings '%#' could not be written", getUserBindingsPath().c_str() );
     }
-
-    // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorInputMapRegistration )
 } // namespace sw::editor

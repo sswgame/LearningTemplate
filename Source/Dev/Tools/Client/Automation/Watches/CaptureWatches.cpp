@@ -56,5 +56,5 @@ namespace sw
     SW_AUTOMATION_WATCH( renderScenarioPresentCapture, "Render.ScenarioPresentCapture",
                          "1 while the scenario keeps the Present capture on (root presentCapture, default true); 0 means only frames that take a picture capture",
                          &tryGetScenarioPresentCapture, Render );
-    SW_AUTOMATION_FINISH_BLOCKER( screenshotRequests, "ScreenshotRequests", &getScreenshotRequestsReadiness );
+    SW_AUTOMATION_BLOCKER( screenshotRequests, "ScreenshotRequests", &getScreenshotRequestsReadiness, Finish );
 } // namespace sw

@@ -18,14 +18,13 @@
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-
-#include "sw/config/CookContract.gen.h"
 
 namespace sw
 {
@@ -34,43 +33,12 @@ namespace sw
         struct ShaderCookerInternal
         {
             static constexpr uint32 kPermutationHashHexDigits = 16; ///< 바이너리 이름에 적는 퍼뮤테이션 해시 자릿수 — 64 비트를 다 적는다
-            /** @brief 백엔드 하나의 셰이더 타깃과 바이너리 폴더입니다. 쿠킹 테이블(`SW_RHI_BACKEND_TABLE`)의 항목마다 하나입니다. */
-            struct BackendFolder
-            {
-                string_view _folder;
-                RHIBackend  _format;
-            };
-
-            static constexpr BackendFolder kArrBackendFolder[] = {
-#define SW_SHADER_COOKER_BACKEND_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) { ShaderFolder, RHIBackend::Backend },
-                SW_RHI_BACKEND_TABLE( SW_SHADER_COOKER_BACKEND_ROW )
-#undef SW_SHADER_COOKER_BACKEND_ROW
-            };
-            static_assert( SW_COUNT_OF( kArrBackendFolder ) == static_cast<size_t>( RHIBackend::Count ),
-                           "Config/Engine/CookContract.json needs one rhi_backends row per RHIBackend" );
 
             static string getStemLower( string_view filePath )
             {
                 const string fileName{ PathText::getFileNamePart( filePath ) };
                 const string stem{ PathText::removeExtension( fileName ) };
                 return StringUtil::toLower( stem.c_str() );
-            }
-
-            /** @brief 모든 형식이 표에 한 번씩 있는지 - 수만 맞고 한 형식이 두 번이면 다른 형식의 폴더를 찾지 못한다. */
-            static constexpr bool isEveryFormatCovered()
-            {
-                for ( size_t formatIndex = 0; formatIndex < SW_COUNT_OF( kArrBackendFolder ); ++formatIndex )
-                {
-                    size_t matchCount = 0;
-                    for ( const BackendFolder& row : kArrBackendFolder )
-                    {
-                        if ( static_cast<size_t>( row._format ) == formatIndex )
-                            ++matchCount;
-                    }
-                    if ( matchCount != 1 )
-                        return false;
-                }
-                return true;
             }
         };
 
@@ -190,13 +158,10 @@ namespace sw
 
     string_view ShaderCooker::getSubfolderForFormat( RHIBackend format )
     {
-        static_assert( ShaderCookerInternal::isEveryFormatCovered(), "Config/Engine/CookContract.json needs exactly one rhi_backends row per RHIBackend" );
-        // 표는 모든 형식을 한 번씩 담는다(위 검사) — 못 찾는 값은 `Count` 이거나 범위 밖이라 기본 백엔드 폴더로 물러나지 않고 멈춘다.
-        for ( const ShaderCookerInternal::BackendFolder& row : ShaderCookerInternal::kArrBackendFolder )
-        {
-            if ( row._format == format )
-                return row._folder;
-        }
+        // 표는 열거자마다 한 줄을 열거값 순서로 담는다(`RHIBackendInfoTable::isOrderedByBackend`). 못 찾는 값은 `Count` 이거나 범위 밖이라 기본 백엔드 폴더로 물러나지 않고 멈춘다.
+        const RHIBackendInfo* const pInfo = RHIBackendInfoTable::find( format );
+        if ( pInfo != nullptr )
+            return pInfo->_pShaderFolder;
         reportFatalError( "ShaderCooker::getSubfolderForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
     }
 
@@ -212,10 +177,10 @@ namespace sw
     {
         if ( subfolder.empty() )
             return RHIBackend::Count;
-        for ( const ShaderCookerInternal::BackendFolder& row : ShaderCookerInternal::kArrBackendFolder )
+        for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
         {
-            if ( row._folder == subfolder )
-                return row._format;
+            if ( subfolder == string_view{ info._pShaderFolder } )
+                return info._backend;
         }
         return RHIBackend::Count;
     }

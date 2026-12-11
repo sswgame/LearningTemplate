@@ -100,5 +100,5 @@ namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_FINISH_BLOCKER( editorBackgroundJobs, "EditorBackgroundJobs", &editor::readEditorBackgroundJobs );
+    SW_AUTOMATION_BLOCKER( editorBackgroundJobs, "EditorBackgroundJobs", &editor::readEditorBackgroundJobs, Finish );
 } // namespace sw

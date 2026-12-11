@@ -12,8 +12,7 @@
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 
 #include "Engine/Content/AssetPaths.h"
-
-#include "sw/config/CookContract.gen.h"
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
 
 namespace sw::editor
 {
@@ -25,10 +24,8 @@ namespace sw::editor
         constexpr const utf8* kArrPlatform[] = { "Desktop", "Web", "Android" };
         /** @brief 진입점이 받는 타깃 이름입니다(`--target`). */
         constexpr const utf8* kArrTarget[] = { "Client", "Server" };
-        /** @brief 쿠킹 테이블의 백엔드 이름입니다(`--rhi` · `SW_SHIPPING_RHI_BACKEND`). 맨 앞은 "프리셋 기본값" 이다. */
-#define SW_PACKAGING_BACKEND_NAME( Backend, ShaderFolder, Argument, CommandLineName, ... ) #Backend,
-        constexpr const utf8* kArrBackend[] = { "(preset default)", SW_RHI_BACKEND_TABLE( SW_PACKAGING_BACKEND_NAME ) };
-#undef SW_PACKAGING_BACKEND_NAME
+        /** @brief 백엔드 고르기의 맨 앞 칸("프리셋 기본값")입니다. 나머지 칸은 백엔드 기술자 표의 이름이다(`--rhi` · `SW_SHIPPING_RHI_BACKEND`). */
+        constexpr const utf8* kPresetDefaultBackend = "(preset default)";
     } // namespace
 
     PackagingViewModel::PackagingViewModel()
@@ -87,12 +84,12 @@ namespace sw::editor
 
     uint32 PackagingViewModel::getBackendCount()
     {
-        return static_cast<uint32>( SW_COUNT_OF( kArrBackend ) );
+        return static_cast<uint32>( SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ) + 1 );
     }
 
     const utf8* PackagingViewModel::getBackendName( uint32 index )
     {
-        return kArrBackend[index];
+        return index == 0 ? kPresetDefaultBackend : RHIBackendInfoTable::kArrInfo[index - 1]._pName;
     }
 
     bool PackagingViewModel::isErrorLine( string_view line )
@@ -116,7 +113,7 @@ namespace sw::editor
         if ( isDesktopPlatform() )
             listArgument.insert( listArgument.end(), { "--target", kArrTarget[_targetIndex] } );
         if ( isDesktopPlatform() && _rhiIndex > 0 )
-            listArgument.insert( listArgument.end(), { "--rhi", kArrBackend[_rhiIndex] } );
+            listArgument.insert( listArgument.end(), { "--rhi", getBackendName( _rhiIndex ) } );
         // 더 큰 실행의 일부(백엔드별 체인)면 실행 뿌리 아래에 둔다 — 동시에 도는 형제가 한 산출 폴더의 팩을 함께 쓰다 WinError 32 로 졌다(버그 리포트와 같은 규칙).
         const ProcessRoots& roots = ProcessRoots::get();
         if ( _outputFolder.empty() == false )

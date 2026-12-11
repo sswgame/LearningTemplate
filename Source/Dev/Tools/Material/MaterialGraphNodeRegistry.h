@@ -192,16 +192,12 @@ namespace sw
     };
 } // namespace sw
 
-/** @brief HLSL 조각 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). */
-#define SW_MATERIAL_GRAPH_NODE( name, category, inputs, outputs, settings )                  \
-    static const ::sw::MaterialGraphNodeKind sw_materialGraphNode_##name                     \
-    {                                                                                        \
-        #name, category, inputs, outputs, settings, "", ::sw::MaterialGraphNodeRole::Snippet \
-    }
-
-/** @brief 머티리얼 칸이 되는 노드 하나를 등록합니다. @p parameter 는 `HLSL 형식:프로퍼티 형식` 입니다. */
+/** @brief 머티리얼 칸이 되는 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). @p parameter 는 `HLSL 형식:프로퍼티 형식` 이고, 칸이 아닌 조각 노드는 `SW_MATERIAL_GRAPH_NODE` 다. */
 #define SW_MATERIAL_GRAPH_PARAMETER_NODE( name, category, inputs, outputs, settings, parameter )    \
     static const ::sw::MaterialGraphNodeKind sw_materialGraphNode_##name                            \
     {                                                                                               \
         #name, category, inputs, outputs, settings, parameter, ::sw::MaterialGraphNodeRole::Snippet \
     }
+
+/** @brief HLSL 조각 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). 머티리얼 칸이 없는 `SW_MATERIAL_GRAPH_PARAMETER_NODE` 다. */
+#define SW_MATERIAL_GRAPH_NODE( name, category, inputs, outputs, settings ) SW_MATERIAL_GRAPH_PARAMETER_NODE( name, category, inputs, outputs, settings, "" )

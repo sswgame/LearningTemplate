@@ -112,10 +112,8 @@ namespace sw
         static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                        \
                        "ReflectBuiltins.xxx: a State row needs a num, f32 or i32 layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );            \
     };
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
     } // namespace
 } // namespace sw
 
@@ -410,10 +408,8 @@ namespace sw
         {
             static constexpr const utf8* kArrBuiltinTypeName[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) #Canon,
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
             };
             static constexpr size_t kBuiltinTypeCount = SW_COUNT_OF( kArrBuiltinTypeName );
 
@@ -425,10 +421,8 @@ namespace sw
             {
                 static const array<hashed_string, kBuiltinTypeCount> s_arrName{ {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) hashed_string( #Canon ),
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
                 } };
                 return s_arrName;
             }
@@ -626,10 +620,8 @@ namespace sw
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
       &readIntegerAs<CppType>, &writeNumberAs<CppType>,                                          \
       getReflectBuiltinClass<CppType>(), static_cast<uint8>( SW_BUILTIN_LAYOUT_COUNT_##Layout ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
             };
             static_assert( SW_COUNT_OF( kArrBuiltinRow ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBuiltinRow must have one row per ReflectBuiltins.xxx type" );
 

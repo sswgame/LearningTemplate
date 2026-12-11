@@ -60,7 +60,7 @@ namespace sw
          * @details 나아가고 있는 일의 상한일 뿐이다 — 진척이 멈춘 조건은 정지 시한(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames`)이 먼저 끝낸다. 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWallSeconds="30">`)의 값이다.
          */
         static constexpr Duration kMaxRenderStableWall = Duration::fromSeconds( TimeLimitConfig::kMaxRenderStableWallSeconds );
-        /** @brief `<Pass/>` 가 뒤의 일(`SW_AUTOMATION_FINISH_BLOCKER`)을 기다리는 최대 프레임 수입니다. 60 Hz 에서 10 초 - 캡처 수십 장의 파일 쓰기가 워커에 줄을 서도 넉넉하다. */
+        /** @brief `<Pass/>` 가 뒤의 일(`SW_AUTOMATION_BLOCKER`)을 기다리는 최대 프레임 수입니다. 60 Hz 에서 10 초 - 캡처 수십 장의 파일 쓰기가 워커에 줄을 서도 넉넉하다. */
         static constexpr uint32 kMaxFinishWaitFrames = TimeLimitConfig::kMaxFinishWaitFrames;
         /**
          * @brief 체인(`-scenario=a,b,c`)의 단계 하나가 프로세스 시한에 더하는 몫(초)입니다. 에디터 체인(125 단계, Debug)은 혼자 돌아도 2 분 남짓이다.

@@ -5,32 +5,19 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepParams.h"
 
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
+
 #include "sw/config/CookContract.gen.h"
 
 namespace sw
 {
     bool AutomationBackendSteps::tryParseBackend( string_view text, RHIBackend& outBackend )
     {
-        struct NameRow
-        {
-            const utf8* _pName;
-            RHIBackend  _backend;
-        };
-        // 이름은 쿠킹 표(`SW_RHI_BACKEND_TABLE`)의 명령줄 이름 하나뿐이다(`-vk` 와 같은 철자) — 별칭(`vulkan` · `directx12`)과 대소문자 무시는 두지 않는다.
-        static constexpr NameRow kArrName[] = {
-#define SW_SWAP_BACKEND_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) { CommandLineName, RHIBackend::Backend },
-            SW_RHI_BACKEND_TABLE( SW_SWAP_BACKEND_NAME_ROW )
-#undef SW_SWAP_BACKEND_NAME_ROW
-        };
-        for ( const NameRow& row : kArrName )
-        {
-            if ( text == row._pName )
-            {
-                outBackend = row._backend;
-                return true;
-            }
-        }
-        return false;
+        const RHIBackendInfo* const pInfo = RHIBackendInfoTable::findByCommandLineName( text );
+        if ( pInfo == nullptr )
+            return false;
+        outBackend = pInfo->_backend;
+        return true;
     }
 
     expected<void> AutomationBackendSteps::validateSwapBackend( const AutomationStep& step )

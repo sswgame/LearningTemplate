@@ -7,6 +7,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -132,6 +133,14 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendListAllFollowsPlatformAvailabilit
     SW_REQUIRE_TRUE( listNamed.has_value() );
     SW_EXPECT_TRUE( *listNamed == ( sw::vector<sw::string>{ "dx12", "gl" } ) );
     SW_EXPECT_FALSE( sw::AutomationPerBackend::parseBackendList( "all,vk" ).has_value() );
+
+    // 거절 오류의 대상은 받는 이름을 백엔드 기술자 표에서 모두 적는다(손으로 적은 목록이 wgpu 를 빠뜨렸다).
+    const sw::expected<sw::vector<sw::string>> listUnknown = sw::AutomationPerBackend::parseBackendList( "metal" );
+    SW_REQUIRE_TRUE( listUnknown.has_value() == false );
+    for ( const sw::RHIBackendInfo& info : sw::RHIBackendInfoTable::kArrInfo )
+    {
+        SW_EXPECT_TRUE( listUnknown.error().detail().find( info._pCommandLineName ) != sw::string_view::npos );
+    }
 }
 
 /**

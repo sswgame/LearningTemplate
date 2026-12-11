@@ -108,18 +108,11 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 컴포넌트 인스펙터 확장을 그 확장의 .cpp 에서 등록합니다. 예: `SW_EDITOR_INSPECTOR( CameraComponent, CameraComponentInspector );`
- * @param TComponent 리플렉션 타입(`StaticType()`)이 있는 컴포넌트입니다.
+ * @brief 컴포넌트 인스펙터 확장을 그 확장의 .cpp 에서 등록합니다. 예: `SW_EDITOR_INSPECTOR( ZoneVolumeComponent, &ZoneVolumeComponent::StaticType, ZoneVolumeInspector );`
+ * @param TComponent 등록 id 가 되는 컴포넌트 이름입니다.
+ * @param pfnGetComponentType 컴포넌트의 형 정보 함수입니다. MVVM View(`docs/agents/EditorUI.md`)인 확장은 컴포넌트 헤더를 보지 않으므로 edit model 이 준다(`InspectorComponentEdit`).
  * @param TInspector 기본 생성자가 있는 `IComponentInspector` 구현입니다.
  */
-#define SW_EDITOR_INSPECTOR( TComponent, TInspector )                                                          \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorInspectorRegistration, Inspector_##TInspector, { #TComponent, 0 }, \
-                        &TComponent::StaticType, &::sw::editor::createInspectorComponent<TInspector> )
-
-/**
- * @brief `SW_EDITOR_INSPECTOR` 와 같되 형 정보 함수 @p pfnGetComponentType 를 받습니다(id 는 @p TComponent 이름).
- * @details MVVM View(`docs/agents/EditorUI.md`)인 확장은 컴포넌트 헤더를 보지 않으므로 형 정보 함수를 edit model 이 준다(`InspectorComponentEdit`).
- */
-#define SW_EDITOR_INSPECTOR_FOR_TYPE( TComponent, pfnGetComponentType, TInspector )                            \
+#define SW_EDITOR_INSPECTOR( TComponent, pfnGetComponentType, TInspector )                                     \
     SW_EDITOR_REGISTER( ::sw::editor::EditorInspectorRegistration, Inspector_##TInspector, { #TComponent, 0 }, \
                         pfnGetComponentType, &::sw::editor::createInspectorComponent<TInspector> )

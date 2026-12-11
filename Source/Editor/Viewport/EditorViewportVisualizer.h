@@ -148,12 +148,9 @@ namespace sw::editor
 } // namespace sw::editor
 
 // 화면 도구(`_pTool`)를 등록하는 줄은 MVVM View 번역 단위에서만 컴파일된다 — View 부분(`EditorTier<N>MVVMView` · 확장의 `<이름>PanelView`)만 빌드가
-// SW_EDITOR_PANEL_VIEW=1 을 주고, 그 부분은 씬 · 모델 헤더 가드를 받는다. 그래서 도구를 등록하면 그 파일이 View 목록에 들어 있지 않고는 짓지 못한다.
+// SW_EDITOR_PANEL_VIEW=1 을 주고(기본값은 `EditorExtensionRegistration.h`), 그 부분은 씬 · 모델 헤더 가드를 받는다. 그래서 도구를 등록하면 그 파일이 View 목록에 들어 있지 않고는 짓지 못한다.
 // 도구 함수 시그니처를 값 문맥으로 좁히는 길은 고르지 않았다 — 언리얼 FEditorViewportClient 확장 · 유니티 EditorTool 처럼 도구 본문은 전역 서비스(활성 씬 · 선택)에
 // 닿을 수 있어 시그니처로는 씬 읽기를 막지 못하고, include 경계(가드)만 막는다.
-#ifndef SW_EDITOR_PANEL_VIEW
-    #define SW_EDITOR_PANEL_VIEW 0
-#endif
 
 /**
  * @brief 도형 값을 모으는 뷰포트 시각화(화면 도구 없음)를 그 시각화의 .cpp 에서 등록합니다. Model 파일에서 쓴다.

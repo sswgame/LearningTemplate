@@ -7,7 +7,7 @@
  *
  *          `SW_DEV_TOOLS_API` 는 DevTools.dll 의 내보내기 매크로다. 여기서는 ModuleManager 헤더에 선언하고 DevTools.dll 이 정의하는 함수 `makeHostDevLayer` 에 붙는다.
  *          배포 호스트는 버려지는 `if constexpr` 갈래에서만 이 이름을 보고 DevTools 를 링크하지 않는다. 그래서 `Dev/Tools/DevToolsAPI.h`(링크하지 않은 타깃이면 멈춘다)를 include 하지 못하고
- *          같은 정의를 여기 한 벌 더 둔다. 두 정의는 글자까지 같아야 한다(한 TU 가 둘 다 읽으면 다른 정의는 재정의 오류다).
+ *          같은 정의를 여기 한 벌 더 둔다. 두 정의는 조건까지 글자가 같아야 한다(한 TU 가 둘 다 읽으면 다른 정의는 재정의 오류다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,7 +19,7 @@
 #else
     #define SW_MODULEMANAGER_API SW_DLL_DEFAULT
 #endif
-// `Dev/Tools/DevToolsAPI.h` 와 같은 정의다. 정적 모듈 구성은 DevTools 가 정적 라이브러리라 표지(SW_DEV_TOOLS_*)가 있어도 비고, DevTools 를 링크하지 않는 타깃(배포 호스트)도 빈다.
+// `Dev/Tools/DevToolsAPI.h` 와 글자까지 같은 정의다. 정적 모듈 구성은 DevTools 가 정적 라이브러리라 표지(SW_DEV_TOOLS_*)가 있어도 비고, DevTools 를 링크하지 않는 타깃(배포 호스트)도 빈다.
 #if defined( SW_STATIC_MODULES ) || ( !defined( SW_DEV_TOOLS_EXPORTS ) && !defined( SW_DEV_TOOLS_IMPORTS ) )
     #define SW_DEV_TOOLS_API
 #elif defined( SW_DEV_TOOLS_EXPORTS )

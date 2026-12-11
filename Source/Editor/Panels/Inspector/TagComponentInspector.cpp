@@ -35,5 +35,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR_FOR_TYPE( TagComponent, &InspectorComponentEdit::getTagComponentType, TagComponentInspector );
+    SW_EDITOR_INSPECTOR( TagComponent, &InspectorComponentEdit::getTagComponentType, TagComponentInspector );
 } // namespace sw::editor
