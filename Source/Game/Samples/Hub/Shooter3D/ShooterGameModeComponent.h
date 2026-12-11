@@ -236,6 +236,7 @@ namespace sw
         const AIDirector& getPacingDirector() const { return _director; }
         uint32            getKillCount() const { return _killCount; }
         /** @brief 효과 풀 둘이 지금까지 새로 만든 인스턴스 수입니다(재사용하면 늘지 않는다 — 감시 값). */
+        FUNCTION( Watch = "Shooter.EffectCreatedCount", Tooltip = "Instances the effect pools of the shooter game mode created so far (reuse does not count)" )
         uint64 getEffectCreatedCount() const { return _effectPool.getCreatedCount().get() + _tracerPool.getCreatedCount().get(); } ///< 감시 값만 읽는다(개발 전용 칸의 합, 배포는 0)
 
     protected:

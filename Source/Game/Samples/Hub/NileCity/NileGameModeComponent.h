@@ -49,8 +49,7 @@ namespace sw
 
         const Wallet* findCityWallet() const override { return &_wallet; }
         /** @brief 해 · 달 · 자동 계획 진행을 더한 도시 현황입니다. */
-        void  logStatus() const override;
-        int32 getMonthCount() const { return _monthCount; } ///< 감시 값 `Nile.Month`
+        void logStatus() const override;
 
     protected:
         /** @brief 도시 데이터를 읽고 땅을 칠한 새 도시를 엽니다. */
@@ -91,7 +90,7 @@ namespace sw
         SW_CODEC_STATE WorldClock      _clock;    ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
         SW_CODEC_STATE NileCityPlanner _planner;
         SW_TRANSIENT vector<WorldClockEvent> _listClockEvent; ///< 이번 틱의 달력 알림(스크래치).
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Nile.Month", Tooltip = "Months the city has run" )
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).

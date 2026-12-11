@@ -164,9 +164,12 @@ namespace sw
         AbsolutePosition getFeetPosition() const { return AbsolutePosition{ _position }; }
         /** @brief 지난 걸음의 수평 속도(월드, m/s)입니다. */
         const float3& getMoveVelocity() const { return _moveVelocity; }
-        bool          isOnGround() const { return _bOnGround == SW_TRUE; }
-        float32       getRadius() const { return _radius; }
-        float32       getWalkSpeed() const { return _walkSpeed; }
+        /** @brief 몸 속도(수평 걸음 + 수직, m/s)입니다. 슈터 몸은 물리 바디 없이 운동학으로 걸어 엔진 감시 값 `Object.Speed`(강체 · 캐릭터 컨트롤러)가 보지 못한다. */
+        FUNCTION( Watch = "Shooter.BodySpeed", Tooltip = "Speed of the shooter body on target (walk plus vertical, m/s)" )
+        float32 computeBodySpeed() const { return float3{ _moveVelocity._x, _verticalSpeed, _moveVelocity._z }.getLength(); }
+        bool    isOnGround() const { return _bOnGround == SW_TRUE; }
+        float32 getRadius() const { return _radius; }
+        float32 getWalkSpeed() const { return _walkSpeed; }
         /** @brief 걷기 빠르기를 바꿉니다(웨이브마다 빨라지는 적). */
         void setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
         /** @brief 풀 반환: 속도 · 낙하 · 그리기 오프셋을 비우고 땅에 선 채 멈춘 몸으로 돌립니다. 멈춤(`suspend`)은 건 쪽이 푼다. 자리 · 걷기 빠르기는 꺼낸 쪽(`teleport` · `setWalkSpeed`)이 정합니다. */

@@ -53,7 +53,9 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 규칙 데이터가 허브를 세울 수 있으면 1 입니다(세션과 상관없이 시작할 때 본다). */
-        int32      getRulesValid() const { return _bRulesValid != SW_FALSE ? 1 : 0; }
+        FUNCTION( Watch = "Hub.RulesValid", Tooltip = "1 when the scene's hub rules build a valid hub" )
+        int32 getRulesValid() const { return _bRulesValid != SW_FALSE ? 1 : 0; }
+        FUNCTION( Watch = "Hub.NetRole", Tooltip = "HubNetRole name of this process" )
         HubNetRole getNetRole() const;
 
         const HubRules& getRules() const { return _rules; }

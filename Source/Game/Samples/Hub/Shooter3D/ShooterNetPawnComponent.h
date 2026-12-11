@@ -218,12 +218,15 @@ namespace sw
         /** @brief 판을 두는 몸을 모읍니다 — 서버는 연결이 조종하는 몸들(하나도 없으면 씬의 몸), 그 밖에는 씬의 몸 하나입니다. */
         void collectPlayerObjects( vector<GameObjectHandle>& outListObject ) const;
         /** @brief 지금 보이는 남의 몸 수입니다(클라이언트). */
+        FUNCTION( Watch = "Shooter.RemotePawnCount", Tooltip = "Other players' bodies this client sees" )
         uint32 getRemotePawnCount() const { return static_cast<uint32>( _remotePawnTable.getCount() ); }
         /** @brief 자기 몸이 디딘 움직이는 바닥의 번호입니다(클라이언트, 0 이면 없다). */
+        FUNCTION( Watch = "Shooter.FloorNumber", Tooltip = "Number of the moving floor the own body stands on (0 none)" )
         int32 getFloorNumber() const { return static_cast<int32>( _floorNumber ); }
         /** @brief 그 바닥 기준의 자기 몸 자리입니다(`getFloorNumber` 가 0 이면 뜻이 없다). */
         const float3& getFloorLocalPosition() const { return _floorLocalPosition; }
         /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸이 디딘 바닥의 번호입니다(0 이면 없다). */
+        FUNCTION( Watch = "Shooter.RemoteFloorNumber", Tooltip = "Number of the moving floor another player is shown standing on (0 none)" )
         int32 getRemoteFloorNumber() const;
         /** @brief 그 남의 몸을 그린 자리입니다(바닥 기준). */
         float3 getRemoteFloorLocalPosition() const;

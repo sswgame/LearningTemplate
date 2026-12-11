@@ -65,9 +65,12 @@ namespace sw
         // ---- 읽기(클라이언트 · 감시 값) ----
         const ActionCombatRoom& getRoom() const { return _room; }
         bool                    isFighting() const { return _phase == VelmoraPhase::Hall || _phase == VelmoraPhase::Boss; }
-        VelmoraPhase            getPhase() const { return _phase; }
-        int32                   getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        FUNCTION( Watch = "Velmora.Phase", Tooltip = "VelmoraPhase name of the region fight" )
+        VelmoraPhase getPhase() const { return _phase; }
+        FUNCTION( Watch = "Velmora.Alive", Tooltip = "Living enemies in the Velmora region fight" )
+        int32 getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
         /** @brief 다음 공격 입력이 먹으면 true 입니다 — 쿨다운이 끝났고 걸음을 기다리는 공격도 없다. */
+        FUNCTION( Watch = "Velmora.AttackReady", Tooltip = "1 once the Velmora player's attack cooldown has run out (the next attack press lands)" )
         bool isAttackReady() const { return _room.isAttackReady() && _bAttackQueued == SW_FALSE; }
 
     protected:
