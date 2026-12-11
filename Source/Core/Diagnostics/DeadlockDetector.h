@@ -22,6 +22,8 @@ namespace sw
     /**
      * @brief 스레드별로 기다리는 락과 잡고 있는 락을 추적해 데드락 사이클을 찾습니다. `mutex` · `thread` 에 잠금 관찰자(`LockObserver`)로 걸립니다. 배포에는 짓지 않는다(잠금 관찰자 칸이 없다).
      * @details `thread::join` 은 끝날 스레드의 합류 키를 기다리는 잠금으로 보이므로 "락을 쥔 채 join, 그 스레드는 그 락을 기다림" 도 사이클이다.
+     *          공유 잠금은 주인이 여럿이다. 독점 요청은 모든 주인을, 공유 요청은 독점 주인만 기다리는 것으로 본다.
+     *          쓰기 우선 잠금(SRWLOCK)에서 기다리는 쓰기 뒤에 선 공유 요청은 아직 모델에 없다 — 같은 스레드의 공유 재잠금은 `shared_mutex` 가 먼저 멈춘다.
      *          사이클을 찾으면 양쪽 스택을 로그에 남기고 단언한다(테스트는 `ScopedAssertCapture` 로 센다).
      */
     class SW_API DeadlockDetector final
@@ -59,6 +61,13 @@ namespace sw
          */
         void recordLockReleased( void* pLock );
 
+        /** @brief 공유 락 획득을 시도하기 직전에 기다린다고 기록하고 사이클을 봅니다. 독점 주인만 이 요청을 막는다. */
+        void recordSharedLockAttempt( void* pLock );
+        /** @brief 공유 락을 얻은 뒤 주인 목록에 넣습니다. */
+        void recordSharedLockAcquired( void* pLock );
+        /** @brief 공유 락을 풀 때 주인 목록에서 뺍니다. */
+        void recordSharedLockReleased( void* pLock );
+
         /** @brief `mutex` 에 거는 함수 표입니다(`_pUser` 가 이 검출기). 테스트는 걸린 관찰자가 이 표인지 본다. */
         const LockObserver& getLockObserver() const { return _lockObserver; }
 
@@ -68,13 +77,27 @@ namespace sw
         {
             std::thread::id                 _threadID;
             void*                           _pWaitingLock{ nullptr };
+            LockAccess                      _waitingAccess{ LockAccess::Exclusive }; ///< `_pWaitingLock` 을 기다리는 방식
             vector<void*>                   _listHeldLock;
             CallStack                       _waitingCallStack;
             unordered_map<void*, CallStack> _mapAcquiredCallStack;
         };
 
-        /** @brief startThreadID 가 pLockRequested 를 기다릴 때 대기 사이클이 생기는지 확인합니다. */
-        bool hasCycle( std::thread::id startThreadID, void* pLockRequested );
+        /** @brief 락 하나의 주인들입니다. 독점이면 하나, 공유면 여럿이다. */
+        struct LockOwners
+        {
+            vector<std::thread::id> _listThreadID;
+            LockAccess              _access{ LockAccess::Exclusive };
+        };
+
+        void recordAttempt( void* pLock, LockAccess access );
+        void recordAcquired( void* pLock, LockAccess access );
+        void recordReleased( void* pLock );
+
+        /** @brief startThreadID 가 pLockRequested 를 @p access 로 기다릴 때 대기 사이클이 생기는지 확인합니다. */
+        bool hasCycle( std::thread::id startThreadID, void* pLockRequested, LockAccess access );
+        /** @brief @p pLock 을 @p access 로 기다리는 쪽을 막는 주인들을 따라가 @p startThreadID 로 돌아오면 true 입니다. 지나온 스레드는 @p inoutPath 에 쌓인다. */
+        bool findCycle( std::thread::id startThreadID, void* pLock, LockAccess access, vector<std::thread::id>& inoutPath ) const;
         /** @brief 사이클에 걸린 스레드들의 대기 · 보유 락을 로그로 남깁니다. */
         void dumpDeadlock( const vector<std::thread::id>& listCycle );
 
@@ -84,7 +107,7 @@ namespace sw
         const LockObserver                          _lockObserver;             ///< `initialize` 가 거는 함수 표
         mutex::LockObserverSubscription             _lockObserverRegistration; ///< `initialize` 가 건 잠금 관찰자 등록 — `shutdown` 이 푼다
         unordered_map<std::thread::id, ThreadState> _mapThreadState;
-        unordered_map<void*, std::thread::id>       _mapLockOwner;
+        unordered_map<void*, LockOwners>            _mapLockOwner;
     };
 
 } // namespace sw

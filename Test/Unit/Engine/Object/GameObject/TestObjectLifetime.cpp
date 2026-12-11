@@ -4,11 +4,12 @@
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
 // ObjectLifetimeTest — 오브젝트 수명의 두 불변식: 씬을 비우는 중(`clear`) 해체 콜백이 만든 오브젝트도 함께 거두고,
@@ -201,6 +202,36 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot
     SW_EXPECT_EQUAL( 0u, manager.getOverflowObjectCount() );
     SW_EXPECT_TRUE( manager.findGameObjectByID( secondID ) == nullptr );
     SW_EXPECT_TRUE( manager.findGameObjectByID( pFirst->getObjectID() ) == pFirst );
+}
+
+/**
+ * @brief [ObjectLifetimeTest] 순회 콜백 안에서 같은 매니저를 이름 · 넘침 맵 id · 밑 이름 · 전체 목록 · 중첩 순회로 찾아도 공유 잠금을 다시 잡지 않는다
+ * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이 기다리기 시작한 배타 잠금 뒤에 서서 자기를 기다린다(SRWLOCK 은 쓰기 우선).
+ *          변이: 찾기가 `IterationScope::isIterating( *this )` 를 보지 않고 늘 잠그면 검사 빌드의 `sw::shared_mutex` 재진입 검사에 걸려 멈춘다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgain )
+{
+    constexpr uint64  kSlotCount = 1ull << 22;
+    GameObjectManager manager;
+    GameObject*       pFirst  = manager.createGameObject( hashed_string( "IterOwner" ) );
+    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "IterSharer" ), pFirst->getObjectID() + kSlotCount );
+    SW_REQUIRE_EQUAL( 1u, manager.getOverflowObjectCount() ); // 넘침 맵 찾기가 잠그는 길을 탄다
+    manager.update( kFrameSeconds );
+
+    uint32 visitCount = 0;
+    uint32 foundCount = 0;
+    manager.forEachGameObject( SceneIterationTestAccess::getKey(), [&]( GameObject* )
+    {
+        ++visitCount;
+        foundCount += manager.findGameObjectByID( pSecond->getObjectID() ) == pSecond ? 1u : 0u;
+        foundCount += manager.findGameObjectByName( hashed_string( "IterOwner" ) ) == pFirst ? 1u : 0u;
+        foundCount += manager.getAllGameObjects( SceneIterationTestAccess::getKey() ).size() == 2u ? 1u : 0u;
+        uint32 innerCount = 0;
+        manager.forEachGameObject( SceneIterationTestAccess::getKey(), [&innerCount]( GameObject* ) { ++innerCount; } );
+        foundCount += innerCount == 2u ? 1u : 0u;
+    } );
+    SW_EXPECT_EQUAL( 2u, visitCount );
+    SW_EXPECT_EQUAL( 8u, foundCount );
 }
 
 /**

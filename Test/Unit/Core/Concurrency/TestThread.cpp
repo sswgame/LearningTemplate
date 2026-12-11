@@ -54,8 +54,8 @@ namespace
             utf8            _kind{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
         };
 
-        /** @brief `mutex` 에 거는 함수 표입니다. */
-        const LockObserver _observer{ this, &recordAttempt, &recordAcquired, &recordReleased };
+        /** @brief `mutex` 에 거는 함수 표입니다. 합류만 보므로 공유 잠금 칸은 비운다. */
+        const LockObserver _observer{ this, &recordAttempt, &recordAcquired, &recordReleased, nullptr, nullptr, nullptr };
 
         vector<Event> takeEvents()
         {

@@ -31,8 +31,37 @@ namespace sw
     {
         struct GameObjectRegistryInternal
         {
-            /** @brief 이 스레드가 들어가 있는 `forEachGameObject` 의 깊이입니다(`IterationScope`). Engine 의 이 TU 하나에만 있습니다. */
-            inline static thread_local uint32 s_iterationDepth = 0;
+            /** @brief 이 스레드에서 가장 안쪽에 열린 `IterationScope` 입니다(바깥 범위는 `_pOuter` 로 잇는다). Engine 의 이 TU 하나에만 있습니다. */
+            inline static thread_local const GameObjectRegistry::IterationScope* s_pInnerScope = nullptr;
+        };
+
+        /**
+         * @brief 저장소 `_mutex` 를 공유로 잡되, 이 스레드가 그 저장소를 도는 콜백 안이면(`IterationScope::isIterating`) 이미 쥔 잠금을 씁니다.
+         * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이에 기다리기 시작한 배타 잠금 뒤에 줄을 서서 자기 잠금을 기다린다(SRWLOCK 은 쓰기 우선).
+         *          `sw::shared_mutex` 는 검사 빌드에서 그 재진입을 멈추게 한다. 어느 쪽이든 범위 동안 이 스레드가 공유 잠금을 쥐므로 분석에는 잡은 것으로 알린다
+         *          (몸체는 쥠 여부가 값이라 `UniqueLock` 처럼 분석에서 뺀다).
+         */
+        class SW_SCOPED_CAPABILITY RegistryReadLock
+        {
+        public:
+            RegistryReadLock( shared_mutex& lock, bool bAlreadyHeld ) SW_ACQUIRE_SHARED_LOCK( lock ) SW_NO_THREAD_SAFETY_ANALYSIS
+                : _pLock{ bAlreadyHeld ? nullptr : &lock }
+            {
+                if ( _pLock != nullptr )
+                    _pLock->lock_shared();
+            }
+
+            ~RegistryReadLock() SW_RELEASE_LOCK() SW_NO_THREAD_SAFETY_ANALYSIS
+            {
+                if ( _pLock != nullptr )
+                    _pLock->unlock_shared();
+            }
+
+            RegistryReadLock( const RegistryReadLock& )            = delete;
+            RegistryReadLock& operator=( const RegistryReadLock& ) = delete;
+
+        private:
+            shared_mutex* _pLock;
         };
     } // namespace
 } // namespace sw
@@ -65,19 +94,32 @@ namespace sw
     {
     }
 
-    GameObjectRegistry::IterationScope::IterationScope()
+    GameObjectRegistry::IterationScope::IterationScope( const GameObjectRegistry& registry )
+        : _pRegistry{ &registry }
+        , _pOuter{ GameObjectRegistryInternal::s_pInnerScope }
     {
-        ++GameObjectRegistryInternal::s_iterationDepth;
+        GameObjectRegistryInternal::s_pInnerScope = this;
     }
 
     GameObjectRegistry::IterationScope::~IterationScope()
     {
-        --GameObjectRegistryInternal::s_iterationDepth;
+        SW_ASSERT( GameObjectRegistryInternal::s_pInnerScope == this ); // 범위는 스택이다
+        GameObjectRegistryInternal::s_pInnerScope = _pOuter;
     }
 
     bool GameObjectRegistry::IterationScope::isIterating()
     {
-        return GameObjectRegistryInternal::s_iterationDepth != 0;
+        return GameObjectRegistryInternal::s_pInnerScope != nullptr;
+    }
+
+    bool GameObjectRegistry::IterationScope::isIterating( const GameObjectRegistry& registry )
+    {
+        for ( const IterationScope* pScope = GameObjectRegistryInternal::s_pInnerScope; pScope != nullptr; pScope = pScope->_pOuter )
+        {
+            if ( pScope->_pRegistry == &registry )
+                return true;
+        }
+        return false;
     }
 
     GameObject* GameObjectRegistry::createGameObject( hashed_string name )
@@ -173,8 +215,8 @@ namespace sw
     void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<GameObject*>& outListGameObject ) const
     {
         outListGameObject.clear();
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     it = _mapBaseNameToObject.find( baseName );
+        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        const auto             it = _mapBaseNameToObject.find( baseName );
         if ( it == _mapBaseNameToObject.end() )
             return;
         for ( GameObject* pTarget : it->second )
@@ -187,8 +229,8 @@ namespace sw
     void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<const GameObject*>& outListGameObject ) const
     {
         outListGameObject.clear();
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     it = _mapBaseNameToObject.find( baseName );
+        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        const auto             it = _mapBaseNameToObject.find( baseName );
         if ( it == _mapBaseNameToObject.end() )
             return;
         for ( const GameObject* pTarget : it->second )
@@ -235,8 +277,8 @@ namespace sw
 
     GameObject* GameObjectRegistry::findGameObjectByName( hashed_string name ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        auto                           it = _mapNameToObject.find( name );
+        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        auto                   it = _mapNameToObject.find( name );
         if ( it == _mapNameToObject.end() )
             return nullptr;
         GameObject* pTarget = it->second._pObject;
@@ -264,8 +306,8 @@ namespace sw
         // 칸이 막혀 넘침 맵에 들어간 오브젝트가 있을 때만 잠근다(보통 없다). 없는 id 를 묻는 핸들(파괴된 대상)도 잠그지 않는다.
         if ( _objectIDTable.getOverflowCount() == 0 )
             return nullptr;
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        GameObject* const              pTarget = _objectIDTable.find( objectID );
+        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
+        GameObject* const      pTarget = _objectIDTable.find( objectID );
         return ( pTarget != nullptr && pTarget->isPendingDestroy() == false ) ? pTarget : nullptr;
     }
 
@@ -278,7 +320,7 @@ namespace sw
     void GameObjectRegistry::getAllGameObjects( vector<GameObject*>& outListGameObject ) const
     {
         outListGameObject.clear();
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
         outListGameObject.reserve( _listGameObject.size() + _listPendingAdd.size() );
         outListGameObject.insert( outListGameObject.end(), _listGameObject.begin(), _listGameObject.end() );
         outListGameObject.insert( outListGameObject.end(), _listPendingAdd.begin(), _listPendingAdd.end() );
@@ -286,9 +328,9 @@ namespace sw
 
     void GameObjectRegistry::visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const
     {
-        const ScopedDeferredLog        deferredLog; // 콜백은 부르는 쪽 코드라 로그를 남길 수 있다 — 잠금을 놓은 뒤에 쓴다
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const IterationScope           iterationScope{};
+        const ScopedDeferredLog deferredLog; // 콜백은 부르는 쪽 코드라 로그를 남길 수 있다 — 잠금을 놓은 뒤에 쓴다
+        const RegistryReadLock  lock{ _mutex, IterationScope::isIterating( *this ) };
+        const IterationScope    iterationScope{ *this };
         for ( GameObject* pTarget : _listGameObject )
         {
             if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
@@ -305,9 +347,9 @@ namespace sw
     {
         if ( pToType == nullptr )
             return;
-        const ScopedDeferredLog        deferredLog; // `visitGameObjects` 와 같은 까닭
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const IterationScope           iterationScope{};
+        const ScopedDeferredLog deferredLog; // `visitGameObjects` 와 같은 까닭
+        const RegistryReadLock  lock{ _mutex, IterationScope::isIterating( *this ) };
+        const IterationScope    iterationScope{ *this };
         for ( const ComponentPoolEntry* pEntry : _componentPoolTable.getEntries() )
         {
             if ( isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
@@ -870,7 +912,7 @@ namespace sw
 
     uint32 GameObjectRegistry::getTypedComponentBucketCount() const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
         return _componentPoolTable.getTypedBucketCount();
     }
 
