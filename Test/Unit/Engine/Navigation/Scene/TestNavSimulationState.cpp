@@ -114,7 +114,8 @@ namespace
             SceneDocument::SceneObjectNode node{};
             node._fileID      = 1;
             node._name        = "Ground";
-            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" /></_listComponent></GameObject>";
+            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" />"
+                                "<NavMeshSurfaceComponent _geometrySource=\"Both\" /></_listComponent></GameObject>";
             doc._listSceneObjectNode.push_back( std::move( node ) );
             return doc;
         }

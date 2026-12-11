@@ -13,7 +13,6 @@
   - 덜 급함: `FrameResourceRegistry::registerBuffer` → EnumArray, `RHIRetryTracker` 두 일 · 아무도 읽지 않는 record(Rejected).
   - 기믹 그래프 영어 리터럴 둘(GimmickGraphPanel.cpp:274 "Unknown node kind" · :89 "Could not read the circuit properties")을 그래프 규칙과 같은 `SW_LOCKEY( "EdCommon", … )` 꼴로(editor.strings.xml · ko 번역 · po · tm 함께).
   - 자동 저장: 배포본 Saved 를 게임마다 가르지 않는다(ProcessRoots 가 설정보다 먼저 서서 게임 이름을 모른다 — 기동 인자나 실행 파일 곁 표로 일찍 받는다). `SW_USER_DATA_ROOT` 가 상대 경로면 ProcessRoots 를 세우는 도중 로그가 ProcessRoots::get 을 다시 부른다(환경 값을 로그 없이 검사하는 입구). `migrate-saved-leftovers` 는 모든 개발 기계에서 한 번 돌린 뒤 지운다.
-  - 내비: 소스 실행은 표면이 없어도 모은 기하 전체로 굽고 쿠킹 실행은 내비가 없다 — 언리얼처럼 두 실행 모두 `NavMeshSurfaceComponent` 를 요구한다(표면 없이 굽는 테스트 · 씬을 표면으로 옮긴다). 첫 굽기와 `NavTileRebaker` 의 "타일 실패" 정책이 다르다(첫 굽기는 종류 전체 실패, 다시 굽기는 그 타일만).
   - `VisemeTrack::makePathForAudio`(VisemeTrack.cpp:425)가 `/voice/` 글자로 립싱크 원본을 고르고 `makeImportedID` 를 바로 부른다 → 정본 `AssetIdentityRules::makeOutputID`(정체성 규칙의 팩 포함 원본 줄이 고른다). Animation 층이 규칙 표(`getProjectRules`)를 부를 수 있는지 층 표와 대조한 뒤 옮긴다.
   - `NetSessionSubsystem` 에셋 다이제스트가 imported · raw 도메인도 보낸다 — 런타임이 읽지 않는 raw 는 빼고 imported 는 넣는다. Cooked 정책 개발 실행은 raw/… 를 못 읽는다(임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조).
   - "콘텐츠는 Content 하나" 남은 것: `cmake/Modules/Build/OutputLayout.cmake:56` 의 `install(DIRECTORY Content)` 가 파생 뿌리를 담지 않는다(설치본이 느슨한 콘텐츠로 돌면 산출물이 없다 — 설치본이 팩만 쓰는지 정한 뒤 Derived/Imported 를 함께 담거나 줄을 지운다). 런타임 `PackManager::visitPacksWithFile` 이 `imported/…` 키를 마운트 도메인으로 찾지 못해 되풀이 찾기로 가고, 폴더 나열(`collectFolderEntries`)은 산출물 폴더를 나열하지 못한다(L3 남은 것 — 뿌리 도메인 키를 전체 키 찾기로 바로 보낸다).

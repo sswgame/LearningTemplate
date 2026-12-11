@@ -599,5 +599,18 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="45" name="NavigationSurface">
+			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">
+				<_listComponent>
+					<NavMeshSurfaceComponent _localID="4521272121032625094" _geometrySource="Both" _boundsHalfExtents="0,0,0">
+						<_listAgentType>
+							<item>Humanoid</item>
+							<item>Spirit</item>
+						</_listAgentType>
+						<_listExcludeTag />
+					</NavMeshSurfaceComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>
