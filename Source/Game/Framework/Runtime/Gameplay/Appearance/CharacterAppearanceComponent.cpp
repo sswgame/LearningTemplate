@@ -2190,6 +2190,13 @@ namespace sw
         return count;
     }
 
+    string CharacterAppearanceComponent::describeSlotItem( const hashed_string& slot ) const
+    {
+        // 부품이 아니라 해석의 슬롯 목록을 본다. 부품을 내지 않는 아이템(몸 채널만 바꾸는 굽 신발)도 낀 것이다.
+        const hashed_string itemID = _state.getResolved().findSlotItem( slot );
+        return itemID.empty() ? string( "(empty)" ) : string( itemID.c_str() );
+    }
+
     bool CharacterAppearanceComponent::setSurfaceChannel( const hashed_string& channel, float32 value )
     {
         if ( hasSurfaceState() == false )

@@ -1,7 +1,7 @@
 /**
  * @file CharacterEquipmentComponentWatches.cpp
  * @brief 장비(`CharacterEquipmentComponent`)의 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
- * @details 여기 남은 둘은 표시 글(`(empty)` · `<id> +N`)을 내고, 빈 칸을 값 없음이 아닌 글로 판정한다. 수를 내는 감시 값(`Equipment.BagUsedSlots` · `BagCount` · `ItemCount` · `Stat`)은 컴포넌트의 FUNCTION( Watch ) 다.
+ * @details 여기 남은 `Equipment.BagItem` 은 인스턴스 값 수를 붙인 감시 값 전용 글(`<id> +N`)이라 런타임에 들이지 않는다. 나머지(`Equipment.Worn` · `BagUsedSlots` · `BagCount` · `ItemCount` · `Stat`)는 컴포넌트의 FUNCTION( Watch ) 다.
  */
 #include "pch.h"
 
@@ -43,17 +43,6 @@ namespace sw
                 return query.findTargetComponent<CharacterEquipmentComponent>( "CharacterEquipmentComponent", outValue );
             }
 
-            /** @brief 감시 값 `Equipment.Worn` — 칸(key)에 낀 아이템 id 입니다. 비었으면 `(empty)` 입니다. */
-            [[nodiscard]] static bool tryGetWorn( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
-                if ( pEquipment == nullptr )
-                    return false;
-                const InventorySlot* pWorn = pEquipment->getEquipment().findEquipped( hashed_string( query._key ) );
-                outValue.setText( pWorn != nullptr && pWorn->isEmpty() == false ? pWorn->_itemID.c_str() : "(empty)" );
-                return true;
-            }
-
             /** @brief 감시 값 `Equipment.BagItem` — 가방 칸(key, 0 부터)의 아이템 id 와 인스턴스 값 수(`<id>` · `<id> +N`)입니다. 비었으면 `(empty)` 입니다. */
             [[nodiscard]] static bool tryGetBagItem( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -84,8 +73,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( equipmentWorn, "Equipment.Worn", "Item the character's equipment wears in the slot named by key ('(empty)' when empty)",
-                               &CharacterEquipmentComponentWatchesInternal::tryGetWorn, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( equipmentBagItem, "Equipment.BagItem", "Item in the equipment bag slot key ('<id>' or '<id> +N' with N instance values, '(empty)')",
                                &CharacterEquipmentComponentWatchesInternal::tryGetBagItem, true, true, Simulation );
 } // namespace sw

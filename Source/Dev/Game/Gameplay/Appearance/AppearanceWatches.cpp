@@ -1,11 +1,11 @@
 /**
  * @file AppearanceWatches.cpp
- * @brief 외형의 자동화 감시 값(`Appearance.MergedCharacters` · `Appearance.SlotItem` · 꾸미기 시나리오의 `Value` · `SocketOffset` · `SlotPartOffset` · `PartRigOutput` ·
+ * @brief 외형의 자동화 감시 값(`Appearance.MergedCharacters` · 꾸미기 시나리오의 `Value` · `SocketOffset` · `SlotPartOffset` · `PartRigOutput` ·
  *        `PartMaterial` · `HiddenBy` · `BakedMeshHits` · `BakedMeshEntries`)입니다.
  * @details 반사 감시 값(`FUNCTION( Watch )`)으로 옮기지 않은 것만 남았다. `MergedCharacters` 는 씬 전체를 돌고, `BakedMeshHits` · `BakedMeshEntries` 는 .cpp 안 캐시 표의
  *          개발 전용 수(배포는 0)라 형식 이름으로 찾을 인스턴스가 없다. key 를 받는 나머지는 겹친 key(`<칸>.<x|y|z>` · `<부품>.<노드>.<출력>`)를 풀거나
- *          캐릭터 기준 거리 · 스키마 정규화처럼 감시 값만 쓰는 계산을 하고, `SlotItem` 은 빈 칸을 글 `(empty)` 로 낸다. 런타임에 개발 전용 계산을 들이지 않으려고 여기 둔다.
- *          `Preset` · `MergedSections` · `AssembleCount` · `Idle` · `PartCount` · `SurfaceChannel` 은 `CharacterAppearanceComponent` 의 FUNCTION( Watch ) 다.
+ *          캐릭터 기준 거리 · 스키마 정규화처럼 감시 값만 쓰는 계산을 한다. 런타임에 개발 전용 계산을 들이지 않으려고 여기 둔다.
+ *          `Preset` · `MergedSections` · `AssembleCount` · `Idle` · `PartCount` · `SurfaceChannel` · `SlotItem` 은 `CharacterAppearanceComponent` 의 FUNCTION( Watch ) 다.
  */
 #include "pch.h"
 
@@ -48,18 +48,6 @@ namespace sw
                         ++merged;
                 } );
                 outValue = static_cast<float64>( merged );
-                return true;
-            }
-
-            /** @brief 조립한 외형에서 슬롯(@p query 의 key)에 입은 아이템 id 입니다. 빈 슬롯이면 `(empty)` 입니다. */
-            [[nodiscard]] static bool tryGetSlotItem( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                // 부품이 아니라 해석의 슬롯 목록을 본다 — 부품을 내지 않는 아이템(몸 채널만 바꾸는 굽 신발)도 낀 것이다.
-                const hashed_string itemID = pAppearance->getResolvedAppearance().findSlotItem( hashed_string( query._key ) );
-                outValue.setText( itemID.empty() ? "(empty)" : itemID.c_str() );
                 return true;
             }
 
@@ -304,8 +292,6 @@ namespace sw
 
     SW_AUTOMATION_SCENE_WATCH( appearanceMergedCharacters, "Appearance.MergedCharacters", "Appearances in the scene whose parts are merged into the body mesh",
                                &AppearanceWatchesInternal::tryGetMergedCharacters, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( appearanceSlotItem, "Appearance.SlotItem", "Item the assembled appearance wears in the slot named by key ('(empty)' when the slot is empty)",
-                               &AppearanceWatchesInternal::tryGetSlotItem, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceHiddenBy, "Appearance.HiddenBy", "Rule that hid the part named by key '<owner>.<part>' ('(visible)' when shown, '(absent)' when not worn)",
                                &AppearanceWatchesInternal::tryGetHiddenBy, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceValue, "Appearance.Value", "Normalized customization value named key (a colour takes '<name>.<r|g|b|a>'); options read as text",

@@ -92,6 +92,9 @@ namespace sw
         /** @brief 가방 칸 @p bagSlot(0 부터)에 든 개수입니다(빈 칸은 0). 칸 번호가 가방 밖이면 값이 없습니다. */
         FUNCTION( Watch = "Equipment.BagCount", Tooltip = "How many items the equipment bag slot key holds (0 when empty)" )
         optional<int32> findBagSlotCount( int32 bagSlot ) const;
+        /** @brief 장비 칸 @p slot 에 낀 아이템 id 입니다. 비었거나 없는 칸이면 `(empty)` 입니다. */
+        FUNCTION( Watch = "Equipment.Worn", Tooltip = "Item the character's equipment wears in the slot named by key ('(empty)' when empty)" )
+        string describeWornItem( const hashed_string& slot ) const;
         /** @brief 가방에 든 아이템 @p itemID 개수의 합입니다. */
         FUNCTION( Watch = "Equipment.ItemCount", Tooltip = "How many of the item key the equipment bag holds" )
         int32 countBagItem( const hashed_string& itemID ) const { return _bag.getItemCount( itemID ); }

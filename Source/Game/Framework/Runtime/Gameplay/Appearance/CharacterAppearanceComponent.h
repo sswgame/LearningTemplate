@@ -249,6 +249,9 @@ namespace sw
         /** @brief 해석한 외형에서 주인 @p owner(칸 · 꾸미기 매개변수, 예: `Hair` · `Head`)의 부품 수입니다. 규칙의 숨김(투구가 머리카락을 감춤)이 뺀 부품은 세지 않는다. */
         FUNCTION( Watch = "Appearance.PartCount", Tooltip = "Resolved parts whose owner (slot or customization parameter) is key - parts a rule hid are not counted" )
         uint32 countResolvedParts( string_view owner ) const;
+        /** @brief 해석한 외형이 칸 @p slot 에 입힌 아이템 id 입니다(부품을 내지 않는 아이템도 든다). 빈 칸이면 `(empty)` 입니다. */
+        FUNCTION( Watch = "Appearance.SlotItem", Tooltip = "Item the assembled appearance wears in the slot named by key ('(empty)' when the slot is empty)" )
+        string describeSlotItem( const hashed_string& slot ) const;
         /** @brief 몸 표면 채널 @p channel 을 모든 영역에서 @p value 로 정합니다(0..최댓값으로 자른다). 표면 상태가 꺼졌거나 모르는 채널이면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "surface.set", Tooltip = "Set a body surface channel (Wet, Dirt, Blood...) of an object's appearance in every region" ) bool setSurfaceChannel( const hashed_string& channel, float32 value );
         /** @brief 조립한 횟수입니다. 진단과 테스트에 씁니다. */
