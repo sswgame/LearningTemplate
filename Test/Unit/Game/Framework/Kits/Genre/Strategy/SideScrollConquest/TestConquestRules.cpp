@@ -174,26 +174,20 @@ namespace
                 written << _planted;
             }
 
-            sw::StatBlock resource;
-            resource.setValue( "gold", _gold );
-            resource.writeState( written );
-
-            written << 0.0f;
-            written << _commanderHealth;
-            sw::StateIO::writeCountdown( written, sw::Countdown{} );
-            // 지휘관 부활 흐름(공통 `RespawnFlow` — 살아 있는 상태, 판이 거는 규칙과 같은 정책 수 하나). 부활이 남은 시간 하나였을 때의 자리다.
+            // 판 수 칸 · 자원 · 지휘관은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            sw::ConquestSimulation    reflected;
+            const sw::TypeInfo* const pType = sw::ConquestSimulation::StaticType();
+            pType->findProperty( "_resource" )->getValuePointer<sw::StatBlock>( &reflected )->setValue( "gold", _gold );
+            sw::ConquestCommander& commander = *pType->findProperty( "_commander" )->getValuePointer<sw::ConquestCommander>( &reflected );
+            commander._health                = _commanderHealth;
+            commander._moveAxis              = _moveAxis;
+            commander._facing                = _facing;
+            commander._bAlive                = _commanderAlive;
+            // 지휘관 부활 흐름(공통 `RespawnFlow` — 살아 있는 상태, 판이 거는 규칙과 같은 정책 수 하나)
             sw::RespawnRules respawnRules;
             respawnRules._listPolicy.push_back( sw::RespawnPolicyEntry{} );
             respawnRules._listPolicy[0]._kind = sw::RespawnPolicyKind::TeamBase;
-            sw::RespawnFlow respawn;
-            (void)respawn.initialize( respawnRules );
-            respawn.writeState( written );
-            written << _moveAxis;
-            written << _facing;
-            written << _commanderAlive;
-            // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::ConquestSimulation    reflected;
-            const sw::TypeInfo* const pType                                                   = sw::ConquestSimulation::StaticType();
+            (void)commander._respawn.initialize( respawnRules );
             *pType->findProperty( "_elapsed" )->getValuePointer<float32>( &reflected )        = _elapsed;
             pType->findProperty( "_incomeTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining = _incomeTimer;
             pType->findProperty( "_waveTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining   = _waveTimer;

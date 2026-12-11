@@ -57,7 +57,6 @@ namespace sw
         , _eventBuffer{}
         , _cellMarks{}
         , _settings{}
-        , _turnOrder{}
         , _pCatalog{ nullptr }
         , _topology{}
         , _land{}
@@ -559,7 +558,7 @@ namespace sw
 
     void SRPGBattlefield::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 난수 · 턴 · 차례 유닛 · 국면 팀 — 나머지는 리플렉션 밖 값(지형 · 기체 · 파일럿 포인터, 셀, 턴 순서)이다
+        io.reflected( *this ); // 난수 · 턴 · 차례 유닛 · 국면 팀 · 턴 순서 — 나머지는 리플렉션 밖 값(지형 · 기체 · 파일럿 포인터, 셀)이다
         io.expect( _topology._width );
         io.expect( _topology._height );
         if ( io.check( _pCatalog != nullptr ) == false )
@@ -610,7 +609,6 @@ namespace sw
             io.flag( unit._bSupportUsed );
             io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
-        io.value( _turnOrder );
         io.check( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
         if ( io.isReading() )
             _eventBuffer.clear();
