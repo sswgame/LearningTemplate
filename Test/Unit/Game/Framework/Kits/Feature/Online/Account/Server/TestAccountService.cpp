@@ -127,16 +127,15 @@ namespace
         test::FakeLoginCrypto                   _crypto{};
         FakeWorkerHasher                    _hasher{};
         LoginLogic                          _loginLogic{};
-        AccountService                      _accountService{};
         vector<unique_ptr<AccountClient>>   _listAccount{};
-        unique_ptr<test::OnlineTestFixture> _pRig{};
+        unique_ptr<test::OnlineTestFixture> _pRig{ make_unique<test::OnlineTestFixture>( false ) };
+        AccountService                      _accountService{ _pRig->_server._metricRegistry }; // 서버의 지표 레지스트리를 쓴다(`_pRig` 뒤에 선언)
 
         explicit AccountServiceFixture( const LoginLogicDesc& settings = makeAccountServiceLoginSettings() )
         {
-            _pRig = make_unique<test::OnlineTestFixture>( false );
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
             SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, arrMasterKey ).has_value() );
-            _accountService.initialize( &_loginLogic, makeAccountServiceSettings(), _pRig->_server._metricRegistry );
+            _accountService.initialize( &_loginLogic, makeAccountServiceSettings() );
             SW_EXPECT_TRUE( _pRig->_server._host.registerServerService( &_accountService ) );
             _pRig->_server.start();
         }

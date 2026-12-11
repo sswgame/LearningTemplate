@@ -24,7 +24,7 @@ namespace sw
 
 namespace sw
 {
-    AccountService::AccountService()
+    AccountService::AccountService( MetricRegistry& metricRegistry )
         : _logins{}
         , _mapAccountToSession{}
         , _mapAccountToReasonCode{}
@@ -32,7 +32,8 @@ namespace sw
         , _listCompletionScratch{}
         , _listEventScratch{}
         , _listBusSubscription{}
-        , _pRelayLog{}
+        , _metricRegistry{ metricRegistry }
+        , _relayLog{ metricRegistry }
         , _presence{}
         , _sessionControl{ *this }
         , _settings{}
@@ -46,9 +47,8 @@ namespace sw
         setReady( false );
     }
 
-    void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings, MetricRegistry& metricRegistry )
+    void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings )
     {
-        _pRelayLog = make_unique<OnlinePushRelayLog>( metricRegistry ); // 설정이 틀려도 만든다 — 붙기(`attachHost`)가 늘 기록을 넘기게
         // 앞이 틀려도 뒤를 함께 보고 알린다.
         const bool bPolicyOk   = ConfigRangeUtil::acceptRanges( static_cast<const AccountServicePolicy&>( settings ), "AccountService (account kit _server)" );
         const bool bPresenceOk = ConfigRangeUtil::acceptRanges( settings._presence, "AccountService (account kit _server._presence)" );
@@ -57,7 +57,7 @@ namespace sw
         _pLoginLogic = pLoginLogic;
         _settings    = settings;
         _presence.setSettings( settings._presence );
-        initializeCalls( metricRegistry, "account" );
+        initializeCalls( _metricRegistry, "account" );
         setReady( pLoginLogic != nullptr );
     }
 
@@ -466,7 +466,7 @@ namespace sw
     {
         _bHostAttached = SW_TRUE;
         _pHost         = &host;
-        _presence.attach( &host, *_pRelayLog );
+        _presence.attach( &host, _relayLog );
         if ( _presence.isEnabled() == false )
             return; // 서버가 한 대이다
         _listBusSubscription.push_back( host.subscribeServerBus( AccountBus::kRevokeTopic.getName(), this ) );

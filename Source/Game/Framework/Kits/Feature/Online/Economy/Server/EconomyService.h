@@ -176,14 +176,15 @@ namespace sw
         static constexpr const utf8* kFeatureFlag = "feature.shop_enabled";
         static constexpr const utf8* kAuditJobID  = "ledger.audit";
 
-        EconomyService();
+        /** @brief @p metricRegistry 는 빌려 씁니다(이 객체보다 오래 산다). 지표는 만들 때부터 있어 `initialize` 전 상태를 따로 가리지 않는다. */
+        explicit EconomyService( MetricRegistry& metricRegistry );
         ~EconomyService() override;
 
         EconomyService( const EconomyService& )            = delete;
         EconomyService& operator=( const EconomyService& ) = delete;
 
         /** @brief 카탈로그나 저장소가 없거나 Shipping 에 개발 전용 영수증 제공자가 있으면 false 를 반환합니다. 호스트에 등록하는 일은 호출하는 쪽이 합니다(`host.registerServerService( &service )`). */
-        [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings, MetricRegistry& metricRegistry );
+        [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings );
         void               shutdown();
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
@@ -299,7 +300,7 @@ namespace sw
         unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
         BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceNotification`)
         OnlineServiceHost*                        _pHost;                     ///< `onServiceTick` 이 붙잡는다. 알림을 이 서버에 붙은 계정에 바로 보낸다
-        MetricRegistry*                           _pMetricRegistry;           ///< 환불 결과 지표를 센다(`initialize` 가 받은 레지스트리. 그 전에는 비어 있다)
+        MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetryMs` 뒤에 다시 읽는다
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanIntervalMs` 마다

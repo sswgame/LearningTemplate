@@ -60,10 +60,11 @@ namespace sw
     class SW_KIT_SERVER_API AccountService final : public OnlineProtocolService<AccountService, AccountProtocol>
     {
     public:
-        AccountService();
+        /** @brief @p metricRegistry 는 빌려 씁니다(이 객체보다 오래 산다). 지표 기록은 만들 때부터 있어 `initialize` 전 상태를 따로 가리지 않는다. */
+        explicit AccountService( MetricRegistry& metricRegistry );
 
-        /** @brief @p pLoginLogic · @p metricRegistry 는 빌려 씁니다. 이 객체보다 오래 살아야 하며 호스트에 등록하기 전에 지정합니다. */
-        void initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings, MetricRegistry& metricRegistry );
+        /** @brief @p pLoginLogic 은 빌려 씁니다. 이 객체보다 오래 살아야 하며 호스트에 등록하기 전에 지정합니다. */
+        void initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings );
         void shutdown();
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다. 응답은 계정을 연결에 묶은 뒤에 보낸다.
@@ -160,7 +161,8 @@ namespace sw
         vector<LoginCompletion>                      _listCompletionScratch;
         vector<LoginEvent>                           _listEventScratch;
         vector<Subscription>                         _listBusSubscription; ///< 취소 주제와 이 서버의 알림 주제 구독(`attachHost`). 호스트가 내려가면 `onHostShutdown` 이 푼다
-        unique_ptr<OnlinePushRelayLog>               _pRelayLog;           ///< 다른 서버가 보낸 중계를 바꾸지 못한 일의 지표다(`initialize` 가 조립의 레지스트리로 만든다). 접속 상태보다 오래 산다
+        MetricRegistry&                              _metricRegistry;      ///< 호출 표 지표를 올린다(`initialize`)
+        OnlinePushRelayLog                           _relayLog;            ///< 다른 서버가 보낸 중계를 바꾸지 못한 일의 지표다. 접속 상태보다 오래 산다
         CacheAccountPresence                         _presence;
         SessionControl                               _sessionControl; ///< 세션 끊기 창구(`getSessionControl`)
         AccountServiceDesc                           _settings;
