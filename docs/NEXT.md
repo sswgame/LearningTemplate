@@ -5,6 +5,7 @@
 ## 00. 진행 중인 물결(2026-12-06)
 
 - w-integ(w-namespace · w-notes 병합 끝)를 메인 폴더에서 처음 검증한다: CMake 다시 구성, 옛 DevFeature DLL 지우기, `MatchState` · `CoasterTrain` 상태 바이트 단위 테스트를 먼저 돌린다. w-notes 의 이어 돌기 설계(`verify_record`)는 실제 preflight 로 한 번도 돌리지 않았다.
+- `AsyncBufferReadback::onGPUCompletion`(Source/Engine/Graphics/RHI/AsyncBufferReadback.cpp)이 `_pDevice->isDeviceLost()` 가 참이면 `AsyncBufferReadback.FailedReadBackSlot` 경고를 내지 않게 한다(손실은 `RHI.DeviceLost` 가 이미 알렸다). 그 뒤 `devicerecreate` · `devicelost` 시나리오의 같은 id `AllowLog`(임시 우회, c28e2243be · e572d822bf)를 지운다.
 - w-fwddecl(13 커밋)을 w-integ 에 병합한다. 충돌 파일 37개(`Source` 헤더의 include ↔ 전방 선언)는 w-integ 쪽을 취하고 린트 `cpp-style` 규칙 28 이 내는 목록으로 전방 선언을 다시 적용한다. 병합하면 워크트리를 바로 지운다.
 - 값 멤버 표시를 `PROPERTY( ... )` 하나로 모은다: `SW_TRANSIENT` → `PROPERTY( Transient )`, `SW_CODEC_STATE` 제거. 새 표지 매크로를 더하지 않는다는 규칙을 `docs/agents` 에 적는다.
 - 손으로 쓴 `AbsolutePath`(100) · `AssetID`(84) · `Duration`(26) 전방 선언을 공용 전방 선언 헤더 하나로 모은다.
