@@ -140,6 +140,22 @@ class ToolPolicyTest(unittest.TestCase):
         for command in ("git show HEAD:Scripts/verify/preflight.sh", "git log --oneline -- Scripts/verify/linux_verify.py"):
             self.assertIsNone(self.pre("Bash", {"command": command}))
 
+    def test_skill_rules_cover_every_entry_command(self):
+        """스킬마다 규칙이 있어도 입구 명령이 빠지면 새는 것이다: `-m Scripts preflight` · `ctest` · `scenario-bisect` · `migrate-*` 도 그 스킬을 먼저 부르게 한다."""
+        for command, rule in (("py -3 -m Scripts preflight --from gpu-release", "preflight-before-push"), ("cd build/Ninja-Release && ctest -R Net", "preflight-before-push"),
+                              ("py -3 -m Scripts scenario-bisect editor --rerun-failed", "scenario-debug-before-manual-scenario"),
+                              ("py -3 -m Scripts migrate-content-layout --clean-legacy-derived", "migration-skill-before-moving")):
+            self.assertIn(rule, self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
+
+    def test_verify_instruction_to_agent_needs_preflight_skill(self):
+        """다른 에이전트에게 검증 · 재실행을 시키기 전에 preflight 스킬을 불러야 한다. 검증과 무관한 글은 둔다."""
+        self.assertIn("preflight-before-verify-instruction", self.pre("SendMessage", {"message": "gpu-release 를 항목 전체로 다시 돌려 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIsNone(self.pre("SendMessage", {"message": "w-notes 를 w-integ 에 병합해 주세요"}))
+        self.post("Skill", {"skill": "agent-dispatch"})
+        self.assertIn("preflight-before-verify-instruction", self.pre("Agent", {"prompt": "작업 종류: script-run\ngpu-release 를 다시 돌려 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.post("Skill", {"skill": "preflight"})
+        self.assertIsNone(self.pre("SendMessage", {"message": "gpu-release 를 --rerun-failed 로 이어 주세요"}))
+
     def test_pipe_after_preflight_is_refused(self):
         """파이프로 띄운 preflight 는 작업을 멈춰도 본체 · App.exe 가 남는다 — 스킬을 불렀어도 거절하고, 리다이렉트는 둔다."""
         self.post("Skill", {"skill": "preflight"})
@@ -169,6 +185,7 @@ class ToolPolicyTest(unittest.TestCase):
                               ("Bash", "sed -i 's/a/b/' Source/A.h"), ("Bash", "ls; find . -name '*.h'"), ("Bash", "ls | xargs grep foo"),
                               ("Bash", "cat > msg.txt <<'EOF'\nx\nEOF"), ("PowerShell", "Select-String -Path a.h -Pattern x"), ("Monitor", "awk '{print}' a.log")):
             self.assertIn("no-shell-code-exploration", self.pre(tool, {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
+        self.post("Skill", {"skill": "preflight"})
         for command in ("ctest -R foo | grep Passed", "git log --grep stash", "git cat-file -p HEAD", "git gc", "codegraph query Foo",
                         "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p"):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
@@ -202,6 +219,7 @@ class ToolPolicyTest(unittest.TestCase):
         for command in ("cd D:/P/.claude/worktrees/work-e10 && cmake --build --preset Ninja-Debug", "cmake --preset Ninja-Debug -S .claude/worktrees/x",
                         "cd D:/Projects/Personal/LT-wt/agentcfg && cmake --build --preset Ninja-Release"):
             self.assertIn("one-build-in-main-tree", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.post("Skill", {"skill": "preflight"})
         for command in ("cmake --build --preset Ninja-Debug", "git -C .claude/worktrees/x log", "cd build/Ninja-Debug && ctest -R foo"):
             self.assertIsNone(self.pre("Bash", {"command": command}))
 

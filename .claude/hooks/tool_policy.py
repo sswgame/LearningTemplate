@@ -134,7 +134,7 @@ class RuleTable:
                     keys = json.load(stream)[entry["key"]]
                 stems[(entry["table"], entry["key"])] = [(key, re.findall(WORD, key)) for key in keys]
         patterns = {IDENTIFIER, SOURCE_FILE, WORD, STATE_KEY_UNSAFE}
-        patterns |= {item[name] for item in markers + rules for name in ("tool", "shell", "path", "exceptPath") if item.get(name)}
+        patterns |= {item[name] for item in markers + rules for name in ("tool", "shell", "path", "exceptPath", "text") if item.get(name)}
         arguments = {}
         compile_original = _sre.compile
 
@@ -204,6 +204,10 @@ class ToolPolicy:
         parts = [str(self._tool_input.get(name, "")) for name in ("file_path", "notebook_path", "path", "pattern") if self._tool_input.get(name)]
         return "/" + "/".join(parts).replace("\\", "/").lstrip("/")
 
+    def message_text(self) -> str:
+        """다른 에이전트에게 보내는 글(SendMessage 의 message · Agent 의 prompt)입니다."""
+        return " ".join(str(self._tool_input.get(name, "")) for name in ("message", "prompt"))
+
     def search(self, pattern: str, text: str):
         return self._table.regex(pattern).search(text)
 
@@ -224,6 +228,8 @@ class ToolPolicy:
             return False
         if self._tool_name in ("Bash", "PowerShell", "Monitor"):
             return bool(rule.get("shell")) and self.search(rule["shell"], self.command()) is not None and self.shell_marker() is None
+        if rule.get("text"):
+            return self.search(rule["text"], self.message_text()) is not None
         if not rule.get("path") or self.search(rule["path"], self.target_path()) is None:
             return False
         if rule.get("exceptPath") and self.search(rule["exceptPath"], self.target_path()) is not None:
