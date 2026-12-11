@@ -14,7 +14,7 @@
 		<item>Source/Game/Samples/Playground</item>
 	</codeRoots>
 	<assetRoots>
-		<item>game/hub</item>
+		<item>game</item> <!-- 허브와 게임마다 팩(game/<게임>/ 의 UI · 시퀀스 · 데이터)이 모두 이 표를 쓴다 -->
 		<item>common/data</item> <!-- 아이템 이름(items.xml)은 캐릭터 키트와 함께 common 에 있다 -->
 	</assetRoots>
 	<assetRules>
