@@ -13,6 +13,7 @@
     #include "Core/File/PlatformFileSystem.h"
     #include "Core/File/PlatformFileUtil.h"
     #include "Core/Process/Process.h"
+    #include "Core/String/StringBuilder.h"
     #include "Core/String/StringUtil.h"
 
     #include <cerrno>
@@ -22,6 +23,7 @@
     #include <dirent.h>
     #include <fcntl.h>
     #include <sys/stat.h>
+    #include <sys/syscall.h>
     #include <time.h>
     #include <unistd.h>
 
@@ -35,6 +37,10 @@ namespace sw
             static constexpr int64 kUnixEpochTicks = 116'444'736'000'000'000;
             /** @brief 복사가 한 번에 읽는 바이트 수입니다. */
             static constexpr size_t kCopyChunkSize = 64 * constant::memory::kBytesPerKilobyte;
+            /** @brief 새 폴더의 권한입니다(umask 가 깎는다). */
+            static constexpr mode_t kFolderMode = 0777;
+            /** @brief 권한 비트(rwx 셋)입니다. */
+            static constexpr mode_t kFileModeMask = 0777;
 
             /** @brief 구분자를 `/` 로 맞춘 경로입니다(`\` 가 섞인 경로도 Windows 와 같은 폴더를 가리킨다). */
             static string toNative( string_view path )
@@ -71,6 +77,93 @@ namespace sw
                 time.tv_nsec = static_cast<long>( rest * 100 );
                 return time;
             }
+
+            /** @brief 시그널에 끊긴 열기 @p openFn() 을 다시 부릅니다. 열지 못하면 음수입니다. */
+            template <typename OpenFn>
+            static int retryOpen( OpenFn openFn )
+            {
+                int descriptor = openFn();
+                while ( descriptor < 0 && errno == EINTR )
+                {
+                    descriptor = openFn();
+                }
+                return descriptor;
+            }
+
+            /** @brief 폴더 안 이름 하나(구분자 · `.` · `..` 없음)인지입니다. 연 폴더 밖을 가리키는 이름은 받지 않는다. */
+            static bool isChildName( string_view name ) { return name.empty() == false && name != "." && name != ".." && name.find_first_of( "/\\" ) == string_view::npos; }
+
+            /**
+             * @brief 연 폴더 서술자를 그 실제 자리와 함께 @p outFolder 에 담습니다. 자리를 읽지 못하면 닫고 false 입니다.
+             * @details 자리는 `/proc/self/fd/<n>` 이 가리키는 곳이다(리눅스 · 안드로이드 커널, Emscripten FS 가 같은 항목을 둔다). 경로 글을 다시 풀지 않고 연 서술자에서 읽는다.
+             */
+            static bool holdFolder( const int folderFd, HeldFolder& outFolder )
+            {
+                if ( folderFd < 0 )
+                    return false;
+                StringBuilder<constant::buffer::kMax64> linkPath;
+                linkPath.appendFormat( "/proc/self/fd/%#", folderFd );
+                string realPath( constant::file::kMaxPathSize, '\0' );
+                for ( ;; )
+                {
+                    const ssize_t length = readlink( linkPath.c_str(), realPath.data(), realPath.size() );
+                    if ( length < 0 || realPath.size() > constant::file::kMaxExtendedPathSize )
+                    {
+                        close( folderFd );
+                        return false;
+                    }
+                    if ( static_cast<size_t>( length ) < realPath.size() )
+                    {
+                        realPath.resize( static_cast<size_t>( length ) );
+                        break;
+                    }
+                    realPath.resize( realPath.size() + constant::file::kMaxPathSize ); // 잘렸다 — readlink 는 끝 0 을 쓰지 않고 담은 만큼만 알린다
+                }
+                outFolder._handle   = folderFd;
+                outFolder._realPath = std::move( realPath );
+                return true;
+            }
+
+            /** @brief 쓰기로 연 서술자를 `FILE*` 로 감쌉니다. 실패하면 서술자를 닫고 nullptr 입니다. */
+            static FILE* toStream( const int fileFd, const utf8* pMode )
+            {
+                if ( fileFd < 0 )
+                    return nullptr;
+                FILE* const pFile = fdopen( fileFd, pMode );
+                if ( pFile == nullptr )
+                    close( fileFd );
+                return pFile;
+            }
+
+            /** @brief 연 나열 @p pDir 의 항목마다 @p visit 를 부릅니다(`forEachChild` · `forEachHeldChild` 몸통). */
+            static void visitEntries( DIR* const pDir, const PlatformFileSystem::ChildVisitFn visit, void* pContext )
+            {
+                using FileKind = PlatformFileSystem::FileKind;
+                for ( const dirent* pEntry = readdir( pDir ); pEntry != nullptr; pEntry = readdir( pDir ) )
+                {
+                    const utf8* pName = pEntry->d_name;
+                    if ( pName[0] == '.' && ( pName[1] == '\0' || ( pName[1] == '.' && pName[2] == '\0' ) ) )
+                        continue;
+
+                    PlatformFileSystem::FileStatus status{};
+                    status._kind  = pEntry->d_type == DT_DIR ? FileKind::Folder : FileKind::Other;
+                    status._bLink = pEntry->d_type == DT_LNK;
+                    if ( pEntry->d_type != DT_DIR ) // 나열은 크기 · 시각을 주지 않는다 — 파일 · 링크 · 종류를 모르는 항목은 묻는다(링크는 가리키는 쪽의 것)
+                    {
+                        struct stat info;
+                        if ( pEntry->d_type == DT_UNKNOWN )
+                            status._bLink = isLinkAt( dirfd( pDir ), pName );
+                        if ( fstatat( dirfd( pDir ), pName, &info, 0 ) == 0 )
+                        {
+                            status._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
+                            status._size       = static_cast<uint64>( info.st_size );
+                            status._writeTicks = toTicks( info.st_mtim );
+                        }
+                    }
+                    if ( visit( pContext, string_view{ pName }, status ) == false )
+                        break;
+                }
+            }
         };
     } // namespace
 } // namespace sw
@@ -97,21 +190,166 @@ namespace sw
     {
         if ( path.empty() )
             return false;
-        return mkdir( PosixFileSystemInternal::toNative( path ).c_str(), 0777 ) == 0; // umask 가 깎는다
+        return mkdir( PosixFileSystemInternal::toNative( path ).c_str(), PosixFileSystemInternal::kFolderMode ) == 0; // umask 가 깎는다
     }
 
-    bool PlatformFileSystem::removeEntry( string_view path )
+    bool PlatformFileSystem::openHeldFolder( string_view path, HeldFolder& outFolder )
     {
         if ( path.empty() )
             return false;
-        return remove( PosixFileSystemInternal::toNative( path ).c_str() ) == 0; // 파일 · 링크는 unlink, 폴더는 rmdir
+        const int folderFd = PosixFileSystemInternal::retryOpen( [&path]
+        { return open( PosixFileSystemInternal::toNative( path ).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC ); } );
+        return PosixFileSystemInternal::holdFolder( folderFd, outFolder );
     }
 
-    bool PlatformFileSystem::copyFile( string_view source, string_view destination, const CopyMode mode )
+    bool PlatformFileSystem::openHeldChildFolder( const HeldFolder& parent, string_view name, HeldFolder& outFolder )
     {
-        if ( source.empty() || destination.empty() )
+        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
             return false;
-        const int sourceFd = open( PosixFileSystemInternal::toNative( source ).c_str(), O_RDONLY | O_CLOEXEC );
+        const string childName{ name };
+        const int    folderFd = PosixFileSystemInternal::retryOpen( [&]
+        { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC ); } );
+        return PosixFileSystemInternal::holdFolder( folderFd, outFolder );
+    }
+
+    void PlatformFileSystem::closeHeldFolder( HeldFolder& folder )
+    {
+        if ( folder._handle >= 0 )
+            close( static_cast<int>( folder._handle ) );
+        folder._handle = HeldFolder::kClosedHandle;
+        folder._realPath.clear();
+    }
+
+    bool PlatformFileSystem::createChildFolder( const HeldFolder& parent, string_view name )
+    {
+        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+            return false;
+        return mkdirat( static_cast<int>( parent._handle ), string( name ).c_str(), PosixFileSystemInternal::kFolderMode ) == 0; // umask 가 깎는다
+    }
+
+    FILE* PlatformFileSystem::createChildFile( const HeldFolder& parent, string_view name, const uint32 posixMode )
+    {
+        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+            return nullptr;
+        const string childName{ name };
+        const int    fileFd = PosixFileSystemInternal::retryOpen( [&]
+        { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, static_cast<mode_t>( posixMode ) ); } );
+        return PosixFileSystemInternal::toStream( fileFd, "wb" );
+    }
+
+    FILE* PlatformFileSystem::openChildForAppend( const HeldFolder& parent, string_view name )
+    {
+        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+            return nullptr;
+        const string childName{ name };
+        const int    fileFd = PosixFileSystemInternal::retryOpen( [&]
+        { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, static_cast<mode_t>( kDefaultFileMode ) ); } );
+        return PosixFileSystemInternal::toStream( fileFd, "ab" );
+    }
+
+    bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
+    {
+        using Internal = PosixFileSystemInternal;
+        if ( Internal::isChildName( fromName ) == false || Internal::isChildName( toName ) == false || fromParent._handle < 0 || toParent._handle < 0 )
+            return false;
+        const string source{ fromName };
+        const string target{ toName };
+        const int    fromFd = static_cast<int>( fromParent._handle );
+        const int    toFd   = static_cast<int>( toParent._handle );
+        if ( bReplace )
+            return renameat( fromFd, source.c_str(), toFd, target.c_str() ) == 0;
+    #if defined( SW_PLATFORM_WEB )
+        // 탭 하나의 메모리 파일 시스템이라 다른 프로세스가 이름을 만들 수 없다. Emscripten 에는 renameat2 · linkat 이 없다.
+        if ( faccessat( toFd, target.c_str(), F_OK, 0 ) == 0 )
+        {
+            errno = EEXIST;
+            return false;
+        }
+        return renameat( fromFd, source.c_str(), toFd, target.c_str() ) == 0;
+    #else
+        #if defined( SYS_renameat2 )
+        constexpr uint32 kRenameNoReplace = 1; // linux/fs.h 의 RENAME_NOREPLACE(glibc 2.28 전에는 헤더에 없다)
+        if ( ::syscall( SYS_renameat2, fromFd, source.c_str(), toFd, target.c_str(), kRenameNoReplace ) == 0 )
+            return true;
+        if ( errno != ENOSYS && errno != EINVAL && errno != EPERM )
+            return false; // EEXIST 포함 — 대상이 있다
+        #endif
+        // renameat2 를 모르는 커널(3.15 전) · 파일 시스템 · seccomp. linkat 은 대상이 있으면 EEXIST 로 진다(폴더는 링크할 수 없어 진다).
+        if ( linkat( fromFd, source.c_str(), toFd, target.c_str(), 0 ) != 0 )
+            return false;
+        if ( unlinkat( fromFd, source.c_str(), 0 ) == 0 )
+            return true;
+        (void)unlinkat( toFd, target.c_str(), 0 ); // 원본을 못 지웠으면 옮기지 못한 것이다 — 새 이름을 거둔다
+        return false;
+    #endif
+    }
+
+    bool PlatformFileSystem::removeChild( const HeldFolder& parent, string_view name )
+    {
+        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+            return false;
+        const string childName{ name };
+        const int    folderFd = static_cast<int>( parent._handle );
+        // 파일 · 링크는 unlink, 폴더는 rmdir(`remove(3)` 와 같은 의미). 링크는 따라가지 않는다.
+        if ( unlinkat( folderFd, childName.c_str(), 0 ) == 0 )
+            return true;
+        if ( errno != EISDIR && errno != EPERM )
+            return false;
+        return unlinkat( folderFd, childName.c_str(), AT_REMOVEDIR ) == 0;
+    }
+
+    bool PlatformFileSystem::queryChildStatus( const HeldFolder& parent, string_view name, FileStatus& outStatus )
+    {
+        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+            return false;
+        const string childName{ name };
+        const int    folderFd = static_cast<int>( parent._handle );
+        struct stat  info;
+        if ( fstatat( folderFd, childName.c_str(), &info, AT_SYMLINK_NOFOLLOW ) != 0 )
+            return false;
+        outStatus        = FileStatus{};
+        outStatus._bLink = S_ISLNK( info.st_mode );
+        if ( outStatus._bLink && fstatat( folderFd, childName.c_str(), &info, 0 ) != 0 )
+            return true; // 끊어진 링크도 항목이다
+        outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
+        outStatus._size       = static_cast<uint64>( info.st_size );
+        outStatus._writeTicks = PosixFileSystemInternal::toTicks( info.st_mtim );
+        outStatus._bReadOnly  = ( info.st_mode & S_IWUSR ) == 0;
+        return true;
+    }
+
+    bool PlatformFileSystem::forEachHeldChild( const HeldFolder& folder, const ChildVisitFn visit, void* pContext )
+    {
+        if ( folder._handle < 0 || visit == nullptr )
+            return false;
+        // 나열이 쥔 서술자를 닫으므로 복제한다. 경로로 다시 열지 않는다.
+        const int listFd = fcntl( static_cast<int>( folder._handle ), F_DUPFD_CLOEXEC, 0 );
+        if ( listFd < 0 )
+            return false;
+        DIR* const pDir = fdopendir( listFd );
+        if ( pDir == nullptr )
+        {
+            close( listFd );
+            return false;
+        }
+        PosixFileSystemInternal::visitEntries( pDir, visit, pContext );
+        closedir( pDir );
+        return true;
+    }
+
+    bool PlatformFileSystem::flushHeldFolder( const HeldFolder& folder )
+    {
+        return folder._handle >= 0 && fsync( static_cast<int>( folder._handle ) ) == 0;
+    }
+
+    bool PlatformFileSystem::copyFileToChild( string_view source, const HeldFolder& parent, string_view name )
+    {
+        using Internal = PosixFileSystemInternal;
+        if ( source.empty() || Internal::isChildName( name ) == false || parent._handle < 0 )
+            return false;
+        const string native   = Internal::toNative( source );
+        const int    sourceFd = Internal::retryOpen( [&native]
+        { return open( native.c_str(), O_RDONLY | O_CLOEXEC ); } );
         if ( sourceFd < 0 )
             return false;
         struct stat info;
@@ -120,26 +358,20 @@ namespace sw
             close( sourceFd );
             return false;
         }
-        // O_TRUNC 로 열지 않는다. 대상이 원본과 같은 파일(같은 경로 · 하드 링크)이면 여는 순간 원본이 0 바이트가 된다 — 연 뒤 dev · ino 를 견주고 비운다(Windows `CopyFileW` 도 같은 파일이면 진다).
-        const int   createFlags   = O_WRONLY | O_CREAT | O_CLOEXEC | ( mode == CopyMode::FailIfExists ? O_EXCL : 0 );
-        const int   destinationFd = open( PosixFileSystemInternal::toNative( destination ).c_str(), createFlags, info.st_mode & 0777 );
-        struct stat destinationInfo;
-        const bool  bOpened   = destinationFd >= 0 && fstat( destinationFd, &destinationInfo ) == 0;
-        const bool  bSameFile = bOpened && destinationInfo.st_dev == info.st_dev && destinationInfo.st_ino == info.st_ino;
-        if ( bOpened == false || bSameFile || ftruncate( destinationFd, 0 ) != 0 )
+        // 없던 이름으로만 만든다(O_EXCL · O_NOFOLLOW) — 그 자리에 미리 둔 링크를 따라 밖에 쓰지 않는다. 원본의 권한 비트를 옮긴다.
+        const string childName{ name };
+        const int    destinationFd = Internal::retryOpen( [&]
+        { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, info.st_mode & Internal::kFileModeMask ); } );
+        if ( destinationFd < 0 )
         {
-            if ( bSameFile )
-                errno = EINVAL;
             const int openError = errno;
             close( sourceFd );
-            if ( destinationFd >= 0 )
-                close( destinationFd );
             errno = openError;
             return false;
         }
 
         bool         bOk = true;
-        vector<utf8> chunk( PosixFileSystemInternal::kCopyChunkSize );
+        vector<utf8> chunk( Internal::kCopyChunkSize );
         while ( bOk )
         {
             const ssize_t readBytes = read( sourceFd, chunk.data(), chunk.size() );
@@ -165,7 +397,10 @@ namespace sw
         if ( close( destinationFd ) != 0 )
             bOk = false;
         if ( bOk == false )
+        {
+            (void)unlinkat( static_cast<int>( parent._handle ), childName.c_str(), 0 ); // 반쯤 쓴 사본을 남기지 않는다
             errno = lastError;
+        }
         return bOk;
     }
 
@@ -311,31 +546,7 @@ namespace sw
         DIR* const   pDir   = opendir( native.c_str() );
         if ( pDir == nullptr )
             return false;
-
-        for ( const dirent* pEntry = readdir( pDir ); pEntry != nullptr; pEntry = readdir( pDir ) )
-        {
-            const utf8* pName = pEntry->d_name;
-            if ( pName[0] == '.' && ( pName[1] == '\0' || ( pName[1] == '.' && pName[2] == '\0' ) ) )
-                continue;
-
-            FileStatus status{};
-            status._kind  = pEntry->d_type == DT_DIR ? FileKind::Folder : FileKind::Other;
-            status._bLink = pEntry->d_type == DT_LNK;
-            if ( pEntry->d_type != DT_DIR ) // 나열은 크기 · 시각을 주지 않는다 — 파일 · 링크 · 종류를 모르는 항목은 묻는다(링크는 가리키는 쪽의 것)
-            {
-                struct stat info;
-                if ( pEntry->d_type == DT_UNKNOWN )
-                    status._bLink = PosixFileSystemInternal::isLinkAt( dirfd( pDir ), pName );
-                if ( fstatat( dirfd( pDir ), pName, &info, 0 ) == 0 )
-                {
-                    status._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
-                    status._size       = static_cast<uint64>( info.st_size );
-                    status._writeTicks = PosixFileSystemInternal::toTicks( info.st_mtim );
-                }
-            }
-            if ( visit( pContext, string_view{ pName }, status ) == false )
-                break;
-        }
+        PosixFileSystemInternal::visitEntries( pDir, visit, pContext );
         closedir( pDir );
         return true;
     }

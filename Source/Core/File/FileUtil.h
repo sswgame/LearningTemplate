@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/ByteRange.h"
+#include "Core/File/FileWriteTarget.h"
 #include "Core/File/PathText.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -169,21 +170,16 @@ namespace sw
         [[nodiscard]] static optional<AbsolutePath> makeCanonicalPath( const AbsolutePath& path );
         /**
          * @brief 아직 없는 경로까지 링크를 푼 실제 경로입니다. 가장 깊이 있는 조상을 `makeCanonicalPath` 로 풀고 없는 꼬리 마디를 그 뒤에 잇는다.
-         * @details 꼬리에 끊어진 링크가 있거나 있는 조상을 풀지 못하면 빈 값입니다 — 거기에 만들면 링크가 가리키는 쪽에 생긴다. 판정과 쓰기 사이에 링크를 바꾸는
-         *          경합(TOCTOU)은 막지 않는다(그것은 `openat` · `O_NOFOLLOW` 로 여는 쪽의 몫이다).
+         * @details 꼬리에 끊어진 링크가 있거나 있는 조상을 풀지 못하면 빈 값입니다 — 거기에 만들면 링크가 가리키는 쪽에 생긴다. 판정용 글이다. 쓰기의 가두기는
+         *          연 폴더 핸들에서 실제 자리를 읽는 `FileWriteTarget` 이 한다(판정과 쓰기 사이에 링크를 바꾸는 경합이 없다).
          */
         [[nodiscard]] static optional<AbsolutePath> resolveRealPath( const AbsolutePath& path );
         /**
          * @brief @p path 가 폴더 @p folder 아래(폴더 자신은 아니다)면 true 입니다. 글 판정과, 둘을 `resolveRealPath` 로 푼 판정이 모두 참이어야 한다.
-         * @details 파일 · 설정이 적은 이름으로 지우거나 쓰거나 읽어 올리는 곳이 대상을 허용한 폴더 안으로 가둘 때 쓴다(폴더 안 링크가 밖을 가리키는 경우까지,
-         *          아직 없는 대상도 있는 조상의 링크를 푼다). 어느 쪽이든 풀 수 없으면 false 다.
+         * @details 적은 이름으로 읽어 올리는 곳이 대상을 허용한 폴더 안으로 가둘 때 쓴다(폴더 안 링크가 밖을 가리키는 경우까지, 아직 없는 대상도 있는 조상의 링크를 푼다).
+         *          어느 쪽이든 풀 수 없으면 false 다. 지우기 · 쓰기의 가두기는 `FileWriteTarget::isUnder` 로 판정하고 같은 값을 쓰기 입구에 넘긴다.
          */
         [[nodiscard]] static bool isPathUnderFolder( const AbsolutePath& folder, const AbsolutePath& path );
-        /**
-         * @brief 막는 판정용입니다. @p path 의 글이나 링크를 푼 자리가 @p folder 의 글이나 링크를 푼 자리 아래면 true 입니다. @p path 를 풀 수 없으면 true(막는 쪽)다.
-         * @details `isPathUnderFolder` 의 거꾸로다 — 지킬 폴더(원본 · 사람의 폴더)로 가는 쓰기를 거절하는 곳이 쓴다. 지킬 폴더 자체가 정션이어도(개발 기계의 `Content/`) 잡는다.
-         */
-        [[nodiscard]] static bool isPathOrTargetUnderFolder( const AbsolutePath& folder, const AbsolutePath& path, RootInclusion inclusion );
 
         /**
          * @brief 문자열에서 디스크 경로(`AbsolutePath`)를 만드는 명시적 입구입니다 — 디스크 I/O(`exists` · `readTextFile` · `writeFile` …)는 이 형식만 받는다(R2).
@@ -283,6 +279,11 @@ namespace sw
         /** @brief 파일을 삭제합니다. 없었거나 삭제했으면 true 이고, 지우지 못했으면 경로와 이유를 알리고 false 입니다. */
         [[nodiscard]] static expected<void> removeFile( const AbsolutePath& path );
         /**
+         * @brief 가두기를 판정한 자리 @p target 을 그 판정 때 연 폴더 기준으로 지웁니다. 결과는 경로 판과 같다.
+         * @details 부르는 쪽이 "이 폴더 안에서만 지운다" 를 `FileWriteTarget::isUnder` 로 판정한 그 값을 넘긴다 — 경로를 다시 열지 않으므로 판정 뒤 링크를 바꿔도 밖을 지우지 않는다.
+         */
+        [[nodiscard]] static expected<void> removeFile( const FileWriteTarget& target );
+        /**
          * @brief 다 쓴 임시 파일 @p tempPath(`FileSession::beginTemp`)를 @p targetPath 와 원자적으로 바꿔 끼웁니다 — `writeFile` 의 뒤 절반(쓰기 게이트 · 읽기 전용 거절 · 재시도 · 쓰기 기록)과 같다.
          * @return 바꾸지 못하면 임시 파일을 지우고 실패(연산 · 경로)입니다. 대상은 그대로다. 어느 쪽이든 세션 기록의 그 임시를 닫는다.
          */
@@ -294,6 +295,8 @@ namespace sw
         [[nodiscard]] static bool tryRemoveFile( const AbsolutePath& path );
         /** @brief 디렉터리를 재귀적으로 삭제합니다. 링크(심볼릭 링크 · 정션)는 따라가지 않고 링크만 지운다. 없었거나 삭제했으면 true 입니다. */
         [[nodiscard]] static expected<void> removeFolder( const AbsolutePath& path );
+        /** @brief 가두기를 판정한 자리 @p target 을 그 판정 때 연 폴더 기준으로 재귀 삭제합니다. 결과는 경로 판과 같다(`removeFile( const FileWriteTarget& )` 와 같은 짝). */
+        [[nodiscard]] static expected<void> removeFolder( const FileWriteTarget& target );
         /**
          * @brief 파일이나 폴더를 @p to 로 옮깁니다(같은 볼륨이면 이름만 바꿔 곧바로 끝난다). @p to 가 이미 있으면 실패입니다.
          * @details 큰 폴더를 지울 때 먼저 버릴 자리로 옮기고 지우기는 뒤에서 하는 데 쓴다 — 옮기기는 원자적이라 반쯤 지운 폴더를 다른 쪽이 보지 않는다.
@@ -460,9 +463,9 @@ namespace sw
         void discard();
 
     private:
-        FILE*        _pFile;
-        AbsolutePath _filePath;
-        AbsolutePath _tempPath;
-        uint64       _size;
+        FILE*                     _pFile;
+        optional<FileWriteTarget> _target; ///< 판정 때 연 대상 폴더 — 임시 만들기 · 바꿔 끼우기 · 지우기가 이 핸들 기준이다
+        AbsolutePath              _tempPath;
+        uint64                    _size;
     };
 } // namespace sw
