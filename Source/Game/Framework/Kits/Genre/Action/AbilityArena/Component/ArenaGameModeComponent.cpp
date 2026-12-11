@@ -159,7 +159,6 @@ namespace sw
         , _listRestoredUnit{}
         , _playerObject{}
         , _autoBattleObject{}
-        , _playerRespawn{}
         , _bUnitsRequested{ SW_FALSE }
         , _bPossessionDirty{ SW_FALSE }
         , _bStateRestored{ SW_FALSE }
@@ -205,8 +204,8 @@ namespace sw
     void ArenaGameModeComponent::serializeGameState( StateIO& io )
     {
         using Internal = ArenaGameModeComponentInternal;
-        // 웨이브 · 처치 수 · 탄 · 대기 유닛 · 초점 · 사격 수 · 유닛 번호 · 스폰 요청 깃발은 상태 칸이다(`GameModeComponent::serializeState` 가 싣는다).
-        // 여기는 리플렉션 밖 값인 짐(이펙트 정의 ↔ id), 다시 등장 시계(optional), 유닛 기록(파생 오브젝트)이다.
+        // 웨이브 · 처치 수 · 탄 · 대기 유닛 · 초점 · 사격 수 · 유닛 번호 · 스폰 요청 깃발 · 다시 등장 시계는 상태 칸이다(`GameModeComponent::serializeState` 가 싣는다).
+        // 여기는 리플렉션 밖 값인 짐(이펙트 정의 ↔ id)과 유닛 기록(파생 오브젝트)이다.
         io.header( Internal::kStateFormat );
         for ( const SpawnRequest& request : _listPendingUnit )
         {
@@ -219,7 +218,6 @@ namespace sw
             Internal::serializeEffect( io, cargo._damageEffect );
             Internal::serializeEffect( io, cargo._extraEffect );
         } );
-        Internal::serializeOptionalCountdown( io, _playerRespawn );
 
         // 유닛은 파생 오브젝트라 기록마다 어느 유닛을 어디 세웠는지 싣는다. 몸 · 조종자의 컴포넌트 상태는 상태 코덱이 짝 열쇠(유닛 번호)로 싣는다(`ComponentStateCodec::captureObject`).
         vector<RestoredUnit> listUnit;

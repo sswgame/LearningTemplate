@@ -56,6 +56,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        /** @brief 몸 상태 칸을 코덱 상태 바이트로 싣습니다(`io.reflected`). 유닛은 씬 섹션에 없어 디렉터가 이 바이트로 다시 세운 몸에 입힌다. */
+        static constexpr bool kStateBytesRoot = true;
+
         ArenaUnitComponent();
         ~ArenaUnitComponent() override = default;
 
@@ -80,7 +83,7 @@ namespace sw
          * @brief 다음 틱이 읽는 몸 상태(바라보는 쪽 · 쓰러짐 비율 · 지난 버튼)를 싣습니다. 상태 코덱이 부른다(`ComponentStateCodec::captureObject`).
          * @details 유닛은 디렉터가 세우는 파생 오브젝트라 씬 섹션에 없다. 디렉터가 유닛 기록에 이 오브젝트의 코덱 바이트를 실어 다시 세운 몸에 입힌다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
 
     private:
         /** @brief 폰 버튼의 발동 · 뗌을 어빌리티 입력 번호의 눌림 · 뗌으로 넘깁니다. */
@@ -98,10 +101,13 @@ namespace sw
         PROPERTY( Category = "Arena", DisplayName = "Ability Buttons", Tooltip = "Pawn buttons and the ability input each presses; a unit without rows presses no ability" )
         vector<ArenaAbilityButton> _listAbilityButton{};
 
-        SW_CODEC_STATE float3  _facing{ 0.0f, 0.0f, 1.0f };       ///< XZ 단위 벡터
-        SW_CODEC_STATE float32 _deathRemainRatio{ 1.0f };         ///< 쓰러진 뒤 걷기까지 남은 비율(서 있으면 1 — 디렉터의 Death Linger 동안 0 으로 준다)
-        SW_TRANSIENT vector<optional<int32>> _listButtonIndex;    ///< `_listAbilityButton` 마다 폰 버튼의 인덱스(없으면 비어 있다)
-        SW_CODEC_STATE uint32                _previousButtonDown; ///< 지난 틱에 누르고 있던 폰 버튼(뗌을 알아챈다)
+        PROPERTY( RuntimeState )
+        float3 _facing{ 0.0f, 0.0f, 1.0f }; ///< XZ 단위 벡터
+        PROPERTY( RuntimeState, Min = 0.0, Max = 1.0 )
+        float32 _deathRemainRatio{ 1.0f }; ///< 쓰러진 뒤 걷기까지 남은 비율(서 있으면 1 — 디렉터의 Death Linger 동안 0 으로 준다)
+        PROPERTY( RuntimeState )
+        uint32       _previousButtonDown{ 0 };                 ///< 지난 틱에 누르고 있던 폰 버튼(뗌을 알아챈다)
+        SW_TRANSIENT vector<optional<int32>> _listButtonIndex; ///< `_listAbilityButton` 마다 폰 버튼의 인덱스(없으면 비어 있다)
         SW_TRANSIENT uint8                   _bButtonsResolved : 1;
         [[maybe_unused]] uint8               _reserved         : 7;
     };

@@ -5,7 +5,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -20,14 +19,14 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
     {
         struct ArenaUnitComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "AUNT" };
-
             /** @brief 모델의 앞(+Z)이 @p facing 을 보게 하는 로컬 회전입니다. */
             static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, MathUtil::atan2( facing._x, facing._z ), 0.0f }; }
         };
@@ -40,7 +39,6 @@ namespace sw
 {
     ArenaUnitComponent::ArenaUnitComponent()
         : _listButtonIndex{}
-        , _previousButtonDown{ 0 }
         , _bButtonsResolved{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -55,20 +53,9 @@ namespace sw
 
     void ArenaUnitComponent::serializeState( StateIO& io )
     {
-        float3  facing             = _facing;
-        float32 deathRemainRatio   = _deathRemainRatio;
-        uint32  previousButtonDown = _previousButtonDown;
-        io.header( ArenaUnitComponentInternal::kStateFormat );
-        io.value( facing );
-        io.value( deathRemainRatio );
-        io.value( previousButtonDown );
-        io.check( 0.0f <= deathRemainRatio && deathRemainRatio <= 1.0f ); // NaN 도 거절한다
-        io.end();
+        io.reflected( *this ); // 쓰러짐 비율의 [0, 1](NaN 포함)은 칸의 Min · Max 가 거절한다
         if ( io.isReading() == false || io.isOk() == false )
             return;
-        _facing             = facing;
-        _deathRemainRatio   = deathRemainRatio;
-        _previousButtonDown = previousButtonDown;
         // 쓰러진 몸은 틱이 회전을 다시 적지 않고, 몸의 트랜스폼은 상태 코덱에 없다. 읽은 쪽으로 모델을 여기서 돌린다
         GameObject* const    pOwner = getOwner();
         MeshComponent* const pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;

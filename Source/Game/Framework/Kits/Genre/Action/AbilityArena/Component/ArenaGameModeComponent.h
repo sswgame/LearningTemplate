@@ -297,7 +297,8 @@ namespace sw
         SW_TRANSIENT vector<RestoredUnit> _listRestoredUnit;         ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
         SW_TRANSIENT GameObjectHandle     _playerObject;             ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
         SW_TRANSIENT GameObjectHandle     _autoBattleObject;         ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
-        SW_CODEC_STATE optional<Countdown> _playerRespawn;           ///< 플레이어가 없으면 다시 등장하기까지 남은 시간. 반사 칸은 optional 을 싣지 못한다
+        PROPERTY( RuntimeState )
+        optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
         uint32 _wave{ 0 };
         PROPERTY( RuntimeState )
