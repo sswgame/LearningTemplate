@@ -1442,13 +1442,10 @@ namespace sw
 
 namespace sw
 {
-    bool PackCooker::removeOrphanDomainPacks( const AbsolutePath& contentRoot, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger )
+    bool PackCooker::removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger )
     {
-        vector<string> listAliveDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-        if ( AssetPaths::collectGamePackDomains( contentRoot, listAliveDomain ) == false )
-            return false;
         unordered_set<string> setAliveStem;
-        for ( const string& domain : listAliveDomain )
+        for ( const string& domain : listCookedDomain )
         {
             setAliveStem.insert( PackChunkManifest::makeDomainStem( domain ) );
         }
@@ -1475,7 +1472,7 @@ namespace sw
                 bAllGone = false;
             if ( FileUtil::tryRemoveFile( manifestPath.appendSuffix( PackChunkManifest::kSignatureSuffix ) ) == false )
                 bAllGone = false;
-            SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - its domain is no longer in the content", packPath.str() );
+            SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - this cook no longer bakes its domain", packPath.str() );
         }
         return bAllGone;
     }
@@ -1921,7 +1918,7 @@ namespace sw
             if ( PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenName, setLedger ) == false )
                 ++failedCount;
         }
-        if ( removeOrphanDomainPacks( params._contentRoot, params._packOutputDir, setLedger ) == false )
+        if ( removeOrphanDomainPacks( listDomain, params._packOutputDir, setLedger ) == false )
             ++failedCount;
         if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
             ++failedCount;

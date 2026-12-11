@@ -302,24 +302,29 @@ SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
     }
 }
 
-/** @brief [PackCookerTest] 콘텐츠에서 사라진 도메인의 장부 팩과 청크 목록은 지우고, 살아 있는 다른 게임 팩과 장부에 없는 파일은 남긴다 */
+/**
+ * @brief [PackCookerTest] 이 쿠킹이 굽지 않는 도메인(지운 게임 · 배포 쿠킹이 빼는 자동화 전용 팩)의 장부 팩과 청크 목록은 지우고, 굽는 도메인의 팩과 장부에 없는 파일은 남긴다
+ * @details 자동화 전용 팩은 콘텐츠 폴더에 그대로 있다. 콘텐츠 폴더로 살아 있는 도메인을 세면 그 옛 팩 · 청크 목록이 배포 팩 폴더에 남아 기동이 거절된다.
+ */
 SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
 {
     const AbsolutePath root       = test::makeScratchPath( "PackOrphanDomains" );
-    const AbsolutePath content    = root.join( "Content" );
     const AbsolutePath packFolder = root.join( "Packs" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.join( "game/hub" ) ).has_value() && FileUtil::ensureFolderExists( packFolder ).has_value() );
-    for ( const utf8* pName : { "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "handmade.pack" } )
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( packFolder ).has_value() );
+    for ( const utf8* pName : { "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "game_testbed.pack",
+                                "packchunks.game_testbed.xml", "handmade.pack" } )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
-    unordered_set<string> setLedger{ "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack" };
-    SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( content, packFolder, setLedger ) );
+    unordered_set<string> setLedger{ "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "game_testbed.pack" };
+    SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( { "engine", "game/hub" }, packFolder, setLedger ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, setLedger.size() );
     SW_EXPECT_TRUE( ContainerUtil::contains( setLedger, "engine.pack" ) && ContainerUtil::contains( setLedger, "game_hub.pack" ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.pack" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.scene_empty_a.0.pack" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_empty.xml" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_testbed.pack" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_testbed.xml" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "game_hub.pack" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "handmade.pack" ) ) ); // 쿠커가 쓰지 않은 파일
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
