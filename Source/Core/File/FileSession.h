@@ -65,8 +65,8 @@ namespace sw
         [[nodiscard]] static AbsolutePath getDefaultRoot();
         /**
          * @brief @p roots 의 세션 폴더 뿌리 `<_derivedData>/Sessions` 입니다. 소스 트리(에디터 · 개발 실행)는 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다.
-         *        배포본은 `_derivedData` 가 사용자 데이터 폴더 쪽이라(`ProcessRoots::findInstalledSavedFolder`) 읽기 전용 설치(Program Files)에서도 쓸 수 있다.
-         * @details 쓰기 자리는 ProcessRoots 한 곳이 정한다. 게임마다 가르지 않는다. 세션은 프로세스 것이고 기록은 절대 경로다.
+         *        배포본은 `_derivedData` 가 그 게임의 사용자 데이터 폴더 쪽이라(`ProcessRoots::findInstalledSavedFolder`) 읽기 전용 설치(Program Files)에서도 쓸 수 있다.
+         * @details 쓰기 자리는 ProcessRoots 한 곳이 정한다. 세션은 프로세스 것이고 기록은 절대 경로다.
          */
         [[nodiscard]] static AbsolutePath makeRoot( const ProcessRoots& roots );
 

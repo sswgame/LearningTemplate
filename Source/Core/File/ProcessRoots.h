@@ -33,7 +33,7 @@ namespace sw
         AbsolutePath _project;     ///< 프로젝트 루트 - 소스 트리 루트(`findSourceTreeRoot`). 없으면(패키지 - `Packs` 만 있다) 바이너리 폴더
         AbsolutePath _content;     ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다). 원본 · 파생 뿌리는 엔진의 뿌리 표(`ContentRootKind`)가 `_project` 아래로 정한다
         AbsolutePath _packs;       ///< 구운 팩 폴더(`<바이너리>/Packs`)
-        AbsolutePath _saved;       ///< 실행 산출물 · 개발 캐시(`<바이너리>/Saved` - 로그 · 스크린샷 · 셰이더 캐시 · 자동화). 배포본은 `findInstalledSavedFolder`
+        AbsolutePath _saved;       ///< 실행 산출물 · 개발 캐시(`<바이너리>/Saved` - 로그 · 스크린샷 · 셰이더 캐시 · 자동화). 배포본은 `findInstalledSavedFolder`(게임마다 따로)
         AbsolutePath _derivedData; ///< 빌드 구성(Debug · Release)이 함께 쓰는 파생물(`<프로젝트>/Saved` - DDC · 쿠킹 기록 · 개발 인증서). 배포본은 `_saved` 와 같다
         /**
          * @brief 실행 뿌리 — 이 프로세스가 쓰고 버리는 상태(사용자 데이터 · 에디터 상태 · 시나리오 사본 `scratch` 도메인 · 죽이기 전 덤프)가 모두 이 아래다.
@@ -64,11 +64,20 @@ namespace sw
         [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& startFolder );
 
         /**
-         * @brief 배포본(소스 트리 밖)의 쓰기 뿌리입니다. 데스크톱은 사용자 데이터 폴더(`UserDataPath`)의 게임 폴더들 옆 `Saved` 이고, 사용자 폴더를 모르면 멈춘다.
-         *        Android · 웹은 바이너리 폴더가 앱 전용 쓰기 폴더라 `<바이너리>/Saved` 다.
+         * @brief 배포본(소스 트리 밖)의 쓰기 뿌리입니다. 데스크톱은 @p gameName 의 사용자 데이터 폴더(`UserDataPath::findDataFolder`) 안 `Saved` 이고, 사용자 폴더를 모르면 멈춘다.
+         *        Android · 웹은 바이너리 폴더가 앱 전용 쓰기 폴더라 `<바이너리>/Saved` 다(앱 하나가 게임 하나다).
          * @details 설치 폴더(Program Files · `/opt`)는 읽기 전용일 수 있다. 언리얼 설치판의 `%LOCALAPPDATA%/<프로젝트>/Saved` 와 같은 자리다. 이 표는 설정보다 먼저 서서
-         *          게임마다 가르지 않는다. 서버 유닛 · 컨테이너는 `kUserDataRootVariable` 로 쓰기 폴더를 정한다.
+         *          게임 이름을 설치본이 지닌 값(정적 빌드는 `config::kShippingGameName`, 동적 빌드는 `Modules/ActiveGame.txt`)에서 읽는다.
+         *          서버 유닛 · 컨테이너는 `kUserDataRootVariable` 로 쓰기 폴더를 정한다.
          */
-        [[nodiscard]] static AbsolutePath findInstalledSavedFolder( const AbsolutePath& binary );
+        [[nodiscard]] static AbsolutePath findInstalledSavedFolder( const AbsolutePath& binary, string_view gameName );
+
+        /**
+         * @brief 빌드가 지닌 게임 이름입니다. 정적 구성은 구운 이름(`config::kShippingGameName`), 동적 구성은 `<@p binary>/Modules/ActiveGame.txt` 의 앞뒤 공백을 뗀 글이고, 없으면 빈 글이다.
+         * @details 이 표가 서기 전에도 부르므로 `ProcessRoots::get` 을 부르지 않고 바이너리 폴더를 받는다. 기동의 게임 고르기(`GameSelection`)와 배포본 `Saved` 자리가 함께 쓴다.
+         */
+        [[nodiscard]] static string readBuildGameName( const AbsolutePath& binary );
+        /** @brief 게임 이름 꼴(비지 않은 영문 · 숫자 · `_` · `-`)인가. 이름이 경로 성분이 되므로 `/` · `..` 를 막는다. */
+        [[nodiscard]] static bool isGameNameText( string_view name );
     };
 } // namespace sw

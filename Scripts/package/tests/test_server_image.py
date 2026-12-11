@@ -23,7 +23,8 @@ class ServerImageTest(unittest.TestCase):
         assert "TimeoutStopSec=105" in unit, "시한 = 드레인 + 저장 + 여유"
         assert "ExecStart=/opt/swserver/Arena/Server -server-config=/etc/swserver/Arena.json" in unit
         assert "EnvironmentFile=/etc/swserver/Arena.env" in unit and "User=swserver" in unit
-        assert "Environment=SW_USER_DATA_ROOT=/opt/swserver/Arena\n" in unit,"뿌리는 설치 폴더다 — 엔진이 붙이는 Saved 가 유닛의 쓰기 폴더(Saved/Saved 로 겹치지 않는다)"
+        assert "Environment=SW_USER_DATA_ROOT=/opt/swserver/Arena\n" in unit, "뿌리는 설치 폴더다"
+        assert "ReadWritePaths=/opt/swserver/Arena/arena\n" in unit, "쓰기 폴더는 엔진이 붙이는 게임 폴더(소문자)다 — 데이터와 Saved 가 그 안이다"
         with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
             package_dir = Path(folder) / "package"
             package_dir.mkdir()
@@ -37,7 +38,7 @@ class ServerImageTest(unittest.TestCase):
                 assert {"etc/systemd/system/swserver-Arena.service", "etc/sysusers.d/swserver.conf", "etc/tmpfiles.d/swserver-Arena.conf", "etc/swserver/Arena.json"} <= names, names
                 assert archive.getmember("opt/swserver/Arena/Server").mode == 0o755
                 fragment = archive.extractfile("etc/tmpfiles.d/swserver-Arena.conf")
-                assert fragment is not None and fragment.read() == b"d /opt/swserver/Arena/Saved 0750 swserver swserver -\n"
+                assert fragment is not None and fragment.read() == b"d /opt/swserver/Arena/arena 0750 swserver swserver -\n"
         try:
             read_stop_seconds({"_drainWaitSeconds": 60})
             raise AssertionError("빠진 칸은 멈춘다")

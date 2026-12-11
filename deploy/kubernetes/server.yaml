@@ -92,12 +92,12 @@ spec:
             limits: { memory: 1Gi }
           volumeMounts:
             - { name: config, mountPath: /etc/swserver, readOnly: true }
-            - { name: saved, mountPath: /srv/game/Saved }
+            - { name: saved, mountPath: /srv/userdata }
             - { name: tls, mountPath: /etc/swserver/tls, readOnly: true }
       volumes:
         - name: config
           configMap: { name: game-server-config }
-        - name: saved # 로그 · 크래시 묶음 · 프레임 이력 덤프(`Saved/ServerReports` — 이미지가 `SW_USER_DATA_ROOT` 를 이 폴더의 부모로 정한다). 파드가 사라지면 같이 사라지므로 오래 둘 덤프는 수집기가 가져간다.
+        - name: saved # 사용자 데이터 뿌리(이미지의 `SW_USER_DATA_ROOT`). 로그 · 크래시 묶음 · 프레임 이력 덤프가 `<게임>/Saved/ServerReports` 에 든다. 파드가 사라지면 같이 사라지므로 오래 둘 덤프는 수집기가 가져간다.
           emptyDir: {}
         - name: tls # `_tlsCertificateFile` · `_tlsPrivateKeyFile` 이 가리키는 파일. 서버 설정에 `/etc/swserver/tls/tls.crt` · `tls.key` 를 적는다.
           secret: { secretName: game-server-tls }

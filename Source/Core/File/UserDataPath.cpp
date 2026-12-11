@@ -19,18 +19,35 @@ namespace sw
         {
             static string makeFolderName( string_view gameName ) { return gameName.empty() ? string( "default" ) : StringUtil::toLower( gameName ); }
 
-            /** @brief @p pRootEnvironment 가 있으면 그 아래, 없으면 `$HOME/<homeRelative>` 아래 `<vendor>/<game>` 입니다. 둘 다 없으면 빈 경로. */
+            /**
+             * @brief 환경 변수 @p pName 의 값이 절대 경로면 그 경로, 없거나 상대면 빈 값입니다. 읽은 글은 @p outText 에 남는다.
+             * @details 로그를 남기지 않는다(`FileUtil::toDiskPath` 는 상대 경로에 `File.RelativePath` 를 남긴다). `ProcessRoots::get` 이 로그보다 먼저 이 길을 불러,
+             *          로그가 다시 `ProcessRoots::get` 을 부르면 재진입이 된다.
+             */
+            static optional<AbsolutePath> tryReadAbsoluteEnvironment( const utf8* pName, string& outText )
+            {
+                outText.clear();
+                if ( Process::tryReadEnvironmentNonEmpty( pName, outText ) == false )
+                    return nullopt;
+                return AbsolutePath::tryMake( outText );
+            }
+
+            /**
+             * @brief @p pRootEnvironment 가 있으면 그 아래, 없으면 `$HOME/<homeRelative>` 아래 `<vendor>/<game>` 입니다. 둘 다 없으면 빈 경로.
+             * @details 상대 경로 값은 없는 값으로 본다(XDG Base Directory 규약은 상대 경로를 무효로 보고 무시한다).
+             */
             static AbsolutePath makeUnderEnvironment( const utf8* pRootEnvironment, const utf8* pHomeRelative, const utf8* pVendor, string_view gameName )
             {
-                string root;
-                if ( Process::tryReadEnvironmentNonEmpty( pRootEnvironment, root ) )
-                    return FileUtil::toDiskPath( root ).join( pVendor ).join( makeFolderName( gameName ) );
+                string                       text;
+                const optional<AbsolutePath> root = tryReadAbsoluteEnvironment( pRootEnvironment, text );
+                if ( root.has_value() )
+                    return root->join( pVendor ).join( makeFolderName( gameName ) );
                 if ( pHomeRelative == nullptr )
                     return {};
-                string home;
-                if ( Process::tryReadEnvironmentNonEmpty( "HOME", home ) == false )
+                const optional<AbsolutePath> home = tryReadAbsoluteEnvironment( "HOME", text );
+                if ( home.has_value() == false )
                     return {};
-                return FileUtil::toDiskPath( home ).join( pHomeRelative ).join( pVendor ).join( makeFolderName( gameName ) );
+                return home->join( pHomeRelative ).join( pVendor ).join( makeFolderName( gameName ) );
             }
 
             /** @brief OS 사용자 폴더를 모를 때 멈춥니다 - 작업 폴더의 `Saved` 로 대신하면(옛 폴백) 세이브 · 설정이 띄운 자리마다 갈렸다. */
@@ -39,13 +56,19 @@ namespace sw
                 reportFatalError( "The user data folder is unknown (no LOCALAPPDATA / XDG_*_HOME / HOME) - set %# to choose it", kUserDataRootVariable );
             }
 
-            /** @brief 환경 변수 `kUserDataRootVariable` 이 값을 가지면 그 아래 `<game>` 폴더, 아니면 빈 경로입니다(그때는 OS 의 사용자 폴더 규칙을 따른다). */
+            /**
+             * @brief 환경 변수 `kUserDataRootVariable` 이 값을 가지면 그 아래 `<game>` 폴더, 아니면 빈 경로입니다(그때는 OS 의 사용자 폴더 규칙을 따른다).
+             * @details 값이 상대 경로면 멈춘다. 사람이 고른 쓰기 자리라 OS 폴더로 물러서면 세이브가 다른 자리에 쌓이고, 기준 폴더도 아직 없다(이 길이 `ProcessRoots` 보다 먼저다).
+             */
             static AbsolutePath makeUnderRootOverride( string_view gameName )
             {
-                string root;
-                if ( Process::tryReadEnvironmentNonEmpty( kUserDataRootVariable, root ) == false )
-                    return {};
-                return FileUtil::toDiskPath( root ).join( makeFolderName( gameName ) );
+                string                       text;
+                const optional<AbsolutePath> root = tryReadAbsoluteEnvironment( kUserDataRootVariable, text );
+                if ( root.has_value() )
+                    return root->join( makeFolderName( gameName ) );
+                if ( text.empty() == false )
+                    reportFatalError( "%# is '%#' - it must be an absolute path", kUserDataRootVariable, text );
+                return {};
             }
         };
     } // namespace

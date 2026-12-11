@@ -141,6 +141,8 @@ namespace sw::constant::path
     inline constexpr const utf8* kContentRawFolder = "Content_Raw";
     /** @brief 구운 팩 폴더 이름입니다(바이너리 폴더 아래 - `ProcessRoots::_packs`). 패키지에는 `Content` 없이 이것만 있다. */
     inline constexpr const utf8* kPacksFolder = "Packs";
+    /** @brief 모듈 DLL · 활성 게임 파일 폴더 이름입니다(바이너리 폴더 아래 - `DynamicLibrary::getModuleFolder`). `ProcessRoots` 가 서기 전에도 읽어 낮은 층에 둔다. */
+    inline constexpr const utf8* kModulesFolder = "Modules";
 } // namespace sw::constant::path
 
 namespace sw::constant
