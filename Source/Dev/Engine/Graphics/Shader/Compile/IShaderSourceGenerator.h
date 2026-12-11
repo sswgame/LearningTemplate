@@ -1,8 +1,8 @@
 /**
- * @file Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h
+ * @file IShaderSourceGenerator.h
  * @brief 쿠킹 전에 셰이더 소스를 만드는 생성기의 창구입니다(머티리얼 그래프 컴파일러 등). 개발 코드가 정적 등록하고, 셰이더 쿠커는 이 창구만 부른다.
  * @details 엔진이 개발 코드(그래프 컴파일러)를 직접 부르지 않게 하는 자리다 — 유니티 Shader Graph 가 `ScriptedImporter` 로 임포트 파이프라인에 스스로 붙는 모양(설계
- *          `docs/agents/Rendering.md` "머티리얼 그래프"). 개발 구성에서 등록이 0 이면 쿠킹 실패다 — 낡은 생성물로 굽지 않는다. 배포 구성은 생성기가 없다(굽기 전 생성물이 이미 맞다).
+ *          `docs/agents/Rendering.md` "머티리얼 그래프"). 등록이 0 이면 쿠킹 실패다(낡은 생성물로 굽지 않는다). 쿠커 · 생성기가 모두 개발 코드라 EngineDev 에 있고 배포는 짓지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -12,12 +12,14 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
+#include "Dev/Engine/EngineDevAPI.h"
+
 namespace sw
 {
     class AssetPaths;
 
     /** @class IShaderSourceGenerator @brief 쿠킹 전 셰이더 소스 생성기 하나입니다. 상태가 없다(const) — 헤드리스 작업 스레드에서 부릅니다. */
-    class SW_API IShaderSourceGenerator
+    class SW_DEV_ENGINE_API IShaderSourceGenerator
     {
     public:
         virtual ~IShaderSourceGenerator() = default;
@@ -37,16 +39,15 @@ namespace sw
         static LockedRegistrationList<const IShaderSourceGenerator>& getEntries();
 
         /**
-         * @brief 등록된 생성기를 이름 순으로 모두 돕니다(`refreshGenerators`). 개발 구성에서 등록이 0 이면 `ShaderCooker.NoSourceGenerator` 오류로 false 입니다.
-         * @details 배포 구성은 생성기를 짓지 않는다 — 등록이 0 이어도 할 일이 없어 true 다.
+         * @brief 등록된 생성기를 이름 순으로 모두 돕니다(`refreshGenerators`). 등록이 0 이면 `ShaderCooker.NoSourceGenerator` 오류로 false 입니다.
          */
         [[nodiscard]] static bool refreshAllRegistered( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32& outWrittenCount );
         /**
-         * @brief @p listGenerator 를 차례로 돕니다. 비었거나(@p bRequireGenerator 일 때) 하나라도 실패하면 오류를 남기고 false 입니다(나머지는 계속 돈다).
+         * @brief @p listGenerator 를 차례로 돕니다. 비었거나 하나라도 실패하면 오류를 남기고 false 입니다(나머지는 계속 돈다).
          * @details 등록 표와 떼어 둔 본체다 — 테스트가 빈 목록 · 실패하는 생성기를 그대로 넘긴다.
          */
-        [[nodiscard]] static bool refreshGenerators( const vector<const IShaderSourceGenerator*>& listGenerator, bool bRequireGenerator, const AssetPaths& assetPaths,
-                                                     const AbsolutePath& contentRoot, uint32& outWrittenCount );
+        [[nodiscard]] static bool refreshGenerators( const vector<const IShaderSourceGenerator*>& listGenerator, const AssetPaths& assetPaths, const AbsolutePath& contentRoot,
+                                                     uint32& outWrittenCount );
     };
 
     /** @brief 생성기를 정적 객체로 겁니다. 건 이미지가 내려가면 뗀다. */

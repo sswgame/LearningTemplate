@@ -1,10 +1,11 @@
-// ShaderSourceGeneratorTest — 쿠킹 전 셰이더 소스 생성기 창구: 개발 구성에서 생성기가 없으면 쿠킹 실패, 실패한 생성기가 하나라도 있으면 쿠킹 실패(나머지는 돈다),
+// ShaderSourceGeneratorTest — 쿠킹 전 셰이더 소스 생성기 창구: 생성기가 없으면 쿠킹 실패, 실패한 생성기가 하나라도 있으면 쿠킹 실패(나머지는 돈다),
 // 모두 맞추면 쓴 수를 모은다. 등록 표와 떼어 둔 본체(`refreshGenerators`)에 가짜 생성기를 넘긴다(nogpu).
 #include "pch.h"
 
+#include "Dev/Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
+
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -40,16 +41,13 @@ namespace
     };
 } // namespace
 
-/** @brief [ShaderSourceGeneratorTest] 개발 구성에서 생성기가 하나도 없으면 쿠킹 실패다 — 낡은 생성물로 굽지 않는다. 배포 구성(필요 없음)은 통과다 */
+/** @brief [ShaderSourceGeneratorTest] 생성기가 하나도 없으면 쿠킹 실패다 — 낡은 생성물로 굽지 않는다 */
 SW_TEST_CASE( ShaderSourceGeneratorTest, NoGeneratorFailsTheCook )
 {
     const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
     uint32            written    = 0;
-    {
-        SW_EXPECT_LOG( "ShaderCooker.NoSourceGenerator" );
-        SW_EXPECT_FALSE( IShaderSourceGenerator::refreshGenerators( {}, true, assetPaths, AbsolutePath{}, written ) );
-    }
-    SW_EXPECT_TRUE( IShaderSourceGenerator::refreshGenerators( {}, false, assetPaths, AbsolutePath{}, written ) );
+    SW_EXPECT_LOG( "ShaderCooker.NoSourceGenerator" );
+    SW_EXPECT_FALSE( IShaderSourceGenerator::refreshGenerators( {}, assetPaths, AbsolutePath{}, written ) );
     SW_EXPECT_EQUAL( 0u, written );
 }
 
@@ -62,13 +60,13 @@ SW_TEST_CASE( ShaderSourceGeneratorTest, FailedGeneratorFailsTheCook )
     uint32                    written = 0;
     {
         SW_EXPECT_LOG( "ShaderCooker.SourceGeneratorFailed" );
-        SW_EXPECT_FALSE( IShaderSourceGenerator::refreshGenerators( { &broken, &working }, true, assetPaths, AbsolutePath{}, written ) );
+        SW_EXPECT_FALSE( IShaderSourceGenerator::refreshGenerators( { &broken, &working }, assetPaths, AbsolutePath{}, written ) );
     }
     SW_EXPECT_EQUAL( 1u, broken._callCount );
     SW_EXPECT_EQUAL( 1u, working._callCount ); // 실패 뒤에도 나머지는 돈다
     SW_EXPECT_EQUAL( 3u, written );
 
     written = 0;
-    SW_EXPECT_TRUE( IShaderSourceGenerator::refreshGenerators( { &working }, true, assetPaths, AbsolutePath{}, written ) );
+    SW_EXPECT_TRUE( IShaderSourceGenerator::refreshGenerators( { &working }, assetPaths, AbsolutePath{}, written ) );
     SW_EXPECT_EQUAL( 3u, written );
 }

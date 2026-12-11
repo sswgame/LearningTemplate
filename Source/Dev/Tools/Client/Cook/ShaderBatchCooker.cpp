@@ -36,6 +36,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -46,7 +47,6 @@
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
-#include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Engine/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
