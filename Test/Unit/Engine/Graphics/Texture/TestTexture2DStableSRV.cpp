@@ -275,6 +275,55 @@ SW_TEST_CASE( Texture2DStableSRVTest, FailedUploadKeepsReservedSRV )
 }
 
 /**
+ * @brief [Texture2DStableSRVTest] 산 번호로 올라간 텍스처에 첫 업로드를 다시 내면 거절하고 번호 · 텍스처를 그대로 둔다(`Texture2DUploadStep::AlreadyResident`)
+ * @details 변이: 1단계가 산 번호를 `releaseRHIKeepingSRV` 로 놓던 길로 되돌리면 번호가 등록 해제되어(`_unregisterCount`) 그 번호를 쥔 머티리얼이 해제된 칸을 읽는다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, ReuploadOfResidentTextureKeepsSRV )
+{
+    FakeBindlessFactory device;
+    const DDSImageData  image = makeStreamedImage();
+    Texture2D           texture;
+    SW_REQUIRE_TRUE( texture.loadFromImage( &device, "textures/resident.dds", image, TextureResidency::Full, 0 ) );
+    const RHITextureSRVIndex srv    = texture.getSRV();
+    const RHITextureHandle   handle = texture.getHandle();
+
+    SW_EXPECT_TRUE( texture.beginUploadFromImage( &device, "textures/resident.dds", image, TextureResidency::StreamingBase, 0, AsyncWait::Block ) == Texture2DUploadStep::AlreadyResident );
+    SW_EXPECT_EQUAL( srv, texture.getSRV() );
+    SW_EXPECT_EQUAL( handle, texture.getHandle() );
+    SW_EXPECT_EQUAL( handle, device.findTexture( srv ) );
+    SW_EXPECT_EQUAL( 0u, device._unregisterCount );
+    SW_EXPECT_FALSE( texture.hasUploadInFlight() );
+    texture.releaseRHI( &device );
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] 로드가 끝나기 전에 장치 교체의 `initRHI` 가 텍스처를 먼저 올렸으면, 로드의 완료는 다시 올리지 않고 그 번호로 끝난다
+ * @details shooter3dreplay 의 백엔드 교체 단계에서 난 길이다. 머티리얼이 장치 교체 직후 받아 쥔 번호를, 늦게 끝난 로드가 다시 올리며 놓아 `RHI.BindlessIndexDead` 가 났다.
+ *          변이: 완료가 산 텍스처에 다시 올리면 번호가 바뀌고 옛 번호가 등록 해제되어 둘째 · 셋째 단언이 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, LoadCompletionKeepsSRVUploadedByDeviceChange )
+{
+    FakeBindlessFactory   device;
+    constexpr string_view kPath = "rendertarget/test_device_change_first";
+    TextureCache          cache;
+    cache.linkDevice( &device );
+    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    TextureHandle    load     = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    Texture2D* const pTexture = load.getOperation()->getTexture();
+    SW_REQUIRE_NOT_NULL( pTexture );
+    SW_REQUIRE_TRUE( pTexture->createRenderTarget( &device, kPath, kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) ); // 장치 교체의 `initRHI`
+    const RHITextureSRVIndex srv = pTexture->getSRV();
+    SW_REQUIRE_TRUE( srv != kInvalidDescriptorIndex );
+
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
+    SW_EXPECT_TRUE( load.isReady() );
+    SW_EXPECT_EQUAL( srv, pTexture->getSRV() );
+    SW_EXPECT_EQUAL( 0u, device._unregisterCount );
+    load.reset();
+}
+
+/**
  * @brief [Texture2DStableSRVTest] 밉을 내려도(R6-6) SRV 번호가 그대로이고 그 번호가 작은 새 텍스처를 가리킨다 — 다시 올릴 위쪽 밉 수가 남는다(언리얼 `FTexture2DStreamOut`)
  * @details 변이: 내리기가 새 번호를 등록하면 첫 단언이, `finishUpgradeResidency` 가 위쪽 밉 수를 0 으로 두면 마지막 단언이 진다.
  */

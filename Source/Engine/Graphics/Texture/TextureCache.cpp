@@ -1945,6 +1945,8 @@ namespace sw
                     return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
                 if ( step == Texture2DUploadStep::Failed )
                     return concludeCompletion( *pCache, false );
+                if ( step == Texture2DUploadStep::AlreadyResident )
+                    return concludeCompletion( *pCache, true ); // 장치 교체의 `initRHI` 가 먼저 만들었다 — 그 번호를 그대로 쓴다
                 if ( asyncWait == AsyncWait::Block )
                     return pollCompletion( AsyncWait::Block );
                 return AssetCompletionStep::Submitted;
@@ -1952,7 +1954,8 @@ namespace sw
             case Source::File:
             case Source::CPUBytes:
             {
-                const bool bAlreadyResident = _source == Source::CPUBytes && _pTexture->isRHIValid();
+                // 읽는 사이 장치 교체의 `Texture2D::initRHI` 가 먼저 올렸을 수 있다. 머티리얼은 그 산 번호를 쥐었으니 다시 올리지 않고 끝낸다(올리기 1단계도 거절한다).
+                const bool bAlreadyResident = _pTexture->isRHIValid();
                 if ( bAlreadyResident )
                     return concludeCompletion( *pCache, true );
                 // 제출 CPU 시간(장치 자원 만들기 · 스테이징 복사 · 전송 제출). GPU 전송 완료까지는 아니다(이후 프레임의 폴링). `Busy`(스테이징이 참)는 실패 수로 보인다.

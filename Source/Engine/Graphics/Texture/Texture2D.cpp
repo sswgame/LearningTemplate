@@ -214,8 +214,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Texture.MipRangeSizeMismatch", "Texture2D: the mip range of '%#' is %# bytes but %# were read", relativePath, rangeSize, tailBytes.size() );
             return Texture2DUploadStep::Failed;
         }
-        if ( getHandle() != nullptr )
-            releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
         // 읽은 꼬리를 밉 firstMip 이 맨 위인 이미지로 본다 — 바이트는 옮겨 쓰고 끝나면 돌려준다(복사하지 않는다).
         DDSImageData tailImage;
         tailImage._width      = layout._listMip[firstMip]._width;
@@ -263,8 +263,8 @@ namespace sw
     {
         if ( pDevice == nullptr || relativePath.empty() )
             return Texture2DUploadStep::Failed;
-        if ( getHandle() != nullptr )
-            releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
         DDSImageData        expandedImage;
         const DDSImageData& image = selectDeviceImage( *pDevice, sourceImage, expandedImage );
 
@@ -571,8 +571,8 @@ namespace sw
         const bool bInvalidRenderTargetArguments = pDevice == nullptr || name.empty() || width == 0 || height == 0;
         if ( bInvalidRenderTargetArguments )
             return Texture2DUploadStep::Failed;
-        if ( getHandle() != nullptr )
-            releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
 
         RHITextureDesc desc{};
         desc._width                      = width;
@@ -679,8 +679,8 @@ namespace sw
     {
         if ( pDevice == nullptr || hasCPUBytes() == false )
             return Texture2DUploadStep::Failed;
-        if ( getHandle() != nullptr )
-            releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
         RHITextureDesc desc{};
         desc._width                      = _width;
         desc._height                     = _height;
@@ -741,6 +741,15 @@ namespace sw
         const RHITextureSRVIndex kept = takeKeptSRV();
         releaseRHI( pDevice );
         _keptSRV.store( kept, std::memory_order_release );
+    }
+
+    bool Texture2D::clearForNewUpload( IRHIDevice* pDevice )
+    {
+        if ( isRHIValid() )
+            return false;
+        if ( getHandle() != nullptr )
+            releaseRHIKeepingSRV( pDevice ); // 지키던 번호(예약 · 크기 변경)는 그대로다. 새 텍스처가 그 번호를 다시 묶는다
+        return true;
     }
 
     void Texture2D::detachRHIKeepingSRV( IRHIDevice* pDevice, Texture2DRetiredResource& outRetired )

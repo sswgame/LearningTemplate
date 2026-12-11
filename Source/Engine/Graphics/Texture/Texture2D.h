@@ -47,12 +47,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `Texture2D::beginUploadFromImage` · `beginUploadFromCPUBytes` 의 결과입니다. */
+    /** @brief `Texture2D` 의 업로드 1단계(`beginUploadFromImage` · `beginUploadTail` · `beginRenderTarget` · `beginUploadFromCPUBytes` · `beginUploadMips`)의 결과입니다. */
     enum class Texture2DUploadStep : uint8
     {
-        Submitted = 0, ///< 텍스처를 만들고 업로드를 냈다. `finishUpload` 가 끝남을 확인하고 bindless 에 등록한다
-        Busy,          ///< 스테이징이 차서 못 냈다(만든 텍스처는 지웠다). 다음 프레임에 다시 부른다
-        Failed,        ///< 되풀이해도 안 된다(오류를 남겼고 만든 것은 지웠다)
+        Submitted = 0,   ///< 텍스처를 만들고 업로드를 냈다. `finishUpload` 가 끝남을 확인하고 bindless 에 등록한다
+        Busy,            ///< 스테이징이 차서 못 냈다(만든 텍스처는 지웠다). 다음 프레임에 다시 부른다
+        Failed,          ///< 되풀이해도 안 된다(오류를 남겼고 만든 것은 지웠다)
+        AlreadyResident, ///< 이미 산 SRV 번호로 올라가 있어 아무것도 바꾸지 않았다. 내용을 바꾸려면 `detachRHIKeepingSRV` 로 뗀 뒤 다시 부른다(R-6)
     };
 
     /** @brief 스트리밍이 위쪽 밉을 올리며 내놓은 옛 GPU 자원입니다(`Texture2D::upgradeResidency`). 그 SRV 를 읽는 패킷이 끝난 뒤 해제합니다. */
@@ -157,7 +158,7 @@ namespace sw
          * @details 렌더 타깃 크기 변경 · 핫 리로드가 쓴다 — 번호가 그대로라 그 번호를 쥔 머티리얼을 다시 묶지 않는다(감사 R-6). 번호는 그동안 옛 텍스처를 가리키고, 옛 텍스처는 해제 줄이 펜스 뒤에 지운다.
          */
         void detachRHIKeepingSRV( IRHIDevice* pDevice, Texture2DRetiredResource& outRetired );
-        /** @brief `releaseRHI` 와 같지만 지키던 번호는 남깁니다(올리다 실패 — 부르는 쪽이 그 번호를 누락 체커로 다시 묶는다). */
+        /** @brief `releaseRHI` 와 같지만 지키던 번호는 남깁니다(올리다 실패 — 부르는 쪽이 그 번호를 누락 체커로 다시 묶는다). 산 번호는 놓는다. */
         void releaseRHIKeepingSRV( IRHIDevice* pDevice );
         /** @brief 품질 설정이 남긴 밉 사슬이 모두 GPU 에 있으면 true 입니다(스트리밍이 아직 위쪽 밉을 올리지 않았으면 false). */
         bool isFullyResident() const { return _streamedMipCount == 0; }
@@ -311,6 +312,12 @@ namespace sw
         [[nodiscard]] static Texture2DUploadStep createAndSubmitMips( IRHIDevice& device, string_view relativePath, const DDSImageData& image, RHIFormat format,
                                                                       const Texture2DMipDrop& drop, AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle,
                                                                       RHITransferTicket& outTicket );
+        /**
+         * @brief 새 업로드 앞 정리입니다. 산 SRV 번호가 있으면 아무것도 하지 않고 false 를, 아니면 남은 핸들(낸 업로드 · 실패한 업로드)을 지키던 번호만 남기고 놓은 뒤 true 를 돌려줍니다.
+         * @details 첫 업로드 네 갈래가 이 한 곳을 거친다. 산 번호는 머티리얼 · 데칼이 한 번 받아 쥔 값이라(`getStableSRV`), 다시 올리며 놓으면 그 번호가 해제된 칸이 된다
+         *          (장치 교체의 `initRHI` 가 먼저 올린 텍스처에 읽던 로드가 다시 올리던 길, `RHI.BindlessIndexDead`). 언리얼 `FTexture2DResource` 도 산 RHI 텍스처를 업데이트로만 바꾼다.
+         */
+        [[nodiscard]] bool clearForNewUpload( IRHIDevice* pDevice );
 
         /** @brief 제출했고 끝나지 않은 위쪽 밉 업로드입니다(`beginUploadMips`). 새 텍스처는 `finishUpgradeResidency` 가 등록해 바꿔 끼운다. */
         struct PendingUpgrade
