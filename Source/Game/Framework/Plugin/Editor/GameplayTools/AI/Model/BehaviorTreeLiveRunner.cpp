@@ -7,7 +7,6 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/IBehaviorTreeDebugSource.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
@@ -34,13 +33,9 @@ namespace sw::editor
 
             // 컴포넌트에 안 붙은 실행기(지휘관 AI 등) — 노드 번호는 깊이 우선 번호라 창에 연 파일과 같은 트리 파일을 쥔 실행기만 맞다.
             listDebugRunner.clear();
-            pObject->forEachComponentOfType<GameModeComponent>(
-                [&listDebugRunner]( GameModeComponent* pGameMode )
-            {
-                const IBehaviorTreeDebugSource* pSource = pGameMode->findBehaviorTreeDebugSource();
-                if ( pSource != nullptr )
-                    pSource->collectBehaviorTreeRunners( listDebugRunner );
-            } );
+            const IBehaviorTreeDebugSource* pSource = pObject->findInterface<IBehaviorTreeDebugSource>();
+            if ( pSource != nullptr )
+                pSource->collectBehaviorTreeRunners( listDebugRunner );
             for ( const BehaviorTreeDebugRunner& entry : listDebugRunner )
             {
                 if ( entry._pRunner != nullptr && string_view( entry._treePath ) == treePath )

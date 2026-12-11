@@ -20,6 +20,9 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/ReflectionProbeComponent.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     namespace
@@ -51,6 +54,14 @@ namespace sw
 
             /** @brief IEEE 반정밀도 하나를 float32 로 폅니다(RGBA16F 첨부 읽기). 무한대 · NaN 은 가장 큰 값으로 — 거르기가 NaN 을 퍼뜨리지 않게(`half::toFiniteFloat`). */
             static float32 decodeHalf( uint16 bits ) { return half::fromBits( bits ).toFiniteFloat(); }
+
+            /** @brief 프로브의 베이크 칸(PROPERTY @p pName)을 읽습니다. 베이크 설정은 베이크만 읽으므로 컴포넌트에 getter 를 두지 않는다(언리얼 캡처 설정도 UPROPERTY 를 베이크가 읽는다). */
+            static uint32 readBakeField( const ReflectionProbeComponent& probe, const utf8* pName )
+            {
+                const PropertyInfo* const pInfo = ReflectionProbeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
+                SW_ASSERT( pInfo != nullptr );
+                return pInfo->getValue<uint32>( &probe );
+            }
         };
     } // namespace
 } // namespace sw
@@ -150,7 +161,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "the capture camera could not be created" } );
         }
         const float3 capturePosition = probe.getWorldPosition();
-        const uint32 faceSize        = probe.getCaptureResolution();
+        const uint32 faceSize        = Internal::readBakeField( probe, "_captureResolution" );
         pCamera->setFieldOfViewY( MathUtil::kHalfPi );
         pCamera->setNearPlane( Internal::kCaptureNearPlane );
         pCamera->setFarPlane( Internal::kCaptureFarPlane );
@@ -158,8 +169,8 @@ namespace sw
         manager.getCameraRegistry().setCutCamera( captureCut, pCamera );
 
         outCapture._capturePosition = capturePosition;
-        outCapture._resolution      = probe.getResolution();
-        outCapture._sampleCount     = probe.getBakeSampleCount();
+        outCapture._resolution      = Internal::readBakeField( probe, "_resolution" );
+        outCapture._sampleCount     = Internal::readBakeField( probe, "_bakeSampleCount" );
         outCapture._mipCount        = editor::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
         expected<void> captured{};
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount && captured.has_value(); ++faceIndex )
