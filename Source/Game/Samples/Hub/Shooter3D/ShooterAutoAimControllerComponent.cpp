@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
@@ -64,6 +65,16 @@ namespace sw
 
 namespace sw
 {
+    bool ShooterAutoPlayParams::isEnemiesOff() const
+    {
+        return _pEnemiesOff != nullptr && static_cast<int32>( *_pEnemiesOff ) != 0;
+    }
+
+    bool ShooterAutoPlayParams::isMeleeForced() const
+    {
+        return _pForceMelee != nullptr && static_cast<int32>( *_pForceMelee ) != 0;
+    }
+
     ShooterAutoAimControllerComponent::ShooterAutoAimControllerComponent()
         : _bMelee{ SW_FALSE }
     {

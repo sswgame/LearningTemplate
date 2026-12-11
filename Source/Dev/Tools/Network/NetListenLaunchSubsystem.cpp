@@ -50,7 +50,7 @@ namespace sw
         const bool bPortInRange = 0 < gv_netListenPort && gv_netListenPort <= constant::network::kMaxPort;
         if ( bPortInRange == false )
         {
-            SW_LOG_ERROR_ID( "NetListenLaunch.PortNotUDP", "gv_netListenPort %# is not a UDP port", gv_netListenPort );
+            SW_LOG_ERROR_ID( "NetListenLaunch.PortNotUDP", "gv_netListenPort %# is not a UDP port", static_cast<int32>( gv_netListenPort ) );
             return NetSessionLaunch::Invalid;
         }
         outParams._role          = NetSessionRole::Server;

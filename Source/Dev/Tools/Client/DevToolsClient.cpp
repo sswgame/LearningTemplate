@@ -301,7 +301,7 @@ namespace sw
             SubsystemInitResult initializeSubsystem() override
             {
                 if ( gv_crashTest != 0 )
-                    CrashInjector::crash( static_cast<CrashInjectionKind>( gv_crashTest ) );
+                    CrashInjector::crash( static_cast<CrashInjectionKind>( static_cast<int32>( gv_crashTest ) ) );
                 return SubsystemInitResult::Succeeded;
             }
             void                    shutdownSubsystem() override {}

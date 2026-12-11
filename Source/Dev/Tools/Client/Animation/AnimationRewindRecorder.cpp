@@ -346,7 +346,7 @@ namespace sw
 
     Duration AnimationRewindRecorder::getRequestedWindowSeconds()
     {
-        return Duration::fromSeconds( gv_animationRewindSeconds );
+        return Duration::fromSeconds( static_cast<float32>( gv_animationRewindSeconds ) );
     }
 
     void AnimationRewindRecorder::syncWithRequest()
@@ -354,7 +354,7 @@ namespace sw
         const bool bRequested = isRecordingRequested();
         if ( bRequested != isEnabled() )
             setEnabled( bRequested );
-        const Duration requestedSeconds = AnimationRewindInternal::clampWindow( Duration::fromSeconds( gv_animationRewindSeconds ) );
+        const Duration requestedSeconds = AnimationRewindInternal::clampWindow( Duration::fromSeconds( static_cast<float32>( gv_animationRewindSeconds ) ) );
         if ( requestedSeconds != _windowSeconds )
             setWindowSeconds( requestedSeconds );
     }

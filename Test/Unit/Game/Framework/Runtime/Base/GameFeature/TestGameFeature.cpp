@@ -64,7 +64,7 @@ namespace
         GlobalVariableManager _variables;
         GamePack              _gamePack;
         InputMap              _inputMap;
-        int32                 _volume;
+        GlobalValue<int32>    _volume;
         uint8                 _bRegistered : 1;
 
         GameFeatureScopeFixture()
@@ -75,7 +75,7 @@ namespace
             , _volume{ 10 }
             , _bRegistered{ SW_FALSE }
         {
-            _bRegistered = _variables.registerVariable( "gv_testGameFeatureVolume", GlobalVariableType::Int32, &_volume, int32{ 10 }, "Game feature scope test variable" ) ? SW_TRUE : SW_FALSE;
+            _bRegistered = _variables.registerVariable( "gv_testGameFeatureVolume", _volume, int32{ 10 }, "Game feature scope test variable" ) ? SW_TRUE : SW_FALSE;
         }
 
         /** @brief 이 바탕의 상태에 거는 범위를 만듭니다. */
@@ -102,11 +102,11 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
         scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
         { listOrder.push_back( 2 ); } ) );
         SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &service );
-        SW_EXPECT_EQUAL( 3, fixture._volume );
+        SW_EXPECT_EQUAL( 3, static_cast<int32>( fixture._volume ) );
 
         SW_EXPECT_EQUAL( 0u, scope.deactivate() ); // 해제 검사: 남은 것이 없다
         SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
-        SW_EXPECT_EQUAL( 10, fixture._volume );
+        SW_EXPECT_EQUAL( 10, static_cast<int32>( fixture._volume ) );
         SW_REQUIRE_TRUE( listOrder.size() == 2 );
         SW_EXPECT_EQUAL( 2, listOrder[0] );
         SW_EXPECT_EQUAL( 1, listOrder[1] );
@@ -120,7 +120,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "7" ) );
     }
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
-    SW_EXPECT_EQUAL( 10, fixture._volume );
+    SW_EXPECT_EQUAL( 10, static_cast<int32>( fixture._volume ) );
 }
 
 /** @brief [GameFeatureTest] 같은 타입을 두 번 걸거나 없는 전역 변수를 바꾸면 거절하고 앞의 것은 그대로다 */
@@ -158,7 +158,7 @@ SW_TEST_CASE( GameFeatureTest, SequentialScopesDoNotLeak )
     GameFeatureScope second( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "second" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
     SW_EXPECT_NULL( fixture._gameScope.find<TestOtherService>() );
-    SW_EXPECT_EQUAL( 10, fixture._volume );
+    SW_EXPECT_EQUAL( 10, static_cast<int32>( fixture._volume ) );
     SW_REQUIRE_TRUE( second.registerService( &serviceB ) );
     SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &serviceB );
     second.deactivate();

@@ -39,7 +39,7 @@ namespace sw
 
     void FileReadDiagnostics::recordDeviceRead( size_t byteCount )
     {
-        int64 delayMicro = static_cast<int64>( MathUtil::max( 0, gv_ioEmulationReadLatencyMs ) ) * constant::time::kMicrosecondsPerMillisecond;
+        int64 delayMicro = static_cast<int64>( MathUtil::max( 0, static_cast<int32>( gv_ioEmulationReadLatencyMs ) ) ) * constant::time::kMicrosecondsPerMillisecond;
         if ( gv_ioEmulationReadKilobytesPerSecond > 0 )
             delayMicro += static_cast<int64>( byteCount ) * constant::time::kMicrosecondsPerSecond / ( static_cast<int64>( gv_ioEmulationReadKilobytesPerSecond ) * static_cast<int64>( constant::memory::kBytesPerKilobyte ) );
         if ( delayMicro <= 0 )

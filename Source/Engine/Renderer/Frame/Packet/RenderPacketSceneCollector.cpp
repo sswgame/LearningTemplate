@@ -257,7 +257,7 @@ namespace sw
     void RenderPacketSceneCollector::populateGPUSceneSnapshot( RenderFramePacket& packet, Scene* pActiveScene, GPUUploadQueue* pUploadQueue )
     {
         _gpuSceneBuilder->setGPUInstanceLODEnabled( _bGPUInstanceLODCapable != SW_FALSE );
-        _gpuSceneBuilder->setGPUInstanceLODCrossfadeSeconds( Duration::fromSeconds( gv_lodCrossfadeSeconds ) );
+        _gpuSceneBuilder->setGPUInstanceLODCrossfadeSeconds( Duration::fromSeconds( static_cast<float32>( gv_lodCrossfadeSeconds ) ) );
         populateSnapshot( packet, pActiveScene, pUploadQueue );
     }
 

@@ -134,13 +134,13 @@ namespace sw
             return true;
         if ( _pDev == nullptr )
         {
-            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv", "The debug channel was requested (-gv_debugChannelPort=%#) before the dev console started", gv_debugChannelPort );
+            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv", "The debug channel was requested (-gv_debugChannelPort=%#) before the dev console started", static_cast<int32>( gv_debugChannelPort ) );
             return false;
         }
         // 토큰은 표준 입력으로 온다(`set gv_debugChannelToken …` — 명령줄은 같은 기계의 다른 사용자도 프로세스 목록으로 읽는다). 오면 `poll` 이 연다. 토큰 없이는 열지 않는다.
         if ( gv_debugChannelToken.isEmpty() )
         {
-            SW_LOG_INFO_ID( "Server.DebugChannelWaitsForToken", "The debug channel (port %#) opens when gv_debugChannelToken arrives on standard input", gv_debugChannelPort );
+            SW_LOG_INFO_ID( "Server.DebugChannelWaitsForToken", "The debug channel (port %#) opens when gv_debugChannelToken arrives on standard input", static_cast<int32>( gv_debugChannelPort ) );
             _bChannelPending = SW_TRUE;
             return true;
         }
@@ -185,7 +185,7 @@ namespace sw
         } ) );
         if ( bStarted == false )
         {
-            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv2", "The debug channel was requested (-gv_debugChannelPort=%#) but could not start", gv_debugChannelPort );
+            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv2", "The debug channel was requested (-gv_debugChannelPort=%#) but could not start", static_cast<int32>( gv_debugChannelPort ) );
             _pDev->_channel.reset();
             _pDev->_transport.reset();
             return false;

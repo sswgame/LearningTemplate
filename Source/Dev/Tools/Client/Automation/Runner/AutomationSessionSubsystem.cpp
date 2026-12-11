@@ -233,7 +233,7 @@ namespace sw
     {
         if ( gv_scenarioPresentInterval < 1 )
         {
-            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.PresentIntervalInvalid", "[Scenario] gv_scenarioPresentInterval=%# must be 1 or more (1 = present every frame)", gv_scenarioPresentInterval );
+            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.PresentIntervalInvalid", "[Scenario] gv_scenarioPresentInterval=%# must be 1 or more (1 = present every frame)", static_cast<int32>( gv_scenarioPresentInterval ) );
             return false;
         }
         // 같은 커밋에서 이미 통과한 단계를 뺀다(묶음 검증 gpu-release). 표를 읽지 못하면 아래에서 단계마다 읽기 오류로 진다.

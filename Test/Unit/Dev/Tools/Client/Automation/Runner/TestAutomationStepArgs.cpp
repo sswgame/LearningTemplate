@@ -8,12 +8,20 @@
 
 using namespace sw;
 
+namespace
+{
+    /** @brief 열거 변수 칸의 형식입니다. 이름(`TestMode`)은 등록 때 주고 글 파서는 테스트가 건다. */
+    enum class TestMode : int32
+    {
+    };
+} // namespace
+
 /** @brief [AutomationStepArgsTest] 열거형 변수는 열거자 이름으로 견준다 — 명령줄이 이름만 받으므로 `<Launch>` 의 이름 값이 "다르다" 로 읽히면 기동을 멈췄다(Scenario.hub.desktop.devicelost) */
 SW_TEST_CASE( AutomationStepArgsTest, EnumVariableComparesByEnumeratorName )
 {
     GlobalVariableManager manager;
-    int32                 value{ 1 }; // First
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testStepArgsEnum", GlobalVariableType::Enum, &value, int32{ 1 }, "", "TestMode" ) );
+    GlobalValue<TestMode> value{ static_cast<TestMode>( 1 ) }; // First
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testStepArgsEnum", value, int32{ 1 }, "", "TestMode" ) );
     manager.setEnumTextParser( SW_DELEGATE_LAMBDA( GlobalVariableEnumTextParser, []( string_view enumType, string_view text, int32& outValue ) -> bool
     {
         if ( enumType != "TestMode" )

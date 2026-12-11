@@ -740,12 +740,12 @@ namespace sw
 
         // 메시 종류 수입니다. 배치 키에 메시가 들어가므로 종류 수가 곧 배치 수입니다. 1 이면 배치가 하나로 합쳐져서
         // 드로우 경로(드로우별 상수와 바인딩)를 전혀 측정하지 못합니다. 실제 씬은 늘 여러 메시를 씁니다.
-        uint32 meshVariantCount = static_cast<uint32>( MathUtil::max( 1, gv_stressTestMeshVariants ) );
+        uint32 meshVariantCount = static_cast<uint32>( MathUtil::max( 1, static_cast<int32>( gv_stressTestMeshVariants ) ) );
         meshVariantCount        = MathUtil::min( meshVariantCount, meshCount );
 
         // 도형을 몇 종 섞을지 정합니다. 1 이면 큐브만 씁니다(기존 측정과 스크린샷을 유지합니다). 스캔 소품이면 종류 = 소품이다.
         const uint32 shapeCount = static_cast<uint32>(
-            MathUtil::clamp( gv_stressTestMeshShapes, 1, static_cast<int32>( SW_COUNT_OF( kArrBenchShape ) ) ) );
+            MathUtil::clamp( static_cast<int32>( gv_stressTestMeshShapes ), 1, static_cast<int32>( SW_COUNT_OF( kArrBenchShape ) ) ) );
         if ( gv_stressTestScanProps != 0 )
         {
             // 인스턴스 배치는 머티리얼 포인터 하나를 받는다 — 소품 머티리얼을 캐시에서 쥐고 놓는 수명은 컴포넌트 경로에만 있다.
@@ -773,7 +773,7 @@ namespace sw
         _listBenchExtra.clear();
 
         const uint32 transparentPercent =
-            ( gv_stressTestTransparent > 0 ) ? static_cast<uint32>( MathUtil::min( gv_stressTestTransparent, 100 ) ) : 0u;
+            ( gv_stressTestTransparent > 0 ) ? static_cast<uint32>( MathUtil::min( static_cast<int32>( gv_stressTestTransparent ), 100 ) ) : 0u;
         vector<shared_ptr<MaterialInstance>> listTransparentMaterial;
         if ( transparentPercent > 0 )
             createTransparentMaterials( listTransparentMaterial );
@@ -785,7 +785,7 @@ namespace sw
             spawnInstancedGrid( pObjects, pSceneMaterial, meshCount, meshVariantCount, side, origin );
             // 스폰 · 소멸 부하(`-gv_stressTestSpawnChurn`)는 인스턴스 격자 위에 메시 컴포넌트 큐브를 그 수만큼 따로 두고 `updateSpawnChurn` 이 프레임마다 지우고 새로 만든다 —
             // 큰 인스턴스 집합 옆에서 프리미티브 몇 개가 드나드는 씬(GPUScene 부분 수집 측정, load/instancechurn)이다.
-            const uint32 churnCubeCount = MathUtil::min( static_cast<uint32>( MathUtil::max( gv_stressTestSpawnChurn, 0 ) ), meshCount );
+            const uint32 churnCubeCount = MathUtil::min( static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestSpawnChurn ), 0 ) ), meshCount );
             for ( uint32 index = 0; index < churnCubeCount; ++index )
             {
                 if ( MeshComponent* pMesh = spawnCube( pObjects, pSceneMaterial, index, side, origin ) )
@@ -904,7 +904,7 @@ namespace sw
 
     void StressTestScene::spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody )
     {
-        const uint32 followerCount = static_cast<uint32>( MathUtil::max( gv_stressTestCharacterFollowers, 0 ) );
+        const uint32 followerCount = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacterFollowers ), 0 ) );
         const bool   bWeapon       = gv_stressTestCharacterWeapon != 0;
         if ( pBody == nullptr || ( followerCount == 0 && bWeapon == false ) )
             return;
@@ -1015,14 +1015,14 @@ namespace sw
         spawnGround( pScene, halfExtent );
         _ragdollHalfExtent = halfExtent;
         applyFraming( pScene, FramingMode::Ragdoll );
-        SW_LOG_INFO_ID( "StressTestScene.ScenePlacedRagdollCrowd", "[Bench] In scene '%#', placed a ragdoll crowd of %# in a %#x%# grid (period %# frames).", pScene->getName(), ragdollCount, columns, rows, gv_stressTestRagdollPeriod );
+        SW_LOG_INFO_ID( "StressTestScene.ScenePlacedRagdollCrowd", "[Bench] In scene '%#', placed a ragdoll crowd of %# in a %#x%# grid (period %# frames).", pScene->getName(), ragdollCount, columns, rows, static_cast<int32>( gv_stressTestRagdollPeriod ) );
     }
 
     void StressTestScene::updateRagdollChurn( GameObjectManager* pObjects )
     {
         if ( _listRagdoll.empty() )
             return;
-        const uint32 period = static_cast<uint32>( MathUtil::max( gv_stressTestRagdollPeriod, 1 ) );
+        const uint32 period = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestRagdollPeriod ), 1 ) );
         const uint32 frame  = _ragdollFrame++;
         if ( frame % kRagdollLogInterval == kRagdollLogInterval - 1u )
         {
@@ -1121,7 +1121,7 @@ namespace sw
     {
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        const float32 distance = computeFaceCameraDistance( static_cast<uint32>( MathUtil::max( gv_stressTestFaces, 1 ) ) );
+        const float32 distance = computeFaceCameraDistance( static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestFaces ), 1 ) ) );
         for ( CameraComponent* pCamera : pScene->getObjectManager()->getCameraRegistry().getAll() )
         {
             if ( isFramedCamera( pCamera ) == false )
@@ -1143,7 +1143,7 @@ namespace sw
             return;
         // 캐릭터 키(~2 m)가 화면을 채우도록 허리 높이를 본다. 큐브 격자 맞춤(frameOneCamera)은 바닥 높이 원점을 본다.
         // 격자(`-gv_stressTestCharacterColumns`)로 배치했다면 앞 위쪽에서 격자 가운데를 내려다봅니다. 앞줄은 크고 뒷줄은 작게 보입니다.
-        const uint32  characterCount = static_cast<uint32>( MathUtil::max( gv_stressTestCharacters, 1 ) );
+        const uint32  characterCount = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacters ), 1 ) );
         const uint32  columns        = ( gv_stressTestCharacterColumns > 0 ) ? static_cast<uint32>( gv_stressTestCharacterColumns ) : characterCount;
         const float32 depth          = static_cast<float32>( ( characterCount + columns - 1 ) / columns - 1 ) * _settings._characterSpacing;
         for ( CameraComponent* pCamera : pScene->getObjectManager()->getCameraRegistry().getAll() )
@@ -1220,7 +1220,7 @@ namespace sw
         // 틱 무버입니다. 첫 번째 무버만 틱 안에서 위치와 스케일을 씁니다(게임플레이의 일반적인 패턴). 나머지는 틱만 실행되어,
         // 한 오브젝트에 틱 컴포넌트가 여럿일 때의 디스패치 비용을 측정합니다.
         const int32  moverCount  = gv_stressTestTickMovers;
-        const uint32 movePercent = static_cast<uint32>( MathUtil::clamp( gv_stressTestMovePercent, 0, 100 ) );
+        const uint32 movePercent = static_cast<uint32>( MathUtil::clamp( static_cast<int32>( gv_stressTestMovePercent ), 0, 100 ) );
         for ( int32 moverIndex = 0; moverIndex < moverCount; ++moverIndex )
         {
             StressTestMoverComponent* pMover = pObject->addComponent<StressTestMoverComponent>();
@@ -1345,7 +1345,8 @@ namespace sw
 
         // 반경은 비용을 정하는 값입니다. 기본값은 격자 간격의 몇 배로 두어 한 픽셀에 라이트가
         // 여럿 닿게 합니다. 그래야 루프가 실제로 돌아서 라이트 수에 따른 비용을 측정할 수 있습니다.
-        const float32 radius = ( gv_stressTestLightRadius > 0.0f ) ? gv_stressTestLightRadius : ( _settings._cubeSpacing * _settings._lightRadiusSpacingRatio );
+        const float32 lightRadius = gv_stressTestLightRadius;
+        const float32 radius      = ( lightRadius > 0.0f ) ? lightRadius : ( _settings._cubeSpacing * _settings._lightRadiusSpacingRatio );
 
         for ( int32 lightIndex = 0; lightIndex < lightCount; ++lightIndex )
         {
@@ -1578,7 +1579,7 @@ namespace sw
             }
             case FramingMode::Character:
             {
-                frameCharacterCameras( pScene, computeCharacterHalfExtent( static_cast<uint32>( MathUtil::max( gv_stressTestCharacters, 1 ) ) ) );
+                frameCharacterCameras( pScene, computeCharacterHalfExtent( static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacters ), 1 ) ) ) );
                 break;
             }
             case FramingMode::Combat:
@@ -1645,7 +1646,7 @@ namespace sw
         const uint32  count       = _listInstanceBatch.empty() ? static_cast<uint32>( _listBenchMesh.size() ) : _instanceCubeCount;
         const uint32  side        = MathUtil::max( _benchGridSide, 1u );
         const float32 origin      = -0.5f * static_cast<float32>( side - 1 ) * _settings._cubeSpacing;
-        const uint32  movePercent = static_cast<uint32>( MathUtil::clamp( gv_stressTestMovePercent, 0, 100 ) );
+        const uint32  movePercent = static_cast<uint32>( MathUtil::clamp( static_cast<int32>( gv_stressTestMovePercent ), 0, 100 ) );
         if ( _listInstanceBatch.empty() == false )
         {
             // 인스턴스 배치에는 씬 컴포넌트도 배치 쓰기도 없습니다. 월드 행렬을 항목에 바로 적습니다(언리얼의 ISM 에 해당합니다). 회전은
@@ -1851,7 +1852,7 @@ namespace sw
 
     uint32 StressTestScene::getRigCharacterCount()
     {
-        return static_cast<uint32>( MathUtil::max( gv_stressTestRig, 0 ) );
+        return static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestRig ), 0 ) );
     }
 
     int32 StressTestScene::getRigView()
@@ -2046,7 +2047,7 @@ namespace sw
             {
                 // 한 명 — 상반신 · 다리가 함께 들어오게 비스듬히 가까이(손잡이 · 시선 · 망토 · 발이 한 화면).
                 const float3 arrEye[] = { _settings._rigViewFrontLeft, _settings._rigViewFront, _settings._rigViewRightSide, _settings._rigViewBackRight };
-                pCamera->setLocalPosition( arrEye[MathUtil::clamp( gv_stressTestRigView, 0, 3 )] );
+                pCamera->setLocalPosition( arrEye[MathUtil::clamp( static_cast<int32>( gv_stressTestRigView ), 0, 3 )] );
                 pCamera->lookAt( _settings._rigViewFocus );
                 continue;
             }
@@ -2158,7 +2159,7 @@ namespace sw
     void StressTestScene::updateProbes( GameObjectManager* pObjects )
     {
         ++_probeFrame;
-        if ( _probeFrame != static_cast<uint32>( MathUtil::max( gv_stressTestWatchFrame, 1 ) ) )
+        if ( _probeFrame != static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestWatchFrame ), 1 ) ) )
             return;
 
         if ( gv_stressTestUiHangulGlyphs > 0 && pObjects != nullptr )
@@ -2177,7 +2178,7 @@ namespace sw
                 pText->setSpace( WidgetSpace::Screen );
                 pText->setContent( std::move( text ) );
                 _listBenchExtra.push_back( pText->getHandle() );
-                SW_LOG_INFO_ID( "StressTestScene.ProbeFrameHangulSyllables", "[Bench] probe frame %#: %# Hangul syllables on screen", _probeFrame, gv_stressTestUiHangulGlyphs );
+                SW_LOG_INFO_ID( "StressTestScene.ProbeFrameHangulSyllables", "[Bench] probe frame %#: %# Hangul syllables on screen", _probeFrame, static_cast<int32>( gv_stressTestUiHangulGlyphs ) );
             }
         }
 

@@ -32,7 +32,7 @@ namespace
         EditInteraction          _interaction;
         EditorStateTextHistory   _history;
         GlobalVariablesViewModel _model;
-        int32                    _value;
+        GlobalValue<int32>       _value;
 
         GlobalVariablesViewModelTest()
             : _manager{}
@@ -42,10 +42,10 @@ namespace
             , _model{ _history }
             , _value{ 0 }
         {
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_zeta", GlobalVariableType::Int32, &_value, int32{ 0 }, "last letter", "", "ModA" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_alpha", GlobalVariableType::Int32, &_value, int32{ 0 }, "first letter", "", "ModB" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_beta", GlobalVariableType::Int32, &_value, int32{ 0 }, "second letter", "", "ModA" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_testOnly", GlobalVariableType::Int32, &_value, int32{ 0 }, "switch", "", "ModA", 4, true ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "gv_zeta", _value, int32{ 0 }, "last letter", "", "ModA" ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "gv_alpha", _value, int32{ 0 }, "first letter", "", "ModB" ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "gv_beta", _value, int32{ 0 }, "second letter", "", "ModA" ) );
+            SW_EXPECT_TRUE( _manager.registerVariable( "gv_testOnly", _value, int32{ 0 }, "switch", "", "ModA", true ) );
         }
 
         /** @brief 훑기가 끝날 때까지 폴링합니다(작업 시스템이 있으면 워커가 돈다). 시한 안에 끝나면 true 입니다. */

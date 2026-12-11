@@ -32,7 +32,7 @@ namespace sw
 
     float32 GameTimeScaleSubsystem::getSetting() const
     {
-        return MathUtil::clamp( gv_timeScale, kMinScale, kMaxScale );
+        return MathUtil::clamp( static_cast<float32>( gv_timeScale ), kMinScale, kMaxScale );
     }
 
     bool GameTimeScaleSubsystem::isPaused() const

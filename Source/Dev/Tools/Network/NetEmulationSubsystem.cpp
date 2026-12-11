@@ -41,8 +41,8 @@ namespace sw
             static NetEmulationConditions makeConditionsFromGlobalVariables()
             {
                 fixed_string<constant::buffer::kMax256> overrideText;
-                overrideText.assignFormat( "latencyMs=%# jitterMs=%# lossPercent=%# duplicatePercent=%# reorderPercent=%# bandwidthKBps=%#", gv_netEmulationLatencyMs,
-                                           gv_netEmulationJitterMs, gv_netEmulationLossPercent, gv_netEmulationDuplicatePercent, gv_netEmulationReorderPercent, gv_netEmulationBandwidthKilobytesPerSecond );
+                overrideText.assignFormat( "latencyMs=%# jitterMs=%# lossPercent=%# duplicatePercent=%# reorderPercent=%# bandwidthKBps=%#", static_cast<int32>( gv_netEmulationLatencyMs ),
+                                           static_cast<int32>( gv_netEmulationJitterMs ), static_cast<int32>( gv_netEmulationLossPercent ), static_cast<int32>( gv_netEmulationDuplicatePercent ), static_cast<int32>( gv_netEmulationReorderPercent ), static_cast<int32>( gv_netEmulationBandwidthKilobytesPerSecond ) );
                 const expected<NetEmulationConditions> conditions = NetEmulationConditions::parseOverrides( overrideText.c_str(), NetEmulationConditions{} );
                 if ( conditions.has_value() == false )
                 {

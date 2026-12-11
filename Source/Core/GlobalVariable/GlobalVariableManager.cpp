@@ -16,29 +16,59 @@ namespace sw
     {
         struct GlobalVariableInternal
         {
+            /** @brief 값 칸(`GlobalValueStorage<TBits>`, `getGlobalVariableData` 가 낸 주소)입니다. */
+            template <typename TBits>
+            static GlobalValueStorage<TBits>& getStorage( void* pData )
+            {
+                return *static_cast<GlobalValueStorage<TBits>*>( pData );
+            }
+            template <typename TBits>
+            static const GlobalValueStorage<TBits>& getStorage( const void* pData )
+            {
+                return *static_cast<const GlobalValueStorage<TBits>*>( pData );
+            }
+
+            /** @brief enum 칸은 크기가 같은 정수 칸이다(`GlobalValueBits`). */
             static void writeEnumValue( void* pData, uint32 typeSize, int32 assignedValue )
             {
                 if ( pData == nullptr )
                     return;
                 if ( typeSize == 1 )
-                    *static_cast<uint8*>( pData ) = static_cast<uint8>( assignedValue );
+                    getStorage<uint8>( pData ).storeBits( static_cast<uint8>( assignedValue ) );
                 else if ( typeSize == 2 )
-                    *static_cast<uint16*>( pData ) = static_cast<uint16>( assignedValue );
+                    getStorage<uint16>( pData ).storeBits( static_cast<uint16>( assignedValue ) );
                 else if ( typeSize == 8 )
-                    *static_cast<int64*>( pData ) = static_cast<int64>( assignedValue );
+                    getStorage<int64>( pData ).storeBits( static_cast<int64>( assignedValue ) );
                 else
-                    *static_cast<int32*>( pData ) = assignedValue;
+                    getStorage<int32>( pData ).storeBits( assignedValue );
             }
 
             static int32 readEnumValue( const void* pData, uint32 typeSize )
             {
                 if ( typeSize == 1 )
-                    return *static_cast<const uint8*>( pData );
+                    return getStorage<uint8>( pData ).loadBits();
                 if ( typeSize == 2 )
-                    return *static_cast<const uint16*>( pData );
+                    return getStorage<uint16>( pData ).loadBits();
                 if ( typeSize == 8 )
-                    return static_cast<int32>( *static_cast<const int64*>( pData ) );
-                return *static_cast<const int32*>( pData );
+                    return static_cast<int32>( getStorage<int64>( pData ).loadBits() );
+                return getStorage<int32>( pData ).loadBits();
+            }
+
+            /** @brief bool · int32 · float32 값을 글로 바꿉니다(enum 은 int32 숫자 글). 지금 값과 기본값이 같은 형식기를 쓴다. */
+            template <typename T>
+            static string formatScalar( T value )
+            {
+                if constexpr ( std::is_same_v<T, bool> )
+                {
+                    return value ? "true" : "false";
+                }
+                else
+                {
+                    // std::to_string 은 힙을 쓰므로 스택 버퍼로 바꾼다
+                    StringBuilder<constant::buffer::kMax32> sb;
+                    sb.append( value );
+                    return string( sb.view() );
+                }
             }
 
             /** @brief 디스크 경로 변수의 상대 경로 기준입니다(`setPathBaseFolder` - 기동 때 한 번, 그 뒤 읽기만). */
@@ -90,21 +120,7 @@ namespace sw
         template <typename T>
         struct GlobalVariableScalarOps
         {
-            static string formatValue( const GlobalVariableInfo& info )
-            {
-                const T value = *static_cast<const T*>( info._pData );
-                if constexpr ( std::is_same_v<T, bool> )
-                {
-                    return value ? "true" : "false";
-                }
-                else
-                {
-                    // std::to_string 은 힙을 쓰므로 스택 버퍼로 바꾼다
-                    StringBuilder<constant::buffer::kMax32> sb;
-                    sb.append( value );
-                    return string( sb.view() );
-                }
-            }
+            static string formatValue( const GlobalVariableInfo& info ) { return GlobalVariableInternal::formatScalar( GlobalVariableInternal::getStorage<T>( info._pData ).loadBits() ); }
 
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
             {
@@ -119,14 +135,14 @@ namespace sw
                     bParsed = StringUtil::parseFloat( text, value );
                 if ( bParsed == false )
                     return false;
-                *static_cast<T*>( info._pData ) = value;
+                GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( value );
                 return true;
             }
 
             static void writeDefault( GlobalVariableInfo& info )
             {
                 if ( std::holds_alternative<T>( info._defaultValue ) )
-                    *static_cast<T*>( info._pData ) = std::get<T>( info._defaultValue );
+                    GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( std::get<T>( info._defaultValue ) );
             }
 
             static void addCommandLineArgument( CommandLine& commandLine, const GlobalVariableInfo& info )
@@ -140,7 +156,7 @@ namespace sw
                 T value{};
                 if ( commandLine.getArgument( info._name, value ) == false )
                     return false;
-                *static_cast<T*>( info._pData ) = value;
+                GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( value );
                 return true;
             }
         };
@@ -255,12 +271,7 @@ namespace sw
          */
         struct GlobalVariableEnumOps
         {
-            static string formatValue( const GlobalVariableInfo& info )
-            {
-                StringBuilder<constant::buffer::kMax32> sb;
-                sb.append( GlobalVariableInternal::readEnumValue( info._pData, info._typeSize ) );
-                return string( sb.view() );
-            }
+            static string formatValue( const GlobalVariableInfo& info ) { return GlobalVariableInternal::formatScalar( GlobalVariableInternal::readEnumValue( info._pData, info._typeSize ) ); }
 
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
             {
@@ -361,12 +372,12 @@ namespace sw
             return T{};
         if constexpr ( std::is_same_v<T, bool> )
         {
-            return _type == GlobalVariableType::Boolean ? *static_cast<const bool*>( _pData ) : false;
+            return _type == GlobalVariableType::Boolean ? GlobalVariableInternal::getStorage<bool>( _pData ).loadBits() : false;
         }
         else if constexpr ( std::is_same_v<T, int32> )
         {
             if ( _type == GlobalVariableType::Int32 )
-                return *static_cast<const int32*>( _pData );
+                return GlobalVariableInternal::getStorage<int32>( _pData ).loadBits();
             if ( _type == GlobalVariableType::Enum )
                 return GlobalVariableInternal::readEnumValue( _pData, _typeSize );
             return 0;
@@ -374,7 +385,7 @@ namespace sw
         else
         {
             static_assert( std::is_same_v<T, float32>, "getValue takes bool, int32 or float32 (text goes through getValueAsString)" );
-            return _type == GlobalVariableType::Float ? *static_cast<const float32*>( _pData ) : 0.0f;
+            return _type == GlobalVariableType::Float ? GlobalVariableInternal::getStorage<float32>( _pData ).loadBits() : 0.0f;
         }
     }
     template SW_API bool    GlobalVariableInfo::getValue<bool>() const;
@@ -397,20 +408,16 @@ namespace sw
             return "";
         if ( isTextType() )
             return std::holds_alternative<string>( _defaultValue ) ? std::get<string>( _defaultValue ) : string{};
-        // 값 칸이 아니라 빈 칸에 기본값을 써서 같은 형식기로 글을 만든다(bool · 정수 · 실수 · enum 은 8 바이트 안이다).
-        // 변경 콜백 칸은 옮기지 않는다 — 형식기가 읽는 칸(형식 · 크기 · 기본값 · enum 이름)만 사본에 둔다.
-        int64              storage{ 0 };
-        GlobalVariableInfo scratch;
-        scratch._name                    = _name;
-        scratch._type                    = _type;
-        scratch._pData                   = &storage;
-        scratch._defaultValue            = _defaultValue;
-        scratch._enumType                = _enumType;
-        scratch._typeSize                = _typeSize;
-        scratch._pEnumTextParser         = _pEnumTextParser;
-        const GlobalVariableTypeOps& row = GlobalVariableTypeTable::getRow( _type );
-        row._writeDefault( scratch );
-        return row._formatValue( scratch );
+        // 지금 값과 같은 형식기로 만든다(enum 기본값은 int32 라 `GlobalVariableEnumOps::formatValue` 처럼 숫자 글이다).
+        return std::visit(
+            []( const auto& value ) -> string
+        {
+            if constexpr ( std::is_same_v<std::decay_t<decltype( value )>, string> )
+                return value;
+            else
+                return GlobalVariableInternal::formatScalar( value );
+        },
+            _defaultValue );
     }
 
     string GlobalVariableInfo::getTypeName() const
@@ -430,12 +437,12 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Boolean )
                 return false;
-            *static_cast<bool*>( _pData ) = assignedValue;
+            GlobalVariableInternal::getStorage<bool>( _pData ).storeBits( assignedValue );
         }
         else if constexpr ( std::is_same_v<T, int32> )
         {
             if ( _type == GlobalVariableType::Int32 )
-                *static_cast<int32*>( _pData ) = assignedValue;
+                GlobalVariableInternal::getStorage<int32>( _pData ).storeBits( assignedValue );
             else if ( _type == GlobalVariableType::Enum )
                 GlobalVariableInternal::writeEnumValue( _pData, _typeSize, assignedValue );
             else
@@ -445,7 +452,7 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Float )
                 return false;
-            *static_cast<float32*>( _pData ) = assignedValue;
+            GlobalVariableInternal::getStorage<float32>( _pData ).storeBits( assignedValue );
         }
         else
         {
@@ -601,7 +608,7 @@ namespace sw
      *
      * std::unique_lock 을 잡아 동시 등록 경쟁을 막고, string_view 로 조회해 불필요한 string 을 만들지 않고 이미 있는지 확인합니다.
      */
-    bool GlobalVariableManager::registerVariable( string_view name, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType, string_view moduleName, uint32 typeSize, bool bTestOnly )
+    bool GlobalVariableManager::registerStorage( string_view name, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType, string_view moduleName, uint32 typeSize, bool bTestOnly )
     {
         if ( name.empty() || pData == nullptr )
             return false;
@@ -666,15 +673,15 @@ namespace sw
         while ( pCurrent != nullptr )
         {
             // 이름 중복 · 모르는 형식은 registerVariable 이 경고로 남긴다 — 나머지 변수는 이어서 등록한다.
-            (void)registerVariable( pCurrent->_pName,
-                                    pCurrent->_type,
-                                    pCurrent->_pData,
-                                    pCurrent->_defaultValue,
-                                    pCurrent->_pDescription,
-                                    pCurrent->_pEnumType,
-                                    pCurrent->_pModuleName,
-                                    pCurrent->_typeSize,
-                                    pCurrent->_bTestOnly );
+            (void)registerStorage( pCurrent->_pName,
+                                   pCurrent->_type,
+                                   pCurrent->_pData,
+                                   pCurrent->_defaultValue,
+                                   pCurrent->_pDescription,
+                                   pCurrent->_pEnumType,
+                                   pCurrent->_pModuleName,
+                                   pCurrent->_typeSize,
+                                   pCurrent->_bTestOnly );
             pCurrent = pCurrent->_pNext;
         }
     }

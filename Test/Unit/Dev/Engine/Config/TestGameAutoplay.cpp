@@ -16,7 +16,7 @@ using namespace sw;
 namespace
 {
     /** @brief 가짜 게임의 자동 플레이 스위치(게임 모듈의 `gv_<게임>AutoPlay` 자리)입니다. */
-    int32 s_fakeGameAutoPlay = 0;
+    GlobalValue<int32> s_fakeGameAutoPlay{ 0 };
 
     /** @brief 변경 콜백이 불린 횟수입니다. */
     int32 s_autoPlayChangedCount = 0;
@@ -37,7 +37,7 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
     const GameAutoplayRegistration* pBefore = GameAutoplay::findActive(); // 올라 있는 게임의 등록(없으면 nullptr)
 
     GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
-    SW_REQUIRE_TRUE( variables.registerVariable( "gv_fakeGameAutoPlay", GlobalVariableType::Int32, &s_fakeGameAutoPlay, int32{ 0 }, "fake game autoplay", "", "GameAutoplayTest" ) );
+    SW_REQUIRE_TRUE( variables.registerVariable( "gv_fakeGameAutoPlay", s_fakeGameAutoPlay, int32{ 0 }, "fake game autoplay", "", "GameAutoplayTest" ) );
     GlobalVariableInfo* pInfo = variables.findVariable( "gv_fakeGameAutoPlay" );
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )
@@ -56,10 +56,10 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
 
             // 툴바 · 콘솔의 스위치는 전역 변수 표를 거쳐 쓴다 — 콜백이 불린다.
             SW_EXPECT_TRUE( GameAutoplay::setOn( false ) );
-            SW_EXPECT_EQUAL( 0, s_fakeGameAutoPlay );
+            SW_EXPECT_EQUAL( 0, static_cast<int32>( s_fakeGameAutoPlay ) );
             SW_EXPECT_EQUAL( 1, s_autoPlayChangedCount );
             SW_EXPECT_TRUE( GameAutoplay::setOn( true ) );
-            SW_EXPECT_EQUAL( 1, s_fakeGameAutoPlay );
+            SW_EXPECT_EQUAL( 1, static_cast<int32>( s_fakeGameAutoPlay ) );
         }
         SW_EXPECT_TRUE_MSG( GameAutoplay::findActive() == pBefore, "the unloaded game's autoplay is still registered" );
     }

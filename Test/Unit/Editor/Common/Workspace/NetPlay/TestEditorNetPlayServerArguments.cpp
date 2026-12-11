@@ -30,7 +30,7 @@ SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly 
     // 서버 쪽(`ServerDebugControl`)과 같은 이름 · 형식의 변수에 서버 콘솔이 쓴다.
     GlobalVariableManager variables;
     GlobalSecret          token;
-    SW_REQUIRE_TRUE( variables.registerVariable( "gv_debugChannelToken", GlobalVariableType::Secret, &token, string{}, "test" ) );
+    SW_REQUIRE_TRUE( variables.registerVariable( "gv_debugChannelToken", token, string{}, "test" ) );
     DevConsole console( &variables );
     SW_EXPECT_TRUE( console.submit( EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( "0123abcd" ).reveal() ) == DevConsoleResult::Ok );
     SW_EXPECT_EQUAL( string_view( "0123abcd" ), token.reveal().view() );
