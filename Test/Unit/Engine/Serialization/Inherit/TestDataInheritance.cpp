@@ -10,6 +10,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 #include <utility>
@@ -578,14 +579,13 @@ SW_TEST_CASE( DataInheritanceTest, BaseFileIsWrittenAsAGUIDAndReadAsThePathItHas
         AssetIndexLayer{ "one", { AssetIndexEntry{ guid, "common/data/items.xml" } } }
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetIndex previous = AssetIndex::install( *registry );
+    const test::ScopedAssetIndex scope{ *registry };
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e" ), DataInheritance::makeBaseText( "common/data/items.xml" ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e#helmet" ), DataInheritance::makeBaseText( "common/data/items.xml#helmet" ) );
     SW_EXPECT_EQUAL( string( "helmet" ), DataInheritance::makeBaseText( "helmet" ) );
     SW_EXPECT_EQUAL( string( "common/data/items.xml" ), DataInheritance::findBasePath( "<Doc _base=\"guid:0000000000000000000000000000ba5e\" />" ) );
     SW_EXPECT_EQUAL( string( "common/data/items.xml#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000ba5e#helmet" ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000dead#helmet" ) );
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /** @brief [DataInheritanceTest] 칸 규칙 · 메타 속성 · 조건 원소는 XML 이름 규칙(대소문자 무시, 철자가 갈리면 경고)으로 찾는다 */

@@ -276,6 +276,14 @@ namespace sw
         if ( pSurface == nullptr )
             return {};
         _listSurface.push_back( pSurface );
+        // 표면이 없어 실패로 둔 종류는 나중에 온 표면(스트리밍 셀 · 스폰한 프리팹)이 맡으면 다시 마련한다(언리얼도 경계 볼륨이 들어오면 다시 짓는다).
+        if ( _listFailedAgentType.empty() == false )
+        {
+            const NavAgentTypeDef* pDefault    = getSettings().findAgentType( hashed_string{} );
+            const hashed_string    defaultName = pDefault != nullptr ? pDefault->_name : hashed_string{};
+            (void)VectorUtil::removeIf( _listFailedAgentType, [pSurface, &defaultName]( const hashed_string& failed )
+            { return pSurface->supportsAgentType( failed, defaultName ); } );
+        }
         return _surfaceSubscriptions.issue( pSurface );
     }
 
@@ -488,20 +496,11 @@ namespace sw
             SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime", "Cooked navmesh '%#' (%#) %# - baking at runtime", cookedPath.c_str(), agentType._name.c_str(), pReason );
             return CookedInstall::Bake;
         };
-        // 쿠커는 표면이 맡는 에이전트 종류만 굽는다(`SceneNavigationCooker::cookScene`). 표면이 없는 종류는 쿠킹본이 없는 게 맞으니 쿠킹 실행은 그 종류를
-        // 내비 없이 둔다(언리얼도 NavMeshBoundsVolume 이 없으면 내비메시가 없다). 표면이 있는데 쿠킹본이 없을 때만 다시 쿠킹하라는 오류다.
-        const auto missing = [&reject, &runtime, &agentType]( const utf8* pReason ) -> CookedInstall
-        {
-            if ( runtime._pSurface != nullptr || AssetIO::getContentSource() != ContentSource::Cooked )
-                return reject( pReason );
-            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshNoSurface", "Agent type '%#' has no navmesh surface in this scene - the cook bakes only surface agent types, so it has no navmesh",
-                               agentType._name.c_str() );
-            return CookedInstall::Refused;
-        };
+        // 여기 오는 종류는 표면이 맡는다(`createRuntime`) — 쿠커도 그 종류를 굽는다(`SceneNavigationCooker::cookScene`). 쿠킹본이 없으면 다시 쿠킹하라는 오류다.
         if ( pAsset == nullptr )
         {
             if ( cookedPath.empty() || AssetIO::hasAsset( AssetID{ cookedPath } ) == false )
-                return AssetIO::getContentSource() == ContentSource::Cooked ? missing( "is missing" ) : CookedInstall::Bake;
+                return AssetIO::getContentSource() == ContentSource::Cooked ? reject( "is missing" ) : CookedInstall::Bake;
             shared_ptr<NavMeshAsset> pLoaded = make_shared<NavMeshAsset>();
             const bool               bLoaded = bStreamTiles ? pLoaded->loadHeadFromAsset( AssetID{ cookedPath } ) : pLoaded->loadFromAsset( AssetID{ cookedPath } );
             if ( bLoaded == false )
@@ -510,7 +509,7 @@ namespace sw
         }
         const NavMeshAssetEntry* pEntry = pAsset->findEntry( agentType._name );
         if ( pEntry == nullptr )
-            return missing( "has no entry for this agent type" );
+            return reject( "has no entry for this agent type" );
         if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) || ( bStreamTiles == false && pEntry->_inputHash != inputHash ) )
             return reject( "does not match the scene or the settings" );
         const Stopwatch stopwatch;
@@ -579,9 +578,18 @@ namespace sw
                 return nullptr;
         }
 
+        // 소스 · 쿠킹 실행 모두 표면이 맡는 종류만 내비메시가 있다(언리얼 NavMeshBoundsVolume) — 쿠커가 표면 종류만 구우므로 두 실행이 같은 내비를 본다.
+        const NavMeshSurfaceComponent* pSurface = findSurface( pType->_name );
+        if ( pSurface == nullptr )
+        {
+            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshNoSurface", "Agent type '%#' has no NavMeshSurfaceComponent in this scene - it has no navmesh", pType->_name.c_str() );
+            _listFailedAgentType.push_back( pType->_name ); // 표면이 들어오면 `registerSurface` 가 지운다
+            return nullptr;
+        }
+
         unique_ptr<NavMeshState> pRuntime = make_unique<NavMeshState>();
         pRuntime->_agentType              = pType->_name;
-        pRuntime->_pSurface               = findSurface( pType->_name );
+        pRuntime->_pSurface               = pSurface;
         pRuntime->_filter                 = _settings.makeDefaultFilter();
         applyAreaCostOverrides( pType->_name, pRuntime->_filter );
         const float32 reach     = MathUtil::max( 1.0f, pType->_radius * 4.0f );
@@ -636,12 +644,9 @@ namespace sw
                 return nullptr;
             }
             pRuntime->_bounds = bounds;
-            // 타일 하나라도 못 구운 내비메시는 구멍 난 채 쓰지 않는다(이유는 `bakeAllTiles` 가 남겼다). 쿠킹본을 못 끼운 길과 같이 이 종류를 실패로 둔다.
-            if ( NavMeshAsset::bakeAllTiles( *pRuntime->_pNavMesh, *pGeometry, pVolume.get(), &pRuntime->_bakeStats ) == false )
-            {
-                _listFailedAgentType.push_back( pType->_name );
-                return nullptr;
-            }
+            // 못 구운 타일은 그 자리만 비운다 — 다시 굽기(`NavTileRebaker::applyFinishedBakes`)와 같은 정책이고 언리얼 · Recast 도 타일 하나의 실패로 내비메시를 버리지 않는다.
+            // 몇 타일이 졌는지는 `bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`makeCookedEntry`).
+            (void)NavMeshAsset::bakeAllTiles( *pRuntime->_pNavMesh, *pGeometry, pVolume.get(), &pRuntime->_bakeStats );
             SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshBakedTilesPolygons", "Navmesh '%#' baked: %# of %# tiles, %# polygons, %# triangles in, %# ms", pType->_name.c_str(), pRuntime->_bakeStats._filledTileCount,
                             pRuntime->_bakeStats._tileCount, pRuntime->_bakeStats._polygonCount, pGeometry->getTriangleCount(), pRuntime->_bakeStats._milliseconds );
         }
@@ -727,6 +732,9 @@ namespace sw
         NavMeshState*   pRuntime            = findRuntime( agentType );
         const bool      bRuntimeUnavailable = pNavMesh == nullptr || pRuntime == nullptr || pRuntime->_pGeometry == nullptr;
         if ( bRuntimeUnavailable )
+            return false;
+        // 런타임은 못 구운 타일을 비운 채 쓰지만 쿠킹본은 배포본이 그대로 읽는다 — 구멍 난 쿠킹본을 쓰지 않는다(타일 수는 `bakeAllTiles` 가 남겼다).
+        if ( pRuntime->_bakeStats._failedTileCount > 0 )
             return false;
         outEntry._agentType    = pRuntime->_agentType;
         outEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( pNavMesh->getAgentType() );

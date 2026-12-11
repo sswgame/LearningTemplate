@@ -3,10 +3,9 @@
 #include "Engine/Config/GameSelection.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringUtil.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -25,17 +24,7 @@ namespace sw
             static inline utf8 s_arrName[GameSelection::kNameCapacity]{};
 
             /** @brief 고르지 않았을 때의 게임입니다 — Dev 는 빌드의 활성 게임(`Bin/Modules/ActiveGame.txt`), Shipping 은 베이크한 게임입니다. 없으면 빈 문자열입니다. */
-            static string readDefaultName()
-            {
-                if constexpr ( build::kStaticModules ) // 정적 구성은 링크한 게임 하나다
-                    return string{ config::kShippingGameName };
-
-                string             text;
-                const AbsolutePath path = DynamicLibrary::getModuleFolder().join( config::kFileActiveGame );
-                if ( FileUtil::readTextFile( path, text ).has_value() == false )
-                    return {};
-                return string{ StringUtil::trim( text ) };
-            }
+            static string readDefaultName() { return ProcessRoots::readBuildGameName( ProcessRoots::get()._binary ); }
         };
     } // namespace
 
@@ -71,16 +60,7 @@ namespace sw
 
     bool GameSelection::isValidName( string_view name )
     {
-        if ( name.empty() || name.size() >= kNameCapacity )
-            return false;
-        for ( const utf8 character : name )
-        {
-            const bool bAllowed = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
-                                  character == '_' || character == '-';
-            if ( bAllowed == false )
-                return false;
-        }
-        return true;
+        return name.size() < kNameCapacity && ProcessRoots::isGameNameText( name );
     }
 
     string GameSelection::getName()

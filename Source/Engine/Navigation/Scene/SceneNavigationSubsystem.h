@@ -6,8 +6,8 @@
  *          얻기는 `manager.getSubsystem<SceneNavigationSubsystem>()` 입니다. 언리얼 `UNavigationSystemV1` + `ARecastNavMesh` + `UCrowdManager` 를 씬 단위로 묶은 자리입니다.
  *
  *          갱신 한 번(게임 스레드, `Navigation` 단계): ⓪ 지난 프레임에 넘긴 비동기 경로 질의를 수확한다(결과가 칸에 든다 — 이것이 내비메시 쓰기 증표
- *          `NavMeshWriteAccess` 를 낸다) ① 플레이 중이면 표면 · 에이전트가 쓰는 에이전트 종류의 내비메시를 마련한다(쿠킹본이 맞으면 읽고, 아니면 모든 타일을
- *          워커로 베이크한다) ② 장애물이 움직였으면 옛 · 새 자리를, 파괴 · 수정자가 알린 자리를(`invalidateArea`) 타일로 바꿔 재베이크 줄에 넣는다 ③ 끝난 재베이크
+ *          `NavMeshWriteAccess` 를 낸다) ① 플레이 중이면 표면 · 에이전트가 쓰는 에이전트 종류의 내비메시를 마련한다(표면이 맡는 종류만 — 소스 · 쿠킹 실행이 같다.
+ *          쿠킹본이 맞으면 읽고, 아니면 모든 타일을 워커로 베이크하고 못 구운 타일은 비운다) ② 장애물이 움직였으면 옛 · 새 자리를, 파괴 · 수정자가 알린 자리를(`invalidateArea`) 타일로 바꿔 재베이크 줄에 넣는다 ③ 끝난 재베이크
  *          결과를 끼우고(증표가 있어야 한다), 줄의 타일을 워커에 넘긴다(동시에 `_maxConcurrentTileBakeCount` 개까지, 같은 타일은 하나씩) ④ 에이전트 요청(목적지 · 멈춤 ·
  *          순간이동)과 자리(컨트롤러가 옮긴 자리)를 군중에 넣고, 이번 프레임까지 쌓인 경로 요청을 워커에 넘긴다 ⑤ 군중 진행을 종류마다 워커 일로 넘긴다.
  *          ⑥ 결과를 오브젝트 · 컨트롤러에 쓰는 것은 `FlushPostAnimation` 단계 본문 앞의 `completeFrameJob` 이다(⑤ 를 기다린 뒤) — 그 사이 `Animation` 단계가
@@ -425,7 +425,7 @@ namespace sw
 
         uint64                               _streamingChangeSerial{ 0 }; ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 어디까지 반영했는가
         RegistrationList<INavGeometrySource> _listGeometrySource;         ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)
-        vector<hashed_string>                _listFailedAgentType;        ///< 모르는 종류 — 오류를 한 번만
+        vector<hashed_string>                _listFailedAgentType;        ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
         vector<AreaCostOverride>             _listAreaCostOverride;       ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
         NavTileRebaker                       _tileRebaker;
         NavDebugView                         _debugView;

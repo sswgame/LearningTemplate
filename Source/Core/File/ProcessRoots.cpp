@@ -2,6 +2,7 @@
 
 #include "Core/File/ProcessRoots.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Log/Logger.h"
@@ -9,6 +10,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
+
+#include "sw/config/ConfigConstants.h"
 
 namespace sw
 {
@@ -35,7 +38,7 @@ namespace sw
                 string appFolder;
                 if ( Process::tryReadEnvironmentNonEmpty( kAndroidAppFolderVariable, appFolder ) == false )
                     reportFatalError( "ProcessRoots: %# is not set - AndroidMain must pass the app folder before anything asks for the roots", kAndroidAppFolderVariable );
-                return FileUtil::toDiskPath( appFolder );
+                return requireAbsolute( appFolder, "Android app" ); // `toDiskPath` 는 상대 경로에 로그를 남긴다 — 로그가 이 표를 다시 부른다
             }
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
             /**
@@ -59,6 +62,21 @@ namespace sw
                 return saved.join( "Automation/Runs" ).join( runName.view() );
             }
 
+            /** @brief 동적 구성의 활성 게임 파일(`<바이너리>/Modules/ActiveGame.txt`, CMake 가 쓴다)입니다. */
+            static AbsolutePath makeActiveGamePath( const AbsolutePath& binary ) { return binary.join( constant::path::kModulesFolder ).join( config::kFileActiveGame ); }
+
+            /** @brief 배포본의 게임 이름입니다. 없거나 이름 꼴이 아니면 멈춘다 — 게임마다 가른 `Saved` 를 고를 수 없다. */
+            static string requireInstalledGameName( const AbsolutePath& binary )
+            {
+                string name = ProcessRoots::readBuildGameName( binary );
+                if ( ProcessRoots::isGameNameText( name ) == false )
+                {
+                    reportFatalError( "ProcessRoots: the installed build has no game name - '%#' is missing or is not letters, digits, '_' and '-'",
+                                      makeActiveGamePath( binary ).str() );
+                }
+                return name;
+            }
+
             static ProcessRoots make()
             {
                 const AbsolutePath binary      = findBinaryFolder();
@@ -78,8 +96,8 @@ namespace sw
                                       kSourceTreeMarker, binary.str(), constant::path::kPacksFolder );
                 }
 
-                // 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어 쓰는 두 뿌리를 하나로 모아 사용자 데이터 쪽에 둔다
-                const AbsolutePath saved          = bSourceTree ? binary.join( constant::path::kSavedFolder ) : ProcessRoots::findInstalledSavedFolder( binary );
+                // 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어 쓰는 두 뿌리를 하나로 모아 그 게임의 사용자 데이터 쪽에 둔다
+                const AbsolutePath saved          = bSourceTree ? binary.join( constant::path::kSavedFolder ) : ProcessRoots::findInstalledSavedFolder( binary, requireInstalledGameName( binary ) );
                 const AbsolutePath derivedData    = bSourceTree ? project.join( constant::path::kSavedFolder ) : saved;
                 bool               bRunFromParent = false;
                 const AbsolutePath run            = findRunRoot( saved, bRunFromParent );
@@ -117,23 +135,49 @@ namespace sw
         return {};
     }
 
-    AbsolutePath ProcessRoots::findInstalledSavedFolder( const AbsolutePath& binary )
+    AbsolutePath ProcessRoots::findInstalledSavedFolder( const AbsolutePath& binary, string_view gameName )
     {
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
         (void)binary;
-        // 게임 이름 없는 데이터 폴더(`<사용자 데이터 뿌리>/default`)의 부모가 게임 폴더들의 뿌리다. 이 표는 설정보다 먼저 서서 게임 이름을 모른다.
-        const AbsolutePath dataFolder = UserDataPath::findDataFolder( {} );
+        // 그 게임의 데이터 폴더(`<사용자 데이터 뿌리>/<게임>`) 안이다 — 게임마다 로그 · 캐시가 갈린다(언리얼 `%LOCALAPPDATA%/<프로젝트>/Saved`).
+        const AbsolutePath dataFolder = UserDataPath::findDataFolder( gameName );
         if ( dataFolder.empty() )
         {
             reportFatalError( "ProcessRoots: the user data folder is unknown (no LOCALAPPDATA / XDG_DATA_HOME / HOME) - set %# to choose where an installed build writes",
                               kUserDataRootVariable );
         }
-        return dataFolder.getParent().join( constant::path::kSavedFolder );
+        return dataFolder.join( constant::path::kSavedFolder );
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        return binary.join( constant::path::kSavedFolder ); // 바이너리 폴더가 앱 전용 쓰기 폴더다(앱 내부 저장소 · MEMFS)
+        (void)gameName;
+        return binary.join( constant::path::kSavedFolder ); // 바이너리 폴더가 앱 전용 쓰기 폴더다(앱 내부 저장소 · MEMFS — 앱 하나가 게임 하나다)
 #else
     #error "Unsupported platform"
 #endif
+    }
+
+    string ProcessRoots::readBuildGameName( const AbsolutePath& binary )
+    {
+        if constexpr ( build::kStaticModules ) // 정적 구성은 링크한 게임 하나다
+            return string{ config::kShippingGameName };
+        static constexpr uint64 kMaxFileBytes = 256; // 이름 한 줄이다
+        string                  text;
+        if ( FileUtil::readOptionalTextFile( ProcessRootsInternal::makeActiveGamePath( binary ), text, kMaxFileBytes ) != ReadResult::Read )
+            return {};
+        return string{ StringUtil::trim( text ) };
+    }
+
+    bool ProcessRoots::isGameNameText( string_view name )
+    {
+        if ( name.empty() )
+            return false;
+        for ( const utf8 character : name )
+        {
+            const bool bAllowed = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
+                                  character == '_' || character == '-';
+            if ( bAllowed == false )
+                return false;
+        }
+        return true;
     }
 
     const ProcessRoots& ProcessRoots::get()

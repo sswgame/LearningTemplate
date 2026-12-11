@@ -318,7 +318,7 @@ namespace sw
                 ++failedCount;
         }
         if ( failedCount > 0 )
-            SW_LOG_ERROR_ID( "NavMeshAsset.NavmeshTilesFailedBake", "Navmesh '%#': %# of %# tiles failed to bake", navMesh.getAgentType()._name.c_str(), failedCount, tileCount );
+            SW_LOG_WARNING_ID( "NavMeshAsset.NavmeshTilesFailedBake", "Navmesh '%#': %# of %# tiles failed to bake", navMesh.getAgentType()._name.c_str(), failedCount, tileCount );
         if ( pOutStats != nullptr )
         {
             pOutStats->_milliseconds    = static_cast<float64>( stopwatch.getElapsed().toMicroseconds() ) / constant::time::kMicrosecondsPerMillisecond;

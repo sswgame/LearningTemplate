@@ -66,3 +66,32 @@ SW_TEST_CASE( UserDataPathTest, RootOverrideVariableMovesDataAndConfigTogether )
     if ( bHadValue )
         SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
 }
+
+/**
+ * @brief [UserDataPathTest] OS 사용자 폴더 변수(`LOCALAPPDATA` · `XDG_DATA_HOME`)가 상대 경로면 없는 값처럼 본다(XDG 규약), 로그 없이
+ * @details `ProcessRoots` 가 로그보다 먼저 이 길을 불러 상대 값이 `File.RelativePath` 로그를 남기면 로그가 `ProcessRoots::get` 을 다시 불렀다.
+ *          변이: 다시 `FileUtil::toDiskPath` 로 읽으면 오류 로그가 테스트를 지운다.
+ */
+SW_TEST_CASE( UserDataPathTest, RelativeOSFolderVariableIsTreatedAsUnset )
+{
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
+    #if defined( SW_PLATFORM_WINDOWS )
+    const utf8* pName = "LOCALAPPDATA";
+    #elif defined( SW_PLATFORM_LINUX )
+    const utf8* pName = "XDG_DATA_HOME";
+    #else
+        #error "Unsupported platform"
+    #endif
+    string     previous;
+    const bool bHadValue = Process::tryReadEnvironment( pName, previous );
+    SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( pName ) );
+    const AbsolutePath unsetFolder = UserDataPath::findPlatformDataFolder( "Hub" );
+
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( pName, "relative/folder" ) );
+    SW_EXPECT_TRUE( UserDataPath::findPlatformDataFolder( "Hub" ) == unsetFolder );
+    if ( bHadValue )
+        SW_EXPECT_TRUE( Process::trySetEnvironment( pName, previous ) );
+    else
+        SW_EXPECT_TRUE( Process::tryUnsetEnvironment( pName ) );
+#endif
+}

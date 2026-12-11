@@ -79,18 +79,15 @@ namespace sw
             }
 
             /** @brief 압축합니다. 코덱이 없거나 줄지 않으면 원문(코덱 0)입니다. */
-            static LocalStoreResult compressBody( const LocalSealContext& context, const uint8* pBody, size_t bodySize, uint8 codec, vector<uint8>& outBytes,
+            static LocalStoreResult compressBody( const LocalSealContext& context, const uint8* pBody, size_t bodySize, CompressionCodecKind codec, vector<uint8>& outBytes,
                                                   uint8& outCodec )
             {
                 outCodec = 0;
                 outBytes.assign( pBody, pBody + bodySize );
-                if ( codec == 0 || bodySize == 0 )
+                if ( codec == CompressionCodecKind::None || bodySize == 0 )
                     return LocalStoreResult::Ok;
-                CompressionCodecKind codecKind = CompressionCodecKind::None;
-                if ( CompressionCodecKindInfo::tryFromByte( codec, codecKind ) == false )
-                    return LocalStoreResult::Invalid;
                 CompressionCodecRegistrySubsystem*  pRegistry = findRegistry( context );
-                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( codecKind ) : nullptr;
+                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( codec ) : nullptr;
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Invalid; // 등록되지 않은 코덱으로 쓰지 않는다(읽을 수 없는 슬롯이 된다)
                 vector<uint8> compressed( pCodec->compressBound( bodySize ) );
@@ -99,7 +96,7 @@ namespace sw
                     return LocalStoreResult::Ok;
                 compressed.resize( compressedSize );
                 outBytes = std::move( compressed );
-                outCodec = codec;
+                outCodec = CompressionCodecKindInfo::toByte( codec );
                 return LocalStoreResult::Ok;
             }
 

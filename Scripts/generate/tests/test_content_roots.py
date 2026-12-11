@@ -14,9 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.config_file import ConfigError  # noqa: E402
+from common.content_roots import CONFIG_RELATIVE, KINDS, ContentRoot, load_content_roots  # noqa: E402
 from common.paths import get_project_root  # noqa: E402
-from generate.content_roots import CONFIG_RELATIVE, KINDS, ContentRoot, load_content_roots, make_header_text  # noqa: E402
-from generate.generator_output import GeneratorError  # noqa: E402
+from generate.content_roots import make_header_text  # noqa: E402
 
 GOOD = [{"_folder": "Content_Raw", "_kind": "source", "_domain": "raw"}, {"_folder": "Content", "_kind": "authored", "_domain": ""},
         {"_folder": "Derived/Imported", "_kind": "derived", "_domain": "imported"}]
@@ -43,7 +44,7 @@ class ContentRootsTest(unittest.TestCase):
     def test_bad_rows_are_errors(self) -> None:
         for rows in (GOOD[:2], GOOD + [GOOD[0]], [{**GOOD[1], "_domain": "content"}, GOOD[0], GOOD[2]], [GOOD[0], GOOD[1], {**GOOD[2], "_domain": ""}],
                      [GOOD[0], GOOD[1], {**GOOD[2], "_folder": "Derived\\Imported"}], [GOOD[0], GOOD[1], {**GOOD[2], "_domain": "Imported"}], {"Content": ""}):
-            with self.assertRaises(GeneratorError, msg=str(rows)):
+            with self.assertRaises(ConfigError, msg=str(rows)):
                 self._load(rows)
 
 

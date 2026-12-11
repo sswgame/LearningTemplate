@@ -8,9 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -25,28 +22,13 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Content/ScopedScratchPack.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
 using namespace sw;
 
 namespace
 {
-    /** @brief 케이스 동안 지금 색인의 사본을 걸고, 끝날 때(중간에 멈춰도) 원래 색인으로 되돌립니다. 사본에 적은 줄(`AssetIndex::record`)이 다른 케이스로 새지 않는다. */
-    struct ParkGameModeTestIndexScope
-    {
-        AssetIndex _previous;
-
-        ParkGameModeTestIndexScope()
-            : _previous{ AssetIndex::install( AssetIndex{} ) }
-        {
-            (void)AssetIndex::install( _previous );
-        }
-        ~ParkGameModeTestIndexScope() { (void)AssetIndex::install( std::move( _previous ) ); }
-        ParkGameModeTestIndexScope( const ParkGameModeTestIndexScope& )            = delete;
-        ParkGameModeTestIndexScope& operator=( const ParkGameModeTestIndexScope& ) = delete;
-    };
-
     /** @brief 어떤 명령도 받지 않고 뷰가 맞출 공원도 없는지 봅니다. */
     void expectParkRefusesCommands( ParkGameModeComponent& gameMode )
     {
@@ -98,7 +80,8 @@ SW_TEST_CASE( ParkGameModeTest, ParkWithoutLayoutDoesNotOpen )
 /** @brief [ParkGameModeTest] 배치 데이터는 디렉터 오브젝트의 자리 · 요를 원점으로 놓인다 — 하위 레벨로 얹은 공원이 얹은 자리에서 열리고, 열린 공원은 명령을 받는다 */
 SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
 {
-    const test::ScopedScratchDomain           domain;
+    const test::ScopedScratchPack             pack;
+    const test::ScopedScratchDomain&          domain = pack.getDomain();
     StringBuilder<constant::buffer::kMax4096> layoutText;
     layoutText.appendFormat( "<ParkLayout gateX=\"0\" gateZ=\"10\" startingCash=\"14000\" entryFee=\"0\">%#"
                              "<FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTimeSeconds=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" "
@@ -107,19 +90,8 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     (void)domain.makeDiskFolder( "data" ); // 폴더만 만든다
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/coasters.xml" ), kParkCoasters ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), layoutText.view() ).has_value() );
-    // 로더는 같은 팩의 코스터 레이아웃을 매니페스트 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingKindPath`) — 두 파일을 선언하고 GUID 를 색인 사본에 적는다.
-    const AssetGUID                          layoutGUID  = AssetGUID::create();
-    const AssetGUID                          coasterGUID = AssetGUID::create();
-    StringBuilder<constant::buffer::kMax512> manifest;
-    manifest.appendFormat( R"(<ContentPack><Data kind="%#" asset="%#"/><Data kind="%#" asset="%#"/></ContentPack>)", ParkLayout::kDataKind, layoutGUID.toString(), CoasterLayoutCatalog::kDataKind,
-                           coasterGUID.toString() );
-    StringBuilder<constant::buffer::kMax256> manifestName;
-    manifestName.appendFormat( "%#.pack.xml", test::ScopedScratchDomain::kDomain );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( manifestName.view() ), manifest.view() ).has_value() );
-    const ParkGameModeTestIndexScope indexScope;
-    AssetIndex::record( layoutGUID, test::ScopedScratchDomain::makeID( "data/rides.xml" ).str() );
-    AssetIndex::record( coasterGUID, test::ScopedScratchDomain::makeID( "data/coasters.xml" ).str() );
-    engine::getSubsystem<IAssetKindSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다 — 종류 표를 다시 짓게 한다
+    // 로더는 같은 팩의 코스터 레이아웃을 매니페스트 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingKindPath`) — 두 파일을 선언한다.
+    SW_REQUIRE_TRUE( pack.declareData( { { ParkLayout::kDataKind, "data/rides.xml" }, { CoasterLayoutCatalog::kDataKind, "data/coasters.xml" } } ) );
 
     GameObjectManager     manager;
     GameObject* const     pDirector = manager.createGameObject( hashed_string( "Director" ) );

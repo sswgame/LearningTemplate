@@ -11,6 +11,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 
@@ -212,7 +213,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
     const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000f1e1" );
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/A.material" } } } );
-    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     string               text     = "<M _materialPath=\"guid:0000000000000000000000000000f1e1\" _meshID=\"guid:0000000000000000000000000000dead\"/>\n";
     const vector<string> listPath = extractPaths( params, text, AssetReferenceSyntax::XML );
@@ -226,8 +227,6 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
 
     SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "game/x/a.material", "game/y/b.material", false ) ), 0u );
     SW_EXPECT_TRUE( text.find( "guid:0000000000000000000000000000f1e1" ) != string::npos );
-
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /**

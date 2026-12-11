@@ -240,6 +240,7 @@ namespace sw
         AsyncFileHandle _file                       SW_GUARDED_BY( _fileMutex ); ///< 위치 지정 읽기 핸들(사본을 든 읽기는 닫힌 뒤에도 끝까지 읽는다)
         DiskPath _packFilePath                      SW_GUARDED_BY( _fileMutex );
         PackHeader _header                          SW_GUARDED_BY( _fileMutex );
+        CompressionCodecKind _compression           SW_GUARDED_BY( _fileMutex ); ///< 열 때 판정한 헤더의 압축 방식(`_header._compressionType` 을 읽을 때마다 다시 풀지 않는다)
         vector<PackFileEntryOnDisk> _listEntry      SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
         vector<PackBlockEntryOnDisk> _listBlock     SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로
         vector<FolderEntry> _listFolderEntry        SW_GUARDED_BY( _fileMutex ); ///< (폴더 해시, 항목 번호) 오름차순. `populateFolderIndex` 가 짓고 읽기만 한다

@@ -128,12 +128,10 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 
     // 청크 목록도 같은 키로 서명한다. 서명 채널의 폴더 읽기는 서명한 목록만 받고, 바이트가 바뀌었거나 서명이 없는 목록은 거절한다.
-    PackPatchSigner signer;
-    string          keyPem;
+    string keyPem;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kKeyFileName ), keyPem ).has_value() );
-    signer._pProvider              = pProvider;
-    signer._privateKeyPem          = SecretText( keyPem );
-    const AbsolutePath chunkFolder = root.join( Util::kChunkFolder );
+    const PackPatchSigner signer{ *pProvider, keyPem };
+    const AbsolutePath    chunkFolder = root.join( Util::kChunkFolder );
     const AbsolutePath chunkPath   = chunkFolder.join( PackChunkManifest::makeFileName( "game" ) );
     SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( chunkFolder, { "game" }, PackChunkManifest{}, &signer ) );
     PackFolderScan chunkScan;

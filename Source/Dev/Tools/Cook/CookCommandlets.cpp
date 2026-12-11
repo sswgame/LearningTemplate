@@ -207,28 +207,30 @@ namespace sw
             }
 
             /**
-             * @brief 팩 목록 서명자를 `-patch-sign-key` 에서 채웁니다. 키를 주지 않으면 빈 서명자(제공자 없음 — 서명하지 않는다)로 true 입니다.
+             * @brief 팩 목록 서명자를 `-patch-sign-key` 에서 만듭니다. 키를 주지 않으면 @p outSigner 를 비운 채(서명하지 않는다) true 입니다.
              * @details 개인 키는 저장소 밖 파일에서만 읽는다. 키를 줬는데 읽지 못하거나 제공자가 없으면 서명 없는 산출물로 대신 만들지 않고 false 로 멈춘다.
              *          제공자는 GameFramework 가 프로세스 범위에 공개한 모듈 서브시스템의 멤버다(`OpenSSLNetSecuritySubsystem` 이 든 `OpenSSLNetSecurityProvider`).
              *          패치 목록(`makePatchStage`)과 청크 목록(팩 쿠킹)이 같은 키로 서명한다 — 런타임은 둘 다 `PackPatchTrust` 하나로 확인한다.
              */
-            [[nodiscard]] static bool tryReadSigner( const CommandLine& commandLine, PackPatchSigner& outSigner )
+            [[nodiscard]] static bool tryReadSigner( const CommandLine& commandLine, optional<PackPatchSigner>& outSigner )
             {
+                outSigner.reset();
                 AbsolutePath signKeyPath;
                 (void)commandLine.getArgument( CommandLineArgument::PATCH_SIGN_KEY, signKeyPath );
                 if ( signKeyPath.empty() )
                     return true;
-                outSigner._pProvider = engine::findSubsystem<INetSecurityProvider>();
-                if ( outSigner._pProvider == nullptr )
+                INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
+                if ( pProvider == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Headless.PatchSignKeyGiven", "-patch-sign-key was given but no INetSecurityProvider is published (GameFramework is not loaded) - nothing is signed or written" );
                     return false;
                 }
                 string     keyPem;
-                const bool bKeyRead      = FileUtil::readTextFile( signKeyPath, keyPem ).has_value();
-                outSigner._privateKeyPem = SecretText( keyPem );
+                const bool bKeyRead = FileUtil::readTextFile( signKeyPath, keyPem ).has_value() && keyPem.empty() == false;
+                if ( bKeyRead )
+                    outSigner.emplace( *pProvider, keyPem );
                 StringUtil::wipeSecret( keyPem ); // 읽은 그릇은 비밀 형식으로 옮긴 뒤 지운다
-                if ( bKeyRead == false || outSigner._privateKeyPem.empty() )
+                if ( bKeyRead == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.PatchSignKeyFile", "-patch-sign-key file '%#' could not be read or is empty - nothing is signed or written", signKeyPath.str() );
                     return false;
@@ -376,10 +378,10 @@ namespace sw
                     return false;
                 }
                 // 팩 설정 · 입력은 셰이더 굽기와 팩 단계가 함께 본다(`makePackCookParams`).
-                const bool      bCooksPacks = bCookPacks || bCookAll;
-                PackConfig      packConfig;
-                PackPatchSigner chunkSigner; // 팩 단계가 끝날 때까지 산다 — `packParams._pSigner` 가 가리킨다
-                PackCookParams  packParams;
+                const bool                bCooksPacks = bCookPacks || bCookAll;
+                PackConfig                packConfig;
+                optional<PackPatchSigner> chunkSigner; // 팩 단계가 끝날 때까지 산다 — `packParams._pSigner` 가 가리킨다
+                PackCookParams            packParams;
                 if ( bCooksPacks )
                 {
                     if ( tryReadSigner( commandLine, chunkSigner ) == false )
@@ -392,7 +394,7 @@ namespace sw
                     }
                     packConfig          = std::move( *readConfig );
                     packParams          = makePackCookParams( commandLine, context._bDedicatedServer, cookedDir );
-                    packParams._pSigner = chunkSigner._pProvider != nullptr ? &chunkSigner : nullptr;
+                    packParams._pSigner = chunkSigner.has_value() ? &*chunkSigner : nullptr;
                 }
                 // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 씬 · 프리팹 · 데이터 파일의 렌더 기능 대조가 함께 쓴다.
                 unordered_set<string> setReachedAsset;

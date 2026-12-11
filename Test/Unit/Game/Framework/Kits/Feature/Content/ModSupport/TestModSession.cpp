@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h"
 
@@ -404,15 +405,12 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
 
     AssetManager& assets = engine::getSubsystem<AssetManager>();
     // 같은 GUID 가 이미 기본 에셋으로 풀리게 둔다 — 프로세스 표에 한 줄을 더해 걸고, 끝에 원래 표로 되돌린다.
-    const AssetIndex previous = AssetIndex::install( AssetIndex{} );
-    AssetIndex       withBase = previous;
+    const test::ScopedAssetIndex index;
+    AssetIndex                   withBase = AssetIndex::install( AssetIndex{} );
     withBase.assign( guid, "data/welcome.xml" );
-    (void)AssetIndex::install( withBase );
-    {
-        ModSession session( assets );
-        SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
-    }
-    (void)AssetIndex::install( previous );
+    (void)AssetIndex::install( std::move( withBase ) );
+    ModSession session( assets );
+    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
 }
 
 /**

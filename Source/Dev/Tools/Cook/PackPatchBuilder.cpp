@@ -179,7 +179,7 @@ namespace sw
                 { return PackStreamWriter::makePathHash( left ) < PackStreamWriter::makePathHash( right ); } );
                 // 서명하는 패치는 블록 해시 표를 쓰고 색인 요약을 센다 — 서명이 이 요약에 걸린다(팩을 다시 읽지 않는다).
                 PackWriterDesc writerDesc   = params._writerDesc;
-                writerDesc._pDigestProvider = params._signer._pProvider;
+                writerDesc._pDigestProvider = params._signer.has_value() ? &params._signer->getProvider() : nullptr;
                 PackStreamWriter writer;
                 expected<void>   step = writer.open( packPath, writerDesc );
                 for ( size_t index = 0; index < listChangedPath.size() && step.has_value(); ++index )
@@ -325,14 +325,14 @@ namespace sw
         if ( Internal::writeChangedFiles( params, listPackPath, listSource, delta, packPath, writeResult ) == false )
             return false;
         // 서명은 쓰기가 센 색인 요약에 건다 — 색인은 블록 요약을 담아 페이로드까지 묶는다. 팩을 다시 읽지 않는다.
-        if ( params._signer._pProvider != nullptr )
+        if ( params._signer.has_value() )
         {
             if ( writeResult._indexDigest.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackPatchBuilder.PatchPackNoIndexDigest", "Patch pack '%#' has no index digest to sign", packPath.str() );
                 return false;
             }
-            if ( PackPatchManifest::sign( *params._signer._pProvider, params._signer._privateKeyPem.reveal(), *writeResult._indexDigest, manifest ) == false )
+            if ( PackPatchManifest::sign( params._signer->getProvider(), params._signer->getPrivateKeyPem().reveal(), *writeResult._indexDigest, manifest ) == false )
                 return false;
         }
         const bool bWritten = FileUtil::writeFile( manifestPath, PackManifestXML::makeText( manifest ) ).has_value() &&

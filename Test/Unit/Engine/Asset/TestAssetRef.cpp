@@ -13,6 +13,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/AssetRefSample.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 
@@ -32,12 +33,12 @@ namespace
             return AssetRefSample::StaticType()->_listProperty.front();
         }
 
-        /** @brief GUID 하나를 경로 하나로 푸는 색인을 프로세스 표에 겁니다. 돌려준 표(기동이 건 것)를 테스트 끝에 다시 건다. */
-        static AssetIndex installOne( const AssetGUID& guid, const utf8* pPath )
+        /** @brief GUID 하나를 경로 하나로 푸는 색인입니다(`test::ScopedAssetIndex` 로 건다). */
+        static AssetIndex makeOne( const AssetGUID& guid, const utf8* pPath )
         {
             vector<AssetIndexLayer> listLayer;
             listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, pPath } } } );
-            return AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+            return std::move( *AssetIndex::merge( listLayer ) );
         }
     };
 } // namespace
@@ -196,7 +197,7 @@ SW_TEST_CASE( AssetRefTest, ParserMarksTheFieldAsAPath )
 SW_TEST_CASE( AssetRefTest, GUIDReferenceResolvesThroughTheIndexAndWritesTheGUID )
 {
     const AssetGUID     guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e1" );
-    AssetIndex          previous = XTestUtil::installOne( guid, "common/data/moved/g.reftarget.xml" );
+    const test::ScopedAssetIndex scope{ XTestUtil::makeOne( guid, "common/data/moved/g.reftarget.xml" ) };
     const hashed_string typeName( AssetRefBase::kTypeName );
 
     AssetRef<AssetRefSampleTarget> reference;
@@ -204,15 +205,13 @@ SW_TEST_CASE( AssetRefTest, GUIDReferenceResolvesThroughTheIndexAndWritesTheGUID
     SW_EXPECT_TRUE( reference == "common/data/moved/g.reftarget.xml" );
     SW_EXPECT_TRUE( reference.getGUID() == guid );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000a5e1" ), ValueSerializer::formatValueText( ValueAddress{ &reference }, typeName, XTestUtil::getContext() ) );
-
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /** @brief [AssetRefTest] 색인에 없는 GUID · 틀린 GUID 글은 로드 오류이고 값을 바꾸지 않는다 — 다른 에셋으로 대신하지 않는다 */
 SW_TEST_CASE( AssetRefTest, UnknownOrMalformedGUIDIsALoadError )
 {
     const AssetGUID                guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e2" );
-    AssetIndex                     previous = XTestUtil::installOne( guid, "common/data/k.reftarget.xml" );
+    const test::ScopedAssetIndex   scope{ XTestUtil::makeOne( guid, "common/data/k.reftarget.xml" ) };
     const hashed_string            typeName( AssetRefBase::kTypeName );
     AssetRef<AssetRefSampleTarget> reference;
     SW_REQUIRE_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &reference }, typeName, "guid:0000000000000000000000000000a5e2", XTestUtil::getContext() ) );
@@ -223,20 +222,17 @@ SW_TEST_CASE( AssetRefTest, UnknownOrMalformedGUIDIsALoadError )
     SW_EXPECT_FALSE( ValueSerializer::parseTextValue( MutableValueAddress{ &reference }, typeName, "guid:0000000000000000000000000000A5E2", XTestUtil::getContext() ) );
     SW_EXPECT_TRUE( reference == "common/data/k.reftarget.xml" );
     SW_EXPECT_TRUE( reference.getGUID() == guid );
-
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /** @brief [AssetRefTest] GUID 가 가리키는 에셋도 대상 종류가 아니면 로드 오류다 */
 SW_TEST_CASE( AssetRefTest, GUIDOfAnotherKindIsALoadError )
 {
     const AssetGUID                guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e3" );
-    AssetIndex                     previous = XTestUtil::installOne( guid, "common/materials/m.material" );
+    const test::ScopedAssetIndex   scope{ XTestUtil::makeOne( guid, "common/materials/m.material" ) };
     AssetRef<AssetRefSampleTarget> reference;
     SW_EXPECT_LOG( "AssetRef.WrongType" );
     SW_EXPECT_FALSE( ValueSerializer::parseTextValue( MutableValueAddress{ &reference }, hashed_string( AssetRefBase::kTypeName ), "guid:0000000000000000000000000000a5e3", XTestUtil::getContext() ) );
     SW_EXPECT_TRUE( reference.empty() );
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /**
@@ -245,7 +241,7 @@ SW_TEST_CASE( AssetRefTest, GUIDOfAnotherKindIsALoadError )
 SW_TEST_CASE( AssetRefTest, PathTextFindsItsGUIDSoTheNextSaveWritesTheGUID )
 {
     const AssetGUID     guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e4" );
-    AssetIndex          previous = XTestUtil::installOne( guid, "common/data/p.reftarget.xml" );
+    const test::ScopedAssetIndex scope{ XTestUtil::makeOne( guid, "common/data/p.reftarget.xml" ) };
     const hashed_string typeName( AssetRefBase::kTypeName );
 
     AssetRef<AssetRefSampleTarget> reference;
@@ -261,8 +257,6 @@ SW_TEST_CASE( AssetRefTest, PathTextFindsItsGUIDSoTheNextSaveWritesTheGUID )
     shape = "Box";
     SW_EXPECT_FALSE( shape.getGUID().has_value() );
     SW_EXPECT_EQUAL( string( "Box" ), shape.toText() );
-
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /**

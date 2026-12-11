@@ -80,6 +80,7 @@ namespace sw
         , _file{}
         , _packFilePath{}
         , _header{}
+        , _compression{ CompressionCodecKind::None }
         , _listEntry{}
         , _listBlock{}
         , _listFolderEntry{}
@@ -100,6 +101,7 @@ namespace sw
         , _file{}
         , _packFilePath{}
         , _header{}
+        , _compression{ CompressionCodecKind::None }
         , _listEntry{}
         , _listBlock{}
         , _listFolderEntry{}
@@ -129,6 +131,7 @@ namespace sw
         _file            = std::move( other._file );
         _packFilePath    = std::move( other._packFilePath );
         _header          = other._header;
+        _compression     = other._compression;
         _listEntry       = std::move( other._listEntry );
         _listBlock       = std::move( other._listBlock );
         _listFolderEntry = std::move( other._listFolderEntry );
@@ -200,6 +203,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackReader.UnknownCompressionType", "Pack has an unknown compression type %#: %#", compressionType, packFilePath.str() );
             return false;
         }
+        _compression = headerCompression;
 
         // 2. FAT 인덱스와 스트링 풀을 읽는다
         if ( loadIndexTable( pTrust ) == false )
@@ -264,6 +268,7 @@ namespace sw
         _file.close();
         _packFilePath = DiskPath{};
         _header       = PackHeader{};
+        _compression  = CompressionCodecKind::None;
         _listEntry.clear();
         _listBlock.clear();
         _listFolderEntry.clear();
@@ -425,11 +430,8 @@ namespace sw
         outPlan._sliceOffset      = static_cast<uint32>( offset - static_cast<uint64>( firstBlock ) * blockSize );
         outPlan._sliceSize        = static_cast<uint32>( length );
         // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 풀기 없이 복사만 한다.
-        const bool           bStored           = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
-        CompressionCodecKind headerCompression = CompressionCodecKind::None;
-        if ( bStored == false && CompressionCodecKindInfo::tryFromByte( _header._compressionType, headerCompression ) == false )
-            return ReadResult::Invalid; // 열 때 거른 바이트다 — 여기 닿으면 헤더 칸이 그 뒤에 바뀐 것이다
-        outPlan._compression = headerCompression;
+        const bool bStored   = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
+        outPlan._compression = bStored ? CompressionCodecKind::None : _compression;
         outPlan._bVerifyCRC  = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         outPlan._listBlock.assign( _listBlock.begin() + tableBegin, _listBlock.begin() + tableBegin + ( endBlock - firstBlock ) );
         outPlan._pDigestSlot = _pDigestSlot;

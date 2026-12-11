@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -103,7 +104,7 @@ namespace sw
         static string formatSharedLibraryName( string_view baseName );
 
         /** @brief 모듈 DLL 과 매니페스트 폴더의 이름입니다(`Bin/Modules`). 엔진, GameFramework, 서드파티 DLL 은 `Bin` 에 둔다. */
-        static constexpr const utf8* kModuleFolder = "Modules";
+        static constexpr const utf8* kModuleFolder = constant::path::kModulesFolder;
         /** @brief 디버그 심볼 폴더 이름입니다(`Bin/Symbols`). */
         static constexpr const utf8* kSymbolFolder = "Symbols";
         /** @brief 모듈 폴더(`<Bin>/Modules`)입니다. */

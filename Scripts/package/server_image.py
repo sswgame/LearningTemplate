@@ -68,6 +68,11 @@ def require_game_name(game: str) -> str:
     return game
 
 
+def user_data_folder_name(game: str) -> str:
+    """사용자 데이터 뿌리 아래 게임 폴더 이름 — 엔진 `UserDataPath` 의 `makeFolderName` 과 같이 소문자다. 데이터와 `Saved` 가 함께 든다."""
+    return require_game_name(game).lower()
+
+
 def read_stop_seconds(config: dict) -> int:
     """systemd `TimeoutStopSec` — 드레인 + 저장 + 여유. 두 칸이 없으면 멈춘다(서버 설정 스키마의 필수 운영 값이다)."""
     try:
@@ -92,7 +97,7 @@ WorkingDirectory={install_dir}
 ExecStart={install_dir / SERVER_EXECUTABLE} -server-config={CONFIG_ROOT / (game + '.json')}
 # 비밀(토큰 · 비밀번호)은 운영자가 둔 파일에서만 온다 — 없으면 기동하지 않는다(서버가 빈 토큰으로 뜨지 않는 것과 같은 규칙).
 EnvironmentFile={CONFIG_ROOT / (game + '.env')}
-# 배포본은 사용자 데이터 뿌리 아래 `Saved` 에 쓴다(ProcessRoots::findInstalledSavedFolder 가 뿌리에 Saved 를 붙인다). 뿌리를 설치 폴더로 주어 아래 쓰기 폴더가 곧 그 Saved 다.
+# 배포본은 사용자 데이터 뿌리 아래 게임 폴더(`<뿌리>/<게임 소문자>`)에 데이터와 `Saved` 를 함께 쓴다(UserDataPath · ProcessRoots::findInstalledSavedFolder). 뿌리를 설치 폴더로 주어 아래 쓰기 폴더가 곧 그 게임 폴더다.
 Environment={USER_DATA_ROOT_VARIABLE}={install_dir}
 KillSignal=SIGTERM
 TimeoutStopSec={stop_seconds}
@@ -102,7 +107,7 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths={install_dir / 'Saved'}
+ReadWritePaths={install_dir / user_data_folder_name(game)}
 
 [Install]
 WantedBy=multi-user.target
@@ -116,7 +121,7 @@ def make_service_user_text() -> str:
 
 def make_writable_folder_text(game: str) -> str:
     """쓰기 폴더를 서비스 사용자 것으로 만드는 tmpfiles.d 조각. https://www.freedesktop.org/software/systemd/man/latest/tmpfiles.d.html"""
-    return f"d {INSTALL_ROOT / game / 'Saved'} 0750 {SERVICE_USER} {SERVICE_USER} -\n"
+    return f"d {INSTALL_ROOT / require_game_name(game) / user_data_folder_name(game)} 0750 {SERVICE_USER} {SERVICE_USER} -\n"
 
 
 def run_config_check(package_dir: Path, config_path: Path) -> None:
