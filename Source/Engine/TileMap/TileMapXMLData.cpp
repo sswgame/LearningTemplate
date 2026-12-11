@@ -594,41 +594,36 @@ namespace sw
 
     bool TileMapXMLData::getCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const
     {
-        const GridTopology grid     = getTopology();
-        const bool         bOutside = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || grid.isInside( x, y ) == false;
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || cellIndex.has_value() == false;
         if ( bOutside )
             return false;
         const vector<int32>& listValue = _listDataLayer[static_cast<size_t>( layerIndex )]._listValue;
-        const size_t         cellIndex = grid.toOffset( x, y );
-        if ( cellIndex >= listValue.size() )
+        if ( *cellIndex >= listValue.size() )
             return false;
-        outValue = listValue[cellIndex];
+        outValue = listValue[*cellIndex];
         return true;
     }
 
     bool TileMapXMLData::setCellData( int32 layerIndex, int32 x, int32 y, int32 value )
     {
-        const GridTopology grid     = getTopology();
-        const bool         bOutside = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || grid.isInside( x, y ) == false;
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || cellIndex.has_value() == false;
         if ( bOutside )
             return false;
         vector<int32>& listValue = _listDataLayer[static_cast<size_t>( layerIndex )]._listValue;
-        const size_t   cellIndex = grid.toOffset( x, y );
-        if ( cellIndex >= listValue.size() )
+        if ( *cellIndex >= listValue.size() )
             return false;
-        listValue[cellIndex] = value;
+        listValue[*cellIndex] = value;
         return true;
     }
 
     string_view TileMapXMLData::getTileBrushName( int32 x, int32 y ) const
     {
-        const GridTopology grid = getTopology();
-        if ( grid.isInside( x, y ) == false )
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        if ( cellIndex.has_value() == false || *cellIndex >= _listTileCell.size() )
             return {};
-        const size_t cellIndex = grid.toOffset( x, y );
-        if ( cellIndex >= _listTileCell.size() )
-            return {};
-        const uint16 paletteNumber = _listTileCell[cellIndex];
+        const uint16 paletteNumber = _listTileCell[*cellIndex];
         if ( paletteNumber == 0 || paletteNumber > _listPaletteName.size() )
             return {};
         return _listPaletteName[paletteNumber - 1u];
@@ -659,8 +654,9 @@ namespace sw
 
     bool TileMapXMLData::setTileBrush( int32 x, int32 y, string_view brushName )
     {
-        const GridTopology grid = getTopology();
-        if ( grid.isInside( x, y ) == false )
+        const GridTopology     grid      = getTopology();
+        const optional<size_t> cellIndex = grid.findOffset( x, y );
+        if ( cellIndex.has_value() == false )
             return false;
         const size_t count = static_cast<size_t>( grid.getCellCount() );
         if ( _listTileCell.size() != count )
@@ -677,7 +673,7 @@ namespace sw
                 _listPaletteName.push_back( string( brushName ) );
             value = static_cast<uint16>( paletteIndex + 1 );
         }
-        _listTileCell[grid.toOffset( x, y )] = value;
+        _listTileCell[*cellIndex] = value;
         return true;
     }
 

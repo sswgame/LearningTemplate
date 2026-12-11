@@ -67,8 +67,9 @@ namespace sw
                     cell( io, savedCell );
                     if ( io.isOk() == false )
                         return;
-                    if ( topology.isInside( x, y ) )
-                        listFitted[topology.toOffset( x, y )] = std::move( savedCell );
+                    const optional<size_t> offset = topology.findOffset( x, y );
+                    if ( offset.has_value() )
+                        listFitted[*offset] = std::move( savedCell );
                     else if ( io.check( isEmpty( savedCell ) ) == false )
                         return; // 줄어든 격자 밖에 내용이 남았다
                 }

@@ -41,10 +41,14 @@ namespace sw
 
         bool isInside( int32 x, int32 y ) const { return _topology.isInside( x, y ); }
         bool isInside( const int2& cell ) const { return isInside( cell._x, cell._y ); }
-        bool isWalkable( int32 x, int32 y ) const { return isInside( x, y ) && _listCost[static_cast<size_t>( _topology.toIndex( x, y ) )] != kNavBlockedCost; }
+        bool isWalkable( int32 x, int32 y ) const { return getCost( x, y ) != kNavBlockedCost; }
         bool isWalkable( const int2& cell ) const { return isWalkable( cell._x, cell._y ); }
         /** @brief 셀 값입니다. 밖은 막힘입니다. */
-        uint8 getCost( int32 x, int32 y ) const { return isInside( x, y ) ? _listCost[static_cast<size_t>( _topology.toIndex( x, y ) )] : kNavBlockedCost; }
+        uint8 getCost( int32 x, int32 y ) const
+        {
+            const optional<size_t> cellIndex = _topology.findOffset( x, y );
+            return cellIndex.has_value() ? _listCost[*cellIndex] : kNavBlockedCost;
+        }
 
         /** @brief 월드 위치가 속한 셀입니다. 격자 밖이어도 계산하므로 `isInside` 로 확인합니다. */
         int2 computeCell( const float3& worldPosition ) const;

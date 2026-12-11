@@ -113,7 +113,8 @@ namespace sw
 
     uint16 LandRegistry::getOwner( int32 x, int32 y ) const
     {
-        return _topology.isInside( x, y ) ? _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )]._owner : kNoOwner;
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        return cellIndex.has_value() ? _listCell[*cellIndex]._owner : kNoOwner;
     }
 
     hashed_string LandRegistry::getOwnerName( int32 x, int32 y ) const
@@ -124,17 +125,19 @@ namespace sw
 
     bool LandRegistry::isUsableBy( uint16 owner, int32 x, int32 y ) const
     {
-        if ( _topology.isInside( x, y ) == false )
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        if ( cellIndex.has_value() == false )
             return false;
-        const uint16 cellOwner = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )]._owner;
+        const uint16 cellOwner = _listCell[*cellIndex]._owner;
         return cellOwner == kNoOwner || cellOwner == owner;
     }
 
     bool LandRegistry::isBlockedFor( uint16 owner, int32 x, int32 y ) const
     {
-        if ( _topology.isInside( x, y ) == false )
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        if ( cellIndex.has_value() == false )
             return false;
-        const Cell& cell = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        const Cell& cell = _listCell[*cellIndex];
         return cell._owner != kNoOwner && cell._owner != owner && cell._bBlocking == SW_TRUE;
     }
 

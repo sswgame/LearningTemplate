@@ -54,8 +54,9 @@ namespace sw
 
     void PlatformTileMap::setTile( int32 x, int32 y, PlatformTile tile )
     {
-        if ( _topology.isInside( x, y ) )
-            _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )] = tile;
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        if ( cellIndex.has_value() )
+            _listTile[*cellIndex] = tile;
     }
 
     void PlatformTileMap::fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile )
@@ -111,12 +112,10 @@ namespace sw
 
     PlatformTile PlatformTileMap::getTile( int32 x, int32 y ) const
     {
-        if ( y < 0 )
-            return PlatformTile::Empty; // 구덩이
-        const bool bOutsideWorld = x < 0 || x >= _topology._width || y >= _topology._height;
-        if ( bOutsideWorld )
-            return PlatformTile::Solid;
-        return _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        if ( cellIndex.has_value() )
+            return _listTile[*cellIndex];
+        return y < 0 ? PlatformTile::Empty : PlatformTile::Solid; // 아래는 구덩이, 옆과 위는 벽
     }
 
     int32 PlatformTileMap::computeTileX( float32 worldX ) const

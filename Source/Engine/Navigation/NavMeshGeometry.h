@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Navigation/NavPath.h"
@@ -156,7 +157,6 @@ namespace sw
         AABB                    _bounds;
         float2                  _indexOrigin;
         float32                 _indexCellSize;
-        int32                   _indexWidth;
-        int32                   _indexHeight;
+        GridTopology            _indexGrid; ///< XZ 색인 셀 격자(x 가 X, y 가 Z). 색인이 없으면 0 × 0
     };
 } // namespace sw

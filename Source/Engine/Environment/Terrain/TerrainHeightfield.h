@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Environment/Placement/PlacementRule.h"
 #include "Engine/Environment/Terrain/TerrainLayerRule.h"
@@ -126,9 +127,9 @@ namespace sw
         /** @brief 월드 높이 샘플 전부(N × N, 행 우선)입니다. */
         const vector<float32>& getHeightSamples() const { return _listHeight; }
         /** @brief CPU 로 읽은 스플랫 맵의 너비입니다. 없으면 0 입니다. */
-        uint32 getSplatWidth() const { return _splatWidth; }
+        uint32 getSplatWidth() const { return static_cast<uint32>( _splatGrid._width ); }
         /** @brief CPU 로 읽은 스플랫 맵의 높이입니다. 없으면 0 입니다. */
-        uint32 getSplatHeight() const { return _splatHeight; }
+        uint32 getSplatHeight() const { return static_cast<uint32>( _splatGrid._height ); }
         /** @brief 스플랫 맵 바이트(텍셀마다 레이어 여덟, 행 우선)입니다. GPU 텍스처는 평면별로 뽑는다(`makeSplatPlane`). */
         const vector<uint8>& getSplatBytes() const { return _splatBytes; }
         /** @brief 셀 구멍 마스크((N-1)², 비었으면 구멍 없음)입니다. */
@@ -162,6 +163,8 @@ namespace sw
         bool toSampleSpace( float32 worldX, float32 worldZ, float32& outSampleX, float32& outSampleZ ) const;
         /** @brief 칠한 가중치 @p painted 에 월드 (x, z) 의 경사 · 높이로 레이어 자동 규칙을 레이어 순서대로 덮습니다. 켠 규칙이 없거나 구멍이면 그대로입니다. */
         SurfaceLayerWeights applyLayerRules( const SurfaceLayerWeights& painted, float32 worldX, float32 worldZ ) const;
+        /** @brief 스플랫 텍셀 (x, z) 의 첫 레이어 바이트 위치입니다. 텍셀은 스플랫 안이어야 합니다. */
+        size_t toSplatByteOffset( uint32 texelX, uint32 texelZ ) const { return _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) ) * SurfaceLayerWeights::kLayerCount; }
 
     private:
         vector<float32>  _listHeight;
@@ -171,8 +174,7 @@ namespace sw
         float2           _size;
         float2           _cellSize;
         uint32           _resolution;
-        uint32           _splatWidth;
-        uint32           _splatHeight;
+        GridTopology     _splatGrid;                                      ///< 스플랫 텍셀 격자(y 가 지형 z). 스플랫이 없으면 0 × 0
         TerrainLayerRule _arrLayerRule[SurfaceLayerWeights::kLayerCount]; ///< 레이어마다의 자동 규칙(`setLayerRules`, 기본은 끔)
         uint8            _bAnyLayerRule : 1;                              ///< 켠 규칙이 하나라도 있다 — 없으면 월드 질의가 높이 · 노멀을 읽지 않는다
     };

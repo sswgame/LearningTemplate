@@ -42,17 +42,36 @@ SW_TEST_CASE( GridTopologyTest, RejectsOutsideCellsAndNegativeSize )
     SW_EXPECT_FALSE( empty.isInside( 0, 0 ) );
 }
 
+/**
+ * @brief [GridTopologyTest] 밖일 수 있는 좌표 · 번호는 find 가 없음으로 돌려준다(다음 행 셀 · 빈 격자의 0 나눗셈으로 새지 않는다)
+ */
+SW_TEST_CASE( GridTopologyTest, FindReturnsNothingOutsideGrid )
+{
+    const GridTopology grid( 4, 3 );
+    SW_EXPECT_TRUE( grid.findIndex( 3, 2 ) == optional<int32>( 11 ) );
+    SW_EXPECT_TRUE( grid.findOffset( int2{ 2, 1 } ) == optional<size_t>( size_t{ 6 } ) );
+    SW_EXPECT_FALSE( grid.findIndex( 4, 0 ).has_value() );
+    SW_EXPECT_FALSE( grid.findOffset( 0, -1 ).has_value() );
+    SW_EXPECT_TRUE( grid.findCell( 6 ) == optional<int2>( int2{ 2, 1 } ) );
+    SW_EXPECT_FALSE( grid.findCell( 12 ).has_value() );
+    SW_EXPECT_FALSE( grid.findCell( -1 ).has_value() );
+
+    const GridTopology empty( 0, 5 );
+    SW_EXPECT_FALSE( empty.findIndex( 0, 0 ).has_value() );
+    SW_EXPECT_FALSE( empty.findCell( 0 ).has_value() );
+}
+
 #if defined( SW_DO_CHECKS )
 /**
- * @brief [GridTopologyTest] 너비를 넘는 x 는 다음 행 셀로 넘어가지 않고 단언한다
+ * @brief [GridTopologyTest] 너비를 넘는 x(다음 행 셀이 된다)와 격자 밖 번호는 단언한다
  */
 SW_TEST_CASE( GridTopologyTest, AssertsOnCellOutsideGrid )
 {
     const GridTopology              grid( 4, 3 );
     const test::ScopedAssertCapture capture;
-    SW_EXPECT_EQUAL( 3, grid.toIndex( 4, 0 ) ); // 단언이 사라지는 배포에서도 격자 안 셀이다
+    (void)grid.toIndex( 4, 0 );
     SW_EXPECT_EQUAL( 1u, capture.getCount() );
-    SW_EXPECT_EQUAL( 3, grid.toCell( 12 )._y ); // 격자 밖 번호도 단언한다
+    (void)grid.toCell( 12 );
     SW_EXPECT_EQUAL( 2u, capture.getCount() );
 }
 

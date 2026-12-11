@@ -65,8 +65,7 @@ namespace sw
         int32 footWidth  = 0;
         int32 footHeight = 0;
         computeFootprint( shape, bRotated, footWidth, footHeight );
-        const bool bOutOfGrid = x < 0 || y < 0 || x + footWidth > _topology._width || y + footHeight > _topology._height;
-        if ( bOutOfGrid )
+        if ( _topology.isRectInside( int2{ x, y }, int2{ footWidth, footHeight } ) == false )
             return false;
         for ( int32 cellY = y; cellY < y + footHeight; ++cellY )
         {
@@ -216,9 +215,10 @@ namespace sw
 
     optional<uint32> GridInventory::findInstanceAt( int32 x, int32 y ) const
     {
-        if ( _topology.isInside( x, y ) == false )
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        if ( cellIndex.has_value() == false )
             return nullopt;
-        const uint32 occupant = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        const uint32 occupant = _listCell[*cellIndex];
         return occupant != kNoInstance ? optional<uint32>( occupant ) : nullopt;
     }
 

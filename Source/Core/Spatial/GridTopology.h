@@ -7,6 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
@@ -20,6 +21,7 @@ namespace sw
      *          내비, 장치, 키트, 엔진 타일맵 · 표면 변형이 같은 표를 쓴다.
      *          셀 격자를 든 클래스는 `_width` 와 `_height` 를 따로 두지 않고 이것 하나를 멤버로 들며, `y × 너비 + x` 를 손으로 적지 않는다.
      *          `toIndex` 는 격자 밖 좌표를 단언으로 막는다. x 가 너비를 넘으면 다음 행의 셀이 되어 배열 범위 검사로는 잡히지 않는다.
+     *          밖일 수 있는 좌표 · 번호는 `findIndex` · `findOffset` · `findCell` 이 없음으로 돌려준다(`isInside` 와 `toIndex` 를 따로 부르지 않는다).
      * @note 셀 번호는 int32 이다. 셀 수(너비 × 높이)가 int32 를 넘는 격자는 생성자가 단언으로 막는다(넘치면 `getCellCount` 가 음수가 된다).
      */
     struct GridTopology
@@ -55,25 +57,45 @@ namespace sw
         {
             return 0 <= origin._x && 0 <= origin._y && origin._x + size._x <= _width && origin._y + size._y <= _height;
         }
-        /** @brief (@p x, @p y) 의 셀 번호입니다. 격자 밖이면 단언한다. 밖일 수 있는 좌표는 `isInside` 를 먼저 본다. */
-        int32 toIndex( int32 x, int32 y ) const
+        /**
+         * @brief (@p x, @p y) 의 셀 번호입니다. 격자 안 좌표여야 한다(격자를 도는 반복, 이미 격자 안으로 본 셀). 밖이면 단언한다.
+         * @details 밖일 수 있는 좌표(입력 · 이웃 · 저장)는 `findIndex` 로 묻는다. 배포에서는 단언이 사라지므로 밖 좌표가 다른 셀이나 배열 밖을 가리킨다(`vector::operator[]` 와 같은 약속).
+         */
+        constexpr int32 toIndex( int32 x, int32 y ) const
         {
             SW_ASSERT( isInside( x, y ) );
-            // 배포에서 단언이 사라져도 셀 배열 밖(또는 다음 행)을 가리키지 않게 격자 안으로 묶는다.
-            // shortcut: 격자 밖 좌표가 가장자리 셀로 물러서 멈추지 않는다(폴백), 부르는 곳 100 곳 남짓을 isInside 를 지난 셀 형식(또는 optional 반환)으로 옮길 때 지운다.
-            const int32 clampedX = MathUtil::clamp( x, 0, MathUtil::max( _width - 1, 0 ) );
-            const int32 clampedY = MathUtil::clamp( y, 0, MathUtil::max( _height - 1, 0 ) );
-            return clampedY * _width + clampedX;
+            return y * _width + x;
         }
-        int32 toIndex( const int2& cell ) const { return toIndex( cell._x, cell._y ); }
+        constexpr int32 toIndex( const int2& cell ) const { return toIndex( cell._x, cell._y ); }
         /** @brief `toIndex` 를 배열 첨자로 반환합니다. */
-        size_t toOffset( int32 x, int32 y ) const { return static_cast<size_t>( toIndex( x, y ) ); }
-        /** @brief 셀 번호 @p index 의 좌표입니다. 격자 밖 번호와 빈 격자(너비 0, 0 나눗셈)는 단언한다. */
+        constexpr size_t toOffset( int32 x, int32 y ) const { return static_cast<size_t>( toIndex( x, y ) ); }
+        /** @brief (@p x, @p y) 의 셀 번호입니다. 격자 밖이면 없음입니다. */
+        optional<int32> findIndex( int32 x, int32 y ) const
+        {
+            if ( isInside( x, y ) == false )
+                return nullopt;
+            return y * _width + x;
+        }
+        optional<int32> findIndex( const int2& cell ) const { return findIndex( cell._x, cell._y ); }
+        /** @brief `findIndex` 를 배열 첨자로 반환합니다. */
+        optional<size_t> findOffset( int32 x, int32 y ) const
+        {
+            if ( isInside( x, y ) == false )
+                return nullopt;
+            return static_cast<size_t>( y * _width + x );
+        }
+        optional<size_t> findOffset( const int2& cell ) const { return findOffset( cell._x, cell._y ); }
+        /** @brief 셀 번호 @p index 의 좌표입니다. 격자 안 번호여야 한다(셀 배열을 도는 반복, 탐색이 꺼낸 번호). 밖이면 단언한다. */
         constexpr int2 toCell( int32 index ) const
         {
-            SW_ASSERT( _width > 0 && 0 <= index && index < getCellCount() );
-            if ( _width <= 0 )
-                return int2{}; // shortcut: 배포에서 0 나눗셈(UB) 대신 원점으로 물러선다, toIndex 와 함께 셀 형식으로 옮길 때 지운다
+            SW_ASSERT( 0 <= index && index < getCellCount() ); // 셀이 하나라도 있으면 너비가 0 보다 커서 아래 나눗셈이 0 으로 나누지 않는다
+            return int2{ index % _width, index / _width };
+        }
+        /** @brief 셀 번호 @p index 의 좌표입니다. 격자 밖 번호(저장 · 바깥에서 받은 번호)면 없음입니다. */
+        optional<int2> findCell( int32 index ) const
+        {
+            if ( index < 0 || index >= getCellCount() )
+                return nullopt;
             return int2{ index % _width, index / _width };
         }
         constexpr int32 getCellCount() const { return _width * _height; }

@@ -90,8 +90,8 @@ SW_TEST_CASE( TileGridUtilTest, OutlineJoinsEdgesAndPointsOutward )
 SW_TEST_CASE( TileGridUtilTest, ChunkGridSplitsTheMapRowMajorWithShorterEdgeChunks )
 {
     const sw::TileChunkGrid grid = sw::TileChunkGrid::make( 70, 40, 32 );
-    SW_EXPECT_EQUAL( 3, grid._countX );
-    SW_EXPECT_EQUAL( 2, grid._countY );
+    SW_EXPECT_EQUAL( 3, grid._chunks._width );
+    SW_EXPECT_EQUAL( 2, grid._chunks._height );
     SW_EXPECT_EQUAL( 6, grid.getChunkCount() );
     SW_EXPECT_EQUAL( 0, grid.computeChunkIndex( 0, 0 ) );
     SW_EXPECT_EQUAL( 2, grid.computeChunkIndex( 64, 0 ) );

@@ -205,9 +205,8 @@ namespace sw
 
     const FarmTile* FarmField::findTile( int32 x, int32 y ) const
     {
-        if ( _topology.isInside( x, y ) == false )
-            return nullptr;
-        return &_listTile[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        const optional<size_t> tileIndex = _topology.findOffset( x, y );
+        return tileIndex.has_value() ? &_listTile[*tileIndex] : nullptr;
     }
 
     uint32 FarmField::getCropCount() const

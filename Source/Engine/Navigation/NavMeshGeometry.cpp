@@ -123,8 +123,7 @@ namespace sw
         , _bounds{ AABB::empty() }
         , _indexOrigin{ 0.0f, 0.0f }
         , _indexCellSize{ 0.0f }
-        , _indexWidth{ 0 }
-        , _indexHeight{ 0 }
+        , _indexGrid{}
     {
     }
 
@@ -139,8 +138,7 @@ namespace sw
         _listCellTriangle.clear();
         _bounds        = AABB::empty();
         _indexCellSize = 0.0f;
-        _indexWidth    = 0;
-        _indexHeight   = 0;
+        _indexGrid     = GridTopology{};
     }
 
     void NavMeshGeometry::expandBounds( const float3& point )
@@ -376,8 +374,7 @@ namespace sw
         using Internal = NavMeshGeometryInternal;
         _listCellStart.clear();
         _listCellTriangle.clear();
-        _indexWidth  = 0;
-        _indexHeight = 0;
+        _indexGrid = GridTopology{};
         if ( isEmpty() || ( cellSize > 0.0f ) == false || MathUtil::isFinite( cellSize ) == false )
             return;
         const float32 spanX = _bounds._max._x - _bounds._min._x;
@@ -396,9 +393,8 @@ namespace sw
         }
         _indexCellSize         = size;
         _indexOrigin           = float2{ _bounds._min._x, _bounds._min._z };
-        _indexWidth            = static_cast<int32>( spanX / size ) + 1;
-        _indexHeight           = static_cast<int32>( spanZ / size ) + 1;
-        const size_t cellCount = static_cast<size_t>( _indexWidth ) * static_cast<size_t>( _indexHeight );
+        _indexGrid             = GridTopology( static_cast<int32>( spanX / size ) + 1, static_cast<int32>( spanZ / size ) + 1 );
+        const size_t cellCount = static_cast<size_t>( _indexGrid.getCellCount() );
 
         // 두 번 훑는다. 셀마다 수를 세고(앞 셀들의 합으로 시작), 다시 훑으며 채운다. 셀마다 vector 를 두지 않는다.
         _listCellStart.assign( cellCount + 1, 0 );
@@ -413,16 +409,16 @@ namespace sw
             const float32 maxX           = MathUtil::max( a._x, MathUtil::max( b._x, c._x ) );
             const float32 minZ           = MathUtil::min( a._z, MathUtil::min( b._z, c._z ) );
             const float32 maxZ           = MathUtil::max( a._z, MathUtil::max( b._z, c._z ) );
-            const int32   cellX0         = MathUtil::clamp( static_cast<int32>( ( minX - _indexOrigin._x ) / size ), 0, _indexWidth - 1 );
-            const int32   cellX1         = MathUtil::clamp( static_cast<int32>( ( maxX - _indexOrigin._x ) / size ), 0, _indexWidth - 1 );
-            const int32   cellZ0         = MathUtil::clamp( static_cast<int32>( ( minZ - _indexOrigin._y ) / size ), 0, _indexHeight - 1 );
-            const int32   cellZ1         = MathUtil::clamp( static_cast<int32>( ( maxZ - _indexOrigin._y ) / size ), 0, _indexHeight - 1 );
+            const int32   cellX0         = MathUtil::clamp( static_cast<int32>( ( minX - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
+            const int32   cellX1         = MathUtil::clamp( static_cast<int32>( ( maxX - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
+            const int32   cellZ0         = MathUtil::clamp( static_cast<int32>( ( minZ - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
+            const int32   cellZ1         = MathUtil::clamp( static_cast<int32>( ( maxZ - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
             listCellRange[triangleIndex] = Internal::CellRange{ cellX0, cellZ0, cellX1, cellZ1 };
             for ( int32 cellZ = cellZ0; cellZ <= cellZ1; ++cellZ )
             {
                 for ( int32 cellX = cellX0; cellX <= cellX1; ++cellX )
                 {
-                    ++_listCellStart[static_cast<size_t>( cellZ ) * static_cast<size_t>( _indexWidth ) + static_cast<size_t>( cellX ) + 1];
+                    ++_listCellStart[_indexGrid.toOffset( cellX, cellZ ) + 1]; // 셀 i 의 수를 i + 1 에 세어, 아래 누적합이 i 의 시작이 된다
                 }
             }
         }
@@ -439,8 +435,7 @@ namespace sw
             {
                 for ( int32 cellX = range._minX; cellX <= range._maxX; ++cellX )
                 {
-                    const size_t cellIndex                     = static_cast<size_t>( cellZ ) * static_cast<size_t>( _indexWidth ) + static_cast<size_t>( cellX );
-                    _listCellTriangle[listCursor[cellIndex]++] = triangleIndex;
+                    _listCellTriangle[listCursor[_indexGrid.toOffset( cellX, cellZ )]++] = triangleIndex;
                 }
             }
         }
@@ -450,7 +445,7 @@ namespace sw
     {
         outListTriangle.clear();
         const uint32 triangleCount = getTriangleCount();
-        if ( _indexWidth <= 0 || _indexHeight <= 0 )
+        if ( _indexGrid.getCellCount() == 0 )
         {
             outListTriangle.resize( triangleCount );
             for ( uint32 triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
@@ -459,17 +454,17 @@ namespace sw
             }
             return;
         }
-        const int32 cellX0 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( min._x - _indexOrigin._x ) / _indexCellSize ) ), 0, _indexWidth - 1 );
-        const int32 cellX1 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( max._x - _indexOrigin._x ) / _indexCellSize ) ), 0, _indexWidth - 1 );
-        const int32 cellZ0 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( min._y - _indexOrigin._y ) / _indexCellSize ) ), 0, _indexHeight - 1 );
-        const int32 cellZ1 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( max._y - _indexOrigin._y ) / _indexCellSize ) ), 0, _indexHeight - 1 );
+        const int32 cellX0 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( min._x - _indexOrigin._x ) / _indexCellSize ) ), 0, _indexGrid._width - 1 );
+        const int32 cellX1 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( max._x - _indexOrigin._x ) / _indexCellSize ) ), 0, _indexGrid._width - 1 );
+        const int32 cellZ0 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( min._y - _indexOrigin._y ) / _indexCellSize ) ), 0, _indexGrid._height - 1 );
+        const int32 cellZ1 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( max._y - _indexOrigin._y ) / _indexCellSize ) ), 0, _indexGrid._height - 1 );
         if ( max._x < _indexOrigin._x || max._y < _indexOrigin._y )
             return;
         for ( int32 cellZ = cellZ0; cellZ <= cellZ1; ++cellZ )
         {
             for ( int32 cellX = cellX0; cellX <= cellX1; ++cellX )
             {
-                const size_t cellIndex = static_cast<size_t>( cellZ ) * static_cast<size_t>( _indexWidth ) + static_cast<size_t>( cellX );
+                const size_t cellIndex = _indexGrid.toOffset( cellX, cellZ );
                 for ( uint32 slot = _listCellStart[cellIndex]; slot < _listCellStart[cellIndex + 1]; ++slot )
                 {
                     outListTriangle.push_back( _listCellTriangle[slot] );

@@ -46,8 +46,7 @@ namespace sw
         , _size{}
         , _cellSize{}
         , _resolution{ 0 }
-        , _splatWidth{ 0 }
-        , _splatHeight{ 0 }
+        , _splatGrid{}
         , _arrLayerRule{}
         , _bAnyLayerRule{ SW_FALSE }
     {
@@ -98,9 +97,9 @@ namespace sw
     {
         constexpr size_t kTexelBytes = SurfaceLayerWeights::kLayerCount;
         const size_t     usedBytes   = static_cast<size_t>( width ) * height * kTexelBytes;
-        const bool       bMatches    = width > 0 && height > 0 && usedBytes <= layerBytes.size();
-        _splatWidth                  = bMatches ? width : 0u;
-        _splatHeight                 = bMatches ? height : 0u;
+        const bool       bCountFits  = static_cast<uint64>( width ) * height <= static_cast<uint64>( MathUtil::kMaxInt32 ); // 텍셀 번호가 int32 다(GridTopology)
+        const bool       bMatches    = width > 0 && height > 0 && bCountFits && usedBytes <= layerBytes.size();
+        _splatGrid                   = bMatches ? GridTopology( static_cast<int32>( width ), static_cast<int32>( height ) ) : GridTopology{};
         _splatBytes.assign( layerBytes.begin(), bMatches ? layerBytes.begin() + static_cast<ptrdiff_t>( usedBytes ) : layerBytes.begin() );
     }
 
@@ -122,9 +121,9 @@ namespace sw
     bool TerrainHeightfield::readSplatWeights( vector<SurfaceLayerWeights>& outListWeight ) const
     {
         outListWeight.clear();
-        if ( _splatWidth == 0 || _splatHeight == 0 )
+        if ( _splatGrid.getCellCount() == 0 )
             return false;
-        const size_t texelCount = static_cast<size_t>( _splatWidth ) * _splatHeight;
+        const size_t texelCount = static_cast<size_t>( _splatGrid.getCellCount() );
         outListWeight.resize( texelCount );
         for ( size_t texel = 0; texel < texelCount; ++texel )
         {
@@ -136,8 +135,8 @@ namespace sw
     bool TerrainHeightfield::makeSplatPlane( uint32 plane, const TerrainSampleRect& rect, vector<uint8>& outRGBABytes ) const
     {
         outRGBABytes.clear();
-        const bool bCanRead    = _splatWidth > 0 && _splatHeight > 0 && plane < SurfaceLayerWeights::kPlaneCount;
-        const bool bRectInside = rect.isEmpty() == false && rect._maxX < _splatWidth && rect._maxZ < _splatHeight;
+        const bool bCanRead    = _splatGrid.getCellCount() > 0 && plane < SurfaceLayerWeights::kPlaneCount;
+        const bool bRectInside = rect.isEmpty() == false && rect._maxX < getSplatWidth() && rect._maxZ < getSplatHeight();
         if ( bCanRead == false || bRectInside == false )
             return false;
         const uint32 width  = rect._maxX - rect._minX + 1;
@@ -147,7 +146,7 @@ namespace sw
         {
             for ( uint32 column = 0; column < width; ++column )
             {
-                const size_t source = ( static_cast<size_t>( rect._minZ + row ) * _splatWidth + rect._minX + column ) * SurfaceLayerWeights::kLayerCount + static_cast<size_t>( plane ) * 4;
+                const size_t source = toSplatByteOffset( rect._minX + column, rect._minZ + row ) + static_cast<size_t>( plane ) * 4;
                 const size_t target = ( static_cast<size_t>( row ) * width + column ) * 4;
                 Memory::copy( outRGBABytes.data() + target, _splatBytes.data() + source, 4 );
             }
@@ -157,14 +156,14 @@ namespace sw
 
     bool TerrainHeightfield::makeFullSplatPlane( uint32 plane, vector<uint8>& outRGBABytes ) const
     {
-        if ( _splatWidth == 0 || _splatHeight == 0 )
+        if ( _splatGrid.getCellCount() == 0 )
         {
             outRGBABytes.clear();
             return false;
         }
         TerrainSampleRect all{};
         all.include( 0, 0 );
-        all.include( _splatWidth - 1, _splatHeight - 1 );
+        all.include( getSplatWidth() - 1, getSplatHeight() - 1 );
         return makeSplatPlane( plane, all, outRGBABytes );
     }
 
@@ -274,9 +273,9 @@ namespace sw
 
     bool TerrainHeightfield::writeSplatWeights( const vector<SurfaceLayerWeights>& listWeight, const TerrainSampleRect& rect )
     {
-        const bool bHasSplat    = _splatWidth > 0 && _splatHeight > 0;
-        const bool bSizeMatches = listWeight.size() == static_cast<size_t>( _splatWidth ) * _splatHeight;
-        const bool bRectInside  = rect.isEmpty() == false && rect._maxX < _splatWidth && rect._maxZ < _splatHeight;
+        const bool bHasSplat    = _splatGrid.getCellCount() > 0;
+        const bool bSizeMatches = listWeight.size() == static_cast<size_t>( _splatGrid.getCellCount() );
+        const bool bRectInside  = rect.isEmpty() == false && rect._maxX < getSplatWidth() && rect._maxZ < getSplatHeight();
         const bool bValidWrite  = bHasSplat && bSizeMatches && bRectInside;
         if ( bValidWrite == false )
             return false;
@@ -284,7 +283,7 @@ namespace sw
         {
             for ( uint32 texelX = rect._minX; texelX <= rect._maxX; ++texelX )
             {
-                const size_t texel = static_cast<size_t>( texelZ ) * _splatWidth + texelX;
+                const size_t texel = _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) );
                 for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
                 {
                     _splatBytes[texel * SurfaceLayerWeights::kLayerCount + layer] =
@@ -412,24 +411,29 @@ namespace sw
 
     SurfaceLayerWeights TerrainHeightfield::computeLayerWeightsAtUV( float32 terrainU, float32 terrainV ) const
     {
-        if ( _splatWidth == 0 || _splatHeight == 0 )
+        if ( _splatGrid.getCellCount() == 0 )
             return SurfaceLayerWeights{};
-        const float32       texelX      = MathUtil::saturate( terrainU ) * static_cast<float32>( _splatWidth - 1 );
-        const float32       texelY      = MathUtil::saturate( terrainV ) * static_cast<float32>( _splatHeight - 1 );
-        const uint32        x0          = MathUtil::min( static_cast<uint32>( texelX ), _splatWidth - 1 );
-        const uint32        y0          = MathUtil::min( static_cast<uint32>( texelY ), _splatHeight - 1 );
-        const uint32        x1          = MathUtil::min( x0 + 1, _splatWidth - 1 );
-        const uint32        y1          = MathUtil::min( y0 + 1, _splatHeight - 1 );
-        const float32       fracX       = texelX - static_cast<float32>( x0 );
-        const float32       fracY       = texelY - static_cast<float32>( y0 );
-        constexpr size_t    kTexelBytes = SurfaceLayerWeights::kLayerCount;
+        const uint32        lastX  = getSplatWidth() - 1;
+        const uint32        lastY  = getSplatHeight() - 1;
+        const float32       texelX = MathUtil::saturate( terrainU ) * static_cast<float32>( lastX );
+        const float32       texelY = MathUtil::saturate( terrainV ) * static_cast<float32>( lastY );
+        const uint32        x0     = MathUtil::min( static_cast<uint32>( texelX ), lastX );
+        const uint32        y0     = MathUtil::min( static_cast<uint32>( texelY ), lastY );
+        const uint32        x1     = MathUtil::min( x0 + 1, lastX );
+        const uint32        y1     = MathUtil::min( y0 + 1, lastY );
+        const float32       fracX  = texelX - static_cast<float32>( x0 );
+        const float32       fracY  = texelY - static_cast<float32>( y0 );
+        const size_t        at00   = toSplatByteOffset( x0, y0 );
+        const size_t        at10   = toSplatByteOffset( x1, y0 );
+        const size_t        at01   = toSplatByteOffset( x0, y1 );
+        const size_t        at11   = toSplatByteOffset( x1, y1 );
         SurfaceLayerWeights result{};
         for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
         {
-            const float32 c00   = _splatBytes[( static_cast<size_t>( y0 ) * _splatWidth + x0 ) * kTexelBytes + layer];
-            const float32 c10   = _splatBytes[( static_cast<size_t>( y0 ) * _splatWidth + x1 ) * kTexelBytes + layer];
-            const float32 c01   = _splatBytes[( static_cast<size_t>( y1 ) * _splatWidth + x0 ) * kTexelBytes + layer];
-            const float32 c11   = _splatBytes[( static_cast<size_t>( y1 ) * _splatWidth + x1 ) * kTexelBytes + layer];
+            const float32 c00   = _splatBytes[at00 + layer];
+            const float32 c10   = _splatBytes[at10 + layer];
+            const float32 c01   = _splatBytes[at01 + layer];
+            const float32 c11   = _splatBytes[at11 + layer];
             const float32 lower = c00 + ( c10 - c00 ) * fracX;
             const float32 upper = c01 + ( c11 - c01 ) * fracX;
             result.set( layer, ( lower + ( upper - lower ) * fracY ) * ( 1.0f / 255.0f ) );
