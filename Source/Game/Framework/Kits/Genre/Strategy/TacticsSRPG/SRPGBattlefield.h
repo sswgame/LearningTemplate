@@ -271,10 +271,11 @@ namespace sw
         SW_TRANSIENT mutable GridSearchScratch     _cellMarks; ///< `collectThreatCells` 가 "한 셀은 한 번만" 처리하려고 쓰는 표시이다
         SW_TRANSIENT SRPGRules                     _settings;
         SW_CODEC_STATE TurnOrder                   _turnOrder;
-        SW_CODEC_STATE GameRandom                  _random;
         const SRPGCatalog*                         _pCatalog;
-        SW_CODEC_STATE GridTopology                _topology;
-        SW_TRANSIENT LandBinding                   _land; ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)
+        SW_CODEC_STATE GridTopology                _topology; ///< 설정 값 — 읽기는 같은 크기인지만 본다(io.expect)
+        SW_TRANSIENT LandBinding                   _land;     ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turn{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
