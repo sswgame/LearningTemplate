@@ -10,6 +10,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
@@ -44,6 +45,9 @@ namespace sw
     {
         struct CameraDirectorWatchDevInternal
         {
+            /** @brief 블렌드 가중치를 정착 진척(정수)으로 옮길 배율입니다. 프레임마다 바뀌는 작은 가중치 차이도 진척으로 남게 백만분율로 센다. */
+            static constexpr float32 kBlendProgressScale = 1.0e6f;
+
             static const CameraDirectorComponent* findDirector( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 return query.findTargetComponent<CameraDirectorComponent>( "camera director", outValue );
@@ -157,6 +161,22 @@ namespace sw
                 outValue = pDirector->isInPhotoMode() ? 1.0 : 0.0;
                 return true;
             }
+
+            /**
+             * @brief 정착 조건 `CameraBlend` 입니다. 씬의 디렉터 · 매니저가 블렌드 중이면 진행 중이고, 진척은 가장 낮은 가중치(백만분율)입니다.
+             * @details 렌더 정착은 이 조건이 풀릴 때까지 게임 시간을 멈추지 않는다. 멈춘 시간에는 블렌드가 서서 섞인 화면이 찍히거나, 회전이 반올림 차이로 흔들려
+             *          TAA 정지 프레임이 쌓이지 않았다(e8c98690eb). 언리얼 스크린샷 기능 테스트도 뷰 타깃을 정한 뒤 게임 시간으로 지연을 흘리고 찍는다.
+             */
+            static AutomationReadiness readCameraBlend()
+            {
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return AutomationReadiness::notApplicable();
+                const optional<float32> weight = CameraSystem::findLowestBlendWeight( *pManager );
+                if ( weight.has_value() == false )
+                    return AutomationReadiness::ready();
+                return AutomationReadiness::waiting( static_cast<uint64>( MathUtil::saturate( *weight ) * kBlendProgressScale ), "a camera blend is still running" );
+            }
         };
     } // namespace
 
@@ -177,4 +197,5 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorOcclusionHoleRadius, "CameraDirector.OcclusionHoleRadius", "Radius of the occlusion hole on the target's camera as a fraction of the screen height (0 when none)",
                                &CameraDirectorWatchDevInternal::readOcclusionHoleRadius, true, false, Simulation );
     SW_AUTOMATION_WATCH( photoModeActive, "PhotoMode.Active", "1 while the camera director that drives the view is in photo mode, else 0", &CameraDirectorWatchDevInternal::readPhotoModeActive, Simulation );
+    SW_AUTOMATION_TIMED_STABILITY_CONDITION( cameraBlend, "CameraBlend", &CameraDirectorWatchDevInternal::readCameraBlend );
 } // namespace sw
