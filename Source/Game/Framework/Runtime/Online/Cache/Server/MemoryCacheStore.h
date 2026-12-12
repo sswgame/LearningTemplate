@@ -4,6 +4,7 @@
  *        데이터(`MemoryCacheDatabase`: 받은 시계(`IClock`), 게으른 만료, 채널 받은편지함)와 프런트(`MemoryCacheStore`)가 나뉩니다.
  * @details - 프런트의 `submit` 은 즉시 실행해 답을 큐에 넣는다(메모리 서비스 저장소와 같은 계약이며 결정적이다). "서버 둘" 테스트는 프런트 둘이 데이터 하나를 쓴다.
  *          - 만료는 읽을 때 지운다(게으른 만료, Valkey 와 같은 관측 결과). `now >= 만료 시각` 이면 없는 것이다.
+ *            다시 읽지 않는 키(주소 · 이름마다의 시도 창)도 사라지게, 키 수가 청소 문턱에 닿으면 만료된 키를 한꺼번에 지운다(Valkey 의 능동 만료 자리).
  *          - 발행은 그 채널을 구독한 앞마다 받은편지함에 넣고, 앞의 `pollMessages` 가 꺼낸다.
  */
 #pragma once
@@ -31,6 +32,8 @@ namespace sw
     class SW_GAME_API MemoryCacheDatabase
     {
     public:
+        static constexpr size_t kMinSweepThreshold = 4096; ///< 만료 청소를 시작하는 가장 작은 키 수. 청소 뒤 문턱은 max(이 값, 남은 키 수 × 2) 라 상각 O(1) 이다(`TokenBucketMap` 과 같은 셈)
+
         /**
          * @param clock 만료를 계산하는 시계입니다(운영 `SystemMonotonicClock`, 가짜 시각으로 도는 서버 · 테스트는 `ManualClock`). 데이터보다 오래 살아야 합니다(참조만 든다).
          */
@@ -48,6 +51,8 @@ namespace sw
 
         /** @brief 받은 시계의 지금 시각(밀리초)입니다. */
         MonotonicMilliseconds getNow() const { return _clock.nowMilliseconds(); }
+        /** @brief 들고 있는 값 · 정렬 집합 키 수입니다(만료됐지만 아직 지우지 않은 키도 센다). */
+        size_t getStoredKeyCount() const;
         /** @brief 값과 정렬 집합을 모두 지웁니다(구독은 남긴다). 테스트의 "캐시 서버가 재시작해 비었다" 에 씁니다. */
         void clearData();
 
@@ -75,6 +80,8 @@ namespace sw
         /** @brief 만료됐으면 지우고, 살아 있는 값이면 그것입니다. */
         ValueEntry*    findValue( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         ScoreSetEntry* findScoreSet( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 만료된 값 · 정렬 집합을 모두 지우고 다음 청소 문턱을 정합니다. */
+        void removeExpired( MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 정렬 집합을 점수 내림차순 · 같은 점수는 멤버 바이트 내림차순으로 펼칩니다. */
         static vector<CacheScoredMember> makeRanking( const ScoreSetEntry& entry );
 
@@ -89,6 +96,7 @@ namespace sw
         unordered_map<string, ScoreSetEntry> _mapScoreSet SW_GUARDED_BY( _mutex );
         unordered_map<uint64, Inbox> _mapInbox            SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _inboxIDAllocator             SW_GUARDED_BY( _mutex );
+        size_t _sweepThreshold                            SW_GUARDED_BY( _mutex ); ///< 값 · 정렬 집합 키 수가 이 수에 닿으면 만료된 키를 청소한다
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &MemoryCacheDatabase::releaseSubscription, this ) };
     };

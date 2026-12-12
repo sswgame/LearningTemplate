@@ -66,6 +66,7 @@ namespace sw
         , _mapScoreSet{}
         , _mapInbox{}
         , _inboxIDAllocator{}
+        , _sweepThreshold{ kMinSweepThreshold }
     {
     }
 
@@ -75,6 +76,8 @@ namespace sw
         reply._operation = request._operation;
         ScopedLock<mutex>           lock{ _mutex };
         const MonotonicMilliseconds now = _clock.nowMilliseconds(); // 만료는 같은 시계 안의 차이로만 잰다
+        if ( _mapValue.size() + _mapScoreSet.size() >= _sweepThreshold )
+            removeExpired( now );
         switch ( request._operation )
         {
             case CacheOperation::Get:
@@ -191,6 +194,32 @@ namespace sw
             return nullptr;
         }
         return &setIt->second;
+    }
+
+    void MemoryCacheDatabase::removeExpired( MonotonicMilliseconds now )
+    {
+        for ( auto valueIt = _mapValue.begin(); valueIt != _mapValue.end(); )
+        {
+            if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAt, now ) )
+                valueIt = _mapValue.erase( valueIt );
+            else
+                ++valueIt;
+        }
+        for ( auto setIt = _mapScoreSet.begin(); setIt != _mapScoreSet.end(); )
+        {
+            if ( MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt, now ) || setIt->second._mapMemberToScore.empty() )
+                setIt = _mapScoreSet.erase( setIt );
+            else
+                ++setIt;
+        }
+        const size_t doubledCount = ( _mapValue.size() + _mapScoreSet.size() ) * 2;
+        _sweepThreshold           = doubledCount > kMinSweepThreshold ? doubledCount : kMinSweepThreshold;
+    }
+
+    size_t MemoryCacheDatabase::getStoredKeyCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _mapValue.size() + _mapScoreSet.size();
     }
 
     vector<CacheScoredMember> MemoryCacheDatabase::makeRanking( const ScoreSetEntry& entry )
