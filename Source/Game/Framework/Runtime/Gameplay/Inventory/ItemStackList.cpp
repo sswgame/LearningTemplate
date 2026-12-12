@@ -3,11 +3,13 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace sw
 {
@@ -50,6 +52,12 @@ namespace sw
         ItemStack* pStack = findStack( itemID );
         if ( pStack != nullptr )
         {
+            if ( pStack->_count > std::numeric_limits<int32>::max() - count )
+            {
+                // 더하면 int32 를 넘어 음수 개수가 된다 — 지갑(`Wallet::add`)처럼 더하지 않고 알린다.
+                SW_LOG_ERROR_ID( "ItemStackList.CountOverflow", "adding %# of '%#' to %# overflows the count - not added", count, itemID.c_str(), pStack->_count );
+                return;
+            }
             pStack->_count += count;
             return;
         }

@@ -129,6 +129,11 @@ namespace sw
         static constexpr AssetTypeDef kAssetType{ "LootCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         static constexpr int32 kMaxDepth = 8;
+        /**
+         * @brief 굴리기 한 번이 판정하는 줄(항상 주는 항목 · 뽑기 한 번)의 상한입니다. 넘으면 오류를 남기고 거기서 멈춥니다.
+         * @details 깊이 상한만으로는 서로를 부르는 표의 굴림 수가 깊이만큼 거듭제곱으로 불어 게임 스레드가 멈춘다(`rolls="100"` 이면 100^8). 쓰는 표는 굴림 수가 한 자리다.
+         */
+        static constexpr int32 kMaxRollSteps = 4096;
 
         /**
          * @brief 테이블을 굴려 아이템은 @p outItems 에, 통화는 @p outWallet 에 더합니다. 테이블이 없으면 false 입니다.
@@ -143,12 +148,29 @@ namespace sw
         float32 computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const;
 
     private:
+        /** @brief 굴리기 한 번에 남은 판정 수입니다(`kMaxRollSteps`). */
+        struct RollSteps
+        {
+            int32 _left{ kMaxRollSteps };
+            bool  _bExceeded{ false }; ///< 다 쓰고도 더 판정하려 했다
+
+            /** @brief 판정 하나를 씁니다. 남은 것이 없으면 넘쳤다고 적고 false 입니다. */
+            [[nodiscard]] bool spend()
+            {
+                _bExceeded = _bExceeded || _left <= 0;
+                if ( _bExceeded )
+                    return false;
+                --_left;
+                return true;
+            }
+        };
+
         static constexpr const utf8* kXMLRootName = "LootCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTable( const XMLNode& node, ValidationContext& context );
         bool                         rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
-        void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const;
-        void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const;
+        void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const;
+        void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const;
         float32                      computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth ) const;
         float32                      computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth ) const;
     };

@@ -574,6 +574,33 @@ SW_TEST_CASE( LootCatalogTest, UnwrittenMaxIsEmpty )
     SW_EXPECT_EQUAL( pTable->_listEntry[0]._minCount, pTable->_listEntry[0]._maxCount );
 }
 
+/**
+ * @brief [LootCatalogTest] 굴리기 한 번의 판정 수에 상한이 있다 — 자기를 부르는 표의 굴림이 깊이만큼 거듭제곱으로 불어 멈추지 않는다
+ * @details 결함: `rolls="100"` 인 표가 자기를 부르면 깊이 상한 8 까지 100^8 번을 굴려 게임 스레드가 멈췄다.
+ *          변이: `RollSteps::spend` 검사를 지우면 이 테스트가 끝나지 않는다.
+ */
+SW_TEST_CASE( LootCatalogTest, RollStopsAtTheStepLimit )
+{
+    SW_EXPECT_LOG( "LootTable.RollStepLimit" );
+    sw::LootCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="loop" rolls="100"><Entry item="gem" weight="1"/><Entry table="loop" weight="1"/></Table></LootCatalog>)",
+                                                   "LootCatalogTest" ) );
+    sw::GameRandom    random( 7 );
+    sw::ItemStackList items;
+    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "loop" }, random, items ) );
+    SW_EXPECT_TRUE( items.getItemCount( sw::hashed_string{ "gem" } ) < sw::LootCatalog::kMaxRollSteps );
+}
+
+/** @brief [ItemStackListTest] int32 를 넘기는 더하기는 하지 않고 알린다 — 결함이면 개수가 음수로 돌았다 */
+SW_TEST_CASE( ItemStackListTest, AddRefusesACountOverflow )
+{
+    SW_EXPECT_LOG( "ItemStackList.CountOverflow" );
+    sw::ItemStackList items;
+    items.addItem( sw::hashed_string{ "gem" }, std::numeric_limits<int32>::max() );
+    items.addItem( sw::hashed_string{ "gem" }, 1 );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), items.getItemCount( sw::hashed_string{ "gem" } ) );
+}
+
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */
 SW_TEST_CASE( GridInventoryTest, ReadRefusesItemsThatDoNotFitTheirCells )
 {

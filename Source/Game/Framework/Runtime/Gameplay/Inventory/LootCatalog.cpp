@@ -120,17 +120,20 @@ namespace sw
         const LootTableDef* pTable = find( tableID );
         if ( pTable == nullptr )
             return false;
-        rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( 0.01f, luck ), 0 );
+        RollSteps steps;
+        rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( 0.01f, luck ), 0, steps );
+        if ( steps._bExceeded )
+            SW_LOG_ERROR_ID( "LootTable.RollStepLimit", "rolling loot table '%#' needed more than %# entry rolls - the rest is not given (lower rolls or break the table loop)", tableID.c_str(), kMaxRollSteps );
         return true;
     }
 
-    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const
+    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const
     {
         if ( entry._tableID.empty() == false )
         {
             const LootTableDef* pTable = find( entry._tableID );
             if ( pTable != nullptr && depth + 1 < kMaxDepth )
-                rollTable( *pTable, random, outItems, pOutWallet, luck, depth + 1 );
+                rollTable( *pTable, random, outItems, pOutWallet, luck, depth + 1, inoutSteps );
             return;
         }
         const int32 count = random.nextInt( entry._minCount, entry._maxCount );
@@ -147,21 +150,25 @@ namespace sw
         outItems.addItem( entry._itemID, count );
     }
 
-    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const
+    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const
     {
         for ( const LootEntry& entry : table._listAlways )
         {
+            if ( inoutSteps.spend() == false )
+                return;
             if ( random.nextChance( MathUtil::saturate( entry._chance * luck ) ) )
-                giveEntry( entry, random, outItems, pOutWallet, luck, depth );
+                giveEntry( entry, random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
         if ( GameRandom::sumWeights( table._listEntry, getEntryWeight ) <= 0.0f )
             return; // 줄 것이 없다 — 굴림 수도 굴리지 않는다
         const int32 rollCount = random.nextInt( table._minRolls, table._maxRolls );
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
         {
+            if ( inoutSteps.spend() == false )
+                return;
             const optional<int32> index = random.pickWeightedIndex( table._listEntry, getEntryWeight, table._noneWeight / luck );
             if ( index.has_value() ) // 비면 "없음" 몫이다
-                giveEntry( table._listEntry[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth );
+                giveEntry( table._listEntry[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
     }
 
