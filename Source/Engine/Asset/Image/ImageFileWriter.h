@@ -6,13 +6,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {
-    class AbsolutePath;
-
     /**
      * @struct ImageFileWriter
      * @brief 빈틈없이 이어진 RGBA8 픽셀(행 = 너비 × 4 바이트, 위 행부터)을 씁니다. 썸네일 · 초상화 베이크가 씁니다.

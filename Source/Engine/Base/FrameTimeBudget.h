@@ -11,12 +11,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
 {
-    class Duration;
-
     /**
      * @class FrameTimeBudget
      * @brief 프레임 시간 예산입니다. 무제한이면 시계를 읽지 않습니다.

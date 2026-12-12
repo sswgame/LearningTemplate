@@ -18,6 +18,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/PrefabAssetKind.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 
@@ -25,7 +26,6 @@
 
 namespace sw
 {
-    class AssetID;
     struct SequenceSpanHandler;
     class ValidationContext;
 

@@ -22,6 +22,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -33,7 +34,6 @@
 namespace sw
 {
     class Archive;
-    class AssetID;
     class SplinePath;
     class ValidationContext;
 

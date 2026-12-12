@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
@@ -23,7 +24,6 @@ namespace sw::editor
 
 namespace sw
 {
-    class AbsolutePath;
     class AssetPaths;
 } // namespace sw
 

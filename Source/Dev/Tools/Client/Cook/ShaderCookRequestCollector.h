@@ -8,13 +8,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 
 namespace sw
 {
-    class AbsolutePath;
-
     /**
      * @struct ShaderCookRequestCollector
      * @brief 콘텐츠 트리가 쿠킹해야 할 셰이더 요청을 모읍니다. `ShaderBatchCooker::cookAllShaders` 가 부릅니다.

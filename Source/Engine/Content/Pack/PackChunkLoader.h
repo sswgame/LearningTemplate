@@ -16,13 +16,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class IClock;
     struct PackChunkPackFile;
     class PackManager;

@@ -21,6 +21,7 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Telemetry/ConsentLink.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
@@ -31,7 +32,6 @@
 
 namespace sw
 {
-    class AssetID;
     class TelemetryEvent;
     class UserSettingsSubsystem;
 } // namespace sw

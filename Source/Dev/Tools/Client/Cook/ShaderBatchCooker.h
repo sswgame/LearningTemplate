@@ -15,6 +15,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
 #include "Dev/Tools/DevToolsAPI.h"
@@ -26,7 +27,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class ValidationContext;
     /**
      * @struct ShaderCookSummary

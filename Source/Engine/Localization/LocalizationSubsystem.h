@@ -21,6 +21,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
@@ -30,7 +31,6 @@
 
 namespace sw
 {
-    class AssetID;
     class LocalizedTextArena;
     class StringTable;
     class Subscription;

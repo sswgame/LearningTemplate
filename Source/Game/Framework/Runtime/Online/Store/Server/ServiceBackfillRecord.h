@@ -16,6 +16,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -26,8 +27,6 @@
 
 namespace sw
 {
-    class Duration;
-
     template <typename TRecord>
     class ServiceRecordTable;
 

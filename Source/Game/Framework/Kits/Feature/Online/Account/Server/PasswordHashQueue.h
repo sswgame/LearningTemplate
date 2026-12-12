@@ -20,6 +20,7 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskHandle.h"
 
@@ -30,7 +31,6 @@
 
 namespace sw
 {
-    class Duration;
     class IPasswordHasher;
     class PasswordHashQueue;
     class TaskSubsystem;

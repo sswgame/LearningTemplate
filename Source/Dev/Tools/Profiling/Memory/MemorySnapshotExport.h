@@ -11,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
@@ -22,7 +23,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class ValidationContext;
     /**
      * @struct CSVTable

@@ -9,13 +9,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Dev/Engine/EngineDevAPI.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class AssetPaths;
 
     /** @class IShaderSourceGenerator @brief 쿠킹 전 셰이더 소스 생성기 하나입니다. 상태가 없다(const) — 헤드리스 작업 스레드에서 부릅니다. */

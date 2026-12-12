@@ -4,12 +4,11 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/CoreFwd.h"
 #include "Core/CoreMinimal.h"
 
 namespace sw
 {
-    class AbsolutePath;
-
     // ------------------------------------------------------------------------------
     // 1) emit — *.tpl 골격 이름
     // ------------------------------------------------------------------------------

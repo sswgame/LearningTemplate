@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -18,8 +19,6 @@
 
 namespace sw
 {
-    class Duration;
-
     /**
      * @class SimulationOnlyFrameCounterSubsystem
      * @brief 그리지 않고 진행할 프레임 수 · 따라잡기 상태 · 누적 통계입니다. 게임 스레드가 요청하고 프레임마다 고르며, 렌더 스레드가 따라잡기를 알린다.

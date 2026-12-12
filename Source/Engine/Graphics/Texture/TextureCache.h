@@ -17,13 +17,13 @@
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
 namespace sw
 {
-    class AssetID;
     struct DDSImageData;
     class FrameCountLimit; // 값은 Engine/Base/FrameTimeBudget.h — 부르는 쪽이 include 한다(이 헤더의 포함 상한)
 

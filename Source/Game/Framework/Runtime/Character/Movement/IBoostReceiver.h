@@ -4,14 +4,14 @@
  */
 #pragma once
 
+#include "Core/CoreFwd.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class Duration;
-
     /**
      * @class IBoostReceiver
      * @brief 부스트를 받는 계약입니다. 이동 컴포넌트(바디 없는 탈것 등)가 포트 멤버로 내보내고(`REFLECT_INTERFACE( IBoostReceiver, _boostReceiverPort )`),

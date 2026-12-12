@@ -7,16 +7,12 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/SourceControl/ISourceControlProvider.h"
-
-namespace sw
-{
-    class AbsolutePath;
-} // namespace sw
 
 namespace sw::editor
 {

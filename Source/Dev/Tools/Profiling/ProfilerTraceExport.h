@@ -14,6 +14,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -27,7 +28,6 @@ namespace sw
 {
     struct DevCommandFailure;
     class DevCommandReply;
-    class Duration;
     class FrameProfilerSubsystem;
 
     /** @brief 트레이스에 전역 인스턴트 이벤트로 찍는 표식입니다(느린 틱 · 잘림 같은 "여기를 보라"). */

@@ -15,13 +15,13 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class AssetID;
     struct DataInheritanceSchema;
     class DataInheritanceSource;
     class Mesh;

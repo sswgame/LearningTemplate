@@ -13,12 +13,12 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Programs/OnlineLoadBot/LoadBotSchedule.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class JSONValue;
 
     /** @brief 단계 하나의 동작입니다. 이름은 `toString` · 시나리오 `_action` 칸. */

@@ -13,6 +13,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
@@ -23,7 +24,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class ValidationContext;
     class StopToken;
 

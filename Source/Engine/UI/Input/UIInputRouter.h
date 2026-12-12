@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
@@ -21,7 +22,6 @@
 
 namespace sw
 {
-    class AssetID;
     struct InputSettings;
     struct RawInputEvent;
     struct UIViewport;

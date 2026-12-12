@@ -9,13 +9,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 namespace sw
 {
-    class AbsolutePath;
     struct ShaderCompileDesc;
 
     /**

@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -16,8 +17,6 @@
 
 namespace sw
 {
-    class Duration;
-
     /**
      * @class ServiceBackfillJob
      * @brief 백필 하나의 예약 회차 · 이어 돌기 · 끝 표지입니다.

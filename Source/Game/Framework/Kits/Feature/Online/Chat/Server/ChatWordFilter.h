@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
@@ -20,8 +21,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-
     /**
      * @class ChatTextNormalizer
      * @brief 코드 포인트 하나의 정규화와 정규화한 글의 해시입니다. 만든 뒤에는 읽기만 한다.

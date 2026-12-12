@@ -7,11 +7,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Engine/Base/EngineFwd.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
     class XMLDocument;
     class XMLNode;

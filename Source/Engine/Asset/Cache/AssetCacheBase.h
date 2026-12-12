@@ -21,10 +21,11 @@
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineFwd.h"
+
 namespace sw
 {
     // 리로드 함수 형식은 이름만 쓴다 — 캐시 계약을 읽는 TU(1000 여)가 열거 값 · AssetID 정의를 끌지 않게(값은 ReloadResult.h · AssetID.h).
-    class AssetID;
     enum class ReloadResult : uint8;
 
     /**

@@ -26,6 +26,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -33,7 +34,6 @@
 namespace sw
 {
     struct AppearanceGeometry;
-    class AssetID;
     struct CharacterBoneArray;
 
     class CharacterDataReader;

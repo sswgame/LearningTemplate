@@ -13,9 +13,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/PrefabAssetKind.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
@@ -24,9 +26,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
-
     /** @brief 씬 루트(`<Scene formatVersion name>`)의 칸입니다. 이름을 적지 않으면 파일 이름이다. `formatVersion` 은 에셋 형식이 읽는다. */
     REFLECT()
     struct SW_API SceneRootParams
@@ -38,7 +37,6 @@ namespace sw
     };
 
     struct SceneDocument;
-    class AbsolutePath; // 읽기 · 쓰기 함수의 const& 인자에만 쓴다
 
     /**
      * @brief 씬 오브젝트(`<sceneObjects><sceneObject id name prefab>`)의 칸입니다. 상태(`<GameObject>`)와 프리팹 덮어쓰기는 자식 원소라 서브트리째 둔다.

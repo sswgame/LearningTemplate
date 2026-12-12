@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
@@ -16,7 +17,6 @@
 
 namespace sw
 {
-    class Duration;
     struct HapticEffectDef;
 
     enum class GamepadBatteryType : uint8

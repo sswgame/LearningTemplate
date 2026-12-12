@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -14,11 +15,6 @@
 #include "Engine/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-namespace sw
-{
-    class AbsolutePath;
-} // namespace sw
 
 namespace sw::editor
 {

@@ -27,6 +27,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -41,7 +42,6 @@
 
 namespace sw
 {
-    class Duration;
     struct ServiceTTLRule;
 
     enum class ServiceStoreResult : uint8;

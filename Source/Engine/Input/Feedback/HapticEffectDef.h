@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
@@ -22,7 +23,6 @@
 
 namespace sw
 {
-    class Duration;
     class ValidationContext;
     /** @brief 진동 곡선의 키 하나입니다(그 시각의 두 모터 세기). */
     REFLECT()

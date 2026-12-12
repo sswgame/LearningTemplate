@@ -17,6 +17,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Text/FontCatalogDef.h"
 #include "Engine/Text/FontFaceMetrics.h"
@@ -28,7 +29,6 @@
 
 namespace sw
 {
-    class AssetID;
     class LocalizationSubsystem;
 
     /** @brief 폰트 하나를 고르는 값입니다. 패밀리 이름, 굵기, 기울기를 가집니다. 크기는 배치 인자라 여기에 없습니다. */

@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
@@ -19,7 +20,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class IRHIDevice;
     class RenderThread;
 

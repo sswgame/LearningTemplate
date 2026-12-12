@@ -16,9 +16,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineFwd.h"
+
 namespace sw
 {
-    class AssetID;
     class GameObject;
 
     /** @brief 재생 하나의 번호입니다(오디오 엔진의 재생 id 와 같은 값). 내지 않았으면 0 입니다. */

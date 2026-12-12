@@ -11,11 +11,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 
 namespace sw
 {
-    class AbsolutePath;
-
     /**
      * @class DynamicLibraryView
      * @brief 로드된 라이브러리를 가리키는 비소유 뷰입니다. 내리지 않는다. 기본값은 빈 뷰(정적 링크 · 로드 전)입니다.

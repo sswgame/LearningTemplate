@@ -20,13 +20,12 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class AbsolutePath;
-
     /** @brief 모듈 종류입니다(CMake 동적 모듈 레지스트리의 종류와 같은 이름 — 매니페스트 `_kind` 의 낱말이 열거자 이름이다). */
     ENUM()
     enum class ModuleKind : uint8

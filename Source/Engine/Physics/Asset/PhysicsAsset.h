@@ -26,11 +26,13 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/PhysicsBodyType.h"
@@ -39,8 +41,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     class ValidationContext;
 
     /** @brief 뼈의 바디를 부모 쪽 바디에 연결하는 관절입니다. 축은 뼈 로컬이고, 각은 라디안입니다. */

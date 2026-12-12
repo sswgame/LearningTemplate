@@ -6,12 +6,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
-    class Duration;
-
     /**
      * @class ISubtitleSink
      * @brief 자막 줄을 받는 쪽입니다. 게임 스레드에서 부릅니다.

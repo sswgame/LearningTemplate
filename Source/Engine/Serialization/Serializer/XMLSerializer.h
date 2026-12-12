@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Base/expected.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
@@ -12,7 +13,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     struct TypeInfo;
 
     /** @brief `XMLDocumentBackend::getDeserializationRoot` 와 `IXMLBackend::getCurrentNode` 가 반환하는 노드입니다. */

@@ -10,6 +10,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/String/fixed_string.h"
@@ -17,7 +18,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     struct CrashHandlerProcessHook;
     class Subscription;
 

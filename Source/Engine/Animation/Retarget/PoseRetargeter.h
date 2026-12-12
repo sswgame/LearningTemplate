@@ -14,11 +14,11 @@
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Asset/BakeStageList.h"
+#include "Engine/Base/EngineFwd.h"
 
 namespace sw
 {
     struct AnimationCodecSettings;
-    class AssetID;
 
     class AnimationClip;
     class IAnimationCodec;

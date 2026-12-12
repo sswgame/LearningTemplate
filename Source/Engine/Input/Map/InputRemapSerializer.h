@@ -11,13 +11,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Input/Map/ActionBinding.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class InputMap;
     class ValidationContext;
     class XMLNode;

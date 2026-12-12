@@ -13,10 +13,10 @@
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Base/EngineFwd.h"
 
 namespace sw
 {
-    class AssetID;
     class AssetLoadScope;
     class IRHIDevice;
     class Mesh;

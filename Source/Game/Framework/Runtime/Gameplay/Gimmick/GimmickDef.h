@@ -23,6 +23,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -31,7 +32,6 @@
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
     /** @brief 회로 루트(`<Gimmick stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
     REFLECT()

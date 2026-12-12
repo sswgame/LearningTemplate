@@ -20,11 +20,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -32,8 +34,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     struct CharacterBoneArray;
 
     class CharacterDataReader;

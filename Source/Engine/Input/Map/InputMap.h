@@ -19,6 +19,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/Math.h"
@@ -38,7 +39,6 @@
 // `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
 namespace sw
 {
-    class AbsolutePath;
     class ValidationContext;
     enum class DeadzoneShape : uint8
     {

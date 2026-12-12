@@ -7,6 +7,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Editor/Common/Config/EditorUserFile.h"
 #include "Editor/Common/EditorExports.h"
@@ -16,7 +17,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     struct PropertyInfo;
     struct TypeInfo;
 } // namespace sw

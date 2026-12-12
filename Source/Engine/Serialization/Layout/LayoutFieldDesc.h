@@ -13,11 +13,10 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/CoreFwd.h"
 
 namespace sw
 {
-    class Duration;
-
     /** @brief 메모리에 놓인 수의 꼴입니다. 정수 필드 · 열거형 기반 타입 · 범위 필드가 씁니다. */
     enum class LayoutScalarType : uint8
     {

@@ -14,6 +14,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
@@ -28,8 +29,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class Duration;
     class GameObjectManager;
     class GameSceneSubsystem;
     class IGameStateHost;

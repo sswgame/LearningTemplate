@@ -13,6 +13,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -178,7 +179,6 @@ namespace sw
 
 namespace sw
 {
-    class AbsolutePath;
     struct MeshAssetData;
     template <typename TStage>
     class BakeStageKey; // Engine/Asset/BakeStageList.h

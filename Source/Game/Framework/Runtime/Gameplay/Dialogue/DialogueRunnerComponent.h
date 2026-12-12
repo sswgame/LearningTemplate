@@ -5,6 +5,7 @@
 #include "Core/Delegate/DelegateSlot.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
@@ -19,7 +20,6 @@
 
 namespace sw
 {
-    class AssetID;
     class DialogueGraphAsset;
     struct DialogueStepInput;
 

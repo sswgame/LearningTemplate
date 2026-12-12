@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include "Core/CoreFwd.h"
+
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -12,8 +14,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-
     enum class FieldReadResult : uint8;
 
     struct PropertyInfo;

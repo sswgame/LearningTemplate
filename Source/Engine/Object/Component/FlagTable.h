@@ -9,13 +9,13 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Behavior/FlagName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
     class XMLNode;
 

@@ -19,12 +19,9 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Engine/Base/EngineFwd.h"
 
-namespace sw
-{
-    class AssetID;
-} // namespace sw
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

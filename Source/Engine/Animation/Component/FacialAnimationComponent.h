@@ -21,6 +21,7 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Foundation/Object/ComponentHandle.h"
@@ -28,7 +29,6 @@
 
 namespace sw
 {
-    class AssetID;
     class FacialRig;
     class LiveLinkFaceSource;
     class MaterialInstance;

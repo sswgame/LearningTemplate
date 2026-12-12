@@ -13,14 +13,13 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {
-    class Duration;
-
     /** @brief 받은 데이터그램 하나입니다. 일괄 받기(`receiveBatch`)가 채우며, 버퍼는 부른 쪽이 다시 쓴다(할당을 되풀이하지 않는다). */
     struct NetReceivedDatagram
     {

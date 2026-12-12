@@ -12,13 +12,12 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
-    class AssetID;
-
     /**
      * @struct IESProfile
      * @brief LM-63(1986 · 1991 · 1995 · 2002 · 2019) 파일 하나의 광도 표입니다. 각은 도(°), 광도는 칸델라 배율을 곱한 값입니다.

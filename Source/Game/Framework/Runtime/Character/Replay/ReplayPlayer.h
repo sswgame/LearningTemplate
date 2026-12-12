@@ -19,12 +19,12 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {
-    class Duration;
     class IIntentRewindWorld;
     class ReplayFile;
 

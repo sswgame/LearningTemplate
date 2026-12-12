@@ -13,12 +13,12 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {
-    class AbsolutePath;
     struct SceneRenderFeatureGap;
     struct ShippedRenderLayer;
 

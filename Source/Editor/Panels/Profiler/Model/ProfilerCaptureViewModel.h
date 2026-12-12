@@ -8,15 +8,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 
 #include "Engine/Profiling/FrameProfilerEnableRequest.h"
-
-namespace sw
-{
-    class AbsolutePath;
-} // namespace sw
 
 namespace sw::editor
 {

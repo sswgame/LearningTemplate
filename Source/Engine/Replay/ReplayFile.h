@@ -21,12 +21,12 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Base/FormatDesc.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class DiskPath;
 
     /** @brief 덩이 하나가 든 트랙의 종류입니다. 파일에 번호로 적히므로 순서를 바꾸면 판을 올린다. */

@@ -12,13 +12,12 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
 namespace sw
 {
-    class Duration;
-
     /** @brief 동작 하나의 요약입니다. */
     struct LoadBotActionSummary
     {

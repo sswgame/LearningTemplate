@@ -13,6 +13,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
@@ -23,7 +24,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     struct RHITextureMipSpan;
 
     class FrameRenderer;

@@ -5,10 +5,10 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class CommandLine;
     struct ProcessCommand;
 } // namespace sw

@@ -15,6 +15,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Path/DiskPath.h"
 
 #include "Engine/Content/AssetID.h"
@@ -25,8 +26,6 @@
 
 namespace sw
 {
-    class AbsolutePath; // 쓰기 함수의 const& 인자에만 쓴다
-
     /**
      * @struct ReflectedXMLReadParams
      * @brief 데이터 에셋 읽기가 종류마다 더 받는 것입니다. 빈 값이면 아무것도 하지 않는다.

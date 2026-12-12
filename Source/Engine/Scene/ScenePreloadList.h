@@ -15,13 +15,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/FormatDesc.h"
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     class GameObjectManager;
     class SceneIterationKey;
 

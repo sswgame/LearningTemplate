@@ -9,14 +9,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Engine/EngineDevAPI.h"
 
 namespace sw
 {
-    class AbsolutePath;
-    class Duration;
     enum class AutomationStepHold : uint8;
     enum class AutomationFailureKind : uint8;
 

@@ -13,6 +13,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
@@ -25,7 +26,6 @@
 
 namespace sw
 {
-    class AssetID;
     struct SaveGameLoadedEvent;
     struct SaveGameSavedEvent;
     struct SceneLoadCompletedEvent;

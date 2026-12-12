@@ -12,13 +12,9 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/EngineFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-namespace sw
-{
-    class AssetID;
-} // namespace sw
 
 namespace sw::editor
 {

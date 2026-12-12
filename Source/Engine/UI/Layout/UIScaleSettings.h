@@ -9,13 +9,13 @@
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class AssetID;
     struct UIViewport;
 
     /** @brief 해상도에서 UI 배율을 고르는 규칙입니다. */

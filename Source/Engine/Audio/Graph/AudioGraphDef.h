@@ -35,11 +35,13 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Serialization/Reference/DataPath.h"
@@ -48,8 +50,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     class DependencyGraph;
     class ValidationContext;
 

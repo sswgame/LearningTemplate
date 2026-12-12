@@ -25,12 +25,12 @@
 
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
 #include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Base/EngineFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
     enum class XMLRootStatus : uint8;
 } // namespace sw

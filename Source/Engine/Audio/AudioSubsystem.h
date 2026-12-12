@@ -26,12 +26,12 @@
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Presentation/IEngineAudio.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 
 namespace sw
 {
-    class AssetID;
     class AudioEngine;
     struct AudioSettings;
     class AudioSubsystem;

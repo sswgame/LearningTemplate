@@ -6,6 +6,7 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
 
@@ -16,7 +17,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class JSONValue;
 
     struct AssetImportOverride;

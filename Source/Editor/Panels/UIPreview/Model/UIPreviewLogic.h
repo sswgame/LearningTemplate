@@ -7,6 +7,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -16,7 +17,6 @@
 
 namespace sw
 {
-    class Duration;
     struct PropertyInfo;
     struct TypeInfo;
     struct UIResolutionPreset;

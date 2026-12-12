@@ -9,6 +9,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/String/Name/hashed_string.h"
@@ -26,7 +27,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class TaskArgs;
 
     /**

@@ -16,14 +16,10 @@
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Base/EngineFwd.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/ReferencePoseOverride.h"
-
-namespace sw
-{
-    class AssetID;
-} // namespace sw
 
 namespace sw::editor
 {

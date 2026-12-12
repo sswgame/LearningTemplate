@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -21,7 +22,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class FrameProfilerSubsystem;
 } // namespace sw
 

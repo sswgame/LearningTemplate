@@ -7,12 +7,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {
-    class AbsolutePath;
     struct AssetPackIndex;
     struct MaterialTagIndex;
     struct ModSupportSettings;

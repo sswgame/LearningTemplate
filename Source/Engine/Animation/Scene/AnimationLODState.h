@@ -16,13 +16,13 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Graphics/View/LODView.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class AssetID;
     class SkeletonBoneLOD;
     class ValidationContext;
 

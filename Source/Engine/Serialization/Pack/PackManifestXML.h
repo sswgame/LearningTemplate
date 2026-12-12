@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Content/Pack/PackManager.h"
 
@@ -15,8 +16,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-
     /** @brief 패치 목록 루트(`<PackPatch from to pack [indexSHA256 signature]>`)의 칸입니다. 해시와 서명은 함께 있거나 함께 없다(`PackManifestXML::parse` 가 본다). */
     REFLECT()
     struct SW_API PackPatchManifestParams

@@ -18,12 +18,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetHandle.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 
 namespace sw
 {
-    class AssetID;
     struct AudioPCM;
 
     class AudioGraph;

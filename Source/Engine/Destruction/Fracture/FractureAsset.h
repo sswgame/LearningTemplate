@@ -13,9 +13,11 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
@@ -23,8 +25,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     class ValidationContext;
     /** @brief 삼각형의 머티리얼 슬롯입니다. */
     enum class FractureSurfaceSlot : uint8

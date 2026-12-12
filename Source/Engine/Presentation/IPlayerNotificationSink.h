@@ -6,12 +6,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
-    class Duration;
-
     /** @brief 알림의 종류입니다. 알림 화면이 모양 · 순서를 고른다(힌트는 지금 할 일이라 쌓인 알림보다 먼저 보인다). */
     enum class PlayerNotificationKind : uint8
     {

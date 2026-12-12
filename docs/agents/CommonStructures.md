@@ -21,6 +21,7 @@
 | 길이를 모르는 글 · 정체성 글(키 · 이름 · 경로를 만드는 API 의 인자 · 결과) | `StringBuilder`(힙으로 자람, 늘리기 실패는 멈춤) · `string` | Core/String/StringBuilder.h | 고정 크기 버퍼에 이어 붙이기, 키 · 이름을 `fixed_string` 으로 받거나 돌려주는 API |
 | 글 나누기 · 잇기 | `StringUtil`(`takeToken` · `forEachToken` · `split` · `trySplitOnce` · `join`) | Core/String/StringUtil.h | 파일마다 손 파서 · 나누기를 감싼 도우미 |
 | 글자 종류(영문자 · 숫자 · 허용 문장 부호) | `CharUtil`(`isAlphaNumeric` · `isAnyOf`) | Core/Base/CharUtil.h | `'a' <= ch && ch <= 'z'` 손 비교 |
+| 헤더가 이름만 쓰는 공용 값 형식의 앞 선언 | `Core/CoreFwd.h`(`AbsolutePath` · `Duration`), `Engine/Base/EngineFwd.h`(`AssetID`). 둘 다 pch 닫힘에 들어 include 상한에 세지 않는다 | Core/CoreFwd.h · Engine/Base/EngineFwd.h | 헤더마다 손으로 쓴 `class AbsolutePath;` · `class Duration;` · `class AssetID;` |
 | 절대 경로 글인가(드라이브 · UNC · `/`) | `AbsolutePath::isStrictAbsolute`, 드라이브 표기는 `PathRules::hasDrivePrefix` | Core/Path/AbsolutePath.h · PathRules.h | `folder[1] == ':'` 손 판정 |
 | 비밀 값(비밀번호 · 토큰 · 키) | 글은 `SecretText`, 바이트는 `SecretBytes`. 비밀 쓰개는 `BitWriter::makeSecret()` · `Archive::makeSecret()`, 전역 비밀은 `GlobalSecret::reveal()`(사본을 `SecretBuffer` 로만 준다). 칸이 비밀을 품었는지는 `SecretShape::hasSecret`(구조체 칸 · 원소까지) | Engine/Serialization/Serializer/SecretText.h · Core/GlobalVariable/GlobalVariableManager.h | 평문 `string` · `vector<uint8>`, 사본을 돌려주는 getter, 조기 반환마다 손으로 지우기, 비밀 형식 이름을 손으로 비교 |
 | 비밀 바이트(Engine 의 `SecretText` 를 모르는 Core · Foundation) | `SecretBuffer`(이동 전용, 늘릴 때 · 비울 때 · 소멸 때 지운다. 예: `TLSContextDesc::_privateKeyPem`) | Core/Container/SecretBuffer.h | 아래 층 `string` 에 키를 들고 손으로 지우기 |

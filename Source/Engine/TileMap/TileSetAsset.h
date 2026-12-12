@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -21,7 +22,6 @@
 
 namespace sw
 {
-    class Duration;
     class ValidationContext;
     class Texture2D;
     class XMLDocument;

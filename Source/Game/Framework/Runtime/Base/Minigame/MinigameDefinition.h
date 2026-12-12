@@ -16,6 +16,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -25,7 +26,6 @@
 namespace sw
 {
     class ValidationContext;
-    class AssetID;
     class GameFeatureSubsystem;
     class InputMap;
     class XMLCatalogRoot;

@@ -26,6 +26,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
@@ -39,7 +40,6 @@
 namespace sw
 {
     class AbilitySystemComponent;
-    class AssetID;
     struct ProjectileDef;
     class XMLNode;
 

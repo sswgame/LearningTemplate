@@ -9,13 +9,13 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Dev/Engine/Scene/SceneCookTransform.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class GameObject;
     class SplinePath;
     class TerrainHeightfield;

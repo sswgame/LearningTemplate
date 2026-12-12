@@ -10,14 +10,15 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
+
 namespace sw
 {
-    class AssetID;
     class AssetReadOrigin;
-    class Duration;
     class SecretText;
     struct float3;
 

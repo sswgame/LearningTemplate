@@ -24,10 +24,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryTag.h"
 
+#include "Engine/Base/EngineFwd.h"
+
 namespace sw
 {
-    class AssetID;
-
     /** @brief 에셋 저작 XML 의 스키마 판(루트 속성 `formatVersion`)입니다. 없으면 세대 0 입니다. */
     using AssetFormatVersion = uint32;
 

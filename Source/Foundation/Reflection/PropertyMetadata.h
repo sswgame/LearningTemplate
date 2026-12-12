@@ -9,6 +9,7 @@
  *          가리킨다 — 그래서 이 구조체들의 배치는 구성(개발 · 배포)마다 같다(언리얼 `WITH_METADATA` 는 같은 칸을 `#if` 로 가른다).
  */
 #pragma once
+#include "Core/CoreFwd.h"
 #include "Core/Math/PackedValues.h"
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
@@ -16,7 +17,6 @@
 namespace sw
 {
     enum class ReflectUnitKind : uint8; // `ReflectionUnits.h` — 칸만 든다(표 · 변환은 읽는 쪽이 include 한다)
-    class Duration;
     struct FunctionEditorMetadata;
     struct PropertyEditorMetadata;
     struct TypeEditorMetadata;

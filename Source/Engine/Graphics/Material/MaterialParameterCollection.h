@@ -20,6 +20,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/AssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Graphics/Material/MaterialRenderVersion.h"
@@ -28,7 +29,6 @@
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
     /** @brief 묶음의 값 하나입니다. */
     REFLECT()

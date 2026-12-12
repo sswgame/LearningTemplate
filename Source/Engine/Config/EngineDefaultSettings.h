@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/CoreFwd.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationChain.h"
@@ -15,7 +16,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     struct EngineDefaultAssets;
 
     /**

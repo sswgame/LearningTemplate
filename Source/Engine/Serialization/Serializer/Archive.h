@@ -8,6 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Serialization/Serializer/StringPool.h"
 
@@ -17,9 +18,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-
-    class AbsolutePath; // 파일 생성자 · saveToFile 의 const& 인자에만 쓴다
     struct float2;
     struct float3;
     struct float4;

@@ -9,11 +9,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
+
+#include "Engine/Base/EngineFwd.h"
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     struct SceneEngineSubsystems;
 
     class CookCache;

@@ -17,9 +17,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/AABB.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Navigation/INavMesh.h"
@@ -27,8 +29,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     struct NavConvexVolume;
 
     class NavMeshGeometry;

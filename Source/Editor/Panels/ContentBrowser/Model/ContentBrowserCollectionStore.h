@@ -14,11 +14,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-
-namespace sw
-{
-    class AbsolutePath;
-} // namespace sw
+#include "Core/CoreFwd.h"
 
 namespace sw::editor
 {

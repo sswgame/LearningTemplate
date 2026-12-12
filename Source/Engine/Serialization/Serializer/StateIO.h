@@ -7,6 +7,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePointFwd.h"
@@ -20,7 +21,6 @@
 
 namespace sw
 {
-    class Duration;
     struct GameClockTag;
     template <typename TClockTag>
     struct CountdownT;

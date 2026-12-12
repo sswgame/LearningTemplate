@@ -12,6 +12,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetFieldWrite.h"
 
@@ -19,7 +20,6 @@
 
 namespace sw
 {
-    class AssetID;
     struct GridTopology;
     struct SceneDocument;
     class TileSetAsset;

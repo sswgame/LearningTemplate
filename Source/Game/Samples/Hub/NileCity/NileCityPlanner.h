@@ -13,6 +13,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -20,7 +21,6 @@
 namespace sw
 {
     class Archive;
-    class AssetID;
     class CitySimulation;
     struct TileMapXMLData;
     class Wallet;

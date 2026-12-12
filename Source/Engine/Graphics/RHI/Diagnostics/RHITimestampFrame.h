@@ -8,13 +8,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
 
 namespace sw
 {
-    class Duration;
-
     /**
      * @struct RHIQueueClockSample
      * @brief 두 큐의 GPU 시계를 CPU 시계와 함께 이어서 찍은 표본 하나입니다(DX12 `GetClockCalibration` — 주파수와 시계는 큐마다 묻는다).

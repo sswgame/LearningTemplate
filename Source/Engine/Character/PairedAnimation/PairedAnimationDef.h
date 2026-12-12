@@ -29,6 +29,7 @@
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetFieldWrite.h"
 
@@ -36,7 +37,6 @@
 
 namespace sw
 {
-    class AssetID;
     class CharacterDataReader;
     class XMLNode;
 

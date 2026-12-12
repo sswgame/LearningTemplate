@@ -15,6 +15,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
@@ -22,8 +23,6 @@
 
 namespace sw
 {
-    class Duration;
-
     /** @brief `LinuxSplashChannel::waitForEvents` 가 깬 까닭(비트)입니다. */
     enum class LinuxSplashWakeReason : uint8
     {

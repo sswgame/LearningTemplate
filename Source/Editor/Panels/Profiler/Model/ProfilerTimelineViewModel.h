@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Time/TimePoint.h"
 
@@ -19,11 +20,6 @@
 #include "Editor/Panels/Profiler/Model/ProfilerCallNode.h"
 
 // 프로파일러 패널 Timeline 탭의 배치 계산입니다 — 사건을 화면 x 범위 · 스레드 줄 · 겹으로 바꿉니다(ImGui 없음, EditorTest 가 본다).
-namespace sw
-{
-    class AbsolutePath;
-} // namespace sw
-
 namespace sw::editor
 {
     /** @brief 그릴 사각형 하나입니다. x 는 보이는 폭 안으로 잘린 픽셀이고, 줄 · 겹으로 y 를 정합니다. */

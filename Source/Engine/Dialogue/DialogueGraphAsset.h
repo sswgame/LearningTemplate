@@ -14,13 +14,13 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
 
     /**

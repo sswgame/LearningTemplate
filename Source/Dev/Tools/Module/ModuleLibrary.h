@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
@@ -16,8 +17,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-
     /**
      * @class ModuleLibrary
      * @brief 올린 모듈 라이브러리 하나입니다. 이동 전용이고 소멸 · `unload` 가 타입 등록을 걷은 뒤 라이브러리를 내린다. 빈 값은 아무것도 하지 않는다.

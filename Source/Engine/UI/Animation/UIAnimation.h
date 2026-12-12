@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Curve/BlendCurve.h"
@@ -15,8 +16,6 @@
 
 namespace sw
 {
-    class Duration;
-
     /** @struct UIAnimationKey @brief 트랙의 키 하나입니다. 시각, 값, 이 키까지 가는 곡선을 가집니다. */
     REFLECT()
     struct SW_API UIAnimationKey

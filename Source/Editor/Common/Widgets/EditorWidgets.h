@@ -7,6 +7,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/String/fixed_string.h"
@@ -24,11 +25,6 @@
 #include <initializer_list>
 
 struct ImFont;
-
-namespace sw
-{
-    class Duration;
-} // namespace sw
 
 namespace sw::editor
 {

@@ -10,10 +10,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Image/DDSLoader.h"
+#include "Engine/Base/EngineFwd.h"
 
 namespace sw
 {
-    class AssetID;
     class SplashWindow;
 
     /**

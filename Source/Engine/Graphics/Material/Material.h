@@ -11,8 +11,10 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
@@ -22,9 +24,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
-
     enum class RHIBackend : uint32;
 
     struct float4;

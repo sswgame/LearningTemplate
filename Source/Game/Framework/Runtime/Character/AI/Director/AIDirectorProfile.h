@@ -17,6 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 
@@ -27,7 +28,6 @@
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
     class XMLCatalogRoot;
     class XMLNode;

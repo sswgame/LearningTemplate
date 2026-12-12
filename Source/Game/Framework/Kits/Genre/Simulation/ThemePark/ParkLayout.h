@@ -15,6 +15,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
@@ -25,7 +26,6 @@
 
 namespace sw
 {
-    class AssetID;
     class CoasterLayoutCatalog;
     struct CoasterLayoutDef;
     class ValidationContext;

@@ -12,11 +12,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 
@@ -24,8 +26,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
     class ValidationContext;
 
     /** @brief 이벤트가 클립을 고르는 방식입니다. */

@@ -6,10 +6,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 namespace sw
 {
-    class AbsolutePath;
     struct FunctionInfo;
     struct PropertyInfo;
     struct TypeInfo;

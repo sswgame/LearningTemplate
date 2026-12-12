@@ -7,16 +7,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 
 namespace sw
 {
-    class AbsolutePath;
-    class AssetID;
-
     /**
      * @brief `.mesh` 가 정점 색을 담는 꼴입니다. 색 칸에 색이 아닌 값(물 깊이(m) · 부호 있는 흐름 방향)을 싣는 메시는 `Float32` 를 고른다.
      * @details 언리얼 정점 색(FColor)처럼 기본은 8 비트다. Godot 의 CUSTOM 채널처럼 데이터 칸이 필요한 메시만 float 를 덧붙인다(`DCOL` 덩어리).

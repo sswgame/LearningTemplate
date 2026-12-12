@@ -32,6 +32,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/BakeStageList.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
@@ -39,7 +40,6 @@
 
 namespace sw
 {
-    class AssetID;
     class AssetPaths;
 
     struct TextureFormatFamily;

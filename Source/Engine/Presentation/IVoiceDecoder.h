@@ -11,10 +11,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/EngineFwd.h"
+
 namespace sw
 {
-    class AssetID;
-
     /** @class IVoiceDecoder @brief 음성 에셋을 모노 샘플로 풉니다. 어느 스레드에서 불러도 됩니다(상태가 없다). */
     class SW_API IVoiceDecoder
     {

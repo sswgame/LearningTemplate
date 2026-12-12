@@ -13,6 +13,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
@@ -23,7 +24,6 @@ namespace sw
 {
     /** @brief 결과를 적은 리로드 길입니다. 정의(열거자 · 이름)는 `HotReloadKind.h` — 열거자를 쓰는 단위만 그것을 넣는다. */
     enum class HotReloadKind : uint8;
-    class Duration;
     /** @brief 리로드 길 수입니다(`HotReloadKind` 의 칸 수 — 길마다 세는 배열의 크기). */
     constexpr uint32 kHotReloadKindCount = 4;
 

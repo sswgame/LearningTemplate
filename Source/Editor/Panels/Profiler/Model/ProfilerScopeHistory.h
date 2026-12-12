@@ -10,10 +10,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class FrameProfilerSubsystem;
     enum class ProfileDevice : uint8; // 정의는 `Engine/Profiling/ProfileScopeID.h`
 } // namespace sw

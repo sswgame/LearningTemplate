@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -16,7 +17,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     struct AnimationRawClip;
 
     class Skeleton;

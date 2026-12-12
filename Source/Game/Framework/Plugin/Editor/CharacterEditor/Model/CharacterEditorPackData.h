@@ -13,6 +13,7 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Character/Socket/SocketSet.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
@@ -22,7 +23,6 @@
 
 namespace sw
 {
-    class AssetID;
     class XMLCatalogRoot;
     class XMLNode;
 } // namespace sw

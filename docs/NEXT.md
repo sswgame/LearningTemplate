@@ -8,7 +8,6 @@
 - `AsyncBufferReadback::onGPUCompletion`(Source/Engine/Graphics/RHI/AsyncBufferReadback.cpp)이 `_pDevice->isDeviceLost()` 가 참이면 `AsyncBufferReadback.FailedReadBackSlot` 경고를 내지 않게 한다(손실은 `RHI.DeviceLost` 가 이미 알렸다). 그 뒤 `devicerecreate` · `devicelost` 시나리오의 같은 id `AllowLog`(임시 우회, c28e2243be · e572d822bf)를 지운다.
 - `Net.loginConnect.mmo` 가 3 번 중 1 번 졌다(77d2637899, `hub_north` frame 26 에서 원격 폰이 씬에서 사라져 `Hub.RemotePawnFloor` 가 1 → 0). 원인을 못 잡았다. `verify-history flaky` 로 흔들림인지 보고, 흔들림이면 원격 폰 생성 · 제거 시점의 넷 복제를 조사한다.
 - 값 멤버 표시를 `PROPERTY( ... )` 하나로 모은다: `SW_TRANSIENT` → `PROPERTY( Transient )`, `SW_CODEC_STATE` 제거. 새 표지 매크로를 더하지 않는다는 규칙을 `docs/agents` 에 적는다.
-- 손으로 쓴 `AbsolutePath`(100) · `AssetID`(84) · `Duration`(26) 전방 선언을 공용 전방 선언 헤더 하나로 모은다.
 - cmake 정리: `WindowsToolPaths.cmake`(lib.exe · mt.exe 탐색)와 `FindLlvmBin.cmake` · `DetectToolchain.cmake` 의 도구 탐색을 `Scripts/environment_setup` 의 `toolchain_config.json` 으로 모으고, `ExcludedSources.cmake` 의 `sw_read_source_folder_table`(표 대 폴더 검사)을 린트 규칙으로 옮긴다. 메인 폴더 configure 로만 검증된다.
 - `deploy/dashboards/server-overview.json` 을 지운다(참조 없음). `AssetLibrary/`(3.1GB, 추적 안 함)는 지울지 repo 밖으로 옮길지 사용자 결정이 필요하다.
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):

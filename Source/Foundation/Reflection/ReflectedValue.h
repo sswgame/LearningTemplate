@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/expected.h"
+#include "Core/CoreFwd.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Task/TaskArgs.h"
@@ -27,7 +28,6 @@ namespace sw
     struct TagID;
 
     class ComponentHandle;
-    class Duration;
     class GameObjectHandle;
     class SlotHandle;
 } // namespace sw

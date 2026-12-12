@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -16,7 +17,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class JSONDocument;
 
     struct AssetImportOverride;

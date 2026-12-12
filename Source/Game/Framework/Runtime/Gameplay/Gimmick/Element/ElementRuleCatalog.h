@@ -33,6 +33,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -41,7 +42,6 @@
 
 namespace sw
 {
-    class AssetID;
     class ValidationContext;
     class XMLCatalogRoot;
     class XMLNode;

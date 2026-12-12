@@ -18,6 +18,7 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -33,7 +34,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     class DebugDrawQueueSubsystem;
 
     /** @brief 기록 하나의 모양입니다(기록 파일에는 열거자 이름으로 적는다). */

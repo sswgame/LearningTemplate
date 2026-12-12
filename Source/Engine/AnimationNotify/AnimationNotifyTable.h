@@ -29,6 +29,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -37,7 +38,6 @@
 namespace sw
 {
     struct AnimationFiredNotify;
-    class AssetID;
 
     /**
      * @struct AnimationFootContactDef

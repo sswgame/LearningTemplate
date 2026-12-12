@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -31,7 +32,6 @@ namespace sw
 {
     class Archive;
     class DerivedKey;
-    class Duration;
     class GameObject;
     class GameObjectManager;
     class Hasher;

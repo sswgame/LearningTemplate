@@ -16,6 +16,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
@@ -24,7 +25,6 @@
 
 namespace sw
 {
-    class AbsolutePath;
     struct ReflectionProbeFace;
     class ValidationContext;
 
