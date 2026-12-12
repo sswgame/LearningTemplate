@@ -15,6 +15,10 @@ static_assert( sw::Duration::fromMilliseconds( 0.5 ).toNanoseconds() == 500'000,
 static_assert( sw::Duration::fromMilliseconds( 1999 ).toMilliseconds() == 1999 && sw::Duration::fromMilliseconds( 1999 ).toSeconds() == 1.999, "conversions" );
 static_assert( sw::Duration::fromMilliseconds( 1500 ).toSecondsFloat32() == 1.5f, "float32 seconds" );
 static_assert( sw::Duration::fromMilliseconds( 5 ) - sw::Duration::fromMilliseconds( 7 ) < sw::Duration::zero(), "a duration is signed" );
+// 콘솔 변수처럼 범위를 보지 않은 실수도 미정의 변환 없이 끝값으로 묶인다(1e30 초는 int64 나노초를 넘는다).
+static_assert( sw::Duration::fromSeconds( int64( 9'000'000'000 ) ) < sw::Duration::fromSeconds( 1.0e30f ), "a huge positive float saturates" );
+static_assert( sw::Duration::fromSeconds( -1.0e30 ) < sw::Duration::fromSeconds( int64( -9'000'000'000 ) ), "a huge negative float saturates" );
+static_assert( sw::Duration::fromSeconds( std::numeric_limits<float64>::quiet_NaN() ) == sw::Duration::zero(), "NaN is zero" );
 
 /**
  * @brief [DurationTest] 키 단위로 쓴 수를 다시 읽으면 같은 길이다(Config 를 저장하고 다시 읽는 왕복)
