@@ -428,6 +428,7 @@ class LoadStage(Stage):
     time_limit = "_preflightLoadSeconds"
     last_start = "linux"
     runs_with = "linux"
+    runs_built = (RELEASE,)   # WINDOWS_OK 뒤라 다시 짓지 않는다 — 앞 단계가 이 커밋으로 지은 Release 를 그대로 돈다
     blocks_push = False
     log = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.load.log"
 

@@ -70,6 +70,7 @@ class FakeShell(StageContext):
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
         self.stage_records: dict[str, str] = {}                 # read_stage_record 가 돌려줄 통과 기록
+        self.stale: dict[str, str] = {}                         # find_stale_reason 이 돌려줄 통과 기록 → 이 커밋을 덮지 않는 까닭
         self.use_time_limit(make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
 
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
@@ -102,6 +103,9 @@ class FakeShell(StageContext):
 
     def read_stage_record(self, record: str) -> str:
         return self.stage_records.get(record, "")
+
+    def find_stale_reason(self, record: str) -> str | None:
+        return self.stale.get(record)   # 기록 파일 · git 없이 — 판정은 test_verify_record 가 본다
 
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         return self.map_resume.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
@@ -700,6 +704,44 @@ class RunTest(PreflightTest):
             self.assertEqual(self.run_all(shell), 1)
             self.assertIn(f"WINDOWS_FAILED ({reason}) - Linux 를 돌리지 않는다 sha={SHA} · 실패 1 건 build/verify.failures.md", shell.list_line)
             self.assertEqual([failure.item for failure in read_failures(self.root)], ["preflight"], "단계 밖에서 멈춘 것도 한 줄")
+
+    def test_from_refuses_to_run_stale_binaries(self) -> None:
+        """--from linux 는 Release 를 다시 짓지 않는다. 그 빌드 기록이 이 커밋을 덮지 않으면 load 가 옛 바이너리를 돌리기 전에 멈추고, 바뀐 것과 다시 지을 명령을 적는다."""
+        reason = "build.Ninja-Release: bbbbbbbbbb 뒤 입력이 바뀌었다(2 개 — 예: Source/a.cpp)"
+        shell = self.shell(start="linux")
+        shell.stale = {"build.Ninja-Release": reason}
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertEqual(self.commands(shell), [], "아무것도 돌리지 않았다")
+        self.assertFalse(any("verify-history ok" in line for line in shell.list_call))
+        final = shell.list_line[-1]
+        self.assertIn("--from linux 거절: load 가 돌릴 Ninja-Release 바이너리가 낡았다", final)
+        self.assertIn(reason, final, "무엇이 바뀌었나")
+        self.assertIn("`bash Scripts/verify/preflight.sh --from gpu-release` 로 다시 짓고 돈다", final, "다시 짓는 명령")
+        self.assertEqual([failure.item for failure in read_failures(self.root)], ["preflight"])
+        shell = self.shell(start="linux")
+        self.assertEqual(self.run_all(shell), 0, "기록이 이 커밋을 덮으면 그대로 돈다")
+        self.assertIn("ctest -j6 --output-on-failure -L ^load$", shell.list_call)
+        shell = self.shell(start="linux", no_linux=True)
+        shell.stale = {"build.Ninja-Release": reason}
+        self.assertEqual(self.run_all(shell), 0, "load 가 돌지 않으면 볼 것이 없다")
+        shell = self.shell(start="linux", dry_run=True)
+        shell.stale = {"build.Ninja-Release": reason}
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertTrue(any(line.startswith("[dry] 실제 실행은 여기서 멈춘다 - --from linux 거절") for line in shell.list_line))
+
+    def test_from_rebuilt_input_is_not_stale_and_moves_its_build_record(self) -> None:
+        """--from gpu-release 는 Release 를 입력으로 다시 짓는다 — 옛 기록이어도 거절하지 않고, 지은 뒤 기록을 이 커밋으로 옮겨 다음 --from linux 가 거절하지 않게 한다."""
+        shell = self.shell(start="gpu-release")
+        shell.stale = {"build.Ninja-Release": "build.Ninja-Release: 통과 기록이 없다"}
+        self.assertEqual(self.run_all(shell), 0)
+        cleared = shell.list_call.index("py -3 -m Scripts verify-history clear build.Ninja-Release")
+        built = shell.list_call.index("cmake --build --preset Ninja-Release -- -k 0")
+        passed = shell.list_call.index(f"py -3 -m Scripts verify-history pass build.Ninja-Release {SHA}")
+        self.assertTrue(cleared < built < passed, "짓기 전에 지우고 지은 뒤 적는다")
+        self.assertIn("ctest -j6 --output-on-failure -L ^load$", shell.list_call)
+        shell = self.shell("--build --preset Ninja-Release ", start="gpu-release")
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertFalse(any("verify-history pass build.Ninja-Release" in line for line in shell.list_call), "진 빌드는 기록을 남기지 않는다")
 
     def test_ctest_failures_are_recorded_before_exit(self) -> None:
         """진 ctest 항목 줄이 오면 그 항목과 그 사이 진 시나리오 보고를 곧바로 적는다 — 끝난 뒤가 아니라 자식이 도는 동안."""
