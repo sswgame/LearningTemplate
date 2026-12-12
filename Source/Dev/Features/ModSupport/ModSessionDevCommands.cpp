@@ -75,7 +75,8 @@ namespace sw
                 string line{ StringUtil::trim( text ) };
                 for ( utf8& ch : line )
                 {
-                    if ( ch == '\r' || ch == '\n' || ch == '\t' )
+                    const bool bLineBreak = ch == '\r' || ch == '\n';
+                    if ( bLineBreak || ch == '\t' )
                         ch = ' ';
                 }
                 // 둘째 인자는 글에 있어야 할 조각이다. 시나리오가 답 글을 찾지 않고 명령 결과로 판정한다.

@@ -113,8 +113,9 @@ namespace sw
                     }
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
-                const bool bOn = listArgument.size() == 2 && listArgument[1] == "on";
-                if ( listArgument.size() != 2 || ( bOn == false && listArgument[1] != "off" ) )
+                const bool bOn  = listArgument.size() == 2 && listArgument[1] == "on";
+                const bool bOff = listArgument.size() == 2 && listArgument[1] == "off";
+                if ( bOn == false && bOff == false )
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( layers.setLayerActive( listArgument[0], bOn ) == false )
@@ -190,7 +191,8 @@ namespace sw
                 float32 z{ 0.0f };
                 if ( listArgument.empty() == false )
                 {
-                    if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[0], x ) == false || StringUtil::parseFloat( listArgument[1], z ) == false )
+                    const bool bOffsetRead = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[0], x ) && StringUtil::parseFloat( listArgument[1], z );
+                    if ( bOffsetRead == false )
                         return DevCommandFailure::invalidArguments();
                     if ( pScene->shiftWorldOrigin( double3{ static_cast<float64>( x ), 0.0, static_cast<float64>( z ) } ) == false )
                         return DevCommandFailure::make( "the world origin cannot move now (see the log)" );

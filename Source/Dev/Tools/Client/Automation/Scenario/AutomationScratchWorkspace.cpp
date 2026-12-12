@@ -75,10 +75,11 @@ namespace sw
                     const AssetGUID copy = AssetGUID::fromName( *guid, folder._scratchID );
                     outMapGUID.insert_or_assign( *guid, copy );
                     // 원본이면 그 `.meta` 의 산출물 표 줄도 — 사본 `.meta` 를 다시 쓰는 표에 든다(산출물 사본은 디스크에서 이 줄을 읽는다).
-                    string    metaText;
-                    AssetMeta meta;
-                    if ( rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::readTextFile( AssetMeta::makePath( sourceFile ), metaText ).has_value() &&
-                         meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value() )
+                    string     metaText;
+                    AssetMeta  meta;
+                    const bool bSourceMetaRead = rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::readTextFile( AssetMeta::makePath( sourceFile ), metaText ).has_value() &&
+                                                 meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value();
+                    if ( bSourceMetaRead )
                     {
                         for ( const AssetImportOutput& output : meta._listOutput )
                         {
@@ -145,7 +146,9 @@ namespace sw
                 }
                 const auto isGoldenFile = []( string_view folded )
                 { return PathText::getFileNamePart( PathText::getFolderPart( folded ) ) == kAutomationGoldenFolder && folded.find( "/automation/" ) != string_view::npos; };
-                if ( ( bUpdateGolden || bRecordMissingGolden ) && isGoldenFile( textFolded ) && isGoldenFile( realFolded ) )
+                const bool bWritesGolden = bUpdateGolden || bRecordMissingGolden;
+                const bool bGoldenTarget = bWritesGolden && isGoldenFile( textFolded ) && isGoldenFile( realFolded );
+                if ( bGoldenTarget )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AutomationScratch::kScratchDomain } );
             }

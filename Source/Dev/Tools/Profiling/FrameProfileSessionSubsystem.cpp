@@ -333,15 +333,16 @@ namespace sw
         report._elapsedMicro       = elapsedMicro;
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
         report._listWorstFrameMicro.assign( std::begin( _arrWorstFrameMicro ), std::end( _arrWorstFrameMicro ) );
-        report._over16ms                    = _arrHitchCount[0];
-        report._over33ms                    = _arrHitchCount[1];
-        report._over100ms                   = _arrHitchCount[2];
-        const FramePacing pacing            = computePacing( _arrPacingBin, kPacingBinCount );
-        report._pacingMedianMicro           = pacing._medianMicro;
-        report._pacingOverOneAndHalf        = pacing._overOneAndHalfMedian;
-        report._pacingOverTwoAndHalf        = pacing._overTwoAndHalfMedian;
-        const MemoryProfiler* const pMemory = MemoryProfiler::getActive();
-        if ( _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr && frames > 0 )
+        report._over16ms                                = _arrHitchCount[0];
+        report._over33ms                                = _arrHitchCount[1];
+        report._over100ms                               = _arrHitchCount[2];
+        const FramePacing pacing                        = computePacing( _arrPacingBin, kPacingBinCount );
+        report._pacingMedianMicro                       = pacing._medianMicro;
+        report._pacingOverOneAndHalf                    = pacing._overOneAndHalfMedian;
+        report._pacingOverTwoAndHalf                    = pacing._overTwoAndHalfMedian;
+        const MemoryProfiler* const pMemory             = MemoryProfiler::getActive();
+        const bool                  bAllocationsTracked = _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr;
+        if ( bAllocationsTracked && frames > 0 )
         {
             const uint64 allocationCount   = pMemory->getTotalAllocationCount() - _allocationCountAtStart;
             report._allocationCount        = static_cast<int64>( allocationCount );

@@ -65,8 +65,9 @@ namespace sw
             uint64 lowestID = 0;
             for ( const GameObject* pObject : manager.getAllGameObjects( key ) )
             {
-                T* pComponent = pObject != nullptr ? pObject->getComponent<T>() : nullptr;
-                if ( pComponent != nullptr && ( pLowest == nullptr || pObject->getObjectID() < lowestID ) )
+                T*         pComponent = pObject != nullptr ? pObject->getComponent<T>() : nullptr;
+                const bool bLowerID   = pComponent != nullptr && ( pLowest == nullptr || pObject->getObjectID() < lowestID );
+                if ( bLowerID )
                 {
                     pLowest  = pComponent;
                     lowestID = pObject->getObjectID();

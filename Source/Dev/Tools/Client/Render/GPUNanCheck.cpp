@@ -115,7 +115,9 @@ namespace sw
 
     void GPUNanCheck::scan( IRHICommandList& commands, const ComputePipeline& pipeline, string_view name, RHITextureSRVIndex srv, uint32 width, uint32 height )
     {
-        if ( isActive() == false || pipeline.isValid() == false || srv == kInvalidDescriptorIndex || width == 0 || height == 0 )
+        const bool bScannable  = isActive() && pipeline.isValid() && srv != kInvalidDescriptorIndex;
+        const bool bEmptyImage = width == 0 || height == 0;
+        if ( bScannable == false || bEmptyImage )
             return;
         const uint32 slot = getOrCreateSlot( name );
         if ( slot >= kMaxSlot )

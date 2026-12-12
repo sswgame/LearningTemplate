@@ -40,7 +40,8 @@ namespace sw
                 const SerializeContext& serialize  = SerializeContext::getDefault( SerializePurpose::Authoring );
                 for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
                 {
-                    if ( prop._metadata->_bRequired == SW_FALSE || prop._bIsContainer == SW_TRUE || PropertyConstraints::isNameValueType( prop._typeName ) == false )
+                    const bool bRequiredScalar = prop._metadata->_bRequired != SW_FALSE && prop._bIsContainer != SW_TRUE;
+                    if ( bRequiredScalar == false || PropertyConstraints::isNameValueType( prop._typeName ) == false )
                         continue;
                     StringBuilder<constant::buffer::kMax8192> text;
                     ValueSerializer::valueToText( text, ValueAddress{ prop.getRawPointer( static_cast<const void*>( pComp ) ) }, prop._typeName, serialize );

@@ -200,8 +200,9 @@ namespace sw
             {
                 uint32               placementID = 0;
                 HousingTransform     transform;
-                HousingPlacementMode mode = HousingPlacementMode::Grid;
-                if ( listArgument.size() < 2 || readPlacementID( listArgument[1], placementID ) == false || readTransform( listArgument, 2, transform, mode ) == false )
+                HousingPlacementMode mode           = HousingPlacementMode::Grid;
+                const bool           bArgumentsRead = listArgument.size() >= 2 && readPlacementID( listArgument[1], placementID ) && readTransform( listArgument, 2, transform, mode );
+                if ( bArgumentsRead == false )
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
@@ -433,8 +434,9 @@ namespace sw
                 const float3  origin   = plot.getPlotOrigin();
                 for ( const HousingPlotComponent* pOther : pManager->getComponentRegistry().getAll<HousingPlotComponent>() )
                 {
-                    const GameObject* pOtherOwner = pOther->getOwner();
-                    if ( pOther == &plot || pOtherOwner == nullptr || pOtherOwner->getPrimarySceneComponent() == nullptr )
+                    const GameObject* pOtherOwner   = pOther->getOwner();
+                    const bool        bOtherHasRoot = pOtherOwner != nullptr && pOtherOwner->getPrimarySceneComponent() != nullptr;
+                    if ( pOther == &plot || bOtherHasRoot == false )
                         continue; // 루트가 없는 부지는 제 검증이 알린다
                     const HousingPlotDesc& otherSettings = pOther->getSettings();
                     if ( otherSettings._plotID == settings._plotID )

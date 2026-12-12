@@ -30,8 +30,9 @@ namespace sw
                     return false;
                 for ( size_t index = 0; index < pCatalog->getCount(); ++index )
                 {
-                    const CameraPose pose = CameraModeState::evaluatePreset( pCatalog->getAt( index ), CameraTarget{} );
-                    if ( pose._bOrthographic == SW_FALSE && pose._depthOfField.hasDepthOfField() && VectorUtil::contains( outList, RenderPipelineFeature::DepthOfField ) == false )
+                    const CameraPose pose              = CameraModeState::evaluatePreset( pCatalog->getAt( index ), CameraTarget{} );
+                    const bool       bUsesDepthOfField = pose._bOrthographic == SW_FALSE && pose._depthOfField.hasDepthOfField();
+                    if ( bUsesDepthOfField && VectorUtil::contains( outList, RenderPipelineFeature::DepthOfField ) == false )
                         outList.push_back( RenderPipelineFeature::DepthOfField );
                 }
                 return true;

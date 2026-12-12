@@ -57,7 +57,8 @@ namespace sw
                 const GameObject* const        pOwner   = road.getOwner();
                 const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
                 const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-                if ( pSpline == nullptr || pManager == nullptr || pSpline->getWorldPath().isValid() == false )
+                const bool                     bHasPath = pSpline != nullptr && pManager != nullptr && pSpline->getWorldPath().isValid();
+                if ( bHasPath == false )
                     return nullptr;
                 const SplineSample start = pSpline->getWorldPath().sampleAtDistance( 0.0f );
                 return TerrainComponent::findTerrainAt( *pManager, start._position._x, start._position._z );
@@ -290,9 +291,11 @@ namespace sw
         {
             ++next;
         }
-        const bool bBeforeFirst = next == 0;
-        const bool bAfterLast   = next == count;
-        if ( ( bBeforeFirst || bAfterLast ) && ( bClosed == false || count == 1 ) )
+        const bool bBeforeFirst   = next == 0;
+        const bool bAfterLast     = next == count;
+        const bool bOutsidePoints = bBeforeFirst || bAfterLast;
+        const bool bNoWrap        = bClosed == false || count == 1;
+        if ( bOutsidePoints && bNoWrap )
             return listPoint[bBeforeFirst ? 0 : count - 1]._angle.radians();
         // 닫힌 곡선은 마지막 점에서 한 바퀴 뒤의 첫 점으로 섞는다.
         const SplineRoadBankPoint& from   = listPoint[bBeforeFirst || bAfterLast ? count - 1 : next - 1];
@@ -437,10 +440,12 @@ namespace sw
                     const float3           position = heightfield.getSamplePosition( static_cast<uint32>( sampleX ), static_cast<uint32>( sampleZ ) );
                     const SplineProjection hit      = worldPath.projectFlatOnSpan( position, spanIndex );
                     // 열린 곡선의 양 끝 너머는 깎지 않는다.
-                    const bool   bPastStart = worldPath.isClosed() == false && spanIndex == 0 && hit._spanAlpha < 0.0f;
-                    const bool   bPastEnd   = worldPath.isClosed() == false && spanIndex + 1 == spanCount && hit._spanAlpha > 1.0f;
-                    const size_t index      = static_cast<size_t>( sampleZ ) * resolution + static_cast<size_t>( sampleX );
-                    if ( bPastStart || bPastEnd || hit._distanceSq > reach * reach || hit._distanceSq >= listBestDistSq[index] )
+                    const bool   bPastStart   = worldPath.isClosed() == false && spanIndex == 0 && hit._spanAlpha < 0.0f;
+                    const bool   bPastEnd     = worldPath.isClosed() == false && spanIndex + 1 == spanCount && hit._spanAlpha > 1.0f;
+                    const size_t index        = static_cast<size_t>( sampleZ ) * resolution + static_cast<size_t>( sampleX );
+                    const bool   bPastOpenEnd = bPastStart || bPastEnd;
+                    const bool   bNotCloser   = hit._distanceSq > reach * reach || hit._distanceSq >= listBestDistSq[index];
+                    if ( bPastOpenEnd || bNotCloser )
                         continue;
                     listBestDistSq[index] = hit._distanceSq;
                     listBest[index]       = float3{ hit.computeOffset( position ), hit._position._y, hit._distance / length };
@@ -481,9 +486,10 @@ namespace sw
         SplineRoadComponent* const pRoad = object.getComponent<SplineRoadComponent>();
         if ( pRoad == nullptr )
             return SceneCookTransformResult::Unchanged;
-        SplineComponent* const pSpline = object.getComponent<SplineComponent>();
-        const hashed_string    section = makeBakedSectionName( key );
-        if ( pSpline == nullptr || Internal::writeProperty( *pRoad, "_bakedMesh", outputID ) == false || Internal::writeProperty( *pRoad, "_bakedSection", section.view() ) == false )
+        SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
+        const hashed_string    section  = makeBakedSectionName( key );
+        const bool             bWritten = pSpline != nullptr && Internal::writeProperty( *pRoad, "_bakedMesh", outputID ) && Internal::writeProperty( *pRoad, "_bakedSection", section.view() );
+        if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
             return SceneCookTransformResult::Failed;

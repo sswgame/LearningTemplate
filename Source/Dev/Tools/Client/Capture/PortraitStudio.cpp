@@ -41,7 +41,8 @@ namespace sw
             /** @brief 첫 픽셀(구석 — 배경)과 RGB 가 다른 픽셀이 하나라도 있으면 true 입니다. 캡처는 계약 포맷 RGBA8 이고 행 사이에 빈틈이 있을 수 있다. */
             static bool hasVisibleSubject( const PortraitCapture& capture )
             {
-                if ( capture._width == 0 || capture._height == 0 || capture._bytes.size() < static_cast<size_t>( capture._height ) * capture._rowBytes )
+                const bool bHasPixels = capture._width != 0 && capture._height != 0 && capture._bytes.size() >= static_cast<size_t>( capture._height ) * capture._rowBytes;
+                if ( bHasPixels == false )
                     return false;
                 const uint8* pCorner = capture._bytes.data();
                 for ( uint32 row = 0; row < capture._height; ++row )
@@ -49,8 +50,9 @@ namespace sw
                     const uint8* pRow = capture._bytes.data() + static_cast<size_t>( row ) * capture._rowBytes;
                     for ( uint32 column = 0; column < capture._width; ++column )
                     {
-                        const uint8* pPixel = pRow + static_cast<size_t>( column ) * 4u;
-                        if ( pPixel[0] != pCorner[0] || pPixel[1] != pCorner[1] || pPixel[2] != pCorner[2] )
+                        const uint8* pPixel             = pRow + static_cast<size_t>( column ) * 4u;
+                        const bool   bDiffersFromCorner = pPixel[0] != pCorner[0] || pPixel[1] != pCorner[1] || pPixel[2] != pCorner[2];
+                        if ( bDiffersFromCorner )
                             return true;
                     }
                 }

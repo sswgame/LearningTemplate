@@ -377,7 +377,8 @@ namespace sw
         vector<string> listLine;
         const auto     compare = [&]( const utf8* pKey, const string& recordedValue, const string& currentValue )
         {
-            if ( recordedValue.empty() || currentValue.empty() || recordedValue == currentValue )
+            const bool bBothKnown = recordedValue.empty() == false && currentValue.empty() == false;
+            if ( bBothKnown == false || recordedValue == currentValue )
                 return;
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "%#: %# -> %#", pKey, recordedValue, currentValue );

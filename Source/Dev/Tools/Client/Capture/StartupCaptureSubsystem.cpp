@@ -164,7 +164,8 @@ namespace sw
         const uint32 firstFrame       = bCountFromStable                                                                    ? static_cast<uint32>( gv_screenshotStableFrames )
                                       : gv_screenshotFrame > static_cast<int32>( StartupCaptureInternal::kMinWarmupFrames ) ? static_cast<uint32>( gv_screenshotFrame )
                                                                                                                             : StartupCaptureInternal::kMinWarmupFrames;
-        if ( bCountFromStable && _shotCount == 0u && _frameCounter < firstFrame && isScreenStable() == false )
+        const bool   bBeforeFirstShot = bCountFromStable && _shotCount == 0u && _frameCounter < firstFrame;
+        if ( bBeforeFirstShot && isScreenStable() == false )
         {
             _frameCounter = 0;
             if ( MonotonicClock::now() - _waitStart > StartupCaptureInternal::kStabilityTimeout )

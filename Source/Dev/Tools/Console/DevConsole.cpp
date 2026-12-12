@@ -336,6 +336,7 @@ namespace sw
             }
         };
 
+        const bool bVariableVerb = tokenCount == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) );
         if ( tokenCount == 1 )
         {
             for ( const utf8* pBuiltin : DevConsoleInternal::kArrBuiltin )
@@ -348,7 +349,7 @@ namespace sw
             outListCandidate.insert( outListCandidate.end(), listCommand.begin(), listCommand.end() );
             addVariables();
         }
-        else if ( tokenCount == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) ) )
+        else if ( bVariableVerb )
         {
             addVariables();
         }

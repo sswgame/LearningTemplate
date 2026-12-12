@@ -26,10 +26,9 @@ namespace sw
             /** @brief 미니게임에서 나와 바탕 판에 있으면(켜진 · 나가는 미니게임이 없다) 흐름을, 아니면 nullptr 입니다 — 나온 뒤 메모리 감시 값의 조건. */
             static const MinigameSubsystem* findLeftFlow()
             {
-                const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr || pFlow->getDepth() != 0 || pFlow->isLeaving() )
-                    return nullptr;
-                return pFlow;
+                const MinigameSubsystem* const pFlow        = game::findSubsystem<MinigameSubsystem>();
+                const bool                     bOnBaseBoard = pFlow != nullptr && pFlow->getDepth() == 0 && pFlow->isLeaving() == false;
+                return bOnBaseBoard ? pFlow : nullptr;
             }
 
             /**

@@ -45,9 +45,10 @@ namespace sw
 
             static DevCommandResult runOrder( const vector<string>& listArgument )
             {
-                float32 x = 0.0f;
-                float32 z = 0.0f;
-                if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[0], x ) == false || StringUtil::parseFloat( listArgument[1], z ) == false )
+                float32    x          = 0.0f;
+                float32    z          = 0.0f;
+                const bool bPointRead = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[0], x ) && StringUtil::parseFloat( listArgument[1], z );
+                if ( bPointRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )

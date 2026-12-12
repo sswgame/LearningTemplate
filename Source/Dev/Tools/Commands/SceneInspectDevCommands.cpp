@@ -35,9 +35,10 @@ namespace sw
 
             static DevCommandResult runTree( const SceneIterationKey& key, const vector<string>& listArgument )
             {
-                string reply;
-                uint64 limit = kDefaultTreeLimit;
-                if ( listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseUint64( listArgument[0], limit ) == false ) )
+                string     reply;
+                uint64     limit      = kDefaultTreeLimit;
+                const bool bLimitRead = listArgument.empty() || ( listArgument.size() == 1 && StringUtil::parseUint64( listArgument[0], limit ) );
+                if ( bLimitRead == false )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )

@@ -163,8 +163,9 @@ namespace sw
                 const bool                               bDone     = pSequence == nullptr || pSequence->isPlaying() == false;
                 StringBuilder<constant::buffer::kMax256> waitingFor;
                 waitingFor.appendFormat( "the sequence on '%#' to finish playing", params._object );
-                const AutomationStepHold hold = context.holdUntilReady( step, input, bDone, params._timeoutFrames, waitingFor.view() );
-                if ( hold == AutomationStepHold::Run && ( pSequence == nullptr || bDone == false ) )
+                const AutomationStepHold hold         = context.holdUntilReady( step, input, bDone, params._timeoutFrames, waitingFor.view() );
+                const bool               bNotFinished = pSequence == nullptr || bDone == false;
+                if ( hold == AutomationStepHold::Run && bNotFinished )
                 {
                     context.recordFailure( step, pSequence == nullptr ? "no object with that name and a SequencePlayerComponent in the active scene"
                                                                       : "the sequence was still playing when the wait timed out" );

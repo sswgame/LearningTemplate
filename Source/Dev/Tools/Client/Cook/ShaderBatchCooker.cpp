@@ -102,8 +102,9 @@ namespace sw
                 {
                     for ( const ShaderVariableInfo& variable : buffer._listVariable )
                     {
-                        EngineTextureRole role = EngineTextureRole::Invalid;
-                        if ( variable._usage != ShaderVariableUsage::Used || tryParseRoleIndexVariable( variable._name, role ) == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
+                        EngineTextureRole role       = EngineTextureRole::Invalid;
+                        const bool        bReadsRole = variable._usage == ShaderVariableUsage::Used && tryParseRoleIndexVariable( variable._name, role );
+                        if ( bReadsRole == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
                             continue;
                         SW_LOG_ERROR_ID( "ShaderCooker.PassReadsRoleOutsideContract",
                                          "%#: the pass shader reads engine role '%#' (%#) outside the input contract of the pass types that use it - the graph binds no texture there; add the role to the contract "
@@ -705,8 +706,9 @@ namespace sw
         {
             vector<AbsolutePath> listExisting;
             (void)FileUtil::collectFiles( cookedDir, "", listExisting, ScanDepth::Recursive ); // 폴더가 없으면 빈 목록이다
-            const expected<ShaderCookSampleRule> rule = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
-            if ( cookedDir.empty() || listExisting.empty() == false || rule.has_value() == false )
+            const expected<ShaderCookSampleRule> rule                 = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
+            const bool                           bFreshFolderWithRule = cookedDir.empty() == false && listExisting.empty() && rule.has_value();
+            if ( bFreshFolderWithRule == false )
             {
                 if ( rule.has_value() == false )
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleRuleInvalid", "%#: %#", rule.error().message(), rule.error().detail() );

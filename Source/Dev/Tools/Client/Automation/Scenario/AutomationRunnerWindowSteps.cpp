@@ -280,12 +280,16 @@ namespace sw
             static BOOL CALLBACK collectPopupWindow( HWND hwnd, LPARAM param )
             {
                 PopupCollectContext& context = *reinterpret_cast<PopupCollectContext*>( param );
-                if ( hwnd == context._mainWindow || IsWindowVisible( hwnd ) == FALSE || IsIconic( hwnd ) != FALSE )
+                if ( hwnd == context._mainWindow || IsWindowVisible( hwnd ) == FALSE )
+                    return TRUE;
+                if ( IsIconic( hwnd ) != FALSE )
                     return TRUE;
                 DWORD processID = 0;
                 GetWindowThreadProcessId( hwnd, &processID );
-                RECT rect{};
-                if ( processID != context._processID || GetWindowRect( hwnd, &rect ) == FALSE || rect.right <= rect.left || rect.bottom <= rect.top )
+                RECT       rect{};
+                const bool bOwnRect = processID == context._processID && GetWindowRect( hwnd, &rect ) != FALSE;
+                const bool bHasArea = bOwnRect && rect.right > rect.left && rect.bottom > rect.top;
+                if ( bHasArea == false )
                     return TRUE;
                 context._listRect.push_back( rect );
                 return TRUE;
@@ -399,7 +403,9 @@ namespace sw
                         bool        bInside = false;
                         for ( const RECT& rect : context._listRect )
                         {
-                            if ( rect.left <= screenX && screenX < rect.right && rect.top <= screenY && screenY < rect.bottom )
+                            const bool bInColumns = rect.left <= screenX && screenX < rect.right;
+                            const bool bInRows    = rect.top <= screenY && screenY < rect.bottom;
+                            if ( bInColumns && bInRows )
                             {
                                 bInside = true;
                                 break;

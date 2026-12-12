@@ -989,7 +989,8 @@ namespace sw
         const VisualLoggerSubsystem& visualLogger = engine::getSubsystem<VisualLoggerSubsystem>();
         for ( const DebugHUDSectionRegistration* pSection : _listShownSection )
         {
-            if ( pSection->_pDrawFunc != nullptr && ( bShown || pSection->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden ) ) )
+            const bool bDrawsNow = bShown || pSection->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden );
+            if ( pSection->_pDrawFunc != nullptr && bDrawsNow )
                 pSection->_pDrawFunc( DebugHUDSectionDraw{ *pScene, pQueue->getEngineView(), bShown } );
             if ( bShown && visualLogger.isEnabled() )
                 (void)visualLogger.replayFrame( *pQueue, pScene->getObjectManager()->getWorldOrigin(), visualLogger.getFrame(), 0, hashed_string( pSection->_pName ) );

@@ -78,7 +78,8 @@ namespace sw
             /** @brief 항목 하나가 불렸다고 적습니다. 경로 · GUID 참조는 참조 칸이 푼다. */
             static void appendNamedKey( string_view kind, string_view id, PackReachText& inoutText )
             {
-                if ( id.empty() == false && id.find( '/' ) == string_view::npos && AssetIndex::isReferenceText( id ) == false )
+                const bool bPlainName = id.empty() == false && id.find( '/' ) == string_view::npos;
+                if ( bPlainName && AssetIndex::isReferenceText( id ) == false )
                     inoutText._listNamedKey.push_back( makeTabKey( kind, id ) );
             }
 
@@ -268,7 +269,8 @@ namespace sw
                         return false;
                     for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
-                        if ( rule._bAutomationOnly && rule._scope.isApplicableTo( assetID ) && StringUtil::matchesAnyPathPattern( rule._listPattern, assetID ) )
+                        const bool bAutomationRule = rule._bAutomationOnly && rule._scope.isApplicableTo( assetID );
+                        if ( bAutomationRule && StringUtil::matchesAnyPathPattern( rule._listPattern, assetID ) )
                             return true;
                     }
                     return false;
@@ -503,7 +505,8 @@ namespace sw
                         }
                         for ( const ContentPackListEntry& pack : packs->getPacks() )
                         {
-                            if ( ContentPackList::isSharedPack( pack._packRoot ) || isCookedPack( pack ) == false || includeManifest( makeManifestID( pack._packRoot ) ) == false )
+                            const bool bPackIncluded = ContentPackList::isSharedPack( pack._packRoot ) == false && isCookedPack( pack ) && includeManifest( makeManifestID( pack._packRoot ) );
+                            if ( bPackIncluded == false )
                                 continue;
                             for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
                             {
@@ -808,7 +811,8 @@ namespace sw
             return;
         }
         collectReferences( text, assetID, outFile._text );
-        if ( ( _mapIDFieldKind.empty() && _mapTagKind.empty() ) || AssetReferenceFields::getSyntaxOf( assetID ) != AssetReferenceSyntax::XML )
+        const bool bNoKindTables = _mapIDFieldKind.empty() && _mapTagKind.empty();
+        if ( bNoKindTables || AssetReferenceFields::getSyntaxOf( assetID ) != AssetReferenceSyntax::XML )
             return;
         XMLDocument document;
         // 깨진 글은 런타임도 읽지 못한다 - 경로 칸은 위에서 이미 모았고, 이 글이 부르는 항목은 없다.

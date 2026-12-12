@@ -134,8 +134,9 @@ namespace sw
             return;
         // 실행기 자신의 줄([Scenario])도 모은다. ExpectLog 는 id 로 세므로 실패 줄(Automation.EvaluationWarning)이 단언 문구를 되풀이해도 다른 id 를 맞추지 않고,
         // 실행기 사건(Automation.HeldClockFrame)은 셀 수 있어야 한다. 로그 게이트는 이 줄도 id 로 판정한다(`AutomationLogPolicy::kArrRunnerDeclaredID`).
-        const bool bRunnerLine = AutomationLogPolicy::isExemptMessage( string_view{ entry._message } );
-        if ( bRunnerLine == false && ( entry._level == LogLevel::Warning || entry._level == LogLevel::Error ) )
+        const bool bRunnerLine     = AutomationLogPolicy::isExemptMessage( string_view{ entry._message } );
+        const bool bWarningOrError = entry._level == LogLevel::Warning || entry._level == LogLevel::Error;
+        if ( bRunnerLine == false && bWarningOrError )
             (void)_warningErrorCount.fetch_add( 1, std::memory_order_relaxed ); // 진행 표시용 수 — 판정은 끝의 로그 게이트(`evaluateLines`)가 한다
         ScopedLock<mutex> lock{ _mutex };
         if ( _listLogLine.size() >= _maxLogLine )

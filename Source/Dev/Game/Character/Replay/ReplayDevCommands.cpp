@@ -174,10 +174,11 @@ namespace sw
 
             static DevCommandResult runKillcam( const vector<string>& listArgument )
             {
-                float32  seconds = 0.0f;
-                Duration length;
-                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) == false ||
-                     Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
+                float32    seconds = 0.0f;
+                Duration   length;
+                const bool bLengthRead = listArgument.size() == 1 && DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) &&
+                                         Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length );
+                if ( bLengthRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )

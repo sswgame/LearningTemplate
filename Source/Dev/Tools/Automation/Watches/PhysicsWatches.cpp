@@ -144,9 +144,10 @@ namespace sw
              */
             [[nodiscard]] static bool tryGetTraceDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                constexpr float32 kMaxDistance = 100.0f;
-                const GameObject* pTarget      = query.findTargetObject( outValue );
-                if ( pTarget == nullptr || pTarget->getManager() == nullptr || pTarget->getPrimarySceneComponent() == nullptr )
+                constexpr float32 kMaxDistance   = 100.0f;
+                const GameObject* pTarget        = query.findTargetObject( outValue );
+                const bool        bPlacedInScene = pTarget != nullptr && pTarget->getManager() != nullptr && pTarget->getPrimarySceneComponent() != nullptr;
+                if ( bPlacedInScene == false )
                     return false;
                 const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
                 const IPhysicsScene3D* const pScene  = physics.findScene3D();

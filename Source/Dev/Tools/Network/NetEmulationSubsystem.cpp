@@ -74,9 +74,10 @@ namespace sw
              */
             static DevCommandResult runEmulation( const vector<string>& listArgument )
             {
-                NetSessionSubsystem* const   pSession = engine::findSubsystem<NetSessionSubsystem>();
-                NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
-                if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
+                NetSessionSubsystem* const   pSession       = engine::findSubsystem<NetSessionSubsystem>();
+                NetEmulationSubsystem* const pTool          = engine::findSubsystem<NetEmulationSubsystem>();
+                const bool                   bSessionActive = pSession != nullptr && pSession->isActive();
+                if ( bSessionActive == false || pTool == nullptr )
                     return DevCommandReply::ok( "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)" );
                 // 샤드마다 흉내가 하나씩이고 모두 같은 조건이다 — 첫 샤드에서 읽고, 바꿀 때는 모두에 건다.
                 NetEmulationTransport* pEmulation = pTool->find( *pSession, 0 );

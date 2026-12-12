@@ -39,7 +39,8 @@ namespace sw
                 uint32 lineCount = 1;
                 for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
                 {
-                    if ( pEffect == nullptr || pEffect->_bPendingRemove == SW_TRUE || pEffect->_spec._pDef == nullptr )
+                    const bool bLiveEffect = pEffect != nullptr && pEffect->_bPendingRemove != SW_TRUE && pEffect->_spec._pDef != nullptr;
+                    if ( bLiveEffect == false )
                         continue;
                     if ( ++lineCount > GameplayDebugTarget::kMaxLines / 2 )
                         break;

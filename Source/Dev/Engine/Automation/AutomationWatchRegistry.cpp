@@ -92,7 +92,8 @@ namespace sw
             const bool        bInGroup = name.size() > group.size() && name.substr( 0, group.size() ) == group && name[group.size()] == '.';
             // 묶인 컴포넌트 감시 값(`PROPERTY( Watch )`)은 대상이 있어야 읽혀 대상 없는 HUD 줄에서 뺀다
             const bool bNeedsQuery = pRegistration->_pQueryFunction != nullptr || pRegistration->_bNeedsTarget || pRegistration->_bNeedsKey;
-            if ( bInGroup && bNeedsQuery == false && pRegistration->_bWallClock == false )
+            const bool bPlainRead  = bNeedsQuery == false && pRegistration->_bWallClock == false;
+            if ( bInGroup && bPlainRead )
                 outListWatch.push_back( pRegistration );
         }
     }

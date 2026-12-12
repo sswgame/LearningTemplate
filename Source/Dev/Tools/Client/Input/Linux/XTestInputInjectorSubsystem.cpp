@@ -121,7 +121,8 @@ namespace sw
 
     bool XTestInputInjectorSubsystem::setButton( uint32 button, bool bPressed )
     {
-        if ( _pDisplay == nullptr || button < 1 || button > 9 )
+        const bool bValidButton = 1 <= button && button <= 9;
+        if ( _pDisplay == nullptr || bValidButton == false )
             return false;
         Display* const pDisplay = static_cast<Display*>( _pDisplay );
         XTestFakeButtonEvent( pDisplay, button, bPressed ? 1 : 0, CurrentTime ); // 1 == True. X11MacroUndef.h 가 True 매크로를 지운다.
@@ -225,12 +226,14 @@ namespace sw
             bool  bRelease = false;
             if ( verb == "move" )
             {
-                if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[1], x ) == false || StringUtil::parseInt( listArgument[2], y ) == false )
+                const bool bPointRead = listArgument.size() == 3 && StringUtil::parseInt( listArgument[1], x ) && StringUtil::parseInt( listArgument[2], y );
+                if ( bPointRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "button" )
             {
-                if ( listArgument.size() != 3 || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, 9, button ) == false || parseAction( listArgument[2], bPress, bRelease ) == false )
+                const bool bButtonRead = listArgument.size() == 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, 9, button ) && parseAction( listArgument[2], bPress, bRelease );
+                if ( bButtonRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "key" )
