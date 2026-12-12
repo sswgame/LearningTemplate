@@ -626,7 +626,7 @@ namespace sw
                     if ( kind.findSetting( "Default" ) != nullptr )
                         field._defaultValue = readSettingText( kind, node, "Default" );
                     if ( kind.findSetting( "Min" ) != nullptr )
-                        (void)StringUtil::parseFloat( readSettingText( kind, node, "Min" ), field._min ); // 등록과 값은 `expandSettings` 가 수치인지 함께 본다
+                        (void)StringUtil::parseFloat( readSettingText( kind, node, "Min" ), field._min ); // 수치가 아니면 앞의 `validateNumericSettings` 가 문제로 남겨 컴파일이 진다
                     if ( kind.findSetting( "Max" ) != nullptr )
                         (void)StringUtil::parseFloat( readSettingText( kind, node, "Max" ), field._max );
                     if ( kind.findSetting( "SRGB" ) != nullptr )
