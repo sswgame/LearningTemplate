@@ -4,8 +4,8 @@ Scripts/lint/commit_message.py
 
 커밋 메시지 양식 검사 — git `commit-msg` 훅이 부른다(설치: Scripts/environment_setup/git_hooks.py).
 
-양식(사용자 결정 2026-11-20 "원인-조치-결과 내용으로 기승전결이 있게"): 첫 줄은 한 줄 요약, 본문에 `원인:` → `조치:` → `결과:`
-세 단락이 이 차례로 있고 단락마다 내용이 있다. 기억 · 지시문에 두면 되풀이해 빠지므로 훅이 막는다.
+양식(사용자 결정 2026-11-20 "원인-조치-결과 내용으로 기승전결이 있게", 2026-12-12 "같은 결함이 다른 곳" 을 구조로 막으라): 첫 줄은 한 줄 요약,
+본문에 `원인:` → `조치:` → `결과:` → `같은 결함:` 네 단락이 이 차례로 있고 단락마다 내용이 있다. `같은 결함:` 은 전수 검색한 수(`N 곳`)나 `해당 없음` 을 적는다. 기억 · 지시문에 두면 되풀이해 빠지므로 훅이 막는다.
 병합(`Merge `) · 되돌리기(`Revert `) · `fixup!` · `squash!` 커밋은 git 이 짓는 꼴이라 뺀다. 꼬리말(`Co-Authored-By:` 등)과 `#` 주석 줄은 보지 않는다.
 """
 
@@ -19,7 +19,10 @@ from pathlib import Path
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
-LABELS = ("원인", "조치", "결과")
+LABELS = ("원인", "조치", "결과", "같은 결함")
+# 같은 결함 단락은 검색한 수를 적는다(`3 곳`, 없으면 `0 곳`) — 기능 · 문서처럼 결함이 아닌 일은 `해당 없음`. 맺음말로 얼버무리지 못하게 한다(Integration.md 19행, 사용자 2026-12-12).
+SWEEP_COUNT = re.compile(r"\d+\s*곳|해당 없음")
+SWEEP_UNCHECKED = re.compile(r"있을 수|확인하지 못|확인 못|확인하지 않")
 EXEMPT_SUBJECT_PREFIXES = ("Merge ", "Revert ", "fixup!", "squash!")
 TRAILER = re.compile(r"^[A-Za-z][A-Za-z-]*: ")
 LABEL_LINE = re.compile(r"^\s*(?:[-*]\s*)?(" + "|".join(LABELS) + r")\s*:\s*(.*)$")
@@ -29,7 +32,8 @@ SAMPLE_MESSAGE = """예:
 
   원인: HZB 짓기가 손으로 전이해 그래프가 상태를 몰랐고, 읽는 쪽이 지난 피라미드를 읽을 수 있었다.
   조치: 파이프라인 XML 에 HZB 를 출력으로 적고 FrameBufferTable 에 등록, 손 전이 6 곳을 지웠다.
-  결과: 전이는 레벨 콜백이 한 번에 낸다(RT.Graph.transitions). 남은 몫: 뷰 그래프 안 두 짓기는 ③에서."""
+  결과: 전이는 레벨 콜백이 한 번에 낸다(RT.Graph.transitions). 남은 몫: 뷰 그래프 안 두 짓기는 ③에서.
+  같은 결함: 손 전이 모양을 CodeGraph 로 전수 검색해 2 곳(ViewGraph 두 짓기)을 더 찾아 ③ 에서 고친다. 결함이 아닌 일은 `해당 없음`."""
 
 
 def find_problems(message: str) -> list[str]:
@@ -67,16 +71,21 @@ def find_problems(message: str) -> list[str]:
         problems.append("두 번 나온 단락: " + " · ".join(f"`{label}:`" for label in duplicated))
     present = [label for label in order if order.count(label) == 1]
     if not missing and not duplicated and present != list(LABELS):
-        problems.append("단락 차례가 원인 → 조치 → 결과 가 아니다: " + " → ".join(present))
+        problems.append("단락 차례가 원인 → 조치 → 결과 → 같은 결함 이 아니다: " + " → ".join(present))
     empty = [label for label in LABELS if label in content and not content[label]]
     if empty:
         problems.append("내용이 빈 단락: " + " · ".join(f"`{label}:`" for label in empty))
+    sweep = " ".join(content.get("같은 결함", []))
+    if sweep and SWEEP_COUNT.search(sweep) is None:
+        problems.append("`같은 결함:` 에 검색한 수가 없다 — 같은 모양을 전수 검색해 `N 곳`(없으면 `0 곳`)과 위치를 쓴다. 결함이 아닌 일은 `해당 없음`")
+    if sweep and SWEEP_UNCHECKED.search(sweep):
+        problems.append("`같은 결함:` 을 \"있을 수 있다 · 확인하지 못했다\" 로 쓰지 않는다 — 지금 도구로 확인해 수를 쓴다")
     return problems
 
 
 class CommitMessageCommand(Command):
     name = "commit-message"
-    help = "커밋 메시지 양식(첫 줄 요약 + 원인: → 조치: → 결과:)을 본다 — git commit-msg 훅이 부른다"
+    help = "커밋 메시지 양식(첫 줄 요약 + 원인: → 조치: → 결과: → 같은 결함:)을 본다 — git commit-msg 훅이 부른다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("message_file", type=Path, help="커밋 메시지 파일")
@@ -85,7 +94,7 @@ class CommitMessageCommand(Command):
         problems = find_problems(args.message_file.read_text(encoding="utf-8", errors="replace"))
         if not problems:
             return ExitCode.PASSED
-        print("[commit-msg] 커밋 메시지 양식 위반 — 첫 줄 요약 + 본문 `원인:` → `조치:` → `결과:`(사용자 결정 2026-11-20):", file=sys.stderr)
+        print("[commit-msg] 커밋 메시지 양식 위반 — 첫 줄 요약 + 본문 `원인:` → `조치:` → `결과:` → `같은 결함:`(사용자 결정 2026-11-20 · 2026-12-12):", file=sys.stderr)
         for problem in problems:
             print(f"  - {problem}", file=sys.stderr)
         print(SAMPLE_MESSAGE, file=sys.stderr)

@@ -2,7 +2,7 @@
 """
 Scripts/environment_setup/git_hooks.py
 
-Git 훅을 .git/hooks/ 디렉터리에 설치합니다. pre-commit(커밋 시 린트 · 포맷 검사), commit-msg(메시지 양식: 원인 → 조치 → 결과),
+Git 훅을 .git/hooks/ 디렉터리에 설치합니다. pre-commit(커밋 시 린트 · 포맷 검사), commit-msg(메시지 양식: 원인 → 조치 → 결과 → 같은 결함),
 pre-push(보호 ref 로 가는 sha 가 묶음 검증이 통과한 sha 인지 — `verify-history pre-push`, 이어서 Git LFS 의 pre-push).
 설치 명령은 `setup` 하나다(setup.py).
 """
@@ -56,7 +56,7 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
 
     print(f"[GitHooks] Git pre-commit · pre-merge-commit 훅이 설치되었습니다: {pre_commit_path}")
 
-    # 커밋 메시지 양식(첫 줄 요약 + 원인 → 조치 → 결과) — `commit-message` 명령. 워크트리도 공통 .git/hooks 를 쓴다.
+    # 커밋 메시지 양식(첫 줄 요약 + 원인 → 조치 → 결과 → 같은 결함) — `commit-message` 명령. 워크트리도 공통 .git/hooks 를 쓴다.
     # 검사기는 메인 작업 폴더(공통 .git 의 부모)의 것을 부른다 — 워크트리 쪽 파일을 부르면 검사기가 생기기 전 main 에서 만든 워크트리의 커밋이 모두 막혔다(2026-11-20).
     commit_msg_path = hooks_dir / "commit-msg"
     commit_msg_script = (

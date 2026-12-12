@@ -59,7 +59,7 @@ class ToolPolicyTest(unittest.TestCase):
     def test_editor_ui_needs_ponytail(self):
         target = {"file_path": "D:/P/Source/Editor/Panels/X.cpp"}
         self.assertIn("ponytail", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
-        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.post("Skill", {"skill": "humanizer"})
         self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
         self.read_docs("CppStyle")
@@ -68,7 +68,7 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNone(self.pre("Edit", target))
 
     def test_comments_and_commits_need_the_writing_skill(self):
-        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.read_docs("CppStyle")
         self.assertIn("humanizer", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertIsNotNone(self.pre("Bash", {"command": "git commit -q -F msg.txt"}))
@@ -91,7 +91,7 @@ class ToolPolicyTest(unittest.TestCase):
         """요약 · 재개 뒤에는 스킬을 다시 부르고, 하위 에이전트는 시작 때 써야 할 것을 받는다."""
         target = {"file_path": "D:/P/Scripts/a.py"}
         for event in ("PostCompact", "SubagentStart"):
-            self.post("Skill", {"skill": "ponytail"})
+            self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
             self.post("Skill", {"skill": "humanizer"})
             self.read_docs("NamingCpp")
             self.assertIsNone(self.pre("Edit", target))
@@ -160,6 +160,7 @@ class ToolPolicyTest(unittest.TestCase):
 
     def test_verify_instruction_to_agent_needs_preflight_skill(self):
         """다른 에이전트에게 검증 · 재실행을 시키기 전에 preflight 스킬을 불러야 한다. 검증과 무관한 글은 둔다."""
+        self.read_docs("Integration")
         self.assertIn("preflight-before-verify-instruction", self.pre("SendMessage", {"message": "gpu-release 를 항목 전체로 다시 돌려 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertIsNone(self.pre("SendMessage", {"message": "w-notes 를 w-integ 에 병합해 주세요"}))
         self.post("Skill", {"skill": "agent-dispatch"})
@@ -167,9 +168,37 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "preflight"})
         self.assertIsNone(self.pre("SendMessage", {"message": "gpu-release 를 --rerun-failed 로 이어 주세요"}))
 
+    def test_reply_guard_refuses_unchecked_endings(self):
+        """\"있을 수 있다\" · \"확인하지 못했다\" 로 끝내는 보고는 막고, 이유를 단 확인 불가는 둔다. 영어 답 · 지어낸 말 검사도 그대로다."""
+        import reply_guard
+        with open(os.path.join(tool_policy.HOOK_DIR, "HookRules.json"), encoding="utf-8") as stream:
+            rules = json.load(stream)["_reply"]
+        find = lambda text: reply_guard.find_problems(text, rules)
+        self.assertTrue(find("같은 결함이 다른 곳에도 있을 수 있습니다. 나머지 파일은 확인하지 못했습니다."))
+        self.assertTrue(find("정적 검사는 확인하지 못했다."))
+        self.assertEqual(find("Scripts 259 개를 전수 검사했고 정의 없는 이름은 0 개입니다."), [])
+        self.assertEqual(find("확인 불가 사유: 실기기가 필요하다. 다른 곳에도 있을 수 있다."), [])
+        self.assertTrue(find("This is an English reply that goes on for a good while to pass the minimum letters rule."))
+
+    def test_merge_doc_and_debug_skill_are_forced(self):
+        """검증 · push · 병합 · 작업자 띄우기는 Integration.md 를 읽은 뒤에만, 코드 · 설정 편집은 scenario-debug 뒤에만 된다(2026-12-12 사용자 지적: 문서 · 스킬 누락)."""
+        self.post("Skill", {"skill": "preflight"})
+        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "humanizer"})
+        self.read_docs("NamingCpp")
+        for command in ("git push origin abc:main", "git worktree add -b w-x D:/LT-wt/x main", "bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1"):
+            self.assertIn("doc-integration-before-integrating", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
+        self.assertIn("doc-integration-before-agent", self.pre("SendMessage", {"message": "w-notes 를 병합해 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("scenario-debug-before-fixing", self.pre("Edit", {"file_path": "D:/P/Scripts/verify/preflight_run.py"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.read_docs("Integration")
+        self.post("Skill", {"skill": "scenario-debug"})
+        self.assertIsNone(self.pre("SendMessage", {"message": "w-notes 를 병합해 주세요"}))
+        self.assertIsNone(self.pre("Bash", {"command": "git worktree add -b w-x D:/LT-wt/x main"}))
+
     def test_pipe_after_preflight_is_refused(self):
         """파이프로 띄운 preflight 는 작업을 멈춰도 본체 · App.exe 가 남는다 — 스킬을 불렀어도 거절하고, 리다이렉트는 둔다."""
         self.post("Skill", {"skill": "preflight"})
+        self.read_docs("Integration")
         for command in ("bash Scripts/verify/preflight.sh --no-linux | tail -40", "bash Scripts/verify/preflight.sh --no-linux 2>&1 | tee build/p.log",
                         "cd D:/P && bash Scripts/verify/preflight.sh --dry-run |& tail", "bash Scripts/verify/preflight.sh --dry-run 2>&1|grep OK"):
             self.assertIn("no-piped-preflight", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
@@ -181,6 +210,7 @@ class ToolPolicyTest(unittest.TestCase):
     def test_shell_background_preflight_is_refused(self):
         """셸 `&` 로 띄운 preflight 는 셸이 먼저 끝나 완료 알림이 오지 않고 본체가 고아로 남는다. 거절하고, `&&` · `2>&1` · `>&` · `&>` 는 둔다."""
         self.post("Skill", {"skill": "preflight"})
+        self.read_docs("Integration")
         for command in ("bash Scripts/verify/preflight.sh --no-linux > build/p.log 2>&1 &", "bash Scripts/verify/preflight.sh --no-linux &",
                         "(cd D:/P && bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1) &", "bash Scripts/verify/preflight.sh >&p.log & echo started",
                         "cd D:/P && bash Scripts/verify/preflight.sh --dry-run >& p.log &"):
@@ -256,7 +286,7 @@ class ToolPolicyTest(unittest.TestCase):
     def test_any_of_requirement(self):
         target = {"file_path": "D:/P/Source/Engine/Graphics/RHI/Vulkan/V.cpp"}
         self.read_docs("CppStyle", "Rendering")
-        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.post("Skill", {"skill": "humanizer"})
         self.assertIsNotNone(self.pre("Edit", target))
         self.post("mcp__plugin_context7_context7__query-docs", {})
@@ -276,7 +306,7 @@ class ToolPolicyTest(unittest.TestCase):
             "no-banned-header-name": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveReloadWatch.h"})],
             "no-per-folder-constants-header": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"})],
         }
-        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.post("Skill", {"skill": "humanizer"})
         self.read_docs("CppStyle", "FolderLayout", "Rendering", "NamingCpp")
         for name, calls in refused.items():
@@ -296,7 +326,7 @@ class ToolPolicyTest(unittest.TestCase):
 
     def test_rule_documents_are_required_by_path(self):
         """경로로 정해지는 규칙 문서(AGENTS.md 표)는 그 경로를 고치기 전에 Read 해야 한다. 절만 읽어도 되고, 자동 요약 뒤에는 다시 읽는다(사용자 2026-12-12)."""
-        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.post("Skill", {"skill": "humanizer"})
         for tool_input, rule in (({"file_path": "D:/P/Source/Core/A.h"}, "doc-cppstyle-before-cpp"), ({"file_path": "D:/P/Scripts/lint/a.py"}, "doc-naming-before-scripts"),
                                  ({"file_path": "D:/P/Content/shaders/a.hlsl"}, "doc-naming-before-scripts"), ({"file_path": "D:/P/Test/Unit/Core/TestA.cpp"}, "doc-cppstyle-before-cpp"),
@@ -310,7 +340,7 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIsNone(self.pre(tool, {"file_path": path}), path)
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))   # 문서 표에 없는 경로
         tool_policy.ToolPolicy({"hook_event_name": "PostCompact", "session_id": "t"}).clear_skill_markers()
-        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.post("Skill", {"skill": "humanizer"})
         self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
 

@@ -35,6 +35,9 @@ def read_last_reply_text(transcript_path: str) -> str:
 
 def find_problems(text: str, rules: dict) -> list[str]:
     problems = [f"'{term}' 는 내가 지어낸 말이다 — '{instead}' 로 쓴다" for term, instead in rules["bannedTerms"].items() if term in text]
+    hedge = next((phrase for phrase in rules["hedgePhrases"] if phrase in text), None)
+    if hedge and rules["hedgeExemptMarker"] not in text:
+        problems.append(f"'{hedge}' 로 끝내지 않는다 — 도구로 지금 확인해 수 · 위치를 쓴다. 외부 · 사용자 결정이 정말 필요하면 '{rules['hedgeExemptMarker']} <이유>' 를 적는다(Integration.md 19행)")
     body = STRIP.sub(" ", text)
     hangul = len(re.findall(r"[가-힣]", body))
     latin = len(re.findall(r"[A-Za-z]", body))

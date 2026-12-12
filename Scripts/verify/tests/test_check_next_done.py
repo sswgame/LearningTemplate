@@ -21,7 +21,7 @@ BASE = """# 할 일
 - `[코드]` 물리: 캐릭터 쌍 전부 훑기.
 - `[코드]` 물리: 공간 색인.
 """
-MESSAGE = "요약\n\n원인: a\n조치: b\n결과: c\n\nNEXT: {} 끝\nCo-Authored-By: x <x@y>\n"
+MESSAGE = "요약\n\n원인: a\n조치: b\n결과: c\n같은 결함: 해당 없음\n\nNEXT: {} 끝\nCo-Authored-By: x <x@y>\n"
 
 
 class NextDoneTest(unittest.TestCase):
