@@ -13,6 +13,7 @@ Scripts/lint/lint_scope.py
 
 from __future__ import annotations
 
+import concurrent.futures
 import functools
 import os
 import tempfile
@@ -153,10 +154,21 @@ def make_staged_scope(project_root: Path) -> LintScope:
 
     병합 중이면 스테이지 내용이 모든 부모와 다른 파일(손으로 푼 충돌 · 병합하며 고친 파일)만 본다 — 한쪽 부모와 같은 파일은 그 브랜치의 커밋에서
     이미 린트를 지났다. 두 브랜치가 따로는 맞고 합치면 어긋나는 의미 충돌(한쪽이 지운 이름을 다른 쪽이 새로 쓴다)은 묶음 검증 첫 단계 `lint --all` 이 본다.
+
+    커밋 훅의 첫 물음이라 뒤의 규칙들이 함께 쓸 작업 트리 상태(`read_checkout_changes`)와 인덱스 키(`read_index_keys`)도 지금 것으로 같이 읽는다.
+    git 다섯 번이 서로 기다리지 않아 동시에 띄운다(차례로 띄우면 약 0.34 초였다).
     """
-    list_changed = list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
-    list_removed = list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"], cwd=project_root)
-    for parent in list_merge_parents(project_root):
+    read_checkout_changes.cache_clear()
+    read_index_keys.cache_clear()
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
+        future_changed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
+        future_removed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"], cwd=project_root)
+        list_parent = list_merge_parents(project_root)
+        list_changed, list_removed = future_changed.result(), future_removed.result()
+        for future in list_state:
+            future.result()   # 실패는 여기서 올린다
+    for parent in list_parent:
         set_differ = set(list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", parent], cwd=project_root))
         list_changed = [path for path in list_changed if path in set_differ]
         list_removed = [path for path in list_removed if path in set_differ]
@@ -189,9 +201,8 @@ def list_staged_with_unstaged_changes(project_root: Path, scope: LintScope) -> l
     """
     스테이지 파일 가운데 작업 폴더에 스테이지 안 된 변경이 더 있는 것. 규칙은 작업 폴더 글을 읽으므로(`read_bytes`) 이런 파일은 커밋할 내용이 아닌 글로
     판정된다 — 일부만 스테이지한 작업자의 커밋을 린트가 다른 상태로 본다. 인덱스 블롭을 읽게 바꾸는 대신 멈춘다(커밋 훅의 읽기 경로를 둘로 두지 않는다).
-    `git commit -a` 의 임시 인덱스(`GIT_INDEX_FILE`)는 작업 폴더와 같아 빈 목록이다.
+    `git commit -a` 의 임시 인덱스(`GIT_INDEX_FILE`)는 작업 폴더와 같아 빈 목록이다. 작업 트리 상태는 @p scope 를 만들 때(`make_staged_scope`) 읽은 것이다.
     """
-    read_checkout_changes.cache_clear()   # 커밋 훅의 첫 물음이라 지금 작업 트리를 읽고, 뒤의 규칙들은 이 읽기를 함께 쓴다
     set_unstaged = read_checkout_changes(project_root).set_changed
     return [path for path in scope.list_file if path in set_unstaged]
 

@@ -10,10 +10,12 @@ import sqlite3
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, require_test_report
 from common.config_file import require_table, require_value
+from common.git import run_git_or_raise
+from common.golden_names import SCENARIO_NAME
 from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
 
 
@@ -46,6 +48,10 @@ CREATE TABLE IF NOT EXISTS stage (
 """
 
 
+PASSED_RESULT = "Passed"   # 걸린 시간을 견주는 결과 — 진 · 건너뛴 실행은 중간에 끝나 수 ms 짜리가 추세를 수천 배로 부풀렸다
+MIN_TREND_SAMPLES = 3      # 추세를 낼 절반마다의 최소 통과 수. 한 개짜리 절반은 그 실행 하나의 잡음이다
+
+
 @dataclass(frozen=True)
 class TestStats:
     name: str
@@ -54,11 +60,11 @@ class TestStats:
     failures: int
     flakiness: float
     p95_recent: float
-    p95_previous: float
+    p95_previous: float   # 0 이면 견줄 앞 절반이 없다(통과가 `MIN_TREND_SAMPLES` 의 두 배보다 적다)
 
-    def get_trend(self) -> float:
-        """최근 절반의 p95 / 앞 절반의 p95. 앞이 0 이면 1(비교할 것이 없다)."""
-        return self.p95_recent / self.p95_previous if self.p95_previous > 0 else 1.0
+    def get_trend(self) -> float | None:
+        """최근 절반의 p95 / 앞 절반의 p95(두 절반 모두 통과한 실행만). 견줄 것이 없으면 None."""
+        return self.p95_recent / self.p95_previous if self.p95_previous > 0 else None
 
 
 @dataclass(frozen=True)
@@ -217,22 +223,55 @@ def compute_percentile(list_value: Sequence[float], ratio: float) -> float:
     return float(ordered[index])
 
 
-def compute_stats(connection: sqlite3.Connection, min_runs: int) -> list[TestStats]:
+def parse_scenario_renames(log_text: str) -> dict[str, str]:
+    """
+    `git log --reverse -M -U0 -G<Scenario name> --format=%x00%H` 출력에서 시나리오 이름 바꿈(옛 → 새). 파일 diff 하나의 `-<Scenario name="A"` 와 `+<Scenario name="B"` 가 짝이다.
+    옮기면서 바꾼 파일(rename)도 diff 하나다. 차례는 오래된 커밋부터라 같은 옛 이름은 마지막 바꿈이 이긴다.
+    """
+    map_rename: dict[str, str] = {}
+    for file_diff in re.split(r"^diff --git ", log_text, flags=re.M)[1:]:
+        list_old = [match.group(1) for line in file_diff.splitlines() if line.startswith("-") and (match := SCENARIO_NAME.search(line))]
+        list_new = [match.group(1) for line in file_diff.splitlines() if line.startswith("+") and (match := SCENARIO_NAME.search(line))]
+        if len(list_old) == 1 and len(list_new) == 1 and list_old[0] != list_new[0]:
+            map_rename[list_old[0]] = list_new[0]
+    return map_rename
+
+
+def read_scenario_renames(project_root: Path) -> dict[str, str]:
+    """저장소 이력의 시나리오 이름 바꿈 — 보고의 `name` 은 파일 속 `<Scenario name>` 이라 팩을 옮기거나(`game.empty` → `game.playground` → `game.testbed`) 이름을 고치면 이력이 끊긴다."""
+    return parse_scenario_renames(run_git_or_raise(["log", "--reverse", "-M", "-U0", "--format=%x00%H", "-G<Scenario[^>]* name=", "--", "*.scenario.xml"], cwd=project_root))
+
+
+def resolve_name(map_rename: Mapping[str, str], name: str) -> str:
+    """바꿈을 끝까지 따라간 지금 이름. 되돌린 바꿈(A → B → A)에서는 처음 다시 만난 이름에서 멈춘다."""
+    set_seen = {name}
+    while (renamed := map_rename.get(name)) is not None and renamed not in set_seen:
+        set_seen.add(renamed)
+        name = renamed
+    return name
+
+
+def compute_stats(connection: sqlite3.Connection, min_runs: int, map_rename: Mapping[str, str] | None = None) -> list[TestStats]:
+    """
+    (지금 이름, 백엔드)마다 흔들림 · 걸린 시간 p95 추세. 묶음 검증의 실행(`runKind = 'verify'`)만 본다 — 손 · 다시 돌리기 실행은 다른 코드 · 다른 부하에서 돌아
+    흔들림 판정(`find_flaky`)과 같은 까닭으로 뺀다. 옛 이름의 실행은 @p map_rename(`read_scenario_renames`)으로 지금 이름에 모은다.
+    """
     list_stats: list[TestStats] = []
-    rows = connection.execute("SELECT name, backend, result, wallMilliseconds FROM run ORDER BY name, backend, startedAtUnixMs").fetchall()
+    rows = connection.execute("SELECT name, backend, result, wallMilliseconds FROM run WHERE runKind = 'verify' ORDER BY startedAtUnixMs").fetchall()
     groups: dict[tuple[str, str], list[tuple[str, int]]] = {}
     for name, backend, result, wall in rows:
-        groups.setdefault((name, backend), []).append((result, wall))
-    for (name, backend), list_run in groups.items():
+        groups.setdefault((resolve_name(map_rename or {}, name), backend), []).append((result, wall))
+    for (name, backend), list_run in sorted(groups.items()):
         if len(list_run) < min_runs:
             continue
         list_passed = [result in PASSED_RESULTS for result, _ in list_run]
         flips = sum(1 for previous, current in zip(list_passed, list_passed[1:]) if previous != current)
-        half = len(list_run) // 2
-        list_wall = [float(wall) for _, wall in list_run]
+        list_wall = [float(wall) for result, wall in list_run if result == PASSED_RESULT]
+        half = len(list_wall) // 2
+        previous = compute_percentile(list_wall[:half], 0.95) if half >= MIN_TREND_SAMPLES else 0.0
         list_stats.append(TestStats(name, backend, len(list_run), list_passed.count(False), flips / max(1, len(list_run) - 1),
-                                   compute_percentile(list_wall[half:], 0.95), compute_percentile(list_wall[:half], 0.95)))
-    return sorted(list_stats, key=lambda stats: (-stats.flakiness, -stats.get_trend(), stats.name))
+                                   compute_percentile(list_wall[half:], 0.95), previous))
+    return sorted(list_stats, key=lambda stats: (-stats.flakiness, -(stats.get_trend() or 1.0), stats.name))
 
 
 @dataclass(frozen=True)

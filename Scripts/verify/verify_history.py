@@ -11,7 +11,7 @@ Scripts/verify/verify_history.py
   py -3 -m Scripts verify-history ingest <보고 폴더…> [--commit <sha>] [--kind verify|manual|rerun] [--since <표지 파일>]   # DB: Saved/TestHistory/history.sqlite
   py -3 -m Scripts verify-history flaky                                    # 최근 검증 커밋의 흔들림 — 끝 줄 FLAKY=<수>, 문턱을 넘으면 진다
   py -3 -m Scripts verify-history stage <단계> --commit <sha> --result passed|failed|skipped --seconds <초>   # 묶음 검증 단계 시간
-  py -3 -m Scripts verify-history report [--min-runs 3] [--top 30]
+  py -3 -m Scripts verify-history report [--min-runs 3] [--top 30]        # 묶음 검증 실행만, 옛 시나리오 이름은 git 이력으로 지금 이름에, 추세는 통과한 실행의 p95
   py -3 -m Scripts verify-history changed --preset <프리셋> [--base origin/main]  # 새로 들어온 · 바뀐 테스트 · 시나리오를 먼저 돈다(`changed_tests.py`)
   py -3 -m Scripts verify-history skip <단계> <sha>                         # 단계 통과 기록으로 건너뛸 수 있으면 0(까닭을 찍는다), 아니면 1(`verify_record.py`)
   py -3 -m Scripts verify-history pass <단계> <sha>                         # 단계 통과를 적는다(build/verify.stages.json)
@@ -44,7 +44,7 @@ from pathlib import Path
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
-from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_quarantine, read_reports, record_stage  # noqa: E402
+from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
 from verify.verify_record import clear_stage, run_failures, run_pre_push, run_skip, write_failed_tests, write_ok, write_stage  # noqa: E402
 
@@ -127,7 +127,9 @@ class VerifyHistoryCommand(Command):
         if args.command == "stage":
             record_stage(connection, args.name, args.commit, args.result, args.seconds, int(datetime.datetime.now().timestamp() * 1000))
             return ExitCode.PASSED
-        for stats in compute_stats(connection, args.min_runs)[: args.top]:
-            print(f"  {stats.name} [{stats.backend}] 실행 {stats.runs} · 실패 {stats.failures} · 흔들림 {stats.flakiness:.2f} · p95 {stats.p95_recent:.0f} ms (추세 x{stats.get_trend():.2f})")
+        for stats in compute_stats(connection, args.min_runs, read_scenario_renames(project_root))[: args.top]:
+            trend = stats.get_trend()
+            print(f"  {stats.name} [{stats.backend}] 실행 {stats.runs} · 실패 {stats.failures} · 흔들림 {stats.flakiness:.2f} · p95 {stats.p95_recent:.0f} ms "
+                  f"(추세 {'-' if trend is None else f'x{trend:.2f}'})")
         return ExitCode.PASSED
 

@@ -95,28 +95,34 @@ def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], 
     헤더 하나가 늘거나 옮겨질 때마다 그 폴더를 막는 가드 전부를 폴더째 지우고 다시 쓰면(가드 101 개 · 파일 5 만여 개) 재구성 46 초 중 31 초가
     이 생성기였다. 그래서 문구가 바뀌었거나 스탬프 · 폴더가 없을 때만 통째로 다시 쓴다. 지울 파일은 스탬프의 지난 목록 대신 폴더를 훑어 정한다.
     목록이 폴더와 어긋나면(쓰다 멈춘 configure · 다른 커밋의 생성) 규칙에서 빠진 `#error` 가드가 남아 다시 configure 해도 빌드가 졌다.
+
+    지울 파일은 스탬프에 적은 지난 목록(문구 해시, 수, 헤더 줄)으로 정하고 폴더를 훑지 않는다. 가드 파일 8 만여 개를 매번 훑으면 run-generators 가
+    바뀐 것 없는 configure 에서 75 초, 헤더 하나를 더한 configure 에서 59 초였다. 목록과 폴더가 어긋나는 길은 쓰다 멈춘 실행뿐이다(이 함수 말고는 가드 폴더를
+    쓰지 않는다). 그래서 폴더를 고치기 전에 스탬프부터 지운다. 쓰다 멈춘 폴더는 스탬프가 없어 다음 실행이 폴더째 다시 쓴다.
     """
     guard_root = guard_dir / guard_name
     stamp_path = guard_dir / f"{guard_name}.stamp"
     content_digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    set_current = set(list_header)
     set_previous: set[str] | None = None
     if stamp_path.is_file() and guard_root.is_dir():
         list_stamp_line = stamp_path.read_text(encoding="utf-8").splitlines()
-        if list_stamp_line and list_stamp_line[0] == content_digest:
-            set_previous = {path.relative_to(guard_root).as_posix() for path in guard_root.rglob("*") if path.is_file()}
+        # 수가 줄 수와 다르면(옛 꼴 · 잘린 스탬프) 지난 목록을 모르는 것이다
+        if len(list_stamp_line) >= 2 and list_stamp_line[0] == content_digest and list_stamp_line[1].isdigit() and int(list_stamp_line[1]) == len(list_stamp_line) - 2:
+            set_previous = set(list_stamp_line[2:])
+            if set_previous == set_current:
+                return
+        stamp_path.unlink()
     if set_previous is None:
         if guard_root.exists():
             shutil.rmtree(guard_root)
         guard_root.mkdir(parents=True)
         set_previous = set()
-    set_current = set(list_header)
     if is_windows_host():
         list_long = [header for header in set_current if len(str(guard_root / header)) >= WINDOWS_MAX_PATH]
         if list_long:
             raise GeneratorError(guard_root, f"가드 파일 경로가 {WINDOWS_MAX_PATH} 자를 넘는다({len(list_long)} 개, 예: {guard_root / max(list_long, key=len)}) — "
                                  "컴파일러가 못 열어 가드가 풀린다. 빌드 폴더를 얕은 경로에 두거나 헤더 경로를 줄이세요")
-    if set_current == set_previous:
-        return
     for header in set_previous - set_current:
         (guard_root / header).unlink(missing_ok=True)
     set_folder: set[Path] = set()
@@ -127,7 +133,8 @@ def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], 
             set_folder.add(path.parent)
         path.write_text(content.replace(HEADER_TOKEN, header), encoding="utf-8")
     stamp_path.parent.mkdir(parents=True, exist_ok=True)
-    stamp_path.write_text(content_digest + "\n", encoding="utf-8")
+    list_sorted = sorted(set_current)
+    stamp_path.write_text("\n".join([content_digest, str(len(list_sorted)), *list_sorted]) + "\n", encoding="utf-8")
 
 
 def write_guard_set(guard_dir: Path, map_guard: dict[str, tuple[list[str], str]], prune_root: bool = False) -> None:

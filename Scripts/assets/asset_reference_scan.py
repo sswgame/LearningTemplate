@@ -332,7 +332,7 @@ def list_referrers(list_index: Iterable[str], config: FieldConfig, set_output_id
 
 def is_config_referrer(relative_path: str, config: FieldConfig) -> bool:
     """경로 칸을 훑는 설정 파일(`_listConfigFile` 패턴에 맞는 저장소 기준 경로)인지."""
-    return any(matches_path_pattern(pattern, relative_path) for pattern in config.list_config_file)
+    return compile_any_path_pattern(config.list_config_file)(relative_path)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -364,7 +364,15 @@ def compile_path_pattern(pattern: str) -> Callable[[str], bool]:
     list_pattern = [None if segment == "**" else _wildcard_to_regex(segment) for segment in list_segment]
     # 와일드카드 앞 마디는 글 그대로라 앞머리로 먼저 거른다(에셋 수 × 패턴 수 만큼 부른다).
     literal = "/".join(itertools.takewhile(lambda segment: not any(character in "*?" for character in segment), list_segment)).lower()
-    return lambda path: path.lower().startswith(literal) and _matches_segments(list_pattern, 0, [segment for segment in path.split("/") if segment], 0)
+    size = len(literal)   # 앞머리만 소문자로 견준다 — 경로 전체를 낮추면 커밋 훅의 경로 2 만 개 × 패턴마다였다
+    return lambda path: path[:size].lower() == literal and _matches_segments(list_pattern, 0, [segment for segment in path.split("/") if segment], 0)
+
+
+@functools.cache
+def compile_any_path_pattern(list_pattern: tuple[str, ...]) -> Callable[[str], bool]:
+    """패턴 여럿 가운데 하나에 맞는가(겹친 패턴은 한 번만 본다) — 저장소 경로마다 묻는 고르기(`list_pattern_files` · `is_config_referrer`)가 쓴다."""
+    list_match = [compile_path_pattern(pattern) for pattern in dict.fromkeys(list_pattern)]
+    return lambda path: any(match(path) for match in list_match)
 
 
 def matches_path_pattern(pattern: str, path: str) -> bool:
@@ -563,7 +571,8 @@ def collect_reference_problems(map_reference: dict[str, list[Reference]], assets
 
 def list_pattern_files(list_relative_path: Iterable[str], config: FieldConfig) -> list[str]:
     """패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)."""
-    return [path for path in list_relative_path if any(matches_path_pattern(entry.file_pattern, path) for entry in config.list_config_pattern)]
+    matches = compile_any_path_pattern(tuple(entry.file_pattern for entry in config.list_config_pattern))
+    return [path for path in list_relative_path if matches(path)]
 
 
 def collect_pattern_problems(map_row: dict[str, list[list]], assets: AssetSet, config: FieldConfig) -> list[str]:
