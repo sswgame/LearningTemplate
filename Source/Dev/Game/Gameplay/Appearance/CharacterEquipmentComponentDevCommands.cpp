@@ -58,8 +58,6 @@ namespace sw
             /** @brief `equipment.give <object> <item>` — 가방에 새 아이템 인스턴스 하나를 넣는다. */
             static DevCommandResult runGive( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
                     return unexpected<DevCommandFailure>( equipment.error() );
@@ -84,9 +82,8 @@ namespace sw
             /** @brief `equipment.equip <object> <bagSlot> [slot]` — 가방 칸의 인스턴스를 낀다. 벗겨진 것은 가방으로 간다. */
             static DevCommandResult runEquip( const vector<string>& listArgument )
             {
-                int32      bagSlot             = 0;
-                const bool bArgumentCountValid = listArgument.size() == 2 || listArgument.size() == 3;
-                if ( bArgumentCountValid == false || StringUtil::parseInt( listArgument[1], bagSlot ) == false )
+                int32 bagSlot = 0;
+                if ( StringUtil::parseInt( listArgument[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
@@ -112,8 +109,6 @@ namespace sw
             /** @brief `item.pickup <character> <worldItem>` — 월드 아이템의 조각을 캐릭터 가방에 모두 넣고 그 오브젝트를 없앤다. 다 들어가지 않으면 그대로 둔다(가방 가득). */
             static DevCommandResult runPickUp( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
                     return unexpected<DevCommandFailure>( equipment.error() );
@@ -147,8 +142,6 @@ namespace sw
              */
             static DevCommandResult runDye( const vector<string>& listArgument )
             {
-                if ( listArgument.size() < 4 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
                     return unexpected<DevCommandFailure>( equipment.error() );
@@ -205,8 +198,6 @@ namespace sw
             /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 길, `applyCommand`). */
             static DevCommandResult runSort( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
                     return unexpected<DevCommandFailure>( equipment.error() );
@@ -226,7 +217,7 @@ namespace sw
                     &CharacterEquipmentComponentDevCommandsInternal::runEquip );
     SW_DEV_COMMAND( ItemPickUp, "item.pickup", "item.pickup <character> <worldItem>", "Pick a world item stack up into a character's equipment bag (refused when it does not all fit)",
                     &CharacterEquipmentComponentDevCommandsInternal::runPickUp );
-    SW_DEV_COMMAND( EquipmentDye, "equipment.dye", "equipment.dye <object> <slot> <parameter> <number | r g b [a] | option>",
+    SW_DEV_COMMAND( EquipmentDye, "equipment.dye", "equipment.dye <object> <slot> <parameter> <number|option> | equipment.dye <object> <slot> <parameter> <r> <g> <b> [a]",
                     "Change one customization value (dye) of the item instance worn in a slot", &CharacterEquipmentComponentDevCommandsInternal::runDye );
     SW_DEV_COMMAND( EquipmentSort, "equipment.sort", "equipment.sort <object>", "Sort a character's equipment bag (stacks merge)", &CharacterEquipmentComponentDevCommandsInternal::runSort );
 } // namespace sw

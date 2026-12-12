@@ -52,7 +52,7 @@ namespace sw
             static DevCommandResult runWeather( const vector<string>& listArgument )
             {
                 float32    duration                 = 0.0f;
-                const bool bInvalidWeatherArguments = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, MathUtil::kMaxFloat, duration ) == false );
+                const bool bInvalidWeatherArguments = listArgument.size() == 2 && DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, MathUtil::kMaxFloat, duration ) == false;
                 if ( bInvalidWeatherArguments )
                     return DevCommandFailure::invalidArguments();
                 const expected<GameStateComponent*, DevCommandFailure> state = findGameState();

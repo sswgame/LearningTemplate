@@ -93,9 +93,7 @@ namespace sw
             /** @brief `lod.explain <오브젝트>` — 활성 씬에서 그 이름의 오브젝트를 찾아 메시마다 판정을 답한다. */
             static DevCommandResult runExplain( const vector<string>& listArgument )
             {
-                string replyText;
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
+                string                                    replyText;
                 GameObjectManager* const                  pManager = engine::findActiveObjectManager();
                 const GameObject*                         pObject  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( listArgument[0] ) ) : nullptr;
                 StringBuilder<constant::buffer::kMax1024> reply;

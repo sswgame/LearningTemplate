@@ -89,7 +89,7 @@ namespace sw::editor
             static DevCommandResult runExplorerDryRun( const vector<string>& listArgument )
             {
                 bool       bDryRun       = false;
-                const bool bReadArgument = listArgument.size() == 1 && StringUtil::tryParseBool( listArgument[0], bDryRun );
+                const bool bReadArgument = StringUtil::tryParseBool( listArgument[0], bDryRun );
                 if ( bReadArgument == false || editor::findSubsystem<EditorStateSubsystem>() == nullptr )
                     return DevCommandFailure::invalidArguments();
                 getEditorState<ExplorerState>()._bDryRun = bDryRun;
@@ -101,7 +101,7 @@ namespace sw::editor
             static DevCommandResult runNotifyReveal( const vector<string>& listArgument )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
-                if ( listArgument.size() != 1 || bEditorActive == false )
+                if ( bEditorActive == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationKind::Success };
                 desc._revealPath = listArgument[0];

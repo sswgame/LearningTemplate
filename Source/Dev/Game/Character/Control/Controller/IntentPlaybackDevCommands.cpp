@@ -38,8 +38,6 @@ namespace sw
 
             static DevCommandResult runPlay( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = findActiveManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "intent: no active scene" );

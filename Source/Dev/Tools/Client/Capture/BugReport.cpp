@@ -148,7 +148,7 @@ namespace sw
             static DevCommandResult runInputStart( const vector<string>& listArgument )
             {
                 int32      frameCount = 0;
-                const bool bValid     = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
+                const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                 {
                     StringBuilder<constant::buffer::kMax64> reply;
@@ -165,10 +165,10 @@ namespace sw
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
-            static DevCommandResult runInputStop( const vector<string>& listArgument )
+            static DevCommandResult runInputStop( const vector<string>& /*listArgument*/ )
             {
                 DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
-                if ( listArgument.empty() == false || pHost == nullptr )
+                if ( pHost == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pHost->stopSessionInput();
                 StringBuilder<constant::buffer::kMax64> reply;
@@ -183,7 +183,7 @@ namespace sw
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
                 DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
-                if ( listArgument.size() > 1 || pHost == nullptr )
+                if ( pHost == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 DevCommandResult   moved  = BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str() );
@@ -212,8 +212,6 @@ namespace sw
             /** @brief `bugreport.goto [폴더]` — 폴더를 주지 않으면 가장 최근 BugReport 폴더다. */
             static DevCommandResult runBugReportGoto( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 if ( engine::isEveryEngineSubsystemBound() == false )
                     return DevCommandFailure::make( "bugreport.goto: engine services are not bound" );
                 return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ) );

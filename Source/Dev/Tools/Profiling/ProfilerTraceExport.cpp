@@ -674,12 +674,9 @@ namespace sw
             if ( engine::isEveryEngineSubsystemBound() == false )
                 return DevCommandFailure::invalidArguments();
             bool       bOn{ false };
-            const auto word = listArgument.empty() ? ProfilerTraceExport::CommandWord::Unknown : ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );
+            const auto word = ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );
             if ( word == ProfilerTraceExport::CommandWord::Unknown )
-            {
-                return DevCommandFailure::make( "usage: profile.trace on|off | save [<path>] [<frames>] | record <seconds> [<path>] [<eventBudgetPerThread>] | merge "
-                                                "<out> <in1> <in2> [...]" );
-            }
+                return DevCommandFailure::invalidArguments(); // 사용법 글은 등록 줄 하나에만 둔다
             if ( word == ProfilerTraceExport::CommandWord::Merge )
             {
                 // 프로세스마다 저장한 파일(서버 · 클라이언트)을 한 타임라인으로 — 첫 입력이 시간 기준이다.

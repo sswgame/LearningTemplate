@@ -39,7 +39,7 @@ namespace sw
             static DevCommandResult runAdd( const vector<string>& listArgument )
             {
                 float64 amount = 0.0;
-                if ( listArgument.size() != 2 || StringUtil::parseDouble( listArgument[1], amount ) == false )
+                if ( StringUtil::parseDouble( listArgument[1], amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 PlayerStatsSubsystem* const pSubsystem = findActive();
                 if ( pSubsystem == nullptr )

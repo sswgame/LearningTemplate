@@ -49,10 +49,8 @@ namespace sw
             }
 
             /** @brief `memory.snapshot`: 이 프로세스의 스냅숏을 전송 글로 답합니다 — 에디터의 원격 메모리 창이 디버그 채널로 부른다. */
-            static DevCommandResult runSnapshot( const vector<string>& listArgument )
+            static DevCommandResult runSnapshot( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
                     return DevCommandFailure::make( policy.error()._reason );
@@ -62,8 +60,6 @@ namespace sw
             /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
             static DevCommandResult runExport( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
                     return DevCommandFailure::make( policy.error()._reason );
@@ -98,8 +94,6 @@ namespace sw
              */
             static DevCommandResult runExportInfo( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 const string                   sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
                 expected<MemorySnapshotPolicy> policy    = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
@@ -142,10 +136,8 @@ namespace sw
             }
 
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */
-            static DevCommandResult runReport( const vector<string>& listArgument )
+            static DevCommandResult runReport( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
@@ -159,8 +151,6 @@ namespace sw
                 MemoryProfiler* pProfiler = MemoryProfiler::getActive();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;

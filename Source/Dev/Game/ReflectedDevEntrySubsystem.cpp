@@ -168,9 +168,7 @@ namespace sw
                 size_t            first   = 0;
                 if ( entry._bComponent )
                 {
-                    if ( listArgument.empty() )
-                        return DevCommandFailure::invalidArguments();
-                    pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
+                    pObject = engine::findActiveObject( hashed_string( listArgument[0] ) ); // 사용법 글의 `<object>` 라 입구가 있는지 봤다
                     if ( pObject == nullptr )
                         return DevCommandFailure::make( makeProblem( "no object named '%#' in the active scene", listArgument[0] ) );
                     first = 1;
@@ -311,7 +309,7 @@ namespace sw
         , _help{}
         , _typeName{}
         , _memberName{}
-        , _command{}
+        , _command{ nullptr, nullptr, nullptr, nullptr } // 명령 줄이면 `addModule` 이 글 주소가 정해진 뒤 다시 짓는다
         , _watch{}
         , _bComponent{ SW_FALSE }
         , _bWatch{ SW_FALSE }
@@ -425,12 +423,9 @@ namespace sw
             }
             else if ( pCommands != nullptr )
             {
-                entry._command._pName      = entry._name.c_str();
-                entry._command._pUsage     = entry._usage.c_str();
-                entry._command._pHelp      = entry._help.c_str();
-                entry._command._pBoundFunc = &ReflectedDevEntryInternal::runCommand;
-                entry._command._pContext   = &entry;
-                entry._bRegistered         = pCommands->registerEntry( &entry._command ) ? SW_TRUE : SW_FALSE;
+                // 칸을 하나씩 고치지 않고 줄을 통째로 짓는다 — 받는 인자 개수는 생성자가 사용법 글에서 구한다.
+                entry._command     = DevCommandRegistration{ entry._name.c_str(), entry._usage.c_str(), entry._help.c_str(), nullptr, nullptr, &ReflectedDevEntryInternal::runCommand, &entry };
+                entry._bRegistered = pCommands->registerEntry( &entry._command ) ? SW_TRUE : SW_FALSE;
             }
         }
         _mapModuleEntry[string( moduleName )] = std::move( listEntry );

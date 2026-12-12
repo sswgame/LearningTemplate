@@ -21,10 +21,47 @@ namespace
     {
     }
 
+    /** @brief 인자 없는 명령 줄입니다(사용법 글이 이름뿐이다). */
     DevCommandRegistration makeCommand( const utf8* pName )
     {
-        return DevCommandRegistration{ pName, "usage", "help", &doNothingCommand, nullptr };
+        return DevCommandRegistration{ pName, pName, "help", &doNothingCommand, nullptr };
     }
+
+    /// 개수 집합을 견줄 때 0 부터 이 개수까지 넣어 본다(가변 인자가 한 칸으로 모이는 31 을 넘긴다).
+    constexpr size_t kProbeCount = 40;
+
+    /** @brief 명령 `cmd` 의 사용법 글 @p pUsage 가 받는 개수가 0..`kProbeCount` 에서 @p listAccepted 와 꼭 같으면 true 입니다. */
+    bool hasExactCounts( const utf8* pUsage, std::initializer_list<size_t> listAccepted )
+    {
+        const DevCommandArgumentCounts counts = DevCommandArgumentCounts::parse( "cmd", pUsage );
+        for ( size_t count = 0; count <= kProbeCount; ++count )
+        {
+            bool bWanted = false;
+            for ( const size_t accepted : listAccepted )
+            {
+                bWanted = bWanted || accepted == count;
+            }
+            if ( counts.hasCount( count ) != bWanted )
+                return false;
+        }
+        return counts.isValid();
+    }
+
+    /** @brief 사용법 글 @p pUsage 가 @p minCount 개 이상이면 모두 받고 그 아래는 받지 않으면 true 입니다(가변 인자). */
+    bool hasCountsFrom( const utf8* pUsage, size_t minCount )
+    {
+        const DevCommandArgumentCounts counts = DevCommandArgumentCounts::parse( "cmd", pUsage );
+        for ( size_t count = 0; count <= kProbeCount; ++count )
+        {
+            if ( counts.hasCount( count ) != ( count >= minCount ) )
+                return false;
+        }
+        return counts.isValid();
+    }
+
+    // 등록 매크로의 static_assert 가 쓰는 길이다 — 컴파일 때 구해져야 틀린 사용법 글이 빌드를 멈춘다.
+    static_assert( DevCommandArgumentCounts::parse( "cmd", "cmd <x> [y]" ).hasCount( 2 ), "사용법 글의 개수는 컴파일 때 구해진다" );
+    static_assert( DevCommandArgumentCounts::parse( "cmd", "cmd <x" ).isValid() == false, "닫지 않은 꺾쇠는 문법 오류다" );
 
     DebugHUDSectionRegistration makeSection( const utf8* pName, int32 order = 0, uint8 flags = DebugHUDSectionFlag::kNone )
     {
@@ -70,13 +107,76 @@ SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
     SW_EXPECT_FALSE( registry.registerEntry( nullptr ) );
     const DevCommandRegistration noName = makeCommand( "" );
     SW_EXPECT_FALSE( registry.registerEntry( &noName ) );
-    const DevCommandRegistration noBody{ "nobody", "", "", nullptr, nullptr };
+    const DevCommandRegistration noBody{ "nobody", "nobody", "", nullptr, nullptr };
     SW_EXPECT_FALSE( registry.registerEntry( &noBody ) );
 
     registry.unregisterEntry( &second ); // 등록되지 않은 줄은 아무 일도 없다
     SW_EXPECT_EQUAL( uint32( 1 ), registry.getCount() );
     registry.unregisterEntry( &first );
     SW_EXPECT_TRUE( registry.findCommand( "debug.draw" ) == nullptr );
+}
+
+/**
+ * @brief [DevConsoleRegistryTest] 사용법 글에서 받는 인자 개수를 구한다: 필수 `<x>`, 선택 `[x]`, 가변 `...`, 갈래 `|`. 문법에 맞지 않는 글은 받는 개수가 없다
+ */
+SW_TEST_CASE( DevConsoleRegistryTest, UsageTextGivesArgumentCounts )
+{
+    // 틀리면: 꺾쇠 안 공백을 낱말로 세면 `<demo object>` 가 2 개가 되고, 갈래를 최소 · 최대로 뭉치면 2 개나 4 개인 명령이 3 개를 받는다.
+    SW_EXPECT_TRUE( hasExactCounts( "cmd", { 0 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd <object> <x> <y> <z>", { 4 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd <demo object> <left|right>", { 2 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd <server|client<N>|all> word scene=<asset path>", { 3 } ) );
+
+    SW_EXPECT_TRUE( hasExactCounts( "cmd [on|off]", { 0, 1 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd <name> [<anchor object>] [count]", { 1, 2, 3 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd <a> [build [trustFile]]", { 1, 2, 3 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd [<name> <on|off>]", { 0, 2 } ) );
+
+    SW_EXPECT_TRUE( hasCountsFrom( "cmd [note...]", 0 ) );
+    SW_EXPECT_TRUE( hasCountsFrom( "cmd <count> <text...>", 2 ) );
+    SW_EXPECT_TRUE( hasCountsFrom( "cmd <id>=<value> ...", 1 ) );
+    SW_EXPECT_TRUE( hasCountsFrom( "cmd <out> <in1> <in2> [...]", 3 ) );
+
+    SW_EXPECT_TRUE( hasExactCounts( "cmd <agent> <target> | cmd <agent> <x> <y> <z>", { 2, 4 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd on | off | <pass> <draw>", { 1, 2 } ) );
+    SW_EXPECT_TRUE( hasExactCounts( "cmd [add <name> <scene> [yaw] | remove <name>]", { 0, 2, 3, 4 } ) );
+    SW_EXPECT_TRUE( hasCountsFrom( "cmd [up|down [<preset>] [key=value ...] | spike <seconds> | stats]", 0 ) );
+
+    for ( const utf8* pBad : { "", "other <x>", "cmdx <x>", "cmd <x", "cmd x>", "cmd [x", "cmd x]", "cmd []", "cmd [x]y", "cmd a[b]", "cmd x | ", "cmd x |y", "cmd x| y", "cmd [x | ]" } )
+    {
+        SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( "cmd", pBad ).isValid() );
+    }
+    SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( nullptr, "cmd" ).isValid() );
+    SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( "cmd", nullptr ).isValid() );
+    SW_EXPECT_FALSE( DevCommandArgumentCounts::parse( "", "" ).isValid() );
+}
+
+/**
+ * @brief [DevConsoleRegistryTest] 인자 개수가 사용법 글과 다른 호출은 본문을 부르지 않고 인자 오류로 거절한다. 사용법 글이 문법에 맞지 않는 줄은 등록되지 않고 어떤 호출도 본문에 닿지 않는다
+ * @details 음성 대조: 입구 검사가 없으면 본문(`doNothingCommand` 는 늘 성공한다)의 성공이 돌아와 거절 단언이 진다.
+ */
+SW_TEST_CASE( DevConsoleRegistryTest, RunRejectsWrongArgumentCountBeforeTheBody )
+{
+    SW_EXPECT_LOG( "DevCommand.UsageGrammar" );
+    const DevCommandRegistration teleport{ "teleport", "teleport <object> <x> [y]", "help", &doNothingCommand, nullptr };
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::run( teleport, { "Player", "1" } ).has_value() );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::run( teleport, { "Player", "1", "2" } ).has_value() );
+    for ( const vector<string>& listWrong : { vector<string>{}, vector<string>{ "Player" }, vector<string>{ "Player", "1", "2", "3" } } )
+    {
+        const DevCommandResult refused = DevCommandRegistrySubsystem::run( teleport, listWrong );
+        SW_REQUIRE_TRUE( refused.has_value() == false );
+        SW_EXPECT_TRUE( refused.error()._reason.empty() ); // 까닭이 비면 콘솔 · `<DevCommand>` 단계가 사용법 글을 답한다
+    }
+    // 나눈 줄로 부르는 길(콘솔 · 시나리오)도 같은 입구를 지난다. 0 번 낱말은 명령 이름이라 세지 않는다.
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::runTokens( teleport, { "teleport", "Player", "1" } ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::runTokens( teleport, { "teleport", "Player" } ).has_value() );
+
+    DevCommandRegistrySubsystem  registry;
+    const DevCommandRegistration malformed{ "broken", "broken <x", "help", &doNothingCommand, nullptr };
+    SW_EXPECT_FALSE( registry.registerEntry( &malformed ) );
+    SW_EXPECT_TRUE( registry.findCommand( "broken" ) == nullptr );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( malformed, {} ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( malformed, { "1" } ).has_value() );
 }
 
 /** @brief [DevConsoleRegistryTest] 이름 모으기는 접두어(대소문자 무시)로 거르고 사전순이다 */

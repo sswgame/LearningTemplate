@@ -26,7 +26,7 @@ namespace sw
             static DevCommandResult runStall( const vector<string>& listArgument )
             {
                 int32 milliseconds = 0;
-                if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], milliseconds ) == false )
+                if ( StringUtil::parseInt( listArgument[0], milliseconds ) == false )
                     return DevCommandFailure::invalidArguments();
                 const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )

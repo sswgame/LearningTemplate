@@ -52,8 +52,6 @@ namespace sw::editor
             /** @brief `log.repeat <count> <warning|info> <text...>` — 같은 줄을 여러 번 남깁니다(Output Log 접기 테스트). */
             static DevCommandResult runLogRepeat( const vector<string>& listArgument )
             {
-                if ( listArgument.size() < 3 )
-                    return DevCommandFailure::invalidArguments();
                 int32 count{ 0 };
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, kMaxRepeatCount, count ) == false )
                     return DevCommandFailure::invalidArguments();

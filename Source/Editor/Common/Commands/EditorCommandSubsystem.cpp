@@ -421,7 +421,7 @@ namespace sw::editor
             static DevCommandResult runEditorCommand( const vector<string>& listArgument )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
-                if ( listArgument.size() != 1 || bEditorActive == false )
+                if ( bEditorActive == false )
                     return DevCommandFailure::invalidArguments();
                 if ( editor::getSubsystem<EditorCommandSubsystem>().execute( listArgument[0], EditorCommandTarget::none() ) == false )
                 {

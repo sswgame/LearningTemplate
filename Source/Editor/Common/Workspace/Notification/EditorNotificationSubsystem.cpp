@@ -24,7 +24,7 @@ namespace sw::editor
             static DevCommandResult runPush( const vector<string>& listArgument )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
-                if ( listArgument.size() < 2 || bEditorActive == false )
+                if ( bEditorActive == false )
                     return DevCommandFailure::invalidArguments();
                 float32 durationSec = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[0], durationSec ) == false )
@@ -53,7 +53,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_DEV_COMMAND( NotifyPush, "notify.push", "notify.push <seconds> <text>", "Show a toast notification for the given seconds (scenarios check that it goes away)",
+    SW_DEV_COMMAND( NotifyPush, "notify.push", "notify.push <seconds> <text...>", "Show a toast notification for the given seconds (scenarios check that it goes away)",
                     &EditorNotificationSubsystemInternal::runPush );
     SW_AUTOMATION_WATCH( editorNotificationCount, "Editor.NotificationCount", "Toast notifications on screen now", &EditorNotificationSubsystemInternal::readNotificationCount, Simulation );
 

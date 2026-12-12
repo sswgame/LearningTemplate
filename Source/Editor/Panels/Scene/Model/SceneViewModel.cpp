@@ -42,8 +42,6 @@ namespace sw::editor
             /** @brief `camera.set <x> <y> <z> <pitch> <yaw>` — 씬 뷰 카메라를 그 위치 · 방향(도)에 둡니다(언리얼 `BugReportGoto x y z pitch yaw` 와 같은 쓰임). */
             static DevCommandResult runCameraSet( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 5 )
-                    return DevCommandFailure::invalidArguments();
                 SceneViewRequest request{ SceneViewRequestKind::CameraSet };
                 for ( uint32 index = 0; index < 5; ++index )
                 {
@@ -63,7 +61,7 @@ namespace sw::editor
             static DevCommandResult runOverlayShow( const vector<string>& listArgument )
             {
                 bool       bVisible{ false };
-                const bool bInvalid = listArgument.size() != 2 || readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( listArgument[0] ) == false;
+                const bool bInvalid = readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( listArgument[0] ) == false;
                 if ( bInvalid )
                     return DevCommandFailure::invalidArguments();
                 (void)editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다

@@ -74,8 +74,6 @@ namespace sw
             /** @brief `combat.fatalhit <name> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */
             static DevCommandResult runFatalHit( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 return deliverBoneHit( listArgument[0], listArgument[1], kFatalHitDamage, true );
             }
 
@@ -83,7 +81,7 @@ namespace sw
             static DevCommandResult runHit( const vector<string>& listArgument )
             {
                 float32 damage = 0.0f;
-                if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], damage ) == false )
+                if ( StringUtil::parseFloat( listArgument[2], damage ) == false )
                     return DevCommandFailure::invalidArguments();
                 return deliverBoneHit( listArgument[0], listArgument[1], damage, false );
             }
@@ -91,9 +89,7 @@ namespace sw
             /** @brief 개발 명령 `nav.moveto <agent> <target>` · `nav.moveto <agent> <x> <y> <z>` — 이름 붙은 오브젝트의 내비메시 에이전트에 목적지를 겁니다(시나리오가 NPC 를 먼 셀로 보낸다). */
             static DevCommandResult runMoveTo( const vector<string>& listArgument )
             {
-                string replyText;
-                if ( listArgument.size() != 2 && listArgument.size() != 4 )
-                    return DevCommandFailure::invalidArguments();
+                string                 replyText;
                 GameObject*            pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 NavMeshAgentComponent* pAgent  = pObject != nullptr ? pObject->getComponent<NavMeshAgentComponent>() : nullptr;
                 if ( pAgent == nullptr )

@@ -35,8 +35,6 @@ namespace sw
 
             static DevCommandResult runFriend( const vector<string>& listArgument )
             {
-                if ( listArgument.empty() || listArgument.size() > 2 )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
@@ -64,8 +62,6 @@ namespace sw
 
             static DevCommandResult runTrade( const vector<string>& listArgument )
             {
-                if ( listArgument.empty() || listArgument.size() > 2 )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )

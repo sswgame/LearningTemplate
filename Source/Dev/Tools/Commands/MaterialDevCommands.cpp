@@ -35,11 +35,10 @@ namespace sw
              */
             static DevCommandResult runFind( const vector<string>& listArgument )
             {
-                const bool bArgumentCount = listArgument.size() == 2 || listArgument.size() == 3;
-                const bool bKeyword       = bArgumentCount && listArgument[0] == "keyword";
-                const bool bShader        = bArgumentCount && listArgument[0] == "shader";
+                const bool bKeyword = listArgument[0] == "keyword";
+                const bool bShader  = listArgument[0] == "shader";
                 if ( bKeyword == false && bShader == false )
-                    return DevCommandFailure::make( "usage: matfind <keyword|shader> <value> [material]" );
+                    return DevCommandFailure::invalidArguments();
                 vector<string> listDomain;
                 if ( ContentPackManifest::collectContentPackRoots( listDomain ) == false )
                     return DevCommandFailure::make( "the content domains could not be listed" );
@@ -75,9 +74,9 @@ namespace sw
             /** @brief `matswitch <머티리얼> <스위치> <0|1>` — 캐시에 든 머티리얼의 런타임 스위치를 바꿉니다. 시나리오가 런타임 퍼뮤테이션 전환(물체가 사라지지 않는다)을 확인할 때 쓴다. */
             static DevCommandResult runSetStaticSwitch( const vector<string>& listArgument )
             {
-                const bool bBadValue = listArgument.size() == 3 && listArgument[2] != "0" && listArgument[2] != "1";
-                if ( listArgument.size() != 3 || bBadValue )
-                    return DevCommandFailure::make( "usage: matswitch <material> <switch> <0|1>" );
+                const bool bBadValue = listArgument[2] != "0" && listArgument[2] != "1";
+                if ( bBadValue )
+                    return DevCommandFailure::invalidArguments();
                 MaterialCache* const pCache = MaterialCache::findBound();
                 if ( pCache == nullptr || pCache->isCached( listArgument[0] ) == false )
                 {
@@ -101,8 +100,6 @@ namespace sw
             /** @brief `matparam <경로> <이름> <x> [y] [z] [w]` — 묶음의 값을 바꿉니다. 시나리오가 런타임 변경을 확인할 때 쓴다. */
             static DevCommandResult runSetValue( const vector<string>& listArgument )
             {
-                if ( listArgument.size() < 3 || listArgument.size() > 6 )
-                    return DevCommandFailure::make( "usage: matparam <collection> <name> <x> [y] [z] [w]" );
                 float4 value{};
                 for ( size_t index = 2; index < listArgument.size(); ++index )
                 {

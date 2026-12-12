@@ -124,9 +124,8 @@ namespace sw
 
             static DevCommandResult runSendMail( const vector<string>& listArgument )
             {
-                int32      amount       = 0;
-                const bool bSizeInRange = listArgument.empty() == false && listArgument.size() <= 2;
-                if ( bSizeInRange == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
+                int32 amount = 0;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 HubOnlineFlow* const          pFlow    = game::findSubsystem<HubOnlineFlow>();
@@ -144,5 +143,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineSendMail, "hub.online.sendmail", "hub.online.sendmail <amount> [display name]", "Write a gold mail for the logged-in account into the in-process server's store, or on a dedicated server for an online account", &OnlineSelfMailInternal::runSendMail );
+    SW_DEV_COMMAND( HubOnlineSendMail, "hub.online.sendmail", "hub.online.sendmail <amount> [<display name>]", "Write a gold mail for the logged-in account into the in-process server's store, or on a dedicated server for an online account", &OnlineSelfMailInternal::runSendMail );
 } // namespace sw

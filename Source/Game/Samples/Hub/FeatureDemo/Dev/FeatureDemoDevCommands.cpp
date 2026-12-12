@@ -67,8 +67,6 @@ namespace sw
 
             static DevCommandResult runNext( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
@@ -80,7 +78,7 @@ namespace sw
             {
                 float32 amount      = 0.0f;
                 int32   combatantID = 0;
-                if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], amount ) == false )
+                if ( StringUtil::parseFloat( listArgument[2], amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
                 if ( demo.has_value() == false )
@@ -93,7 +91,7 @@ namespace sw
             {
                 int32 priority    = 0;
                 int32 combatantID = 0;
-                if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[2], priority ) == false )
+                if ( StringUtil::parseInt( listArgument[2], priority ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
                 if ( demo.has_value() == false )
@@ -104,10 +102,8 @@ namespace sw
 
             static DevCommandResult runRemove( const vector<string>& listArgument )
             {
-                int32 combatantID = 0;
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
-                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
+                int32                                                      combatantID = 0;
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo        = findTurnCombatant( listArgument, combatantID );
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->removeCombatant( combatantID );
@@ -119,8 +115,6 @@ namespace sw
         {
             static DevCommandResult runLock( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return unexpected<DevCommandFailure>( guard.error() );
@@ -130,8 +124,8 @@ namespace sw
 
             static DevCommandResult runCycle( const vector<string>& listArgument )
             {
-                const bool bRight = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "right", TextCase::IgnoreCase );
-                const bool bLeft  = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "left", TextCase::IgnoreCase );
+                const bool bRight = StringUtil::equals( listArgument[1], "right", TextCase::IgnoreCase );
+                const bool bLeft  = StringUtil::equals( listArgument[1], "left", TextCase::IgnoreCase );
                 if ( bRight == false && bLeft == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
@@ -143,8 +137,6 @@ namespace sw
 
             static DevCommandResult runRelease( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return unexpected<DevCommandFailure>( guard.error() );
@@ -156,7 +148,7 @@ namespace sw
             static DevCommandResult runNoise( const vector<string>& listArgument )
             {
                 float32 radius = 0.0f;
-                if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], radius ) == false )
+                if ( StringUtil::parseFloat( listArgument[1], radius ) == false )
                     return DevCommandFailure::invalidArguments();
                 GameObject*                pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 AIStimulusSourceComponent* pSource = pObject != nullptr ? pObject->getComponent<AIStimulusSourceComponent>() : nullptr;
@@ -171,10 +163,9 @@ namespace sw
         {
             static DevCommandResult runEnqueue( const vector<string>& listArgument )
             {
-                int32      count        = 1;
-                const bool bBadCount    = listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], count ) == false;
-                const bool bSizeInRange = 2 <= listArgument.size() && listArgument.size() <= 3;
-                if ( bSizeInRange == false || bBadCount )
+                int32      count     = 1;
+                const bool bBadCount = listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], count ) == false;
+                if ( bBadCount )
                     return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
@@ -187,7 +178,7 @@ namespace sw
             static DevCommandResult runCancel( const vector<string>& listArgument )
             {
                 int32 index = 0;
-                if ( listArgument.size() != 2 || StringUtil::parseInt( listArgument[1], index ) == false )
+                if ( StringUtil::parseInt( listArgument[1], index ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
@@ -199,8 +190,6 @@ namespace sw
 
             static DevCommandResult runLearn( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
@@ -211,7 +200,7 @@ namespace sw
             static DevCommandResult runLevel( const vector<string>& listArgument )
             {
                 int32 level = 0;
-                if ( listArgument.size() != 2 || StringUtil::parseInt( listArgument[1], level ) == false )
+                if ( StringUtil::parseInt( listArgument[1], level ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
@@ -230,7 +219,7 @@ namespace sw
             static DevCommandResult runAdvance( const vector<string>& listArgument )
             {
                 float32 hour = 0.0f;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, kMaxHour, hour ) == false )
+                if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, kMaxHour, hour ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )

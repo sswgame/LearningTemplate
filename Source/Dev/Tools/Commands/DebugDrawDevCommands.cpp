@@ -41,7 +41,7 @@ namespace sw
                     return DevCommandReply::ok( reply );
                 }
                 bool bOn{ false };
-                if ( listArgument.size() != 2 || StringUtil::tryParseBool( listArgument[1], bOn ) == false )
+                if ( StringUtil::tryParseBool( listArgument[1], bOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 queue.setCategoryEnabled( hashed_string( listArgument[0] ), bOn );
                 StringBuilder<constant::buffer::kMax256> builder;
@@ -55,10 +55,8 @@ namespace sw
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 이고 부르는 쪽이 `kNoLoggerReason` 으로 실패한다. */
             static VisualLoggerSubsystem* findLogger() { return engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr; }
 
-            static DevCommandResult runOn( const vector<string>& listArgument )
+            static DevCommandResult runOn( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
@@ -66,10 +64,8 @@ namespace sw
                 return DevCommandReply::ok( "vlog: recording" );
             }
 
-            static DevCommandResult runOff( const vector<string>& listArgument )
+            static DevCommandResult runOff( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
@@ -77,10 +73,8 @@ namespace sw
                 return DevCommandReply::ok( "vlog: stopped (the recorded entries are kept)" );
             }
 
-            static DevCommandResult runClear( const vector<string>& listArgument )
+            static DevCommandResult runClear( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
@@ -88,10 +82,8 @@ namespace sw
                 return DevCommandReply::ok( "vlog: cleared" );
             }
 
-            static DevCommandResult runStatus( const vector<string>& listArgument )
+            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
@@ -106,8 +98,6 @@ namespace sw
 
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> filePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( filePath.has_value() == false )
                     return DevCommandFailure::make( filePath.error()._reason );
@@ -121,8 +111,6 @@ namespace sw
 
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 int32 frame = 0;
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, frame ) == false )
                     return DevCommandFailure::invalidArguments();

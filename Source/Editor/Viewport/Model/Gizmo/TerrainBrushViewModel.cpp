@@ -457,8 +457,6 @@ namespace sw::editor
             /** @brief `terrain.brush <TerrainBrushMode 열거자 이름> [radius] [strength] [layer]` — 시나리오가 브러시를 고정 값으로 맞춥니다. */
             static DevCommandResult runBrush( const vector<string>& listArgument )
             {
-                if ( listArgument.empty() || listArgument.size() > 4 )
-                    return DevCommandFailure::invalidArguments();
                 TerrainBrushParams               params = get()._params;
                 const optional<TerrainBrushMode> mode   = tryParseEnum<TerrainBrushMode>( listArgument[0] );
                 if ( mode.has_value() )
@@ -489,7 +487,7 @@ namespace sw::editor
             static DevCommandResult runResize( const vector<string>& listArgument )
             {
                 float32    value{ 0.0f };
-                const bool bParsed = listArgument.size() == 1 && DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 2.0f, MathUtil::kMaxFloat, value );
+                const bool bParsed = DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 2.0f, MathUtil::kMaxFloat, value );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 TerrainBrushToolState& state    = get();

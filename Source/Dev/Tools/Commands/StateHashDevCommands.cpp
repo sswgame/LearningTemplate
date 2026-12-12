@@ -30,11 +30,9 @@ namespace sw
                 return pHistory;
             }
 
-            static DevCommandResult runStateHash( const SceneIterationKey& key, const vector<string>& listArgument )
+            static DevCommandResult runStateHash( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
-                string reply;
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
+                string             reply;
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no active scene" );
@@ -46,11 +44,9 @@ namespace sw
             }
 
             /** @brief `state.objects` — 이름 있는 오브젝트마다 해시(`<16자리 16진 해시> <이름>`)를 답합니다. 어긋난 틱 근처에서 두 프로세스의 답을 견주면 어느 오브젝트가 다른지 나옵니다(`SceneObjectHash::findDifferingObjects`). */
-            static DevCommandResult runStateObjects( const SceneIterationKey& key, const vector<string>& listArgument )
+            static DevCommandResult runStateObjects( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
-                string reply;
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
+                string                  reply;
                 vector<SceneObjectHash> listObject;
                 const expected<uint64>  tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
@@ -60,11 +56,9 @@ namespace sw
             }
 
             /** @brief `state.objectline` — `state.objects` 와 같은 값(틱 + 오브젝트별 해시)을 한 줄(`SceneObjectHash::writeObjectReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭의 클라이언트 칸이 쓴다. */
-            static DevCommandResult runStateObjectLine( const SceneIterationKey& key, const vector<string>& listArgument )
+            static DevCommandResult runStateObjectLine( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
-                string replyText;
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
+                string                  replyText;
                 vector<SceneObjectHash> listObject;
                 const expected<uint64>  tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
@@ -114,11 +108,10 @@ namespace sw
             static DevCommandResult runStateHashes( const vector<string>& listArgument )
             {
                 string     reply;
-                uint64     fromTick       = 0;
-                uint64     count          = 0;
-                const bool bArgumentCount = listArgument.size() == 2 || listArgument.size() == 3;
-                const bool bHasFrom       = bArgumentCount && StringUtil::parseUint64( listArgument[0], fromTick );
-                const bool bHasCount      = bHasFrom && StringUtil::parseUint64( listArgument[1], count );
+                uint64     fromTick  = 0;
+                uint64     count     = 0;
+                const bool bHasFrom  = StringUtil::parseUint64( listArgument[0], fromTick );
+                const bool bHasCount = bHasFrom && StringUtil::parseUint64( listArgument[1], count );
                 if ( bHasCount == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
@@ -136,11 +129,9 @@ namespace sw
             }
 
             /** @brief `state.hashnames` — 해시 이력의 줄 이름(씬 줄 `scene` 과 키트가 더한 줄)을 한 줄에 하나씩 답합니다. */
-            static DevCommandResult runStateHashNames( const vector<string>& listArgument )
+            static DevCommandResult runStateHashNames( const vector<string>& /*listArgument*/ )
             {
-                string reply;
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
+                string                                           reply;
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
                     return DevCommandFailure::make( string( history.error().message() ) );
@@ -162,7 +153,7 @@ namespace sw
             {
                 string     reply;
                 uint64     count     = 0;
-                const bool bHasCount = ( listArgument.size() == 1 || listArgument.size() == 2 ) && StringUtil::parseUint64( listArgument[0], count );
+                const bool bHasCount = StringUtil::parseUint64( listArgument[0], count );
                 if ( bHasCount == false || count == 0 )
                     return DevCommandFailure::invalidArguments();
                 if ( count > StateHashHistorySubsystem::kMaxReportLineSamples )

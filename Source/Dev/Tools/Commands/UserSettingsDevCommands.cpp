@@ -21,8 +21,6 @@ namespace sw
         {
             static DevCommandResult runApply( const vector<string>& listArgument )
             {
-                if ( listArgument.empty() )
-                    return DevCommandFailure::invalidArguments();
                 UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr )
                     return DevCommandFailure::make( "settings: no UserSettingsSubsystem service" );
@@ -52,10 +50,8 @@ namespace sw
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            static DevCommandResult runConfirm( const vector<string>& listArgument )
+            static DevCommandResult runConfirm( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr || pSettings->isAwaitingConfirm() == false )
                     return DevCommandFailure::make( "settings: nothing awaits confirmation" );

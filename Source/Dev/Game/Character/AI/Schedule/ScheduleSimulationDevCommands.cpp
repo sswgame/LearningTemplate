@@ -43,9 +43,7 @@ namespace sw
              */
             static DevCommandResult runTrace( const vector<string>& listArgument )
             {
-                string reply;
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
+                string                            reply;
                 const string&                     request = listArgument[0];
                 const bool                        bAll    = request == "*";
                 vector<const ScheduleSimulation*> listSystem;

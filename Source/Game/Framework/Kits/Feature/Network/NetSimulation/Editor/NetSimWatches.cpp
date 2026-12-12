@@ -143,7 +143,7 @@ namespace sw::editor
             static DevCommandResult runStart( const vector<string>& listArgument )
             {
                 int32 clientCount = 0;
-                if ( listArgument.size() < 2 || StringUtil::parseInt( listArgument.front(), clientCount ) == false )
+                if ( StringUtil::parseInt( listArgument.front(), clientCount ) == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetSimDesc settings;
                 settings._clientCount = clientCount;
@@ -160,7 +160,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
                     errorBuilder.appendFormat( "netsim.start: %# (%#)", started.error().message(), started.error().detail() );
-                    return DevCommandReply::ok( string( errorBuilder.view() ) );
+                    return DevCommandFailure::make( errorBuilder.view() );
                 }
                 (void)session.setInputFocus( 1 );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -169,10 +169,8 @@ namespace sw::editor
             }
 
             /** @brief `netsim.addclient` — 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(늦은 참가 시나리오). 입력 초점은 그대로 둔다. */
-            static DevCommandResult runAddClient( const vector<string>& listArgument )
+            static DevCommandResult runAddClient( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 NetSimEditorSubsystem* pSession = editor::findSubsystem<NetSimEditorSubsystem>();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                     return DevCommandFailure::make( "netsim.addclient: no in-process play session is running" );
@@ -181,7 +179,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
                     errorBuilder.appendFormat( "netsim.addclient: %# (%#)", client.error().message(), client.error().detail() );
-                    return DevCommandReply::ok( string( errorBuilder.view() ) );
+                    return DevCommandFailure::make( errorBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.addclient: client world %# joined", *client );
@@ -205,7 +203,7 @@ namespace sw::editor
     SW_AUTOMATION_QUERY_WATCH( editorNetSimValue, "Editor.NetSimValue", "Value a game exposes for one world of the one-process play session (target = world number, key = value name)",
                                &NetSimAutomationInternal::tryGetSessionValue, true, true, Simulation );
     SW_DEV_COMMAND( NetSimAddClient, "netsim.addclient", "netsim.addclient", "Join one more client world to the running one-process play session (late join)", &NetSimAutomationInternal::runAddClient );
-    SW_DEV_COMMAND( NetSimStart, "netsim.start", "netsim.start <clients> <game name>", "Start the one-process play session of a registered game (the In process tab must stay visible for it to run)", &NetSimAutomationInternal::runStart );
+    SW_DEV_COMMAND( NetSimStart, "netsim.start", "netsim.start <clients> <game name...>", "Start the one-process play session of a registered game (the In process tab must stay visible for it to run)", &NetSimAutomationInternal::runStart );
     SW_AUTOMATION_WATCH( editorNetSimViewportCount, "Editor.NetSimViewportCount", "Worlds of the one-process play session whose preview viewport the tab has drawn at least once",
                          &NetSimAutomationInternal::tryGetViewportCount, Simulation );
 } // namespace sw::editor

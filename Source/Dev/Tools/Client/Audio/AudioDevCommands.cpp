@@ -21,8 +21,6 @@ namespace sw
         {
             static DevCommandResult runPost( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 AudioSubsystem* const pAudio = engine::findSubsystem<AudioSubsystem>();
                 if ( pAudio == nullptr || pAudio->isInitialized() == false )
                     return DevCommandFailure::make( "audio.post: no audio service" );

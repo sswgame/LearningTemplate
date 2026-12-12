@@ -38,8 +38,6 @@ namespace sw
             /** @brief `minigame.enter <이름> [얹을 사물]` 의 몸통입니다. 맡기기만 하고 켜졌는지는 로그 · 감시 값으로 본다(맵 로드를 기다린다). */
             static DevCommandResult runEnterCommand( const vector<string>& listArgument )
             {
-                if ( listArgument.empty() || listArgument.size() > 2 )
-                    return DevCommandFailure::invalidArguments();
                 MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
                 if ( pFlow == nullptr )
                     return DevCommandFailure::make( "minigame.enter: no game is running" );
@@ -92,7 +90,7 @@ namespace sw
     } // namespace
 
     // 시나리오 · 개발용 입구 — 맵의 진입 자리는 `MinigameTriggerComponent` 다.
-    SW_DEV_COMMAND( MinigameEnter, "minigame.enter", "minigame.enter <name> [anchor object]",
+    SW_DEV_COMMAND( MinigameEnter, "minigame.enter", "minigame.enter <name> [<anchor object>]",
                     "Stack a minigame (<pack>/minigames/<name>.minigame.xml); a sub-level minigame is placed at the anchor object's transform", &MinigameSubsystemDevCommandsInternal::runEnterCommand );
     SW_DEV_COMMAND( MinigameLeave, "minigame.leave", "minigame.leave [result] [name=amount ...]",
                     "Leave the top minigame and return to the scene it was entered from (restored from the capture on a scene switch; the entrance scene without one), then hand over the result and its values",

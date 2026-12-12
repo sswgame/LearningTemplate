@@ -80,7 +80,7 @@ namespace sw
             {
                 GPUPixelInspectorSubsystem* const pInspector  = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 uint32                            thread      = 0;
-                const bool                        bThreadRead = pInspector != nullptr && listArgument.size() == 1 && parseCoordinate( listArgument[0], thread );
+                const bool                        bThreadRead = pInspector != nullptr && parseCoordinate( listArgument[0], thread );
                 if ( bThreadRead == false )
                     return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
@@ -92,7 +92,7 @@ namespace sw
             static DevCommandResult runShow( const vector<string>& listArgument )
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-                if ( pInspector == nullptr || listArgument.size() != 1 )
+                if ( pInspector == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const bool bOff = listArgument[0] == "off";
                 pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );
@@ -104,10 +104,10 @@ namespace sw
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            static DevCommandResult runRHIContract( const vector<string>& listArgument )
+            static DevCommandResult runRHIContract( const vector<string>& /*listArgument*/ )
             {
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
-                if ( pRegistry == nullptr || listArgument.empty() == false )
+                if ( pRegistry == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pRegistry->requestRHIContractCheck();
                 return DevCommandReply::ok( "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames" );
@@ -116,7 +116,7 @@ namespace sw
             static DevCommandResult runTimings( const vector<string>& listArgument )
             {
                 FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
-                if ( pProfiler == nullptr || listArgument.size() > 1 )
+                if ( pProfiler == nullptr )
                     return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {

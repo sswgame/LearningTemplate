@@ -18,8 +18,6 @@ namespace sw
             /** @brief `screenshot [file]`: 다음 프레임의 화면을 PNG 로 저장합니다(파일을 주지 않으면 `Saved/Screenshots/<시각>.png`). */
             static DevCommandResult runScreenshot( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 AbsolutePath path;
                 if ( listArgument.empty() )
                 {

@@ -111,8 +111,6 @@ namespace sw::editor
             /** @brief `content.open <에셋 폴더>` 명령입니다. 콘텐츠 브라우저를 열고 그 폴더로 이동합니다. 언리얼의 Sync to Content Browser 와 같습니다. */
             static DevCommandResult runContentOpen( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathText::normalizePath( listArgument[0] ).str() );
                 if ( FileUtil::isFolder( folderAbs ) == false )
                     return DevCommandFailure::invalidArguments();

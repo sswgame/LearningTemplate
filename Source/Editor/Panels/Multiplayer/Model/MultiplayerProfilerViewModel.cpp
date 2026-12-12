@@ -47,7 +47,7 @@ namespace sw::editor
             static DevCommandResult runProfile( const vector<string>& listArgument )
             {
                 int32      seconds                  = kDefaultProfileSeconds;
-                const bool bInvalidProfileArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) == false );
+                const bool bInvalidProfileArguments = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) == false;
                 if ( bInvalidProfileArguments )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();

@@ -98,11 +98,9 @@ namespace sw
                 }
             }
 
-            static DevCommandResult runGhostReport( const vector<string>& listArgument )
+            static DevCommandResult runGhostReport( const vector<string>& /*listArgument*/ )
             {
                 string reply;
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 if ( gv_serverPoseOverlayPort <= 0 )
                     return DevCommandFailure::make( "authority ghost is off - start with -gv_serverPoseOverlayPort=<server debug channel port> -gv_serverPoseOverlayToken=<token>" );
                 const ServerPoseOverlaySubsystem* pGhost = engine::findSubsystem<ServerPoseOverlaySubsystem>();
@@ -419,11 +417,9 @@ namespace sw
         /** @brief `scene.poses` — 서버가 내는 포즈 글(이 고스트가 읽는 형식과 같은 파일에 둔다): 이름 있는 오브젝트의 월드 위치 · 회전 · 히트박스, 이름 순. */
         struct ServerPoseOverlayCommands
         {
-            static DevCommandResult runPoses( const vector<string>& listArgument )
+            static DevCommandResult runPoses( const vector<string>& /*listArgument*/ )
             {
-                string reply;
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
+                string             reply;
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no active scene" );

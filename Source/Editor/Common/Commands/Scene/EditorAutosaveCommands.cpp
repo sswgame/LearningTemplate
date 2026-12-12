@@ -376,17 +376,13 @@ namespace sw::editor
             /** @brief 게임 단계 — 활성 씬 사본 쓰기 · 복원 마무리는 씬을 읽고 바꾸므로 게임 스레드가 한다. */
             static void runGameStep( const EditorPlaySessionWriteKey& /*key*/ ) { EditorAutosaveCommands::update(); }
 
-            static DevCommandResult runNow( const vector<string>& listArgument )
+            static DevCommandResult runNow( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 return DevCommandReply::ok( EditorAutosaveCommands::writeSnapshotNow() ? "autosave copy written" : "no autosave copy (no saved scene, playing or nothing to write)" );
             }
 
-            static DevCommandResult runRescan( const vector<string>& listArgument )
+            static DevCommandResult runRescan( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );

@@ -28,8 +28,6 @@ namespace sw
 
             static DevCommandResult runRebind( const vector<string>& listArgument )
             {
-                if ( listArgument.size() < 2 || listArgument.size() > 3 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<DebugKeyActionsSubsystem*, DevCommandFailure> debugKeys = findDebugKeyActions();
                 if ( debugKeys.has_value() == false )
                     return unexpected<DevCommandFailure>( debugKeys.error() );
@@ -61,8 +59,6 @@ namespace sw
 
             static DevCommandResult runReset( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<DebugKeyActionsSubsystem*, DevCommandFailure> debugKeys = findDebugKeyActions();
                 if ( debugKeys.has_value() == false )
                     return unexpected<DevCommandFailure>( debugKeys.error() );

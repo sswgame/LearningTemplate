@@ -31,7 +31,7 @@ namespace sw::editor
             {
                 string                              reply;
                 EditorSourceControlSubsystem* const pSourceControl = SourceControlChangesViewModel::findSourceControl();
-                if ( listArgument.size() != 1 || pSourceControl == nullptr )
+                if ( pSourceControl == nullptr )
                     return DevCommandFailure::invalidArguments();
                 if ( pSourceControl->requestHistory( listArgument[0] ) )
                 {

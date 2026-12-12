@@ -38,8 +38,6 @@ namespace sw
             /** @brief `camera.shake <x> <y> <z> <amplitude> <duration> [radius]` — 활성 씬의 흔들림 채널(알림의 `CameraShake` 처리기와 같은 길)에 충격 하나를 냅니다. */
             static DevCommandResult runShake( const vector<string>& listArgument )
             {
-                if ( listArgument.size() < 5 || listArgument.size() > 6 )
-                    return DevCommandFailure::invalidArguments();
                 CameraShakeRequest request;
                 float32            seconds = 0.0f;
                 bool               bParsed = StringUtil::parseFloat( listArgument[0], request._origin._x ) && StringUtil::parseFloat( listArgument[1], request._origin._y ) &&

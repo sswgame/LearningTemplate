@@ -44,7 +44,7 @@ namespace sw
             string                      _help;       ///< 함수 · 필드의 `Tooltip`
             hashed_string               _typeName;   ///< 선언한 형식 이름(찾는 열쇠)
             hashed_string               _memberName; ///< 메서드나 필드를 찾는 이름
-            DevCommandRegistration      _command{};
+            DevCommandRegistration      _command;
             AutomationWatchRegistration _watch{};
             uint8                       _bComponent  : 1; ///< 컴포넌트 형식이다(대상은 이름 붙은 오브젝트)
             uint8                       _bWatch      : 1; ///< 감시 값 줄이다(아니면 명령 줄)

@@ -58,7 +58,7 @@ namespace sw
             static DevCommandResult runIDCommand( const vector<string>& listArgument, const utf8* pFunctionName )
             {
                 uint32 targetID = 0;
-                if ( listArgument.size() != 1 || parseID( listArgument[0], targetID ) == false )
+                if ( parseID( listArgument[0], targetID ) == false )
                     return DevCommandFailure::invalidArguments();
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
@@ -74,10 +74,8 @@ namespace sw
             static DevCommandResult runInvite( const vector<string>& listArgument ) { return runIDCommand( listArgument, "inviteToParty" ); }
             static DevCommandResult runAccept( const vector<string>& listArgument ) { return runIDCommand( listArgument, "acceptPartyInvite" ); }
 
-            static DevCommandResult runLeave( const vector<string>& listArgument )
+            static DevCommandResult runLeave( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                     return DevCommandFailure::make( kNoHubReply );
@@ -86,10 +84,8 @@ namespace sw
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            static DevCommandResult runStatus( const vector<string>& listArgument )
+            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 const HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                     return DevCommandFailure::make( kNoHubReply );
@@ -147,7 +143,7 @@ namespace sw
 
             static DevCommandResult runCards( const vector<string>& listArgument )
             {
-                const bool bKnownVerb = listArgument.size() == 1 && ( listArgument[0] == "join" || listArgument[0] == "leave" || listArgument[0] == "play" || listArgument[0] == "draw" );
+                const bool bKnownVerb = listArgument[0] == "join" || listArgument[0] == "leave" || listArgument[0] == "play" || listArgument[0] == "draw";
                 if ( bKnownVerb == false )
                     return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();

@@ -59,11 +59,9 @@ namespace sw
                 return string( reply.view() );
             }
 
-            /** @brief `<x> <z> <level> <yawDegrees> [free]` 를 @p first 자리부터 읽습니다. 날 변환(부지 기준)과 모드입니다. */
+            /** @brief `<x> <z> <level> <yawDegrees> [free]` 를 @p first 자리부터 읽습니다. 날 변환(부지 기준)과 모드입니다. 개수는 명령 입구가 사용법 글로 이미 봤다. */
             [[nodiscard]] static bool readTransform( const vector<string>& listArgument, size_t first, HousingTransform& outTransform, HousingPlacementMode& outMode )
             {
-                if ( listArgument.size() != first + 4 && listArgument.size() != first + 5 )
-                    return false;
                 float32    yawDegrees = 0.0f;
                 const bool bRead      = StringUtil::parseFloat( listArgument[first], outTransform._position._x ) && StringUtil::parseFloat( listArgument[first + 1], outTransform._position._y ) &&
                                    StringUtil::parseInt( listArgument[first + 2], outTransform._level ) && StringUtil::parseFloat( listArgument[first + 3], yawDegrees );
@@ -104,7 +102,7 @@ namespace sw
             static DevCommandResult runPreview( const vector<string>& listArgument )
             {
                 HousingCandidate candidate;
-                if ( listArgument.size() < 2 || readTransform( listArgument, 2, candidate._transform, candidate._mode ) == false )
+                if ( readTransform( listArgument, 2, candidate._transform, candidate._mode ) == false )
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
@@ -120,7 +118,7 @@ namespace sw
             static DevCommandResult runPlace( const vector<string>& listArgument )
             {
                 HousingCandidate candidate;
-                if ( listArgument.size() < 2 || readTransform( listArgument, 2, candidate._transform, candidate._mode ) == false )
+                if ( readTransform( listArgument, 2, candidate._transform, candidate._mode ) == false )
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
@@ -140,7 +138,7 @@ namespace sw
             static DevCommandResult runFill( const vector<string>& listArgument )
             {
                 int32 level = 0;
-                if ( listArgument.size() != 3 || DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, level ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, level ) == false )
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
@@ -187,7 +185,7 @@ namespace sw
             static DevCommandResult runRemove( const vector<string>& listArgument )
             {
                 uint32 placementID = 0;
-                if ( listArgument.size() != 2 || readPlacementID( listArgument[1], placementID ) == false )
+                if ( readPlacementID( listArgument[1], placementID ) == false )
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
@@ -201,7 +199,7 @@ namespace sw
                 uint32               placementID = 0;
                 HousingTransform     transform;
                 HousingPlacementMode mode           = HousingPlacementMode::Grid;
-                const bool           bArgumentsRead = listArgument.size() >= 2 && readPlacementID( listArgument[1], placementID ) && readTransform( listArgument, 2, transform, mode );
+                const bool           bArgumentsRead = readPlacementID( listArgument[1], placementID ) && readTransform( listArgument, 2, transform, mode );
                 if ( bArgumentsRead == false )
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
@@ -213,8 +211,6 @@ namespace sw
             /** @brief `housing.save <plot> <file>` — 부지 상태를 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
                     return DevCommandFailure::make( readPath.error()._reason );
@@ -232,8 +228,6 @@ namespace sw
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
             static DevCommandResult runLoad( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
                     return DevCommandFailure::make( readPath.error()._reason );

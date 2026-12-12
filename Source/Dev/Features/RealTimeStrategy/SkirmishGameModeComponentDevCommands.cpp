@@ -47,7 +47,7 @@ namespace sw
             {
                 float32    x          = 0.0f;
                 float32    z          = 0.0f;
-                const bool bPointRead = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[0], x ) && StringUtil::parseFloat( listArgument[1], z );
+                const bool bPointRead = StringUtil::parseFloat( listArgument[0], x ) && StringUtil::parseFloat( listArgument[1], z );
                 if ( bPointRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findDirector();

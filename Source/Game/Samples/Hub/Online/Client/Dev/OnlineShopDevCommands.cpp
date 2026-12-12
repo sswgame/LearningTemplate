@@ -24,10 +24,8 @@ namespace sw
         struct HubOnlineShopInternal
         {
             /** @brief `hub.online.shop` — 세션의 경제 클라이언트로 상점 화면을 연다. 로그인 뒤에 쓴다(구매는 세션 요청이다). */
-            static DevCommandResult runOpenShop( const vector<string>& listArgument )
+            static DevCommandResult runOpenShop( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 HubOnlineFlow*          pFlow    = game::findSubsystem<HubOnlineFlow>();
                 UISubsystem*            pUI      = game::findSubsystem<UISubsystem>();

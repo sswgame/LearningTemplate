@@ -214,8 +214,6 @@ namespace sw
 
         DevCommandResult runXTest( const vector<string>& listArgument )
         {
-            if ( listArgument.empty() )
-                return DevCommandFailure::invalidArguments();
             const string verb = StringUtil::toLower( listArgument[0].c_str() );
 
             // 인자부터 읽고(사용법 거절) 그다음에 서버에 닿는다.
@@ -226,19 +224,19 @@ namespace sw
             bool  bRelease = false;
             if ( verb == "move" )
             {
-                const bool bPointRead = listArgument.size() == 3 && StringUtil::parseInt( listArgument[1], x ) && StringUtil::parseInt( listArgument[2], y );
+                const bool bPointRead = StringUtil::parseInt( listArgument[1], x ) && StringUtil::parseInt( listArgument[2], y );
                 if ( bPointRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "button" )
             {
-                const bool bButtonRead = listArgument.size() == 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, 9, button ) && parseAction( listArgument[2], bPress, bRelease );
+                const bool bButtonRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, 9, button ) && parseAction( listArgument[2], bPress, bRelease );
                 if ( bButtonRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "key" )
             {
-                if ( listArgument.size() != 3 || parseAction( listArgument[2], bPress, bRelease ) == false )
+                if ( parseAction( listArgument[2], bPress, bRelease ) == false )
                     return DevCommandFailure::invalidArguments();
             }
             else

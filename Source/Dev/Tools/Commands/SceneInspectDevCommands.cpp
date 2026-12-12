@@ -37,7 +37,7 @@ namespace sw
             {
                 string     reply;
                 uint64     limit      = kDefaultTreeLimit;
-                const bool bLimitRead = listArgument.empty() || ( listArgument.size() == 1 && StringUtil::parseUint64( listArgument[0], limit ) );
+                const bool bLimitRead = listArgument.empty() || StringUtil::parseUint64( listArgument[0], limit );
                 if ( bLimitRead == false )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
@@ -84,9 +84,7 @@ namespace sw
 
             static DevCommandResult runObjectDump( const vector<string>& listArgument )
             {
-                string replyText;
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
+                string      replyText;
                 GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 if ( pObject == nullptr )
                 {
@@ -124,8 +122,7 @@ namespace sw
             static DevCommandResult setObjectPosition( const vector<string>& listArgument, bool bTeleport )
             {
                 float3     position{};
-                const bool bParsed = listArgument.size() == 4 && StringUtil::parseFloat( listArgument[1], position._x ) && StringUtil::parseFloat( listArgument[2], position._y ) &&
-                                     StringUtil::parseFloat( listArgument[3], position._z );
+                const bool bParsed = StringUtil::parseFloat( listArgument[1], position._x ) && StringUtil::parseFloat( listArgument[2], position._y ) && StringUtil::parseFloat( listArgument[3], position._z );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
@@ -162,7 +159,7 @@ namespace sw
             static DevCommandResult runObjectTurn( const vector<string>& listArgument )
             {
                 float32 degrees = 0.0f;
-                if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], degrees ) == false )
+                if ( StringUtil::parseFloat( listArgument[1], degrees ) == false )
                     return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SceneComponent*                          pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -182,7 +179,7 @@ namespace sw
             /** @brief 이름 붙은 오브젝트를 켜고 끕니다(`GameObject::setActive` — 시나리오가 트리거 · 지역 안에서 끈 대상의 이탈, 다시 켠 대상의 진입을 본다). */
             static DevCommandResult runObjectActive( const vector<string>& listArgument )
             {
-                const bool bParsed = listArgument.size() == 2 && ( listArgument[1] == "0" || listArgument[1] == "1" );
+                const bool bParsed = listArgument[1] == "0" || listArgument[1] == "1";
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
@@ -200,8 +197,6 @@ namespace sw
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
             static DevCommandResult runObjectDestroy( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject  = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 GameObjectManager*                       pManager = pObject != nullptr ? pObject->getMutableManager() : nullptr;
                 StringBuilder<constant::buffer::kMax256> reply;

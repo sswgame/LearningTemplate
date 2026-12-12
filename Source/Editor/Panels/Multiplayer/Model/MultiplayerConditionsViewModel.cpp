@@ -77,8 +77,6 @@ namespace sw::editor
             /** @brief `netplay.command <server|client<N>|clients|all|<번호>> <명령>` — 그 프로세스들의 표준 입력에 한 줄을 보냅니다(회선 조절 · 끊기 · 개발 명령). */
             static DevCommandResult runCommand( const vector<string>& listArgument )
             {
-                if ( listArgument.size() < 2 )
-                    return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                     return DevCommandFailure::make( "no multiplayer session is running" );
@@ -152,7 +150,7 @@ namespace sw::editor
             static DevCommandResult runStats( const vector<string>& listArgument )
             {
                 int32      seconds      = kDefaultStatsWaitSeconds;
-                const bool bSecondsRead = listArgument.empty() || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) );
+                const bool bSecondsRead = listArgument.empty() || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds );
                 if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
@@ -173,9 +171,7 @@ namespace sw::editor
              */
             static DevCommandResult runWaitResent( const vector<string>& listArgument )
             {
-                string reply;
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
+                string     reply;
                 int32      wantedCount = 0;
                 int32      seconds     = 0;
                 const bool bParsed     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, wantedCount ) &&
@@ -224,7 +220,7 @@ namespace sw::editor
                          "Packets the multiplayer session's line emulation dropped, as last reported", &MultiplayerConditionsViewModelInternal::readDroppedPackets, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlayMeasuredLossPercent, "Editor.NetPlayMeasuredLossPercent",
                          "Highest packet loss (%) a connection of the multiplayer session measured, as last reported", &MultiplayerConditionsViewModelInternal::readMeasuredLoss, Simulation );
-    SW_DEV_COMMAND( NetPlayCommand, "netplay.command", "netplay.command <server|client<N>|clients|all> <command>",
+    SW_DEV_COMMAND( NetPlayCommand, "netplay.command", "netplay.command <server|client<N>|clients|all> <command...>",
                     "Send a console line (net.emulation, net.disconnect, dev commands) to processes of the multiplayer session", &MultiplayerConditionsViewModelInternal::runCommand );
     SW_DEV_COMMAND( NetPlayStats, "netplay.stats", "netplay.stats [<seconds>]", "Ask every process of the multiplayer session for its net emulation stats and wait for the answers",
                     &MultiplayerConditionsViewModelInternal::runStats );

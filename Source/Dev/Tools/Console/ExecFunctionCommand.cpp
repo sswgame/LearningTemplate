@@ -23,8 +23,6 @@ namespace sw
         /** @brief `exec <object> <function> [argument...]` */
         DevCommandResult runExecCommand( const vector<string>& listArgument )
         {
-            if ( listArgument.size() < 2 )
-                return DevCommandFailure::invalidArguments();
             GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
             if ( pObject == nullptr )
             {

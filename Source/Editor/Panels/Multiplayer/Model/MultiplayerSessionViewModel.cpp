@@ -114,9 +114,8 @@ namespace sw::editor
             {
                 int32      clientCount             = 0;
                 int32      seconds                 = kDefaultWaitSeconds;
-                const bool bValidClientCount       = listArgument.empty() == false && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, EditorNetPlayParams::kMaxPlayerCount, clientCount );
-                const bool bInvalidClientArguments = bValidClientCount == false || listArgument.size() > 2 ||
-                                                     ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds ) == false );
+                const bool bValidClientCount       = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, EditorNetPlayParams::kMaxPlayerCount, clientCount );
+                const bool bInvalidClientArguments = bValidClientCount == false || ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds ) == false );
                 if ( bInvalidClientArguments )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
@@ -134,8 +133,6 @@ namespace sw::editor
             /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
             static DevCommandResult runServer( const vector<string>& listArgument )
             {
-                if ( listArgument.empty() )
-                    return DevCommandFailure::invalidArguments();
                 string command;
                 for ( const string& argument : listArgument )
                 {
@@ -170,7 +167,7 @@ namespace sw::editor
                     &MultiplayerSessionViewModelInternal::runStop );
     SW_DEV_COMMAND( NetPlayWait, "netplay.wait", "netplay.wait <clients> [<seconds>]", "Block until that many clients of the multiplayer session connected",
                     &MultiplayerSessionViewModelInternal::runWait );
-    SW_DEV_COMMAND( NetPlayServer, "netplay.server", "netplay.server <command>", "Send a console line (pause, step N, resume, dev commands) to the session's server",
+    SW_DEV_COMMAND( NetPlayServer, "netplay.server", "netplay.server <command...>", "Send a console line (pause, step N, resume, dev commands) to the session's server",
                     &MultiplayerSessionViewModelInternal::runServer );
 } // namespace sw::editor
 
