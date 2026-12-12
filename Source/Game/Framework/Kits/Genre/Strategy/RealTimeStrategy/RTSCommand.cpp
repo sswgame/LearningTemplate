@@ -6,32 +6,15 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct RTSCommandInternal
-        {
-            static void valueUnitID( StateIO& io, RTSUnitID& inoutID )
-            {
-                uint64 packed = inoutID.packed();
-                io.value( packed );
-                if ( io.isReading() )
-                    inoutID = RTSUnitID::fromPacked( packed );
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     void RTSCommand::serializeState( StateIO& io )
     {
         io.enumValue( _kind, RTSCommandKind::Count );
         io.check( _kind != RTSCommandKind::Count );
         io.list( _listUnit, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
-        { RTSCommandInternal::valueUnitID( io, unitID ); } );
+        { io.value( unitID ); } );
         io.check( static_cast<int32>( _listUnit.size() ) <= kMaxUnitCount );
         io.value( _target );
-        RTSCommandInternal::valueUnitID( io, _targetID );
+        io.value( _targetID );
         io.value( _defID );
         io.value( _cell );
         io.flag( _bQueue );

@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -13,6 +12,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitID.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -44,7 +44,7 @@ namespace sw
         /** @brief 풀 반환: 자리를 맞추기 전(숨은 채)으로 돌리고 따라가던 유닛을 잊습니다. 모델은 전장 뷰가 꺼낸 뒤 다시 겁니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
         /** @brief 따라갈 디렉터 · 유닛 · 모델 폭을 정합니다(전장 뷰가 꺼낸 뒤 부른다). */
-        void assignUnit( GameObjectHandle gameMode, SlotHandle unitID, float32 modelWidth );
+        void assignUnit( GameObjectHandle gameMode, RTSUnitID unitID, float32 modelWidth );
 
         /**
          * @brief 이 뷰의 메시 자리와 디렉터가 지금 가진 유닛 자리의 수평 거리입니다(감시 값 `Skirmish.ViewLagMax` 가 쓴다). 비교할 수 없으면(유닛이 없거나 아직 자리를 맞추기 전) -1 입니다.
@@ -52,7 +52,7 @@ namespace sw
          */
         float32 measureViewLag() const;
         /** @brief 따라가는 유닛입니다(배정 전이면 무효). */
-        SlotHandle getUnitID() const { return _unitID; }
+        RTSUnitID getUnitID() const { return _unitID; }
         /** @brief 한 번이라도 자리를 맞췄으면(보이기 시작했으면) true 입니다. */
         bool isPlaced() const { return _bPlaced == SW_TRUE; }
 
@@ -64,11 +64,11 @@ namespace sw
         PROPERTY( Category = "Unit", DisplayName = "Unit Fill", Tooltip = "A unit model is scaled to this many times its collision diameter (a bit larger reads as a ship from above)", Min = 0.0 )
         float32 _unitFill{ 1.6f };
 
-        SW_TRANSIENT float3     _lastPosition; ///< 지난 프레임 자리(움직인 쪽으로 돌린다)
-        SW_TRANSIENT SlotHandle _unitID;
-        SW_TRANSIENT float32    _modelWidth;
-        SW_TRANSIENT float32    _yaw;
-        SW_TRANSIENT uint8      _bPlaced  : 1; ///< 한 번이라도 자리를 맞췄다(그 전에는 숨어 있다)
-        [[maybe_unused]] uint8  _reserved : 7;
+        SW_TRANSIENT float3    _lastPosition; ///< 지난 프레임 자리(움직인 쪽으로 돌린다)
+        SW_TRANSIENT RTSUnitID _unitID;
+        SW_TRANSIENT float32   _modelWidth;
+        SW_TRANSIENT float32   _yaw;
+        SW_TRANSIENT uint8     _bPlaced  : 1; ///< 한 번이라도 자리를 맞췄다(그 전에는 숨어 있다)
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

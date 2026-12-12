@@ -79,7 +79,7 @@ namespace sw
 
         SW_CODEC_STATE RTSSimulation _world;
         PROPERTY( RuntimeState )
-        RTSUnitID _worker{}; ///< 값 코덱(`SlotHandle::serializeState`)이 묶은 값 하나로 싣는다
+        RTSUnitID _worker{}; ///< 생성 코드가 묶은 값 코덱(`RTSUnitID::serializeState`)이 packed 값 하나로 싣는다
         PROPERTY( RuntimeState )
         RTSUnitID _soldier{};
         PROPERTY( RuntimeState, Min = 0 )

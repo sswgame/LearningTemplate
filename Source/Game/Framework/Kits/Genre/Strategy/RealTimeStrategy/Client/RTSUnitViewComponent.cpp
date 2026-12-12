@@ -39,14 +39,14 @@ namespace sw
                 pMesh->setVisible( false ); // 자리를 맞추며 보이게 한 것이다 — 맞추기 전에는 숨어 있다
         }
         _lastPosition = float3{ 0.0f, 0.0f, 0.0f };
-        _unitID       = SlotHandle{};
+        _unitID       = RTSUnitID{};
         _modelWidth   = 1.0f;
         _yaw          = MathUtil::kPi;
         _bPlaced      = SW_FALSE;
         return SpawnStateReset::Reset;
     }
 
-    void RTSUnitViewComponent::assignUnit( GameObjectHandle gameMode, SlotHandle unitID, float32 modelWidth )
+    void RTSUnitViewComponent::assignUnit( GameObjectHandle gameMode, RTSUnitID unitID, float32 modelWidth )
     {
         linkGameMode( gameMode );
         _unitID     = unitID;

@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Container/IDAllocator.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/Time/Countdown.h"
@@ -116,36 +115,30 @@ SW_TEST_CASE( StateIOTest, IDAllocatorRoundTripsNextID )
 }
 
 /**
- * @brief [StateIOTest] 격자 크기와 슬롯 핸들은 Core 형식이라 손 본문이 칸마다 따로 실었다. 두 형식의 코덱이 같은 바이트(너비 · 높이 int32 둘, packed uint64)로 왕복하고,
- *        격자는 음수와 셀 수가 int32 를 넘는 크기를 거절해 값을 둔다
+ * @brief [StateIOTest] 격자 크기는 Core 형식이라 손 본문이 칸마다 따로 실었다. 코덱이 같은 바이트(너비 · 높이 int32 둘)로 왕복하고,
+ *        음수와 셀 수가 int32 를 넘는 크기를 거절해 값을 둔다
  */
-SW_TEST_CASE( StateIOTest, GridTopologyAndSlotHandleRoundTrip )
+SW_TEST_CASE( StateIOTest, GridTopologyRoundTrip )
 {
     static_assert( sw::StateIO::findStateValue<sw::GridTopology>() != nullptr, "리플렉션 상태 칸이 GridTopology 코덱을 찾아야 한다" );
-    static_assert( sw::StateIO::findStateValue<sw::SlotHandle>() != nullptr, "리플렉션 상태 칸이 SlotHandle 코덱을 찾아야 한다" );
 
     sw::GridTopology saved( 7, 3 );
-    sw::SlotHandle   savedHandle = sw::SlotHandle::make( 12, 5 );
     sw::Archive      written;
     {
         sw::StateIO io( written );
         io.value( saved );
-        io.value( savedHandle );
     }
-    SW_EXPECT_EQUAL( size_t{ 16 }, static_cast<size_t>( written.getSize() ) ); // int32 둘 + uint64 하나
+    SW_EXPECT_EQUAL( size_t{ 8 }, static_cast<size_t>( written.getSize() ) ); // int32 둘
 
     sw::Archive      reading( written.getData(), written.getSize() );
     sw::GridTopology restored;
-    sw::SlotHandle   restoredHandle;
     {
         sw::StateIO io( reading );
         io.value( restored );
-        io.value( restoredHandle );
         SW_REQUIRE_TRUE( io.isOk() );
     }
     SW_EXPECT_EQUAL( 7, restored._width );
     SW_EXPECT_EQUAL( 3, restored._height );
-    SW_EXPECT_TRUE( restoredHandle == savedHandle );
 
     const auto readCrafted = []( int32 width, int32 height, sw::GridTopology& inoutTopology )
     {

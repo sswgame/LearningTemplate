@@ -1,10 +1,17 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Concurrency/atomic.h"
+#include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/Color.h"
+#include "Core/Math/MatrixMath.h"
+#include "Core/Math/PackedValues.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
@@ -13,6 +20,8 @@
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
@@ -248,6 +257,15 @@ namespace sw
             }
         };
     } // namespace
+
+    // 내장 표 줄은 표의 역할 · Layout 으로만 실린다(`classifyBuiltin`). 생성 코드는 내장 줄 잎에 값 코덱을 묶지 않고(`CodeGenerator::needsStateValue`),
+    // 파서는 State 역할 없는 줄을 상태 칸으로 받지 않는다. 그래서 내장 줄 형식에 단 상태 코덱은 어느 길로도 닿지 않는다.
+    // 시뮬레이션이 내주는 번호처럼 상태에 실을 값은 표 밖의 종류별 형식에 코덱을 둔다(RTS 키트 `RTSUnitID`). `sizeof` 는 형식이 완전한지 본다(불완전하면 코덱 판정이 늘 거짓이다).
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                     \
+    static_assert( sizeof( CppType ) > 0 && StateIO::findStateValue<CppType>() == nullptr, \
+                   "ReflectBuiltins.xxx 의 내장 줄 '" #Canon "' 형식에 상태 코덱이 있다 - 생성 코드가 묶지 않으니 표 밖의 종류별 형식으로 감싸 그 형식에 코덱을 둔다" );
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#undef SW_REFLECT_BUILTIN_TYPE
 
     const TypeInfo& StateIO::requireReflectedType( const hashed_string& fqn )
     {
