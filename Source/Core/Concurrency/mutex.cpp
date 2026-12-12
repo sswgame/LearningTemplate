@@ -3,6 +3,7 @@
 #include "Core/Concurrency/mutex.h"
 
 #include "Core/Concurrency/RealtimeSection.h"
+#include "Core/Concurrency/SpinLock.h" // `internal::getSpinLockOwnerToken` 의 SW_API 선언 — 없으면 내보내지 않는 함수로 정의된다
 #include "Core/Concurrency/atomic.h"
 
 namespace sw

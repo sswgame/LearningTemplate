@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/UI/Layout/UIResolutionPresetTable.h"
+#include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
 
