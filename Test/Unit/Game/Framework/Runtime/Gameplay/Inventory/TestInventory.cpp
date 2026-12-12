@@ -18,6 +18,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <cstring>
+#include <limits>
+
 // InventoryTest — 넣기(겹침 · 무게 한도), 빼기(모두 있을 때만), 상태 저장 왕복. 카탈로그는 글로 준다(nogpu).
 
 namespace
@@ -399,6 +402,60 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == sw::ShopEvent::Kind::Sold );
     SW_EXPECT_TRUE( listEvent[1]._kind == sw::ShopEvent::Kind::BoughtBack );
+}
+
+/**
+ * @brief [WalletTest] 잔액이 int64 를 넘칠 더하기 · 빼기는 거절하고 잔액은 그대로다
+ * @details 결함: 넘침은 정의되지 않은 동작이라 큰 잔액이 음수로 뒤집혀 빚이 되거나 그 반대가 됐다. 변이: 검사를 지우면 잔액이 바뀐다.
+ */
+SW_TEST_CASE( WalletTest, RefusesAnAmountThatOverflowsTheBalance )
+{
+    constexpr int64         kMax = std::numeric_limits<int64>::max();
+    const sw::hashed_string kGold{ "Gold" };
+    sw::Wallet              wallet;
+    wallet.setBalance( kGold, kMax - 5 );
+    SW_EXPECT_LOG( "Wallet.BalanceOverflow" );
+    wallet.add( kGold, 10 );
+    SW_EXPECT_EQUAL( kMax - 5, wallet.getBalance( kGold ) );
+    wallet.add( kGold, 5 ); // 딱 맞는 값은 든다
+    SW_EXPECT_EQUAL( kMax, wallet.getBalance( kGold ) );
+
+    const sw::hashed_string kDebt{ "Debt" };
+    wallet.charge( kDebt, kMax );
+    wallet.charge( kDebt, 2 );
+    SW_EXPECT_EQUAL( -kMax, wallet.getBalance( kDebt ) );
+}
+
+/**
+ * @brief [WalletTest] 같은 통화가 둘 든 바이트는 거절한다 — 잔액을 바꾸는 길은 첫 칸만 봐서 뒤 칸은 화면 · 세이브에만 남는 둘째 잔액이 된다
+ * @details 같은 길이의 두 이름 중 하나를 다른 이름으로 바꿔 만든다. 변이: 읽기 검사의 중복 확인을 지우면 고친 바이트가 읽힌다.
+ */
+SW_TEST_CASE( WalletTest, RestoreRefusesTheSameCurrencyTwice )
+{
+    sw::Wallet wallet;
+    wallet.add( sw::hashed_string{ "Gold" }, 3 );
+    wallet.add( sw::hashed_string{ "Gems" }, 4 );
+    sw::Archive written;
+    wallet.writeState( written );
+    sw::vector<uint8> listByte( written.getData(), written.getData() + written.getSize() );
+
+    size_t foundAt = listByte.size();
+    for ( size_t offset = 0; offset + 4 <= listByte.size(); ++offset )
+    {
+        if ( std::memcmp( listByte.data() + offset, "Gems", 4 ) == 0 )
+            foundAt = offset;
+    }
+    SW_REQUIRE_TRUE( foundAt < listByte.size() );
+
+    sw::Wallet  intact;
+    sw::Archive intactReading( listByte.data(), listByte.size() );
+    SW_EXPECT_TRUE( intact.readState( intactReading ) );
+
+    std::memcpy( listByte.data() + foundAt, "Gold", 4 );
+    sw::Wallet  restored;
+    sw::Archive patchedReading( listByte.data(), listByte.size() );
+    SW_EXPECT_FALSE( restored.readState( patchedReading ) );
+    SW_EXPECT_TRUE( restored.getBalances().empty() );
 }
 
 /** @brief [ShopTest] 손님에게 사는 값이 파는 값보다 큰 가게(sellMultiplier > buyMultiplier)가 있으면 카탈로그를 파일째 거절한다 — 사고 되팔기만으로 돈이 무한히 는다(감사 G-8) */

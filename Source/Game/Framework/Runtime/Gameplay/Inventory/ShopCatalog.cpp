@@ -23,6 +23,8 @@
 
 #include "Foundation/Reflection/TypeFqn.h"
 
+#include <limits>
+
 namespace sw
 {
     namespace
@@ -81,6 +83,11 @@ namespace sw
         if ( amount <= 0 || currency.empty() )
             return;
         WalletBalance& balance = getOrCreateBalance( currency );
+        if ( balance._amount > std::numeric_limits<int64>::max() - amount ) // int64 넘침은 정의되지 않은 동작이다 — 잔액을 바꾸지 않고 알린다
+        {
+            SW_LOG_ERROR_ID( "Wallet.BalanceOverflow", "wallet refused to add %# %# - the balance %# would overflow", amount, currency.c_str(), balance._amount );
+            return;
+        }
         balance._amount += amount;
         ++_revision;
         _eventBuffer.push( WalletEvent{ currency, amount, balance._amount } );
@@ -106,6 +113,11 @@ namespace sw
         if ( amount <= 0 || currency.empty() )
             return;
         WalletBalance& balance = getOrCreateBalance( currency );
+        if ( balance._amount < std::numeric_limits<int64>::min() + amount )
+        {
+            SW_LOG_ERROR_ID( "Wallet.BalanceOverflow", "wallet refused to charge %# %# - the balance %# would overflow", amount, currency.c_str(), balance._amount );
+            return;
+        }
         balance._amount -= amount;
         ++_revision;
         _eventBuffer.push( WalletEvent{ currency, -amount, balance._amount } );
@@ -138,10 +150,17 @@ namespace sw
 
     void Wallet::validateRead( ValidationContext& context ) const
     {
-        for ( const WalletBalance& balance : _listBalance )
+        for ( size_t index = 0; index < _listBalance.size(); ++index )
         {
+            const WalletBalance& balance = _listBalance[index];
             if ( balance._currency.empty() )
                 context.addError( "wallet holds a currency without a name" );
+            // 잔액을 읽고 바꾸는 길은 같은 이름의 첫 칸만 본다 — 뒤 칸은 화면 · 세이브에만 남는 둘째 잔액이 된다.
+            for ( size_t other = index + 1; other < _listBalance.size(); ++other )
+            {
+                if ( _listBalance[other]._currency == balance._currency )
+                    context.addError( "wallet holds the same currency twice" );
+            }
         }
     }
 
