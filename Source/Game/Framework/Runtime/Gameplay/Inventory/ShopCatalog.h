@@ -149,9 +149,10 @@ namespace sw
         Locked, ///< 진열 항목의 조건이 맞지 않는다
         OutOfStock,
         NotEnoughMoney,
-        NoRoom,   ///< 인벤토리에 공간(슬롯과 무게)이 없다
-        Refused,  ///< 가게가 그 분류를 사들이지 않는다
-        NotOwned, ///< 팔 만큼 가지고 있지 않다
+        NoRoom,     ///< 인벤토리에 공간(슬롯과 무게)이 없다
+        Refused,    ///< 가게가 그 분류를 사들이지 않는다
+        NotOwned,   ///< 팔 만큼 가지고 있지 않다
+        WalletFull, ///< 판 돈을 더하면 잔액이 int64 를 넘는다
         Count
     };
 

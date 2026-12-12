@@ -435,15 +435,90 @@ SW_TEST_CASE( WalletTest, RefusesAnAmountThatOverflowsTheBalance )
     sw::Wallet              wallet;
     wallet.setBalance( kGold, kMax - 5 );
     SW_EXPECT_LOG( "Wallet.BalanceOverflow" );
-    wallet.add( kGold, 10 );
+    SW_EXPECT_FALSE( wallet.add( kGold, 10 ) ); // 거절을 부른 쪽이 본다
     SW_EXPECT_EQUAL( kMax - 5, wallet.getBalance( kGold ) );
-    wallet.add( kGold, 5 ); // 딱 맞는 값은 든다
+    SW_EXPECT_TRUE( wallet.add( kGold, 5 ) ); // 딱 맞는 값은 든다
     SW_EXPECT_EQUAL( kMax, wallet.getBalance( kGold ) );
 
     const sw::hashed_string kDebt{ "Debt" };
-    wallet.charge( kDebt, kMax );
-    wallet.charge( kDebt, 2 );
+    SW_EXPECT_TRUE( wallet.charge( kDebt, kMax ) );
+    SW_EXPECT_FALSE( wallet.charge( kDebt, 2 ) );
     SW_EXPECT_EQUAL( -kMax, wallet.getBalance( kDebt ) );
+}
+
+/**
+ * @brief [ShopTest] 판 돈을 더하면 지갑이 넘치는 팔기는 물건을 꺼내기 전에 `WalletFull` 로 거절한다
+ * @details 결함: 지갑이 넘침을 거절해도 가게는 이미 물건을 꺼낸 뒤라 물건만 사라지고 `Ok` 였다. 변이: 팔기의 지갑 검사를 지우면 칼이 사라진다.
+ */
+SW_TEST_CASE( ShopTest, SellThatOverflowsTheWalletKeepsTheItem )
+{
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
+    sw::ShopCatalog shops;
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
+    const sw::hashed_string kSmith{ "smith" };
+
+    sw::Inventory inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( catalog, 2 ) );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
+    sw::ShopManager shop;
+    shop.initialize( shops, catalog );
+    sw::Wallet wallet;
+    wallet.setBalance( shop.getCurrency( kSmith ), std::numeric_limits<int64>::max() - 1 );
+
+    SW_EXPECT_TRUE( shop.sell( kSmith, kSword, 1, wallet, inventory ) == sw::ShopResult::WalletFull );
+    SW_EXPECT_TRUE( shop.sell( kSmith, 0, 1, wallet, inventory ) == sw::ShopResult::WalletFull );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kSword ) );
+    SW_EXPECT_EQUAL( std::numeric_limits<int64>::max() - 1, wallet.getBalance( shop.getCurrency( kSmith ) ) );
+}
+
+/**
+ * @brief [ShopTest] NaN · 무한대 가격 배율은 `setPriceModifier` 와 상태 읽기가 모두 거절한다
+ * @details 결함: 음수만 막아 NaN · 무한대 배율이 가격 반올림의 int32 변환(정의되지 않은 동작)까지 갔다. 변이: 유한 검사를 지우면 배율이 들어간다.
+ */
+SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
+{
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
+    sw::ShopCatalog shops;
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
+    const sw::hashed_string kSmith{ "smith" };
+    sw::ShopManager         shop;
+    shop.initialize( shops, catalog );
+
+    SW_EXPECT_LOG( "Shop.ShopStateRefusedPriceModifiers" );
+    SW_EXPECT_LOG( "Shop.ShopStateRefusedPriceModifiers" );
+    SW_EXPECT_FALSE( shop.setPriceModifier( kSmith, std::numeric_limits<float32>::quiet_NaN(), 1.0f ) );
+    SW_EXPECT_FALSE( shop.setPriceModifier( kSmith, 1.0f, std::numeric_limits<float32>::infinity() ) );
+    SW_EXPECT_EQUAL( int64( 20 ), shop.computeSellTotal( kSmith, kSword, 1 ) ); // 값 40 × 기본 sellMultiplier 0.5, 배율은 그대로 1
+    // 시세가 더 떨어지지 않으면 개수만큼 돌지 않고 곱한다(결함: 미리보기가 int32 최댓값을 물으면 21 억 번 돌았다)
+    SW_EXPECT_EQUAL( int64( 20 ) * std::numeric_limits<int32>::max(), shop.computeSellTotal( kSmith, kSword, std::numeric_limits<int32>::max() ) );
+
+    // 단가 × 배율이 int32 를 넘으면 반올림 변환 전에 int32 최댓값으로 묶는다
+    sw::ShopCatalog huge;
+    SW_REQUIRE_TRUE( huge.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buyMultiplier="1e30" sellMultiplier="1e30" buybackLimit="0"><Stock item="sword"/></Shop></ShopCatalog>)", "ShopTest" ) );
+    sw::ShopManager hugeShop;
+    hugeShop.initialize( huge, catalog );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), hugeShop.computeBuyPrice( kSmith, kSword ).value_or( 0 ) );
+
+    // 상태 바이트의 배율 칸(1.0f)을 무한대로 바꾸면 읽기가 거절한다
+    sw::Archive written;
+    shop.writeState( written );
+    sw::vector<uint8> listByte( written.getData(), written.getData() + written.getSize() );
+    const float32     kOne      = 1.0f;
+    const float32     kInfinity = std::numeric_limits<float32>::infinity();
+    size_t            foundAt   = listByte.size();
+    for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
+    {
+        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, &kOne, sizeof( float32 ) ) == 0 )
+            foundAt = offset;
+    }
+    SW_REQUIRE_TRUE( foundAt < listByte.size() );
+    std::memcpy( listByte.data() + foundAt, &kInfinity, sizeof( float32 ) );
+    sw::ShopManager restored;
+    restored.initialize( shops, catalog );
+    sw::Archive patchedReading( listByte.data(), listByte.size() );
+    SW_EXPECT_FALSE( restored.readState( patchedReading ) );
 }
 
 /**
@@ -611,14 +686,28 @@ SW_TEST_CASE( LootCatalogTest, RollStopsAtTheStepLimit )
     SW_EXPECT_TRUE( items.getItemCount( sw::hashed_string{ "gem" } ) < sw::LootCatalog::kMaxRollSteps );
 }
 
-/** @brief [ItemStackListTest] int32 를 넘기는 더하기는 하지 않고 알린다 — 결함이면 개수가 음수로 돌았다 */
+/**
+ * @brief [ItemStackListTest] int32 를 넘기는 더하기는 하지 않고 false 를 돌려준다 — 결함이면 개수가 음수로 돌았다
+ * @details 옮기기의 받는 쪽이 넘치면 보낸 쪽도 그대로다. 결함: 보낸 쪽에서 뺀 뒤 받는 쪽이 거절해 아이템이 사라졌다. 합(`getTotalCount`)은 int32 최댓값에서 멈춘다.
+ */
 SW_TEST_CASE( ItemStackListTest, AddRefusesACountOverflow )
 {
     SW_EXPECT_LOG( "ItemStackList.CountOverflow" );
-    sw::ItemStackList items;
-    items.addItem( sw::hashed_string{ "gem" }, std::numeric_limits<int32>::max() );
-    items.addItem( sw::hashed_string{ "gem" }, 1 );
-    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), items.getItemCount( sw::hashed_string{ "gem" } ) );
+    constexpr int32         kMax = std::numeric_limits<int32>::max();
+    const sw::hashed_string kGem{ "gem" };
+    sw::ItemStackList       items;
+    SW_EXPECT_TRUE( items.addItem( kGem, kMax ) );
+    SW_EXPECT_FALSE( items.addItem( kGem, 1 ) );
+    SW_EXPECT_EQUAL( kMax, items.getItemCount( kGem ) );
+
+    sw::ItemStackList source;
+    SW_REQUIRE_TRUE( source.addItem( kGem, 3 ) );
+    SW_EXPECT_FALSE( source.moveItemTo( items, kGem, 2 ) );
+    SW_EXPECT_EQUAL( 3, source.getItemCount( kGem ) );
+    SW_EXPECT_EQUAL( kMax, items.getItemCount( kGem ) );
+
+    SW_REQUIRE_TRUE( items.addItem( sw::hashed_string{ "ore" }, 5 ) );
+    SW_EXPECT_EQUAL( kMax, items.getTotalCount() );
 }
 
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */

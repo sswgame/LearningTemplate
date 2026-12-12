@@ -40,11 +40,11 @@ namespace sw
     public:
         ItemStackList();
 
-        /** @brief 추가합니다. id 가 비어 있거나 개수가 0 이하이면 아무것도 하지 않습니다. */
-        void addItem( const hashed_string& itemID, int32 count );
+        /** @brief 추가하고 true 를 반환합니다. id 가 비었거나 개수가 0 이하이거나 더하면 int32 를 넘으면(오류 로그) 그대로 두고 false 입니다. */
+        bool addItem( const hashed_string& itemID, int32 count );
         /** @brief 뺍니다. 모자라면 빼지 않고 false 를 반환합니다. */
         [[nodiscard]] bool removeItem( const hashed_string& itemID, int32 count );
-        /** @brief 이 목록의 @p count 개를 @p target 으로 옮깁니다. 모자라면 false 를 반환합니다. */
+        /** @brief 이 목록의 @p count 개를 @p target 으로 옮깁니다. 모자라거나 받는 쪽 개수가 넘치면 둘 다 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool moveItemTo( ItemStackList& target, const hashed_string& itemID, int32 count );
         void               clear() { _listStack.clear(); }
 

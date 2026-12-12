@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -45,10 +46,10 @@ namespace sw
             _listStack = std::move( restored._listStack );
     }
 
-    void ItemStackList::addItem( const hashed_string& itemID, int32 count )
+    bool ItemStackList::addItem( const hashed_string& itemID, int32 count )
     {
         if ( itemID.empty() || count <= 0 )
-            return;
+            return false;
         ItemStack* pStack = findStack( itemID );
         if ( pStack != nullptr )
         {
@@ -56,12 +57,13 @@ namespace sw
             {
                 // 더하면 int32 를 넘어 음수 개수가 된다 — 지갑(`Wallet::add`)처럼 더하지 않고 알린다.
                 SW_LOG_ERROR_ID( "ItemStackList.CountOverflow", "adding %# of '%#' to %# overflows the count - not added", count, itemID.c_str(), pStack->_count );
-                return;
+                return false;
             }
             pStack->_count += count;
-            return;
+            return true;
         }
         _listStack.push_back( ItemStack{ itemID, count } );
+        return true;
     }
 
     bool ItemStackList::removeItem( const hashed_string& itemID, int32 count )
@@ -80,8 +82,10 @@ namespace sw
     {
         if ( &target == this || removeItem( itemID, count ) == false )
             return false;
-        target.addItem( itemID, count );
-        return true;
+        if ( target.addItem( itemID, count ) )
+            return true;
+        addItem( itemID, count ); // 받는 쪽 개수가 넘쳐 거절됐다. 방금 뺀 만큼 돌려 놓으니 이쪽은 넘치지 않는다.
+        return false;
     }
 
     int32 ItemStackList::getItemCount( const hashed_string& itemID ) const
@@ -96,12 +100,12 @@ namespace sw
 
     int32 ItemStackList::getTotalCount() const
     {
-        int32 total = 0;
+        int64 total = 0; // 칸마다는 int32 안이어도 합은 넘칠 수 있다
         for ( const ItemStack& stack : _listStack )
         {
             total += stack._count;
         }
-        return total;
+        return static_cast<int32>( MathUtil::min<int64>( total, std::numeric_limits<int32>::max() ) );
     }
 
     void ItemStackList::getItemIDs( vector<hashed_string>& outListItem ) const

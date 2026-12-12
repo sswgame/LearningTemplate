@@ -63,12 +63,12 @@ namespace sw
         /** @brief 통화를 적지 않으면 쓰는 기본 통화 "Gold" 입니다. */
         static hashed_string getDefaultCurrency();
 
-        /** @brief @p amount 를 더합니다. 0 보다 커야 합니다. */
-        void add( const hashed_string& currency, int64 amount );
+        /** @brief @p amount 를 더하고 true 를 반환합니다. 0 이하이거나 통화가 비었거나 잔액이 int64 를 넘으면(오류 로그) 그대로 두고 false 입니다. */
+        bool add( const hashed_string& currency, int64 amount );
         /** @brief 잔액이 @p amount 이상이면 빼고 true 를 반환합니다. 모자라면 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool trySpend( const hashed_string& currency, int64 amount );
-        /** @brief @p amount 를 거절 없이 뺍니다. 0 보다 커야 합니다. 운영비나 급여처럼 미룰 수 없는 지출에 쓰며, 잔액이 음수(빚)가 될 수 있습니다. 빚이 있으면 `trySpend` 는 거절됩니다. */
-        void charge( const hashed_string& currency, int64 amount );
+        /** @brief @p amount 를 거절 없이 뺍니다. 0 보다 커야 합니다. 운영비나 급여처럼 미룰 수 없는 지출에 쓰며, 잔액이 음수(빚)가 될 수 있습니다. 빚이 있으면 `trySpend` 는 거절됩니다. 빚이 int64 를 넘으면(오류 로그) 빼지 않고 false 입니다. */
+        bool charge( const hashed_string& currency, int64 amount );
         /** @brief 잔액을 @p amount 로 설정합니다. 세이브 불러오기와 치트에 씁니다. 이벤트는 내지 않습니다. */
         void setBalance( const hashed_string& currency, int64 amount );
         void clear();
