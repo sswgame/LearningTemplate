@@ -5,6 +5,7 @@
 #pragma once
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
+#include <cstddef>
 #include <utility>
 
 namespace sw
@@ -12,9 +13,10 @@ namespace sw
     /**
      * @struct VulkanHandleRelease
      * @brief 핸들 종류마다 놓는 함수와 부모 핸들의 짝입니다. 정의는 `VulkanOwned.cpp` 한 곳입니다(이 헤더는 vulkan.h 를 들이지 않는다).
-     * @details 짝은 명세의 `vkDestroy*` 서명 그대로다 — 서피스만 부모가 인스턴스이고 나머지는 논리 장치다
+     * @details 짝은 명세의 `vkDestroy*` 서명 그대로다. 서피스 · 디버그 메신저는 부모가 인스턴스이고, 논리 장치 · 인스턴스는 부모가 없어 `nullptr_t` 를 받으며, 나머지는 논리 장치다
      *          (https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroySurfaceKHR.html). 오버로드가 없는 핸들은 `VulkanOwned` 에 담기지 않는다(컴파일 오류).
-     *          버퍼 · 이미지는 여기 없다. 메모리와 함께 `VulkanMemoryAllocator` 가 놓는다. 커맨드 버퍼 · 디스크립터 세트는 풀이 놓는다.
+     *          버퍼 · 이미지는 여기 없다. 메모리와 함께 `VulkanMemoryAllocator` 가 놓는다(메모리 없는 크기 질의 · 앨리어싱 이미지도 빈 할당으로 같은 길을 탄다).
+     *          `VkImage` 오버로드를 두면 VMA 가 만든 이미지가 담겨 메모리 없이 놓일 수 있다. 커맨드 버퍼 · 디스크립터 세트는 풀이 놓는다.
      *          상태는 없다. 정의가 백엔드 바이너리에만 있어, 이 헤더를 포함하는 다른 바이너리(엔진 쪽 단위 테스트)는 이 형식으로 놓는 `VulkanOwned` 를 만들지 못한다 —
      *          백엔드 모듈은 실행 중에 읽으므로 링크할 수 없다. 다른 백엔드 형식의 비인라인 함수와 같은 제약이다.
      */
@@ -36,6 +38,11 @@ namespace sw
         void destroy( VkDevice device, VkShaderModule handle ) const;
         void destroy( VkDevice device, VkSwapchainKHR handle ) const;
         void destroy( VkInstance instance, VkSurfaceKHR handle ) const;
+        void destroy( VkInstance instance, VkDebugUtilsMessengerEXT handle ) const;
+        /** @brief 논리 장치를 놓습니다. 그 장치의 자식은 모두 먼저 놓여 있어야 한다(VUID-vkDestroyDevice-device-05137). */
+        void destroy( std::nullptr_t, VkDevice handle ) const;
+        /** @brief 인스턴스를 놓습니다. 서피스 · 디버그 메신저 · 논리 장치가 먼저 놓여 있어야 한다(VUID-vkDestroyInstance-instance-00629). */
+        void destroy( std::nullptr_t, VkInstance handle ) const;
 
         /**
          * @brief 소유 묶음(`VulkanOwned` 를 멤버로 둔 구조체) @p owner 을 지금 비웁니다. 지역으로 옮겨 소멸시키므로 멤버는 선언의 역순으로 놓이고 @p owner 은 빈 채 남습니다.

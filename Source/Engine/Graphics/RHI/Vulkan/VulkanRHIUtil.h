@@ -154,13 +154,5 @@ namespace sw
             return func( instance, pCreateInfo, pAllocator, pDebugMessenger );
         return VK_ERROR_EXTENSION_NOT_PRESENT;
     }
-
-    /** @brief 디버그 메신저를 파괴합니다. 초기화와 종료가 서로 다른 TU 에 있어 헤더에 둡니다. */
-    inline void DestroyDebugUtilsMessengerEXT(
-        VkInstance instance, VkDebugUtilsMessengerEXT debugMessenger, const VkAllocationCallbacks* pAllocator )
-    {
-        PFN_vkDestroyDebugUtilsMessengerEXT func = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>( vkGetInstanceProcAddr( instance, "vkDestroyDebugUtilsMessengerEXT" ) );
-        if ( func != nullptr )
-            func( instance, debugMessenger, pAllocator );
-    }
+    // 디버그 메신저를 놓는 길은 `VulkanHandleRelease::destroy( VkInstance, VkDebugUtilsMessengerEXT )` 하나다(`VulkanOwned`).
 } // namespace sw

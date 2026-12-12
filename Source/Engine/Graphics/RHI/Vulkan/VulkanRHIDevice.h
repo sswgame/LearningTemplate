@@ -87,11 +87,12 @@ namespace sw
      * @brief 커맨드 리스트(`VulkanRHICommandContext`)가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
      * @details `VkCommandPool` 은 외부 동기화 대상이라 여러 스레드가 동시에 기록하려면 **리스트마다
      *          전용 풀**이 있어야 한다. 다 쓴 쌍은 GPU 펜스를 통과한 뒤에 풀로 돌아간다.
+     *          쌍이 풀을 소유해 이동만 된다. 쌍을 버리면 풀이 놓이고 버퍼도 함께 간다(값 복사로 다니면 사본마다 같은 풀을 들어 놓는 쪽을 호출 순서로 정해야 했다).
      */
     struct VulkanCommandListEntry
     {
-        VkCommandPool   _pool{ nullptr };
-        VkCommandBuffer _buffer{ nullptr };
+        VulkanOwned<VkCommandPool> _pool;
+        VkCommandBuffer            _buffer{ nullptr }; ///< `_pool` 에서 받은 버퍼(풀과 함께 놓인다)
         /// @brief 이 버퍼 전용 슬롯 세트 풀 묶음입니다. 디바이스가 소유하고(_listCmdListDescriptorPoolSet) 쌍과 함께 빌려 줍니다.
         VulkanDescriptorPoolSet* _pDescriptorPoolSet{ nullptr };
     };
@@ -501,13 +502,14 @@ namespace sw
          * @brief 텍스처 전송 제출 하나의 커맨드 버퍼와 펜스입니다. 제출 뒤에도 살아 있다가 펜스를 지나면 `_listFreeTransferJob` 으로 돌아가 다시 쓰인다.
          * @details 버퍼는 `_transferCommandPool` 에서 받는다(`_transferMutex` 가 풀을 지킨다). 펜스는 다시 쓰기 직전에 리셋한다.
          *          복사 큐 작업은 버퍼가 둘이고 펜스가 없다. 복사 버퍼는 `_copyCommandPool`, acquire 버퍼는 `_transferCommandPool` 에서 받고, 끝은 acquire 타임라인이 `_copyValue` 에 이른 것으로 본다.
+         *          작업이 펜스를 소유해 이동만 된다 — 펜스 줄 · 빈 목록 · 기록 중인 쪽 가운데 한 곳에만 있고, 빈 목록을 비우면 펜스가 놓인다.
          */
         struct VulkanTransferJob
         {
-            VkCommandBuffer _commandBuffer{ nullptr };
-            VkFence         _fence{ nullptr };                ///< 그래픽스 큐 작업만 있다
-            VkCommandBuffer _acquireCommandBuffer{ nullptr }; ///< 복사 큐 작업만 있다 — 그래픽스 큐가 낼 acquire 배리어
-            uint64          _copyValue{ 0 };                  ///< 복사 큐 제출이 복사 타임라인에 신호한 값(0 이면 아직 내지 않았다)
+            VkCommandBuffer      _commandBuffer{ nullptr };
+            VulkanOwned<VkFence> _fence;                           ///< 그래픽스 큐 작업만 있다
+            VkCommandBuffer      _acquireCommandBuffer{ nullptr }; ///< 복사 큐 작업만 있다 — 그래픽스 큐가 낼 acquire 배리어
+            uint64               _copyValue{ 0 };                  ///< 복사 큐 제출이 복사 타임라인에 신호한 값(0 이면 아직 내지 않았다)
 
             [[nodiscard]] bool isCopyQueue() const { return _acquireCommandBuffer != nullptr; }
         };
@@ -548,7 +550,7 @@ namespace sw
     protected:
         // 네이티브 핸들 getter 는 기반처럼 보호 구역이다 — 바깥은 종류 확인이 든 `IRHIDevice::queryNativeHandles` · `tryGetNativeTexturePointer` 로만 읽는다.
         /** @brief 네이티브 VkDevice 핸들을 반환합니다. */
-        void* getNativeDevice() const override { return _device; }
+        void* getNativeDevice() const override { return _device.get(); }
 
         /** @brief 네이티브 VkQueue 핸들을 반환합니다. */
         void* getNativeCommandQueue() const override { return _graphicsQueue; }
@@ -561,7 +563,7 @@ namespace sw
         {
             if ( IRHIDevice::queryNativeHandlesInternal( outHandles ) == false )
                 return false;
-            outHandles._pInstance       = _instance;
+            outHandles._pInstance       = _instance.get();
             outHandles._pPhysicalDevice = _physicalDevice;
             outHandles._pRenderPass     = _swapChain.getRenderPass();
             outHandles._queueFamily     = _graphicsQueueFamilyIndex;
@@ -750,9 +752,7 @@ namespace sw
         /** @brief 리스트 전용 (풀, 버퍼) 쌍을 빌립니다. 풀이 비어 있으면 새로 만듭니다. */
         VulkanCommandListEntry acquireCommandListEntry();
         /** @brief 빌린 쌍을 GPU 펜스를 통과한 뒤 재사용 풀로 돌려보냅니다. */
-        void recycleCommandListEntryDeferred( VulkanCommandListEntry entry );
-        /** @brief 빌린 쌍을 지금 파괴합니다. 디바이스가 종료되면서 살아 있는 리스트를 분리할 때만 씁니다. */
-        void destroyCommandListEntryImmediate( VulkanCommandListEntry& entry );
+        void recycleCommandListEntryDeferred( VulkanCommandListEntry&& entry );
         /** @brief 살아 있는 리스트를 기록해 둡니다. 디바이스가 먼저 종료되면 종료할 때 연결을 끊어 줍니다. */
         void registerCommandList( VulkanRHICommandContext* pCmdList );
         /** @brief 리스트가 소멸할 때 목록에서 뺍니다. */
@@ -953,8 +953,8 @@ namespace sw
          * @return VkResult 입니다(헤더가 Vulkan 헤더를 포함하지 않아 정수로 돌려준다).
          */
         [[nodiscard]] int32 submitToGraphicsQueue( const VkSubmitInfo* pSubmitInfo, VkFence fence ) SW_REQUIRES_LOCK( _queueMutex );
-        /** @brief 펜스를 지난 작업을 놀고 있는 작업 목록으로 돌려놓습니다. */
-        void recycleTransferJob( const VulkanTransferJob& job );
+        /** @brief 펜스를 지난 작업을 놀고 있는 작업 목록으로 옮깁니다. @p job 은 빈 채 남는다. */
+        void recycleTransferJob( VulkanTransferJob&& job );
         /**
          * @brief 펜스를 지난 전송을 앞에서부터 걷어 워터마크를 올리고, 전송을 기다리던 해제를 프레임 해제 큐로 넘깁니다. 기다리지 않습니다.
          * @details 어느 스레드에서나 부른다(`pollTransfer`, 링이 찬 제출, `beginFrame`). 펜스는 하나씩 확인하므로 앞의 것이 늦게 끝나면 뒤가 끝나도 워터마크는 거기서 멈춘다.
@@ -1024,12 +1024,13 @@ namespace sw
 
     private:
     private:
-        VkInstance               _instance;
-        VkDebugUtilsMessengerEXT _debugMessenger;
-        VkPhysicalDevice         _physicalDevice;
-        VkDevice                 _device;
-        VkQueue                  _graphicsQueue;
-        uint32                   _graphicsQueueFamilyIndex;
+        // 꼭대기 셋은 부모를 위에 적는다. 종료(`shutdownInternal`)가 장치 → 메신저 → 서피스 → 인스턴스 차례로 놓는다. 종료를 거치지 않아도 소멸은 선언의 역순이라 자식이 부모보다 먼저 놓인다.
+        VulkanOwned<VkInstance, std::nullptr_t>           _instance;
+        VulkanOwned<VkDebugUtilsMessengerEXT, VkInstance> _debugMessenger;
+        VkPhysicalDevice                                  _physicalDevice; ///< 인스턴스가 가진다(놓지 않는다)
+        VulkanOwned<VkDevice, std::nullptr_t>             _device;
+        VkQueue                                           _graphicsQueue;
+        uint32                                            _graphicsQueueFamilyIndex;
         /**
          * @brief 그래픽스 큐 패밀리의 두 번째 큐(비동기 컴퓨트)입니다. 패밀리에 큐가 하나뿐이거나 컴퓨트 비트가 없으면 비어 있고 능력이 거짓이다.
          * @details 같은 패밀리라 큐 패밀리 소유권 이전(release/acquire 배리어)이 없다 — 다른 패밀리의 전용 컴퓨트 큐를 쓰려면 버퍼마다 이전이 필요하다(지금 길이 아니다).

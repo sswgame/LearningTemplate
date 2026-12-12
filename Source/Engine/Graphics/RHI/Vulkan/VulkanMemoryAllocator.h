@@ -138,8 +138,16 @@ namespace sw
         [[nodiscard]] bool createImage( const VkImageCreateInfo& info, const utf8* pName, VkImage& outImage, VulkanAllocation& outAllocation );
         /** @brief 버퍼와 그 할당을 놓습니다(GPU 가 다 쓴 뒤). 빈 것은 아무것도 하지 않는다. */
         void destroyBuffer( VkBuffer buffer, const VulkanAllocation& allocation );
-        /** @brief 이미지와 그 할당을 놓습니다(GPU 가 다 쓴 뒤). 앨리어싱 이미지는 빈 할당을 넘긴다. */
+        /**
+         * @brief 이미지와 그 할당을 놓습니다(GPU 가 다 쓴 뒤). 앨리어싱 이미지는 빈 할당을 넘긴다.
+         * @details 이미지를 놓는 길은 이것 하나다. 빈 할당이면 `vmaDestroyImage` 가 이미지만 놓는다(vk_mem_alloc.h `vmaDestroyImage` — 핸들마다 null 을 건너뛴다).
+         */
         void destroyImage( VkImage image, const VulkanAllocation& allocation );
+        /**
+         * @brief @p info 로 만들 이미지의 메모리 요구를 묻습니다(임시 이미지를 만들고 놓는다). 만들지 못하면 @p pWhere 와 함께 오류를 남기고 비어 있다.
+         * @details 메모리를 묶지 않은 이미지라 `destroyImage` 에 빈 할당으로 놓는다 — 장치 쪽이 손으로 `vkDestroyImage` 를 부르지 않게 이 자리에 둔다.
+         */
+        [[nodiscard]] optional<VkMemoryRequirements> queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere );
 
         /** @brief 이미지를 겹쳐 놓을 기기 로컬 메모리를 전용 블록으로 받습니다(트랜지언트 힙). */
         [[nodiscard]] bool allocateHeap( const VkMemoryRequirements& requirements, const utf8* pName, VulkanAllocation& outAllocation );

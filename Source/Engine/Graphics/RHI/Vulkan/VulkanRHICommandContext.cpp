@@ -69,14 +69,12 @@ namespace sw
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
         _pDevice->unregisterCommandList( this );
-        _pDevice->recycleCommandListEntryDeferred( _entry );
+        _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
     }
 
     void VulkanRHICommandContext::detachFromDevice()
     {
-        // 디바이스가 종료되는 중이다. 반납하지 않고 쌍을 지금 파괴한다. 디스크립터 풀 세트는 디바이스가 통째로 비운다.
-        if ( _pDevice != nullptr )
-            _pDevice->destroyCommandListEntryImmediate( _entry );
+        // 디바이스가 종료되는 중이다(GPU 는 쉬었고 논리 장치는 아직 있다). 반납하지 않고 쌍을 비워 풀을 지금 놓는다. 디스크립터 풀 세트는 디바이스가 통째로 비운다.
         _ownState           = VulkanRecordingState{};
         _entry              = VulkanCommandListEntry{};
         _targetBuffer       = VK_NULL_HANDLE;
@@ -114,7 +112,7 @@ namespace sw
         // 빌린다. DX12 의 커맨드 얼로케이터와 같은 계약이다.
         if ( _bEntryDirty != SW_FALSE )
         {
-            _pDevice->recycleCommandListEntryDeferred( _entry );
+            _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
             _entry              = _pDevice->acquireCommandListEntry();
             _targetBuffer       = _entry._buffer;
             _pDescriptorPoolSet = _entry._pDescriptorPoolSet;
@@ -717,7 +715,7 @@ namespace sw
             ++writeCount;
         }
         if ( writeCount > 0 )
-            vkUpdateDescriptorSets( _pDevice->_device, writeCount, arrWrite, 0, nullptr );
+            vkUpdateDescriptorSets( _pDevice->_device.get(), writeCount, arrWrite, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Bind.descriptorUpdates", writeCount );
         SW_PROFILE_COUNT( "RT.Bind.descriptorSetFlushes", 1 );
         state._set = set;
@@ -944,12 +942,12 @@ namespace sw
         if ( pName != nullptr )
             _lastEventMarker.assignTruncated( pName );
         VkCommandBuffer cmd               = commandBuffer();
-        const bool      bCannotBeginLabel = pName == nullptr || isRecordable( "beginEventMarker" ) == false || _pDevice->_instance == VK_NULL_HANDLE;
+        const bool      bCannotBeginLabel = pName == nullptr || isRecordable( "beginEventMarker" ) == false || _pDevice->_instance.isValid() == false;
         if ( bCannotBeginLabel )
             return;
 
         PFN_vkCmdBeginDebugUtilsLabelEXT pFn = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>(
-            vkGetInstanceProcAddr( _pDevice->_instance, "vkCmdBeginDebugUtilsLabelEXT" ) );
+            vkGetInstanceProcAddr( _pDevice->_instance.get(), "vkCmdBeginDebugUtilsLabelEXT" ) );
         if ( pFn == nullptr )
             return;
 
@@ -962,11 +960,11 @@ namespace sw
     void VulkanRHICommandContext::endEventMarker()
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( isRecordable( "endEventMarker" ) == false || _pDevice->_instance == VK_NULL_HANDLE )
+        if ( isRecordable( "endEventMarker" ) == false || _pDevice->_instance.isValid() == false )
             return;
 
         PFN_vkCmdEndDebugUtilsLabelEXT pFn = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(
-            vkGetInstanceProcAddr( _pDevice->_instance, "vkCmdEndDebugUtilsLabelEXT" ) );
+            vkGetInstanceProcAddr( _pDevice->_instance.get(), "vkCmdEndDebugUtilsLabelEXT" ) );
         if ( pFn != nullptr )
             pFn( cmd );
     }

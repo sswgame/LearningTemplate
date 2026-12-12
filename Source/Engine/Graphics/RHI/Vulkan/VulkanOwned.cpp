@@ -85,4 +85,22 @@ namespace sw
     {
         vkDestroySurfaceKHR( instance, handle, nullptr );
     }
+
+    void VulkanHandleRelease::destroy( VkInstance instance, VkDebugUtilsMessengerEXT handle ) const
+    {
+        // 확장 함수라 로더가 내보내지 않는다 — 인스턴스에서 받는다. 메신저가 있으면 만든 쪽이 확장을 켰다.
+        const PFN_vkDestroyDebugUtilsMessengerEXT pfnDestroy = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>( vkGetInstanceProcAddr( instance, "vkDestroyDebugUtilsMessengerEXT" ) );
+        if ( pfnDestroy != nullptr )
+            pfnDestroy( instance, handle, nullptr );
+    }
+
+    void VulkanHandleRelease::destroy( std::nullptr_t, VkDevice handle ) const
+    {
+        vkDestroyDevice( handle, nullptr );
+    }
+
+    void VulkanHandleRelease::destroy( std::nullptr_t, VkInstance handle ) const
+    {
+        vkDestroyInstance( handle, nullptr );
+    }
 } // namespace sw
