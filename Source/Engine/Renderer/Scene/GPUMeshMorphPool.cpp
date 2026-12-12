@@ -30,9 +30,9 @@ namespace sw
             static GPUMorphVertex makeRestVertex( const MeshVertex& vertex )
             {
                 GPUMorphVertex restVertex{};
-                restVertex._position = float4{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2], 1.0f };
+                restVertex._position = float4{ vertex.getPosition(), 1.0f };
                 // 레스트 노멀도 함께 올린다. 컴퓨트가 변형된 노멀을 만들려면 원래 노멀이 있어야 한다.
-                restVertex._normal = float4{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2], 0.0f };
+                restVertex._normal = float4{ vertex.getNormal(), 0.0f };
                 // 탄젠트도 — 컴퓨트가 노멀과 같은 행렬로 돌린다. w(바이탄젠트 부호)는 변형으로 바뀌지 않는다.
                 restVertex._tangent = float4{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2], vertex._arrTangent[3] };
                 return restVertex;
@@ -460,7 +460,7 @@ namespace sw
         result._arrPosition[0] = vertex._arrPosition[0];
         result._arrPosition[1] = vertex._arrPosition[1];
         result._arrPosition[2] = vertex._arrPosition[2];
-        result._normal         = OctahedralNormal::fromNormal( float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } );
+        result._normal         = OctahedralNormal::fromNormal( vertex.getNormal() );
         result._tangent        = OctahedralNormal::fromNormal( float3{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] } );
         return result;
     }

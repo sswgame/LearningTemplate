@@ -19,7 +19,7 @@ namespace sw::editor
         // 모프는 레스트(바인드) 자리에 먼저 더한다 — 스키닝 컴퓨트와 같은 차례다. 그 자리를 _listPosition 에 잠시 둔다.
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
-            outSurface._listPosition[index] = float3{ listVertex[index]._arrPosition[0], listVertex[index]._arrPosition[1], listVertex[index]._arrPosition[2] };
+            outSurface._listPosition[index] = listVertex[index].getPosition();
         }
         if ( listMorphWeight.size() == listMorphTarget.size() )
         {
@@ -37,14 +37,12 @@ namespace sw::editor
         }
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
-            MeshVertex   vertex    = listVertex[index];
-            const float3 rest      = outSurface._listPosition[index];
-            vertex._arrPosition[0] = rest._x;
-            vertex._arrPosition[1] = rest._y;
-            vertex._arrPosition[2] = rest._z;
+            MeshVertex   vertex = listVertex[index];
+            const float3 rest   = outSurface._listPosition[index];
+            vertex.setPosition( rest );
             if ( bSkinned )
                 MeshSkinBinding::skinVertex( listPalette, listSkin[index], vertex );
-            outSurface._listPosition[index] = float3::transform( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }, world );
+            outSurface._listPosition[index] = float3::transform( vertex.getPosition(), world );
         }
     }
 

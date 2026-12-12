@@ -23,9 +23,9 @@ namespace sw
         const uint32 boneCount = static_cast<uint32>( listPalette.size() );
         for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
         {
-            const MeshVertex& vertex = listVertex[vertexIndex];
-            const float3      position{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] };
-            const float3      normal{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] };
+            const MeshVertex& vertex   = listVertex[vertexIndex];
+            const float3      position = vertex.getPosition();
+            const float3      normal   = vertex.getNormal();
             if ( vertexIndex >= listSkin.size() || boneCount == 0 )
             {
                 outListPosition[vertexIndex] = position;

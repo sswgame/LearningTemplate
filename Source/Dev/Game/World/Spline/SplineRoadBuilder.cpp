@@ -101,14 +101,10 @@ namespace sw
             static MeshVertex makeVertex( const float3& position, const float3& normal, float32 u, float32 v )
             {
                 MeshVertex vertex{};
-                vertex._arrPosition[0] = position._x;
-                vertex._arrPosition[1] = position._y;
-                vertex._arrPosition[2] = position._z;
-                vertex._arrNormal[0]   = normal._x;
-                vertex._arrNormal[1]   = normal._y;
-                vertex._arrNormal[2]   = normal._z;
-                vertex._arrUV[0]       = u;
-                vertex._arrUV[1]       = v;
+                vertex.setPosition( position );
+                vertex.setNormal( normal );
+                vertex._arrUV[0] = u;
+                vertex._arrUV[1] = v;
                 for ( float32& channel : vertex._arrColor )
                 {
                     channel = 1.0f;

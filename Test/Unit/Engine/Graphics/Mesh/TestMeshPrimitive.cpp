@@ -85,7 +85,7 @@ SW_TEST_CASE( MeshPrimitiveTest, MeshBoundsCoverEveryVertexOfEveryPrimitive )
         float32 farthest = 0.0f;
         for ( const sw::MeshVertex& vertex : mesh->getCPUView().getVertices() )
         {
-            const sw::float3 position( vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] );
+            const sw::float3 position = vertex.getPosition();
             farthest = sw::MathUtil::max( farthest, position.getLength() );
         }
         SW_EXPECT_NEAR( farthest, mesh->getBoundingRadius(), 1e-4f );
@@ -129,12 +129,9 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitivesAreClosedAndOutwardFacing )
         uint32 degenerateCount{ 0 };
         for ( size_t base = 0; base + 2 < listVertex.size(); base += 3 )
         {
-            auto toFloat3 = []( const sw::MeshVertex& vertex )
-            { return sw::float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; };
-
-            const sw::float3 a = toFloat3( listVertex[base + 0] );
-            const sw::float3 b = toFloat3( listVertex[base + 1] );
-            const sw::float3 c = toFloat3( listVertex[base + 2] );
+            const sw::float3 a = listVertex[base + 0].getPosition();
+            const sw::float3 b = listVertex[base + 1].getPosition();
+            const sw::float3 c = listVertex[base + 2].getPosition();
 
             for ( const sw::float3& point : { a, b, c } )
             {
@@ -181,8 +178,8 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
         uint32 badUVCount     = 0;
         for ( const sw::MeshVertex& vertex : listVertex )
         {
-            const sw::float3 normal{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] };
-            const sw::float3 position{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] };
+            const sw::float3 normal = vertex.getNormal();
+            const sw::float3 position = vertex.getPosition();
 
             // 정규화되어 있지 않으면 조명이 도형마다 다른 밝기를 받는다 — 셰이더가 다시 정규화해 주더라도
             // 0 벡터는 살릴 수 없다(그 정점만 까맣게 죽는다).
@@ -247,7 +244,7 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
         uint32 badCount = 0;
         for ( const sw::MeshVertex& vertex : mesh->getCPUView().getVertices() )
         {
-            const sw::float3 normal{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] };
+            const sw::float3 normal = vertex.getNormal();
             const sw::float3 tangent{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] };
             const bool       bUnit       = sw::MathUtil::abs( tangent.getLength() - 1.0f ) <= 0.001f;
             const bool       bOrthogonal = sw::MathUtil::abs( tangent.dot( normal ) ) <= 0.001f;
@@ -279,7 +276,7 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
         const size_t          next = corner % 3 == 2 ? corner - 2 : corner + 1;
         const sw::MeshVertex& from = listCubeVertex[listCubeIndex[corner]];
         const sw::MeshVertex& to   = listCubeVertex[listCubeIndex[next]];
-        const sw::float3      edge{ to._arrPosition[0] - from._arrPosition[0], to._arrPosition[1] - from._arrPosition[1], to._arrPosition[2] - from._arrPosition[2] };
+        const sw::float3      edge      = to.getPosition() - from.getPosition();
         const bool            bCubeEdge = edge.getLength() < 1.2f;
         if ( sw::MeshVertex::isSeamEdge( from, to ) != bCubeEdge )
             ++wrongEdgeCount;
@@ -294,8 +291,8 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
     const sw::MeshVertex& vertex0 = listVertex[0];
     const sw::MeshVertex& vertex1 = listVertex[1];
     const sw::MeshVertex& vertex2 = listVertex[2];
-    const sw::float3      edge1{ vertex1._arrPosition[0] - vertex0._arrPosition[0], vertex1._arrPosition[1] - vertex0._arrPosition[1], vertex1._arrPosition[2] - vertex0._arrPosition[2] };
-    const sw::float3      edge2{ vertex2._arrPosition[0] - vertex0._arrPosition[0], vertex2._arrPosition[1] - vertex0._arrPosition[1], vertex2._arrPosition[2] - vertex0._arrPosition[2] };
+    const sw::float3      edge1       = vertex1.getPosition() - vertex0.getPosition();
+    const sw::float3      edge2       = vertex2.getPosition() - vertex0.getPosition();
     const float32         du1         = vertex1._arrUV[0] - vertex0._arrUV[0];
     const float32         dv1         = vertex1._arrUV[1] - vertex0._arrUV[1];
     const float32         du2         = vertex2._arrUV[0] - vertex0._arrUV[0];
@@ -304,7 +301,7 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
     SW_REQUIRE_TRUE( determinant != 0.0f );
     const sw::float3 expectedTangent   = ( ( edge1 * dv2 - edge2 * dv1 ) / determinant ).normalize();
     const sw::float3 expectedBitangent = ( ( edge1 * du2 - edge2 * du1 ) / determinant ).normalize();
-    const sw::float3 normal{ vertex0._arrNormal[0], vertex0._arrNormal[1], vertex0._arrNormal[2] };
+    const sw::float3 normal = vertex0.getNormal();
     const sw::float3 tangent{ vertex0._arrTangent[0], vertex0._arrTangent[1], vertex0._arrTangent[2] };
     const sw::float3 bitangent = normal.cross( tangent ) * vertex0._arrTangent[3];
     SW_EXPECT_NEAR( 1.0f, tangent.dot( expectedTangent ), 1e-4f );
@@ -336,9 +333,9 @@ SW_TEST_CASE( MeshPrimitiveTest, SpriteQuadReadsTheSameFromBothSides )
         const sw::MeshVertex& vertexA = listVertex[base + 0];
         const sw::MeshVertex& vertexB = listVertex[base + 1];
         const sw::MeshVertex& vertexC = listVertex[base + 2];
-        const sw::float3      positionA{ vertexA._arrPosition[0], vertexA._arrPosition[1], vertexA._arrPosition[2] };
-        const sw::float3      positionB{ vertexB._arrPosition[0], vertexB._arrPosition[1], vertexB._arrPosition[2] };
-        const sw::float3      positionC{ vertexC._arrPosition[0], vertexC._arrPosition[1], vertexC._arrPosition[2] };
+        const sw::float3      positionA = vertexA.getPosition();
+        const sw::float3      positionB = vertexB.getPosition();
+        const sw::float3      positionC = vertexC.getPosition();
         const sw::float3      faceNormal = ( positionB - positionA ).cross( positionC - positionA );
         // 감김의 노멀과 정점 노멀이 같은 쪽이다 — 컬링이 남기는 면이 정점 노멀이 말하는 면이다.
         SW_EXPECT_TRUE( faceNormal._z * vertexA._arrNormal[2] > 0.0f );

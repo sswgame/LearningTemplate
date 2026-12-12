@@ -42,7 +42,7 @@ namespace sw
                 outListPosition.reserve( data._listVertex.size() );
                 for ( const MeshVertex& vertex : data._listVertex )
                 {
-                    outListPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] } );
+                    outListPosition.push_back( vertex.getPosition() );
                 }
                 if ( section.empty() )
                 {

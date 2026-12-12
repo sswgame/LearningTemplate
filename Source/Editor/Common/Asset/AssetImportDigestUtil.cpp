@@ -76,13 +76,13 @@ namespace sw::editor
                 vector<string> listPath;
                 for ( const string& reference : input._listAssetID )
                 {
-                    listPath.push_back( StringUtil::toLower( PathText::normalizeSeparators( reference ).c_str() ) );
+                    listPath.push_back( PathText::normalizePath( reference ).str() );
                 }
                 for ( const AbsolutePath& file : input._listFile )
                 {
                     const string assetID = toImportAssetID( contentRoot, file.str() );
                     if ( assetID.empty() == false )
-                        listPath.push_back( StringUtil::toLower( assetID.c_str() ) );
+                        listPath.push_back( PathText::normalizePath( assetID ).str() );
                 }
                 VectorUtil::sortUnique( listPath );
                 return listPath;
@@ -721,14 +721,6 @@ namespace sw::editor
                 }
             };
 
-            /** @brief 결과 경로에서 확장자를 뗀 소문자 경로입니다. 임포트가 쓰는 자리(결과 파일과 같은 이름의 옆 폴더 이름)이고, 비어 있으면 결과 경로를 모릅니다. */
-            static string makeFootprintKey( const string& importedPath )
-            {
-                if ( importedPath.empty() )
-                    return {};
-                return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( importedPath ) ).c_str() );
-            }
-
             /**
              * @brief 같은 자리에 쓰는 원본들을 한 사슬로 묶어 @p outListChain 에 담습니다. 사슬 안은 파일 순서이고 사슬은 첫 파일 순서입니다.
              * @details 한 원본의 임포트는 자기 결과 파일과 같은 이름의 옆 폴더를 지우고 다시 씁니다. 그래서 확장자만 다른 결과를 쓰거나(`x.png` → `x.heightfield` · `x_splat.png` → `x.layerweights`),
@@ -741,7 +733,7 @@ namespace sw::editor
                 unordered_set<string> uniqueKey;
                 for ( const SourceFile& file : listFile )
                 {
-                    listKey.push_back( makeFootprintKey( file._importedPath.str() ) );
+                    listKey.push_back( EditorFileTransaction::makeFootprint( file._importedPath.str() ) );
                     if ( listKey.back().empty() == false )
                         uniqueKey.insert( listKey.back() );
                 }
@@ -822,8 +814,8 @@ namespace sw::editor
                     const auto itBytes = mapByteCount.find( file._sourcePath.str() );
                     file._byteCount    = itBytes != mapByteCount.end() ? itBytes->second : 0; // 저장소 주소만 적은 원본은 크기를 모른다 — 순서에만 쓰는 값이다
                     // 두 원본이 한 결과에 쓰면(`a.jpg` · `a.png` → `a.dds`) 돌 때마다 서로 덮어 둘 다 영원히 어긋난다 — 뒤의 것을 문제로 알리고 임포트하지 않는다.
-                    const auto owner       = folder._mapImportedOwner.emplace( makeImportedKey( file._importedPath.str() ), file._assetPath );
-                    const bool bOutOfScope = pScope != nullptr && pScope->find( makeScopeKey( file._assetPath ) ) == pScope->end();
+                    const auto owner       = folder._mapImportedOwner.emplace( PathText::normalizePath( file._importedPath.str() ).str(), file._assetPath );
+                    const bool bOutOfScope = pScope != nullptr && pScope->find( PathText::normalizePath( file._assetPath ).str() ) == pScope->end();
                     if ( bOutOfScope )
                         continue;
                     if ( file._importedPath.empty() == false && owner.second == false )
@@ -974,7 +966,7 @@ namespace sw::editor
                         continue;
                     }
                     const AbsolutePath importedPath = importer.makeImportedPath( contentRoot, sourcePath );
-                    if ( ContainerUtil::contains( folder._mapImportedOwner, makeImportedKey( importedPath.str() ) ) )
+                    if ( ContainerUtil::contains( folder._mapImportedOwner, PathText::normalizePath( importedPath.str() ).str() ) )
                         continue; // 남은 원본이 그 결과의 주인이다(`a.png` 를 지우고 `a.jpg` 를 두었다)
                     if ( bLiveAncestorBuilt == false )
                     {
@@ -992,13 +984,10 @@ namespace sw::editor
                 writeDigestIfChanged( digestPath, importer.getDigestHeader(), folder._sourceFolderID, mapCurrent, inoutSummary );
             }
 
-            /** @brief 결과 경로의 비교 열쇠입니다(구분자를 `/` 로 맞춘 소문자 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
-            static string makeImportedKey( const string& importedPath ) { return StringUtil::toLower( PathText::normalizeSeparators( importedPath ).c_str() ); }
-
-            /** @brief 남은 원본의 결과 @p importedPath 의 자리(`makeFootprintKey`)에서 그 조상 자리(`a/b/c` → `a/b` · `a`)를 모읍니다. */
+            /** @brief 남은 원본의 결과 @p importedPath 의 자리(`EditorFileTransaction::makeFootprint`)에서 그 조상 자리(`a/b/c` → `a/b` · `a`)를 모읍니다. */
             static void collectFootprintAncestors( const string& importedPath, unordered_set<string>& outUniqueAncestor )
             {
-                const string key = makeFootprintKey( importedPath );
+                const string key = EditorFileTransaction::makeFootprint( importedPath );
                 for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
                 {
                     outUniqueAncestor.insert( key.substr( 0, slash ) );
@@ -1014,7 +1003,7 @@ namespace sw::editor
             static void removeOrphanedResult( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const AbsolutePath& importedPath, const unordered_set<string>& uniqueLiveAncestor,
                                               AssetImportSummary& inoutSummary )
             {
-                const string footprint = makeFootprintKey( importedPath.str() );
+                const string footprint = EditorFileTransaction::makeFootprint( importedPath.str() );
                 if ( footprint.empty() )
                     return;
                 const AbsolutePath sideFolder = importedPath.removeExtension();
@@ -1047,9 +1036,6 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "AssetImportDigest.RemovedOrphanedResult", "Removed '%#' - its source is gone", importedPath.str() );
             }
 
-            /** @brief 범위 표의 열쇠입니다 — 구분자를 `/` 로 맞춘 소문자 에셋 경로(파일 이름의 대소문자는 OS 가 구분하지 않는다). */
-            static string makeScopeKey( string_view assetPath ) { return StringUtil::toLower( PathText::normalizeSeparators( assetPath ).c_str() ); }
-
             /** @brief @p pScope 의 원본(에셋 id)이 든 원본 폴더(절대 경로)를 모읍니다. 트리를 훑지 않는다(비용이 바뀐 파일 수에 비례한다). */
             static void collectScopeFolders( const AbsolutePath& contentRoot, const vector<string>& listAssetPath, string_view rawFolderName, vector<AbsolutePath>& outListFolder )
             {
@@ -1061,7 +1047,7 @@ namespace sw::editor
                     if ( splitRawPath( findSourceContentPart( assetPath, rawFolderName ), rawFolderName, rawFolder, relativePath ) == false )
                         continue;
                     const string folderID = makeSourceID( rawFolder, rawFolderName );
-                    if ( uniqueFolder.insert( makeScopeKey( folderID ) ).second == false )
+                    if ( uniqueFolder.insert( PathText::normalizePath( folderID ).str() ).second == false )
                         continue;
                     const AbsolutePath folder = AssetIdentityRules::makeSourceDiskPath( contentRoot, folderID );
                     if ( FileUtil::isFolder( folder ) )
@@ -1107,7 +1093,7 @@ namespace sw::editor
                 unordered_set<string> uniqueScanned;
                 for ( const auto& scanned : inoutMapFolder )
                 {
-                    uniqueScanned.insert( StringUtil::toLower( PathText::normalizeSeparators( scanned.first ).c_str() ) );
+                    uniqueScanned.insert( PathText::normalizePath( scanned.first ).str() );
                 }
                 for ( const AbsolutePath& digestPath : listDigest )
                 {
@@ -1119,7 +1105,7 @@ namespace sw::editor
                     if ( mapRecorded.empty() || sourceFolderID.empty() )
                         continue;
                     const AbsolutePath rawFolder = AssetIdentityRules::makeSourceDiskPath( contentRoot, sourceFolderID );
-                    if ( uniqueScanned.insert( StringUtil::toLower( PathText::normalizeSeparators( rawFolder.str() ).c_str() ) ).second )
+                    if ( uniqueScanned.insert( PathText::normalizePath( rawFolder.str() ).str() ).second )
                         (void)inoutMapFolder.try_emplace( rawFolder.str() );
                 }
             }
@@ -1141,7 +1127,7 @@ namespace sw::editor
                 {
                     for ( const string& assetPath : *pListScopePath )
                     {
-                        uniqueScope.insert( makeScopeKey( assetPath ) );
+                        uniqueScope.insert( PathText::normalizePath( assetPath ).str() );
                     }
                     vector<AbsolutePath> listScopeFolder;
                     collectScopeFolders( rootDir, *pListScopePath, importer.getSourceFolderName(), listScopeFolder );
@@ -1351,19 +1337,19 @@ namespace sw::editor
             unordered_set<string> uniqueSkipped;
             for ( const string& skippedPath : summary._listSkippedPath )
             {
-                uniqueSkipped.insert( Internal::makeScopeKey( skippedPath ) );
+                uniqueSkipped.insert( PathText::normalizePath( skippedPath ).str() );
             }
             unordered_map<string, const AssetOverwriteRefusal*> mapRefused;
             for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
             {
-                mapRefused.emplace( Internal::makeScopeKey( refusal._assetPath ), &refusal );
+                mapRefused.emplace( PathText::normalizePath( refusal._assetPath ).str(), &refusal );
             }
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
                 AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
                 for ( const string& sourcePath : entry._listSourcePath )
                 {
-                    const string key       = Internal::makeScopeKey( sourcePath );
+                    const string key       = PathText::normalizePath( sourcePath ).str();
                     const auto   itRefused = mapRefused.find( key );
                     if ( itRefused != mapRefused.end() ) // 에디터가 덮을지 묻는다
                         item._listOverwriteTarget.insert( item._listOverwriteTarget.end(), itRefused->second->_listTarget.begin(), itRefused->second->_listTarget.end() );
@@ -1499,7 +1485,7 @@ namespace sw::editor
 
     void AssetImportInputIndex::refreshRecord( const AbsolutePath& digestPath )
     {
-        const string recordKey = StringUtil::toLower( PathText::normalizeSeparators( digestPath.str() ).c_str() );
+        const string recordKey = PathText::normalizePath( digestPath.str() ).str();
         removeRecord( recordKey );
         vector<pair<string, string>> listRecord;
         AssetImportDigestUtil::readRecordedInputs( digestPath, listRecord );
@@ -1533,7 +1519,7 @@ namespace sw::editor
 
     void AssetImportInputIndex::findDependents( string_view assetPath, vector<string>& outListSource ) const
     {
-        appendDependents( StringUtil::toLower( PathText::normalizeSeparators( assetPath ).c_str() ), outListSource );
+        appendDependents( PathText::normalizePath( assetPath ).str(), outListSource );
         // GUID 로 적힌 입력(다른 에셋)은 바뀐 파일의 정체성으로 찾는다 — 그 에셋을 옮겼어도 같은 GUID 다.
         const optional<AssetGUID> guid = AssetIndex::resolveGUID( assetPath );
         if ( guid.has_value() )

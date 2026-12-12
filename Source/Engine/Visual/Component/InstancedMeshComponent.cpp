@@ -246,16 +246,12 @@ namespace sw
             uint32&      remapped    = listRemap[sourceIndex];
             if ( remapped == constant::invalid_index::kUint32 )
             {
-                MeshVertex   vertex    = sourceIndex < baseVertexCount ? listVertex[sourceIndex] : listLODVertex[sourceIndex - baseVertexCount];
-                const float3 position  = float3::transform( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }, matrix );
-                const float3 normal    = float3::transformVector( float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] }, normalMatrix ).normalize();
-                vertex._arrPosition[0] = position._x;
-                vertex._arrPosition[1] = position._y;
-                vertex._arrPosition[2] = position._z;
-                vertex._arrNormal[0]   = normal._x;
-                vertex._arrNormal[1]   = normal._y;
-                vertex._arrNormal[2]   = normal._z;
-                remapped               = static_cast<uint32>( inoutListVertex.size() );
+                MeshVertex   vertex   = sourceIndex < baseVertexCount ? listVertex[sourceIndex] : listLODVertex[sourceIndex - baseVertexCount];
+                const float3 position = float3::transform( vertex.getPosition(), matrix );
+                const float3 normal   = float3::transformVector( vertex.getNormal(), normalMatrix ).normalize();
+                vertex.setPosition( position );
+                vertex.setNormal( normal );
+                remapped = static_cast<uint32>( inoutListVertex.size() );
                 inoutListVertex.push_back( vertex );
             }
             inoutListIndex.push_back( remapped );

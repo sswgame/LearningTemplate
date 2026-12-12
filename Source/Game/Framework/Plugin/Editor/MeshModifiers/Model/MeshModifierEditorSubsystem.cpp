@@ -87,18 +87,14 @@ namespace sw::editor
                     const float3& normal   = mesh._listNormal[index];
                     const float2& uv       = mesh._listUV[index];
                     const float4& color    = mesh._listColor[index];
-                    vertex._arrPosition[0] = position._x;
-                    vertex._arrPosition[1] = position._y;
-                    vertex._arrPosition[2] = position._z;
-                    vertex._arrNormal[0]   = normal._x;
-                    vertex._arrNormal[1]   = normal._y;
-                    vertex._arrNormal[2]   = normal._z;
-                    vertex._arrUV[0]       = uv._x;
-                    vertex._arrUV[1]       = uv._y;
-                    vertex._arrColor[0]    = color._x;
-                    vertex._arrColor[1]    = color._y;
-                    vertex._arrColor[2]    = color._z;
-                    vertex._arrColor[3]    = color._w;
+                    vertex.setPosition( position );
+                    vertex.setNormal( normal );
+                    vertex._arrUV[0]    = uv._x;
+                    vertex._arrUV[1]    = uv._y;
+                    vertex._arrColor[0] = color._x;
+                    vertex._arrColor[1] = color._y;
+                    vertex._arrColor[2] = color._z;
+                    vertex._arrColor[3] = color._w;
                 }
                 return listVertex;
             }
@@ -407,7 +403,7 @@ namespace sw::editor
         _listSourcePosition.reserve( _sourceData._listVertex.size() );
         for ( const MeshVertex& vertex : _sourceData._listVertex )
         {
-            _listSourcePosition.push_back( float3{ vertex._arrPosition } );
+            _listSourcePosition.push_back( vertex.getPosition() );
         }
         _sourceBounds                = MeshModifierBounds::makeFromPoints( _listSourcePosition );
         const expected<bool> sidecar = loadSidecar(); // 사이드카가 없으면 빈 스택으로 시작한다
@@ -942,7 +938,7 @@ namespace sw::editor
         outListPosition.reserve( data._listIndex.size() );
         for ( const uint32 index : data._listIndex ) // 삼각형 꼭짓점마다 한 점(셋씩) — 읽기가 번호 범위를 봤다
         {
-            outListPosition.push_back( float3::transform( float3{ data._listVertex[index]._arrPosition }, world ) );
+            outListPosition.push_back( float3::transform( data._listVertex[index].getPosition(), world ) );
         }
         return true;
     }
@@ -964,8 +960,8 @@ namespace sw::editor
         for ( size_t index = 0; index < count; ++index )
         {
             const MeshVertex& vertex     = _sourceData._listVertex[index];
-            outMesh._listPosition[index] = float3{ vertex._arrPosition };
-            outMesh._listNormal[index]   = float3{ vertex._arrNormal };
+            outMesh._listPosition[index] = vertex.getPosition();
+            outMesh._listNormal[index]   = vertex.getNormal();
             outMesh._listUV[index]       = float2{ vertex._arrUV[0], vertex._arrUV[1] };
             outMesh._listColor[index]    = float4{ vertex._arrColor[0], vertex._arrColor[1], vertex._arrColor[2], vertex._arrColor[3] };
         }

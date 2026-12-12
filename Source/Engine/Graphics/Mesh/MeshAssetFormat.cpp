@@ -246,7 +246,7 @@ namespace sw
                     {
                         ByteOrderCodec::appendFloat32( outBytes, value );
                     }
-                    appendOctahedral( outBytes, float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } );
+                    appendOctahedral( outBytes, vertex.getNormal() );
                     appendOctahedral( outBytes, float3{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] } );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
@@ -516,9 +516,7 @@ namespace sw
                     }
                     const float3 normal  = readOctahedral( reader );
                     const float3 tangent = readOctahedral( reader );
-                    vertex._arrNormal[0] = normal._x;
-                    vertex._arrNormal[1] = normal._y;
-                    vertex._arrNormal[2] = normal._z;
+                    vertex.setNormal( normal );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
                         vertex._arrUV[axis] = unpackUV( reader.readUint16(), uvBounds._arrMin[axis], uvBounds._arrMax[axis] );

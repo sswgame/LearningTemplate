@@ -107,7 +107,7 @@ namespace sw::test
             {
                 for ( const MeshVertex& vertex : span._mesh->getCPUView().getVertices() )
                 {
-                    listPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] } );
+                    listPosition.push_back( vertex.getPosition() );
                 }
                 listIndex.insert( listIndex.end(), span._mesh->getIndices().begin(), span._mesh->getIndices().end() );
             }

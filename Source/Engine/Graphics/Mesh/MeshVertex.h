@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "binding_slots.hlsli"
 
@@ -60,6 +61,22 @@ namespace sw
          *          변위(material_displacement.hlsli)가 이음매에서 높이를 눌러 틈을 막는다.
          */
         float32 _arrTangent[4];
+
+        // 칸은 배열 그대로 둔다(정점 스트림 · meshopt 가 stride 로 읽는 배치). 벡터로 읽고 쓰는 길은 아래 넷이다.
+        [[nodiscard]] float3 getPosition() const { return float3{ _arrPosition[0], _arrPosition[1], _arrPosition[2] }; }
+        [[nodiscard]] float3 getNormal() const { return float3{ _arrNormal[0], _arrNormal[1], _arrNormal[2] }; }
+        void                 setPosition( const float3& position )
+        {
+            _arrPosition[0] = position._x;
+            _arrPosition[1] = position._y;
+            _arrPosition[2] = position._z;
+        }
+        void setNormal( const float3& normal )
+        {
+            _arrNormal[0] = normal._x;
+            _arrNormal[1] = normal._y;
+            _arrNormal[2] = normal._z;
+        }
 
         /** @brief 이음매 정점이면 true 입니다(W 의 크기). 탄젠트 칸에 다른 데이터를 싣는 메시(지형)에서는 뜻이 없다. */
         [[nodiscard]] bool isOnSeam() const { return _arrTangent[3] != 0.0f && -kSeamTangentThreshold < _arrTangent[3] && _arrTangent[3] < kSeamTangentThreshold; }

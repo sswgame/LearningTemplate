@@ -54,14 +54,10 @@ namespace sw
                 for ( const uint32 index : geometry._listIndex )
                 {
                     MeshVertex vertex{};
-                    vertex._arrPosition[0] = geometry._listPosition[index]._x;
-                    vertex._arrPosition[1] = geometry._listPosition[index]._y;
-                    vertex._arrPosition[2] = geometry._listPosition[index]._z;
-                    vertex._arrNormal[0]   = geometry._listNormal[index]._x;
-                    vertex._arrNormal[1]   = geometry._listNormal[index]._y;
-                    vertex._arrNormal[2]   = geometry._listNormal[index]._z;
-                    vertex._arrUV[0]       = geometry._listUV[index]._x;
-                    vertex._arrUV[1]       = geometry._listUV[index]._y;
+                    vertex.setPosition( geometry._listPosition[index] );
+                    vertex.setNormal( geometry._listNormal[index] );
+                    vertex._arrUV[0] = geometry._listUV[index]._x;
+                    vertex._arrUV[1] = geometry._listUV[index]._y;
                     for ( float32& channel : vertex._arrColor )
                     {
                         channel = 1.0f;
@@ -216,15 +212,11 @@ namespace sw
                 for ( size_t vertexIndex = 0; vertexIndex < inoutListPieceVertex.size(); ++vertexIndex )
                 {
                     MeshSkinBinding::skinVertex( listPalette, listPieceSkin[vertexIndex], inoutListPieceVertex[vertexIndex] );
-                    MeshVertex&  vertex    = inoutListPieceVertex[vertexIndex];
-                    const float3 world     = float3::transform( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }, unitWorld );
-                    const float3 normal    = float3::transformVector( float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] }, unitWorld ).normalize();
-                    vertex._arrPosition[0] = world._x;
-                    vertex._arrPosition[1] = world._y;
-                    vertex._arrPosition[2] = world._z;
-                    vertex._arrNormal[0]   = normal._x;
-                    vertex._arrNormal[1]   = normal._y;
-                    vertex._arrNormal[2]   = normal._z;
+                    MeshVertex&  vertex = inoutListPieceVertex[vertexIndex];
+                    const float3 world  = float3::transform( vertex.getPosition(), unitWorld );
+                    const float3 normal = float3::transformVector( vertex.getNormal(), unitWorld ).normalize();
+                    vertex.setPosition( world );
+                    vertex.setNormal( normal );
                     center += world;
                 }
                 center *= 1.0f / static_cast<float32>( MathUtil::max<size_t>( inoutListPieceVertex.size(), 1 ) );
@@ -233,11 +225,9 @@ namespace sw
                 for ( size_t vertexIndex = 0; vertexIndex < inoutListPieceVertex.size(); ++vertexIndex )
                 {
                     MeshVertex& vertex = inoutListPieceVertex[vertexIndex];
-                    vertex._arrPosition[0] -= center._x;
-                    vertex._arrPosition[1] -= center._y;
-                    vertex._arrPosition[2] -= center._z;
+                    vertex.setPosition( vertex.getPosition() - center );
                     if ( vertexIndex % stride == 0 )
-                        outHull._listPoint.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] } );
+                        outHull._listPoint.push_back( vertex.getPosition() );
                 }
                 return center;
             }

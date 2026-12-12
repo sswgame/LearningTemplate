@@ -58,15 +58,13 @@ namespace sw
                 vertex._arrPosition[0] = localX;
                 vertex._arrPosition[1] = height - translation._y;
                 vertex._arrPosition[2] = localZ;
-                vertex._arrNormal[0]   = normal._x;
-                vertex._arrNormal[1]   = normal._y;
-                vertex._arrNormal[2]   = normal._z;
-                vertex._arrUV[0]       = static_cast<float32>( sampleX ) / last;
-                vertex._arrUV[1]       = static_cast<float32>( sampleZ ) / last;
-                vertex._arrColor[0]    = 1.0f;
-                vertex._arrColor[1]    = 1.0f;
-                vertex._arrColor[2]    = 1.0f;
-                vertex._arrColor[3]    = 1.0f;
+                vertex.setNormal( normal );
+                vertex._arrUV[0]    = static_cast<float32>( sampleX ) / last;
+                vertex._arrUV[1]    = static_cast<float32>( sampleZ ) / last;
+                vertex._arrColor[0] = 1.0f;
+                vertex._arrColor[1] = 1.0f;
+                vertex._arrColor[2] = 1.0f;
+                vertex._arrColor[3] = 1.0f;
                 return vertex;
             }
 

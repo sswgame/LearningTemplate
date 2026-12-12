@@ -205,7 +205,7 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
     {
         minX = MathUtil::min( minX, vertex._arrPosition[0] );
         maxX = MathUtil::max( maxX, vertex._arrPosition[0] );
-        SW_EXPECT_NEAR( 1.0f, ( float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } ).getLength(), 1e-4f );
+        SW_EXPECT_NEAR( 1.0f, vertex.getNormal().getLength(), 1e-4f );
     }
     const float32 cubeWidth = cube->getLocalBoundsMax()._x - cube->getLocalBoundsMin()._x;
     SW_EXPECT_NEAR( 10.0f - cubeWidth, minX, 1e-4f );
@@ -220,12 +220,12 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
     const auto   position      = [&listVertex, &listIndex]( size_t index )
     {
         const MeshVertex& vertex = listVertex[listIndex[index]];
-        return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] };
+        return vertex.getPosition();
     };
     const MeshVertex& corner = listVertex[listIndex[firstMirrored]];
-    const float3      originalNormal{ listVertex[listIndex[0]]._arrNormal[0], listVertex[listIndex[0]]._arrNormal[1], listVertex[listIndex[0]]._arrNormal[2] };
+    const float3      originalNormal = listVertex[listIndex[0]].getNormal();
     const float3      originalFace = ( position( 1 ) - position( 0 ) ).cross( position( 2 ) - position( 0 ) );
-    const float3      mirroredNormal{ corner._arrNormal[0], corner._arrNormal[1], corner._arrNormal[2] };
+    const float3      mirroredNormal = corner.getNormal();
     const float3      mirroredFace = ( position( firstMirrored + 1 ) - position( firstMirrored ) ).cross( position( firstMirrored + 2 ) - position( firstMirrored ) );
     SW_EXPECT_EQUAL( originalFace.dot( originalNormal ) > 0.0f, mirroredFace.dot( mirroredNormal ) > 0.0f );
 

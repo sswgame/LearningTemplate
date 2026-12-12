@@ -921,9 +921,6 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 결과 자리의 비교 열쇠입니다(확장자를 뗀 소문자 경로 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
-            static string makeFootprint( string_view path ) { return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( path ) ).c_str() ); }
-
             /**
              * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outUniqueFootprint 에 모읍니다(원본 트리의 같은 자리 `Content_Raw/<x>/models/<y>/` 의 모델 파일).
              * @return 원본 폴더를 끝까지 훑지 못하면 false 입니다. 모자란 목록이면 상위 모델 임포트가 하위 모델의 결과를 제 옆 파일로 알고 치운다(D4-09).
@@ -944,7 +941,7 @@ namespace sw::editor
                 for ( const AbsolutePath& source : listSource )
                 {
                     if ( ModelImportUtil::isSourceModel( source.str() ) )
-                        outUniqueFootprint.insert( makeFootprint( ModelImporter::makeImportedModelPath( *contentRoot, source ).str() ) );
+                        outUniqueFootprint.insert( EditorFileTransaction::makeFootprint( ModelImporter::makeImportedModelPath( *contentRoot, source ).str() ) );
                 }
                 return true;
             }
@@ -953,9 +950,9 @@ namespace sw::editor
             static bool isInFootprint( const string& path, const unordered_set<string>& uniqueFootprint )
             {
                 const bool bMeshFile = MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
-                if ( bMeshFile && ContainerUtil::contains( uniqueFootprint, makeFootprint( path ) ) )
+                if ( bMeshFile && ContainerUtil::contains( uniqueFootprint, EditorFileTransaction::makeFootprint( path ) ) )
                     return true;
-                const string key = StringUtil::toLower( path.c_str() );
+                const string key = PathText::normalizePath( path ).str();
                 for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
                 {
                     if ( ContainerUtil::contains( uniqueFootprint, key.substr( 0, slash ) ) )

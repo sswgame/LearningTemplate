@@ -137,14 +137,14 @@ namespace sw
             /** @brief 정점 하나가 받은 면들의 손잡이입니다. 0 은 오른손(cross( N, T ) 와 바이탄젠트가 같은 쪽), 1 은 왼손입니다. */
             static uint32 computeHandednessSide( const MeshVertex& vertex, const float3& tangent, const float3& bitangent )
             {
-                const float3 normal{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] };
+                const float3 normal = vertex.getNormal();
                 return ( normal.cross( tangent ).dot( bitangent ) < 0.0f ) ? 1u : 0u;
             }
 
             /** @brief 합친 탄젠트를 노멀에 직교화해 정점에 적습니다. 기울기가 없으면 노멀에 수직이고 +X(노멀이 X 축이면 +Z)에 가장 가까운 방향입니다. */
             static void storeTangent( MeshVertex& inoutVertex, const float3& tangentSum, const float3& bitangentSum )
             {
-                float3        normal{ inoutVertex._arrNormal[0], inoutVertex._arrNormal[1], inoutVertex._arrNormal[2] };
+                float3        normal              = inoutVertex.getNormal();
                 const float32 normalLengthSquared = normal.getLengthSquared();
                 if ( normalLengthSquared > 0.0f )
                     normal = normal / MathUtil::sqrt( normalLengthSquared );
@@ -357,18 +357,14 @@ namespace sw
         for ( const MeshBuildVertex& source : listVertex )
         {
             MeshVertex vertex{};
-            vertex._arrPosition[0] = source._position._x;
-            vertex._arrPosition[1] = source._position._y;
-            vertex._arrPosition[2] = source._position._z;
-            vertex._arrNormal[0]   = source._normal._x;
-            vertex._arrNormal[1]   = source._normal._y;
-            vertex._arrNormal[2]   = source._normal._z;
-            vertex._arrUV[0]       = source._uv._x;
-            vertex._arrUV[1]       = source._uv._y;
-            vertex._arrColor[0]    = source._color._x;
-            vertex._arrColor[1]    = source._color._y;
-            vertex._arrColor[2]    = source._color._z;
-            vertex._arrColor[3]    = source._color._w;
+            vertex.setPosition( source._position );
+            vertex.setNormal( source._normal );
+            vertex._arrUV[0]    = source._uv._x;
+            vertex._arrUV[1]    = source._uv._y;
+            vertex._arrColor[0] = source._color._x;
+            vertex._arrColor[1] = source._color._y;
+            vertex._arrColor[2] = source._color._z;
+            vertex._arrColor[3] = source._color._w;
             listConvertedVertex.push_back( vertex );
         }
         setVertices( std::move( listConvertedVertex ) );
@@ -633,7 +629,7 @@ namespace sw
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
                 const MeshVertex& vertex = inoutListVertex[arrCorner[corner]];
-                arrPosition[corner]      = float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] };
+                arrPosition[corner]      = vertex.getPosition();
                 arrUV[corner]            = float2{ vertex._arrUV[0], vertex._arrUV[1] };
             }
             const float3  edge1       = arrPosition[1] - arrPosition[0];
@@ -872,8 +868,8 @@ namespace sw
 
     void MeshSkinBinding::skinVertex( const vector<float4x4>& listMatrix, const MeshSkinVertex& skin, MeshVertex& inoutVertex )
     {
-        const float3 position{ inoutVertex._arrPosition[0], inoutVertex._arrPosition[1], inoutVertex._arrPosition[2] };
-        const float3 normal{ inoutVertex._arrNormal[0], inoutVertex._arrNormal[1], inoutVertex._arrNormal[2] };
+        const float3 position = inoutVertex.getPosition();
+        const float3 normal   = inoutVertex.getNormal();
         float3       movedPosition{};
         float3       movedNormal{};
         float32      weightSum = 0.0f;
@@ -891,11 +887,8 @@ namespace sw
             return;
         movedPosition = movedPosition * ( 1.0f / weightSum );
         movedNormal   = movedNormal.normalizeOr( normal, MathUtil::kEpsilon );
-        for ( uint32 axis = 0; axis < 3; ++axis )
-        {
-            inoutVertex._arrPosition[axis] = movedPosition.data()[axis];
-            inoutVertex._arrNormal[axis]   = movedNormal.data()[axis];
-        }
+        inoutVertex.setPosition( movedPosition );
+        inoutVertex.setNormal( movedNormal );
     }
 
     bool MeshSkinBinding::matches( const MeshSkinBinding& other ) const
@@ -1069,12 +1062,12 @@ namespace sw
         float64 uvAreaSum = 0.0;
         for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
         {
-            const MeshVertex& v0 = listVertex[listIndex[index]];
-            const MeshVertex& v1 = listVertex[listIndex[index + 1]];
-            const MeshVertex& v2 = listVertex[listIndex[index + 2]];
-            const float3      p0{ v0._arrPosition[0], v0._arrPosition[1], v0._arrPosition[2] };
-            const float3      edge1 = float3{ v1._arrPosition[0], v1._arrPosition[1], v1._arrPosition[2] } - p0;
-            const float3      edge2 = float3{ v2._arrPosition[0], v2._arrPosition[1], v2._arrPosition[2] } - p0;
+            const MeshVertex& v0    = listVertex[listIndex[index]];
+            const MeshVertex& v1    = listVertex[listIndex[index + 1]];
+            const MeshVertex& v2    = listVertex[listIndex[index + 2]];
+            const float3      p0    = v0.getPosition();
+            const float3      edge1 = v1.getPosition() - p0;
+            const float3      edge2 = v2.getPosition() - p0;
             areaSum += 0.5 * static_cast<float64>( edge1.cross( edge2 ).getLength() );
             const float32 du1 = v1._arrUV[0] - v0._arrUV[0];
             const float32 dv1 = v1._arrUV[1] - v0._arrUV[1];
@@ -1096,12 +1089,12 @@ namespace sw
         float64 doubleAreaSum = 0.0;
         for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
         {
-            const MeshVertex& v0 = listVertex[listIndex[index]];
-            const MeshVertex& v1 = listVertex[listIndex[index + 1]];
-            const MeshVertex& v2 = listVertex[listIndex[index + 2]];
-            const float3      p0{ v0._arrPosition[0], v0._arrPosition[1], v0._arrPosition[2] };
-            const float3      edge1 = float3{ v1._arrPosition[0], v1._arrPosition[1], v1._arrPosition[2] } - p0;
-            const float3      edge2 = float3{ v2._arrPosition[0], v2._arrPosition[1], v2._arrPosition[2] } - p0;
+            const MeshVertex& v0    = listVertex[listIndex[index]];
+            const MeshVertex& v1    = listVertex[listIndex[index + 1]];
+            const MeshVertex& v2    = listVertex[listIndex[index + 2]];
+            const float3      p0    = v0.getPosition();
+            const float3      edge1 = v1.getPosition() - p0;
+            const float3      edge2 = v2.getPosition() - p0;
             doubleAreaSum += static_cast<float64>( edge1.cross( edge2 ).getLength() );
         }
         // 정삼각형의 넓이 = √3 / 4 × 변² — 넓이의 두 배로 풀면 변² = 두 배 넓이 × 2 / √3 이다.
@@ -1115,9 +1108,9 @@ namespace sw
         float3 boundsMax{ MathUtil::kMinFloat, MathUtil::kMinFloat, MathUtil::kMinFloat };
         for ( const MeshVertex& vertex : _listVertex )
         {
-            const float3 position{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] };
-            boundsMin = float3{ MathUtil::min( boundsMin._x, position._x ), MathUtil::min( boundsMin._y, position._y ), MathUtil::min( boundsMin._z, position._z ) };
-            boundsMax = float3{ MathUtil::max( boundsMax._x, position._x ), MathUtil::max( boundsMax._y, position._y ), MathUtil::max( boundsMax._z, position._z ) };
+            const float3 position = vertex.getPosition();
+            boundsMin             = float3{ MathUtil::min( boundsMin._x, position._x ), MathUtil::min( boundsMin._y, position._y ), MathUtil::min( boundsMin._z, position._z ) };
+            boundsMax             = float3{ MathUtil::max( boundsMax._x, position._x ), MathUtil::max( boundsMax._y, position._y ), MathUtil::max( boundsMax._z, position._z ) };
         }
         _localBoundsMin    = _listVertex.empty() ? float3{} : boundsMin;
         _localBoundsMax    = _listVertex.empty() ? float3{} : boundsMax;
@@ -1126,8 +1119,8 @@ namespace sw
         float32 maxLengthSquared = 0.0f;
         for ( const MeshVertex& vertex : _listVertex )
         {
-            const float3 position{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] };
-            maxLengthSquared = MathUtil::max( maxLengthSquared, ( position - _localBoundsCenter ).getLengthSquared() );
+            const float3 position = vertex.getPosition();
+            maxLengthSquared      = MathUtil::max( maxLengthSquared, ( position - _localBoundsCenter ).getLengthSquared() );
         }
         _boundingRadius = MathUtil::sqrt( maxLengthSquared );
     }

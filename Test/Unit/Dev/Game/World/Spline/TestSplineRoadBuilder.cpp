@@ -54,8 +54,6 @@ namespace
             return path;
         }
 
-        static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }
-
         /** @brief 길 오브젝트 상태 하나입니다 — 닫힌 스플라인(반지름 @p radius) · 메시 컴포넌트 · 길 컴포넌트(폭 @p width). */
         static string makeRoadObject( const utf8* pName, float32 radius, float32 width )
         {
@@ -106,7 +104,7 @@ namespace
             for ( size_t index = 0; index < preview._listIndex.size(); index += 97 )
             {
                 const MeshVertex& bakedVertex = baked._listVertex[baked._listIndex[pWhole->_firstIndex + index]];
-                SW_EXPECT_NEAR( 0.0f, float3::getDistance( getPosition( bakedVertex ), getPosition( preview._listVertex[preview._listIndex[index]] ) ), 1.0e-3f );
+                SW_EXPECT_NEAR( 0.0f, float3::getDistance( bakedVertex.getPosition(), preview._listVertex[preview._listIndex[index]].getPosition() ), 1.0e-3f );
                 SW_EXPECT_EQUAL( vertexBase + preview._listIndex[index], baked._listIndex[pWhole->_firstIndex + index] );
             }
         }
@@ -172,7 +170,7 @@ SW_TEST_CASE( SplineRoadTest, MeshVertexCountAndContinuousUV )
     {
         const MeshVertex& first = data._listVertex[column];
         const MeshVertex& last  = data._listVertex[lastRing + column];
-        SW_EXPECT_NEAR( 0.0f, float3::getDistance( Util::getPosition( first ), Util::getPosition( last ) ), 1.0e-3f ); // 같은 자리
+        SW_EXPECT_NEAR( 0.0f, float3::getDistance( first.getPosition(), last.getPosition() ), 1.0e-3f ); // 같은 자리
         SW_EXPECT_NEAR( first._arrUV[0], last._arrUV[0], 1.0e-5f );
         SW_EXPECT_NEAR( path.getLength() / shape._uvTileLength, last._arrUV[1], 1.0e-3f ); // v 는 되감기지 않는다
     }
@@ -181,8 +179,8 @@ SW_TEST_CASE( SplineRoadTest, MeshVertexCountAndContinuousUV )
     SW_EXPECT_NEAR( step / shape._uvTileLength, data._listVertex[SplineRoadBuilder::kProfileVertexCount]._arrUV[1] - data._listVertex[0]._arrUV[1], 1.0e-4f );
 
     // 포장 가운데(선분 4 의 두 끝 사이)는 곡선 위이고 위를 본다.
-    const float3 left  = Util::getPosition( data._listVertex[8] );
-    const float3 right = Util::getPosition( data._listVertex[9] );
+    const float3 left  = data._listVertex[8].getPosition();
+    const float3 right = data._listVertex[9].getPosition();
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( ( left + right ) * 0.5f, path.sampleAtDistance( 0.0f )._position ), 1.0e-3f );
     SW_EXPECT_NEAR( shape._profile._width, float3::getDistance( left, right ), 1.0e-3f );
     SW_EXPECT_NEAR( 1.0f, data._listVertex[8]._arrNormal[1], 1.0e-4f );
@@ -227,8 +225,8 @@ SW_TEST_CASE( SplineRoadTest, SectionsAndBanking )
     // 0.75 에서 10° 기울면 오른쪽 포장 끝이 왼쪽보다 폭 × sin 10° 만큼 높다.
     const float32 length = path.getLength();
     const uint32  ring   = MathUtil::roundToInt<uint32>( MathUtil::ceil( length / shape._sampleSpacing ) * 0.75f );
-    const float3  left   = Util::getPosition( data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 8] );
-    const float3  right  = Util::getPosition( data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 9] );
+    const float3  left   = data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 8].getPosition();
+    const float3  right  = data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 9].getPosition();
     SW_EXPECT_NEAR( shape._profile._width * MathUtil::sin( Radians::fromDegrees( 10.0f ).radians() ), right._y - left._y, 0.05f );
 
     shape._listBankPoint = { tilted, flat };

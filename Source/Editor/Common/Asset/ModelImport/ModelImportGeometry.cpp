@@ -556,18 +556,14 @@ namespace sw::editor
     {
         const float3 normal = source._bHasNormal ? source._normal : faceNormal;
         MeshVertex   vertex{};
-        vertex._arrPosition[0] = source._position._x;
-        vertex._arrPosition[1] = source._position._y;
-        vertex._arrPosition[2] = source._position._z;
-        vertex._arrNormal[0]   = normal._x;
-        vertex._arrNormal[1]   = normal._y;
-        vertex._arrNormal[2]   = normal._z;
-        vertex._arrUV[0]       = source._uv._x;
-        vertex._arrUV[1]       = source._uv._y;
-        vertex._arrColor[0]    = source._color._x;
-        vertex._arrColor[1]    = source._color._y;
-        vertex._arrColor[2]    = source._color._z;
-        vertex._arrColor[3]    = source._color._w;
+        vertex.setPosition( source._position );
+        vertex.setNormal( normal );
+        vertex._arrUV[0]    = source._uv._x;
+        vertex._arrUV[1]    = source._uv._y;
+        vertex._arrColor[0] = source._color._x;
+        vertex._arrColor[1] = source._color._y;
+        vertex._arrColor[2] = source._color._z;
+        vertex._arrColor[3] = source._color._w;
         return vertex;
     }
 
