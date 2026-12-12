@@ -258,7 +258,8 @@ namespace sw::editor
         uint32 resetCount{ 0 };
         for ( EditorPanelEntry& entry : _listPanel )
         {
-            if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core && bIncludeCore == false ) )
+            const bool bSkippedCore = entry._category == EditorPanelCategory::Core && bIncludeCore == false;
+            if ( entry._pInstance == nullptr || bSkippedCore )
                 continue;
             const bool bOpenAfterReset = entry._category == EditorPanelCategory::Core && entry._bOpenByDefault;
             if ( entry._pRegistration == nullptr )
@@ -328,8 +329,9 @@ namespace sw::editor
         // 패널 id 만 기억한다 — 닫힌 패널 · 사라진 스택은 읽는 순간의 목록에 없어 손으로 풀 것이 없다(`getFocusedCommandStack`).
         for ( const EditorPanelEntry& entry : _listPanel )
         {
-            EditorPanel* const pPanel = entry._pInstance.get();
-            if ( pPanel == nullptr || pPanel->isOpen() == false || pPanel->isWindowFocused() == false )
+            EditorPanel* const pPanel       = entry._pInstance.get();
+            const bool         bFocusedOpen = pPanel != nullptr && pPanel->isOpen() && pPanel->isWindowFocused();
+            if ( bFocusedOpen == false )
                 continue;
             if ( pPanel->shouldKeepFocusedCommandStack() == false )
                 setFocusedPanel( entry._id );
@@ -361,7 +363,8 @@ namespace sw::editor
         const auto watchedID = gv_editorWatchPanel.get(); // 값으로 돌려주는 구성이 있어 string_view 로 받으면 임시 값을 가리킨다
         for ( const EditorPanelEntry& entry : _listPanel )
         {
-            if ( entry._id != watchedID || entry._pInstance == nullptr || entry._pInstance->isOpen() == false )
+            const bool bWatchedOpen = entry._id == watchedID && entry._pInstance != nullptr && entry._pInstance->isOpen();
+            if ( bWatchedOpen == false )
                 continue;
             outDrawNanos          = entry._lastDrawNanos;
             outGatherNanos        = entry._lastGatherNanos;
@@ -389,7 +392,8 @@ namespace sw::editor
             EditorDocumentPanelBase* const pDocument = entry._pInstance != nullptr ? entry._pInstance->asDocumentPanel() : nullptr;
             if ( pDocument == nullptr || pDocument->isDocumentDirty() == false )
                 continue;
-            if ( bFocusedOnly && ( entry._pInstance->isOpen() == false || entry._pInstance->isWindowFocused() == false ) )
+            const bool bNotFocused = bFocusedOnly && ( entry._pInstance->isOpen() == false || entry._pInstance->isWindowFocused() == false );
+            if ( bNotFocused )
                 continue;
             if ( pDocument->trySaveDirtyDocument() == false )
             {

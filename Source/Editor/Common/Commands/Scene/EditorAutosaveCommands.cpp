@@ -208,7 +208,8 @@ namespace sw::editor
                     scanRecoverable( listRecoveredFolder, state._listRecoverable );
                     scanRecoverableDocuments( listRecoveredFolder, state._listRecoverableDocument );
                     // 리로드로 이었으면 같은 후보를 앞선 인스턴스가 이미 알렸다 — 창을 다시 열지 않는다
-                    if ( ( state._listRecoverable.empty() == false || state._listRecoverableDocument.empty() == false ) && bResumed == false )
+                    const bool bHasRecoverable = state._listRecoverable.empty() == false || state._listRecoverableDocument.empty() == false;
+                    if ( bHasRecoverable && bResumed == false )
                     {
                         SW_LOG_WARNING_ID( "EditorAutosaveCommands.RecoveryOffered",
                                            "Autosave: the last editor session did not close - %# scene copy(ies) and %# document copy(ies) can be recovered (Window > Recovered Work)",
@@ -250,11 +251,12 @@ namespace sw::editor
                 State& state = getState();
                 if ( state._sessionFolder.empty() )
                     return false; // 세션을 열지 못했다(이유는 beginSession 이 남겼다)
-                const bool         bUntitled  = sourceID.empty();
-                const string       slotName   = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
-                const AbsolutePath slotFolder = state._sessionFolder.join( slotName );
-                const uint64       sourceHash = bUntitled ? 0 : EditorAutosaveCommands::computeSourceHash( sourceID ); // 새 씬은 견줄 원본이 없다(메타 sourceHash=0)
-                if ( ( bUntitled == false && sourceHash == 0 ) || FileUtil::ensureFolderExists( slotFolder ).has_value() == false )
+                const bool         bUntitled         = sourceID.empty();
+                const string       slotName          = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
+                const AbsolutePath slotFolder        = state._sessionFolder.join( slotName );
+                const uint64       sourceHash        = bUntitled ? 0 : EditorAutosaveCommands::computeSourceHash( sourceID ); // 새 씬은 견줄 원본이 없다(메타 sourceHash=0)
+                const bool         bSourceUnreadable = bUntitled == false && sourceHash == 0;
+                if ( bSourceUnreadable || FileUtil::ensureFolderExists( slotFolder ).has_value() == false )
                     return false;
                 vector<uint32> listGeneration;
                 collectGenerations( slotFolder, listGeneration );
@@ -455,11 +457,12 @@ namespace sw::editor
         EditorAutosaveCommandsInternal::finishPendingRestore();
         EditorAutosaveCommandsInternal::runRequestedRestore();
 
-        const EditorAutosavePreferences& preferences = getPreferences<EditorAutosavePreferences>();
-        const EditorWorkspaceSubsystem&  workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        const bool                       bChanged    = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
-        const bool                       bDue        = state._sinceSnapshot.getElapsed() >= preferences._intervalSeconds;
-        if ( preferences._bEnabled && bChanged && bDue )
+        const EditorAutosavePreferences& preferences  = getPreferences<EditorAutosavePreferences>();
+        const EditorWorkspaceSubsystem&  workspace    = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        const bool                       bChanged     = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
+        const bool                       bDue         = state._sinceSnapshot.getElapsed() >= preferences._intervalSeconds;
+        const bool                       bSnapshotDue = bChanged && bDue;
+        if ( preferences._bEnabled && bSnapshotDue )
             (void)EditorAutosaveCommandsInternal::writeSnapshot(); // 쓰지 못한 이유는 경고로 남는다(새 씬 · Play 중은 조용히 건너뛴다)
     }
 
@@ -509,7 +512,8 @@ namespace sw::editor
         for ( const EditorAutosaveEntry& entry : listEntry )
         {
             const AbsolutePath entrySlotFolder = entry._snapshotAbs.getParent();
-            if ( isCopyOfSaved( entry ) && isPendingCopy( entry ) == false && FileUtil::isFolder( entrySlotFolder ) )
+            const bool         bSavedCopy      = isCopyOfSaved( entry ) && isPendingCopy( entry ) == false;
+            if ( bSavedCopy && FileUtil::isFolder( entrySlotFolder ) )
                 (void)FileUtil::removeFolder( entrySlotFolder );
         }
         listEntry.erase( std::remove_if( listEntry.begin(), listEntry.end(), [&isCopyOfSaved, &isPendingCopy]( const EditorAutosaveEntry& entry )
@@ -743,8 +747,9 @@ namespace sw::editor
         (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 넘겨받은 폴더도 없다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
-            string ownerID;
-            if ( PathText::isSameDiskPath( sessionFolder.str(), ownFolder.str() ) == false && readOwner( sessionFolder, ownerID ) && ownerID == _sessionID )
+            string     ownerID;
+            const bool bOwnedOtherFolder = PathText::isSameDiskPath( sessionFolder.str(), ownFolder.str() ) == false && readOwner( sessionFolder, ownerID ) && ownerID == _sessionID;
+            if ( bOwnedOtherFolder )
             {
                 outListRecoveredFolder.push_back( sessionFolder );
                 listOwnedFolder.push_back( sessionFolder );
@@ -838,7 +843,8 @@ namespace sw::editor
     {
         for ( const string_view line : StringUtil::split( metaText, "\n" ) )
         {
-            if ( line.size() > key.size() && line.substr( 0, key.size() ) == key && line[key.size()] == '=' )
+            const bool bKeyLine = line.size() > key.size() && line.substr( 0, key.size() ) == key && line[key.size()] == '=';
+            if ( bKeyLine )
                 return string( line.substr( key.size() + 1 ) );
         }
         return string();

@@ -98,7 +98,8 @@ namespace sw::editor
                 }
                 // 깨끗한 참조 문서는 디스크에서 고친 글을 다시 읽는다 — 옛 id 를 든 채 두면 다음 저장이 고친 참조를 옛 id 로 덮는다. 읽기는 다음 그리기의
                 // `ensureDocumentLoaded` 가 한다(옮기기는 다른 창의 그리기 안에서 돈다). 미저장 참조자는 계획이 거절해 여기 오지 않는다.
-                if ( bRewrittenReferrer && isDocumentDirty() == false && _bLoadFailed == SW_FALSE )
+                const bool bCleanLoaded = isDocumentDirty() == false && _bLoadFailed == SW_FALSE;
+                if ( bRewrittenReferrer && bCleanLoaded )
                     _bLoaded = SW_FALSE;
             } ) );
         }
@@ -262,19 +263,21 @@ namespace sw::editor
         if ( bApplied == false )
             SW_LOG_WARNING_ID( "EditorDocumentPanel.PendingTextNotApplied", "%# could not apply the autosave copy or the unsaved edits of '%#' - showing the file on disk", getPanelTitle(), _loadedAssetPath );
         // 옮기기만 한 문서는 글이 그대로라 되돌리기 기록을 잇는다. 글이 달라졌으면(사본 · 옮기며 고친 참조) 쥔 단계는 앞 글의 구간이라 버린다.
-        if ( movedText.empty() == false && ( bRestored || captureDocumentText() != movedText ) )
+        const bool bTextChanged = movedText.empty() == false && ( bRestored || captureDocumentText() != movedText );
+        if ( bTextChanged )
             resetDocumentHistory();
         // 사본 · 옮기기 앞 편집은 단계 없이 얹었다. 디스크 글과 다르면 저장할 때까지 미저장이다(비우기가 저장 지점을 되살리므로 그 뒤에 둔다).
-        if ( ( bRestored || bMovedUnsaved ) && captureDocumentText() != _lastSavedDocumentText )
+        const bool bPendingApplied = bRestored || bMovedUnsaved;
+        if ( bPendingApplied && captureDocumentText() != _lastSavedDocumentText )
             markDocumentDirty();
     }
 
     void EditorDocumentPanel::applyPendingAutosaveRestore()
     {
         // 복원할 문서가 이미 열려 있으면 읽기가 다시 오지 않는다 — 그 자리에서 사본 글을 되돌릴 수 있는 편집 한 단계로 적용한다(감사 E-1). 열려 있지 않은 문서는 읽은 직후(`markDocumentLoaded`)에 적용한다.
-        string restoredText;
-        if ( isDocumentLoaded() == false || _bLoadFailed == SW_TRUE || _loadedAssetPath.empty() ||
-             EditorAutosaveCommands::takePendingDocumentRestore( _loadedAssetPath, restoredText ) == false )
+        string     restoredText;
+        const bool bOpenDocument = isDocumentLoaded() && _bLoadFailed != SW_TRUE && _loadedAssetPath.empty() == false;
+        if ( bOpenDocument == false || EditorAutosaveCommands::takePendingDocumentRestore( _loadedAssetPath, restoredText ) == false )
             return;
         const string before = captureDocumentText();
         if ( restoreDocumentFromUndo( restoredText ) == false )
@@ -287,7 +290,8 @@ namespace sw::editor
 
     DocumentAutosaveResult EditorDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
     {
-        if ( isDocumentDirty() == false || _bLoadFailed == SW_TRUE || _loadedAssetPath.empty() )
+        const bool bHasUnsavedDocument = isDocumentDirty() && _bLoadFailed != SW_TRUE && _loadedAssetPath.empty() == false;
+        if ( bHasUnsavedDocument == false )
             return DocumentAutosaveResult::Nothing;
         if ( _pTextHistory->isHolding() || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
             return DocumentAutosaveResult::Deferred; // 끄는 중간 상태를 사본으로 두지 않는다 — 다음 프레임에 다시 묻는다
@@ -321,7 +325,8 @@ namespace sw::editor
     {
         // 읽을 경로는 여기서 한 번 정해 파생에 넘긴다. 열린 경로는 읽기 결과를 본 뒤에만 바꾼다.
         // 첫 읽기(`EditorDocumentLoadPolicy::OnOpen`) · 그리기 전 Reload 도 포커스 문서를 연다(작업 공간 없는 패널 테스트는 포커스도 없다).
-        if ( _loadedAssetPath.empty() && _acceptedAssetPath.empty() && editor::findSubsystem<EditorWorkspaceSubsystem>() != nullptr )
+        const bool bNoDocument = _loadedAssetPath.empty() && _acceptedAssetPath.empty();
+        if ( bNoDocument && editor::findSubsystem<EditorWorkspaceSubsystem>() != nullptr )
             acceptFocusedDocument();
         string path = _acceptedAssetPath.empty() ? _loadedAssetPath : std::move( _acceptedAssetPath );
         _acceptedAssetPath.clear();

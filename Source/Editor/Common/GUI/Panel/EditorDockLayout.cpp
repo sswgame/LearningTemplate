@@ -255,7 +255,8 @@ namespace sw::editor
             ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( pTitle ).c_str() );
             if ( pWindow == nullptr || pWindow->Active == false )
                 continue;
-            if ( pWindow->DockNode != nullptr && pWindow->DockTabIsVisible && _frontTabFrameCount >= kMinFocusFrames )
+            const bool bFrontTab = pWindow->DockNode != nullptr && pWindow->DockTabIsVisible;
+            if ( bFrontTab && _frontTabFrameCount >= kMinFocusFrames )
                 continue;
             bAllStable = false;
             ImGui::FocusWindow( pWindow ); // 도킹된 창이면 그 노드의 탭 막대에서 이 탭을 선택한다

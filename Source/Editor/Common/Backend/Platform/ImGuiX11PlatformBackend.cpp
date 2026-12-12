@@ -496,8 +496,9 @@ namespace sw::editor
         /** @brief 뷰포트 깃발이 바뀌었으면 바뀐 힌트만 다시 적습니다(ImGui 가 프레임마다 부른다). 메인 창은 이 백엔드가 만든 창이 아니라 건드리지 않는다. */
         void updateWindow( ImGuiViewport* pViewport )
         {
-            ViewportData* pData = pViewport != nullptr ? static_cast<ViewportData*>( pViewport->PlatformUserData ) : nullptr;
-            if ( _pDisplay == nullptr || pData == nullptr || pData->_bOwned == false || pData->_windowHandle == 0 )
+            ViewportData* pData      = pViewport != nullptr ? static_cast<ViewportData*>( pViewport->PlatformUserData ) : nullptr;
+            const bool    bOwnWindow = pData != nullptr && pData->_bOwned && pData->_windowHandle != 0;
+            if ( _pDisplay == nullptr || bOwnWindow == false )
                 return;
             const ImGuiViewportFlags flags   = pViewport->Flags & kHintFlags;
             const ImGuiViewportFlags changed = flags ^ pData->_hintFlags;

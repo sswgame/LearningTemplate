@@ -42,7 +42,8 @@ namespace sw::editor
     bool EditorAssetClassifier::classifyAsset( string_view displayID, EditorAssetIndexEntry& outEntry )
     {
         // 작업 도메인(시나리오 사본)은 실행마다의 사본이라 목록에 넣지 않는다 — 색인은 그것도 들지만 고를 에셋이 아니다.
-        if ( displayID.empty() || AssetPaths::isScratchAssetID( displayID ) || AssetPaths::findRootKind( displayID ) == ContentRootKind::Source )
+        const bool bListed = displayID.empty() == false && AssetPaths::isScratchAssetID( displayID ) == false && AssetPaths::findRootKind( displayID ) != ContentRootKind::Source;
+        if ( bListed == false )
             return false;
         const EditorAssetTypeRegistration* pInfo = EditorAssetTypeRegistry::findKindInfoForPath( displayID );
         if ( pInfo == nullptr )

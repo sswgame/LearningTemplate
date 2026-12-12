@@ -75,7 +75,8 @@ namespace sw::editor
 
     void EditorPreviewPanel::drawPreviewBar( const float2& origin, const float2& size )
     {
-        if ( _viewport.isInitialized() == false || size._x <= 1.0f || size._y <= 1.0f )
+        const bool bTooSmall = size._x <= 1.0f || size._y <= 1.0f;
+        if ( _viewport.isInitialized() == false || bTooSmall )
             return;
         StringBuilder<constant::buffer::kMax128> scopeBuilder;
         scopeBuilder.appendFormat( "%#.preview", getDocumentKind().getID() );

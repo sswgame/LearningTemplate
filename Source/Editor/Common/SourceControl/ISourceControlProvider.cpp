@@ -25,7 +25,8 @@ namespace sw::editor
         string text;
         for ( const string& line : listLine )
         {
-            if ( text.empty() && ( line.empty() || line.front() != '[' ) )
+            const bool bNotHeader = line.empty() || line.front() != '[';
+            if ( text.empty() && bNotHeader )
                 continue;
             text += line;
         }
@@ -82,7 +83,8 @@ namespace sw::editor
         outListChange.clear();
         const auto unquote = []( string_view path )
         {
-            if ( path.size() >= 2 && path.front() == '"' && path.back() == '"' )
+            const bool bQuoted = path.size() >= 2 && path.front() == '"' && path.back() == '"';
+            if ( bQuoted )
                 path = path.substr( 1, path.size() - 2 );
             return string( path );
         };
@@ -110,6 +112,7 @@ namespace sw::editor
                 change._path = unquote( rest );
             }
             const bool bConflict = indexState == 'U' || worktreeState == 'U' || ( indexState == 'A' && worktreeState == 'A' ) || ( indexState == 'D' && worktreeState == 'D' );
+            const bool bModified = indexState == 'M' || worktreeState == 'M' || indexState == 'T' || worktreeState == 'T';
             if ( indexState == '?' && worktreeState == '?' )
             {
                 change._kind = SourceControlChangeKind::Untracked;
@@ -130,7 +133,7 @@ namespace sw::editor
             {
                 change._kind = SourceControlChangeKind::Deleted;
             }
-            else if ( indexState == 'M' || worktreeState == 'M' || indexState == 'T' || worktreeState == 'T' )
+            else if ( bModified )
             {
                 change._kind = SourceControlChangeKind::Modified;
             }

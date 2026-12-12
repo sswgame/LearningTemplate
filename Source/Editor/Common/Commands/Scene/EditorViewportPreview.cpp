@@ -155,9 +155,10 @@ namespace sw::editor
                                            pType->_name.c_str(), pMethod->_name.c_str(), kDialogueLinePreview );
                         continue;
                     }
-                    const TaskValue         result = pMethod->_invoker( pComp, TaskArgs{ string{ graphPath }, speakerID, string{ text } } );
-                    const GameObjectHandle* pBound = result.getPointer<GameObjectHandle>();
-                    if ( speakerObject.isValid() == false && pBound != nullptr && pBound->isValid() )
+                    const TaskValue         result      = pMethod->_invoker( pComp, TaskArgs{ string{ graphPath }, speakerID, string{ text } } );
+                    const GameObjectHandle* pBound      = result.getPointer<GameObjectHandle>();
+                    const bool              bBoundValid = pBound != nullptr && pBound->isValid();
+                    if ( speakerObject.isValid() == false && bBoundValid )
                         speakerObject = *pBound;
                 }
             }

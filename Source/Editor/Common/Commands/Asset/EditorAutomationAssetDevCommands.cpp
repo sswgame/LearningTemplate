@@ -182,7 +182,8 @@ namespace sw::editor
              */
             static DevCommandResult runOverwriteScratchAsset( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 || isScratchArgument( listArgument[0] ) == false || isScratchArgument( listArgument[1] ) == false )
+                const bool bScratchPair = listArgument.size() == 2 && isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
+                if ( bScratchPair == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "asset.overwriteScratch takes two asset ids under %# (source, target)", AssetPaths::kScratchPrefix );
@@ -192,7 +193,8 @@ namespace sw::editor
                 const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[1] ).str() );
                 string                   text;
-                if ( sourcePath.has_value() == false || targetPath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ).has_value() == false )
+                const bool               bSourceRead = sourcePath.has_value() && targetPath.has_value() && FileUtil::readTextFile( *sourcePath, text ).has_value();
+                if ( bSourceRead == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
@@ -343,7 +345,8 @@ namespace sw::editor
             /** @brief `scratch/` 아래 id 둘(원본 · 대상)을 디스크 옮기기 하나로 풉니다. 원본은 있는 파일, 대상은 만들 자리다(`AssetPaths::toDiskPath`). */
             [[nodiscard]] static expected<EditorAssetMove> readScratchMove( const vector<string>& listArgument, size_t argumentCount, const utf8* pCommand )
             {
-                if ( listArgument.size() != argumentCount || isScratchArgument( listArgument[0] ) == false || isScratchArgument( listArgument[1] ) == false )
+                const bool bScratchPair = listArgument.size() == argumentCount && isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
+                if ( bScratchPair == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
                 const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( listArgument[0] ).str() );
                 const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathText::normalizePath( listArgument[1] ).str() );

@@ -73,8 +73,9 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "RigFileRewrite.RigNoNodesRig", "Rig '%#': no 'nodes', rig settings not saved", sourceLabel );
             return false;
         }
-        XMLNode targets = root.findChild( "targets" );
-        if ( targets.isValid() == false && bVariant && saveParams._listTarget.empty() == false )
+        XMLNode    targets            = root.findChild( "targets" );
+        const bool bVariantHasTargets = bVariant && saveParams._listTarget.empty() == false;
+        if ( targets.isValid() == false && bVariantHasTargets )
             targets = root.appendChild( "targets" );
         for ( const RigTargetSaveParams& params : saveParams._listTarget )
         {

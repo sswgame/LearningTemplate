@@ -18,8 +18,9 @@ namespace sw::editor
         void onSetIMEData( ImGuiContext* pContext, ImGuiViewport* pViewport, ImGuiPlatformImeData* pData )
         {
             (void)pContext;
-            ImGuiTextInputBridge* const pBridge = static_cast<ImGuiTextInputBridge*>( ImGui::GetPlatformIO().Platform_ImeUserData );
-            if ( pBridge != nullptr && pViewport != nullptr && pData != nullptr )
+            ImGuiTextInputBridge* const pBridge  = static_cast<ImGuiTextInputBridge*>( ImGui::GetPlatformIO().Platform_ImeUserData );
+            const bool                  bHasData = pViewport != nullptr && pData != nullptr;
+            if ( pBridge != nullptr && bHasData )
                 pBridge->onIMEData( *pViewport, *pData );
         }
     } // namespace

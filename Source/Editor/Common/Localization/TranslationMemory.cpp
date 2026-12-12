@@ -52,8 +52,9 @@ namespace sw
         }
         // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.
         ValidationContext context( sourceName );
-        const XMLNode     entries = root.findChild( "entries" );
-        if ( XMLReadUtil::hasOnlyKnownNames( root, { "culture" }, { "entries" }, context ) == false || entries.isValid() == false || root.findAttribute( "culture" ) == nullptr )
+        const XMLNode     entries    = root.findChild( "entries" );
+        const bool        bValidRoot = XMLReadUtil::hasOnlyKnownNames( root, { "culture" }, { "entries" }, context ) && entries.isValid() && root.findAttribute( "culture" ) != nullptr;
+        if ( bValidRoot == false )
         {
             (void)context.report();
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries>…</entries></TranslationMemory> and nothing else", sourceName } );

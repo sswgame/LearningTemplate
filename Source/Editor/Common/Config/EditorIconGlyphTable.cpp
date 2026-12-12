@@ -16,7 +16,8 @@ namespace sw::editor
     {
         constexpr uint32 kMaxBasicPlaneCodepoint = 0xFFFFu; // ImGui 글리프 범위가 16 비트다
         uint32           value{ 0 };
-        if ( StringUtil::tryParseCodepointNotation( text, value ) == false || value == 0 || value > kMaxBasicPlaneCodepoint )
+        const bool       bBasicPlane = StringUtil::tryParseCodepointNotation( text, value ) && value != 0 && value <= kMaxBasicPlaneCodepoint;
+        if ( bBasicPlane == false )
             return false; // 0 은 ImGui 범위 표의 끝 표시다
         outCodepoint = static_cast<uint16>( value );
         return true;
