@@ -17,8 +17,6 @@
 
 #include "Dev/Engine/EngineDevAPI.h"
 
-#include "Engine/Content/AssetPaths.h"
-
 namespace sw
 {
     class ValidationContext;
