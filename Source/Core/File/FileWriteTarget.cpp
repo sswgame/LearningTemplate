@@ -24,7 +24,11 @@ namespace sw
         {
             PlatformFileSystem::FileStatus status{};
             const string                   parent{ PathText::getFolderPart( folder ) };
-            if ( PlatformFileSystem::queryStatus( folder, status ) || status._bLink || parent.empty() || parent == folder )
+            const bool                     bExists = PlatformFileSystem::queryStatus( folder, status );
+            // 열기와 조회 사이에 다른 스레드가 만든 평범한 폴더는 열 수 없는 항목이 아니다(병렬 임포트 · 쿠킹). 한 번 더 연다.
+            if ( bExists && status._kind == PlatformFileSystem::FileKind::Folder && status._bLink == false && PlatformFileSystem::openHeldFolder( folder, target._folder ) )
+                break;
+            if ( bExists || status._bLink || parent.empty() || parent == folder )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "the parent folder of the write target cannot be opened", folder } );
             target._listMissing.insert( target._listMissing.begin(), string{ PathText::getFileNamePart( folder ) } );
             folder = parent;
