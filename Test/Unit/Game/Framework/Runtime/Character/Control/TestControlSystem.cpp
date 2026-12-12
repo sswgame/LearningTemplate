@@ -319,6 +319,7 @@ SW_TEST_CASE( ControlSystemTest, InputPeerFollowsThePossession )
 // 켜면 AI 가 쥐고, 끄면 플레이어 0 이 되찾고 AI 는 사라진다. 다른 조종자(컷신)가 쥔 폰은 끈 채 그대로 둔다.
 SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
 {
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 리그의 입력 맵에 폰의 이동 액션이 없다
     ControlRig         rig;
     AutoPlayPossession autoPlay;
     GameObjectHandle   aiObject{};
