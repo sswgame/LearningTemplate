@@ -332,6 +332,7 @@ namespace sw
         , _pSecretVault{ nullptr }
         , _refreshCursor{ 0 }
         , _revocationScanJob{}
+        , _revocationScanCursor{}
         , _afterDeleteReplay{}
         , _store{}
         , _listAfterDeleteAccount{}
@@ -487,21 +488,22 @@ namespace sw
         if ( bMayScan == false || _revocationScanJob.tryStart( now ) == false )
             return;
         const int32 maxCount = _settings._revocationBatchSize;
-        _store.submit( [maxCount]( IServiceStoreConnection& connection )
+        _store.submit( [maxCount, afterKey = _revocationScanCursor]( IServiceStoreConnection& connection )
         {
-            ServiceStoreRead<vector<LoginRevocationEntry>> read;
-            read._result = LoginStoreLogic::listRevocations( connection, maxCount, read._value );
+            ServiceStoreRead<LoginRevocationPage> read;
+            read._result = LoginStoreLogic::listRevocations( connection, afterKey, maxCount, read._value );
             return read;
-        }, [this, now]( ServiceStoreRead<vector<LoginRevocationEntry>>& read )
+        }, [this, now]( ServiceStoreRead<LoginRevocationPage>& read )
         { applyRevocationScan( std::move( read._value ), read.isOk(), now ); } );
     }
 
-    void LoginLogic::applyRevocationScan( vector<LoginRevocationEntry>&& listEntry, bool bReadOk, UnixMilliseconds now )
+    void LoginLogic::applyRevocationScan( LoginRevocationPage&& page, bool bReadOk, UnixMilliseconds now )
     {
         _revocationScanJob.finish();
         if ( bReadOk == false || _pSecretVault == nullptr )
-            return; // 저장소에 문제가 있으므로 다음 주기에 다시 읽는다
-        for ( LoginRevocationEntry& entry : listEntry )
+            return; // 저장소에 문제가 있으므로 다음 주기에 같은 자리부터 다시 읽는다
+        _revocationScanCursor = page._bMore ? page._lastKey : string{};
+        for ( LoginRevocationEntry& entry : page._listEntry )
         {
             IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( entry._provider );
             if ( pProvider == nullptr || pProvider->supportsRevocation() == false )

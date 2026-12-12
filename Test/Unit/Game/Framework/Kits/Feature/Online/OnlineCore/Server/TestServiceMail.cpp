@@ -89,6 +89,29 @@ SW_TEST_CASE( ServiceMailTest, RewardMailIsSentOnce )
 }
 
 /**
+ * @brief [ServiceMailTest] 읽을 수 없는 알림 줄은 오류 로그와 함께 지우고 뒤 알림을 보낸다.
+ * @details 결함: 깨진 줄 하나가 묶음 전체를 Invalid 로 돌려, 그 줄이 맨 앞에 남는 동안 모든 새 우편 알림이 멈췄다.
+ */
+SW_TEST_CASE( ServiceMailTest, UnreadableNotificationDoesNotBlockTheRest )
+{
+    SW_EXPECT_LOG( "ServiceMail.NotificationUnreadable" );
+    sw::MemoryServiceDatabase database;
+    sw::ServiceTransaction    broken;
+    sw::ServiceStoreTestAccess::putBytes( broken, sw::ServiceMail::getNotificationTable(), "0", sw::vector<uint8>{ 0xFF } ); // TTL 색인 키 모양이 아니고 맨 앞에 선다
+    SW_REQUIRE_TRUE( database.commit( broken ) == sw::ServiceStoreResult::Ok );
+    sw::string mailKey;
+    bool       bReplayed = false;
+    SW_REQUIRE_TRUE( send( database, makeReward( "reward.quest2.22", 5 ), mailKey, bReplayed ) == sw::LedgerResult::Ok );
+
+    sw::vector<sw::ServiceMailNotification> listNotification;
+    SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, 10, listNotification ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_EQUAL( mailKey, listNotification[0]._mailKey );
+    SW_EXPECT_EQUAL( kRecipient, listNotification[0]._recipientAccountID );
+    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceMail::getNotificationTable() ) );
+}
+
+/**
  * @brief [ServiceMailTest] 플레이어가 보낸 첨부는 보낸 계정에서 우편 맡김으로 옮겨지고, 모자라면 아무것도 붙이지 않는다. 감사는 균형이다
  */
 SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )

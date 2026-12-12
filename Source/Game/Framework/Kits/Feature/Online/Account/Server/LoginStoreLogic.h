@@ -57,6 +57,14 @@ namespace sw
         string        _provider{};
         uint64        _accountID{ 0 };
     };
+
+    /** @brief 철회 대기열 한 쪽입니다(`LoginStoreLogic::listRevocations`). 다음 읽기는 `_lastKey` 뒤에서 잇고, `_bMore` 가 거짓이면 처음으로 돌아간다. */
+    struct LoginRevocationPage
+    {
+        vector<LoginRevocationEntry> _listEntry{};
+        string                       _lastKey{}; ///< 쪽이 가득 찼으면 그 쪽의 마지막 키다(키가 깨진 항목도 센다). 가득 차지 않았으면 빈다
+        bool                         _bMore{ false };
+    };
 } // namespace sw
 
 namespace sw
@@ -200,8 +208,12 @@ namespace sw
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
         void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );
-        /** @brief 철회 대기열을 @p maxCount 개까지 읽어 @p outListEntry 뒤에 붙입니다(키 순서). 키가 깨진 항목은 건너뜁니다. */
-        [[nodiscard]] static ServiceStoreResult listRevocations( IServiceStoreConnection& connection, int32 maxCount, vector<LoginRevocationEntry>& outListEntry );
+        /**
+         * @brief 키 @p afterKey 뒤의 철회 대기열을 @p maxCount 개까지 키 순서로 읽어 @p outPage 에 둡니다. 키가 깨진 항목은 건너뜁니다.
+         * @details 남는 항목(이 서버에 없는 제공자 · 풀 수 없는 비밀 · 제공자에 닿지 못한 철회)은 지워지지 않는다. 늘 처음부터 읽으면 이들이 앞 자리를 채워 뒤 항목은 철회되지 않는다.
+         *          그래서 부르는 쪽이 `_lastKey` 를 들고 다음 읽기를 그 뒤에서 잇는다.
+         */
+        [[nodiscard]] static ServiceStoreResult listRevocations( IServiceStoreConnection& connection, string_view afterKey, int32 maxCount, LoginRevocationPage& outPage );
         /** @brief 세션 표의 TTL 규칙입니다(TTL 색인 `login_session_expiry` + 색인 없는 옛 세션의 백필). 만료가 지난 세션 · 묘비를 지운다 — 지운 세션의 토큰은 이미 쓸 수 없다. */
         static ServiceTTLRule makeSessionTTLRule( Duration expireAfter );
         /** @brief 철회가 끝난 항목을 지웁니다. */

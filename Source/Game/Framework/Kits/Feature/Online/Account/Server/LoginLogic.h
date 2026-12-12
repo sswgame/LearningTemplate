@@ -48,7 +48,7 @@ namespace sw
     struct LoginCallInput;
     struct LoginMaintenanceInput;
     struct LoginPasswordCall;
-    struct LoginRevocationEntry;
+    struct LoginRevocationPage;
     struct LoginStoreResult;
 
     class CacheStoreRouter;
@@ -297,7 +297,7 @@ namespace sw
         /** @brief 저장 일의 완료입니다. 밀려남, 오프라인, 끊김, 온라인, 이벤트 순서로 적용합니다. */
         void applyCompletion( LoginCompletion&& completion, const LoginStoreResult& serviceResult );
         /** @brief 철회 대기열 읽기의 완료입니다. 읽은 항목의 비밀을 풀어 제공자에 철회를 맡깁니다. */
-        void applyRevocationScan( vector<LoginRevocationEntry>&& listEntry, bool bReadOk, UnixMilliseconds now );
+        void applyRevocationScan( LoginRevocationPage&& page, bool bReadOk, UnixMilliseconds now );
 
     private:
         EventBuffer<LoginEvent>                                            _eventBuffer;
@@ -320,6 +320,7 @@ namespace sw
         const LoginSecretVault*                                            _pSecretVault;
         size_t                                                             _refreshCursor;
         ServicePeriodicJob                                                 _revocationScanJob;          ///< 철회 대기열 읽기이다(`_revocationScanMs` 주기)
+        string                                                             _revocationScanCursor;       ///< 다음 철회 대기열 읽기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
         ServiceBackfillJob                                                 _afterDeleteReplay;          ///< 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAfterDeleteAccount`)
         Duration                                                           _afterDeleteReplayRollout{}; ///< 다시 돌기의 순차 배포 창(`setAfterDeleteAccount`)
         ServiceStoreTracker                                                _store;                      ///< 저장소에 맡긴 일의 앞이다

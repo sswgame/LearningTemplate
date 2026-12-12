@@ -228,17 +228,23 @@ namespace sw
         vector<ServiceMailNotification> listNotification;
         for ( const ServiceRecord& record : listRecord )
         {
+            transaction.erase( getNotificationTable(), record._key, record._version );
             UnixMilliseconds              created{};
             string_view                   mailKey;
+            uint64                        recipientAccountID = 0;
             ServiceMailNotificationRecord stored;
-            if ( ServiceTTLRule::parseTTLIndexKey( record._key, created, mailKey ) == false || getNotificationTable().decode( record, stored ) == false )
-                return ServiceStoreResult::Invalid;
+            const bool                    bReadable = ServiceTTLRule::parseTTLIndexKey( record._key, created, mailKey ) && parseRecipient( mailKey, recipientAccountID ) &&
+                                   getNotificationTable().decode( record, stored );
+            if ( bReadable == false )
+            {
+                // 알림은 푸시 힌트일 뿐이고 우편은 우편함에 남는다. 남기면 앞자리를 막아 뒤 알림이 모두 멈추므로 지우기만 한다
+                SW_LOG_ERROR_ID( "ServiceMail.NotificationUnreadable", "The mail notification '%#' cannot be read - it is dropped without a push", record._key.c_str() );
+                continue;
+            }
             ServiceMailNotification& notification = listNotification.emplace_back();
             notification._mailKey                 = string( mailKey );
             notification._titleKey                = std::move( stored._titleKey );
-            if ( parseRecipient( notification._mailKey, notification._recipientAccountID ) == false )
-                return ServiceStoreResult::Invalid;
-            transaction.erase( getNotificationTable(), record._key, record._version );
+            notification._recipientAccountID      = recipientAccountID;
         }
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed == ServiceStoreResult::Ok )

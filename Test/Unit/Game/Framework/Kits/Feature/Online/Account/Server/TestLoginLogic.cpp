@@ -9,6 +9,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
@@ -17,8 +18,10 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
 
@@ -703,4 +706,52 @@ SW_TEST_CASE( LoginLogicTest, PlatformNonceIsServerIssuedAndUsedOnce )
     SW_EXPECT_TRUE( rig.platformLogin( spoofedTicket.view() )._result == LoginResult::ProviderRejected );
     SW_EXPECT_TRUE( rig.platformLogin( "subject:sub1:Hero" )._result == LoginResult::ProviderRejected );
     SW_EXPECT_EQUAL( 1, rig._provider.getSubmittedCount() ); // 거절은 제공자에 닿지 않았다
+}
+
+/**
+ * @brief [LoginLogicTest] 철회 대기열 읽기는 앞 쪽의 마지막 키 뒤에서 잇는다.
+ * @details 결함: 늘 처음부터 한 쪽만 읽어, 이 서버에 없는 제공자의 항목이 앞자리를 채우면 뒤 항목의 연동 비밀은 영영 철회되지 않았다.
+ */
+SW_TEST_CASE( LoginLogicTest, RevocationScanResumesAfterTheLastKey )
+{
+    SW_EXPECT_LOG( "LoginLogic.LoginRevokeQueueHolds" );
+    test::FakeNetSecurityProvider security;
+    security._bRandomOk = SW_TRUE;
+    security._bAEADOk   = SW_TRUE;
+    const uint8      arrVaultKey[LoginSecretVault::kKeySize]{ 9, 8, 7 };
+    LoginSecretVault vault;
+    vault.initialize( &security, arrVaultKey );
+
+    MemoryServiceDatabase database;
+    const hashed_string   revokeTable{ "login_revoke_queue" };
+    vector<uint8>         listSealed;
+    SW_REQUIRE_TRUE( vault.seal( "secret-3", "fake", listSealed ) );
+    ServiceTransaction queue;
+    ServiceStoreTestAccess::putBytes( queue, revokeTable, "aaa/0000000000000001", vector<uint8>{ 1 } ); // 이 서버에 없는 제공자 — 대기열에 남는다
+    ServiceStoreTestAccess::putBytes( queue, revokeTable, "aaa/0000000000000002", vector<uint8>{ 2 } );
+    ServiceStoreTestAccess::putBytes( queue, revokeTable, "fake/0000000000000003", listSealed );
+    SW_REQUIRE_TRUE( database.commit( queue ) == ServiceStoreResult::Ok );
+
+    LoginLogicDesc settings       = makeLoginLogicSettings();
+    settings._revocationBatchSize = 2;
+    LoginFixture rig( database, settings );
+    rig._provider.enableRevocation();
+    rig._service.setSecretVault( &vault );
+    const auto pollAt = [&rig]( UnixMilliseconds now )
+    {
+        for ( int32 round = 0; round < 4; ++round )
+        {
+            rig._service.update( now );
+            while ( rig._store.pollCompletions() > 0 )
+            {
+            }
+        }
+    };
+    pollAt( kNow ); // 첫 읽기는 앞 두 자리(aaa/…)만 읽는다
+    SW_EXPECT_TRUE( rig._provider.getRevokedSecrets().empty() );
+
+    pollAt( kNow + settings._revocationScanMs );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getRevokedSecrets().size() );
+    SW_EXPECT_EQUAL( string( "secret-3" ), rig._provider.getRevokedSecrets()[0] );
+    SW_EXPECT_EQUAL( 2, database.countRecords( revokeTable ) ); // 철회한 항목만 지웠다
 }
