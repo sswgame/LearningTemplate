@@ -865,7 +865,7 @@ SW_TEST_CASE( KartGhostTest, FrameBits )
 }
 
 /**
- * @brief [KartGhostTest] 왕복은 머리와 프레임을 지키고 쓰던 버퍼를 다시 써도 된다. 깨진 바이트는 거절하고 상태를 둔다. 결함: 음수 기록을 받았다(0 은 "끝까지 달리지 않음" 인데 음수는 뜻이 없다)
+ * @brief [KartGhostTest] 왕복은 머리와 프레임을 지키고 쓰던 버퍼를 다시 써도 된다. 깨진 바이트는 거절하고 상태를 둔다. 결함: 음수 기록을 받았다(0 은 "끝까지 달리지 않음" 인데 음수는 뜻이 없다). 결함: 0 에 가까운 걸음을 받아 재생이 멈췄다
  */
 SW_TEST_CASE( KartGhostTest, SerializeRoundTripAndRejection )
 {
@@ -904,6 +904,11 @@ SW_TEST_CASE( KartGhostTest, SerializeRoundTripAndRejection )
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.0f, 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, -0.1f, 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, std::numeric_limits<float32>::quiet_NaN(), 0.0f, 0 ) ) );
+    // 결함: 0 에 가까운 양수 걸음을 받아, 재생의 고정 걸음 타이머가 한 프레임에 수십억 걸음을 돌며 멈췄다
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, std::numeric_limits<float32>::denorm_min(), 0.0f, 0 ) ) );
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, sw::KartGhost::kMinStep * 0.5f, 0.0f, 0 ) ) );
+    SW_EXPECT_TRUE( read( KartTestUtil::writeGhostHead( ghostFormat, sw::KartGhost::kMinStep, 0.0f, 0 ) ) );
+    SW_REQUIRE_TRUE( restored.deserialize( buffer.data(), static_cast<int32>( buffer.size() ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.1f, -1.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.1f, 0.0f, 1000000 ) ) ); // 남은 바이트로 담을 수 없는 수
     SW_EXPECT_EQUAL( 2, restored.getFrameCount() );

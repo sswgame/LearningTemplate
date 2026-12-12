@@ -136,7 +136,7 @@ namespace sw
         float32 startYaw{ 0.0f };
         float32 step{ 0.0f };
         float32 finishTime{ 0.0f };
-        // NaN 간격은 아래 `step <= 0` 을 빠져나간다 — 유한한 값만 받는다.
+        // NaN 간격은 아래 크기 비교를 빠져나가므로 유한한 값만 받는다. 순위표에서 받은 바이트라 0 에 가까운 양수 걸음도 거절한다(`kMinStep`).
         startPosition._x   = reader.readFiniteFloat();
         startPosition._y   = reader.readFiniteFloat();
         startPosition._z   = reader.readFiniteFloat();
@@ -149,7 +149,7 @@ namespace sw
         const uint64 frameCount        = reader.readVarUint();
         const int32  frameBits         = 8 + 8 + KartGhostInternal::kButtonBits;
         const bool   bCountFits        = frameCount <= static_cast<uint64>( reader.getBitsRemaining() / frameBits );
-        const bool   bInvalidGhostData = reader.hasFailed() || bCountFits == false || step <= 0.0f || finishTime < 0.0f;
+        const bool   bInvalidGhostData = reader.hasFailed() || bCountFits == false || step < kMinStep || finishTime < 0.0f;
         if ( bInvalidGhostData )
             return false;
         vector<KartGhostFrame> listFrame;
