@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -13,9 +14,6 @@
 
 #include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/FileWatch/FileWatcher.h"
-
-// Windows.h 전체를 헤더에 넣지 않도록 HANDLE 만 전방 선언한다.
-using HANDLE = void*;
 
 namespace sw
 {
@@ -51,11 +49,13 @@ namespace sw
 
     private:
         // 큐 · 뮤텍스 · 감시 경로 · 넘침 표시는 FileWatcher 가 가진다. 세 플랫폼이 똑같이 가져야 하는 것들이다.
-        HANDLE       _hFolder;
-        HANDLE       _hCompletionPort;
-        sw::thread   _workerThread;
-        atomic<bool> _bIsWatching;
-        ScanDepth    _depth;
+        // 두 핸들은 `stopWatching` 이 워커를 합류한 뒤 폴더 → 완료 포트 차례로 닫는다(워커가 둘 다 쓴다). 소멸자도 `stopWatching` 을 거친다.
+        // 이 헤더는 짝 `.cpp` 만 include 하고 Windows 헤더는 pch 로 이미 모든 TU 에 든다.
+        ScopedWindowsHandle _folder;
+        ScopedWindowsHandle _completionPort;
+        sw::thread          _workerThread;
+        atomic<bool>        _bIsWatching;
+        ScanDepth           _depth;
     };
 
 } // namespace sw

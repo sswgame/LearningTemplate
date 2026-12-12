@@ -12,6 +12,7 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
+    #include "Core/Base/Windows/ScopedWindowsHandle.h"
 
     #include <DbgHelp.h>
     #include <cstdlib>
@@ -58,36 +59,25 @@ namespace sw
                 return fullPath.empty() ? wstring{} : StringUtil::utf8ToUTF16( fullPath.c_str() );
             }
 
-            /** @brief 자식의 표준 출력 · 입력에 쓰는 파이프 끝 넷입니다. 쓰는 끝 · 읽는 끝 중 자식에게 줄 끝은 `closeChildEnds` 로 부모가 닫습니다. */
+            /**
+             * @brief 자식의 표준 출력 · 입력에 쓰는 파이프 끝 넷입니다. 쓰는 끝 · 읽는 끝 중 자식에게 줄 끝은 `closeChildEnds` 로 부모가 닫습니다.
+             *        `launch` 가 `Process` 로 넘기지 않은 끝은 이 객체가 사라질 때 닫힌다(실패 경로마다 닫는 줄을 두지 않는다).
+             */
             struct StdPipes
             {
-                HANDLE _hOutRead{ nullptr };
-                HANDLE _hOutWrite{ nullptr };
-                HANDLE _hInRead{ nullptr };
-                HANDLE _hInWrite{ nullptr };
+                ScopedWindowsHandle _outRead;
+                ScopedWindowsHandle _outWrite;
+                ScopedWindowsHandle _inRead;
+                ScopedWindowsHandle _inWrite;
 
-                static void closeHandle( HANDLE& inoutHandle )
-                {
-                    if ( inoutHandle != nullptr )
-                    {
-                        CloseHandle( inoutHandle );
-                        inoutHandle = nullptr;
-                    }
-                }
-
-                /** @brief 자식에게 넘긴 끝(표준 출력의 쓰는 끝, 표준 입력의 읽는 끝)을 닫습니다. 띄운 뒤 부모는 쓸모가 없다. */
+                /**
+                 * @brief 자식에게 넘긴 끝(표준 출력의 쓰는 끝, 표준 입력의 읽는 끝)을 닫습니다. 띄운 뒤 부모는 쓸모가 없다.
+                 * @details 부모가 쓰는 끝을 쥐고 있으면 자식이 끝나도 읽는 쪽이 EOF 를 받지 못한다. 그래서 띄운 바로 뒤에 닫는다.
+                 */
                 void closeChildEnds()
                 {
-                    closeHandle( _hOutWrite );
-                    closeHandle( _hInRead );
-                }
-
-                void closeAll()
-                {
-                    closeHandle( _hOutRead );
-                    closeHandle( _hOutWrite );
-                    closeHandle( _hInRead );
-                    closeHandle( _hInWrite );
+                    _outWrite.reset();
+                    _inRead.reset();
                 }
             };
 
@@ -154,29 +144,35 @@ namespace sw
                 saAttribute.bInheritHandle       = TRUE;
                 saAttribute.lpSecurityDescriptor = nullptr;
 
-                if ( CreatePipe( &outPipes._hOutRead, &outPipes._hOutWrite, &saAttribute, 0 ) == FALSE )
+                // `CreatePipe` 는 맨 핸들 둘을 채운다. 받자마자 소유 형식에 넘긴다.
+                HANDLE hRead{ nullptr };
+                HANDLE hWrite{ nullptr };
+                if ( CreatePipe( &hRead, &hWrite, &saAttribute, 0 ) == FALSE )
                 {
                     SW_LOG_ERROR_ID( "WindowsProcess.CreatePipeFailed", "CreatePipe failed!" );
                     return false;
                 }
-                SetHandleInformation( outPipes._hOutRead, HANDLE_FLAG_INHERIT, 0 );
+                outPipes._outRead.reset( hRead );
+                outPipes._outWrite.reset( hWrite );
+                SetHandleInformation( outPipes._outRead.get(), HANDLE_FLAG_INHERIT, 0 );
 
                 // 표준 입력: 파이프(쓰는 끝은 이 프로세스만) 또는 NUL.
                 if ( bPipeStandardInput )
                 {
-                    if ( CreatePipe( &outPipes._hInRead, &outPipes._hInWrite, &saAttribute, 0 ) == FALSE )
+                    if ( CreatePipe( &hRead, &hWrite, &saAttribute, 0 ) == FALSE )
                     {
-                        outPipes.closeAll();
+                        outPipes = StdPipes{};
                         SW_LOG_ERROR_ID( "WindowsProcess.CreatePipeStdinFailed", "CreatePipe (stdin) failed!" );
                         return false;
                     }
-                    SetHandleInformation( outPipes._hInWrite, HANDLE_FLAG_INHERIT, 0 );
+                    outPipes._inRead.reset( hRead );
+                    outPipes._inWrite.reset( hWrite );
+                    SetHandleInformation( outPipes._inWrite.get(), HANDLE_FLAG_INHERIT, 0 );
                 }
                 else
                 {
-                    outPipes._hInRead = CreateFileW( L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttribute, OPEN_EXISTING, 0, nullptr );
-                    if ( outPipes._hInRead == INVALID_HANDLE_VALUE )
-                        outPipes._hInRead = nullptr;
+                    // 열지 못하면 빈 핸들로 남고 자식은 표준 입력 없이 뜬다
+                    outPipes._inRead.reset( CreateFileW( L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttribute, OPEN_EXISTING, 0, nullptr ) );
                 }
                 return true;
             }
@@ -206,9 +202,9 @@ namespace sw
                 /** @brief @p pipes 의 자식 쪽 끝만 물려주는 목록을 만듭니다. 만들지 못하면 false 이고 목록은 비어 있습니다. */
                 [[nodiscard]] bool initialize( const StdPipes& pipes )
                 {
-                    _arrHandle[0]                   = pipes._hOutWrite;
-                    _arrHandle[1]                   = pipes._hInRead;
-                    const DWORD inheritedHandleSize = static_cast<DWORD>( sizeof( HANDLE ) * ( pipes._hInRead != nullptr ? 2 : 1 ) );
+                    _arrHandle[0]                   = pipes._outWrite.get();
+                    _arrHandle[1]                   = pipes._inRead.get();
+                    const DWORD inheritedHandleSize = static_cast<DWORD>( sizeof( HANDLE ) * ( pipes._inRead.isValid() ? 2 : 1 ) );
                     SIZE_T      attributeListSize   = 0;
                     InitializeProcThreadAttributeList( nullptr, 1, 0, &attributeListSize );
                     _attributeBytes.resize( attributeListSize );
@@ -250,12 +246,10 @@ namespace sw
 
     void Process::shutdown()
     {
+        // 닫는 차례가 계약이다: 표준 입력의 쓰는 끝(자식이 EOF 를 받는다) → 출력의 읽는 끝(출력에 막힌 자식이 풀린다) → 자식을 거둔 뒤 스레드 · 프로세스 → Job.
+        // 칸이 크로스 플랫폼 `void*` 라 소유 형식을 멤버로 들지 못한다(`ScopedWindowsHandle::closeAndClear` 설명).
         closeInput();
-        if ( _pStdOutRead != nullptr )
-        {
-            CloseHandle( static_cast<HANDLE>( _pStdOutRead ) );
-            _pStdOutRead = nullptr;
-        }
+        ScopedWindowsHandle::closeAndClear( _pStdOutRead );
 
         // POSIX 와 같은 계약 — 도는 자식은 `_releaseMode` 대로 죽이거나 끝날 때까지 기다린 뒤 놓는다(Windows 는 좀비가 없지만 두 플랫폼이 같은 일을 한다).
         if ( _pNativeHandle != nullptr && WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), 0 ) == WAIT_TIMEOUT )
@@ -272,24 +266,11 @@ namespace sw
             (void)WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), INFINITE );
         }
 
-        if ( _pNativeThread != nullptr )
-        {
-            CloseHandle( static_cast<HANDLE>( _pNativeThread ) );
-            _pNativeThread = nullptr;
-        }
-
-        if ( _pNativeHandle != nullptr )
-        {
-            CloseHandle( static_cast<HANDLE>( _pNativeHandle ) );
-            _pNativeHandle = nullptr;
-        }
+        ScopedWindowsHandle::closeAndClear( _pNativeThread );
+        ScopedWindowsHandle::closeAndClear( _pNativeHandle );
 
         // 자식은 위에서 끝났다. Job 핸들을 닫으면 부모와 함께 끝낼 자식(`_bEndWithParent`, KILL_ON_JOB_CLOSE)은 트리째 끝나고, 그 밖의 Job 은 핸들만 닫는다(떼어 띄운 손자는 살린다).
-        if ( _pNativeJob != nullptr )
-        {
-            CloseHandle( static_cast<HANDLE>( _pNativeJob ) );
-            _pNativeJob = nullptr;
-        }
+        ScopedWindowsHandle::closeAndClear( _pNativeJob );
 
         _bufferedOutput.clear();
         _processID.store( 0 );
@@ -326,16 +307,15 @@ namespace sw
         Internal::InheritedHandleList inheritedHandles;
         if ( inheritedHandles.initialize( pipes ) == false )
         {
-            pipes.closeAll();
             SW_LOG_ERROR_ID( "WindowsProcess.FailedRestrictInheritedHandles", "Failed to restrict inherited handles for: %#", commandString.c_str() );
             return false;
         }
 
         STARTUPINFOEXW startupInfo{};
         startupInfo.StartupInfo.cb         = sizeof( STARTUPINFOEXW );
-        startupInfo.StartupInfo.hStdError  = pipes._hOutWrite;
-        startupInfo.StartupInfo.hStdOutput = pipes._hOutWrite;
-        startupInfo.StartupInfo.hStdInput  = pipes._hInRead;
+        startupInfo.StartupInfo.hStdError  = pipes._outWrite.get();
+        startupInfo.StartupInfo.hStdOutput = pipes._outWrite.get();
+        startupInfo.StartupInfo.hStdInput  = pipes._inRead.get();
         startupInfo.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
         startupInfo.lpAttributeList = inheritedHandles._pAttributeList;
 
@@ -358,37 +338,35 @@ namespace sw
 
         if ( bCreated == FALSE )
         {
-            pipes.closeAll();
             SW_LOG_ERROR_ID( "Process.LaunchFailed", "Failed to launch command: %#", commandString.c_str() );
             return false;
         }
+        // 아래 실패 경로는 return 만 한다. 지역 소유 핸들이 Job → 스레드 → 프로세스 → 남은 파이프 끝 차례로 닫힌다.
+        ScopedWindowsHandle process{ pi.hProcess };
+        ScopedWindowsHandle thread{ pi.hThread };
 
         // 자식 트리를 Job 하나로 묶는다(`terminate` — POSIX 의 프로세스 그룹과 같은 뜻). 묶지 못하면 손자를 멈출 수 없으니 띄우지 않은 것으로 돌린다.
-        HANDLE hJob = CreateJobObjectW( nullptr, nullptr );
+        ScopedWindowsHandle job{ CreateJobObjectW( nullptr, nullptr ) };
         // 부모와 함께 끝낼 자식은 Job 의 마지막 핸들이 닫힐 때 트리째 끝낸다 — 이 프로세스가 죽으면 OS 가 핸들을 닫는다(감사 E-15). 걸지 못하면 띄우지 않는다(고아를 남기지 않는다).
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
         limit.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        const bool bLimitSet                   = params._bEndWithParent == false || ( hJob != nullptr && SetInformationJobObject( hJob, JobObjectExtendedLimitInformation, &limit, sizeof( limit ) ) != FALSE );
-        const bool bJobReady                   = hJob != nullptr && bLimitSet;
-        if ( bJobReady == false || AssignProcessToJobObject( hJob, pi.hProcess ) == FALSE )
+        const bool bLimitSet                   = params._bEndWithParent == false || ( job.isValid() && SetInformationJobObject( job.get(), JobObjectExtendedLimitInformation, &limit, sizeof( limit ) ) != FALSE );
+        const bool bJobReady                   = job.isValid() && bLimitSet;
+        if ( bJobReady == false || AssignProcessToJobObject( job.get(), process.get() ) == FALSE )
         {
             const DWORD error = GetLastError();
-            TerminateProcess( pi.hProcess, 1 );
-            CloseHandle( pi.hThread );
-            CloseHandle( pi.hProcess );
-            if ( hJob != nullptr )
-                CloseHandle( hJob );
-            pipes.closeAll();
+            TerminateProcess( process.get(), 1 );
             SW_LOG_ERROR_ID( "WindowsProcess.JobAssignFailed", "Failed to put the child in a job object (error %#): %#", static_cast<uint32>( error ), commandString.c_str() );
             return false;
         }
-        ResumeThread( pi.hThread );
+        ResumeThread( thread.get() );
 
-        _pNativeJob       = hJob;
-        _pNativeHandle    = pi.hProcess;
-        _pNativeThread    = pi.hThread;
-        _pStdOutRead      = pipes._hOutRead;
-        _pStdInWrite      = pipes._hInWrite;
+        // 소유가 이 `Process` 의 칸으로 넘어간다(`shutdown` · `waitForExit` · `closeInput` 이 닫는다).
+        _pNativeJob       = job.release();
+        _pNativeHandle    = process.release();
+        _pNativeThread    = thread.release();
+        _pStdOutRead      = pipes._outRead.release();
+        _pStdInWrite      = pipes._inWrite.release();
         _bNewProcessGroup = params._bNewProcessGroup;
         _releaseMode      = params._releaseMode;
         _bEndWithParent   = params._bEndWithParent;
@@ -431,19 +409,18 @@ namespace sw
             return nullopt;
         }
 
-        CloseHandle( pi.hThread );
-        CloseHandle( pi.hProcess );
+        // 분리 실행은 핸들을 들지 않는다. 돌아가면서 닫는다(스레드 → 프로세스)
+        const ScopedWindowsHandle process{ pi.hProcess };
+        const ScopedWindowsHandle thread{ pi.hThread };
         return DetachedProcessID{ static_cast<uint32>( pi.dwProcessId ) };
     }
 
     bool Process::waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds )
     {
-        HANDLE hProcess = OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( id._value ) );
-        if ( hProcess == nullptr )
+        const ScopedWindowsHandle process{ OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( id._value ) ) };
+        if ( process.isValid() == false )
             return GetLastError() == ERROR_INVALID_PARAMETER; // 그 id 의 프로세스가 없다 — 이미 끝났다
-        const DWORD waited = WaitForSingleObject( hProcess, timeoutMilliseconds );
-        CloseHandle( hProcess );
-        return waited == WAIT_OBJECT_0;
+        return WaitForSingleObject( process.get(), timeoutMilliseconds ) == WAIT_OBJECT_0;
     }
 
     bool Process::launchURLPlatform( string_view url )
@@ -506,13 +483,8 @@ namespace sw
         DWORD      exitCode  = 0;
         const BOOL bExitCode = GetExitCodeProcess( static_cast<HANDLE>( _pNativeHandle ), &exitCode );
         // POSIX 와 같은 계약으로 자식을 놓는다 — 두 번째 `waitForExit` 은 오류, `getProcessID` 는 0. Job 은 남긴다(`terminate` 가 떼어 둔 손자를 끝낼 수 있게).
-        CloseHandle( static_cast<HANDLE>( _pNativeHandle ) );
-        _pNativeHandle = nullptr;
-        if ( _pNativeThread != nullptr )
-        {
-            CloseHandle( static_cast<HANDLE>( _pNativeThread ) );
-            _pNativeThread = nullptr;
-        }
+        ScopedWindowsHandle::closeAndClear( _pNativeHandle );
+        ScopedWindowsHandle::closeAndClear( _pNativeThread );
         _processID.store( 0 );
         if ( bExitCode == FALSE )
             return unexpected( Error{ ErrorKind::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
@@ -544,11 +516,7 @@ namespace sw
 
     void Process::closeInput()
     {
-        if ( _pStdInWrite != nullptr )
-        {
-            CloseHandle( static_cast<HANDLE>( _pStdInWrite ) );
-            _pStdInWrite = nullptr;
-        }
+        ScopedWindowsHandle::closeAndClear( _pStdInWrite );
     }
 
     bool Process::requestStop()
@@ -566,14 +534,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
         const string path{ dumpPath };
         // 파일 층(`PlatformFileUtil`)은 이 층 위라 OS 에 바로 연다(구분자는 실행 파일 이름과 같은 규칙으로 바꾼다).
-        const HANDLE hFile = CreateFileW( WindowsProcessInternal::toApplicationName( path ).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr );
-        if ( hFile == INVALID_HANDLE_VALUE )
+        ScopedWindowsHandle file{ CreateFileW( WindowsProcessInternal::toApplicationName( path ).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr ) };
+        if ( file.isValid() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the dump file", path } );
         // 남의 프로세스라 스냅샷이 필요 없다(자기 덤프의 로더 교착은 덤프하는 스레드가 덤프되는 프로세스 안에 있을 때의 일이다 — `WindowsCrashHandler`).
         constexpr MINIDUMP_TYPE kDumpType = static_cast<MINIDUMP_TYPE>( MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory );
-        const BOOL              bWritten  = MiniDumpWriteDump( static_cast<HANDLE>( _pNativeHandle ), static_cast<DWORD>( processID ), hFile, kDumpType, nullptr, nullptr, nullptr );
+        const BOOL              bWritten  = MiniDumpWriteDump( static_cast<HANDLE>( _pNativeHandle ), static_cast<DWORD>( processID ), file.get(), kDumpType, nullptr, nullptr, nullptr );
         const DWORD             dumpError = bWritten != FALSE ? ERROR_SUCCESS : GetLastError();
-        CloseHandle( hFile );
+        file.reset(); // 돌려주기 전에 닫는다(부른 쪽이 그 경로를 바로 읽는다)
         if ( bWritten == FALSE )
         {
             fixed_string<constant::buffer::kMax1024> detail;
