@@ -88,11 +88,20 @@ namespace sw
         }
         if ( segmentCount <= 0 || samplesPerSegment < 1 ) // 표본 수 1 미만은 맞추지 않고 거절한다
             return false;
+        const int64 tableCount64 = static_cast<int64>( segmentCount ) * samplesPerSegment + ( bClosed ? 0 : 1 );
+        if ( tableCount64 > kMaxSampleCount )
+            return false;
+        for ( const float3& point : listControlPoint )
+        {
+            // NaN 점은 길이를 NaN 으로 만들어 거리 → 매개변수 변환이 구간 번호(int32)로 NaN 을 바꾼다
+            if ( MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false || MathUtil::isFinite( point._z ) == false )
+                return false;
+        }
 
         _listControlPoint       = listControlPoint;
         _segmentCount           = segmentCount;
         const int32 sampleCount = samplesPerSegment;
-        const int32 tableCount  = segmentCount * sampleCount + ( bClosed ? 0 : 1 );
+        const int32 tableCount  = static_cast<int32>( tableCount64 );
         _listTablePoint.reserve( static_cast<size_t>( tableCount ) );
         for ( int32 tableIndex = 0; tableIndex < tableCount; ++tableIndex )
         {
@@ -124,7 +133,8 @@ namespace sw
 
     void SplinePath::splitParameter( float32 parameter, int32& outSegment, float32& outT ) const
     {
-        const float32 clamped = MathUtil::clamp( parameter, 0.0f, static_cast<float32>( _segmentCount ) );
+        // NaN 매개변수는 clamp 를 지나 구간 번호 변환(int32)이 정의되지 않은 동작이 된다 — 처음으로 본다
+        const float32 clamped = MathUtil::isFinite( parameter ) ? MathUtil::clamp( parameter, 0.0f, static_cast<float32>( _segmentCount ) ) : 0.0f;
         outSegment            = MathUtil::min( static_cast<int32>( clamped ), _segmentCount - 1 );
         outT                  = clamped - static_cast<float32>( outSegment );
     }
@@ -349,10 +359,13 @@ namespace sw
     void SplinePath::sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const
     {
         outListSample.clear();
-        const bool bCannotSample = isValid() == false || spacing <= 0.0f || _length <= 0.0f;
+        const bool bCannotSample = isValid() == false || MathUtil::isFinite( spacing ) == false || spacing <= 0.0f || _length <= 0.0f;
         if ( bCannotSample )
             return;
-        const int32 stepCount = static_cast<int32>( _length / spacing );
+        const float64 stepCount64 = MathUtil::floor( static_cast<float64>( _length ) / spacing );
+        if ( stepCount64 >= kMaxSampleCount )
+            return;
+        const int32 stepCount = static_cast<int32>( stepCount64 );
         outListSample.reserve( static_cast<size_t>( stepCount ) + 2 );
         for ( int32 stepIndex = 0; stepIndex <= stepCount; ++stepIndex )
         {

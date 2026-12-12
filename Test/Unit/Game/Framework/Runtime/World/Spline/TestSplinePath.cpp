@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -47,6 +49,29 @@ SW_TEST_CASE( SplinePathTest, RefusesTooFewPointsAndBadSampleCount )
     Util::expectPoint( float3{}, path.sampleAtDistance( 5.0f )._position );
     Util::expectPoint( float3{}, path.findClosest( float3{ 1.0f, 1.0f, 1.0f } )._position );
     Util::expectPoint( float3{}, path.evaluate( 1.0f ) );
+}
+
+/**
+ * @brief [SplinePathTest] 표 점 · 고른 표본 수가 `kMaxSampleCount` 를 넘거나 NaN 점 · 매개변수 · 간격이면 만들지 않는다
+ * @details 결함: 구간 수 × 표본 수(int32)가 넘치거나 수억 개를 할당했고, NaN 매개변수는 구간 번호 변환이 정의되지 않은 동작이었다.
+ *          변이: 표 점 상한 검사를 지우면 첫 initialize 가 넘친 int32 개수로 할당을 시도한다.
+ */
+SW_TEST_CASE( SplinePathTest, RefusesHugeTablesAndNonFiniteInput )
+{
+    SplinePath path;
+    SW_EXPECT_FALSE( path.initialize( Util::makeSquare(), SplineKind::Linear, false, std::numeric_limits<int32>::max() ) );
+    SW_EXPECT_FALSE( path.isValid() );
+    SW_EXPECT_FALSE( path.initialize( { float3{}, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 0.0f } }, SplineKind::Linear, false, 4 ) );
+
+    SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineKind::Linear, false, 4 ) );
+    Util::expectPoint( float3{}, path.evaluate( std::numeric_limits<float32>::quiet_NaN() ) ); // 처음으로 본다
+    vector<SplineSample> listSample;
+    path.sampleUniform( 1.0e-6f, listSample ); // 30 m ÷ 1 µm 는 상한을 넘는다
+    SW_EXPECT_TRUE( listSample.empty() );
+    path.sampleUniform( std::numeric_limits<float32>::quiet_NaN(), listSample );
+    SW_EXPECT_TRUE( listSample.empty() );
+    path.sampleUniform( 10.0f, listSample );
+    SW_EXPECT_EQUAL( size_t( 4 ), listSample.size() );
 }
 
 SW_TEST_CASE( SplinePathTest, LinearOpenClampsAndMeasuresTheLength )
