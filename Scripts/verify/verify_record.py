@@ -304,7 +304,8 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
     return ExitCode.FAILURE if list_problem else ExitCode.PASSED
 
 
-def run_skip(project_root: Path, stage: str, sha: str) -> int:
+def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, str]:
+    """`decide_skip` 을 기록 파일 · git · Config/Dev/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭)."""
     main_tree = get_main_working_tree(project_root)
     map_stage = read_stages(main_tree)
     list_changed: Sequence[str] | None = None
@@ -314,7 +315,11 @@ def run_skip(project_root: Path, stage: str, sha: str) -> int:
             list_changed = list_changed_between(project_root, recorded, sha)
         except RuntimeError:
             list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
-    skip, reason = decide_skip(stage, sha, map_stage, list_changed, read_verify_list("_nonInputPaths", project_root))
+    return decide_skip(stage, sha, map_stage, list_changed, read_verify_list("_nonInputPaths", project_root))
+
+
+def run_skip(project_root: Path, stage: str, sha: str) -> int:
+    skip, reason = read_skip_decision(project_root, stage, sha)
     print(f"[VerifyRecord] {'건너뜀' if skip else '돈다'} — {reason}")
     return ExitCode.PASSED if skip else ExitCode.FAILURE
 

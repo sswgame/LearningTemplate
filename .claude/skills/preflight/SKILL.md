@@ -26,7 +26,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - 판정 전에 `py -3 -m Scripts golden-review` 로 옛 골든 · 찍은 그림(영역대로 자름) · 차이를 나란히 본다. 다시 뜬 뒤에는 옮겨 둔 옛 골든과 `--old <폴더>` 로 견준다. 비교 그림용 임시 스크립트는 만들지 않는다.
    - 렌더 변경으로 그림이 바뀐 것이 맞을 때만 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 로 다시 뜬다. 허용치를 넘은 골든의 `.ppm` 만 지우고 없는 것만 기록해 뜨며(`.golden.json` 은 둔다), 뜬 그림은 보고 커밋한다.
    - 격리 표(`Config/Rules/TestSelection/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
-   - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|linux` 로 그 단계부터.
+   - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|linux` 로 그 단계부터. `--from linux` 는 Release 를 다시 짓지 않으므로, 마지막 Release 빌드 뒤 입력이 바뀌었으면 거절한다 — 끝 줄에 적힌 `--from` 명령으로 다시 짓고 돈다.
    - 지면 진 이름을 `build/verify.failed_tests.json` 에 적고, 고친 뒤 같은 명령(`bash Scripts/verify/preflight.sh --no-linux`)을 다시 돌리면 단계마다 진 것과 그 뒤 바뀐 것만 돈다: `changed`(못 끝낸 몫 + 바뀐 파일이 닿는 항목), `cpu`(진 ASan · 서버 케이스만, 통과한 하위 일은 건너뜀), `gpu-release`(진 항목 + 바뀐 것이 닿는 시나리오 항목), `linux`(진 일 · 체인만). 소스가 바뀌어도 통과한 항목은 다시 돌지 않는다. 전부 보려면 `--full`.
    - 단위 테스트(nogpu)가 모두 Not Run 이면 앞 준비 테스트 `Import.assets` 부터 본다.
    - 단계마다 시한이 있다(`Config/Dev/TimeLimits.json` `_scripts` 의 `_preflight<단계>Seconds`, 단계와 그 갈래가 함께 쓴다). 넘기면 그 단계가 띄운 자식 트리를 끝내고 실패 요약에 `Timeout` 으로 적는다. 멈춘 자식을 먼저 찾고, 일이 늘어 정상으로 넘긴 것이 `verify-history` 단계 시간으로 확인될 때만 칸을 올린다.
