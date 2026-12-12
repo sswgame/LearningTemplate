@@ -105,3 +105,26 @@ SW_TEST_CASE( NetSecurityTest, ReadsTheCertificateBlocksOfAKeyAndCertificateFile
     SW_EXPECT_TRUE( NetSecurity::createClientTLSContext( files._provider, files._keyAndCertificateFile, "" ).has_value() );
     SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createServerTLSContext( files._provider, files._privateKeyFile, files._privateKeyFile, "" ), ErrorKind::InvalidArgument ) );
 }
+
+/**
+ * @brief [NetSecurityTest] 암호 걸린 서명 키는 암호를 묻지 않고 서명에 실패한다. 서명 키는 암호 없이 둔다(`tryMakeSigningKeyPair` 가 그렇게 쓴다)
+ * @details 변이: 암호 콜백을 비우면 OpenSSL 기본 콜백이 콘솔에서 암호를 물어 콘솔이 붙은 서버 스레드가 멈춘다. 콘솔이 없으면 기본 콜백도 실패해 이 테스트만으로는 가르지 못한다.
+ */
+SW_TEST_CASE( NetSecurityTest, EncryptedSigningKeyFailsWithoutAPrompt )
+{
+    // openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes-256-cbc -pass pass:test-passphrase
+    const string_view encryptedKeyPem = "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"
+                                        "MIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBCamoqGjmIPN1q5UHvp\n"
+                                        "6wb4AgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQPSjJaPFQz64KRdBC\n"
+                                        "TqCpmQSBkMZxFxo9HQHCB+p+2IypuhtiySJQ9jpO3KzVbD6izC9uf/OUQJHIOBSC\n"
+                                        "R5ENBqqFaET8jesksgtNl9HLw5693FwCPxCxa/hILYyLImrC933jkpwbH5f55Rk3\n"
+                                        "HpfY2AiIB1OzwD9estAmKcaTcT8SwoR5mGrHgryKfOat0+ta95YXXAYSaE4pv08H\n"
+                                        "W5gYYglhcQ==\n"
+                                        "-----END ENCRYPTED PRIVATE KEY-----\n";
+    OpenSSLNetSecurityProvider provider{};
+    const uint8                data[] = { 1, 2, 3 };
+    vector<uint8>              signature;
+    SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
+    SW_EXPECT_FALSE( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, encryptedKeyPem, data, 3, signature ) );
+    SW_EXPECT_TRUE( signature.empty() );
+}
