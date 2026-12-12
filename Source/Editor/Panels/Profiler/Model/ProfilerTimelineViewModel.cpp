@@ -168,7 +168,7 @@ namespace sw::editor
         if ( loaded.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> statusBuilder;
-            statusBuilder.appendFormat( "Load failed: %#: %#", loaded.error().message(), loaded.error().detail() );
+            statusBuilder.appendFormat( "Load failed: %#", loaded.error() );
             _traceStatus = string( statusBuilder.view() );
             SW_LOG_WARNING_ID( "ProfilerTimelineViewModel.TraceNotLoaded", "Trace not loaded: %#", _traceStatus );
             return false;

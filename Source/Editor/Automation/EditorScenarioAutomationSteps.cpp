@@ -530,7 +530,7 @@ namespace sw::editor
                 const expected<KeyArgs> args = parseKey( step );
                 if ( args.has_value() == false )
                 {
-                    runner.recordFailure( step, AutomationStep::describeReason( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    runner.recordFailure( step, toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return true;
                 }
                 const vector<int32>& listKey = args->_listKey;

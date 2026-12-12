@@ -57,7 +57,7 @@ namespace sw::editor
                 const expected<float64> notches = readNotches( step );
                 if ( notches.has_value() == false )
                 {
-                    runner.recordFailure( step, AutomationStep::describeReason( notches.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    runner.recordFailure( step, toString( notches.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return true;
                 }
                 EditorAutomationInput::scrollMouseWheel( static_cast<float32>( *notches ) );

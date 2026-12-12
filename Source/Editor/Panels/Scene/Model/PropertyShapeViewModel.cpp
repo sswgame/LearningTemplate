@@ -897,8 +897,7 @@ namespace sw::editor
         if ( VectorUtil::contains( _listReportedType, &type ) )
             return;
         _listReportedType.push_back( &type );
-        SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# (%#) - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error().message(),
-                         result.error().detail() );
+        SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error() );
     }
 
     void PropertyShapeHandleSession::collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID,

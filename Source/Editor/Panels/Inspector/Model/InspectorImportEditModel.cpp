@@ -49,14 +49,6 @@ namespace sw::editor
                 return diskPath.has_value() ? FileUtil::toDiskPath( diskPath->str() ) : AbsolutePath{};
             }
 
-            /** @brief 표 위 오류 줄에 보일 글(문장과 대상)입니다. */
-            static string describe( const Error& error )
-            {
-                StringBuilder<constant::buffer::kMax1024> text;
-                text.appendFormat( "%# '%#'", error.message(), error.detail() );
-                return string{ text.view() };
-            }
-
             /** @brief 서술 글을 읽습니다. 없거나 읽지 못하면 false 입니다. */
             static bool readMetaText( string_view assetID, string& outText )
             {
@@ -289,7 +281,7 @@ namespace sw::editor
         const expected<vector<ModelMaterialSlot>> listSlot = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( listSlot.has_value() == false )
         {
-            _error = InspectorImportEditModelInternal::describe( listSlot.error() );
+            _error = toString( listSlot.error() );
             return;
         }
         _listMaterialSlot = *listSlot;
@@ -302,7 +294,7 @@ namespace sw::editor
         const expected<uint32> extracted = ModelMaterialExtract::extract( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( extracted.has_value() == false )
         {
-            _error = InspectorImportEditModelInternal::describe( extracted.error() );
+            _error = toString( extracted.error() );
             return false;
         }
         if ( *extracted == 0 )

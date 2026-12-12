@@ -64,7 +64,7 @@ namespace sw::editor
         expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
         if ( parsed.has_value() == false )
         {
-            outStatus = string( parsed.error().message() );
+            outStatus = toString( parsed.error() );
             return ToolAssetLoadResult::Malformed;
         }
         outStaged = std::move( *parsed );
@@ -229,7 +229,7 @@ namespace sw::editor
         expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
         if ( parsed.has_value() == false )
         {
-            _status = string( parsed.error().message() );
+            _status = toString( parsed.error() );
             return false;
         }
         applyDocument( {}, std::move( *parsed ), ToolAssetLoadResult::Loaded );

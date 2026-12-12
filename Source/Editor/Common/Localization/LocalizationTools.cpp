@@ -42,14 +42,6 @@ namespace sw
         {
             static constexpr string_view kArrCodeExtension[] = { ".h", ".cpp", ".inl" };
 
-            /** @brief 읽기 오류를 보고서 · 로그의 글(`문장: 대상`)로 짓습니다. */
-            [[nodiscard]] static string describe( const Error& error )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#: %#", error.message(), error.detail() );
-                return string( textBuilder.view() );
-            }
-
             /**
              * @brief 에셋 id(파일 · 폴더) 또는 절대 경로를 디스크의 절대 경로로 바꿉니다. 둘 중 무엇인지는 글의 모양이 정한다(엄격한 절대 경로인지). 못 풀면 빈 글이다.
              * @details 예전에는 작업 폴더에 그 이름이 있는지 먼저 보고, 에셋으로 찾아보고, 그래도 없으면 받은 글을 그대로 돌려줬다(작업 폴더 상대 경로로 읽혔다).
@@ -148,7 +140,7 @@ namespace sw
                 const expected<void> read = outMemory.loadFromFile( path );
                 if ( read.has_value() == false )
                 {
-                    inoutReport._listIssue.push_back( { path.str(), describe( read.error() ), LogLevel::Error } );
+                    inoutReport._listIssue.push_back( { path.str(), toString( read.error() ), LogLevel::Error } );
                     return false;
                 }
                 return true;
@@ -264,7 +256,7 @@ namespace sw
                 const expected<void> read = FileUtil::exists( path ) ? translation.loadFromFile( path ) : expected<void>{};
                 if ( read.has_value() == false )
                 {
-                    inoutResult._report._listIssue.push_back( { path.str(), describe( read.error() ), LogLevel::Error } );
+                    inoutResult._report._listIssue.push_back( { path.str(), toString( read.error() ), LogLevel::Error } );
                     return;
                 }
                 TranslationMemory memory;
@@ -377,7 +369,7 @@ namespace sw
                 const expected<void> loadFromFileResult = outProject.loadFromFile( outAbsolutePath );
                 if ( loadFromFileResult.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", loadFromFileResult.error().message(), loadFromFileResult.error().detail() );
+                    SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %#", loadFromFileResult.error() );
                     return false;
                 }
                 outListTable.assign( outProject._listStringTable.size(), SourceStringTable{} );
@@ -387,7 +379,7 @@ namespace sw
                     const expected<void> read      = outListTable[tableIndex].loadFromFile( tablePath );
                     if ( read.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "LocalizationTools.StringTableNotLoaded", "String table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
+                        SW_LOG_ERROR_ID( "LocalizationTools.StringTableNotLoaded", "String table is not loaded: %#", read.error() );
                         return false;
                     }
                 }
@@ -423,7 +415,7 @@ namespace sw
                     const expected<void> read = outListTable[tableIndex].loadFromFile( tablePath );
                     if ( read.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "LocalizationTools.StringTableNotLoaded", "String table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
+                        SW_LOG_ERROR_ID( "LocalizationTools.StringTableNotLoaded", "String table is not loaded: %#", read.error() );
                         return false;
                     }
                 }
@@ -661,7 +653,7 @@ namespace sw
         const expected<void> loadFromFileResult = project.loadFromFile( absolute );
         if ( loadFromFileResult.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", loadFromFileResult.error().message(), loadFromFileResult.error().detail() );
+            SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %#", loadFromFileResult.error() );
             return false;
         }
         outResult._projectName = project._name;
@@ -684,8 +676,8 @@ namespace sw
             const expected<void> read = dependency.loadFromFile( dependencyPath );
             if ( read.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "LocalizationTools.DependencyProjectNotLoaded", "Localization project '%#' depends on '%#', which is not loaded: %# (%#)", project._name,
-                                 project._listDependency[dependencyIndex].get(), read.error().message(), read.error().detail() );
+                SW_LOG_ERROR_ID( "LocalizationTools.DependencyProjectNotLoaded", "Localization project '%#' depends on '%#', which is not loaded: %#", project._name,
+                                 project._listDependency[dependencyIndex].get(), read.error() );
                 return false;
             }
             if ( Internal::loadGatherTables( dependencyPath, dependency, listDependencyTable[dependencyIndex] ) == false )
@@ -850,7 +842,7 @@ namespace sw
             const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{};
             if ( read.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "LocalizationTools.ExportPoFailed", "[ExportPo] %# (%#)", read.error().message(), read.error().detail() );
+                SW_LOG_ERROR_ID( "LocalizationTools.ExportPoFailed", "[ExportPo] %#", read.error() );
                 bAllWritten = false;
                 continue;
             }
@@ -902,7 +894,7 @@ namespace sw
         const expected<void> parsed = file.parse( text );
         if ( parsed.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %# (%#)", poPath.str(), parsed.error().message(), parsed.error().detail() );
+            SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %#", poPath.str(), parsed.error() );
             return false;
         }
         const string culture = CultureTable::normalizeCode( file._language );
@@ -929,7 +921,7 @@ namespace sw
         const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{};
         if ( read.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LocalizationTools.ImportPoFailed", "[ImportPo] %# (%#)", read.error().message(), read.error().detail() );
+            SW_LOG_ERROR_ID( "LocalizationTools.ImportPoFailed", "[ImportPo] %#", read.error() );
             return false;
         }
         TextGatherReport  memoryReport;
@@ -1012,7 +1004,7 @@ namespace sw
             const expected<void> parsed = file.parse( text );
             if ( parsed.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %# (%#)", poPath.str(), parsed.error().message(), parsed.error().detail() );
+                SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %#", poPath.str(), parsed.error() );
                 return false;
             }
             vector<string> listProjectPath;

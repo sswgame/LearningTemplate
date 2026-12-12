@@ -68,7 +68,7 @@ namespace sw::editor
         const expected<ContentPackList> packs = ContentPackList::loadCached( gamePackRoot.get() );
         if ( packs.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "EditorPaths.PackListUnreadable", "The packs of game '%#' could not be listed - %# (%#)", gamePackRoot.c_str(), packs.error().message(), packs.error().detail() );
+            SW_LOG_ERROR_ID( "EditorPaths.PackListUnreadable", "The packs of game '%#' could not be listed - %#", gamePackRoot.c_str(), packs.error() );
             return {};
         }
         return packs->collectPackRoots();

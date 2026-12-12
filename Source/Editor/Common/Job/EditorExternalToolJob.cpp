@@ -103,7 +103,7 @@ namespace sw::editor
             else // 종료 코드는 없음으로 두고 까닭을 출력 끝 줄에 남긴다
             {
                 StringBuilder<constant::buffer::kMax256> lineBuilder;
-                lineBuilder.appendFormat( "[editor] could not wait for the tool: %# %#", waited.error().message(), waited.error().detail() );
+                lineBuilder.appendFormat( "[editor] could not wait for the tool: %#", waited.error() );
                 result._listLine.push_back( string( lineBuilder.view() ) );
             }
             // 끝난 도구가 파일을 만들거나 지웠을 수 있다 — 이 프로세스의 경로 캐시가 옛 "없음" · "있음" 을 돌려주지 않게 알린다(`Process` 는 `File` 보다 아래 층이다).

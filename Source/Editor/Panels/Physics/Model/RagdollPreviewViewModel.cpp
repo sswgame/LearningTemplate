@@ -269,7 +269,7 @@ namespace sw::editor
             if ( opened.has_value() == false )
             {
                 _pDocument->clear();
-                SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
+                SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %#", path, opened.error() );
             }
         }
         _status = "Loaded";

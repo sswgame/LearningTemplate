@@ -39,7 +39,7 @@ namespace sw::editor
                 if ( contentPath.has_value() )
                     return *contentPath;
                 if ( findStoredAddress( sourcePath ).has_value() )
-                    SW_LOG_ERROR_ID( "AssetSourceLocator.StoredSourceNotFound", "Source '%#': %# '%#'", sourcePath.str(), contentPath.error().message(), contentPath.error().detail() );
+                    SW_LOG_ERROR_ID( "AssetSourceLocator.StoredSourceNotFound", "Source '%#': %#", sourcePath.str(), contentPath.error() );
                 return nullopt;
             }
         };

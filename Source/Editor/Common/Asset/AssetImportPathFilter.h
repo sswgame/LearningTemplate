@@ -201,7 +201,7 @@ namespace sw::editor
         static string describeOverrideError( string_view label, const Error& error )
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
-            errorBuilder.appendFormat( "%#: %# - '%#'.", label, error.message(), error.detail() );
+            errorBuilder.appendFormat( "%#: %#.", label, error );
             return string( errorBuilder.view() );
         }
 

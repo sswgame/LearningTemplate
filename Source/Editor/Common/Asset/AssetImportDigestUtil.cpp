@@ -1300,7 +1300,7 @@ namespace sw::editor
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetImportDigest.DerivedDataConfigUnreadable", "Import of '%#' skipped: %# (%#)", importer.getSourceFolderName(), derivedDataCache.error().message(), derivedDataCache.error().detail() );
+            SW_LOG_ERROR_ID( "AssetImportDigest.DerivedDataConfigUnreadable", "Import of '%#' skipped: %#", importer.getSourceFolderName(), derivedDataCache.error() );
             return;
         }
         for ( const AbsolutePath& root : listRoot )

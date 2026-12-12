@@ -115,8 +115,7 @@ namespace sw::editor
                 const expected<void>   overrides = instanceState.has_value() ? PrefabOverrides::computeOverrides( *instanceState, oldBaseStateXML, overrideXML ) : expected<void>{ unexpected( instanceState.error() ) };
                 if ( overrides.has_value() == false )
                 {
-                    SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabInstanceCouldNot", "Prefab instance '%#' could not be refreshed: %# (%#)", pInstance->getName().c_str(), overrides.error().message(),
-                                       overrides.error().detail() );
+                    SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabInstanceCouldNot", "Prefab instance '%#' could not be refreshed: %#", pInstance->getName().c_str(), overrides.error() );
                     return false;
                 }
                 if ( PrefabOverrides::makeInstanceState( newBaseState, overrideXML, pInstance->getName().c_str(), newInstanceState ) == false )

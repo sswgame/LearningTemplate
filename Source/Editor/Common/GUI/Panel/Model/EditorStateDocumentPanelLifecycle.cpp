@@ -45,7 +45,7 @@ namespace sw::editor
             expected<string> text = tryMakeFileText( path );
             if ( text.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "EditorStateDocumentPanel.CopyTextFailed", "Autosave: %# has no copy of %# - %# (%#)", getPanelTitle(), path.str(), text.error().message(), text.error().detail() );
+                SW_LOG_WARNING_ID( "EditorStateDocumentPanel.CopyTextFailed", "Autosave: %# has no copy of %# - %#", getPanelTitle(), path.str(), text.error() );
                 continue;
             }
             const uint64 textHash   = ContentHash::computeBytes( reinterpret_cast<const uint8*>( text->data() ), text->size() );

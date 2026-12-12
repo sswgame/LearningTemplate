@@ -86,7 +86,7 @@ namespace sw::editor
             }
             if ( read.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "ModelImporter.VRM", "VRM '%#': %# (%#)", sourcePath, read.error().message(), read.error().detail() );
+                SW_LOG_ERROR_ID( "ModelImporter.VRM", "VRM '%#': %#", sourcePath, read.error() );
                 return false;
             }
             outListToon[index] = std::move( *read );

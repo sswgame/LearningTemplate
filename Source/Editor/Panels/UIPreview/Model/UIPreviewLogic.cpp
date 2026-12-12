@@ -605,7 +605,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "the preview has no widget tree" } );
         const expected<shared_ptr<const UIDocumentAsset>> document = documents.acquire( documentPath, screen.getAssetTagOverride() );
         if ( document.has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the document could not be loaded", document.error().message() }.appendDetail( document.error().detail() ) );
+            return unexpected( Error{ ErrorKind::NotFound, "the document could not be loaded", document.error() } );
         return UIDocumentWriter::write( screen.getDesc(), ( *document )->_listStyleSheet, *pRoot, screen.getBindings(), screen.getAnimationPlayer().getAnimations(), fieldWrite );
     }
 

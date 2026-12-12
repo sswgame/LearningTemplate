@@ -131,7 +131,7 @@ namespace sw::editor
         if ( error.detail().empty() )
             return string( error.message() );
         StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "%#: %#", error.message(), error.detail() );
+        text.appendFormat( "%#", error );
         return string( text.view() );
     }
 } // namespace sw::editor

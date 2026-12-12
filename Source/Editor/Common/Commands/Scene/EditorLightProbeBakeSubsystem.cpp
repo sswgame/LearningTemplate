@@ -92,7 +92,7 @@ namespace sw::editor
         { return _job.begin( pVolume->computeLayout(), input ); } );
         if ( started.has_value() == false )
         {
-            reportFailure( string( started.error().message() ) );
+            reportFailure( toString( started.error() ) );
             return false;
         }
         _bJobActive = SW_TRUE;

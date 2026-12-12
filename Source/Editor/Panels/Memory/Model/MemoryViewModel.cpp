@@ -131,7 +131,7 @@ namespace sw::editor
             else
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "%# - %#", result.error().message(), result.error().detail() );
+                errorBuilder.appendFormat( "%#", result.error() );
                 jobResult._error = string( errorBuilder.view() );
             }
         }
@@ -145,7 +145,7 @@ namespace sw::editor
             else
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "%# - %#", file.error().message(), file.error().detail() );
+                errorBuilder.appendFormat( "%#", file.error() );
                 jobResult._error = string( errorBuilder.view() );
             }
         }
