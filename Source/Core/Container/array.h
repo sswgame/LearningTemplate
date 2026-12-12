@@ -83,7 +83,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         [[nodiscard]] reference at( size_type position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ(); // 원소 접근은 읽기 가드다(`vector::at` 의 주석)
             if ( position >= N )
                 throw std::out_of_range( "array::at: index out of range" );
             return _elems[position];

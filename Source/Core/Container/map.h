@@ -50,7 +50,7 @@ namespace sw
         template <typename K>
         T& at( const K& key )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ(); // 넣지 않는 찾기라 읽기 가드다(`vector::at` 의 주석). 넣을 수 있는 operator[] 만 쓰기다
             const auto it = this->_storage.find( key );
             if ( it == this->_storage.end() )
                 throw std::out_of_range( "map::at" );
