@@ -26,8 +26,6 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

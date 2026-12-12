@@ -8,6 +8,7 @@
  *          시나리오: `game/testbed/automation/ghosthunt_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
@@ -19,7 +20,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostEncounter.h"
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostMansion.h"

@@ -14,7 +14,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"

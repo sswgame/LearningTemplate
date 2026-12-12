@@ -3,12 +3,12 @@
  * @brief 편집기의 메인 되돌리기 기록입니다 — 스택을 소유해 범위에 걸고, 인스턴스가 내려갈 때 맡겼다가(리로드 · 백엔드 교체) 새 인스턴스가 되찾는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 

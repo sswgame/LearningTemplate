@@ -3,12 +3,11 @@
  * @brief 미니맵에 점으로 보일 오브젝트의 표시입니다(색 · 크기 · 범위 밖에서 가장자리에 붙는지).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -11,7 +11,6 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -12,7 +12,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"

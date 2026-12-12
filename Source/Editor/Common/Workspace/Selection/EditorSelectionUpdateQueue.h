@@ -6,10 +6,10 @@
  *          UI 프레임 시작(`ImGuiEditor::prepareFrameState`)과 UI 의 되돌리기 입구(`EditorUndoCommands`)가 `applyTo` 로 선택에 입힌다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 namespace sw::editor

@@ -9,6 +9,7 @@
  *          갱신은 지역 프레임 시스템(`ZoneSystem`)이 틱 뒤 게임 스레드에서 한 번에 한다 — 컴포넌트는 칸 · 접촉 기록과 등록만 든다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -18,7 +19,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"
 

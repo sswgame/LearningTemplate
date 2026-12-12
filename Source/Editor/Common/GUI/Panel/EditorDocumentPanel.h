@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -13,7 +14,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 

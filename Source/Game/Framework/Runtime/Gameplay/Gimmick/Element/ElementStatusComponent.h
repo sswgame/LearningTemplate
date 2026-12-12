@@ -3,6 +3,7 @@
  * @brief 오브젝트 하나의 원소 상태(횃불 퍼즐 · 타는 상자)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -15,7 +16,6 @@
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 

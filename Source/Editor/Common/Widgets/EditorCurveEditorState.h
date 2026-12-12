@@ -4,10 +4,10 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Widgets/Model/EditorCurveView.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"

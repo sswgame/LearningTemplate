@@ -7,6 +7,7 @@
  *          세운 것은 파생이라 상태에 들지 않는다(`SpawnLifetime::Derived`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
@@ -19,7 +20,6 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Base/Presentation/RuleViewCatalog.h"

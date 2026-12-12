@@ -13,11 +13,11 @@
  *          비밀이 없거나 TLS 를 등록하지 못하면 가짜로 대신 뜨지 않고 그룹 전체가 실패한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/IClock.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
 

@@ -5,8 +5,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw::editor
 {
     /**

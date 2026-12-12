@@ -3,11 +3,11 @@
  * @brief 가짜 푸시 제공자입니다. 보낸 것을 기록하고, 토큰(토픽 발송은 토픽 이름)마다 정해 둔 결과를 다음 `pollResults` 에 돌려줍니다. 기본 결과는 Delivered 이며 테스트와 개발 서버에서 씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 
 namespace sw

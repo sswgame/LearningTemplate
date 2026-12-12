@@ -32,7 +32,6 @@
 #include "Engine/Animation/Rig/RigBodyInput.h"
 #include "Engine/Asset/AssetRef.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
 

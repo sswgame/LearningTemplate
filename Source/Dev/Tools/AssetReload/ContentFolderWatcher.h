@@ -3,12 +3,11 @@
  * @brief 콘텐츠 폴더 감시 확장점(`IContentFolderWatch`)의 개발 도구 구현입니다 — 파일 감시 창구(`FileChangeWatcher`)에 폴더 구독을 건다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Memory/Memory.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Content/IContentFolderWatch.h"
 

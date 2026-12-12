@@ -8,6 +8,7 @@
  *          여기서는 받는 쪽마다 훑지 않게 창구가 한 번 훑는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
@@ -22,7 +23,6 @@
 #include "Core/Task/TaskHandle.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/FileWatch/FileWatcher.h"
 
 #include "Engine/Config/ConfigFileID.h"

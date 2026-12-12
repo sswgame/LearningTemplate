@@ -16,7 +16,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 

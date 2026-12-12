@@ -12,8 +12,6 @@
 #include "Core/CoreFwd.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     class AssetPaths;

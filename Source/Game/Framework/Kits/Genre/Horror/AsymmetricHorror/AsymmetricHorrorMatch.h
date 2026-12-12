@@ -26,7 +26,6 @@
 #include "Engine/Network/NetTableID.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionProgress.h"

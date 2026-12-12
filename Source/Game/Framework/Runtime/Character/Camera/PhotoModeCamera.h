@@ -6,12 +6,12 @@
  *          포토 모드(`CameraDirectorComponent`)와 리플레이 자유 시점(`ReplaySubsystem`)이 둘을 함께 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 
 namespace sw

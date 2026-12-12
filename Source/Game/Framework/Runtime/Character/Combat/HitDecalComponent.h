@@ -3,6 +3,7 @@
  * @brief 맞으면 뒤 벽이나 발밑 땅에 데칼(피 · 흙탕 · 기름)을 튀깁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -14,7 +15,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

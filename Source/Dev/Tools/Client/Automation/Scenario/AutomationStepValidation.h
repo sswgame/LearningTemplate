@@ -14,7 +14,6 @@
 #include "Core/Container/string.h"
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

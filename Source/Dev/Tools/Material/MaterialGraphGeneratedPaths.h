@@ -14,8 +14,6 @@
 #include "Core/File/FileWritePolicy.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     class AssetPaths;

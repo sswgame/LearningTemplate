@@ -13,7 +13,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/Client/FightingHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"

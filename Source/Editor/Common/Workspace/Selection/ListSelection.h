@@ -6,10 +6,9 @@
  *          id 로 고르는 선택(씬 오브젝트 · 그래프 노드)은 `EditorSelectionSubsystem` 몫이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-
-#include "Editor/Common/EditorExports.h"
 
 #include "Engine/Input/RawInputEvent.h"
 

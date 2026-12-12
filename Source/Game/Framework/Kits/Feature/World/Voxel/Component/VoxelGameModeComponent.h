@@ -23,7 +23,6 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

@@ -20,7 +20,6 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelChunkComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"

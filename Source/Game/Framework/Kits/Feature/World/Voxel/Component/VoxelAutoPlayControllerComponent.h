@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Radians.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

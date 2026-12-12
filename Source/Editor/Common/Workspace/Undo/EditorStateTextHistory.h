@@ -6,10 +6,10 @@
  *          단계는 자기 대상의 함수를 값으로 쥐므로 다른 대상을 고른 뒤 되돌려도 그 편집이 있던 대상으로 돌아간다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"

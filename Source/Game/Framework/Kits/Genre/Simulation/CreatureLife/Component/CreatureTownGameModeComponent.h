@@ -6,6 +6,7 @@
  *          월드 상태(시계 · 날씨 · 땅)는 같은 오브젝트의 앞 디렉터가 연다(혼자 쓰는 씬은 `GameStateComponent::_bOpenAtBeginPlay`) — 열리지 않았으면 여기서 다른 설정으로 열지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
@@ -17,7 +18,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

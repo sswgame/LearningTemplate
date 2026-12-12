@@ -4,11 +4,11 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Color.h"
 
 #include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/EditorExports.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"

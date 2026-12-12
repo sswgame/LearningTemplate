@@ -17,7 +17,6 @@
 
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

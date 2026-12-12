@@ -5,6 +5,7 @@
  *          Shipping 빌드에는 없다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -12,7 +13,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Dev/Tools/Console/DevConsole.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

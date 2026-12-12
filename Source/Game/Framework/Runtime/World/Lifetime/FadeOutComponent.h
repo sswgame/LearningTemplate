@@ -1,11 +1,10 @@
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

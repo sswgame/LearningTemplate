@@ -13,6 +13,7 @@
  *          계정 키트의 `AccountService` 가 소유하며 호스트 틱 스레드에서 쓴다. Nakama 의 status registry 와 PlayFab 의 presence 에 해당한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -21,7 +22,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"

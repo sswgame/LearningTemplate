@@ -4,9 +4,9 @@
  *        설정 창의 해상도 줄(`terrain.resize`)은 지형을 다시 표본화하고 전후 전체를 되돌리기 하나(`Resize Terrain`)로 남깁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 
 namespace sw::editor

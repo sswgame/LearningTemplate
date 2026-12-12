@@ -18,7 +18,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/FighterCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Character/Input/InputCommandBuffer.h"

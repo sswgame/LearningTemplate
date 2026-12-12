@@ -7,8 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Event/EventBase.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw

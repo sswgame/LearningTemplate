@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
@@ -17,7 +18,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"

@@ -4,10 +4,10 @@
  * @details 개발 서버와 테스트 전용이다(`isDevelopmentOnly`). 서명이 없으므로 Shipping 서버의 경제 서비스는 이것을 가진 레지스트리를 거절한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
 namespace sw

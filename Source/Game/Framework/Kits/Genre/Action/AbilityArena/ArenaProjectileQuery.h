@@ -3,10 +3,10 @@
  * @brief 아레나의 탄이 묻는 세계(`IProjectileWorld`)입니다 — 이번 스냅샷의 유닛과 판 가장자리.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 

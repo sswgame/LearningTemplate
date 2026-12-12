@@ -15,6 +15,7 @@
  *          순위표 정의를 데이터로 두는 것은 PlayFab 의 Leaderboard 정의나 EOS 개발자 포털의 Leaderboard 설정에 해당합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -23,7 +24,6 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 

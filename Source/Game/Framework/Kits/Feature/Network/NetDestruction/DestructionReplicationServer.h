@@ -38,7 +38,6 @@
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"

@@ -16,7 +16,6 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
 

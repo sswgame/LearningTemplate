@@ -16,7 +16,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"

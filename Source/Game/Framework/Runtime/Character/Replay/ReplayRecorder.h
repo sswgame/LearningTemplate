@@ -30,8 +30,6 @@
 
 #include "Engine/Replay/ReplayFile.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class ControlIntentHistory;

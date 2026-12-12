@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "Editor/Common/EditorExports.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

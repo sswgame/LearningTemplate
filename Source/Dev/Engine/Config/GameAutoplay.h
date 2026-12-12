@@ -8,8 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     template <typename T>

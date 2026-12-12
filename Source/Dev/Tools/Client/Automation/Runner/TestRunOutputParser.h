@@ -3,11 +3,10 @@
  * @brief Test Runner 창이 자식 `App --test` 의 출력을 읽는 규칙입니다 — 실행 줄(`[ RUN ]` · `[       OK ]` · `[  FAILED  ]` · `[  SKIPPED ]`)을 케이스 결과로 바꿉니다(ImGui 없음).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

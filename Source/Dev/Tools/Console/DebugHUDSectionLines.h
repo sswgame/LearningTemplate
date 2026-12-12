@@ -4,7 +4,7 @@
  * @details 감시 값 층(`Engine/Automation/Watch`)이 HUD 레지스트리(`Engine/Console`)보다 위라 둘을 잇는 곳이 여기다.
  */
 #pragma once
-#include "Dev/Tools/DevToolsAPI.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

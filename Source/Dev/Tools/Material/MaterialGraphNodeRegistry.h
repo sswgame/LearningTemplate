@@ -14,8 +14,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 #include "Engine/Graphics/Material/MaterialDef.h"
 
 namespace sw

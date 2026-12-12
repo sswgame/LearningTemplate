@@ -21,7 +21,6 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

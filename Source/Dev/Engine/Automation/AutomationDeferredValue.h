@@ -10,8 +10,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     /** @class AutomationDeferredValue @brief 나중에 나오는 실수 값 하나입니다. */

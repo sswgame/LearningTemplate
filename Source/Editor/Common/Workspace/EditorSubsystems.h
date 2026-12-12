@@ -6,10 +6,9 @@
  *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameService.h` 다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {

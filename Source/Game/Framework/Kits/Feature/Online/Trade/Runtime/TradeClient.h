@@ -6,13 +6,13 @@
  *          - 정산 잔액(`TradeBalance`)은 서버가 경제 키트의 잔액 변경 알림으로도 보내 지갑이 스스로 맞는다. 인벤토리 미러는 게임이 넣는다. 원장이 소유의 원본이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 

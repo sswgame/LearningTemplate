@@ -3,7 +3,6 @@
  * @brief 외형의 소켓 배치(`AppearancePlacement`)와 소켓 덮어쓰기(`AppearanceSocketOverride`)입니다.
  */
 #pragma once
-#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -12,7 +11,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 
 namespace sw

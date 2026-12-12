@@ -13,7 +13,6 @@
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 

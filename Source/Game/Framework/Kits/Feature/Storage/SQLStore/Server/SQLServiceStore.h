@@ -13,11 +13,11 @@
  *          메모리 구현과 같은 시나리오를 같은 결과로 지난다(`Test/Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Server/TestSQLServiceStore.cpp` 의 `ServiceStoreParity`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/SQL/SQLConnectionPool.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 

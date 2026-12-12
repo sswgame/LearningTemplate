@@ -20,6 +20,7 @@
  *          언리얼 FHttpModule 과 libcurl multi 처럼 비동기 요청과 완료 회수 구조이고, 프로토콜을 ALPN 으로 고르는 것도 libcurl(`CURL_HTTP_VERSION_2TLS`)과 같다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
@@ -35,7 +36,6 @@
 
 #include "Engine/Network/HTTPMessageParser.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
 #include "Game/Framework/Runtime/Online/HTTP/HostNameResolver.h"
 

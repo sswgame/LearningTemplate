@@ -8,6 +8,7 @@
  *          게이트가 닫힌다) 피해(`applyPlayerDamage`) · 보스 앞(`announceBoss`) · 클리어(`finishEncounter`)를 알린다. 도는 쪽이 없으면 게이트는 닫히지 않는다(탐험만 한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
@@ -21,7 +22,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCampaign.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"

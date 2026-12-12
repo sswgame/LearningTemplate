@@ -3,14 +3,13 @@
  * @brief 에디터 확장(패널, 팝업, 인스펙터, 뷰포트 시각화) 등록 줄의 기반 · 종류 매크로 · 모듈 등록자입니다. 읽기와 올리기는 공용 `NamedEntryRegistry<종류>` 로 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
-
-#include "Editor/Common/EditorExports.h"
 
 #include <type_traits>
 

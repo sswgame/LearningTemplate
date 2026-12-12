@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -18,7 +19,6 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 

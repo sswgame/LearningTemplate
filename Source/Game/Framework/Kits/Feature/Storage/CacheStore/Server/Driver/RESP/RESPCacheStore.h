@@ -13,6 +13,7 @@
  *          - 전송의 `_ioThreadCount` 가 0이면(루프백 테스트) `pollReplies`, `pollMessages`, 구독 대기가 전송을 직접 돌린다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/OnceInit.h"
@@ -26,7 +27,6 @@
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 

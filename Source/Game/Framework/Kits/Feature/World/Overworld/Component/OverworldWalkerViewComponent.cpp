@@ -11,7 +11,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 

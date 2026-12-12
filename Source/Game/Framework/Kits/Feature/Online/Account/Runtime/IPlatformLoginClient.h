@@ -6,6 +6,7 @@
  *          - OIDC 제공자의 티켓은 `ID 토큰|nonce` 형식이다. 서버의 `OidcLoginProvider` 가 nonce 를 확인해 티켓의 재사용을 막는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SecretBuffer.h"
@@ -14,7 +15,6 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 
 namespace sw

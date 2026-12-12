@@ -8,8 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     /**

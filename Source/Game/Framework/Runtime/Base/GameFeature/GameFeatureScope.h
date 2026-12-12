@@ -13,6 +13,7 @@
  *          등록이 아니므로 보지 않는다. 언리얼은 기능을 내린 뒤 남은 것을 보지 않는다 — 형식이 막지 못하는 틈(직접 등록)을 여기서 잡는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -23,8 +24,6 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

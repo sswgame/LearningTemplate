@@ -3,6 +3,7 @@
  * @brief RTS 키트의 클라이언트 쪽 유닛 하나의 모습 — 디렉터 월드의 같은 id 유닛을 따라 자리 · 크기(지은 만큼 · 남은 자원만큼) · 방향 · 편 색 · 고름을 맞춥니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -11,7 +12,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitID.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 

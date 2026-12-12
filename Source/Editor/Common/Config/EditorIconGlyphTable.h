@@ -13,7 +13,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Config/EditorIconName.h"
-#include "Editor/Common/EditorExports.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"

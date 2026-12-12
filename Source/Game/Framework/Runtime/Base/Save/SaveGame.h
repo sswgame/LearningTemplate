@@ -13,8 +13,6 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

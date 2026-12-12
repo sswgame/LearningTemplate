@@ -20,7 +20,6 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/Feature/DevFeatureLease.h"
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"

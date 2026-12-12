@@ -12,8 +12,6 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

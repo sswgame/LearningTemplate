@@ -15,8 +15,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Editor/Common/EditorExports.h"
-
 #include "Engine/Animation/Skeletal/Pose.h"
 
 namespace sw

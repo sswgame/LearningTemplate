@@ -12,7 +12,7 @@
 
 #include "Engine/Observability/MetricRegistry.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
+#include "Core/Base/Macros.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"
 
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"

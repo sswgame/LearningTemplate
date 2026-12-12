@@ -8,6 +8,7 @@
  *          세운 모습은 파생이라 상태에 들지 않는다(`SpawnLifetime::Derived`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -20,7 +21,6 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

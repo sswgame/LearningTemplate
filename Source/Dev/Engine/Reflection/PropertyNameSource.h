@@ -14,8 +14,6 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     class ValidationContext;

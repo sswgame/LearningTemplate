@@ -3,13 +3,12 @@
  * @brief 로딩 화면 문서가 바인딩으로 읽는 값입니다 — 진행 막대(`{bind:_progress}` · `_progressVisibility`)와 팁(`{bind:_tip}` · `_tipVisibility`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

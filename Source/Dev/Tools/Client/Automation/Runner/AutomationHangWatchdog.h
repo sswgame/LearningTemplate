@@ -14,8 +14,6 @@
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     class BusyTimeAccumulator;

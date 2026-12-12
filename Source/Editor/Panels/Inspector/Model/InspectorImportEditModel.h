@@ -8,12 +8,12 @@
  *          모델 원본이면 머티리얼 슬롯 표(리맵)와 꺼내기(Extract Materials) · 리맵 지우기도 맡는다(유니티 Model Importer 의 Materials 탭).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {

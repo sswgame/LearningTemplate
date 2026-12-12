@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
@@ -17,7 +18,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"

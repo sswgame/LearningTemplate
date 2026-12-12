@@ -15,7 +15,6 @@
 
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"

@@ -8,6 +8,7 @@
  *          엔진 서비스를 부르지 않는 값 형식이라 단위 테스트가 그대로 쓴다(`MinigameTest`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -15,7 +16,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
 
 #include <variant>

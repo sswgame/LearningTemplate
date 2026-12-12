@@ -9,10 +9,10 @@
  *          </ModAllowList>
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

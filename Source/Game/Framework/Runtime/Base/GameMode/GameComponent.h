@@ -6,11 +6,11 @@
  *          다른 기반을 잇는 형식(`IHealthSource` · `AIControllerComponent` 파생)은 다중 상속을 하지 않고 `GameModeComponent::resolve` 를 그대로 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

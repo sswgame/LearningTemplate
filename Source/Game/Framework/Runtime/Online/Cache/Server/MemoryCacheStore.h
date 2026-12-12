@@ -8,6 +8,7 @@
  *          - 발행은 그 채널을 구독한 앞마다 받은편지함에 넣고, 앞의 `pollMessages` 가 꺼낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -20,7 +21,6 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/IClock.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 
 namespace sw

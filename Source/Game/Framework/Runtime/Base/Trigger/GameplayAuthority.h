@@ -3,9 +3,8 @@
  * @brief 게임플레이 일(볼륨 진입 · 지역 모듈 · 진입 동작 · 상호작용)의 결과를 어느 월드가 정하는지와 그 판정 규칙입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

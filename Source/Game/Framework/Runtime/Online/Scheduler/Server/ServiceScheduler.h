@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -18,7 +19,6 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 

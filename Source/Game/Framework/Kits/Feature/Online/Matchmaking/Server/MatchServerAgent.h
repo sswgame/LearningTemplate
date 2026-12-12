@@ -12,6 +12,7 @@
  *          버스 구독은 서버 조립 단계(또는 `MatchmakingService`)가 `getAssignTopic` 으로 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
@@ -19,7 +20,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
 

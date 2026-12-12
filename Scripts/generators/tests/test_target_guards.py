@@ -23,6 +23,8 @@ from generators.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 DEV_HEADER = "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
 DEV_FEATURE_HEADER = "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
+ENGINE_DEV_HEADER = "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+DEV_TOOLS_HEADER = "Dev/Tools/DevToolsHostSubsystem.h"
 
 
 class GeneratorOutputDirTest(unittest.TestCase):
@@ -62,13 +64,13 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
         map_guard = collect_guards(get_project_root() / "Source", map_rule, table["allow"], table["guardFolder"])
         map_allow_dev = collect_dev_allow_headers(map_rule, table["devAllow"], map_guard)
         for guard_name in ("engine", "gameframework", "kit"):
-            for header in (DEV_HEADER, DEV_FEATURE_HEADER, "Dev/Engine/EngineDevAPI.h", "Dev/Tools/DevToolsAPI.h"):
+            for header in (DEV_HEADER, DEV_FEATURE_HEADER, ENGINE_DEV_HEADER, DEV_TOOLS_HEADER):
                 self.assertIn(header, map_guard[guard_name][0])
             self.assertNotIn(guard_name, map_allow_dev)
         # 게임의 `Dev/` 는 EngineDev(개발 명령 · HUD 레지스트리)를 보고 DevTools 는 보지 않는다. 개발 기능 DLL 은 EngineDev 를 본다.
-        self.assertIn("Dev/Engine/EngineDevAPI.h", map_allow_dev["game"])
-        self.assertNotIn("Dev/Tools/DevToolsAPI.h", map_allow_dev["game"])
-        self.assertNotIn("Dev/Engine/EngineDevAPI.h", map_guard["devfeature"][0])
+        self.assertIn(ENGINE_DEV_HEADER, map_allow_dev["game"])
+        self.assertNotIn(DEV_TOOLS_HEADER, map_allow_dev["game"])
+        self.assertNotIn(ENGINE_DEV_HEADER, map_guard["devfeature"][0])
         for guard_name in ("devtools", "editor", "gameframeworkdev"):
             self.assertNotIn("Dev", table["guardFolder"].get(guard_name, []))
 

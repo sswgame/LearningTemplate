@@ -12,8 +12,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     /**

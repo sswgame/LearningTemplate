@@ -9,8 +9,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw::editor
 {
     class AssetWriter;

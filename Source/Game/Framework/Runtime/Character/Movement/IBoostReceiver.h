@@ -4,9 +4,8 @@
  */
 #pragma once
 
+#include "Core/Base/Macros.h"
 #include "Core/CoreFwd.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

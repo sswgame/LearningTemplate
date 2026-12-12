@@ -6,12 +6,11 @@
  *          슬롯이 손 머티리얼을 가리키게 하는 일은 다시 임포트(`ModelImportMaterial::writeSharedMaterial`)가 한다. 여기는 파일과 서술만 쓰고, 다시 임포트는 부른 쪽이 건다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

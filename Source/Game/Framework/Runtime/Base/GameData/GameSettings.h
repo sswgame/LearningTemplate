@@ -15,8 +15,6 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

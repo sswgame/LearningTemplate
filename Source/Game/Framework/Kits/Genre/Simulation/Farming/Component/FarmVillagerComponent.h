@@ -3,13 +3,13 @@
  * @brief 마을 사람 한 명의 걷는 몸 — 마을 디렉터가 적은 일정상 위치를 `NavAgent` 로 쫓아 자기 메시를 옮깁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavAgent.h"
 

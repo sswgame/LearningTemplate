@@ -16,8 +16,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     // ------------------------------------------------------------------------------

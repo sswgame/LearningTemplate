@@ -10,8 +10,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

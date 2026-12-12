@@ -4,11 +4,10 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

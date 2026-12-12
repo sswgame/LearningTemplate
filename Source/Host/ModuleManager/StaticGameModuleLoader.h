@@ -5,8 +5,9 @@
  *          게임 API 는 링크된 `exportGameAPI` 이고 그 함수는 정적 구성에만 있어 `exportGameAPITable` 만 `SW_WITH_DYNAMIC_MODULES` 로 가른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+
 #include "Host/ModuleManager/IGameModuleLoader.h"
-#include "Host/ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
 {

@@ -11,7 +11,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

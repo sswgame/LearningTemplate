@@ -3,6 +3,7 @@
  * @brief 메모리 로컬 저장 백엔드입니다(테스트용). 슬롯별 봉투 바이트를 들고 "쓰기 도중 꺼짐" 을 주입합니다. 앞면은 `MemoryLocalStore` 입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/map.h"
@@ -10,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 
 namespace sw

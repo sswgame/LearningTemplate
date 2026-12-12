@@ -8,13 +8,13 @@
  *          - 스레드 안전하다(호출마다 AEAD 객체를 새로 만든다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/FormatDesc.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 
 namespace sw

@@ -3,9 +3,9 @@
  * @brief 활성자가 들어오면 시퀀스(컷신)를 트는 볼륨입니다. 마을 도착 · 보스 방 입구 같은 자리에 둡니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

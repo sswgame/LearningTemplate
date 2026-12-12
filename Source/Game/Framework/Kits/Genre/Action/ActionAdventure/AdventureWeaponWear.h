@@ -8,8 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

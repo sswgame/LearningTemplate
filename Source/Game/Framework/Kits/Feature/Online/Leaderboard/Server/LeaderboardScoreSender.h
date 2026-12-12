@@ -4,9 +4,9 @@
  * @details 완료는 요청 태그 `kRequestTag` 로 돌아와 바인딩(`LeaderboardService`)이 결과를 로그에 남긴다 — 답할 호출이 없어 실패가 소리 없이 사라지지 않게 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSender.h"
 
 namespace sw

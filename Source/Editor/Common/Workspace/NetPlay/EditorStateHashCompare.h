@@ -8,12 +8,11 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
-
-#include "Editor/Common/EditorExports.h"
 
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Serializer/SecretText.h"

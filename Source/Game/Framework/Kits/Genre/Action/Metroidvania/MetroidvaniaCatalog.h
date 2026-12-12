@@ -20,7 +20,6 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"

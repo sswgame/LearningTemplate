@@ -14,8 +14,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class Archive;

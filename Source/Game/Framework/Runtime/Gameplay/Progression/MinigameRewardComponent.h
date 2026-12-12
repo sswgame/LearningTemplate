@@ -9,6 +9,7 @@
  *          언리얼 Lyra 에서 경기 끝 보상을 GameplayEffect 로 플레이어 ASC 에 거는 자리, 용과 같이의 미니게임 상품이 본편 돈 · 아이템 · 회복으로 돌아오는 길과 같다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
@@ -17,8 +18,6 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

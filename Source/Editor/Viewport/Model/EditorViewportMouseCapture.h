@@ -3,9 +3,8 @@
  * @brief 확장 도구(모디파이어 기즈모 등)가 씬 뷰의 마우스를 가져가는 진입점입니다. 가져간 동안 클릭 선택과 변환 기즈모가 물러납니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

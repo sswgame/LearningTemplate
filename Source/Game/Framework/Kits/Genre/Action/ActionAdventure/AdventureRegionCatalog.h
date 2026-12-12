@@ -5,6 +5,7 @@
  *          전투 배치의 종 id 는 전투를 도는 쪽(게임 — 몬스터 표를 아는 키트를 섞는다)의 종 id 이고, 그쪽이 판을 열 때 모두 있는지 본다. 이 키트는 종의 뜻을 모른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -16,7 +17,6 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 

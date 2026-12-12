@@ -13,7 +13,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Job/EditorFileCollectJob.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"

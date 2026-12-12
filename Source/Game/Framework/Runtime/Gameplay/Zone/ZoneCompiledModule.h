@@ -17,7 +17,6 @@
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Behavior/GameplayContext.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneProfile.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

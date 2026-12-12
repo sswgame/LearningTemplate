@@ -4,12 +4,11 @@
  * @details 이동기가 묻는 자리라 캐릭터 층이다. 겹친 것은 같은 오브젝트의 겹침 원천(`IOverlapOccupantSource`, 보통 기믹 트리거)에서 읽어 기믹을 모른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

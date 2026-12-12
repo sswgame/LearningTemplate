@@ -10,8 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

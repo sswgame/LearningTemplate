@@ -6,6 +6,7 @@
  *          파생은 둘이다: 공유 땅 · 지갑 · 시계 위의 도시(`CityGameModeComponent`)와, 자기 땅 · 금고 · 달력을 가진 디렉터(Hub 의 나일 도시 미니게임 `NileGameModeComponent`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
@@ -15,7 +16,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"

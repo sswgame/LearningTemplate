@@ -4,11 +4,10 @@
  * @details 변수는 시나리오가 `<Variable>` 로 정하는 감시 값 대상(오브젝트 이름 · 패널 id …)입니다. 정의는 `EditorWatchState.cpp` 에 있습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {

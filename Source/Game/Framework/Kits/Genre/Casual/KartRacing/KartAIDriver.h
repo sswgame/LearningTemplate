@@ -8,7 +8,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 

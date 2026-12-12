@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
@@ -15,7 +16,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"

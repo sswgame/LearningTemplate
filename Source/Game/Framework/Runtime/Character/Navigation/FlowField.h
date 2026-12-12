@@ -11,8 +11,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class NavGrid;

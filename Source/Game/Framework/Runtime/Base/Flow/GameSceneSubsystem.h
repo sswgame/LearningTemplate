@@ -3,6 +3,7 @@
  * @brief 게임 인스턴스의 씬 흐름입니다 — gamesettings 의 씬 칸(첫 씬 · 입구 · 타이틀) 요청, 맡긴 씬 로드의 끝 알림, 로딩 화면 · 페이드 진행, "타이틀로" 명령.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -11,7 +12,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
 namespace sw

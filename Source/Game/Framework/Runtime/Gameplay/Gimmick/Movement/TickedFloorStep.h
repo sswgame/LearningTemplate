@@ -17,8 +17,6 @@
 #include "Engine/Physics/IPhysicsSceneFwd.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class GameObjectManager;

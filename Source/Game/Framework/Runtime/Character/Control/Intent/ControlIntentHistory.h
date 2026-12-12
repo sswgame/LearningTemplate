@@ -15,7 +15,6 @@
 
 #include "Engine/Base/EngineFwd.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Object/ComponentHandle.h"

@@ -7,6 +7,7 @@
  *          다시 여는 동안의 작업은 닫힌 연결로 실행되어 `ConnectionLost` 를 받으며, 멈춰서 기다리지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/OnceInit.h"
@@ -18,8 +19,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Serializer/SecretText.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include <condition_variable>
 #include <thread>

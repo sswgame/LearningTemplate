@@ -7,6 +7,7 @@
  *       어느 적재기 · 호스트 모듈을 들지는 개발 계층(`IHostDevLayer::makeHostLoop`)이, 배포는 부팅 열(`HostLaunch`)이 정한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
@@ -19,7 +20,6 @@
 
 #include "Host/ModuleAPI/ABI/GameAPI.h"
 #include "Host/ModuleManager/IGameModuleLoader.h"
-#include "Host/ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
 {

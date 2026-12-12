@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -16,7 +17,6 @@
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
 

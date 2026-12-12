@@ -3,12 +3,12 @@
  * @brief 기체 대전 HUD 문서가 보이는 값(체력 · 부스트 · 탄창 · 두 팀 게이지 · 안내 · 결과)입니다 — 뷰 컴포넌트는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -3,7 +3,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

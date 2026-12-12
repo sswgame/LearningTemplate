@@ -14,7 +14,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -7,6 +7,7 @@
  *          화면은 요청을 직접 보내지 않고 모델로 보낸다(틱마다 `ChatLog::update` 로 받은 메시지를 반영한다). 모델이 먼저 사라지면 화면이 닫힌다(`WeakRef`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
@@ -14,7 +15,6 @@
 #include "Engine/Presentation/UIStatusViewModel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 
 namespace sw

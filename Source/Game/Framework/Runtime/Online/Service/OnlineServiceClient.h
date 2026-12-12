@@ -18,6 +18,7 @@
  *          - 모든 콜백은 `tick`(공유 모드는 `handleFrame`, `handleClosed`)을 부른 스레드에서 불린다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SecretBuffer.h"
@@ -29,8 +30,6 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimePoint.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"

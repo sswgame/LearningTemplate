@@ -12,10 +12,9 @@
  *          - 사용자: 볼륨의 `onRegister` · `onUnregister` 가 두 층의 사용자를 센다. 볼륨이 없으면 층을 맞추지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

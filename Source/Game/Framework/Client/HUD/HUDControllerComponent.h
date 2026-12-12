@@ -4,6 +4,7 @@
  * @details 게임은 뷰모델 세터만 부르면 된다. 클라이언트 전용 소스다 — 게임 코드는 이 컴포넌트를 모르고 `IHUDViewModelBinder` 로 뷰모델을 건다(전용 서버는 짓지 않는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
@@ -13,8 +14,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

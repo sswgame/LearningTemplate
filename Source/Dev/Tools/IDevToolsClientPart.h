@@ -7,10 +7,9 @@
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
 

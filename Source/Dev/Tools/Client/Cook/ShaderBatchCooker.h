@@ -18,7 +18,6 @@
 #include "Core/CoreFwd.h"
 
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"

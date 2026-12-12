@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -21,7 +22,6 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

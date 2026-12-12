@@ -3,12 +3,11 @@
  * @brief 기믹 컴포넌트(`GimmickComponent`)가 저장하는 노드 · 배선 한 줄입니다. 값만 담아 컴포넌트 헤더 없이 읽힌다(기믹 그래프 창의 모델이 이것만 본다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

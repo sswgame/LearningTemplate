@@ -12,8 +12,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     /** @struct FrameStatsSummary @brief 프레임 시간(밀리초) 묶음의 요약입니다. */

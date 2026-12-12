@@ -10,7 +10,6 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

@@ -13,7 +13,6 @@
 #include "Core/Log/LogRecord.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

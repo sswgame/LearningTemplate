@@ -18,7 +18,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 
 // 접속 분배입니다. 서버 목록에서 손님 하나(또는 파티나 경기 인원)를 받을 서버를 고르는 순수 함수입니다. 클라이언트 배정(서버 디렉터리)과 매칭의 전용 서버 배정이 같이 쓴다.

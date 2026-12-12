@@ -5,11 +5,10 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {

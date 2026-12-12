@@ -18,8 +18,6 @@
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class GameFeatureScope;

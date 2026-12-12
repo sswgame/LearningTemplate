@@ -10,7 +10,6 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"

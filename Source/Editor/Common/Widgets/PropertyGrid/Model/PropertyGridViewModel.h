@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -20,7 +21,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayoutCache.h"

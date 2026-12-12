@@ -11,8 +11,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     /**

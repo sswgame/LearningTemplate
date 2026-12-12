@@ -3,12 +3,11 @@
  * @brief 게임 로직 모듈의 런타임 추상 인터페이스와, 게임 인스턴스에 붙는 클라이언트 전용 · 개발 전용 부분(`IGameClientPart` · `IGameDevPart`)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

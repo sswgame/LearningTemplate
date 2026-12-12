@@ -3,11 +3,10 @@
  * @brief 컴포넌트 타입 → 아이콘 글리프 · 색 · 빌보드 여부를 리플렉션 메타와 컴포넌트 아이콘 표(데이터)에서 읽습니다(ImGui 없음 — EditorTest 가 테스트합니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/Color.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {

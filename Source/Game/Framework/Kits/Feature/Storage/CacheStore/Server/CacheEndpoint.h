@@ -10,12 +10,11 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Network/NetAddress.h"
 

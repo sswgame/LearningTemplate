@@ -15,8 +15,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/EditorExports.h"
-
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 
 namespace sw

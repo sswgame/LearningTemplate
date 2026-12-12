@@ -16,8 +16,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     struct CanvasDrawList;

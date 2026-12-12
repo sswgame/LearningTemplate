@@ -7,8 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw::editor
 {
     /**

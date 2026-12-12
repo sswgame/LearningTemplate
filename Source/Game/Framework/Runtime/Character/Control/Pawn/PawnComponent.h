@@ -19,7 +19,6 @@
 #include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Object/ComponentHandle.h"

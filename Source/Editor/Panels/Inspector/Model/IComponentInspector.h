@@ -3,11 +3,10 @@
  * @brief 컴포넌트 타입별 인스펙터 UI 확장
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

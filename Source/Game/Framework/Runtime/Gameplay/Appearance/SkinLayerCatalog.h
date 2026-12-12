@@ -22,7 +22,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

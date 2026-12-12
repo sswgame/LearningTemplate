@@ -5,11 +5,11 @@
  *          모드 없는 실행의 와이어 버전 · 세이브는 그대로다(`foldWireVersion`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 
 namespace sw

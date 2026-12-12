@@ -5,7 +5,6 @@
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

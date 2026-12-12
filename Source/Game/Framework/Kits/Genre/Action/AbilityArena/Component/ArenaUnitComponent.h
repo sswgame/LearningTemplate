@@ -13,7 +13,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"

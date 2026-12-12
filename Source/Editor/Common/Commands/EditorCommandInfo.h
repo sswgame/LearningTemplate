@@ -6,13 +6,13 @@
  *          언리얼 `FUICommandInfo` 는 라벨을 코드(`UI_COMMAND`)에 두지만, 이 저장소는 정책 · 표시 값을 데이터에 둔다(설정 파일 규칙).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

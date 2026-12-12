@@ -14,7 +14,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Overworld/TileStepLocomotion.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 

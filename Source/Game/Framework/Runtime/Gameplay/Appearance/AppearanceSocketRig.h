@@ -24,8 +24,6 @@
 #include "Engine/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/Character/Socket/SocketSet.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     struct AppearancePlacement;

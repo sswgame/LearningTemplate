@@ -5,10 +5,10 @@
  *          같은 구성 해시를 만든다(언리얼 pak 순서가 파일 이름이 아니라 밝힌 순서로 정해지는 것과 같은 결정성). 판단은 순수 함수이고 파일을 읽지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 
 namespace sw

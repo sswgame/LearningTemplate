@@ -3,6 +3,7 @@
  * @brief 씬에 놓는 스플라인입니다. 조절점(소유 오브젝트 로컬)을 저장하고 `SplinePath` 를 제공합니다. 무버, 카메라 레일, 길이 같은 곡선을 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -11,7 +12,6 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

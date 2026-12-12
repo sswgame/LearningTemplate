@@ -5,12 +5,11 @@
  *          표를 읽지 못하면 오류이고 목록이 빕니다. 읽는 곳이 에디터뿐이라 EngineDev 에 있다(엔진 기본 에셋 표는 형식 없는 경로만 든다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-
-#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"

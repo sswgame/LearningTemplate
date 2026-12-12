@@ -6,6 +6,7 @@
  *          편집기는 이 값을 리플렉션 그리드로 그리므로 칸을 더해도 패널을 고치지 않는다. 런타임 로더(`BehaviorTreeAsset`)와 에디터 모델(`BehaviorTreeEditModel`)이 같은 읽기 · 쓰기(`BehaviorTreeXML`)를 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -14,7 +15,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Reflection/InstancedStruct.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

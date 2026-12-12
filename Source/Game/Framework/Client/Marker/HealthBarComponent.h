@@ -1,4 +1,5 @@
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
@@ -7,7 +8,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthListener.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

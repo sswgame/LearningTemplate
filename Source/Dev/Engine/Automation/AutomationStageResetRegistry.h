@@ -11,8 +11,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     /** @brief 단계 되돌리기 함수입니다. 게임 스레드에서 다음 단계의 실행기를 세우기 전에 부릅니다. */
@@ -50,7 +48,7 @@ namespace sw
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationStageResetRegistrar, AutomationStageResetRegistration );
 } // namespace sw
 
-// 배포 분기는 두지 않는다. EngineDev 를 링크하지 않는 타깃(배포 · 키트 · 게임)은 `EngineDevAPI.h` 가 컴파일에서 멈춘다.
+// 배포 분기는 두지 않는다. EngineDev 를 링크하지 않는 타깃(배포 · 키트 · 게임)은 TargetLayers 가드가 `Dev/` include 를 컴파일에서 멈춘다.
 /** @brief 단계 되돌리기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
 #define SW_AUTOMATION_STAGE_RESET( id, pName, pFunction )          \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STAGE_RESET" ); \

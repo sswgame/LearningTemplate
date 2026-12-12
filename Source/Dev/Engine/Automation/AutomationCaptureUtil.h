@@ -8,8 +8,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     class GameObjectManager;

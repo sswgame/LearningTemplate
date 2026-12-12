@@ -9,6 +9,7 @@
  *          - 연결이 열리기 전에 보낸 명령은 모아 두었다가 열리면 AUTH 다음에 보낸다. 연결이 닫히면 기다리던 태그마다 정확히 한 번 실패 답을 낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
@@ -18,7 +19,6 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/IClock.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.h"
 
 #include "Foundation/Network/Transport/StreamPeer.h"

@@ -4,9 +4,8 @@
  * @details 겹친 것을 세는 쪽(기믹 트리거, Gameplay 층)과 그 목록만 읽는 쪽(이동기가 묻는 오르기 구역, 캐릭터 층)을 가른다. 읽는 쪽은 층이 낮아 기믹을 include 하지 못한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

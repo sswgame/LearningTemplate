@@ -7,11 +7,10 @@
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

@@ -14,8 +14,6 @@
 #include "Core/Container/string.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/EditorExports.h"
-
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw

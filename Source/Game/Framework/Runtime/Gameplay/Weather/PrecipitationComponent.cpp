@@ -11,7 +11,6 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/VFX/VFXComponent.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

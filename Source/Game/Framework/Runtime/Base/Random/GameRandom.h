@@ -12,8 +12,6 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     /**

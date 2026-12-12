@@ -7,12 +7,11 @@
  *          게임 스레드에서만 쓴다. 엔진 형식만 보아 EngineDev 에 둔다 — GameFrameworkDev 와 키트 `Dev/` 가 함께 본다(키트는 GameFrameworkDev 를 보지 못한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-
-#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"

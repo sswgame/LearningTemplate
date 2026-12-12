@@ -1,10 +1,10 @@
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 

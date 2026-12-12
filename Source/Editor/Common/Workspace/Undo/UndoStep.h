@@ -22,8 +22,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Editor/Common/EditorExports.h"
-
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include <tuple>

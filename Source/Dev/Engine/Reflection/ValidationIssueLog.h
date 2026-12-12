@@ -3,11 +3,10 @@
  * @brief 검증 결과를 출처(오브젝트)마다 모아 두는 표입니다. 개발 전용 소스라 배포 구성은 짓지 않는다(결과를 읽는 쪽이 에디터뿐이다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-
-#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Base/EngineMinimal.h"
 

@@ -3,10 +3,9 @@
  * @brief Linux 네이티브 파일 열기 · 저장 다이얼로그입니다(zenity / kdialog / yad).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-
-#include "Editor/Common/EditorExports.h"
 
 #if defined( SW_PLATFORM_LINUX )
 

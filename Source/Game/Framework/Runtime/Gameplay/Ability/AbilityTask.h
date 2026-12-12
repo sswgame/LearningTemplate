@@ -10,8 +10,6 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class Ability;

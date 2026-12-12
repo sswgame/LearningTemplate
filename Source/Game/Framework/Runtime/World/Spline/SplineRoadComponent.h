@@ -10,6 +10,7 @@
  *          구운 메시도 창구도 없으면(배포의 쿠킹하지 않은 길) 오류를 남기고 짓지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -19,8 +20,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

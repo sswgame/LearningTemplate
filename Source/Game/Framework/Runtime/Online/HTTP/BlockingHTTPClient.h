@@ -12,6 +12,7 @@
  *          언리얼의 `FHttpModule` 위에 막는 호출을 감싸는 것과 같은 구조입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
@@ -19,7 +20,6 @@
 
 #include "Engine/Network/IHTTPClient.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
 namespace sw

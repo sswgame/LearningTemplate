@@ -4,7 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 

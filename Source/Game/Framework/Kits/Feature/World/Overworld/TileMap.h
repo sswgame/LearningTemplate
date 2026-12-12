@@ -12,8 +12,6 @@
 
 #include "Engine/TileMap/TileMapXMLData.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     // ------------------------------------------------------------------------------

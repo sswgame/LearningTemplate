@@ -6,10 +6,9 @@
  *          언리얼 RHI 검증 층(`FValidationRHI`)의 보고 기록이 검증 객체에 있는 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-
-#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 
