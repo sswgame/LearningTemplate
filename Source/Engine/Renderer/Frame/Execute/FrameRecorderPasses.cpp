@@ -172,7 +172,7 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.Pass.execute" );
         // 타입은 로드 시점에 한 번 해석해 둔 값을 쓴다. 여기서 문자열을 다시 비교하면 디스패치와 PSO 생성이 서로 다른 표기를 받아 줄 여지가 생긴다.
         const RenderPassKind passType        = passDesc._type;
-        const string_view    passName        = string_view( passDesc._name );
+        const string_view    passName        = passDesc._name.view();
         const hashed_string& depthAttachment = passDesc._depthAttachment;
 
         if ( context._pCmd == nullptr )
@@ -611,7 +611,7 @@ namespace sw
         FramePassContext&                         context  = input._context;
         const RenderGraphPassDesc&                passDesc = input._passDesc;
         const hashed_string&                      target   = input._declaredColor[0]._attachment;
-        const ComputePipeline                     pipeline = _psoManager.findPipelineComputePSO( passDesc._resolvedName );
+        const ComputePipeline                     pipeline = _psoManager.findPipelineComputePSO( passDesc._name );
         const TransientAttachmentPool::Attachment output   = activePool().find( target );
         if ( pipeline.isValid() == false || output._uav == kInvalidDescriptorIndex )
         {
@@ -684,7 +684,7 @@ namespace sw
         FramePassContext&                         context  = input._context;
         const RenderGraphPassDesc&                passDesc = input._passDesc;
         const hashed_string&                      target   = input._declaredColor[0]._attachment;
-        const ComputePipeline                     pipeline = _psoManager.findPipelineComputePSO( passDesc._resolvedName );
+        const ComputePipeline                     pipeline = _psoManager.findPipelineComputePSO( passDesc._name );
         const TransientAttachmentPool::Attachment output   = activePool().find( target );
         if ( pipeline.isValid() == false || output._uav == kInvalidDescriptorIndex )
         {

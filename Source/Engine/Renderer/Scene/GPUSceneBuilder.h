@@ -70,7 +70,7 @@ namespace sw
     class Mesh;
     class PrimitiveRegistry;
     class Scene;
-    class PrimitiveComponent;
+    class MeshComponent;
     class MeshInstanceBatch;
     struct GPUSceneBuilderParticleSink;
     struct VFXGPUEmitterRequest;
@@ -222,7 +222,7 @@ namespace sw
         {
             Scene*                                _pScene{ nullptr };
             const PrimitiveRegistry*              _pPrimitives{ nullptr };
-            const vector<PrimitiveComponent*>*    _pListPrimitive{ nullptr };
+            const vector<MeshComponent*>*         _pListPrimitive{ nullptr };
             const vector<PrimitiveInstanceEntry>* _pListInstanceEntry{ nullptr };
             uint32                                _meshCount{ 0 }; ///< 슬롯 공간에서 메시 컴포넌트 수(그 뒤가 인스턴스 배치 항목)
             uint32                                _slotCount{ 0 };
@@ -792,7 +792,7 @@ namespace sw
          * @details 전체 수집과 부분 수집이 이 함수를 함께 쓴다. 채우는 규칙이 두 곳으로 갈리면
          *          부분 갱신만 낡은 필드를 남기는데, 그 화면은 대부분의 프레임에서 멀쩡해 보인다.
          */
-        CandidateFillResult fillCandidateFromPrimitive( PrimitiveComponent* pPrimitive, Scene* pScene, DrawCandidate& candidate );
+        CandidateFillResult fillCandidateFromPrimitive( MeshComponent* pMeshComp, Scene* pScene, DrawCandidate& candidate );
         /** @brief 인스턴스 배치의 항목 하나를 후보로 채웁니다. 메시 컴포넌트 버전과 규칙이 같고, 소유권은 배치에 있습니다. */
         CandidateFillResult fillCandidateFromInstanceEntry( const PrimitiveInstanceEntry& entry, Scene* pScene, DrawCandidate& candidate );
         /**

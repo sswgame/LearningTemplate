@@ -922,16 +922,19 @@ namespace sw
             indexDefine._value = makeIndexFieldName( pName );
             inoutList.push_back( std::move( indexDefine ) );
         }
-        // 엔진 구조 버퍼의 번호 칸 — binding.hlsli PassCB 가 SW_ENGINE_BUFFER_INDEX_<키> 로 선언한다.
+        // 엔진 구조 버퍼의 번호 칸 — binding.hlsli PassCB 가 SW_ENGINE_BUFFER_INDEX_<선언 이름> 으로 선언한다. 매크로 이름도 필드 이름도 선언 이름을 다듬지 않고 붙인다.
         for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
         {
-            const string_view                       key = shaderslot::getEngineStructuredBufferKey( buffer );
+            const string_view                       declaredName( shaderslot::kEngineStructuredBufferNames[buffer] );
             ShaderMacroDefine                       bufferIndexDefine;
             StringBuilder<constant::buffer::kMax64> bufferIndexNameBuilder;
             bufferIndexNameBuilder.append( shaderslot::kBufferIndexMacroPrefix );
-            bufferIndexNameBuilder.append( key );
+            bufferIndexNameBuilder.append( declaredName );
+            StringBuilder<constant::buffer::kMax64> bufferIndexFieldBuilder;
+            bufferIndexFieldBuilder.append( declaredName );
+            bufferIndexFieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
             bufferIndexDefine._name  = string( bufferIndexNameBuilder.view() );
-            bufferIndexDefine._value = makeIndexFieldName( key );
+            bufferIndexDefine._value = string( bufferIndexFieldBuilder.view() );
             inoutList.push_back( std::move( bufferIndexDefine ) );
         }
         // 빛 종류마다의 처리(LightKindTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightKindMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.

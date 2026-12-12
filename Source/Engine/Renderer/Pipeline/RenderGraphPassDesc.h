@@ -640,8 +640,9 @@ namespace sw
     struct RenderGraphResourceDesc
     {
         REFLECT_BODY();
+        /// 그래프가 자원을 찾는 열쇠와 같은 형식이다(대소문자 무시). 패스의 입력 · 출력 · 규칙 밖 접근 목록과 해시로 견준다.
         PROPERTY( InheritKey )
-        string _name;
+        hashed_string _name;
 
         PROPERTY()
         RenderGraphResourceKind _kind{ RenderGraphResourceKind::External };
@@ -669,8 +670,9 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /// 패스 이름입니다. 그래프 노드 · PSO 의 열쇠와 같은 형식이라(대소문자 무시) 프레임마다 intern 하지 않고, 로그 · GPU 표지 · 프로파일 구간은 적은 철자(`c_str` · `view`)를 그대로 쓴다.
         PROPERTY( Required, InheritKey )
-        string _name;
+        hashed_string _name;
 
         /** @brief 패스 종류입니다. 디스패치와 PSO 생성이 같은 값을 본다. */
         PROPERTY()
@@ -692,13 +694,13 @@ namespace sw
          * @details 간접 인자(그리기 · 디스패치가 읽는 인자 버퍼), 복사 원본, 복사 대상. 한 이름은 한 패스에서 한 접근이다(입출력과 겹치면 로드 오류 — 언리얼 RDG 패스 파라미터의 접근 하나).
          */
         PROPERTY( SkipIfEmpty )
-        vector<string> _listIndirectArgs;
+        vector<hashed_string> _listIndirectArgs;
 
         PROPERTY( SkipIfEmpty )
-        vector<string> _listCopySource;
+        vector<hashed_string> _listCopySource;
 
         PROPERTY( SkipIfEmpty )
-        vector<string> _listCopyDestination;
+        vector<hashed_string> _listCopyDestination;
 
         /**
          * @brief 이 패스가 바인딩할 뎁스 첨부 이름입니다. 비어 있으면 뎁스 없이 엽니다.
@@ -711,9 +713,6 @@ namespace sw
          */
         PROPERTY( SkipIfEmpty )
         hashed_string _depthAttachment;
-
-        /** @brief `_name` 을 intern 해 둔 값입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). 패스 이름이 열쇠인 PSO 를 프레임마다 intern 없이 찾는다(`FramePSOManager::getPassPSO`). */
-        hashed_string _resolvedName;
 
         /**
          * @brief `_depthAttachment` 의 역할입니다(깊이 첨부가 없으면 Invalid). XML 로드 시 RenderPipelineAsset 가 채웁니다.

@@ -241,7 +241,7 @@ namespace sw
                         RenderTargetInfo* pInfo = findTarget( input );
                         if ( pInfo != nullptr )
                         {
-                            pInfo->_listConsumer.push_back( pass._name );
+                            pInfo->_listConsumer.emplace_back( pass._name.view() );
                             markUse( *pInfo, passIndex );
                         }
                     }
@@ -250,7 +250,7 @@ namespace sw
                         RenderTargetInfo* pInfo = findTarget( output );
                         if ( pInfo != nullptr )
                         {
-                            pInfo->_listProducer.push_back( pass._name );
+                            pInfo->_listProducer.emplace_back( pass._name.view() );
                             markUse( *pInfo, passIndex );
                         }
                     }

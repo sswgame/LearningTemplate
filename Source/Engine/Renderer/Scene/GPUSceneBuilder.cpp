@@ -694,10 +694,8 @@ namespace sw
         return GPUInstance::makeFlags( renderFlags._bRenderInMainPass, renderFlags._bCastShadow, renderFlags._bRenderInCapture, renderFlags._renderLayerMask, renderFlags._lightingChannels );
     }
 
-    GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateFromPrimitive( PrimitiveComponent* pPrimitive, Scene* pScene, DrawCandidate& candidate )
+    GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateFromPrimitive( MeshComponent* pMeshComp, Scene* pScene, DrawCandidate& candidate )
     {
-        // 레지스트리는 코어 기반만 알고, 들어오는 타입은 메시 계열뿐이다(`PrimitiveComponent.h` 의 불변식). 인스턴스 배치도 같다.
-        MeshComponent* pMeshComp = static_cast<MeshComponent*>( pPrimitive );
         if ( pMeshComp == nullptr || pMeshComp->isVisible() == false )
             return CandidateFillResult::Excluded;
         // 등장 비율 0 은 아직(또는 이제) 보이지 않는다 — 애니메이션을 기다리는 캐릭터, 다 사라진 메시(`MeshComponent::getAppearance`).
@@ -758,7 +756,7 @@ namespace sw
 
     GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateFromInstanceEntry( const PrimitiveInstanceEntry& entry, Scene* pScene, DrawCandidate& candidate )
     {
-        const MeshInstanceBatch* pBatch            = static_cast<const MeshInstanceBatch*>( entry._pBatch );
+        const MeshInstanceBatch* pBatch            = entry._pBatch;
         const bool               bHiddenBatchEntry = pBatch == nullptr || pBatch->isVisible() == false || entry._index >= pBatch->getCount();
         if ( bHiddenBatchEntry )
             return CandidateFillResult::Excluded;
@@ -1210,7 +1208,7 @@ namespace sw
     GPUSceneBuilder::MeshCollectResult GPUSceneBuilder::collectDirtyCandidatesInPlace( const MeshCollectInput& input )
     {
         SW_PROFILE_SCOPE( "GT.GPUScene.build.collect" );
-        const vector<PrimitiveComponent*>&    listPrimitive     = *input._pListPrimitive;
+        const vector<MeshComponent*>&         listPrimitive     = *input._pListPrimitive;
         const vector<PrimitiveInstanceEntry>& listInstanceEntry = *input._pListInstanceEntry;
         MeshCollectResult                     result{};
         bool                                  bKeysSame  = true;
@@ -1374,7 +1372,7 @@ namespace sw
         {
             GPUSceneBuilder*              _pBuilder{ nullptr };
             Scene*                        _pScene{ nullptr };
-            PrimitiveComponent* const*    _ppPrimitive{ nullptr };
+            MeshComponent* const*         _ppPrimitive{ nullptr };
             const PrimitiveInstanceEntry* _pEntry{ nullptr };
             uint32                        _meshCount{ 0 };
             const uint32*                 _pPreviousMap{ nullptr };
@@ -1659,14 +1657,14 @@ namespace sw
     void GPUSceneBuilder::updateStaticShadowGeneration( const PrimitiveRegistry& primitives, bool bSetChanged )
     {
         // 정적 메시는 대개 움직이지 않으므로 이 길은 거의 일하지 않는다 — 더티 슬롯 중 정적인 것 하나면 세대를 올린다.
-        constexpr uint64                   kStaticSignatureSeed = RandomMix::kGoldenRatio64;
-        const vector<PrimitiveComponent*>& listPrimitive        = primitives.getAll();
-        bool                               bStaticDirty         = false;
+        constexpr uint64              kStaticSignatureSeed = RandomMix::kGoldenRatio64;
+        const vector<MeshComponent*>& listPrimitive        = primitives.getAll();
+        bool                          bStaticDirty         = false;
         for ( const vector<uint32>* pListSlot : { &_listDirtyPrimitive, &_listTransformDirtyPrimitive } )
         {
             for ( const uint32 slot : *pListSlot )
             {
-                const bool bStaticSlot = slot < listPrimitive.size() && listPrimitive[slot] != nullptr && static_cast<const MeshComponent*>( listPrimitive[slot] )->isStatic();
+                const bool bStaticSlot = slot < listPrimitive.size() && listPrimitive[slot] != nullptr && listPrimitive[slot]->isStatic();
                 bStaticDirty           = bStaticDirty || bStaticSlot;
             }
         }
@@ -1675,12 +1673,12 @@ namespace sw
         {
             uint64 signature   = 0;
             uint32 staticCount = 0;
-            for ( const PrimitiveComponent* pPrimitive : listPrimitive )
+            for ( const MeshComponent* pMesh : listPrimitive )
             {
-                if ( pPrimitive == nullptr || static_cast<const MeshComponent*>( pPrimitive )->isStatic() == false )
+                if ( pMesh == nullptr || pMesh->isStatic() == false )
                     continue;
                 // 합이라 슬롯 순서(빼기가 끝 슬롯을 당겨 온다)와 무관하다.
-                signature += Hash::compute<HashAlgorithm::Local>( kStaticSignatureSeed, static_cast<uint64>( reinterpret_cast<uintptr_t>( pPrimitive ) ) );
+                signature += Hash::compute<HashAlgorithm::Local>( kStaticSignatureSeed, static_cast<uint64>( reinterpret_cast<uintptr_t>( pMesh ) ) );
                 ++staticCount;
             }
             bStaticDirty           = bStaticDirty || signature != _staticShadowSignature || staticCount != _staticShadowCount;

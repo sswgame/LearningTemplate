@@ -216,9 +216,9 @@ namespace
     /** @brief 칸 하나의 내용(어느 배치의 몇 번 항목인지, 빈 칸이면 널)입니다 — GPUScene 후보의 대역이다. */
     struct SlotContent
     {
-        const PrimitiveBatch* _pBatch{ nullptr };
-        uint32                _index{ 0 };
-        bool                  operator==( const SlotContent& other ) const { return _pBatch == other._pBatch && _index == other._index; }
+        const MeshInstanceBatch* _pBatch{ nullptr };
+        uint32                   _index{ 0 };
+        bool                     operator==( const SlotContent& other ) const { return _pBatch == other._pBatch && _index == other._index; }
     };
 
     /** @brief 레지스트리를 칸마다 처음부터 읽은 표입니다(전체 수집의 대역). */

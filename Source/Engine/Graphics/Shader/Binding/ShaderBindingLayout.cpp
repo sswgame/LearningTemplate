@@ -219,7 +219,7 @@ namespace sw
             if ( engineBuffer == EngineStructuredBuffer::Materials )
                 _bUsesMaterialData = SW_TRUE;
             ShaderResourceBindOp planned{};
-            planned._lookupKey     = hashed_string( shaderslot::getEngineStructuredBufferKey( engineBuffer ) );
+            planned._lookupKey     = slot._name;
             planned._buffer        = engineBuffer;
             planned._registerIndex = slot._registerIndex;
             planned._elementStride = slot._elementStride;

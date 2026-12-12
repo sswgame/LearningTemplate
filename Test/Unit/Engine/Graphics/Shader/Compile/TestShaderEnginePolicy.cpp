@@ -115,7 +115,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
 }
 
 /**
- * @brief [ShaderEngineDefinesTest] bindless 번호 칸 매크로의 값(셰이더 필드 이름)마다 바인더의 대조(tryParseBindlessIndexField)가 그 매크로를 낸 표 줄과 레지스트리 키를 돌려준다
+ * @brief [ShaderEngineDefinesTest] bindless 번호 칸 매크로의 값(셰이더 필드 이름)마다 바인더의 대조(tryParseBindlessIndexField)가 그 매크로를 낸 표 줄과 키(텍스처 이름 · 구조 버퍼 선언 이름)를 돌려준다
  * @details 대상은 표 줄이 정하고 필드 이름은 그 줄에서 짓는다 — 셰이더가 매크로로 선언한 칸은 이름 꼴과 상관없이 바인더가 채운다. 변이: 매크로 값의 앞말 · 뒷말을 대조와 다르게 지으면 찾지 못해 진다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
@@ -143,9 +143,13 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
     {
         StringBuilder<constant::buffer::kMax64> macroName;
         macroName.append( shaderslot::kBufferIndexMacroPrefix );
-        macroName.append( shaderslot::getEngineStructuredBufferKey( buffer ) );
-        expectDeclared( macroName.view(), Source::EngineStructuredBuffer, static_cast<uint32>( buffer ), shaderslot::getEngineStructuredBufferKey( buffer ) );
+        macroName.append( shaderslot::kEngineStructuredBufferNames[buffer] );
+        expectDeclared( macroName.view(), Source::EngineStructuredBuffer, static_cast<uint32>( buffer ), shaderslot::kEngineStructuredBufferNames[buffer] );
     }
+    // binding.hlsli 가 적는 철자다 — 매크로 이름은 선언 이름을 다듬지 않고 붙인다(앞말을 떼어 지으면 셰이더의 `#error` 가 뜬다).
+    string instancesField;
+    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, "SW_ENGINE_BUFFER_INDEX_g_SwInstances", instancesField ) );
+    SW_EXPECT_EQUAL( string( "g_SwInstancesIndex" ), instancesField );
 }
 
 /**

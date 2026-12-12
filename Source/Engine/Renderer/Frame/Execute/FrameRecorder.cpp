@@ -910,7 +910,6 @@ namespace sw
         {
             addModulePassesAt( index );
             const RenderGraphPassDesc& pass = listPass[index];
-            const hashed_string        nameHash( pass._name.c_str() );
 
             // 접근 판: 입력은 셰이더 읽기, 컬러 출력은 렌더 타깃, 깊이 첨부는 깊이 쓰기다(언리얼 RDG 의 RTV · DSVWrite). 한 첨부를 읽고 쓰는 패스는 쓰기 하나다(`addAttachmentAccess`).
             // 깊이 첨부도 그래프가 아는 접근이다. 깊이를 쓰지 않는 패스(투명)도 그것을 DSV 로 바인딩하므로 "첨부" 상태가 필요하다. 입력에만 적었어도
@@ -937,7 +936,7 @@ namespace sw
             appendEngineResourceAccesses( pass, &pass == pTonemapPass, listAccess );
 
             // 패스 번호(`_payload`)는 이 패스의 차례다 — 실행 콜백이 이름으로 서술을 다시 찾지 않는다. 이름이 겹치면 그래프가 뒤의 선언을 버린다(파이프라인 검사가 먼저 알린다).
-            _state._graph.addPass( nameHash, std::move( listAccess ), SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics,
+            _state._graph.addPass( pass._name, std::move( listAccess ), SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics,
                                    index );
         }
 
@@ -1003,7 +1002,7 @@ namespace sw
             const bool bOwnsTexture = bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent();
             if ( bOwnsTexture || attachment.isFixedSize() )
                 continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
-            const hashed_string name( attachment._name.c_str() );
+            const hashed_string& name = attachment._name;
             // 그래프 뒤에 읽는 첨부(NaN 감시가 켜지면 모든 출력)는 나누지 않는다. 나눠 쓴 텍스처는 앞 첨부의 내용이 이미 덮였다. 저장 동작(`resolveStoreOp`)과 같은 판정을 쓴다.
             // shortcut: 계획은 콜백을 묶을 때 한 번 짓는다. 프레임마다 바뀌는 추출(장면 캡처 · gpu.show 대상)은 다음 묶기까지 반영되지 않는다. 그 길이 별칭 첨부를 읽게 되면 추출이 바뀔 때 세대를 올린다.
             if ( isAttachmentExtracted( name ) )
@@ -1078,15 +1077,14 @@ namespace sw
         _frameGraphContext.reset();
         for ( const RenderGraphResourceDesc& resource : _pipelineResource.getResources() )
         {
-            frameGraph.declareResource( hashed_string( resource._name.c_str() ), resource._kind );
+            frameGraph.declareResource( resource._name, resource._kind );
         }
         const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getFramePass();
         for ( uint32 index = 0; index < static_cast<uint32>( listFramePass.size() ); ++index )
         {
             const RenderGraphPassDesc& pass = listFramePass[index];
-            const hashed_string        nameHash( pass._name.c_str() );
             // 접근은 XML 규칙에서 나온다(버퍼 입력 SRV · 출력 UAV · 간접 인자 · 복사 — `RenderPipelineAsset::buildFramePassAccesses`). 패스 번호(`_payload`)는 `_listFramePass` 차례다.
-            frameGraph.addPass( nameHash, _pipelineResource.buildFramePassAccesses( pass ),
+            frameGraph.addPass( pass._name, _pipelineResource.buildFramePassAccesses( pass ),
                                 SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onFrameGraphPassExecute, this ), pass._queue, index );
         }
         // 비동기 컴퓨트 큐가 없는 백엔드(DX11 · GL · WebGPU · 큐가 하나인 Vulkan 장치)는 AsyncCompute 패스를 그래픽스 큐로 계획한다(능력 표가 정한 길).
@@ -1161,7 +1159,7 @@ namespace sw
             timestampBeginSlot = frameSlot;
 #endif
         // 이벤트 표시 + 브레드크럼(시작 · 끝) + GPU 시간 한 벌 — 캡처 · 장치 손실 보고 · 프레임 프로파일러에 프레임 패스 이름(XML 의 `_name`)이 남는다.
-        const GPUPassScope scope{ *pCmd, passDesc._name, timestampBeginSlot };
+        const GPUPassScope scope{ *pCmd, passDesc._name.view(), timestampBeginSlot };
         // 패스 몸통은 선언한 접근 핸들로만 등록 자원을 받는다(`RenderGraphPassContext::getBuffer` · `uavBarrier`) — 표와 이 패스의 리스트를 문맥에 싣는다.
         RenderGraphPassContext passContext = graphContext;
         passContext._pResourceTable        = &_importedResourceTable;

@@ -135,7 +135,7 @@ namespace sw
     /**
      * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<이름>` 선언)입니다. 선언 이름은 `shaderslot::kEngineStructuredBufferNames` 가 든다.
      * @details 같은 이름을 렌더러의 등록 키와 굽기 검사의 예약 목록이 따로 적으면 한쪽만 바뀌어도 컴파일된다(등록한 버퍼를 셰이더가 못 찾는다).
-     *          그래서 둘 다 이 열거자로 표에서 꺼낸다. 등록 키는 `g_` 를 뗀 이름이다(`PassConstantNames::get( EngineStructuredBuffer )`).
+     *          그래서 둘 다 이 열거자로 표에서 꺼낸다. 프레임 레지스트리의 버퍼 칸도 이 열거자가 열쇠다(`FrameResourceRegistry::registerBuffer`).
      */
     enum class EngineStructuredBuffer : uint8
     {
@@ -1033,16 +1033,6 @@ namespace sw
             {                EngineStructuredBuffer::Decals,             "g_SwDecals"},
             {       EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
         } );
-        // 레지스트리 키(`getEngineStructuredBufferKey`)는 표의 줄에서 앞말 `g_` 를 뗀 것이다. 셰이더 선언 이름은 다듬지 않고 이 표와 그대로 맞춘다.
-        static_assert( []() constexpr
-        {
-            for ( const utf8* pName : kEngineStructuredBufferNames )
-            {
-                if ( pName[0] != 'g' || pName[1] != '_' )
-                    return false;
-            }
-            return true;
-        }(), "엔진 구조 버퍼 이름은 g_ 로 시작해야 한다(등록 키가 앞 두 글자를 뗀다)" );
 
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
         namespace resname
@@ -1370,9 +1360,9 @@ namespace sw
         } // namespace emulated
 
         /**
-         * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 `_key` 로 찾은 번호를 쓴다.
+         * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(텍스처는 `_key`, 구조 버퍼는 `_ordinal` 열거자).
          * @details 칸은 엔진 텍스처 역할(`emulated::kEngineTextureNames`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
-         *          셰이더는 필드를 컴파일러가 같은 표로 넣는 매크로(`SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<키>`)로만 선언해 이름이 표와 어긋나지 않는다.
+         *          셰이더는 필드를 컴파일러가 같은 표로 넣는 매크로(`SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
          *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validatePassConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
          *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
          *          `CShaderReflectionType::Initialize`), SPIR-V 스칼라 형식에는 이름이 없다. 구조체로 감싸면 cbuffer 16 바이트 경계로 배치가 바뀐다.
@@ -1386,20 +1376,14 @@ namespace sw
             };
             Source      _source{ Source::EngineTexture };
             uint32      _ordinal{ 0 };
-            string_view _key; ///< 레지스트리 키. 엔진 텍스처 이름이고, 구조 버퍼는 선언 이름에서 `g_` 를 뗀 것이다
+            string_view _key; ///< 엔진 텍스처는 레지스트리 키(텍스처 이름)다. 구조 버퍼는 선언 이름 그대로이고 레지스트리는 `_ordinal` 로 찾는다
         };
 
-        /// @brief 번호 칸 이름은 `<앞말><키><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`tryParseBindlessIndexField`)이 함께 읽는다.
+        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`tryParseBindlessIndexField`)이 함께 읽는다.
         inline constexpr string_view kBindlessIndexFieldPrefix = "g_";
         inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
-        /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 레지스트리 키가 붙는다(`SW_ENGINE_BUFFER_INDEX_SwInstances` 의 값은 `g_SwInstancesIndex`).
+        /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 선언 이름이 그대로 붙는다(`SW_ENGINE_BUFFER_INDEX_g_SwInstances` 의 값은 `g_SwInstancesIndex`). 선언 이름을 다듬은 별칭을 두지 않는다.
         inline constexpr const utf8* kBufferIndexMacroPrefix = "SW_ENGINE_BUFFER_INDEX_";
-
-        /** @brief 구조 버퍼 @p buffer 의 레지스트리 키입니다(선언 이름에서 `g_` 를 뗀 것. 앞말은 `kEngineStructuredBufferNames` 아래 static_assert 가 본다). */
-        [[nodiscard]] inline string_view getEngineStructuredBufferKey( EngineStructuredBuffer buffer )
-        {
-            return string_view( kEngineStructuredBufferNames[buffer] ).substr( kBindlessIndexFieldPrefix.size() );
-        }
 
         /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool tryFindEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
@@ -1435,10 +1419,12 @@ namespace sw
             }
             for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
             {
-                const string_view key = getEngineStructuredBufferKey( buffer );
-                if ( isFieldOf( key ) )
+                const string_view declaredName( kEngineStructuredBufferNames[buffer] );
+                const bool        bFieldOfBuffer = fieldName.size() == declaredName.size() + kBindlessIndexFieldSuffix.size() && fieldName.substr( 0, declaredName.size() ) == declaredName &&
+                                            fieldName.substr( declaredName.size() ) == kBindlessIndexFieldSuffix;
+                if ( bFieldOfBuffer )
                 {
-                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ), key };
+                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ), declaredName };
                     return true;
                 }
             }

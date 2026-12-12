@@ -293,7 +293,7 @@ namespace sw
                     continue;
                 }
                 const uint64  descHash = job._desc.computeHash();
-                hashed_string owner    = pass._resolvedName;
+                hashed_string owner    = pass._name;
                 for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
                 {
                     const bool bSameDesc = isSamePassPSO( listGraphPass[earlierIndex], pass ) && listPassDescHash[earlierIndex] == descHash;
@@ -306,7 +306,7 @@ namespace sw
                 listPassDescHash[passIndex]  = descHash;
                 _listPassPSOOwner[passIndex] = owner;
                 RHIPipelineStateHandle existing{ 0 };
-                if ( ( owner == pass._resolvedName ) == false || _pCache->findPipelinePassPSO( owner, existing ) )
+                if ( ( owner == pass._name ) == false || _pCache->findPipelinePassPSO( owner, existing ) )
                     continue; // 앞 패스의 PSO 를 함께 쓰거나 저장소에 이미 있다
                 job._pipelinePassName = owner;
                 listJob.push_back( std::move( job ) );
@@ -317,7 +317,7 @@ namespace sw
             for ( const RenderGraphPassDesc& pass : _pipeline.getGraphPass() )
             {
                 ComputePipeline existingCompute{};
-                if ( _pCache->findPipelineComputePSO( hashed_string( pass._name.c_str() ), existingCompute ) )
+                if ( _pCache->findPipelineComputePSO( pass._name, existingCompute ) )
                     continue;
                 // 일반 풀스크린 패스의 컴퓨트 구현은 네이티브 bindless 에서만 만든다(에뮬 백엔드는 픽셀 구현이 돌고 그 PSO 는 위의 패스 단계가 만든다). 키는 패스 이름이다.
                 const bool bComputeImplementation = pass.usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() );
@@ -331,7 +331,7 @@ namespace sw
                 computeJob._shaderPath            = std::move( stage._shaderPath );
                 computeJob._entryPoint            = std::move( stage._entryPoint );
                 computeJob._listDefine            = std::move( stage._listDefine );
-                computeJob._pipelinePassName      = hashed_string( pass._name.c_str() );
+                computeJob._pipelinePassName      = pass._name;
                 computeJob._passType              = pass._type; // 매개변수 표는 비어 있다 — 첨부는 RW 칸(`bindComputeRWTexture`)과 루트 상수의 번호로만 읽는다
             }
 
