@@ -65,7 +65,6 @@
 - 그래프 문서 기반(`EditorGraphDocumentPanelBase`)을 쓰지 않는 그래프 편집기 2 개를 옮긴다: `MaterialGraphPanel`(미리보기 패널 파생이라 두 기반이 `EditorDocumentPanel` 에서 겹친다. 미리보기를 멤버로 내리거나 미리보기 기반에 그래프 캔버스를 더한다), `GimmickGraphPanel`(문서 패널이 아니다. 문서로 열 대상부터 정한다).
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
 - 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
-- 문서 입구 깊이 256 과 자산별 깊이 상수 약 10 곳을 `ReadLimits` 로 옮긴다(가장 큰 자산을 재 XML · JSON 읽기 전체의 개수 · 바이트 상한부터 정한다).
 - 조건식 컴파일 뒤 `forEachCall` 로 인자를 따로 대조하는 곳(`AssetTags::compileTest` · 지역 `compileExpr`)을 칸 형식으로 모은다(어트리뷰트 이름 등록표가 먼저 있어야 한다).
 
 ## 4. 리플레이
@@ -94,7 +93,6 @@
 
 ## 10. 에이전트 도구
 
-- 손으로 쓴 현지화 표(editor.strings.xml · 번역 · po · tm)를 수집기 꼴(순서 · sourceHash)로 다시 쓰는 `Scripts` 명령을 둔다.
 - 검증 시간을 줄인다(우선): `cpu` 의 ASan nogpu(`SanitizerCpuJob`)가 늘 `ctest -L nogpu` 전부를 돈다. `changed` 의 `select_unit_tests` · `make_unit_runs` 처럼 바뀐 파일이 닿는 단위 테스트만 ASan 프리셋으로 돌게 하고, 전부 도는 길은 `--full` 에만 남긴다. 단위 테스트가 `UnitTests.<i>` 몫으로 나뉘는 구조와 어떻게 맞추는지 먼저 정한다.
 - RenderDoc `.rdc` 를 RenderDoc 파이썬 API 로 읽는 `Scripts` 명령과 `scenario-debug` 절을 둔다. 헤드리스 파이썬 실행법은 공식 문서로 먼저 확인하고 실제 `-renderdoc` 캡처로 검증한다. 서드파티 RenderDoc MCP 는 등록하지 않는다. w-renderdoc 병합 뒤 `.git/info/exclude` 의 `Tools/RenderDoc/` 줄을 지운다.
 - 새 에이전트 정의(scout · mechanical · implementer)가 합쳐진 뒤 `scout` 를 한 번 띄워 hand-back 이 오는지 본다.
