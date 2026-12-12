@@ -3,6 +3,7 @@
  * @brief 바인드 시점의 bindless 인덱스 생존 · 구조 버퍼 원소 크기 검사 겹(`BindlessIndexValidationLayer`, 개발 기능이 붙인다) 테스트입니다.
  * @details 생존 판정은 가짜 디바이스(살아 있는 번호 목록)로 대신한다. 보고 기록은 겹이 들어 케이스마다 새로 선다.
  *          검사 수준은 진단 정책이 정하므로 케이스마다 개발 변수(`gv_validateBindlessIndex`)를 올려 내보내고, 끝나면 되돌린다.
+ *          그 변수가 DevTools(`RenderDiagnosticsVariables.cpp`)에 있어 테스트도 DevTools 짝 폴더에 둔다(EngineDev 는 DevTools 를 링크하지 않는다).
  */
 #include "pch.h"
 
