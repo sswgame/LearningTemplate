@@ -674,6 +674,7 @@ SW_TEST_CASE( FileTest, ConcurrentWriteTargetsShareMissingParents )
                         if ( sw::FileWriteTarget::open( root.join( "a/leaf.txt" ) ).has_value() == false )
                             failCount.fetch_add( 1, std::memory_order_relaxed );
                         openCount.fetch_add( 1, std::memory_order_release );
+                        sw::ThreadUtil::yield(); // 쉬지 않고 열면 코어가 모자랄 때 폴더를 만드는 메인 스레드가 굶어 판이 길어진다
                     }
                 } );
             }

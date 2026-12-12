@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestStateSamples.h"
 
 using namespace sw;
 
@@ -55,6 +56,22 @@ namespace
             return _arrArmy[0].front().isValid() && _arrArmy[1].front().isValid();
         }
     };
+
+    /** @brief 상태 칸 전수 테스트의 견본입니다. 빈 고르기의 바이트는 목록 길이 0 뿐이라 한 바이트로는 다른 값이 되지 않는다. 유닛 하나를 고른 상태를 읽힌다. */
+    void fillRTSSelectionSample( void* pValue )
+    {
+        Archive written;
+        StateIO::writeIDList( written, vector<uint64>{ RTSUnitID::make( 3, 1 ).packed() } );
+        for ( int32 group = 0; group < RTSSelection::kGroupCount; ++group )
+        {
+            StateIO::writeIDList( written, vector<uint64>{} );
+        }
+        Archive reader( written.getData(), written.getSize() );
+        const bool bRead = static_cast<RTSSelection*>( pValue )->readState( reader );
+        SW_ASSERT( bRead );
+    }
+
+    SW_TEST_STATE_SAMPLE( RTSSelection, "RTSSelection", &fillRTSSelectionSample );
 } // namespace
 
 /**

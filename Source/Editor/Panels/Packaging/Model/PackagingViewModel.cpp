@@ -20,7 +20,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 진입점 스크립트 명령입니다(`py -3 -m Scripts build-package`). */
-        constexpr const utf8* kScriptsCommand = "package";
+        constexpr const utf8* kScriptsCommand = "build-package";
         /** @brief 진입점이 받는 플랫폼 이름입니다(`--platform`, `build_package.py` 의 `MAP_PLATFORM_PRESET`). 맨 앞이 이 호스트다. */
         constexpr const utf8* kArrPlatform[] = { "Desktop", "Web", "Android" };
         /** @brief 진입점이 받는 타깃 이름입니다(`--target`). */

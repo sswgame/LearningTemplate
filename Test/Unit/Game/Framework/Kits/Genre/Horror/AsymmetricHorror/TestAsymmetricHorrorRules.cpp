@@ -6,12 +6,14 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorBot.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorMatch.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorRules.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestStateSamples.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
@@ -231,6 +233,24 @@ namespace
             return false;
         }
     };
+
+    /** @brief 상태 칸 전수 테스트의 견본입니다. 빈 봇의 바이트는 수 칸뿐이라, 지각이 대상 하나를 기억한 상태를 읽힌다. */
+    void fillAsymmetricHorrorBotSample( void* pValue )
+    {
+        AIPerception       perception;
+        vector<AIStimulus> listStimulus;
+        listStimulus.push_back( AIStimulus::makeSight( float3{ 1.0f, 0.0f, 0.0f }, 7 ) );
+        perception.sense( float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f }, listStimulus, nullptr, 0.0f );
+        Archive archive;
+        StateIO::writeObject( perception, archive );
+        vector<uint8> bytes;
+        archive.writeData( bytes );
+        Archive    reader( bytes.data(), bytes.size() );
+        const bool bRead = static_cast<AsymmetricHorrorBot*>( pValue )->readState( reader );
+        SW_ASSERT( bRead );
+    }
+
+    SW_TEST_STATE_SAMPLE( AsymmetricHorrorBot, "AsymmetricHorrorBot", &fillAsymmetricHorrorBotSample );
 } // namespace
 
 // ── 카탈로그 ──────────────────────────────────────────────────────────

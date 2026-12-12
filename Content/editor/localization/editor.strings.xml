@@ -3633,6 +3633,7 @@
 		</entry>
 		<entry key="EdText.Keep" source="Keep">
 			<origins>
+				<item>Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp</item>
 				<item>Source/Editor/Panels/UserSettings/UserSettingsPanel.cpp</item>
 			</origins>
 		</entry>
@@ -3909,6 +3910,7 @@
 		</entry>
 		<entry key="EdText.Replace" source="Replace">
 			<origins>
+				<item>Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp</item>
 				<item>Source/Editor/Panels/Preferences/ShortcutsPanel.cpp</item>
 			</origins>
 		</entry>
