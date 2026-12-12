@@ -139,6 +139,8 @@ namespace sw
         (void)std::snprintf( arrMessage, sizeof( arrMessage ), "%s (this thread %llu, already inside: writer %llu, reader %llu)", pMessage,
                              static_cast<unsigned long long>( currentThreadID() ), static_cast<unsigned long long>( _writerThreadID.load( std::memory_order_relaxed ) ),
                              static_cast<unsigned long long>( _readerThreadID.load( std::memory_order_relaxed ) ) );
+        // 보고 함수의 로그는 비동기 큐라 아래 멈춤에서 잃을 수 있다. 다른 멈춤 자리(`reportIndexOutOfRange` · `printAssertFailure`)처럼 stderr 에 먼저 동기로 남긴다.
+        SW_LOW_LEVEL_ERROR( "%s", arrMessage );
         if ( pReport != nullptr )
             pReport( arrMessage, this, readers, writers );
 
