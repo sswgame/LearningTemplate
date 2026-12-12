@@ -311,10 +311,12 @@ namespace sw::editor
         vector<DiskPath> listFile;
         const bool       bListed = FileUtil::collectFiles( dataFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::TopOnly );
 
+        const string      folder   = PathText::trimTrailingSlashes( dataFolder.str() );
+        const string_view packName = PathText::getFileNamePart( PathText::getFolderPart( folder ) ); // `<팩 루트>/data` 의 팩 폴더 이름
         for ( const DiskPath& file : listFile )
         {
             GameDataFileEntry entry{};
-            entry._fileName     = PathText::getFileNamePart( file.str() );
+            entry._label        = PathText::joinPath( packName, PathText::getFileNamePart( file.str() ) );
             entry._absolutePath = file;
             outList.push_back( std::move( entry ) );
         }

@@ -30,10 +30,10 @@ namespace
 
         DataTableTestFiles()
         {
-            _first._fileName      = "SwDataTableFirst.xml";
-            _first._absolutePath  = test::makeScratchPath( _first._fileName );
-            _second._fileName     = "SwDataTableSecond.xml";
-            _second._absolutePath = test::makeScratchPath( _second._fileName );
+            _first._label         = "SwDataTableFirst.xml";
+            _first._absolutePath  = test::makeScratchPath( _first._label );
+            _second._label        = "SwDataTableSecond.xml";
+            _second._absolutePath = test::makeScratchPath( _second._label );
             SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _first._absolutePath.str() ), "<First a=\"1\"/>" ).has_value() );
             SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _second._absolutePath.str() ), "<Second b=\"2\"/>" ).has_value() );
         }
@@ -582,4 +582,23 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
     SW_EXPECT_TRUE( model.captureGameDataText() == before );
     SW_EXPECT_FALSE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( *model.getGameDataDocument().findCellValue( 0, "a" ) == "1" );
+}
+
+// 결함: 목록이 파일 이름만 보여 두 팩의 같은 이름 표(flags.xml)를 가를 수 없었다. 이름은 `<팩 폴더>/<파일 이름>` 이다.
+SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
+{
+    const AbsolutePath root = test::makeScratchPath( "SwDataTablePacks" );
+    vector<string>     listLabel;
+    for ( const string_view pack : { "packa", "packb" } )
+    {
+        const AbsolutePath dataFolder = root.join( pack ).join( "data" );
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dataFolder ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( dataFolder.join( "flags.xml" ), "<Flags/>" ).has_value() );
+        vector<GameDataFileEntry> listEntry;
+        SW_REQUIRE_TRUE( EditorDataTableCommands::collectGameDataFiles( dataFolder, listEntry ) );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+        listLabel.push_back( listEntry.front()._label );
+    }
+    SW_EXPECT_TRUE( ( listLabel == vector<string>{ "packa/flags.xml", "packb/flags.xml" } ) );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
