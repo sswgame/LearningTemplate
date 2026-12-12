@@ -28,13 +28,14 @@
 	<EditorClick mark="multiplayer.inprocess.start" state="Down"/>
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="multiplayer.inprocess.start" state="Up"/>
-	<!-- 시작: 틱 수를 세지 않고 세 월드가 다 서고 두 클라이언트가 서버의 첫 목록(아바타 1 · 2 가 가로로 -3 · -1)을 받을 때까지 기다린다 -->
-	<WaitUntil watch="Editor.NetSimWorldCount" equals="3" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimObjectX" target="1" key="Avatar1" near="-3" tolerance="0.01" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimObjectX" target="1" key="Avatar2" near="-1" tolerance="0.01" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimObjectX" target="2" key="Avatar1" near="-3" tolerance="0.01" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimObjectX" target="2" key="Avatar2" near="-1" tolerance="0.01" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimViewportCount" equals="3" timeoutFrames="300"/>
+	<!-- 시작: 틱 수를 세지 않고 세 월드가 다 서고 두 클라이언트가 서버의 첫 목록(아바타 1 · 2 가 가로로 -3 · -1)을 받을 때까지 기다린다.
+	     새 대기는 timeoutFrames 를 적지 않는다: 적은 프레임만큼 벽시계 상한이 늘어(computeWallLimit) 옛 틱 대기 때보다 시한이 느슨해진다 -->
+	<WaitUntil watch="Editor.NetSimWorldCount" equals="3"/>
+	<WaitUntil watch="Editor.NetSimObjectX" target="1" key="Avatar1" near="-3" tolerance="0.01"/>
+	<WaitUntil watch="Editor.NetSimObjectX" target="1" key="Avatar2" near="-1" tolerance="0.01"/>
+	<WaitUntil watch="Editor.NetSimObjectX" target="2" key="Avatar1" near="-3" tolerance="0.01"/>
+	<WaitUntil watch="Editor.NetSimObjectX" target="2" key="Avatar2" near="-1" tolerance="0.01"/>
+	<WaitUntil watch="Editor.NetSimViewportCount" equals="3"/>
 	<EditorWaitStable/>
 	<ExpectLog id="NetSim.PlayStarted" contains="Sample: avatars with 2 client(s)" count="1"/>
 	<Expect watch="Editor.NetSimRunning" equals="1"/>
@@ -45,11 +46,11 @@
 	<!-- 클라이언트 1 에 초점 — D 를 누르면 아바타 1 만 오른쪽으로 간다. 서버가 움직인 뒤(위치) 뗀 입력이 닿아 멈추면(MovingAvatars 0) 그 위치를 두 클라이언트가 받을 때까지 기다린다 -->
 	<EditorWaitStable/>
 	<Tap slot="Key.D" hold="20"/>
-	<WaitUntil watch="Editor.NetSimObjectX" target="0" key="Avatar1" atLeast="-2" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimValue" target="0" key="MovingAvatars" equals="0" timeoutFrames="300"/>
+	<WaitUntil watch="Editor.NetSimObjectX" target="0" key="Avatar1" atLeast="-2" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimValue" target="0" key="MovingAvatars" equals="0"/>
 	<Store watch="Editor.NetSimObjectX" target="0" key="Avatar1" as="avatar1X"/>
-	<WaitUntil watch="Editor.NetSimObjectX" target="1" key="Avatar1" sameAs="avatar1X" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimObjectX" target="2" key="Avatar1" sameAs="avatar1X" timeoutFrames="300"/>
+	<WaitUntil watch="Editor.NetSimObjectX" target="1" key="Avatar1" sameAs="avatar1X"/>
+	<WaitUntil watch="Editor.NetSimObjectX" target="2" key="Avatar1" sameAs="avatar1X"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.NetSimObjectX" target="0" key="Avatar1" sameAs="avatar1X"/>
 	<Expect watch="Editor.NetSimObjectX" target="0" key="Avatar1" atMost="7"/>
@@ -65,11 +66,11 @@
 	<EditorClick mark="multiplayer.inprocess.world2" state="Up"/>
 	<WaitUntil watch="Editor.NetSimInputFocus" equals="2" timeoutFrames="60"/>
 	<Tap slot="Key.W" hold="20"/>
-	<WaitUntil watch="Editor.NetSimObjectZ" target="0" key="Avatar2" atLeast="1" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimValue" target="0" key="MovingAvatars" equals="0" timeoutFrames="300"/>
+	<WaitUntil watch="Editor.NetSimObjectZ" target="0" key="Avatar2" atLeast="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimValue" target="0" key="MovingAvatars" equals="0"/>
 	<Store watch="Editor.NetSimObjectZ" target="0" key="Avatar2" as="avatar2Z"/>
-	<WaitUntil watch="Editor.NetSimObjectZ" target="1" key="Avatar2" sameAs="avatar2Z" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.NetSimObjectZ" target="2" key="Avatar2" sameAs="avatar2Z" timeoutFrames="300"/>
+	<WaitUntil watch="Editor.NetSimObjectZ" target="1" key="Avatar2" sameAs="avatar2Z"/>
+	<WaitUntil watch="Editor.NetSimObjectZ" target="2" key="Avatar2" sameAs="avatar2Z"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.NetSimObjectZ" target="0" key="Avatar2" sameAs="avatar2Z"/>
 	<Expect watch="Editor.NetSimObjectZ" target="0" key="Avatar1" near="0" tolerance="0.01"/>

@@ -17,6 +17,7 @@
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Scene/SceneViewPanel.h"
 
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Window/GenericWindow.h"
@@ -362,7 +363,9 @@ namespace sw::editor
             static test::TestStep runSceneViewResizeEveryFrame( test::TestStepContext& context )
             {
                 constexpr const utf8* kSceneViewPanelID = SceneViewPanel::kPanelID;
-                constexpr uint32      kResizeFrameCount = 90;
+                // 놓인 텍스처는 패킷 큐와 GPU 인플라이트가 다 지난 뒤 해제된다. 그 창을 두 번 넘겨 해제 뒤 다시 만든 텍스처의 해제까지 본다.
+                // 더 돌려도 같은 길을 되풀이할 뿐이다(옛 90 프레임은 프레임당 100 ms 남짓의 에디터 자체 테스트에서 9 초를 썼다).
+                constexpr uint32 kResizeFrameCount = 2u * ( constant::render::kMaxFrameCountInFlight + constant::render::kRenderFrameQueueDepth ) + 2u;
 
                 // 씬 뷰 패널은 닫아 둔다. 패널은 그리기 전에 자기 크기로 다시 맞추므로, 열어 두면 이 테스트가 바꾼 크기를 되돌리면서 이미 그린 텍스처를
                 // 같은 프레임에 해제한다. 패널은 다음 프레임에 닫히므로 첫 단계는 닫기만 한다.

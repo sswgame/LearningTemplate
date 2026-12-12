@@ -149,7 +149,11 @@ namespace sw::editor
             {
                 if ( _pRun != nullptr )
                 {
-                    SW_LOG_INFO_ID( "EditorSelfTest.RunCancelled", "Cancelled the editor self test run left over from the previous stage (%#)", describeProgress().c_str() );
+                    SW_LOG_INFO_ID( "EditorSelfTest.RunCancelled", "앞 단계가 남긴 에디터 자체 테스트 실행을 거둔다(%#)", describeProgress().c_str() );
+                    // 도중인 케이스의 프로브 상태는 여기(호스트 스레드)서 놓는다. 실행기 스레드는 맡긴 본문을 기다리는 중이라 지금 만지지 않고,
+                    // 그대로 두면 컨텍스트가 실행기 스레드에서 사라지며 프로브 소멸자가 호스트 쪽 콜백 · 등록을 그 스레드에서 되돌린다(`TestStepContext::clearTestState`).
+                    if ( test::TestStepContext* pContext = test::findRunningStepContext() )
+                        pContext->clearTestState();
                     _bStopping = SW_TRUE;
                     _pRun.reset(); // 소멸자가 남은 본문을 부르지 않고 실행기 스레드를 끝까지 보낸 뒤 합류한다
                     _bStopping = SW_FALSE;
