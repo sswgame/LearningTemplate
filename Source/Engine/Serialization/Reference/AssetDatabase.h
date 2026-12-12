@@ -67,6 +67,13 @@ namespace sw
          * @details 원본 도메인 줄은 콘텐츠 트리에 원본이 없어 뺄 것이 없다(false).
          */
         [[nodiscard]] bool isExcludedFromPack( string_view fileName ) const;
+        /**
+         * @brief 팩 포함 원본 @p sourceID(`game/x/voice/line.wav`)의 산출물 자리(`game/x/voice/line.visemes.xml`)입니다. 원본이 `<@p folder>/` 안(도메인 바로 아래도 된다)에 없거나
+         *        @p sourceExtension 으로 끝나지 않거나 원본 도메인(`raw/`) 안이면 빈 글입니다.
+         * @details 산출물은 원본 곁의 같은 줄기다. 규칙 표의 줄(`AssetIdentityRules::makeOutputID`)과 런타임의 곁 파일 규칙(`VisemeTrack::makePathForAudio`)이 이 함수 하나를 쓴다.
+         *          런타임은 개발 정책 파일을 읽지 않으므로 줄 대신 폴더와 확장자를 넘긴다.
+         */
+        [[nodiscard]] static string makePackedOutputID( string_view sourceID, string_view folder, string_view sourceExtension, string_view outputName );
     };
 
     /** @brief 임포트 산출물 자리 하나가 가리킬 수 있는 원본 하나입니다(`AssetIdentityRules::collectImportedSources`). */

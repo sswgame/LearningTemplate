@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/LipSyncImporter.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Content/AssetGUID.h"
@@ -725,4 +726,19 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+}
+
+/**
+ * @brief 정체성 규칙의 음성 줄 확장자는 공통 디코더가 읽는 소리 접미사(정본)와 같은 집합이어야 한다. 프로젝트 규칙이 어긋나면 여기서 진다.
+ */
+SW_TEST_CASE( AssetImportDigestTest, VoiceRuleExtensionsMatchTheDecodableSoundSuffixes )
+{
+    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityRules::getProjectRules() ) );
+    AssetIdentityRules rules;
+    rules._listImportedFolder = { AssetImportedFolder{ "voice", { ".ogg", ".wav" }, { ".visemes.xml" }, false, true } };
+    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );
+    rules._listImportedFolder[0]._listSourceExtension = { ".wav" }; // 디코더가 읽는 .ogg 를 빠뜨렸다
+    SW_EXPECT_FALSE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );
+    rules._listImportedFolder[0]._listSourceExtension = { ".wav", ".mp3" }; // 공통 디코더가 읽지 못하는 형식
+    SW_EXPECT_FALSE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );
 }

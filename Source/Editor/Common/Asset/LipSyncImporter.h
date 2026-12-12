@@ -13,6 +13,7 @@
 namespace sw
 {
     class AssetPaths;
+    struct AssetIdentityRules;
 } // namespace sw
 
 namespace sw::editor
@@ -32,6 +33,12 @@ namespace sw::editor
 
         /** @brief `voice/` 아래의 음성 원본(정체성 규칙의 원본 확장자)이면 true 입니다. 폴더 밖의 같은 확장자는 그냥 소리다. */
         [[nodiscard]] static bool isRawVoicePath( string_view path );
+        /**
+         * @brief 규칙 @p rules 의 음성 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(`AudioClipAssetKind::isDecodable`)와 같은 집합이면 true 입니다.
+         * @details 확장자의 정본은 소리 종류 표다. 런타임 트랙 찾기(`VisemeTrack::makePathForAudio`)는 개발 정책 파일을 읽지 못하고, 규칙 줄은 파이썬 도구와 팩 거르기가 읽어 지울 수 없다.
+         *          그래서 규칙 줄은 정본과 대조만 하고, 어긋나면 두 임포트 길(`importAllLipSync` · `importChangedSources`)이 멈춘다.
+         */
+        [[nodiscard]] static bool hasDecodableVoiceExtensions( const AssetIdentityRules& rules );
         /** @brief 핫 리로드가 넘긴 파일 가운데 음성 원본의 트랙을 다시 굽습니다. 워커에서 불린다(`AssetSourceBatchImporterFunc`). */
         static void importChangedSources( AssetSourceBatch& batch );
     };

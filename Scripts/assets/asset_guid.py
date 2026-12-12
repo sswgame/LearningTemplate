@@ -248,6 +248,8 @@ def make_output_id(source_id: str, output_name: str, list_imported: tuple[Import
         extension = next((extension for extension in imported.list_source_extension if body.endswith(extension)), None)
         if extension is None or len(body) <= len(extension):
             continue
+        if imported.packed_source and f"/{imported.folder}/" not in "/" + body:
+            continue   # 팩 포함 원본은 콘텐츠 트리의 `folder` 안에만 있다(C++ `AssetImportedFolder::makePackedOutputID`)
         output_id = body[:-len(extension)] + output_name.lower()
         if (lowered, output_name.lower()) in iterate_imported_sources(output_id, (imported,)):
             return output_id

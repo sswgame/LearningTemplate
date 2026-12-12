@@ -149,6 +149,28 @@ namespace sw
         return endsWithAny( _listSourceExtension ) == false && endsWithAny( _listOutputSuffix ) == false;
     }
 
+    string AssetImportedFolder::makePackedOutputID( string_view sourceID, string_view folder, string_view sourceExtension, string_view outputName )
+    {
+        const string lowered    = PathText::normalizePath( sourceID ).str();
+        const bool   bExtension = lowered.size() > sourceExtension.size() && StringUtil::endsWith( lowered, sourceExtension, TextCase::IgnoreCase );
+        // 팩 포함 원본은 콘텐츠 트리에만 있다. 원본 도메인(`raw/` · `scratch/raw/`) 안의 같은 자리는 원본이 아니다.
+        const bool bInSourceDomain = AssetIdentityRules::findImportSourceContentID( lowered ).empty() == false;
+        const bool bSourceShape    = bExtension && folder.empty() == false;
+        if ( bSourceShape == false || bInSourceDomain )
+            return {};
+        // 폴더는 경로 구간 경계에서만 맞춘다(`voices/` · `xvoice/` 는 아니다). 앞에 `/` 를 붙여 도메인 바로 아래 폴더도 같은 꼴로 찾는다.
+        string wrapped{ "/" };
+        wrapped.append( lowered );
+        string marker{ "/" };
+        marker.append( StringUtil::toLower( string( folder ).c_str() ) );
+        marker.append( "/" );
+        if ( wrapped.find( marker ) == string::npos )
+            return {};
+        string stemOutput{ string_view{ lowered }.substr( 0, lowered.size() - sourceExtension.size() ) };
+        stemOutput.append( StringUtil::toLower( string( outputName ).c_str() ) );
+        return AssetPaths::normalizeAssetID( stemOutput );
+    }
+
     void AssetIdentityRules::assertSourceFolder( [[maybe_unused]] bool bFound, [[maybe_unused]] string_view sourceFolder )
     {
         SW_LOG_ASSERT( bFound, "%# names no source folder '%#' - the importer and the rules disagree", kConfigFile, sourceFolder );
@@ -306,9 +328,20 @@ namespace sw
             { return StringUtil::endsWith( body, extension ); } );
             if ( itExtension == imported._listSourceExtension.end() || body.size() <= itExtension->size() )
                 continue;
-            string stemOutput{ body.substr( 0, body.size() - itExtension->size() ) };
-            stemOutput.append( loweredName );
-            const string outputID = AssetPaths::normalizeAssetID( stemOutput );
+            string outputID;
+            if ( imported._bPackedSource )
+            {
+                // 팩 포함 원본은 콘텐츠 트리의 `_folder` 안에만 있다. 런타임 곁 파일 규칙과 같은 함수로 짓는다.
+                outputID = AssetImportedFolder::makePackedOutputID( lowered, imported._folder, *itExtension, loweredName );
+            }
+            else
+            {
+                string stemOutput{ body.substr( 0, body.size() - itExtension->size() ) };
+                stemOutput.append( loweredName );
+                outputID = AssetPaths::normalizeAssetID( stemOutput );
+            }
+            if ( outputID.empty() )
+                continue;
             // 거꾸로 풀어 같은 원본 · 같은 이름이 나와야 한다 — 그 원본에서 나오지 않는 종류(`_listOutputSuffix` 밖)를 걸러 낸다
             listSource.clear();
             collectImportedSources( outputID, listSource );

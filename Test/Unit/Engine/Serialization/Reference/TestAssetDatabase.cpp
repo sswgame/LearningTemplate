@@ -708,6 +708,11 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     // 팩 포함 줄(음성)의 원본은 사람이 적는 뿌리에 있고 산출물은 그 곁이다
     SW_EXPECT_EQUAL( string( "game/x/voice/line.visemes.xml" ), rules.makeOutputID( "game/x/voice/line.wav", ".visemes.xml" ).value_or( string{} ) );
     SW_EXPECT_FALSE( rules.makeOutputID( "raw/game/x/voice/line.wav", ".visemes.xml" ).has_value() );
+    // 팩 포함 줄은 원본 폴더 밖의 같은 확장자를 원본으로 보지 않는다(임포터 · 런타임 곁 파일 규칙과 같다)
+    SW_EXPECT_FALSE( rules.makeOutputID( "game/x/sfx/line.wav", ".visemes.xml" ).has_value() );
+    SW_EXPECT_FALSE( rules.makeOutputID( "game/x/voices/line.wav", ".visemes.xml" ).has_value() );
+    SW_EXPECT_EQUAL( string( "voice/line.visemes.xml" ), AssetImportedFolder::makePackedOutputID( "Voice/Line.WAV", "voice", ".wav", ".visemes.xml" ) );
+    SW_EXPECT_TRUE( AssetImportedFolder::makePackedOutputID( "RAW/x/voice/line.wav", "voice", ".wav", ".visemes.xml" ).empty() );
 
     const AbsolutePath contentRoot = sw::test::makeScratchPath( "Content" );
     SW_EXPECT_TRUE( AssetIdentityRules::makeImportSourceRoot( contentRoot ) == sw::test::makeScratchPath( "Content_Raw" ) );
