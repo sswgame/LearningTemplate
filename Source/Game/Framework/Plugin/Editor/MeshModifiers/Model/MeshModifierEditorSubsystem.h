@@ -173,9 +173,10 @@ namespace sw::editor
         const MeshModifierStack& getStack() const { return _stack; }
         const string&            getMeshPath() const { return _meshPath; }
         int32                    getSelectedIndex() const { return _selectedIndex.get(); }
-        void                     setSelectedIndex( int32 index ) { _selectedIndex.select( index ); }
-        float32                  getPreviewTime() const { return _previewTime; }
-        void                     setPreviewTime( float32 time );
+        /** @brief 모디파이어 @p index 를 고릅니다. 다른 모디파이어로 바뀌면 고른 제어점을 푼다(그 번호는 앞 모디파이어의 격자 번호다). */
+        void    setSelectedIndex( int32 index );
+        float32 getPreviewTime() const { return _previewTime; }
+        void    setPreviewTime( float32 time );
         /** @brief 미리보기 시간을 재생하는지입니다. 켜면 `advancePreviewTime` 이 시간을 흘려 애니메이션 모디파이어가 움직입니다. */
         bool isPreviewPlaying() const { return _bPreviewPlaying; }
         void setPreviewPlaying( bool bPlaying ) { _bPreviewPlaying = bPlaying; }

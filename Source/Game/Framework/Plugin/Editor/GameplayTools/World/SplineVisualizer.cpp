@@ -42,11 +42,14 @@ namespace sw::editor
                     if ( pOwner == nullptr || pOwner->isActiveInHierarchy() == false || pSpline->isActive() == false )
                         continue;
                     const float4x4                        world     = pSpline->getWorldMatrix();
-                    const vector<SplinePath::TablePoint>& listPoint = pSpline->getLocalPath().getTablePoints();
-                    for ( size_t index = 1; index < listPoint.size(); ++index )
+                    const SplinePath&                     path      = pSpline->getLocalPath();
+                    const vector<SplinePath::TablePoint>& listPoint = path.getTablePoints();
+                    // 닫힌 곡선의 표는 첫 점을 끝에 다시 넣지 않는다. 구간 수(`getTableSpanCount`)만큼 돌아 마지막 구간이 첫 점으로 돌아온다.
+                    const uint32 spanCount = path.getTableSpanCount();
+                    for ( uint32 span = 0; span < spanCount; ++span )
                     {
-                        line._from = float3::transform( listPoint[index - 1]._position, world );
-                        line._to   = float3::transform( listPoint[index]._position, world );
+                        line._from = float3::transform( listPoint[span]._position, world );
+                        line._to   = float3::transform( listPoint[( span + 1 ) % listPoint.size()]._position, world );
                         outDrawList.addLine( line );
                     }
                 }

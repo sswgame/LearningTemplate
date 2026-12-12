@@ -850,6 +850,13 @@ namespace sw::editor
         return true;
     }
 
+    void MeshModifierEditorSubsystem::setSelectedIndex( int32 index )
+    {
+        if ( index != _selectedIndex.get() )
+            _selectedControlPoint.clear();
+        _selectedIndex.select( index );
+    }
+
     void MeshModifierEditorSubsystem::setPreviewTime( float32 time )
     {
         if ( MathUtil::isFinite( time ) == false || time == _previewTime )
