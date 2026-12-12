@@ -1196,8 +1196,8 @@ namespace sw
         if ( _listAgent.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.agents" );
-        // 키 복원이 다시 넣는 에이전트는 기록에서 든 군중 칸 차례로 먼저 넣고, 나머지는 등록 차례로 뒤에 넣는다. Detour 는 칸 차례로 돌며 경로 요청 줄 · 위상 최적화의
-        // 동률을 가른다. 기록 쪽 칸은 빠진 칸을 뒤에 든 에이전트가 채워 등록 차례와 달라, 등록 차례로 넣으면 몇 틱 뒤 경로가 갈린다.
+        // 키 복원이 기록 쪽 슬롯에 다시 넣는 에이전트를 먼저 넣고(`NavAgentCrowdSync::syncAgentIntoCrowd`), 나머지는 등록 차례로 뒤에 넣는다.
+        // 같은 갱신에 새로 든 에이전트가 빈 첫 슬롯을 받아 복원할 슬롯을 먼저 차지하지 않게 한다.
         bool bRestoredSlot = false;
         for ( const NavMeshAgentComponent* pAgent : _listAgent )
         {

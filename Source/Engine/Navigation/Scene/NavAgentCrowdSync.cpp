@@ -79,9 +79,17 @@ namespace sw
                 params._collisionQueryRange   = type._radius * 12.0f;
                 params._pathOptimizationRange = type._radius * 30.0f;
             }
-            params._height          = type._height;
-            agent._crowdAgentID     = crowd.addAgent( origin.toAbsolute( currentPosition ), params );
-            agent._pendingCrowdSlot = NavigationConstant::kInvalidAgentID; // 넣는 차례는 이 갱신에 썼다
+            params._height = type._height;
+            // 키 복원이면 기록 쪽 슬롯에 넣는다(`INavCrowd::addAgent`). 슬롯을 다른 에이전트가 차지했으면 대신 넣지 않고 오류로 알린다.
+            const NavCrowdAgentID savedSlot = agent._pendingCrowdSlot;
+            agent._crowdAgentID             = crowd.addAgent( origin.toAbsolute( currentPosition ), params, savedSlot );
+            agent._pendingCrowdSlot         = NavigationConstant::kInvalidAgentID;
+            if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID && savedSlot != NavigationConstant::kInvalidAgentID )
+            {
+                SW_LOG_ERROR_ID( "NavAgentCrowdSync.CrowdSlotTaken", "내비메시 에이전트 '%#': 리플레이 키의 군중 슬롯 %# 에 넣지 못했다(다른 에이전트가 차지했다) - 움직이지 않는다", pOwner->getName().c_str(), savedSlot.getValue() );
+                agent._moveStatus = NavMoveStatus::Failed;
+                return;
+            }
             if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID )
             {
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshCrowdFullAgents", "Navmesh '%#' crowd is full (%# agents) - '%#' does not move", runtime._agentType.c_str(), crowd.getMaxAgentCount(),
@@ -333,7 +341,7 @@ namespace sw
         vector<uint8> crowdBytes;
         if ( pCrowd != nullptr && agent._crowdAgentID != NavigationConstant::kInvalidAgentID )
             (void)pCrowd->writeAgentState( agent._crowdAgentID, crowdBytes ); // 군중에 없는 번호면 빈 바이트 — 되돌린 에이전트는 목적지에서 경로를 찾는다
-        // 칸 번호는 다시 넣는 차례만 정한다. Detour 는 칸 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가른다(`SceneNavigationSubsystem::syncAgentsIntoCrowds`).
+        // 되돌린 쪽은 같은 슬롯에 넣는다(`INavCrowd::addAgent`). Detour 는 슬롯 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가르고, 빈 슬롯은 뒤에 든 에이전트가 채운다.
         const NavCrowdAgentID savedSlot = crowdBytes.empty() ? NavigationConstant::kInvalidAgentID : agent._crowdAgentID;
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( savedSlot.getValue() ) );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( crowdBytes.size() ) );

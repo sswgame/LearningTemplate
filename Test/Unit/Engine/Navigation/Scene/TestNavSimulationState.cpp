@@ -457,60 +457,75 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearche
 }
 
 /**
- * @brief [NavSimulationStateTest] 결함: 키 복원은 에이전트를 모두 빼고 등록 차례로 다시 넣어, 빠진 칸을 뒤에 든 에이전트가 채운 기록 쪽 칸 차례와 달랐다.
- *        Detour 는 칸 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가르므로 몇 틱 뒤 경로가 갈렸다 — 되돌린 군중의 칸 차례가 기록과 같다
- * @details 기록 쪽: A · B 가 칸 0 · 1 에 들고, A 가 꺼져 빠진 칸 0 을 뒤에 등록한 C 가 채운다(등록 차례 A · B · C, 칸 차례 C · B).
- *          되돌린 쪽은 B · C 차례로 등록하므로 등록 차례로 넣으면 B 가 칸 0 에 든다. 목적지가 없어 에이전트는 서 있고, 칸의 자리(x 부호)로 누가 들었는지 가린다.
+ * @brief [NavSimulationStateTest] 결함: 키 복원은 에이전트를 모두 빼고 등록 차례로 다시 넣어 기록 쪽 군중 슬롯을 당겨 채웠다. Detour 는 슬롯 차례로 돌며
+ *        경로 요청 줄 · 위상 최적화의 동률을 가르고 빈 슬롯은 뒤에 든 에이전트가 채우므로, 키 뒤에 든 적부터 차례가 갈렸다 — 되돌린 군중의 슬롯이 빈 자리까지 기록과 같다
+ * @details 기록 쪽: A · B · D 가 슬롯 0 · 1 · 2 에 들고 A 가 꺼져 슬롯 0 이 빈 채로 키를 뜬다. 두 쪽 모두 키 뒤에 E 를 세우면 빈 슬롯 0 에 들어야 한다.
+ *          등록 차례로 넣으면 되돌린 쪽은 B · D 가 0 · 1 에 들고 E 가 2 에 든다(상대 차례만 지켜도 같다). 목적지가 없어 에이전트는 서 있고, 슬롯의 자리로 누가 들었는지 가린다.
  */
-SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlotOrder )
+SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlots )
 {
     const hashed_string agentType{ "Walker" };
     const float3        positionA{ -6.0f, 0.5f, 4.0f };
     const float3        positionB{ 6.0f, 0.5f, 1.0f };
-    const float3        positionC{ -6.0f, 0.5f, -1.0f };
-    // 칸에 든 에이전트의 x 입니다. 빈 칸이면 0 이라 아래의 부호 검사가 모두 진다.
-    const auto findSlotX = []( const NavRestoreWorld& world, const hashed_string& type, int32 slot )
+    const float3        positionD{ 6.0f, 0.5f, -3.0f };
+    const float3        positionE{ -6.0f, 0.5f, -2.0f };
+    // 슬롯에 든 에이전트가 @p position 에 서 있으면 true 입니다(빈 슬롯은 false).
+    const auto isSlotAt = [&agentType]( const NavRestoreWorld& world, int32 slot, const float3& position )
     {
-        const INavCrowd*   pCrowd = world.getNavigation().findCrowd( type );
+        const INavCrowd*   pCrowd = world.getNavigation().findCrowd( agentType );
         NavCrowdAgentState state{};
         const bool         bFound = pCrowd != nullptr && pCrowd->findAgentState( NavCrowdAgentID{ slot }, state );
-        return bFound ? state._position._x : 0.0f;
+        const float32      dx     = state._position._x - position._x;
+        const float32      dz     = state._position._z - position._z;
+        return bFound && dx * dx + dz * dz < 0.25f;
+    };
+    // 플레이 중에 E 를 세워 씬 프레임의 시작 단계처럼 합치고 시작한 뒤 한 번 갱신한다.
+    const auto spawnLateAgent = [&positionE]( NavRestoreWorld& world )
+    {
+        NavMeshAgentComponent* pAgent = world.spawnAgent( "WalkerE", positionE, float3{} );
+        world.getObjects().mergePendingAdds();
+        (void)world.getObjects().dispatchPendingBeginPlay();
+        world.step();
+        return pAgent != nullptr;
     };
 
     NavRestoreWorld recorded;
     SW_REQUIRE_TRUE( recorded.prepare() );
     NavMeshAgentComponent* pRecordedA = recorded.spawnAgent( "WalkerA", positionA, float3{} );
     NavMeshAgentComponent* pRecordedB = recorded.spawnAgent( "WalkerB", positionB, float3{} );
+    NavMeshAgentComponent* pRecordedD = recorded.spawnAgent( "WalkerD", positionD, float3{} );
     SW_REQUIRE_NOT_NULL( pRecordedA );
     SW_REQUIRE_NOT_NULL( pRecordedB );
+    SW_REQUIRE_NOT_NULL( pRecordedD );
     recorded.getObjects().beginPlay();
     recorded.step();
-    NavMeshAgentComponent* pRecordedC = recorded.spawnAgent( "WalkerC", positionC, float3{} );
-    SW_REQUIRE_NOT_NULL( pRecordedC );
-    recorded.getObjects().mergePendingAdds(); // 플레이 중에 세운 C 를 씬 프레임의 시작 단계처럼 합치고 시작한다
-    (void)recorded.getObjects().dispatchPendingBeginPlay();
     pRecordedA->getOwner()->setActive( false );
     recorded.step();
-    SW_REQUIRE_TRUE( findSlotX( recorded, agentType, 0 ) < 0.0f ); // C 가 빠진 칸 0 을 채웠다. 아니면 이 테스트는 결함 자리를 지나지 않는다
-    SW_REQUIRE_TRUE( findSlotX( recorded, agentType, 1 ) > 0.0f );
+    SW_REQUIRE_FALSE( isSlotAt( recorded, 0, positionA ) ); // A 가 빠져 슬롯 0 이 비었다. 아니면 이 테스트는 결함 자리를 지나지 않는다
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 1, positionB ) );
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 2, positionD ) );
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    SW_REQUIRE_TRUE( spawnLateAgent( recorded ) );
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 0, positionE ) );
 
     NavRestoreWorld restored;
     SW_REQUIRE_TRUE( restored.prepare() );
     NavMeshAgentComponent* pRestoredB = restored.spawnAgent( "WalkerB", positionB, float3{} );
-    NavMeshAgentComponent* pRestoredC = restored.spawnAgent( "WalkerC", positionC, float3{} );
+    NavMeshAgentComponent* pRestoredD = restored.spawnAgent( "WalkerD", positionD, float3{} );
     SW_REQUIRE_NOT_NULL( pRestoredB );
-    SW_REQUIRE_NOT_NULL( pRestoredC );
+    SW_REQUIRE_NOT_NULL( pRestoredD );
     unordered_map<uint64, uint64> mapObjectID;
     mapObjectID.emplace( pRecordedB->getOwner()->getObjectID(), pRestoredB->getOwner()->getObjectID() );
-    mapObjectID.emplace( pRecordedC->getOwner()->getObjectID(), pRestoredC->getOwner()->getObjectID() );
+    mapObjectID.emplace( pRecordedD->getOwner()->getObjectID(), pRestoredD->getOwner()->getObjectID() );
     restored.getObjects().beginPlay();
     SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     restored.step();
-    SW_EXPECT_TRUE( findSlotX( restored, agentType, 0 ) < 0.0f );
-    SW_EXPECT_TRUE( findSlotX( restored, agentType, 1 ) > 0.0f );
+    SW_EXPECT_TRUE( isSlotAt( restored, 1, positionB ) );
+    SW_EXPECT_TRUE( isSlotAt( restored, 2, positionD ) );
+    SW_REQUIRE_TRUE( spawnLateAgent( restored ) );
+    SW_EXPECT_TRUE( isSlotAt( restored, 0, positionE ) );
 }
 
 /**

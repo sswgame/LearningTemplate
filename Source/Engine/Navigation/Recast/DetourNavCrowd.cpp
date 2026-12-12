@@ -177,15 +177,39 @@ namespace sw
         return pAgent != nullptr && pAgent->active;
     }
 
-    NavCrowdAgentID DetourNavCrowd::addAgent( const float3& position, const NavCrowdAgentParams& params )
+    NavCrowdAgentID DetourNavCrowd::addAgent( const float3& position, const NavCrowdAgentParams& params, NavCrowdAgentID slot )
     {
         if ( _pCrowd == nullptr )
             return NavigationConstant::kInvalidAgentID;
+        const bool bSlotRequested = slot != NavigationConstant::kInvalidAgentID;
+        const bool bSlotOutside   = bSlotRequested && ( slot.getValue() < 0 || static_cast<uint32>( slot.getValue() ) >= _maxAgentCount );
+        if ( bSlotOutside || isActiveAgent( slot ) )
+            return NavigationConstant::kInvalidAgentID;
+        // `dtCrowd::addAgent` 는 빈 첫 슬롯을 준다. 요청한 슬롯 앞의 빈 슬롯을 잠시 찬 것으로 막았다가 넣은 뒤 푼다(그 사이 군중을 읽는 일은 없다).
+        vector<int32> listBlocked;
+        for ( int32 blockIndex = 0; bSlotRequested && blockIndex < slot.getValue(); ++blockIndex )
+        {
+            dtCrowdAgent* pBlocked = _pCrowd->getEditableAgent( blockIndex );
+            if ( pBlocked->active )
+                continue;
+            pBlocked->active = true;
+            listBlocked.push_back( blockIndex );
+        }
         dtCrowdAgentParams detourParams{};
         DetourNavCrowdInternal::toDetourParams( params, detourParams );
         const int32 agentIndex = _pCrowd->addAgent( &position._x, &detourParams );
+        for ( const int32 blockIndex : listBlocked )
+        {
+            _pCrowd->getEditableAgent( blockIndex )->active = false;
+        }
         if ( agentIndex < 0 )
             return NavigationConstant::kInvalidAgentID;
+        if ( bSlotRequested && agentIndex != slot.getValue() )
+        {
+            SW_LOG_ERROR_ID( "DetourNavCrowd.SlotNotKept", "Detour 가 요청한 슬롯 %# 대신 슬롯 %# 에 에이전트를 넣었다. 빈 슬롯 고르기가 바뀌어 리플레이 키가 군중 차례를 지키지 못한다", slot.getValue(), agentIndex );
+            _pCrowd->removeAgent( agentIndex );
+            return NavigationConstant::kInvalidAgentID;
+        }
         // Detour 는 목표 자리 · 모퉁이 수 · 링크 애니메이션을 채우지 않아 앞 할당의 힙 값(NaN 일 수 있다)이 남는다. 리플레이 키가 그 값을 실으면 읽는 쪽이 거절한다.
         dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( agentIndex );
         dtVset( pAgent->targetPos, 0.0f, 0.0f, 0.0f );
