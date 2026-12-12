@@ -1,5 +1,5 @@
 {
-    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/<형식 폴더>/… 이고, _packDomains(game · dlc) 아래는 팩 하나가 도메인이다(Content/game/<게임>/<형식 폴더>/… — 게임마다 팩이라 소유자 층이 없다). _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다. _roots: 콘텐츠 뿌리 둘(폴더 · 종류 · id 도메인) — 임포트 산출물은 원본과 같은 상대 경로의 Content 에 두고 커밋한다(언리얼 .uasset 자리). C++ AssetPaths(생성 헤더 ContentRoots.gen.h, Scripts/generators/content_roots.py) · Scripts/assets/asset_guid.py 가 함께 읽는다. _domainRoles: 콘텐츠 레이어(common · engine · game · editor) 밖에서 코드가 역할로 묻는 id 도메인 이름(언리얼 RegisterMountPoint 의 마운트 이름 자리). 코드는 이름을 적지 않고 역할(C++ AssetDomainRole · AssetPaths::getDomainName, 파이썬 common/content_roots.py 의 load_domain_roles)로만 얻는다. _role 은 C++ 열거자 철자다. ImportSource 역할은 _roots 의 source 줄 _domain 이라 여기 다시 적지 않는다. _parent 가 있는 줄은 그 역할 도메인 아래 한 마디다(부모 이름을 바꾸면 따라간다). 생성 헤더로 모든 구성에 구우므로 실행 때 표가 빠질 수 없고, 줄이 빠지거나 모양이 틀리면 configure 가 멈춘다. 배포 엔진도 푸는 역할은 Scratch · ImportSource 이고(작업 도메인 해석, 원본 id 를 로컬 전용으로 거르기), ImportScratch · Saved · Autosave 는 개발 · 에디터만 쓴다.",
+    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/<형식 폴더>/… 이고, _packDomains(game · dlc) 아래는 팩 하나가 도메인이다(Content/game/<게임>/<형식 폴더>/… — 게임마다 팩이라 소유자 층이 없다). _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다. _roots: 콘텐츠 뿌리 둘(폴더 · 종류 · id 도메인) — 임포트 산출물은 원본과 같은 상대 경로의 Content 에 두고 커밋한다(언리얼 .uasset 자리). C++ AssetPaths(생성 헤더 ContentRoots.gen.h, Scripts/generators/content_roots.py) · Scripts/assets/asset_guid.py 가 함께 읽는다. _domainRoles: 콘텐츠 레이어(common · engine · game · editor) 밖에서 코드가 역할로 묻는 id 도메인 이름(언리얼 RegisterMountPoint 의 마운트 이름 자리). 코드는 이름을 적지 않고 역할(C++ AssetDomainRole · AssetPaths::getDomainName, 파이썬 common/content_roots.py 의 load_domain_roles)로만 얻는다. _role 은 C++ 열거자 철자다. ImportSource 역할은 _roots 의 source 줄 _domain 이라 여기 다시 적지 않는다. _parent 가 있는 줄은 그 역할 도메인 아래 한 마디다(부모 이름을 바꾸면 따라간다). 생성 헤더로 모든 구성에 구우므로 실행 때 표가 빠질 수 없고, 줄이 빠지거나 모양이 틀리면 configure 가 멈춘다. 배포 엔진도 푸는 역할은 Scratch · ImportSource 이고(작업 도메인 해석, 원본 id 를 로컬 전용으로 거르기), ImportScratch · Saved · Autosave · ScenarioFixture 는 개발 · 에디터만 쓴다(ScenarioFixture 는 소스 트리의 Test/Integration/Scenario/Fixtures — 시나리오 골든 · 테스트 입력이라 팩에 굽지 않는다).",
     "_roots": [
         { "_folder": "Content", "_kind": "authored", "_domain": "" },
         { "_folder": "Content_Raw", "_kind": "source", "_domain": "raw" }
@@ -8,7 +8,8 @@
         { "_role": "Scratch", "_domain": "scratch" },
         { "_role": "ImportScratch", "_parent": "Scratch", "_domain": "import" },
         { "_role": "Saved", "_domain": "saved" },
-        { "_role": "Autosave", "_domain": "autosave" }
+        { "_role": "Autosave", "_domain": "autosave" },
+        { "_role": "ScenarioFixture", "_domain": "fixture" }
     ],
     "_packDomains": [ "game", "dlc" ],
     "_formatFolders": {
@@ -133,7 +134,7 @@
         "outfitatlases": "의상 아틀라스 임포트 원본"
     },
     "_exemptFolders": {
-        "automation": "시험 묶음 — 시나리오가 쓰는 씬 · 프리팹 · 골든을 곁에 둔다(쿠킹 규칙 · CTest 체인이 팩마다 automation/ 을 고르고, 골든은 시나리오 이름에 묶여 있다)",
+        "automation": "시험 묶음 — 시나리오가 쓰는 씬 · 프리팹을 곁에 둔다(쿠킹 규칙 · CTest 체인이 팩마다 automation/ 을 고른다). 골든 · 테스트 입력 파일은 Test/Integration/Scenario/Fixtures",
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
     "_exemptPaths": {

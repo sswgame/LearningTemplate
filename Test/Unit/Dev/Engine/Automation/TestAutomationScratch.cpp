@@ -54,6 +54,7 @@ SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )
     SW_EXPECT_EQUAL( sw::string_view( "raw" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::ImportSource ) );
     SW_EXPECT_EQUAL( sw::string_view( "saved" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::Saved ) );
     SW_EXPECT_EQUAL( sw::string_view( "autosave" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::Autosave ) );
+    SW_EXPECT_EQUAL( sw::string_view( "fixture" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::ScenarioFixture ) );
 }
 
 /**

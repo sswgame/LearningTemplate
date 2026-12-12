@@ -59,7 +59,8 @@
 
 ## 이미지 골든
 
-- 영역을 가로 160 화소 이하로 줄여 `golden/<시나리오>.<이름>.<백엔드>.ppm`(백엔드는 `dx12` · `vk` · `wgpu` …, Linux 는 `<백엔드>.linux.ppm`)과 견준다(`AutomationGoldenUtil`).
+- 영역을 가로 160 화소 이하로 줄여 골든 `<시나리오>.<이름>.<백엔드>.ppm`(백엔드는 `dx12` · `vk` · `wgpu` …, Linux 는 `<백엔드>.linux.ppm`)과 견준다(`AutomationGoldenUtil`).
+- 골든과 시나리오 테스트 입력은 `Content/` 가 아니라 `Fixtures/`(이 폴더 아래)에 둔다. 골든은 `Fixtures/golden/<시나리오의 Content 폴더>/` 이고, 실행은 소스 트리에서만 이 폴더를 픽스처 도메인(`fixture/…`, `ContentFolders.json` 의 ScenarioFixture)으로 붙인다. 테스트 기준이라 팩에 굽지 않는다(언리얼 스크린샷 비교도 기준 그림을 프로젝트 `Test/` 아래 둔다). 기록 실행만 `Fixtures/golden/` 에 쓰고 다른 실행은 이 폴더에 쓰지 못한다(`AutomationScratchWorkspace::allowWrite`).
 - 판정은 두 축 · 세 상한이다. 넓고 얕은 차이: 색 거리(R · G · B 차의 합) 12 이상인 화소 비율 ≤ `tolerance`, 평균 거리 ≤ `maxMeanDistance`. 좁고 깊은 차이: 거리 96 이상인 화소가 4 이웃으로 이어진 가장 큰 덩어리 ≤ `maxRegionPixels`. 기본 문턱은 `Config/Dev/DevConfig.json:_goldenImage`(칸이 없으면 이미지 단언이 진다)이고 `<ExpectImage>` 속성이 덮는다.
 - 결과는 `Pass` · `PassNearLimit`(한 축이라도 상한의 `_nearLimitRatio` 를 넘음) · `Fail`(`AutomationGoldenUtil::judge`). 근접은 통과이고 보고 `nearLimitGoldens[]` 와 경고 `Automation.GoldenNearLimit` 로 알린다(로그 게이트가 세지 않는다).
 - `-scenario-update-golden` 은 없거나 · 크기가 다르거나 · 근접이거나 · 진 골든만 다시 쓰고 옆에 메타 `*.golden.json`(커밋 · 백엔드 · 까닭 · 측정값 · 상한)을 쓴다. 보고의 `updatedGoldens` 그림을 확인한 뒤 커밋한다.
@@ -91,7 +92,7 @@
 | `Scenario.<팩>` | 게임(Hub 하나)의 `Content/game/<팩>/automation/*.scenario.xml` 체인. 팩 이름은 `Config/Game/<게임>.json` 의 `_packRoot`. 엔진 시나리오(`engine/automation/`)도 이 체인에 든다 |
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Net.<세션>.<하위 명령>` | `netpair/`(라벨 `net`) — 실행기(`Scripts/network_sessions`)의 `CTEST_ITEMS` |
-| `Scenario.<팩>.showcase` | `showcase/`(골든 `showcase/golden/`) |
+| `Scenario.<팩>.showcase` | `showcase/`(골든 `Fixtures/golden/<팩 폴더>/automation/showcase/`) |
 | `Scenario.<팩>.desktop.<이름>` | `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다, 하나씩 혼자. `desktop/editor/` 는 편집기로 빌드 트리 · 모듈 · `Config/Editor` 를 바꾼다(`…desktop.editor.<이름>`) |
 | `Scenario.<팩>.sequence.<묶음>` | `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
 | `Scenario.<팩>.editor` · `Scenario.editor` | `editor/` — 그 게임을 싣는 편집기 체인 · 엔진 편집기 체인 |

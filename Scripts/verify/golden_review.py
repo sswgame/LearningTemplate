@@ -2,7 +2,7 @@
 골든 어긋남을 사람이 판정하도록 옛 그림 · 새 그림 · 차이를 나란히 그린 PNG 를 만든다. 검증 단계가 아니라 사람이 보는 도구다.
 
   py -3 -m Scripts golden-review                      # 실패 요약의 진 골든: 옛 = 지금 골든, 새 = 가장 최근 실행이 찍은 그림
-  py -3 -m Scripts golden-review --golden <골든> ...  # 골든을 직접 고른다(Content 기준 id 나 파일 경로)
+  py -3 -m Scripts golden-review --golden <골든> ...  # 골든을 직접 고른다(엔진 id `fixture/golden/…` 나 Test/Integration/Scenario/Fixtures/golden 아래 경로)
   py -3 -m Scripts golden-review --old <폴더>         # 다시 뜬 뒤: 옛 = <폴더>/<골든 파일 이름>(옮겨 둔 옛 골든), 새 = 지금 골든
 
 골든 목록은 --golden 이 없으면 메인 작업 폴더의 build/verify.failures.md 에 있는 `differs from its golden: <그림> vs <골든>:` 줄에서 읽는다.
@@ -26,7 +26,8 @@ from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.png import write_rgb_png
 from common.golden_names import (
-    GOLDEN_FOLDER, SCENARIO_SUFFIX, find_golden_scenario, parse_golden_image, parse_mismatched_shots, read_scenario_name_text,
+    CONTENT_FOLDER, GOLDEN_ROOT, SCENARIO_SUFFIX, find_golden_scenario, is_golden_path, make_golden_path, parse_golden_image, parse_mismatched_shots,
+    read_scenario_name_text,
 )
 from common.project_paths import get_build_dir
 from verify.verify_record import FAILURES_TABLE
@@ -122,20 +123,20 @@ class GoldenSource:
     expect: dict[str, str]   # `<ExpectImage>` 속성
 
 
-def read_golden_source(content_root: Path, golden_id: str) -> GoldenSource:
-    """골든 id 의 시나리오 이름과 그 골든을 쓴 `<ExpectImage>`. 시나리오나 단언을 찾지 못하면 멈춘다."""
-    name = parse_golden_image(golden_id)
-    folder = golden_id.rpartition(f"/{GOLDEN_FOLDER}/")[0]
-    if name is None or not folder:
-        raise CommandError(f"골든 그림 id 가 아니다: {golden_id}")
-    list_scenario = [f"{folder}/{path.name}" for path in sorted((content_root / folder).glob(f"*{SCENARIO_SUFFIX}"))]
-    map_name = {path: scenario for path in list_scenario if (scenario := read_scenario_name_text((content_root / path).read_text(encoding="utf-8"))) is not None}
-    scenario_path = find_golden_scenario(golden_id, list_scenario, map_name)
+def read_golden_source(root: Path, golden_path: str) -> GoldenSource:
+    """골든(저장소 경로)의 시나리오 이름과 그 골든을 쓴 `<ExpectImage>`. 시나리오나 단언을 찾지 못하면 멈춘다."""
+    name = parse_golden_image(golden_path)
+    if name is None or not is_golden_path(golden_path):
+        raise CommandError(f"골든 그림이 아니다: {golden_path}")
+    folder = f"{CONTENT_FOLDER}/{golden_path.rpartition('/')[0][len(GOLDEN_ROOT) + 1:]}"   # 골든 폴더는 시나리오 폴더를 비춘다
+    list_scenario = [f"{folder}/{path.name}" for path in sorted((root / folder).glob(f"*{SCENARIO_SUFFIX}"))]
+    map_name = {path: scenario for path in list_scenario if (scenario := read_scenario_name_text((root / path).read_text(encoding="utf-8"))) is not None}
+    scenario_path = find_golden_scenario(golden_path, list_scenario, map_name)
     if scenario_path is None:
-        raise CommandError(f"골든의 시나리오를 찾지 못했다: {golden_id}")
+        raise CommandError(f"골든의 시나리오를 찾지 못했다: {golden_path}")
     scenario_name = map_name[scenario_path]
     golden_name = name.key.rpartition("/")[2][len(scenario_name) + 1:]
-    expect = find_expect_image((content_root / scenario_path).read_text(encoding="utf-8"), golden_name)
+    expect = find_expect_image((root / scenario_path).read_text(encoding="utf-8"), golden_name)
     if expect is None:
         raise CommandError(f"{scenario_path} 에 <ExpectImage golden=\"{golden_name}\"> 가 없다")
     return GoldenSource(scenario_name, expect)
@@ -149,11 +150,14 @@ def find_latest_shot(automation_root: Path, scenario_name: str, shot: str) -> Pa
     return max(list_found, key=lambda path: path.stat().st_mtime)
 
 
-def to_golden_id(content_root: Path, text: str) -> str:
+def to_golden_path(root: Path, text: str) -> str:
+    """`--golden` 글(엔진 id · 저장소 경로 · 절대 경로)을 골든 저장소 경로로. 골든 뿌리 밖이면 멈춘다."""
     path = Path(text)
-    if path.is_absolute():
-        return path.resolve().relative_to(content_root.resolve()).as_posix()
-    return text.replace("\\", "/").removeprefix("Content/")
+    relative = path.resolve().relative_to(root.resolve()).as_posix() if path.is_absolute() else text.replace("\\", "/")
+    golden_path = relative if is_golden_path(relative) else make_golden_path(root, relative)
+    if golden_path is None:
+        raise CommandError(f"골든이 아니다(엔진 id 나 {GOLDEN_ROOT} 아래 경로): {text}")
+    return golden_path
 
 
 def make_row(old: np.ndarray, new: np.ndarray) -> np.ndarray:
@@ -187,21 +191,21 @@ class GoldenReviewCommand(Command):
     help = "진 골든의 옛 그림 · 새 그림 · 차이(×6)를 영역대로 잘라 5 줄씩 PNG 로 그린다(판정은 사람이, --old 는 다시 뜬 뒤 견주기)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--golden", nargs="+", help="볼 골든(Content 기준 id 나 파일 경로). 없으면 build/verify.failures.md 의 진 골든")
+        parser.add_argument("--golden", nargs="+", help="볼 골든(엔진 id 나 골든 파일 경로). 없으면 build/verify.failures.md 의 진 골든")
         parser.add_argument("--old", type=Path, help="옮겨 둔 옛 골든 폴더 — 주면 옛 = 이 폴더의 같은 파일 이름, 새 = 지금 골든")
         parser.add_argument("--preset", default=RELEASE_PRESET, help="찍은 그림을 찾을 빌드 프리셋")
         parser.add_argument("--out", type=Path, help="PNG 를 쓸 폴더(기본 메인 작업 폴더의 build/golden-review)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        content_root = context.root / "Content"
+        root = context.root
         map_shot: dict[str, str] = {}
         if args.golden:
-            list_golden = [to_golden_id(content_root, text) for text in args.golden]
+            list_golden = [to_golden_path(root, text) for text in args.golden]
         else:
             failures = context.main_root / FAILURES_TABLE
             if not failures.is_file():
                 raise CommandError(f"{failures} 가 없다 — --golden 으로 고른다")
-            map_shot = parse_mismatched_shots(failures.read_text(encoding="utf-8"))
+            map_shot = {to_golden_path(root, golden_id): shot for golden_id, shot in parse_mismatched_shots(failures.read_text(encoding="utf-8")).items()}
             list_golden = sorted(map_shot)
         if not list_golden:
             print("[golden-review] 볼 골든이 없다")
@@ -212,11 +216,11 @@ class GoldenReviewCommand(Command):
         list_error: list[str] = []
         for golden_id in list_golden:
             try:
-                golden = read_ppm(content_root / golden_id)
+                golden = read_ppm(root / golden_id)
                 if args.old is not None:
                     list_row.append((golden_id, make_row(read_ppm(args.old / Path(golden_id).name), golden)))
                     continue
-                source = read_golden_source(content_root, golden_id)
+                source = read_golden_source(root, golden_id)
                 shot = read_ppm(find_latest_shot(automation_root, source.scenario_name, map_shot.get(golden_id) or source.expect.get("file", "")))
                 region = Region.parse(source.expect["region"]) if source.expect.get("region") else Region()
                 rect = region.to_pixels(shot.shape[1], shot.shape[0])

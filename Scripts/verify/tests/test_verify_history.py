@@ -36,7 +36,7 @@ class VerifyHistoryTest(unittest.TestCase):
                                          "M\tSource/Engine/Bar/Deep/Bar.cpp\nM\tTest/Unit/Editor/Panel/TestPanel.cpp\n"
                                          "A\tTest/Unit/Engine/Foo/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
                                          "A\tTest/Unit/Game/Framework/Kits/Feature/Inv/TestInv.cpp\n"
-                                         "A\tContent/game/g/automation/new.scenario.xml\nM\tContent/game/g/automation/golden/game.g.old.view.shot.dx12.ppm\n"
+                                         "A\tContent/game/g/automation/new.scenario.xml\nM\tTest/Integration/Scenario/Fixtures/golden/game/g/automation/game.g.old.view.shot.dx12.ppm\n"
                                          "M\tContent/engine/automation/rhiswap/x.scenario.xml\nA\tContent/game/g/automation/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
         # 옮기기(R100) · 옮기며 고치기(R087) · 복사(C100)는 새 경로의 바뀐 것이다 — 새것이면 새 시나리오의 결정성 실행에 든다
@@ -62,7 +62,7 @@ class VerifyHistoryTest(unittest.TestCase):
                               "Content/game/g/automation/sequence/pair.1.scenario.xml"]
         # 골든 앞머리는 `<Scenario name>` 이다. 줄기(old.view)로 견주면 아래 골든을 고르지 못한다.
         map_name = {path: "game.g." + path.rpartition("/")[2][:-len(".scenario.xml")] for path in list_scenario_file}
-        golden = "Content/game/g/automation/golden/game.g.old.view.shot.dx12.ppm"
+        golden = "Test/Integration/Scenario/Fixtures/golden/game/g/automation/game.g.old.view.shot.dx12.ppm"
         assert find_golden_scenario(golden, list_scenario_file, map_name) == "Content/game/g/automation/old.view.scenario.xml", "가장 긴 이름"
         assert find_golden_scenario(golden, list_scenario_file, {}) is None, "이름이 없는 시나리오는 줄기로 대신 고르지 않는다"
         map_scenario = select_scenarios(list_changed, list_scenario_file, map_name)
@@ -79,7 +79,7 @@ class VerifyHistoryTest(unittest.TestCase):
         assert [changed.path for changed in select_editor_files(header_changed, lambda path: header_text[path])] == ["Source/Engine/Foo/Light.h", "Source/Engine/Foo/Hidden.cpp"], \
             "메타만 바뀐 엔진 헤더 · .cpp 안의 리플렉션 형식(.cpp.gen.inl)"
         editor_changed = [ChangedFile("M", path) for path in ("Source/Game/Framework/Plugin/Editor/X.cpp", "Content/game/g/automation/editor/e.scenario.xml",
-                                                              "Content/editor/fonts/i.glyphs.xml", "Content/game/g/automation/editor/golden/e.dx12.ppm")]
+                                                              "Content/editor/fonts/i.glyphs.xml", "Test/Integration/Scenario/Fixtures/golden/game/g/automation/editor/e.dx12.ppm")]
         assert len(select_editor_files(editor_changed, read_no_text)) == 3, "편집기 확장 · 편집기 시나리오 · 에디터 데이터(골든은 아니다)"
         editor_item = CtestItem(EDITOR_UNIT_TEST_ITEM, ("App.exe", "--test-editor", "-unattended", "-log-file=L/E.log", "--test-report=R/E.json"), "B/Bin")
         editor_run = make_editor_unit_run([editor_item], editor_changed, Path("O"))
@@ -243,8 +243,9 @@ class VerifyHistoryTest(unittest.TestCase):
         [crash_failure] = make_row_failures([rows[0], ChangedRow("s", "새것", "Crash", "[백엔드 dx12] 보고 없이 끝났다 — 덤프 C:/run/a.dmp · 로그 C:/run/a.log", "w")], "p.log", "App.exe -scenario=s")
         assert (crash_failure.stage, crash_failure.backend, crash_failure.dump, crash_failure.log, crash_failure.rerun) == ("changed", "dx12", "C:/run/a.dmp", "p.log", "App.exe -scenario=s"), crash_failure
         assert make_row_failures([ChangedRow("s", "새것", "GoldenMismatch", "[전제] differs", "w")], "", "")[0].backend == "전제"
-        assert list_new_references("?? Content/game/g/automation/golden/new.v.dx12.ppm\n?? Saved/x\n M Source/a.cpp\n?? Source/E/Tests/Snapshots/A.b.txt\n") == \
-            ["Content/game/g/automation/golden/new.v.dx12.ppm", "Source/E/Tests/Snapshots/A.b.txt"]
+        assert list_new_references("?? Test/Integration/Scenario/Fixtures/golden/game/g/automation/new.v.dx12.ppm\n?? Saved/x\n M Source/a.cpp\n"
+                                   "?? Source/E/Tests/Snapshots/A.b.txt\n?? Content/game/g/automation/golden/old.v.dx12.ppm\n") == \
+            ["Source/E/Tests/Snapshots/A.b.txt", "Test/Integration/Scenario/Fixtures/golden/game/g/automation/new.v.dx12.ppm"]
         assert decide_changed(rows[:1], [], "abc") == "CHANGED_OK=abc"
         assert decide_changed(rows, [], "abc") == "CHANGED_FAILED" and decide_changed(rows[:1], ["x"], "abc") == "CHANGED_FAILED", "실패 · 처음 쓴 기준 파일은 멈춘다"
 

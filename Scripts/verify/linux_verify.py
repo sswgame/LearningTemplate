@@ -39,7 +39,7 @@ from common.automation_report_keys import ReportKey, ReportKind, StaleReportErro
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
-from common.golden_names import parse_golden_image  # noqa: E402
+from common.golden_names import GOLDEN_ROOT, parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
 from common.parallel import map_in_threads  # noqa: E402
@@ -572,12 +572,12 @@ def read_ppm_colors(path):
 def goldens():
     count = 0
     flat = []
-    for root, _, files in os.walk(f'{CLONE}/Content'):
+    for root, _, files in os.walk(f'{CLONE}/{GOLDEN_ROOT}'):
         for name in files:
             golden = parse_golden_image(name)
             if golden is not None and golden.platform == 'Linux':
                 source = os.path.join(root, name)
-                target = source.replace(f'{CLONE}/Content', f'{WSL_REPO}/Content')
+                target = source.replace(f'{CLONE}/{GOLDEN_ROOT}', f'{WSL_REPO}/{GOLDEN_ROOT}')
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 shutil.copyfile(source, target)
                 count += 1

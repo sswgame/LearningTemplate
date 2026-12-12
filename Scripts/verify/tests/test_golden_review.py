@@ -17,10 +17,12 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.script_command import CommandError  # noqa: E402
-from common.golden_names import parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
-from verify.golden_review import Region, find_expect_image, make_row, read_golden_source, read_ppm, reduce_box, write_png  # noqa: E402
+from common.golden_names import GOLDEN_ROOT, parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
+from verify.golden_review import Region, find_expect_image, make_row, read_golden_source, read_ppm, reduce_box, to_golden_path, write_png  # noqa: E402
 
-GOLDEN = "game/p/automation/golden/game.p.view.sky.dx12.ppm"
+GOLDEN = "fixture/golden/game/p/automation/game.p.view.sky.dx12.ppm"
+GOLDEN_PATH = f"{GOLDEN_ROOT}/game/p/automation/game.p.view.sky.dx12.ppm"
 SCENARIO = """<Scenario name="game.p.view">
   <Steps>
     <ExpectImage golden="ground" file="ground.ppm"/>
@@ -69,14 +71,24 @@ class GoldenReviewTest(unittest.TestCase):
         self.assertIsNone(find_expect_image(SCENARIO, "missing"))
 
     def test_golden_source_from_content(self) -> None:
+        # 골든 폴더(Test/…/Fixtures/golden/<폴더>)는 시나리오 폴더(Content/<폴더>)를 비춘다
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "game/p/automation/golden").mkdir(parents=True)
-            (root / "game/p/automation/view.scenario.xml").write_text(SCENARIO, encoding="utf-8")
-            source = read_golden_source(root, GOLDEN)
+            (root / "Content/game/p/automation").mkdir(parents=True)
+            (root / "Content/game/p/automation/view.scenario.xml").write_text(SCENARIO, encoding="utf-8")
+            source = read_golden_source(root, GOLDEN_PATH)
             self.assertEqual((source.scenario_name, source.expect["region"]), ("game.p.view", "0.25, 0, 0.75 ,0.5"))
-            with self.assertRaises(CommandError):
-                read_golden_source(root, "game/p/automation/golden/game.p.view.none.dx12.ppm")
+            for golden_path in (f"{GOLDEN_ROOT}/game/p/automation/game.p.view.none.dx12.ppm", "Content/game/p/automation/golden/game.p.view.sky.dx12.ppm"):
+                with self.assertRaises(CommandError, msg=golden_path):
+                    read_golden_source(root, golden_path)
+
+    def test_golden_argument(self) -> None:
+        root = get_project_root()
+        self.assertEqual(to_golden_path(root, GOLDEN), GOLDEN_PATH)
+        self.assertEqual(to_golden_path(root, GOLDEN_PATH), GOLDEN_PATH)
+        self.assertEqual(to_golden_path(root, str(root / GOLDEN_PATH)), GOLDEN_PATH)
+        with self.assertRaises(CommandError):
+            to_golden_path(root, "game/p/automation/golden/game.p.view.sky.dx12.ppm")
 
     def test_ppm_and_png_files(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

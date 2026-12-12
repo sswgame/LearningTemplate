@@ -141,6 +141,16 @@ namespace sw
         [[nodiscard]] static optional<string_view> findBackendTag( uint32 backendIndex );
         /** @brief 이 플랫폼의 골든 꼬리(Windows 는 빈 글, 나머지는 `.linux` · `.android` · `.web`)입니다. */
         [[nodiscard]] static string_view getPlatformTag();
+        /**
+         * @brief 시나리오 @p scenarioSourceID(`game/testbed/automation/fog.scenario.xml`)의 골든 폴더 id(`fixture/golden/game/testbed/automation`)입니다.
+         * @details 콘텐츠 폴더 구조를 픽스처 도메인 아래에 그대로 비춘다 — 시나리오를 옮기면 골든 폴더도 같은 상대 자리로 따라간다(`move-asset`).
+         */
+        [[nodiscard]] static string makeGoldenFolderID( string_view scenarioSourceID );
+        /**
+         * @brief 소스 트리의 `kAutomationFixtureFolder` 를 `AssetDomainRole::ScenarioFixture` 도메인으로 붙입니다(이미 붙었으면 그대로 true).
+         * @details 소스 트리가 없는 실행(패키지)은 붙이지 않고 false 다 — 골든 · 테스트 입력이 없으니 그 id 를 읽는 단계가 그 까닭으로 진다. 못 붙인 까닭은 로그로 남는다.
+         */
+        static bool mountFixtureDomain();
         /** @brief `<폴더>/<시나리오>.<이름>.<백엔드><플랫폼>.ppm` 입니다. */
         [[nodiscard]] static string makeGoldenID( string_view folderID, string_view scenarioName, string_view goldenName, string_view backendTag, string_view platformTag );
         /** @brief 골든 id 의 메타 id(`.ppm` → `.golden.json`)입니다. */

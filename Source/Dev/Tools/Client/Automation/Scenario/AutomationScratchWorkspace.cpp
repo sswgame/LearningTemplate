@@ -93,7 +93,7 @@ namespace sw
             }
 
             /**
-             * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트 · 원본 뿌리 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) 쓰기를 거절합니다.
+             * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트 · 원본 뿌리 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) · 시나리오 픽스처(골든 기록 밖) 쓰기를 거절합니다.
              *        그 밖(Saved · 임시 폴더)은 시나리오의 몫이라 막지 않는다.
              * @details 대상의 실제 자리는 쓰기 입구가 연 폴더 핸들에서 읽은 값(`FileWriteTarget::getRealPath`)이고, 입구는 이 판정을 받은 그 핸들로 쓴다.
              */
@@ -127,28 +127,30 @@ namespace sw
                     return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Saved/", folder } );
                 }
 
+                // 시나리오 픽스처(`Test/Integration/Scenario/Fixtures` — 골든 · 테스트 입력)도 추적 중이다. 골든 기록 실행(`-scenario-update-golden` ·
+                // `-scenario-record-missing-golden`)만 그 아래 `golden/` 에 쓴다 — 그 실행이 하는 일이 바로 그것이고, 쓴 파일은 보고에 남아 리뷰한다.
+                // 무엇을 덮을지는 판정(`AutomationGoldenUtil::decide`)이 가른다. 글과 푼 자리가 모두 골든 폴더 안이어야 한다(그 안 링크로 다른 자리에 쓰지 않게).
+                const AbsolutePath fixtureRoot = projectRoot.join( kAutomationFixtureFolder );
+                if ( reachesFolder( fixtureRoot, RootInclusion::IncludeRoot ) )
+                {
+                    bool bUpdateGolden        = false;
+                    bool bRecordMissingGolden = false;
+                    if ( engine::isEveryEngineSubsystemBound() )
+                    {
+                        const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
+                        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdateGolden );
+                        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissingGolden );
+                    }
+                    const bool bWritesGolden = bUpdateGolden || bRecordMissingGolden;
+                    if ( bWritesGolden && target.isUnder( fixtureRoot.join( kAutomationGoldenFolder ), RootInclusion::ExcludeRoot ) )
+                        return {};
+                    return unexpected( Error{ ErrorKind::Unsupported, "자동화 실행은 골든을 기록할 때(-scenario-update-golden · -scenario-record-missing-golden)만 시나리오 픽스처의 golden/ 아래에 쓴다",
+                                              kAutomationFixtureFolder } );
+                }
+
                 // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 임포트 원본 뿌리(`Content_Raw/`, `raw/…`) 둘이다.
                 const AbsolutePath sourceRoot = AssetPaths::joinContentPath( rootPath, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) );
                 if ( reachesFolder( rootPath, RootInclusion::ExcludeRoot ) == false && reachesFolder( sourceRoot, RootInclusion::ExcludeRoot ) == false )
-                    return {};
-                // 폴더 이름 판정용 글(OS 규칙으로 접었다) — 글과 푼 자리가 모두 골든 폴더여야 한다(골든 폴더 안 링크로 다른 원본에 쓰지 않게).
-                const string textFolded = PathText::makeComparableDiskPath( path ).str();
-                const string realFolded = PathText::makeComparableDiskPath( target.getRealPath().str() ).str();
-                // 골든 기록 실행(`-scenario-update-golden` · `-scenario-record-missing-golden`)만 시나리오 옆 `golden/`(자동화 폴더 아래 어느 깊이든 — `engine/automation/editor/golden/`)에 쓴다.
-                // 그 실행이 하는 일이 바로 그것이고, 쓴 파일은 보고에 남아 리뷰한다. 무엇을 덮을지는 판정(`AutomationGoldenUtil::decide`)이 가른다. 폴더 이름은 판정이 쓰는 것과 같은 상수다.
-                bool bUpdateGolden        = false;
-                bool bRecordMissingGolden = false;
-                if ( engine::isEveryEngineSubsystemBound() )
-                {
-                    const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
-                    (void)commandLine.getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdateGolden );
-                    (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissingGolden );
-                }
-                const auto isGoldenFile = []( string_view folded )
-                { return PathText::getFileNamePart( PathText::getFolderPart( folded ) ) == kAutomationGoldenFolder && folded.find( "/automation/" ) != string_view::npos; };
-                const bool bWritesGolden = bUpdateGolden || bRecordMissingGolden;
-                const bool bGoldenTarget = bWritesGolden && isGoldenFile( textFolded ) && isGoldenFile( realFolded );
-                if ( bGoldenTarget )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
             }

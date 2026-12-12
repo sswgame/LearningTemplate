@@ -672,6 +672,14 @@ namespace sw
         }
         const AutomationImage& reduced  = *loaded;
         const string           goldenID = AutomationGoldenUtil::makeGoldenID( _goldenFolderID, _goldenPrefix, args._golden, backendTag, AutomationGoldenUtil::getPlatformTag() );
+        // 골든은 소스 트리의 픽스처 도메인에만 있다 — 붙지 않은 실행(패키지 · 붙이기 실패)에서 "골든 없음" 으로 지면 기록하라는 엉뚱한 안내가 된다.
+        if ( engine::getSubsystem<AssetPaths>().isMountedDiskDomainID( goldenID ) == false )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( "그림을 판정하지 못했다: 골든은 소스 트리의 '%#' 에 있는데 이 실행은 그 폴더를 붙이지 못했다", kAutomationFixtureFolder );
+            context.recordFailure( step, text.view() );
+            return;
+        }
         // 골든은 처음 가리킨 단언의 것이다 — 같은 골든을 허용치를 바꿔 다시 대조하는 단언(업스케일한 장을 배율 1 골든에 견주기)은 대조만 하고 쓰지 않는다.
         // 기록 실행에서 뒤 단언이 잘린 그림으로 원본 골든을 덮었다(temporalupscale_native). 영역이 다르면 골든과 같은 화면이 아니라 견줄 수 없다.
         const auto owner       = std::find_if( _listReferencedGolden.begin(), _listReferencedGolden.end(), [&]( const ReferencedGolden& referenced )
@@ -795,7 +803,7 @@ namespace sw
     void AutomationEvaluator::writeGolden( IAutomationStepContext& context, const AutomationStep& step, const AutomationImage& image, const string& goldenID, string_view backendTag, const utf8* pReason,
                                            const AutomationImageDifference* pPrevious, const AutomationGoldenLimits& limits )
     {
-        // 골든 쓰기는 이 모드에서만 연다(`AutomationScratch` 의 쓰기 문 — 평소에는 콘텐츠 루트에 쓰지 못한다). 쓴 파일은 보고에 남아 리뷰한다.
+        // 골든 쓰기는 이 모드에서만 연다(`AutomationScratch` 의 쓰기 문 — 평소에는 추적 중인 `Test/` 에 쓰지 못한다). 쓴 파일은 보고에 남아 리뷰한다.
         if ( _recordingCommit.empty() )
         {
             const expected<string> commit = AutomationGoldenUtil::findRecordingCommit();
@@ -905,10 +913,8 @@ namespace sw
         _listNearLimitGolden.clear();
         _listGoldenSample.clear();
         _recordingCommit.clear();
-        _goldenPolicy = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
-        StringBuilder<constant::buffer::kMax1024> goldenFolder;
-        goldenFolder.appendFormat( "%#/%#", PathText::getFolderPart( scenario.getSourcePath() ), kAutomationGoldenFolder );
-        _goldenFolderID  = string( goldenFolder.view() );
+        _goldenPolicy    = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
+        _goldenFolderID  = AutomationGoldenUtil::makeGoldenFolderID( scenario.getSourcePath() );
         _goldenPrefix    = scenario.getName();
         _goldenWriteMode = AutomationGoldenUtil::readWriteMode(); // 두 깃발을 함께 줬으면 이미지 단언마다 그 이유로 진다(정책 파일과 같은 길)
         _logCapture.start();

@@ -25,7 +25,7 @@ namespace
         {
             AssetIdentityRules rules;
             rules._listHeaderSuffix   = { ".xml", ".material" };
-            rules._listSkipPattern    = { "*/golden/*", "*.md", "*/_store/*", "*/_skeletons/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
+            rules._listSkipPattern    = { "*.md", "*/_store/*", "*/_skeletons/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
             rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
@@ -86,7 +86,6 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
     SW_EXPECT_TRUE( rules.classify( "engine/materials/grass.material" ) == AssetIdentityKind::Header );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg" ) == AssetIdentityKind::Source );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
-    SW_EXPECT_TRUE( rules.classify( "game/hub/automation/golden/a.dx11.ppm" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityKind::Header ); // 산출물도 접미사로 가른다 — 산출물인지는 머리 · 곁 `.meta` 가 없는 것으로 안다
     SW_EXPECT_TRUE( rules.classify( "common/_store/materials/a.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
