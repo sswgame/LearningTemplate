@@ -86,16 +86,8 @@ namespace sw
             /** @brief 값 @p value 를 낱말로 갈라 @p kind 의 항목으로 부릅니다. */
             static void appendNamedTokens( string_view kind, string_view value, PackReachText& inoutText )
             {
-                size_t cursor = 0;
-                while ( cursor < value.size() )
-                {
-                    const size_t start = value.find_first_not_of( XMLReadUtil::kListSeparators, cursor );
-                    if ( start == string_view::npos )
-                        return;
-                    const size_t end = MathUtil::min( value.find_first_of( XMLReadUtil::kListSeparators, start ), value.size() );
-                    appendNamedKey( kind, value.substr( start, end - start ), inoutText );
-                    cursor = end;
-                }
+                StringUtil::forEachToken( value, XMLReadUtil::kListSeparators, [&]( string_view token )
+                { appendNamedKey( kind, token, inoutText ); } );
             }
 
             /** @brief 열린 카탈로그의 항목 하나입니다(이번 고르기에서 닿은 카탈로그 — 그래프의 항목을 가리킨다). */
