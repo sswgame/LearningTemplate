@@ -32,6 +32,7 @@
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirector.h"
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
+#include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBlockerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
@@ -337,10 +338,10 @@ namespace sw
         void updatePlayerView();
         /** @brief 판을 두는 플레이어 오브젝트를 `_listPlayerScratch` 에 차례로 모읍니다(혼자 · 클라이언트는 씬의 플레이어, 서버는 앉은 몸들). 보기의 차례가 이것이다. */
         void collectPlayerObjects();
-        /** @brief 플레이어 폰을 자동 플레이 스위치에 맞는 조종자(자동 조준 AI 또는 플레이어 0)에게 넘깁니다(게임 스레드, 틱 밖). */
-        void syncAutoPlayPossession( GameObjectManager& manager );
-        void clearEnemies();
-        void logStatus() const override;
+        /** @brief 자동 플레이가 다룰 플레이어 폰입니다. 네트 서버의 몸(조종은 클라이언트 입력)이거나 폰이 없으면 nullptr 입니다. */
+        const PawnComponent* findAutoPlayPawn() const;
+        void                 clearEnemies();
+        void                 logStatus() const override;
 
     private:
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled sphere for hits and muzzle flashes" )
@@ -417,7 +418,7 @@ namespace sw
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 효과 색(같은 색은 나눠 쓴다).
         PROPERTY( Transient )
-        GameObjectHandle _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트(스폰한 것이며 정리할 목록에 들어 있다).
+        AutoPlayPossession _autoPlay; ///< 자동 플레이 AI 조종자(스폰한 것이며 정리할 목록에 들어 있다)와 플레이어 폰의 빙의
         PROPERTY( CustomState )
         vector<ShooterPlayerView> _listPlayerView; ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다. 상태에는 발 · 생사만 싣는다
         PROPERTY( Transient )
@@ -434,8 +435,6 @@ namespace sw
         AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
         PROPERTY( CustomState )
         IDAllocator<uint32> _enemyNetIDAllocator; ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터). 짝 열쇠라 판을 다시 열어도(`resetRuntimeState`) 되돌리지 않는다
-        PROPERTY( Transient )
-        int8 _appliedAutoPlay; ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
         PROPERTY( Category = "Match", DisplayName = "Spawn Enemies", Tooltip = "Enemies come (off: players only fight each other)" )
         uint8 _bSpawnEnemies : 1;
         PROPERTY( Transient )

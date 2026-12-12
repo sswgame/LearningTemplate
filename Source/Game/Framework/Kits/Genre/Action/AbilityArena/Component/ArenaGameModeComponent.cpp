@@ -158,9 +158,8 @@ namespace sw
         , _listProjectileCargo{}
         , _listRestoredUnit{}
         , _playerObject{}
-        , _autoBattleObject{}
+        , _autoPlay{}
         , _bUnitsRequested{ SW_FALSE }
-        , _bPossessionDirty{ SW_FALSE }
         , _bStateRestored{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -285,23 +284,21 @@ namespace sw
         updateUnitViews();
         if ( deltaTime > 0.0f )
             stepProjectiles( deltaTime ); // 방금 적은 스냅샷으로 맞음을 본다
+    }
 
-        // 빙의는 틱이 끝난 뒤에 한다. 자동 플레이 스위치와 플레이어 폰을 조종하는 조종자가 다르면 플러시를 잡는다(`hasPendingSpawn`).
-        const PawnComponent* pPlayerPawn = findPlayerPawn();
-        if ( pPlayerPawn != nullptr )
-        {
-            const bool bWantAI = isAutoPlayOn();
-            _bPossessionDirty  = pPlayerPawn->isPossessed() == false || bWantAI != isPlayerDrivenByAI() ? SW_TRUE : SW_FALSE;
-        }
+    bool ArenaGameModeComponent::hasPendingSpawn() const
+    {
+        // 빙의는 틱이 끝난 뒤에 한다. 자동 플레이 스위치와 플레이어 폰을 쥔 조종자가 어긋나면 플러시를 잡는다.
+        const GameObjectManager* const pManager = getObjectManager();
+        return _listPendingUnit.empty() == false || ( pManager != nullptr && _autoPlay.isStale( *pManager, findPlayerPawn(), isAutoPlayOn() ) );
     }
 
     void ArenaGameModeComponent::onViewsDespawned()
     {
         _listUnit.clear();
         _listUnitView.clear();
-        _playerObject     = GameObjectHandle{};
-        _autoBattleObject = GameObjectHandle{};
-        _bPossessionDirty = SW_FALSE;
+        _playerObject = GameObjectHandle{};
+        _autoPlay.reset();
         if ( _bStateRestored == SW_TRUE )
             return; // 읽은 판(탄 · 짐 · 대기 · 시계)은 그대로 두고 다음 플러시가 유닛을 다시 세운다
         // 읽지 않고 걷었다(플레이 끝) — 판을 비우고 다음 틱이 플레이어와 현재 웨이브를 다시 요청한다.
@@ -384,11 +381,13 @@ namespace sw
         return pNearest != nullptr && findUnitPosition( pNearest->_object, outPosition );
     }
 
-    bool ArenaGameModeComponent::isPlayerDrivenByAI() const
+    optional<PawnControllerKind> ArenaGameModeComponent::findPlayerControllerKind() const
     {
-        const GameObjectManager* pManager    = getObjectManager();
-        const PawnComponent*     pPlayerPawn = findPlayerPawn();
-        return pManager != nullptr && pPlayerPawn != nullptr && ControlSystem::isPawnControlledBy( *pManager, *pPlayerPawn, _autoBattleObject );
+        const GameObjectManager* const pManager    = getObjectManager();
+        const PawnComponent* const     pPlayerPawn = findPlayerPawn();
+        if ( pManager == nullptr || pPlayerPawn == nullptr )
+            return nullopt;
+        return ControlSystem::findControllerKind( *pManager, *pPlayerPawn );
     }
 
     const PawnComponent* ArenaGameModeComponent::findPlayerPawn() const
@@ -484,6 +483,10 @@ namespace sw
     void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
     {
         (void)bRespawnViews; // 플레이어와 웨이브는 틱이 요청한다(`_bUnitsRequested`). 여기서는 읽은 유닛과 쌓인 것만 스폰한다.
+        const auto spawnAutoBattle = [this, &manager]()
+        {
+            return spawnPrefab( manager, _autoBattleAIPrefab, DerivedKey::make( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ), "ArenaAutoBattleAI" );
+        };
         if ( _bStateRestored == SW_TRUE )
         {
             _bStateRestored = SW_FALSE;
@@ -506,14 +509,16 @@ namespace sw
             }
             // 저장할 때 있던 자동 전투 AI 는 그 자리(대기 유닛 앞)에서 다시 세운다. 상태는 세운 뒤 다음 시작 단계 앞에서 매니저가 입힌다.
             if ( hasRestoredDerivedState( DerivedKey::make( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ) ) )
-                (void)spawnAutoBattleController( manager );
+                (void)_autoPlay.ensureController( manager, spawnAutoBattle );
         }
         for ( const SpawnRequest& request : _listPendingUnit )
         {
             (void)spawnUnit( manager, request ); // 하나가 실패해도 나머지는 스폰한다. 실패한 플레이어는 다시 등장할 시간이 지나면 다시 스폰한다.
         }
         _listPendingUnit.clear();
-        syncPlayerPossession( manager );
+        PawnComponent* const pPawn = findOn<PawnComponent>( _playerObject );
+        if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) )
+            (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), spawnAutoBattle );
     }
 
     void ArenaGameModeComponent::spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored )
@@ -639,38 +644,6 @@ namespace sw
         if ( inoutUnit._kind != ArenaUnitKind::Player )
             releaseSpawned( manager, findEnemyAIPrefabPath( inoutUnit._kind ), inoutUnit._controller );
         releaseSpawned( manager, findUnitPrefabPath( inoutUnit._kind ), inoutUnit._object );
-    }
-
-    void ArenaGameModeComponent::syncPlayerPossession( GameObjectManager& manager )
-    {
-        _bPossessionDirty    = SW_FALSE;
-        PawnComponent* pPawn = findOn<PawnComponent>( _playerObject );
-        if ( pPawn == nullptr )
-            return;
-        if ( isAutoPlayOn() )
-        {
-            GameObject*            pObject = manager.resolveGameObject( _autoBattleObject );
-            AIControllerComponent* pAI     = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
-            if ( pAI == nullptr )
-                pAI = spawnAutoBattleController( manager );
-            if ( pAI == nullptr )
-            {
-                SW_LOG_WARNING_ID( "ArenaGameMode.AutoBattlePrefabNo", "[Arena] auto battle prefab '%#' has no AI controller - auto play cannot take the player", _autoBattleAIPrefab.c_str() );
-                return;
-            }
-            if ( isPlayerDrivenByAI() == false )
-                pAI->possess( *pPawn );
-            return;
-        }
-        // 자동 플레이를 끄면 플레이어 0 의 조종자가 되찾는다(씬에 없으면 만든다).
-        (void)ControlSystem::returnPawnToPlayer( manager, *pPawn, _autoBattleObject );
-    }
-
-    AIControllerComponent* ArenaGameModeComponent::spawnAutoBattleController( GameObjectManager& manager )
-    {
-        GameObject* pObject = spawnPrefab( manager, _autoBattleAIPrefab, DerivedKey::make( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ), "ArenaAutoBattleAI" );
-        _autoBattleObject   = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
-        return pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
     }
 
     void ArenaGameModeComponent::spawnProjectile( const ProjectileRequest& request )

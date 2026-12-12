@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -26,6 +27,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
@@ -132,10 +134,9 @@ namespace sw
         AbsolutePosition             getShopPosition() const { return _shopPosition; }
         bool                         isNearShippingBin() const;
         bool                         isNearShop() const;
-        /** @brief 농부 폰을 지금 자동 농부 AI 가 조종하고 있으면 true 를 반환합니다(시나리오 프로브). */
-        bool isFarmerDrivenByAI() const;
+        /** @brief 농부 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
         FUNCTION( Watch = "Farm.FarmerControllerKind", Tooltip = "PawnControllerKind name of who holds the farmer (AI is the auto farmer AI)" )
-        PawnControllerKind getFarmerControllerKind() const { return isFarmerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player; }
+        optional<PawnControllerKind> findFarmerControllerKind() const;
         /** @brief 폰 버튼의 이름을 반환합니다(입력 맵 액션 이름과 같습니다). */
         static const utf8* getButtonName( FarmButton button );
 
@@ -153,7 +154,8 @@ namespace sw
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
-        bool               hasPendingSpawn() const override { return _bPossessionDirty == SW_TRUE; }
+        /** @brief 농부 폰을 쥔 조종자가 자동 플레이 스위치와 어긋났으면 true 입니다(틱 뒤 플러시가 맞춘다). */
+        bool hasPendingSpawn() const override;
 
     private:
         /** @brief 지금 작물 카탈로그로 가방의 아이템 목록과 가게 씨앗 목록을 채웁니다(시작 · 다시 읽힌 카탈로그). */
@@ -165,8 +167,6 @@ namespace sw
         void movePlayer( const float3& direction, float32 deltaTime );
         /** @brief 농부 폰을 반환합니다(`_farmer` 오브젝트). 없으면 nullptr 입니다. */
         const PawnComponent* findFarmerPawn() const;
-        /** @brief 농부 폰을 자동 플레이 스위치에 맞는 조종자(자동 농부 AI 또는 플레이어 조종자)가 조종하게 합니다. 틱 밖(플러시)에서 부릅니다. */
-        void syncFarmerPossession( GameObjectManager& manager );
         /** @brief 바라보는 타일에 현재 도구를 씁니다. 체력이 모자라면 아무것도 하지 않습니다. */
         void useTool();
         /** @brief 출하함 옆이면 수확물을 모두 넣고, 넣은 개수를 반환합니다. */
@@ -265,7 +265,7 @@ namespace sw
         PROPERTY( Transient )
         AbsolutePosition _shopPosition;
         PROPERTY( Transient )
-        GameObjectHandle _autoFarmerObject; ///< 자동 농부 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
+        AutoPlayPossession _autoPlay; ///< 자동 농부 AI 조종자(켜 있는 동안 산다)와 농부 폰의 빙의
         PROPERTY( RuntimeState )
         int32 _stamina;
         PROPERTY( RuntimeState )
@@ -285,9 +285,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bRaining : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
         PROPERTY( Transient )
-        uint8 _bPossessionDirty : 1; ///< 농부 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        PROPERTY( Transient )
         uint8                  _bFarmerWalking : 1; ///< 지난 틱에 이동 의도가 있었다(`isFarmerWalking`). 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다
-        [[maybe_unused]] uint8 _reserved       : 5;
+        [[maybe_unused]] uint8 _reserved       : 6;
     };
 } // namespace sw
