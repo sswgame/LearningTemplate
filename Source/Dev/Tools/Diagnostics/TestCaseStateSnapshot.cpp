@@ -60,6 +60,7 @@ namespace sw
     TestCaseStateSnapshot::TestCaseStateSnapshot()
         : _before{}
         , _listVariable{}
+        , _listVariableName{}
         , _listVariableText{}
         , _listSubsystemScratch{}
         , _listDomainScratch{}
@@ -71,13 +72,11 @@ namespace sw
 
     uint64 TestCaseStateSnapshot::hashVariables()
     {
-        const GlobalVariableManager& manager    = engine::getSubsystem<GlobalVariableManager>();
-        const uint64                 generation = manager.getRegistrationGeneration();
+        const uint64 generation = engine::getSubsystem<GlobalVariableManager>().getRegistrationGeneration();
         if ( generation != _variableGeneration || _listVariable.empty() )
         {
             _variableGeneration = generation;
-            manager.collectVariables( _listVariable );
-            refreshVariableTexts( nullptr );
+            collectVariableList();
         }
         uint64 hash = 0;
         for ( const GlobalVariableInfo* pInfo : _listVariable )
@@ -128,6 +127,24 @@ namespace sw
             line.appendFormat( "global variable %#: '%#' -> '%#'", _listVariable[index]->_name, _listVariableText[index], listText.back() );
             pOutListLeak->emplace_back( line.view() );
         }
+        _listVariableText = std::move( listText );
+    }
+
+    void TestCaseStateSnapshot::collectVariableList()
+    {
+        // 케이스 도중 등록이 바뀌어도(모듈 올림 · 내림) 그 케이스가 바꾼 값을 지금 값으로 덮으면 흘림을 놓친다 — 남은 이름은 앞 기준 글을 잇는다.
+        engine::getSubsystem<GlobalVariableManager>().collectVariables( _listVariable );
+        vector<string> listName;
+        vector<string> listText;
+        listName.reserve( _listVariable.size() );
+        listText.reserve( _listVariable.size() );
+        for ( const GlobalVariableInfo* pInfo : _listVariable )
+        {
+            listName.push_back( pInfo->_name );
+            const optional<size_t> previous = VectorUtil::findIndex( _listVariableName, pInfo->_name );
+            listText.push_back( previous.has_value() ? _listVariableText[*previous] : pInfo->getValueAsString() );
+        }
+        _listVariableName = std::move( listName );
         _listVariableText = std::move( listText );
     }
 

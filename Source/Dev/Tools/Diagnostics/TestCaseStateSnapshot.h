@@ -54,12 +54,15 @@ namespace sw
         [[nodiscard]] uint64   hashVariables();
         /** @brief 전역 변수마다의 값 글을 지금 값으로 다시 찍고, 앞과 다른 변수를 @p pOutListLeak 에 채웁니다(nullptr 이면 찍기만). */
         void refreshVariableTexts( vector<string>* pOutListLeak );
+        /** @brief 변수 목록을 다시 채웁니다. 앞 목록에 있던 이름은 기준 글을 이어 받고, 새 변수만 지금 값이 기준입니다. */
+        void collectVariableList();
         /** @brief 게임 인스턴스 상태가 남은 서브시스템(`Subsystem::findGameInstanceState`) 가운데 처음 본 것을 @p outListState 에 채웁니다. */
         void collectNewStates( vector<string>& outListState );
 
     private:
         Snapshot                    _before;
         vector<GlobalVariableInfo*> _listVariable;         ///< `_variableGeneration` 때의 변수 목록
+        vector<string>              _listVariableName;     ///< `_listVariable` 과 같은 차례의 이름(등록이 바뀌면 기준 글을 이름으로 잇는다 — 옛 포인터는 모듈이 내려가면 읽지 못한다)
         vector<string>              _listVariableText;     ///< `_listVariable` 과 같은 차례의 값 글(기준)
         vector<Subsystem*>          _listSubsystemScratch; ///< 케이스마다 다시 채운다(용량을 남긴다)
         vector<string>              _listDomainScratch;    ///< 위와 같다
