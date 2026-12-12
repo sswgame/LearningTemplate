@@ -7,9 +7,8 @@
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/Module/IHostDevLayer.h"
 #include "Engine/Console/StandardInputCommands.h"
-
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 namespace sw
 {

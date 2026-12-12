@@ -1,9 +1,9 @@
 /**
  * @file DynamicGameModuleLoader.h
  * @brief 동적 모듈 구성의 게임 모듈 적재기입니다. 게임 호스트 루프(`GameHostLoop`)가 멤버로 들고, 라이브러리 올리기와 핫 리로드 콜백을 맡습니다.
- * @details 개발 계층(`IHostDevLayer::makeHostLoop`)이 핫 리로드 컨트롤러의 매니저를 넘겨 만든다. 매니저 구현이 하나(`ModuleHotReloadManager`)라 창구 없이 구체 형식을 쥔다.
+ * @details 개발 계층(`IHostDevLayer::makeGameModuleLoader`)이 핫 리로드 컨트롤러의 매니저를 넘겨 만든다. 매니저 구현이 하나(`ModuleHotReloadManager`)라 창구 없이 구체 형식을 쥔다.
  *          정적 모듈 구성(배포 · 웹 · Android 개발)은 이 폴더를 짓지 않아 `StaticGameModuleLoader` 를 쓴다. 언리얼 HotReload 가 Core `FModuleManager` 위의 Developer 모듈인 자리다.
- * @note 의존은 이쪽에서 `GameHostLoop` 로 한 방향입니다(ModuleManager 는 DevTools 를 보지 않는다).
+ * @note 루프는 Engine 의 창구(`IHostLoop`)로만 본다. DevTools(Engine.Dev 칸)는 Host 칸의 `GameHostLoop` 헤더를 include 하지 않는다(층 격자).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -14,8 +14,9 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/IReloadableModuleClient.h"
 
-#include "Host/ModuleAPI/Service/IModuleCompiler.h"
-#include "Host/ModuleManager/GameHostLoop.h"
+#include "Engine/Base/Module/IGameModuleLoader.h"
+#include "Engine/Base/Module/IModuleCompiler.h"
+#include "Engine/Module/IHostModule.h"
 
 namespace sw
 {
@@ -32,7 +33,7 @@ namespace sw
          * @param loop 이 적재기를 든 루프입니다(리로드 콜백이 부른다).
          * @param reloadManager 핫 리로드 컨트롤러(`ModuleHotReloadController`)의 매니저입니다. 루프보다 오래 산다(엔진 종료의 씬 뒤 훅에서 내려간다).
          */
-        DynamicGameModuleLoader( GameHostLoop& loop, ModuleHotReloadManager& reloadManager );
+        DynamicGameModuleLoader( IHostLoop& loop, ModuleHotReloadManager& reloadManager );
 
         /**
          * @brief 켜진 GameFramework, 키트, SWGame 을 로드 순서대로(의존이 먼저) 리로드 매니저에 올립니다. 키트의 리로드 의존은 매니페스트의 `_listDependency` 입니다.
@@ -113,7 +114,7 @@ namespace sw
             DynamicGameModuleLoader& _owner;
         };
 
-        GameHostLoop&               _loop;          ///< 이 적재기를 든 루프(이 객체보다 오래 산다).
+        IHostLoop&                  _loop;          ///< 이 적재기를 든 루프(이 객체보다 오래 산다).
         ModuleHotReloadManager&     _reloadManager; ///< 소유하지 않는다(핫 리로드 컨트롤러 소유).
         GameReloadClient            _gameReloadClient{ *this };
         KitReloadClient             _kitReloadClient{ *this };

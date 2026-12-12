@@ -5,9 +5,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {

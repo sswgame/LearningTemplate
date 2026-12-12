@@ -10,11 +10,16 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IModuleCompiler.h"
+#include "Engine/Base/Module/IModuleStateTable.h"
+#include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
+#include "Engine/Module/ModuleInstanceUtil.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Presentation/DeviceChangeSequence.h"
 #include "Engine/Presentation/IEngineRenderer.h"
@@ -22,10 +27,6 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Host/ModuleAPI/Service/IModuleCompiler.h"
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
-#include "Host/ModuleAPI/Service/IServerKitLocator.h"
-#include "Host/ModuleManager/ModuleInstanceUtil.h"
 #include "Host/ModuleManager/StaticGameModuleLoader.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -69,6 +70,12 @@ namespace sw
         , _moduleLoader{ nullptr }
         , _hostModule{ nullptr }
     {
+    }
+
+    GameHostLoop::GameHostLoop( IHostDevLayer& devLayer )
+        : GameHostLoop{}
+    {
+        _moduleLoader = devLayer.makeGameModuleLoader( *this );
     }
 
     GameHostLoop::~GameHostLoop()

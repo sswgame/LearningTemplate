@@ -12,11 +12,11 @@ engine = ["Dev", "Editor", "Host", "Game/Framework", "Game/Samples", "Programs"]
 # Dev 칸(`Source/Dev/`)은 하위마다 가드가 따로다. Engine · Tools 는 게임 코드(`Game/` · `Dev/Game`)를 보지 못하고, 게임 쪽은 `Dev/Game`(gameframeworkdev)만 GameFramework 를 본다.
 # Engine 개발 전용 공유 라이브러리 EngineDev 는 Engine 만 보고 그 위(DevTools · GameFramework …)는 보지 않는다 — 의존은 EngineDev → Engine 한 방향이다(언리얼 Developer 모듈 자리).
 enginedev = ["Dev/Tools", "Dev/Game", "Editor", "Host", "Game", "Programs"]
-# DevTools 는 모듈 관리(ModuleManager · 계약 ModuleAPI) 위에 선다 — 핫 리로드 · 호스트 개발 계층이 그 창구를 구현한다(언리얼 HotReload 가 Core 의 ModuleManager 위 Developer 모듈인 자리).
+# DevTools 는 모듈 관리(ModuleManager) 위에 선다. 핫 리로드 · 호스트 개발 계층이 Engine 의 창구(`Engine/Base/Module` · `Engine/Module`)를 구현한다(언리얼 HotReload 가 Core 의 ModuleManager 위 Developer 모듈인 자리).
 # 거꾸로 ModuleManager 는 DevTools 를 보지 않는다 — 동적 구성의 적재기 · 에디터 호스트 모듈이 `GameHostLoop` 의 창구(`IGameModuleLoader`, Engine 의 `IHostModule`)를 구현한다.
 devtools = ["Dev/Game", "Editor", "Host/App", "Host/Server", "Game", "Programs"]
 # 개발 기능 DLL(`Dev/Features/<이름>`, 매니페스트 종류 DevFeature)은 런타임(Engine · GameFramework)과 개발 기반(EngineDev · DevTools · GameFrameworkDev)을 보고 관찰자 · 데코레이터로 붙는다.
-# 에디터 · 호스트(모듈 계약 ModuleAPI 는 GameFramework 헤더가 끌어와 연다, 키트와 같다) · 게임 프로젝트는 보지 않는다. 키트는 모듈별 가드가 매니페스트 의존으로 연다(언리얼 Developer 모듈이 Runtime 모듈만 의존하는 자리).
+# 에디터 · 호스트 · 게임 프로젝트는 보지 않는다(모듈 계약은 Engine 에 있어 따로 열 것이 없다). 키트는 모듈별 가드가 매니페스트 의존으로 연다(언리얼 Developer 모듈이 Runtime 모듈만 의존하는 자리).
 devfeature = ["Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Programs", "Game/Samples", "Game/Framework/Plugin"]
 editor = ["Dev/Game", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 modulemanager = ["Dev", "Editor", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]

@@ -6,6 +6,7 @@
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
@@ -15,13 +16,12 @@
 #include "Dev/Tools/IDevToolsClientPart.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/IGameModuleLoader.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Launch/Engine.h"
-
-#include "Host/ModuleManager/GameHostLoop.h"
-#include "Host/ModuleManager/Host/HostLaunch.h"
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
+#include "Engine/Module/IHostModule.h"
 
 #if SW_WITH_DYNAMIC_MODULES
     #include "Dev/Tools/ModuleReload/DynamicGameModuleLoader.h"
@@ -104,42 +104,38 @@ namespace sw
                 return _moduleReload.initialize( targetMask, pProgram, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
-            unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind ) override
+            unique_ptr<IGameModuleLoader> makeGameModuleLoader( IHostLoop& loop ) override
             {
-                ModuleHotReloadManager* const pReloadManager = _moduleReload.getModuleHotReloadManager();
-                if ( pReloadManager == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "HostDevLayer.ModuleReloadNotStarted", "The host loop needs the module reload manager - initializeModuleReload has not run" );
-                    return nullptr;
-                }
+                return make_unique<DynamicGameModuleLoader>( loop, getReloadManager() );
+            }
+            unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& loop ) override
+            {
                 // 에디터 호스트 모듈은 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
-                IDevToolsClientPart* const pClientPart = hostKind == HostKind::Editor ? IDevToolsClientPart::find() : nullptr;
-                if ( hostKind == HostKind::Editor && pClientPart == nullptr )
+                IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find();
+                if ( pClientPart == nullptr )
                 {
                     SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsClient", "-EnableEditor needs the client part of the dev tools, which this host does not build" );
                     return nullptr;
                 }
-                unique_ptr<GameHostLoop> loop = make_unique<GameHostLoop>( std::in_place_type<DynamicGameModuleLoader>, *pReloadManager );
-                if ( pClientPart != nullptr )
-                    loop->setHostModule( pClientPart->makeEditorHostModule( *loop, *_pEngine, *pReloadManager ) );
-                return loop;
+                return pClientPart->makeEditorHostModule( loop, *_pEngine, getReloadManager() );
             }
             Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.addOnBeforeReloadBatch( onBeforeBatch ); }
             void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
-            bool                     initializeModuleReload( uint8, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
-            unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind ) override
+            bool                          initializeModuleReload( uint8, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
+            unique_ptr<IGameModuleLoader> makeGameModuleLoader( IHostLoop& /*loop*/ ) override
+            {
+                internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 정적 구성의 루프는 정적 적재기를 직접 든다(`HostLaunch::makeHostLoop`)
+                return nullptr;
+            }
+            unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& /*loop*/ ) override
             {
                 // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다.
-                if ( hostKind == HostKind::Editor )
-                {
-                    SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsEditorModule",
-                                     "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
-                    return nullptr;
-                }
-                return GameHostLoop::makeStatic();
+                SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsEditorModule",
+                                 "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
+                return nullptr;
             }
             Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
             void         requestReload( const utf8* pModuleName ) override
@@ -151,9 +147,11 @@ namespace sw
 
             bool runEditorModuleCommandlets( const CommandLine& commandLine ) override { return EditorModuleCommandlet::runRequested( commandLine ); }
             void attachFrameHooks( Engine& engine ) override { _devTools.attachFrameHooks( engine ); }
-            void addConsoleHostService( HostLaunch& launch, const utf8* pGameServiceName, HostKind hostKind ) override
+            void addConsoleHostService( SubsystemCollection& hostSubsystems, const utf8* pGameServiceName, HostKind hostKind ) override
             {
-                launch.addHostSubsystem<DevConsoleHostSubsystem>( _devTools, pGameServiceName, hostKind );
+                // 호스트 서비스 목록은 이름 의존으로만 정렬한다(형식 조회 칸 없이 목록에만 더한다 — `HostLaunch::addHostSubsystem` 과 같은 길).
+                const ScopedMemoryTag memoryScope{ DevConsoleHostSubsystem::kSubsystemMemoryTag };
+                (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _devTools, pGameServiceName, hostKind ) );
             }
             unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return createServerDebugControl( tickCount ); }
             void                            detach() override
@@ -215,6 +213,16 @@ namespace sw
             static constexpr uint32 kStartupFramesLogged = 3;
 
             int64 getMainLoopElapsedMilliseconds() const { return ( MonotonicClock::now() - _mainLoopStart ).toMilliseconds(); }
+#if SW_WITH_DYNAMIC_MODULES
+            /** @brief 핫 리로드 매니저입니다. `initializeModuleReload` 가 성공한 뒤에만 부른다(호스트의 부팅 열 차례). 없으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다. */
+            ModuleHotReloadManager& getReloadManager()
+            {
+                ModuleHotReloadManager* const pReloadManager = _moduleReload.getModuleHotReloadManager();
+                if ( pReloadManager == nullptr )
+                    internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                return *pReloadManager;
+            }
+#endif
 
         private:
             FileChangeWatcher   _fileWatch; ///< 프로세스의 파일 감시 창구 — 아래 둘이 빌려 써 맨 앞에 둔다(마지막에 사라진다)

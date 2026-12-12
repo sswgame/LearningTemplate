@@ -9,12 +9,12 @@
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/GameAPI.h"
 #include "Engine/Module/ModuleCatalog.h"
+#include "Engine/Module/ModuleInstanceUtil.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
-
-#include "Host/ModuleManager/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -30,7 +30,7 @@ namespace sw
         };
     } // namespace
 
-    DynamicGameModuleLoader::DynamicGameModuleLoader( GameHostLoop& loop, ModuleHotReloadManager& reloadManager )
+    DynamicGameModuleLoader::DynamicGameModuleLoader( IHostLoop& loop, ModuleHotReloadManager& reloadManager )
         : _loop{ loop }
         , _reloadManager{ reloadManager }
         , _moduleCompiler{ nullptr }

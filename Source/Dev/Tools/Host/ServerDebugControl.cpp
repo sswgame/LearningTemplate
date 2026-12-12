@@ -9,9 +9,8 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DevConsole.h"
 
+#include "Engine/Base/Module/IServerDebugControl.h"
 #include "Engine/Observability/DebugChannel.h"
-
-#include "Host/ModuleManager/Host/IServerDebugControl.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"

@@ -31,6 +31,7 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Graphics/RHI/RHI.h"
@@ -49,8 +50,6 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
-
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

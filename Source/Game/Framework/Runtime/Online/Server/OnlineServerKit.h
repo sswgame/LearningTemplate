@@ -28,13 +28,13 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Base/Module/IServerKitLocator.h"
+
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
-
-#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 #include <iterator>
 #include <tuple>

@@ -161,7 +161,7 @@ function(sw_add_module_library TARGET_NAME)
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${list_kit_import_definition} ${ARG_DEFINITIONS})
 		sw_configure_dll_exports(${TARGET_NAME} ${lib_type} ${ARG_EXPORTS})
 		sw_add_shared_pch_owner(sw_game_pch "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
-			LINK Engine ModuleAPI GameFramework sw_global_options
+			LINK Engine GameFramework sw_global_options
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
 		# 게임은 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
 		sw_link_engine_dev(sw_game_pch)
@@ -432,7 +432,7 @@ function(sw_add_game_module MODULE_NAME)
 		LOG_TAG "Game"
 		FOLDER "Source/Game/Samples"
 		SOURCES ${list_game_source}
-		LINK_PRIVATE Engine ModuleAPI GameFramework ${list_kit}
+		LINK_PRIVATE Engine GameFramework ${list_kit}
 		REFLECTION_EXCLUDE "/Editor/"
 		MODULE_NAME ${MODULE_NAME}
 		CONTENT_OWNER "game:${game_name}"
@@ -573,7 +573,7 @@ function(sw_add_editor_extension TARGET_NAME)
 		LOG_TAG "${TARGET_NAME}"
 		FOLDER "Source/EditorExtensions"
 		SOURCES ${list_extension_source} "${binder_source}"
-		LINK_PRIVATE EditorModule Engine EngineDev ModuleAPI ${list_linked_module} imgui implot imgui_nodeeditor
+		LINK_PRIVATE EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
 	)
 	sw_apply_editor_input_guard(${TARGET_NAME}) # 확장 패널도 에디터 코드다 — ImGui 입력은 입력 맵 · EditorInputGUI 로
 	if(list_panel_view_source)
@@ -584,7 +584,7 @@ function(sw_add_editor_extension TARGET_NAME)
 		sw_add_module_part(${TARGET_NAME}PanelView
 			OWNER ${TARGET_NAME}
 			SOURCES ${list_panel_view_source}
-			LINK EditorModule Engine EngineDev ModuleAPI ${list_linked_module} imgui implot imgui_nodeeditor
+			LINK EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
 		)
 		target_include_directories(${TARGET_NAME}PanelView BEFORE PRIVATE "${panel_view_guard_root}")
 		target_compile_definitions(${TARGET_NAME}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
@@ -599,7 +599,7 @@ function(sw_add_editor_extension TARGET_NAME)
 		sw_add_module_part(${TARGET_NAME}Model
 			OWNER ${TARGET_NAME}
 			SOURCES ${list_model_source}
-			LINK EditorModule Engine EngineDev ModuleAPI ${list_linked_module}
+			LINK EditorModule Engine EngineDev ${list_linked_module}
 		)
 		target_include_directories(${TARGET_NAME}Model BEFORE PRIVATE "${model_view_guard_root}")
 		# 자기 모듈의 `Model` 밖 헤더(View)도 가드한다 — 에디터 층과 같이 기본으로 막고 `[modelViewAllowed]` 에 오른 헤더만 연다.

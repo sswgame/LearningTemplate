@@ -1,13 +1,13 @@
 /**
  * @file StaticGameModuleLoader.h
  * @brief 정적 링크 구성(배포 · 웹 · Android 개발)의 게임 모듈 적재기입니다. 모듈이 실행 파일에 링크돼 올릴 라이브러리 · 리로드 매니저 · 모듈 컴파일러가 없다.
- * @details 배포 호스트(`HostLaunch::loadModuleLibraries`)와 정적 구성의 개발 계층(`IHostDevLayer::makeHostLoop`)이 만든다.
+ * @details 배포 호스트와 정적 모듈 구성의 개발 실행이 같이 쓴다(`HostLaunch::makeHostLoop`).
  *          게임 API 는 링크된 `exportGameAPI` 이고 그 함수는 정적 구성에만 있어 `exportGameAPITable` 만 `SW_WITH_DYNAMIC_MODULES` 로 가른다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 
-#include "Host/ModuleManager/IGameModuleLoader.h"
+#include "Engine/Base/Module/IGameModuleLoader.h"
 
 namespace sw
 {

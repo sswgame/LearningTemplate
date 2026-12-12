@@ -7,13 +7,12 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
+#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 // 되돌리기 기록이 리로드 · 백엔드 교체를 넘는지(데이터 단계 + 맡김 칸) 확인한다 — 기록을 바이트로 썼다 새 스택에 읽어 되돌린다.
 namespace sw::editor
@@ -38,7 +37,7 @@ namespace sw::editor
 
                 {
                     // 기록은 거래가 닫힐 때 스택에 오른다 — 스택을 쓰기 전에 닫는다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다).
-                    EditorTransaction    transaction;
+                    EditorTransaction              transaction;
                     const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pObject );
                     pObject->setName( hashed_string( "UndoHandoffProbeRenamed" ) );
                     transaction.recordModify( pObject, before, EditorTransaction::captureSnapshot( pObject ), "Rename Probe" );
@@ -80,8 +79,8 @@ namespace sw::editor
                 (void)context.expect( EditorTransaction::captureSnapshot( pObject ).has_value(), "a live object did not capture a snapshot" );
                 (void)context.expect( EditorTransaction::captureSnapshot( nullptr ).has_value() == false, "a missing object captured a snapshot" );
 
-                EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-                CommandStack&             stack     = editor::getSubsystem<CommandStack>();
+                EditorWorkspaceSubsystem& workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
+                CommandStack&             stack       = editor::getSubsystem<CommandStack>();
                 const bool                bWasUnsaved = workspace.isSceneUnsaved();
                 workspace.markSceneSaved();
                 const size_t commandCount = stack.getCommandCount();

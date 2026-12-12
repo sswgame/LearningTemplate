@@ -19,7 +19,7 @@
 | `Game` | `Framework`(장르 공통 틀 · 키트) + `Samples`(게임 프로젝트 Hub, 언리얼 `Samples/Games` 자리) |
 | `Editor` | 에디터 |
 | `Dev` | `Engine`(EngineDev) · `Tools`(DevTools) · `Game`(GameFrameworkDev) · `Features`(영역 · 키트마다 따로 짓는 개발 기능 DLL, 키트의 개발 몫은 `Features/<키트>/`). Game 을 include 하는 것은 `Dev/Game` · `Dev/Features` 뿐이다(TargetLayers 가드) |
-| `Host` | App · Server · ModuleManager · ModuleAPI |
+| `Host` | App · Server · ModuleManager |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
 층 바닥 폴더는 `Core/Base` · `Engine/Base` · `Game/Framework/Runtime/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPch.h` 다(Foundation 은 층 이름으로만 쓴다. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
@@ -32,8 +32,8 @@
 | `Foundation` | Core 위 공용 기반(압축). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
 | `Engine` | 런타임 제품 기능과 그 확장점 | 에디터만 부르는 함수(`WITH_EDITOR` 없음), 개발 도구 구현 |
 | `DevTools` | 엔진 확장점에 스스로 붙는 개발 도구(배포 제외). 클라이언트 전용은 `Dev/Tools/Client`, 머티리얼 그래프 컴파일러는 `Dev/Tools/Material`, 쿠킹 명령 · 쿠커는 `Dev/Tools/Cook`(셰이더는 `Dev/Tools/Client/Cook`), 동적 모듈 라이브러리 · 매니페스트 읽기는 `Dev/Tools/Module` | 게임 · GF · ModuleManager 내부를 아는 것 |
-| `ModuleManager` | 게임 호스트 루프(`GameHostLoop`) · 그 적재기 창구(`IGameModuleLoader`, 정적 적재기) · 호스트 공용 기동. 호스트 모듈 창구(`IHostModule` · `IHostLoop`)는 DevTools 가 보도록 `Engine/Module`. 동적 적재기는 `Dev/Tools/ModuleReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것 |
-| `ModuleAPI` | 모듈 C-ABI 계약(헤더만) | 구현 |
+| `ModuleManager` | 게임 호스트 루프(`GameHostLoop`) · 정적 적재기 · 호스트 공용 기동. 동적 적재기는 `Dev/Tools/ModuleReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것, 아래 층이 include 하는 창구 |
+| `Engine/Base/Module` · `Engine/Module` | 모듈 C-ABI 계약(`GameAPI` · `EditorAPI` · `ModuleABIMacros`, 헤더만)과 호스트 창구(`IHostDevLayer` · `IGameModuleLoader` · `IModuleStateTable` · `IServerKitLocator`, 호스트 모듈 창구 `IHostModule` · `IHostLoop`). 아래 층이 보도록 Engine 에 둔다(층 가드). RHI 를 보는 것은 `Engine/Module` | 호스트 · 게임 형식 |
 | `App` · `Server` | 그 실행 파일에만 있는 호스트 배선 | 엔진 기능, 개발 도구 구현(붙이는 줄만) |
 | `Editor` | 에디터 기능 전부(키트 하나의 에디터 확장은 그 키트 `Editor/`) | 런타임이 쓰는 것 |
 | `Game/Framework` | 장르 공통 틀(`Runtime`) · 키트(`Kits`) · 에디터 플러그인(`Plugin`). 클라이언트 전용은 `Client/` | 범용 수학 · 컨테이너 |

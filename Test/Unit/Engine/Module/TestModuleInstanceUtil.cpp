@@ -3,10 +3,11 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/Module/GameAPI.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Module/ModuleInstanceUtil.h"
+
 #include "Framework/TestCaseRegistration.h"
-#include "Host/ModuleAPI/ABI/GameAPI.h"
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
-#include "Host/ModuleManager/ModuleInstanceUtil.h"
 
 using namespace sw;
 
@@ -75,8 +76,8 @@ SW_TEST_CASE( ModuleInstanceUtilTest, RecreateAfterDestroyRebindsServices )
 SW_TEST_CASE( ModuleInstanceUtilTest, MissingDeviceBindsNothing )
 {
     SW_EXPECT_LOG( "ModuleInstanceUtil.NoRHIDeviceInstance" );
-    GameAPI    api           = StubGameModule::makeAPI();
-    uint32     linkCount     = 0;
+    GameAPI    api        = StubGameModule::makeAPI();
+    uint32     linkCount  = 0;
     const auto countLinks = [&linkCount]()
     { ++linkCount; };
     const auto initialize = []( GameHandle /*game*/ )

@@ -43,7 +43,7 @@ Automation = 7
 
 # 어느 층에서 include 해도 되는 잎 헤더(위 층을 include 하지 않는다) → 이유. 위 층 가드도, Model → View 가드도 놓지 않는다([modelViewAllowed] 에 또 적지 않는다).
 [prelude]
-"Editor/Common/Workspace/EditorSubsystems.h" = "호스트(엔진) 서브시스템 창구와 활성 씬 바로가기 — Core · ModuleAPI 만 include 하는 잎 헤더라 어느 층에서나 쓴다"
+"Editor/Common/Workspace/EditorSubsystems.h" = "호스트(엔진) 서브시스템 창구와 활성 씬 바로가기 — Core · 모듈 계약(`Engine/Base/Module`)만 include 하는 잎 헤더라 어느 층에서나 쓴다"
 "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h" = "토스트 알림 목록 — Core · EditorSubsystem · 알림 값만 include 하는 잎 헤더라 UI 없는 도구 층의 쓰기 문(AssetWriter)이 저장 거절을 알린다"
 "Editor/Common/Workspace/Notification/NotificationItem.h" = "알림 하나의 값 — Core 만 include(알림 목록이 품는다)"
 "Editor/Common/Workspace/Layout/EditorStateSubsystem.h" = "에디터 범위 상태 저장소(getEditorState<T>) — Core · EditorSubsystem · EditorSubsystems 만 include 하는 잎 헤더라 토대 층(ImGui 백엔드)의 정적 칸 소유자가 쓴다"

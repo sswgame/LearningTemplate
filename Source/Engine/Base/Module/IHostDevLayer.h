@@ -1,6 +1,6 @@
 /**
  * @file IHostDevLayer.h
- * @brief 호스트(App · Server)의 개발 계층 창구 `IHostDevLayer` 입니다 — 개발 도구 연결(`DevToolsHostSubsystem` · 프레임 훅 · 개발 콘솔), 모듈 핫 리로드와 그 구성의 게임 호스트 루프,
+ * @brief 호스트(App · Server)의 개발 계층 창구 `IHostDevLayer` 입니다 — 개발 도구 연결(`DevToolsHostSubsystem` · 프레임 훅 · 개발 콘솔), 모듈 핫 리로드와 그 구성의 동적 적재기 · 에디터 호스트 모듈,
  *        그리고 App 의 개발 전용 몫(자동화 실행기 · 호스트 서비스 뒤 작업 · 기동 측정)을 한 묶음으로 듭니다.
  * @details 구현(`Dev/Tools/Host/HostDevLayer.cpp`)은 DevTools.dll 에만 있고 배포는 DevTools 를 짓지 않는다 — 배포 App 은 에디터 · 자동화 · 개발 콘솔 · 셸 · 기동 측정 코드를 컴파일하지 않는다.
  *          ModuleManager 는 DevTools 를 보지 않으므로(의존은 DevTools → ModuleManager) 호스트(App · Server)가 `if constexpr ( build::kShipping == false )` 한 곳에서 `makeHostDevLayer` 로 만들어
@@ -18,15 +18,15 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-
-#include "Host/ModuleManager/Host/IServerDebugControl.h"
+#include "Engine/Base/Module/IServerDebugControl.h"
 
 namespace sw
 {
     class CommandLine;
     class Engine;
-    class GameHostLoop;
-    class HostLaunch;
+    class IGameModuleLoader;
+    class IHostLoop;
+    class IHostModule;
     class ModuleCatalog;
     class ModuleLoaderSubsystem;
     struct ModuleResolution;
@@ -79,11 +79,15 @@ namespace sw
         [[nodiscard]] virtual bool initializeModuleReload( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost,
                                                            ModuleCatalog& outCatalog, ModuleResolution& outResolution ) = 0;
         /**
-         * @brief 이 구성의 게임 호스트 루프를 만듭니다(`initializeModuleReload` 뒤에). 동적 모듈 구성은 리로드 매니저를 쥔 적재기 `DynamicGameModuleLoader` 를 들고
-         *        (@p hostKind 가 Editor 면 호스트 모듈 `EditorHostModule` 을 더한다), 정적 구성은 `StaticGameModuleLoader` 를 든다.
-         * @return 만들 수 없으면(정적 구성 · 전용 서버의 `-EnableEditor`) 이유를 남기고 nullptr 입니다 — 기동 실패다.
+         * @brief 동적 모듈 구성의 게임 적재기(리로드 매니저를 쥔 `DynamicGameModuleLoader`)를 @p loop 에 만들어 줍니다. 루프가 생성자에서 부른다(`GameHostLoop( IHostDevLayer& )`).
+         * @details `initializeModuleReload` 가 성공한 뒤에만 부른다. 정적 모듈 구성은 루프가 정적 적재기를 직접 들어 이 함수를 부르지 않는다. 계약을 어기면 모든 구성에서 멈춘다.
          */
-        [[nodiscard]] virtual unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind ) = 0;
+        [[nodiscard]] virtual unique_ptr<IGameModuleLoader> makeGameModuleLoader( IHostLoop& loop ) = 0;
+        /**
+         * @brief `-EnableEditor` 실행의 호스트 모듈(`EditorHostModule`)을 @p loop 에 만들어 줍니다(`initializeModuleReload` 뒤에).
+         * @return 만들 수 없으면(정적 모듈 구성 · 클라이언트 부분이 없는 전용 서버) 이유를 남기고 nullptr 입니다. 기동 실패다.
+         */
+        [[nodiscard]] virtual unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& loop ) = 0;
         /** @brief 리로드 묶음을 시작하기 전의 알림을 구독합니다(서버가 서비스를 멈춘다). */
         [[nodiscard]] virtual Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) = 0;
         /** @brief 모듈 @p pModuleName 을 다음 `updateModuleReload` 에서 다시 올리게 합니다(단축키 · 개발 명령). */
@@ -99,10 +103,11 @@ namespace sw
         /** @brief 엔진이 선 뒤 개발 도구의 프레임 훅을 붙입니다. */
         virtual void attachFrameHooks( Engine& engine ) = 0;
         /**
-         * @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)을 호스트 서비스 `DevConsole` 로 @p launch 에 더합니다. 콘솔 명령은 게임이 올린 개발 명령을 부르므로 @p pGameServiceName 뒤에 선다.
+         * @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)을 호스트 서비스 `DevConsole` 로 @p hostSubsystems 에 더합니다. 콘솔 명령은 게임이 올린 개발 명령을 부르므로 @p pGameServiceName 뒤에 선다.
+         * @param hostSubsystems 부팅 열의 호스트 서비스 목록입니다(`HostLaunch::addDevConsoleHostSubsystem`).
          * @param pGameServiceName 게임 호스트 서비스의 이름입니다(프로그램 내내 사는 글).
          */
-        virtual void addConsoleHostService( HostLaunch& launch, const utf8* pGameServiceName, HostKind hostKind ) = 0;
+        virtual void addConsoleHostService( SubsystemCollection& hostSubsystems, const utf8* pGameServiceName, HostKind hostKind ) = 0;
         /** @brief 전용 서버의 개발 조종(개발 콘솔 · 디버그 채널 · 일시정지)을 만듭니다. 지금 틱 번호는 @p tickCount 로 묻는다. */
         [[nodiscard]] virtual unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount ) = 0;
 

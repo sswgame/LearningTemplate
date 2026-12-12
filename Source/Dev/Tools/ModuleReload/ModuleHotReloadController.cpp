@@ -14,13 +14,12 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/IModuleCompiler.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
-
-#include "Host/ModuleAPI/Service/IModuleCompiler.h"
 
 #include "sw/config/ConfigConstants.h"
 

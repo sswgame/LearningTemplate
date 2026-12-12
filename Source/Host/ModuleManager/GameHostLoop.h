@@ -3,8 +3,8 @@
  * @brief 게임 호스트 루프입니다 — 게임 인스턴스의 기동 · 프레임 · 내리기 · 장치 교체 순서를 한 형식이 들고 App 과 Server 가 함께 씁니다(언리얼 `FEngineLoop` 자리).
  *
  * @note 갈라지는 몫은 상속이 아니라 멤버다. 모듈 적재 방식은 `IGameModuleLoader`(정적 링크 `StaticGameModuleLoader`, 동적 구성 `DynamicGameModuleLoader` —
- *       Dev/Tools/ModuleReload), 에디터를 켠 실행의 호스트 모듈은 `IHostModule`(`EditorHostModule` — Dev/Tools/Host/Client)이다. 의존은 그쪽에서 여기로 한 방향이고
- *       어느 적재기 · 호스트 모듈을 들지는 개발 계층(`IHostDevLayer::makeHostLoop`)이, 배포는 부팅 열(`HostLaunch`)이 정한다.
+ *       Dev/Tools/ModuleReload), 에디터를 켠 실행의 호스트 모듈은 `IHostModule`(`EditorHostModule` — Dev/Tools/Host/Client)이다. 둘은 이 형식을 모르고 Engine 의
+ *       창구(`IHostLoop` · `IGameModuleLoader`)로만 잇는다. 루프는 부팅 열(`HostLaunch::makeHostLoop`)이 만들고, 동적 적재기 · 호스트 모듈은 개발 계층(`IHostDevLayer`)이 만들어 준다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -14,12 +14,11 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/Module/GameAPI.h"
+#include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Graphics/View/FrameViewports.h"
 #include "Engine/Module/IGameRestarter.h"
 #include "Engine/Module/IHostModule.h"
-
-#include "Host/ModuleAPI/ABI/GameAPI.h"
-#include "Host/ModuleManager/IGameModuleLoader.h"
 
 namespace sw
 {
@@ -29,6 +28,7 @@ namespace sw
 
     class CameraComponent;
     class IEngineRenderer;
+    class IHostDevLayer;
     class GenericWindow;
     class IModuleCompiler;
     class QuitRequestSubsystem;
@@ -59,6 +59,8 @@ namespace sw
         {
             _moduleLoader = make_unique<TLoader>( *this, std::forward<TArgs>( args )... );
         }
+        /** @brief 개발 계층이 만든 동적 적재기(`IHostDevLayer::makeGameModuleLoader`)를 든 루프입니다. 동적 모듈 구성에서 `initializeModuleReload` 뒤에 만든다. */
+        explicit GameHostLoop( IHostDevLayer& devLayer );
         ~GameHostLoop() override;
         /** @brief 정적 링크 적재기(`StaticGameModuleLoader`)를 든 루프입니다. 배포 호스트(`HostLaunch`)와 정적 모듈 구성의 개발 계층이 같이 쓴다. */
         [[nodiscard]] static unique_ptr<GameHostLoop> makeStatic();
@@ -146,7 +148,7 @@ namespace sw
          * @details 디바이스가 없는 RHI 도 여기에 들어옵니다(백엔드 교체 실패). 그래서 `hasDevice()` 를 먼저 확인합니다.
          *          태스크 대기가 시한을 넘기면 @p reason 이 종료가 아닐 때만 리로드 그래프를 막습니다.
          */
-        void flushRenderWorkers( FlushReason reason );
+        void flushRenderWorkers( FlushReason reason ) override;
 
         /**
          * @brief 예약된 장치 교체 · 다시 만들기를 적용합니다 — 게임 · 호스트 모듈 인스턴스를 내리고(API 표는 둔다) → 렌더러가 장치를 다시 만들고 → 기동과 같은 순서(게임, 호스트 모듈)로 다시 세운다.
@@ -162,17 +164,17 @@ namespace sw
          * @param library 새로 로드된 라이브러리. 비었으면 적재기가 든 핸들을 쓴다(정적 링크는 늘 빈 핸들).
          * @return 게임 인스턴스가 섰으면 true 입니다. 정적 링크 기동은 이 답이 곧 기동 결과다(리로드 그래프가 없어 실패를 따로 알릴 곳이 없다).
          */
-        [[nodiscard]] bool onAfterGameReload( DynamicLibraryView library );
+        [[nodiscard]] bool onAfterGameReload( DynamicLibraryView library ) override;
         /**
          * @brief 새 게임 모듈이 리로드 직후 결함을 냈을 때 불립니다. 인스턴스와 API 테이블을 모듈을 부르지 않고 버립니다.
          * @param faultCode 예외 코드(Windows) 또는 시그널 번호(리눅스)
          */
-        void onGameReloadFault( uint32 faultCode );
+        void onGameReloadFault( uint32 faultCode ) override;
         /**
          * @brief 리로드 배치 직전에 게임을 내립니다(게임 상태를 먼저 저장한다).
          * @return 게임 상태를 저장하지 못해 아무것도 언로드하지 않았으면 false 입니다. 그러면 리로드를 취소하고 옛 게임 모듈이 계속 돕니다.
          */
-        [[nodiscard]] bool suspendGameForReload();
+        [[nodiscard]] bool suspendGameForReload() override;
         /** @brief 리로드 그래프를 깨진 상태로 표시해 이후 리로드를 막습니다(`IGameModuleLoader::markReloadGraphBroken`). */
         void markReloadGraphBroken( const utf8* pReason ) override;
         /** @brief 게임 · 에디터 모듈이 같은 길을 쓴다(@p bGameModule 은 `fillModuleSubsystemScope` 와 같다). 계약은 `IHostLoop::relinkModuleSubsystems`. */

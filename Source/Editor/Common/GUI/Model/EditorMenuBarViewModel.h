@@ -14,7 +14,7 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
-#include "Host/ModuleAPI/Service/IModuleCompiler.h"
+#include "Engine/Base/Module/IModuleCompiler.h"
 
 namespace sw::editor
 {

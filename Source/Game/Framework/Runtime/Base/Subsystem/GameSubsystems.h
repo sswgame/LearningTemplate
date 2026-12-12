@@ -6,9 +6,8 @@
  *          남는 항목이 없다. 테스트는 자기 범위를 만들어 `ScopedGameScope` 로 잠시 "지금 범위" 로 설정한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-
-#include "Host/ModuleAPI/Service/GameSubsystemBinding.h"
 
 namespace sw
 {
@@ -20,7 +19,14 @@ namespace sw
             SW_GAME_API const ISubsystemLocator* findHostSubsystems();
         } // namespace internal
 
-        // linkGameSubsystems · unlinkGameSubsystems 는 Host/ModuleAPI/Service/GameSubsystemBinding.h 가 선언한다(진입점 매크로가 ModuleAPI 안에서 부른다).
+        // 게임 모듈 진입점 매크로(`GameModuleExports.h`)가 모듈 경계에서 부르는 함수라 C 링크다(이름이 컴파일러 맹글링에 묶이지 않는다).
+        extern "C"
+        {
+            /** @brief App 이 넘긴 호스트 서브시스템 범위를 게임 서비스 조회에 연결합니다. 범위는 `unlinkGameSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
+            SW_GAME_API void linkGameSubsystems( const ISubsystemLocator& hostServices );
+            /** @brief 게임 서비스 로케이터의 연결을 끊습니다. 모듈을 언로드하기 전에 부릅니다. */
+            SW_GAME_API void unlinkGameSubsystems();
+        }
 
         /** @brief 지금 게임 범위입니다. 게임 인스턴스가 서기 전이나 내려간 뒤에는 nullptr 입니다. */
         SW_GAME_API SubsystemCollection* findGameScope();

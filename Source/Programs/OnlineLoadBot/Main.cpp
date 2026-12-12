@@ -14,12 +14,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 
+#include "Engine/Base/Module/IHostDevLayer.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 
 #include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 #include "Programs/OnlineLoadBot/LoadBotModuleEntry.h"
 

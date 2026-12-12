@@ -15,6 +15,8 @@
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Base/Module/IServerKitLocator.h"
+
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
@@ -25,8 +27,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
-
-#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 namespace sw
 {
