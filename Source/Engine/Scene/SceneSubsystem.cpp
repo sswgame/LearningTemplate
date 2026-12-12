@@ -202,9 +202,10 @@ namespace sw
             (void)destroyPreviewScene( _listPreviewScene.back()._scene.get() );
         }
         _pFocusedScene = nullptr;
-        // 활성을 씬을 내리기 전에 비운다 — 플레이 중이면 여기서 활성 씬의 플레이가 끝난다(onEndPlay 가 살아 있는 씬을 본다).
+        // 플레이는 알리는 길(`setWorldPlaying`)로 끝낸다. 구독자가 끝 알림을 받고, 영속 표시도 여기서 잊는다(다시 연 매니저의 새 씬에서 같은 id 의 남의 오브젝트를 옮기지 않게).
+        // 활성은 씬을 내리기 전에 비운다. 그래서 onEndPlay 는 아직 살아 있는 씬을 본다.
+        setWorldPlaying( false );
         activateScene( nullptr );
-        _bWorldPlaying = SW_FALSE;
         // 씬 정리는 소멸자 한 곳이 한다. 자리를 먼저 비운 채 소멸시켜, 소멸 중의 조회가 지우는 중인 목록을 보지 않게 한다.
         for ( unique_ptr<Scene>& scene : _listLoadedScene )
         {
