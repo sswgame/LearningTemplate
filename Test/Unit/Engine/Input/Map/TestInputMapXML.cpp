@@ -271,3 +271,23 @@ SW_TEST_CASE( InputMapXMLTest, RebindRejectsSlotTheKindCannotHold )
     SW_EXPECT_FALSE( map.rebindSlot( reload, sw::InputSlot::fromGamepadButton( sw::GamepadButton::A, 0 ) ) );
     SW_EXPECT_FALSE( map.isActionRemapped( reload ) );
 }
+
+/**
+ * @brief [InputMapXMLTest] 형식이 키 이름으로만 적는 슬롯에 다른 장치가 들어 있으면 쓰기가 실패한다(Key 로 캐스트해 엉뚱한 키를 적지 않는다)
+ * @details 변이: writeBinding 의 장치 검사를 빼면 `<chord>` 가 패드 버튼 번호를 키로 적고 true 를 돌려준다.
+ */
+SW_TEST_CASE( InputMapXMLTest, WriteRejectsSlotTheElementCannotName )
+{
+    SW_EXPECT_LOG( "InputMapXML.BindingSlotNotWritable" );
+    sw::ActionBinding chord;
+    chord._layer      = sw::hashed_string( "Debug" );
+    chord._kind       = sw::BindingKind::Chord;
+    chord._arrSlot[0] = sw::InputSlot::fromKey( sw::Key::LeftControl );
+    chord._arrSlot[1] = sw::InputSlot::fromGamepadButton( sw::GamepadButton::A, 0 );
+    sw::vector<sw::ActionBinding> listBinding;
+    listBinding.push_back( chord );
+
+    sw::XMLDocument   doc;
+    const sw::XMLNode root = doc.appendRoot( "UserBindings" );
+    SW_EXPECT_FALSE( sw::InputMapXML::writeActionElement( root, "action", sw::hashed_string( "Reload" ), sw::InputActionValueType::Boolean, listBinding ) );
+}

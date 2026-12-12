@@ -262,6 +262,7 @@ namespace sw
                     params._taps        = binding._tapCount;
                 };
                 // 조합 키 · 2D 합성 · 가상 조이스틱 원소는 슬롯을 키 · 마우스 버튼 이름으로만 적는다. 다른 장치 슬롯을 그대로 캐스트하면 엉뚱한 키가 저장된다.
+                // 맵 API(bind* · rebind*)는 이런 바인딩을 만들지 않는다. 이 검사는 값으로 받은 바인딩(`writeActionElement`)까지 막는 마지막 자리다.
                 const uint32 slotCount = BindingKinds::getConflictSlotCount( binding._kind );
                 for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
                 {
