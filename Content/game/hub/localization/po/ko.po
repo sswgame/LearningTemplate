@@ -15,7 +15,7 @@ msgid "Accuracy (%)"
 msgstr "정확도(%)"
 
 #. Context: SequenceBinding._name
-#: game/hub/data/cinematic.seq.xml
+#: game/testbed/cinematics/cinematic.seq.xml
 msgctxt "Actor"
 msgid "Actor"
 msgstr "배우"
@@ -57,13 +57,13 @@ msgid "Anvil"
 msgstr "모루"
 
 #. Context: SequenceBinding._name
-#: game/wildwest/data/arrival.seq.xml
+#: game/wildwest/cinematics/arrival.seq.xml
 msgctxt "ArrivalCutA"
 msgid "ArrivalCutA"
 msgstr "도착 컷 A"
 
 #. Context: SequenceBinding._name
-#: game/wildwest/data/arrival.seq.xml
+#: game/wildwest/cinematics/arrival.seq.xml
 msgctxt "ArrivalCutB"
 msgid "ArrivalCutB"
 msgstr "도착 컷 B"
@@ -234,13 +234,13 @@ msgid "Credits"
 msgstr "크레딧"
 
 #. Context: SequenceBinding._name
-#: game/hub/data/cinematic.seq.xml
+#: game/testbed/cinematics/cinematic.seq.xml
 msgctxt "CutA"
 msgid "CutA"
 msgstr "컷 A"
 
 #. Context: SequenceBinding._name
-#: game/hub/data/cinematic.seq.xml
+#: game/testbed/cinematics/cinematic.seq.xml
 msgctxt "CutB"
 msgid "CutB"
 msgstr "컷 B"
@@ -262,12 +262,6 @@ msgstr "날"
 msgctxt "Days left"
 msgid "Days left"
 msgstr "남은 날"
-
-#. Context: TextWidget._text
-#: game/hub/ui/actionroom.ui.xml
-msgctxt "Defeated"
-msgid "Defeated"
-msgstr "쓰러짐"
 
 #. Context: TextWidget._text
 #: game/fighting/ui/hud.ui.xml
@@ -395,14 +389,8 @@ msgctxt "Follow the lantern trail to its end"
 msgid "Follow the lantern trail to its end"
 msgstr "등불 길의 끝까지 가세요"
 
-#. Context: TextWidget._text
-#: game/hub/ui/actionroom.ui.xml
-msgctxt "Gate locked"
-msgid "Gate locked"
-msgstr "문 잠김"
-
 #. Context: SequenceBinding._name
-#: game/hub/data/cutscenegate.seq.xml
+#: game/testbed/cinematics/cutscenegate.seq.xml
 msgctxt "GateCut"
 msgid "GateCut"
 msgstr "문 컷"
@@ -978,12 +966,6 @@ msgctxt "Ripplet"
 msgid "Ripplet"
 msgstr "물결이"
 
-#. Context: TextWidget._text
-#: game/hub/ui/actionroom.ui.xml
-msgctxt "Room cleared"
-msgid "Room cleared"
-msgstr "방 정리 완료"
-
 #. Context: Monster name
 #: game/monstercollector/data/monstercollector.xml
 msgctxt "Root Grip"
@@ -1303,7 +1285,7 @@ msgid "The warden has fallen"
 msgstr "파수꾼이 쓰러졌습니다"
 
 #. Context: SequenceTrackItem._text
-#: game/hub/data/cinematic.seq.xml
+#: game/testbed/cinematics/cinematic.seq.xml
 msgctxt "The warrior wakes."
 msgid "The warrior wakes."
 msgstr "전사가 깨어난다."
@@ -1387,7 +1369,7 @@ msgid "Wear gear (Q)"
 msgstr "장비 끼기 (Q)"
 
 #. Context: SequenceTrackItem._text
-#: game/wildwest/data/arrival.seq.xml
+#: game/wildwest/cinematics/arrival.seq.xml
 msgctxt "Welcome to Dry Gulch."
 msgid "Welcome to Dry Gulch."
 msgstr "드라이 걸치에 온 것을 환영하네."

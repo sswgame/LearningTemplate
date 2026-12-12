@@ -85,16 +85,12 @@
 		<entry key="EdPlugin.DeleteNode" text="노드 삭제" sourceHash="d9bdfc0f95188eea" />
 		<entry key="EdPlugin.Down" text="아래" sourceHash="032c13736048bf35" />
 		<entry key="EdPlugin.Duplicate" text="복제" sourceHash="fac15b89e0668996" />
-		<entry key="EdPlugin.InputPortPlaceholder"
-		       text="(입력)"
-		       sourceHash="ddd6f327ddbeee14" />
+		<entry key="EdPlugin.InputPortPlaceholder" text="(입력)" sourceHash="ddd6f327ddbeee14" />
 		<entry key="EdPlugin.Invert" text="반전" sourceHash="93b38b71b79d98c1" />
 		<entry key="EdPlugin.OpenABehaviorTreeFileBtXmlWith"
 		       text="Open... 으로 행동 트리 파일(*.bt.xml)을 엽니다"
 		       sourceHash="c353725f155e1e20" />
-		<entry key="EdPlugin.OutputPortPlaceholder"
-		       text="(출력)"
-		       sourceHash="8cebb8152b7f2429" />
+		<entry key="EdPlugin.OutputPortPlaceholder" text="(출력)" sourceHash="8cebb8152b7f2429" />
 		<entry key="EdPlugin.RemoveBrokenWires" text="끊어진 선 지우기" sourceHash="56ba420ceb30c42c" />
 		<entry key="EdPlugin.SelectANodeToEditItRightClick"
 		       text="노드를 고르면 편집합니다. 캔버스를 오른쪽 클릭해 더합니다."
@@ -107,9 +103,7 @@
 		       sourceHash="e1575a1534f59f1b" />
 		<entry key="EdPlugin.TargetObject" text="대상 오브젝트" sourceHash="385e62428acaa50f" />
 		<entry key="EdPlugin.Task" text="작업" sourceHash="03ee3cfb0919c62c" />
-		<entry key="EdPlugin.TheCircuitIsValid"
-		       text="회로에 문제가 없습니다"
-		       sourceHash="8cde7d78010ecdd3" />
+		<entry key="EdPlugin.TheCircuitIsValid" text="회로에 문제가 없습니다" sourceHash="8cde7d78010ecdd3" />
 		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated"
 		       text="노드 편집기를 만들지 못했습니다"
 		       sourceHash="8b63c1afdb07b732" />

@@ -162,6 +162,7 @@
 		<entry source="Delete node" text="노드 삭제" />
 		<entry source="Depth" text="깊이" />
 		<entry source="Deuteranopia" text="녹색약" />
+		<entry source="Dev features" text="개발 기능" />
 		<entry source="Direction the target faces - Follow, FirstPerson and ThirdPerson presets turn with it"
 		       text="대상이 바라보는 방향 — Follow · FirstPerson · ThirdPerson 프리셋이 따라 돕니다" />
 		<entry source="Discard" text="버리기" />

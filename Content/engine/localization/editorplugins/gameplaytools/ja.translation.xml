@@ -83,16 +83,12 @@
 		<entry key="EdPlugin.DeleteNode" text="ノードを削除" sourceHash="d9bdfc0f95188eea" />
 		<entry key="EdPlugin.Down" text="下" sourceHash="032c13736048bf35" />
 		<entry key="EdPlugin.Duplicate" text="複製" sourceHash="fac15b89e0668996" />
-		<entry key="EdPlugin.InputPortPlaceholder"
-		       text="(入力)"
-		       sourceHash="ddd6f327ddbeee14" />
+		<entry key="EdPlugin.InputPortPlaceholder" text="(入力)" sourceHash="ddd6f327ddbeee14" />
 		<entry key="EdPlugin.Invert" text="反転" sourceHash="93b38b71b79d98c1" />
 		<entry key="EdPlugin.OpenABehaviorTreeFileBtXmlWith"
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます"
 		       sourceHash="c353725f155e1e20" />
-		<entry key="EdPlugin.OutputPortPlaceholder"
-		       text="(出力)"
-		       sourceHash="8cebb8152b7f2429" />
+		<entry key="EdPlugin.OutputPortPlaceholder" text="(出力)" sourceHash="8cebb8152b7f2429" />
 		<entry key="EdPlugin.RemoveBrokenWires" text="切れた配線を削除" sourceHash="56ba420ceb30c42c" />
 		<entry key="EdPlugin.SelectANodeToEditItRightClick"
 		       text="ノードを選ぶと編集します。キャンバスを右クリックして追加します。"
@@ -105,9 +101,7 @@
 		       sourceHash="e1575a1534f59f1b" />
 		<entry key="EdPlugin.TargetObject" text="対象オブジェクト" sourceHash="385e62428acaa50f" />
 		<entry key="EdPlugin.Task" text="タスク" sourceHash="03ee3cfb0919c62c" />
-		<entry key="EdPlugin.TheCircuitIsValid"
-		       text="回路に問題はありません"
-		       sourceHash="8cde7d78010ecdd3" />
+		<entry key="EdPlugin.TheCircuitIsValid" text="回路に問題はありません" sourceHash="8cde7d78010ecdd3" />
 		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated"
 		       text="ノードエディタを作成できませんでした"
 		       sourceHash="8b63c1afdb07b732" />
