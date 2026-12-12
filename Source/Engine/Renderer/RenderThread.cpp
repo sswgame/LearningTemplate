@@ -862,7 +862,7 @@ namespace sw
         {
             if ( pCapture != nullptr && pCapture->readbackBackBuffer( outBytes, outLayout, outFormat ) )
                 return true;
-            SW_LOG_ERROR_ID( "Screenshot.NoBackBufferCopy", "Screenshot '%#': this frame has no swap chain image copy to read (-gv_screenshotBackBuffer)", path );
+            SW_LOG_ERROR_ID( "Screenshot.NoBackBufferCopy", "Screenshot '%#': this frame has no swap chain image copy to read", path ); // 개발 변수 이름은 런타임 글에 적지 않는다(배포 바이너리 검사 NoTestVariables)
             return false;
         }
         if ( pCapture != nullptr && pCapture->readbackPresent( outBytes, outLayout ) )
