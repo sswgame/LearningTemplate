@@ -30,7 +30,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - **Booleans**: `if ( _bValid == false )`, 부정 연산자 금지. 포인터는 `nullptr` 와 견준다. `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
 - **Braces**: 한 줄 `if` 본문은 중괄호 없이, `if`/`else` 사슬은 한 갈래가 쓰면 모두 쓴다. 반복문은 항상 쓴다.
 - 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 문장이 둘 이상인 `case` 는 중괄호를 쓰고, 그러면 본문 있는 모든 `case` 가 쓴다.
-- `if` 초기화 구문 금지. 불분명하거나 세 부분인 조건은 지역 변수로 이름을 붙인다. 범위 검사는 `kMin <= value && value <= kMax`.
+- `if` 초기화 구문 금지. 불분명하거나 세 부분인 조건은 지역 변수로 이름을 붙인다(`if` · `while` 의 세 부분 이상은 린트 `condition-parts` 강제, 지금 위반은 기준선 `ConditionPartsBaseline.json`). 범위 검사는 `kMin <= value && value <= kMax`.
 
 ### Constructors and fields
 
