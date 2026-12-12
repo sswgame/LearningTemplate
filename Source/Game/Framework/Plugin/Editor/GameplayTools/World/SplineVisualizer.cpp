@@ -38,8 +38,9 @@ namespace sw::editor
                 line._themeKey  = SW_THEME_COLOR_KEY( "Viewport", "Marker" );
                 for ( const SplineComponent* pSpline : args._pObjectManager->getComponentRegistry().getAll<SplineComponent>() )
                 {
-                    const GameObject* pOwner = pSpline->getOwner();
-                    if ( pOwner == nullptr || pOwner->isActiveInHierarchy() == false || pSpline->isActive() == false )
+                    const GameObject* pOwner       = pSpline->getOwner();
+                    const bool        bOwnerActive = pOwner != nullptr && pOwner->isActiveInHierarchy();
+                    if ( bOwnerActive == false || pSpline->isActive() == false )
                         continue;
                     const float4x4                        world     = pSpline->getWorldMatrix();
                     const vector<SplinePath::TablePoint>& listPoint = pSpline->getLocalPath().getTablePoints();

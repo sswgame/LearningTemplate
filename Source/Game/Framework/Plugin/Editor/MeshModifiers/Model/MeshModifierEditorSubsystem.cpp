@@ -113,7 +113,9 @@ namespace sw::editor
                 if ( pModifier == nullptr || pModifier->isEnabled() == false )
                     continue;
                 const MeshModifierStack* pChild = pModifier->getGPUChildStack();
-                if ( pModifier->isVertexColorModifier() || ( pChild != nullptr && hasColorPainter( *pChild ) ) )
+                if ( pModifier->isVertexColorModifier() )
+                    return true;
+                if ( pChild != nullptr && hasColorPainter( *pChild ) )
                     return true;
             }
             return false;
@@ -622,8 +624,9 @@ namespace sw::editor
         {
             // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
             // 그리는 중인 메시를 제자리에서 고치지 않고 새 메시로 갈아 끼운다(렌더 스냅샷이 옛 메시를 쥔다). 색을 안 칠하는 스택이 되면 원본 색의 새 메시로 한 번 되돌린다.
-            const bool bPaintsColor = hasColorPainter( _stack );
-            if ( _gpuPreviewMesh == nullptr || bPaintsColor || _bGPUPreviewColored )
+            const bool bPaintsColor  = hasColorPainter( _stack );
+            const bool bColorChanges = bPaintsColor || _bGPUPreviewColored;
+            if ( _gpuPreviewMesh == nullptr || bColorChanges )
             {
                 shared_ptr<Mesh> fresh = Mesh::create( MeshCPUAccess::Keep );
                 // 원본을 삼각형 목록으로 풀어 두었다(`expandToTriangleList`) — 정점 수가 같으므로 인덱스가 그대로 맞는다.

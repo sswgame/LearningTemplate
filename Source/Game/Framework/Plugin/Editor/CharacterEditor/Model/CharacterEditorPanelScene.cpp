@@ -288,7 +288,8 @@ namespace sw::editor
         const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
         const SocketSet&             sockets    = _document.getSocketModel().getSockets();
         const SocketDef*             pSocket    = sockets.findSocket( _document.getSelectedSocket() );
-        if ( pUnit == nullptr || pBodyScene == nullptr || pSocket == nullptr )
+        const bool                   bBodyReady = pUnit != nullptr && pBodyScene != nullptr;
+        if ( bBodyReady == false || pSocket == nullptr )
             return false;
         CharacterBoneArray poseBones;
         CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), poseBones );

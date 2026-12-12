@@ -168,7 +168,8 @@ namespace sw::editor
         bool assign( const vector<float3>& listTriangle )
         {
             const size_t byteCount = listTriangle.size() * sizeof( float3 );
-            if ( _bBuilt && listTriangle.size() == _listSource.size() && std::memcmp( listTriangle.data(), _listSource.data(), byteCount ) == 0 )
+            const bool   bSameSize = _bBuilt && listTriangle.size() == _listSource.size();
+            if ( bSameSize && std::memcmp( listTriangle.data(), _listSource.data(), byteCount ) == 0 )
                 return false;
             _listSource = listTriangle;
             _bBuilt     = SW_TRUE;

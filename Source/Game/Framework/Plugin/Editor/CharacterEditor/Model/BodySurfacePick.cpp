@@ -71,10 +71,11 @@ namespace sw::editor
             const vector_reference<const uint32>     listIndex    = surface._listIndex;
             for ( uint32 triangle = 0; triangle * 3u + 2u < static_cast<uint32>( listIndex.size() ); ++triangle )
             {
-                const uint32 a = listIndex[static_cast<size_t>( triangle ) * 3u];
-                const uint32 b = listIndex[static_cast<size_t>( triangle ) * 3u + 1u];
-                const uint32 c = listIndex[static_cast<size_t>( triangle ) * 3u + 2u];
-                if ( a >= listPosition.size() || b >= listPosition.size() || c >= listPosition.size() )
+                const uint32 a        = listIndex[static_cast<size_t>( triangle ) * 3u];
+                const uint32 b        = listIndex[static_cast<size_t>( triangle ) * 3u + 1u];
+                const uint32 c        = listIndex[static_cast<size_t>( triangle ) * 3u + 2u];
+                const bool   bInRange = a < listPosition.size() && b < listPosition.size() && c < listPosition.size();
+                if ( bInRange == false )
                     continue;
                 RayTriangleHit triangleHit{};
                 if ( Ray::intersectTriangle( Ray{ origin, direction }, listPosition[a], listPosition[b], listPosition[c], MathUtil::kMaxFloat, triangleHit ) == false )

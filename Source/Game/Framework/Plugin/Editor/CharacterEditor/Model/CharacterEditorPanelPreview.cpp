@@ -90,7 +90,8 @@ namespace sw::editor
                         pKeptMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
                         pMesh     = pKeptMesh.get();
                     }
-                    if ( pMesh == nullptr || pScene == nullptr || pMesh->getVertexCount() == 0 )
+                    const bool bHasMeshAndScene = pMesh != nullptr && pScene != nullptr;
+                    if ( bHasMeshAndScene == false || pMesh->getVertexCount() == 0 )
                         continue;
                     BodySurfacePick& surface = outListSurface.emplace_back();
                     BodySurfacePick::build( pMesh->getCPUView().getVertices(), pMesh->getMorphTargets(), pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pMesh->getSkinVertices(),
@@ -225,10 +226,11 @@ namespace sw::editor
 
     void CharacterEditorPanel::gatherPenetrationPoints( const GameObject& body )
     {
-        using Internal                = CharacterEditorPanelPreviewInternal;
-        const SceneComponent*  pScene = body.getPrimarySceneComponent();
-        const FitCheckSummary& fit    = _document.getFit();
-        if ( _document.hasFit() == false || fit.hasPenetration() == false || pScene == nullptr )
+        using Internal                         = CharacterEditorPanelPreviewInternal;
+        const SceneComponent*  pScene          = body.getPrimarySceneComponent();
+        const FitCheckSummary& fit             = _document.getFit();
+        const bool             bHasPenetration = _document.hasFit() && fit.hasPenetration();
+        if ( bHasPenetration == false || pScene == nullptr )
             return;
         // 피팅은 바인드 공간에서 풀므로 몸 오브젝트의 월드 변환으로 옮긴다. 십자 표시 하나가 정점 하나다(앞쪽 일부만 들고 있다).
         const float4x4       world = pScene->getWorldMatrix();
@@ -264,9 +266,10 @@ namespace sw::editor
         {
             for ( const MeshSection& section : surface._listSection )
             {
-                const optional<uint32> row = BodyCustomizationViewModel::findSectionRow( _bodyState, section._name );
-                if ( row.has_value() == false || *row >= _bodyState._listSection.size() ||
-                     ( _bodyState._listSection[*row]._bHighlighted == SW_FALSE && _bodySelectedSection != *row ) )
+                const optional<uint32> row       = BodyCustomizationViewModel::findSectionRow( _bodyState, section._name );
+                const bool             bRowKnown = row.has_value() && *row < _bodyState._listSection.size();
+                const bool             bMarked   = bRowKnown && ( _bodyState._listSection[*row]._bHighlighted != SW_FALSE || _bodySelectedSection == *row );
+                if ( bMarked == false )
                     continue;
                 // 큰 메시는 삼각형을 고르게 건너뛴다.
                 const uint32 triangleCount = section._indexCount / 3u;

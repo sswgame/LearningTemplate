@@ -68,7 +68,8 @@ namespace sw::editor
 
     bool BodyDataEditModel::openFile( const DiskPath& diskPath )
     {
-        if ( isOpen() && _diskPath == diskPath && isUnsaved() == false )
+        const bool bSameFileOpen = isOpen() && _diskPath == diskPath;
+        if ( bSameFileOpen && isUnsaved() == false )
             return true;
         string text;
         if ( FileUtil::readTextFile( diskPath, text ).has_value() == false )
@@ -115,9 +116,12 @@ namespace sw::editor
             if ( node.isValid() == false )
                 return XMLNode{};
             XMLNode found = node.findChild( key._element.c_str() );
-            while ( found.isValid() && key._keyAttribute.empty() == false && StringUtil::equals( found.getAttributeText( key._keyAttribute.c_str() ), key._keyValue ) == false )
+            if ( key._keyAttribute.empty() == false ) // 열쇠 속성이 없으면 첫 원소가 답이다
             {
-                found = found.findNextSibling( key._element.c_str() );
+                while ( found.isValid() && StringUtil::equals( found.getAttributeText( key._keyAttribute.c_str() ), key._keyValue ) == false )
+                {
+                    found = found.findNextSibling( key._element.c_str() );
+                }
             }
             if ( found.isValid() == false && bCreate )
             {
@@ -145,8 +149,9 @@ namespace sw::editor
     {
         if ( isOpen() == false || path.empty() )
             return false;
-        const XMLNode existing = findElement( path, false );
-        if ( existing.isValid() && existing.hasAttribute( pAttribute ) && StringUtil::equals( existing.getAttributeText( pAttribute ), value ) )
+        const XMLNode existing      = findElement( path, false );
+        const bool    bHasAttribute = existing.isValid() && existing.hasAttribute( pAttribute );
+        if ( bHasAttribute && StringUtil::equals( existing.getAttributeText( pAttribute ), value ) )
             return false;
         commitEdit( "Edit Body Data", [this, path, pAttribute, value]()
         { findElement( path, true ).setAttribute( pAttribute, value ); } );
@@ -178,7 +183,8 @@ namespace sw::editor
 
     bool BodyDataEditModel::ensureElement( vector_reference<const BodyDataElementKey> path )
     {
-        if ( isOpen() == false || path.empty() || findElement( path, false ).isValid() )
+        const bool bValidPath = isOpen() && path.empty() == false;
+        if ( bValidPath == false || findElement( path, false ).isValid() )
             return false;
         commitEdit( "Add Body Data Element", [this, path]()
         { (void)findElement( path, true ); } );

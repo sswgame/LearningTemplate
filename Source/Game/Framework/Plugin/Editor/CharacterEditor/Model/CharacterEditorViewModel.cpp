@@ -268,7 +268,8 @@ namespace sw::editor
             _status = string( status.view() );
             return;
         }
-        if ( model.isUnsaved() || ( model.isOpen() && model.getDiskPath() == *diskPath ) )
+        const bool bSameFileOpen = model.isOpen() && model.getDiskPath() == *diskPath;
+        if ( model.isUnsaved() || bSameFileOpen )
             return; // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
         if ( model.openFile( *diskPath ) == false )
             _status = model.getError();
@@ -327,9 +328,9 @@ namespace sw::editor
         if ( _pose.isUnsaved() )
         {
             const string_view refPosePath( _paths._refPosePath.c_str() );
-            const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( refPosePath );
-            if ( writePath.has_value() == false || CharacterEditorViewModelInternal::validateSaveTarget( _refPoseFile, refPosePath, *writePath ) == false ||
-                 _pose.saveDocument( writer, *writePath ) == false )
+            const auto        writePath    = editor::getSubsystem<AssetPaths>().toDiskPath( refPosePath );
+            const bool        bTargetValid = writePath.has_value() && CharacterEditorViewModelInternal::validateSaveTarget( _refPoseFile, refPosePath, *writePath );
+            if ( bTargetValid == false || _pose.saveDocument( writer, *writePath ) == false )
             {
                 _status = "Reference pose file could not be saved";
                 bSaved  = false;

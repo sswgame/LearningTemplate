@@ -625,7 +625,8 @@ namespace sw::editor
                 MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
                 for ( const MeshModifierHandleCommand& command : listCommand )
                 {
-                    if ( command._kind == MeshModifierHandleCommandKind::End || _bFrameValid == SW_FALSE || pSession == nullptr )
+                    const bool bCannotApply = _bFrameValid == SW_FALSE || pSession == nullptr;
+                    if ( command._kind == MeshModifierHandleCommandKind::End || bCannotApply )
                     {
                         _drag.end();
                         if ( pSession != nullptr )
