@@ -45,7 +45,16 @@ namespace sw
                     return DevCommandFailure::make( "minigame.enter: no game is running" );
                 optional<SubLevelPlacement> placement = nullopt;
                 if ( listArgument.size() == 2 )
+                {
                     placement = findAnchorPlacement( listArgument[1] );
+                    // 적은 사물이 없으면 멈춘다 — 기본 자리에 조용히 열면 오타가 틀린 위치로 통과한다.
+                    if ( placement.has_value() == false )
+                    {
+                        StringBuilder<constant::buffer::kMax256> failureBuilder;
+                        failureBuilder.appendFormat( "minigame.enter: no object named '%#' in the active play scene", listArgument[1].c_str() );
+                        return DevCommandFailure::make( failureBuilder.view() );
+                    }
+                }
                 const bool                               bEntering = pFlow->enter( listArgument[0], placement );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "minigame.enter: %# '%#'", bEntering ? "entering" : "refused", listArgument[0].c_str() );

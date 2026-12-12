@@ -13,6 +13,9 @@
 	<Launch variable="gv_firstScene" value="game/testbed/automation/themepark_stage/stage.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Minigame.Active" is="none"/>
+	<!-- 없는 사물 이름이면 기본 자리에 열지 않고 명령이 진다 -->
+	<DevCommand line="minigame.enter themepark NoSuchAnchor" expect="Failed"/>
+	<Expect watch="Minigame.Active" is="none"/>
 
 	<!-- ① 얹은 자리에서 열린다 -->
 	<DevCommand line="minigame.enter themepark FarEntrance"/>
