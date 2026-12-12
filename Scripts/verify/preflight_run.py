@@ -35,6 +35,7 @@ from common.stage_report import PASSED_RESULTS, read_stage_report
 from common.time_limits import read_script_time_limit
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
+from verify.sanitizer_scope import Resume, SanitizerPlan, read_sanitizer_plan
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
                                   find_resume_point, list_resume_records, read_failures, read_skip_decision, read_stages, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
@@ -445,6 +446,10 @@ class StageContext:
     def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
         return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
+
+    def plan_sanitizer(self, preset: str, base: str | None, resume_names: Resume | None, resume_files: Resume | None) -> SanitizerPlan:
+        """cpu 의 ASan nogpu 가 돌 것(`sanitizer_scope.read_sanitizer_plan`, @p base 가 None 이면 전부). 테스트는 이것만 갈아 끼운다."""
+        return read_sanitizer_plan(self.root, preset, self.sha, base, resume_names, resume_files)
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""
