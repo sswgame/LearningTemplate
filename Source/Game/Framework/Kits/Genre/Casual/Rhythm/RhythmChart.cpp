@@ -179,7 +179,11 @@ namespace sw
             outListBeat.push_back( beat );
             const float32 nextBeat     = beat + beatsPerMeasure;
             const bool    bChangeFirst = changeIndex < _listMeasureChange.size() && _listMeasureChange[changeIndex]._beat < nextBeat;
-            beat                       = bChangeFirst ? _listMeasureChange[changeIndex]._beat : nextBeat;
+            const float32 followBeat   = bChangeFirst ? _listMeasureChange[changeIndex]._beat : nextBeat;
+            // 마디 길이가 이 박의 float 간격의 반보다 짧으면 더해도 박이 그대로라, 멈추지 않으면 같은 박을 끝없이 넣는다.
+            if ( followBeat <= beat )
+                break;
+            beat = followBeat;
         }
     }
 
