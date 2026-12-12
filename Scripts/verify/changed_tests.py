@@ -70,6 +70,7 @@ CTEST_DEFAULT_TIMEOUT_SECONDS = 1500
 # 새 시나리오의 결정성 검사를 도는 백엔드 — 앞 단계에 달린 값은 게임 쪽에서 생겨 하나면 드러난다.
 DETERMINISM_BACKEND = "dx12"
 SINGLE_SCENARIO_TIMEOUT_SECONDS = int(read_script_time_limit("_singleScenarioCtestSeconds"))
+CTEST_LIST_TIMEOUT_SECONDS = read_script_time_limit("_ctestListSeconds")   # `ctest --show-only` — 항목만 읽는다
 # 단위 실행의 기준 파일 없음(`SnapshotMissing`)은 시나리오와 같은 이름으로 적는다 — 표의 한 칸이 "기록했으니 보고 커밋할 것" 을 뜻한다.
 UNIT_KIND_ALIAS = {"SnapshotMissing": "MissingBaseline"}
 ROW_BACKEND = re.compile(r"^\[(?:백엔드 )?([^\]]+)\]")   # 시나리오 줄 까닭의 머리 — `[백엔드 vk]` · `[전제]` · `[dx11,vk]`
@@ -743,7 +744,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         print(f"[Changed] {problem}")
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
-    shown = run_process(["ctest", "--show-only=json-v1"], cwd=build_dir)
+    shown = run_process(["ctest", "--show-only=json-v1"], cwd=build_dir, timeout_seconds=CTEST_LIST_TIMEOUT_SECONDS)
     if not shown.succeeded:
         print(f"[Changed] ctest 항목을 읽지 못했다: {make_one_line(shown.stderr or shown.stdout)}")
         print("CHANGED_FAILED")

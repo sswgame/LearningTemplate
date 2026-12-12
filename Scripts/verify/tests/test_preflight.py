@@ -27,9 +27,10 @@ from common.automation_report_keys import ReportKind, make_scenario_report, make
 from common.condition_wait import wait_until  # noqa: E402
 from common.host_platform import is_process_alive, read_available_commit_bytes  # noqa: E402
 from common.run_process import CancellationToken, run_process  # noqa: E402
+from common.time_limits import read_script_time_limit  # noqa: E402
 from verify import preflight_stages  # noqa: E402
 from verify.preflight_run import (  # noqa: E402
-    NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
+    NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
     AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
@@ -40,6 +41,10 @@ from verify.verify_record import read_failures, reset_failures  # noqa: E402
 
 def wait_process_exit(pid: int, timeout_seconds: float) -> bool:
     return wait_until(lambda: is_process_alive(pid) is False, timeout_seconds)
+
+
+def make_limit(seconds: float) -> TimeLimit:
+    return TimeLimit("_testSeconds", seconds, time.monotonic() + seconds)
 
 
 SHA = "a" * 40
@@ -65,8 +70,10 @@ class FakeShell(StageContext):
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
         self.stage_records: dict[str, str] = {}                 # read_stage_record 가 돌려줄 통과 기록
+        self.use_time_limit(make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
 
-    def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None) -> int:
+    def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
+              cancellation: CancellationToken | None = None) -> int:
         line = " ".join(command)
         self.list_call.append(line)
         if "verify-history skip" in line:
@@ -337,7 +344,7 @@ class StageTest(PreflightTest):
         shell.gpu_plan = GpuPlan(None, (), "전체", ("game/b.scenario.xml",))
         list_environment: list[dict[str, str] | None] = []
         original_spawn = shell.spawn
-        shell.spawn = lambda command, log, cwd, environment, on_line=None: (list_environment.append(environment), original_spawn(command, log, cwd, environment, on_line))[1]
+        shell.spawn = lambda command, log, cwd, environment, *rest: (list_environment.append(environment), original_spawn(command, log, cwd, environment, *rest))[1]
         GpuReleaseStage().run(shell)
         skip_file = self.root / "build" / "Ninja-Release" / "Testing" / "verify.skip_scenarios.txt"
         self.assertEqual(skip_file.read_text(encoding="utf-8"), "game/b.scenario.xml\n", "체인에서 뺄 단계를 줄마다 적는다")
@@ -474,6 +481,7 @@ class StageTest(PreflightTest):
 
     def test_real_child_streams_lines_and_lines_carry_time_and_stage(self) -> None:
         shell = StageContext(self.root, SHA, PreflightParams("build", 1), "")
+        shell.use_time_limit(make_limit(3600))
         seen: list[str] = []
         code = shell.run([sys.executable, "-c", "print('a'); print('한글 —')"], "out.log", utf8=True, on_line=seen.append)
         self.assertEqual((code, seen), (0, ["a", "한글 —"]))
@@ -718,6 +726,97 @@ class RunTest(PreflightTest):
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended",
                                                                                  'ctest --test-dir build/P -R "^Scenario\\.game$" --output-on-failure'], "항목 하나만 다시 돌리는 명령")
         self.assertIn("| gpu-release | game.s | Vulkan | GoldenMismatch | 1.2% differing | D:/b/s.vk.log | - |", (self.root / "build/verify.failures.md").read_text(encoding="utf-8"))
+
+
+class RealChildShell(FakeShell):
+    """자식은 진짜로 띄우고 기록 명령만 가짜다 — 통과 기록은 어느 것도 이 커밋을 덮지 않는다."""
+
+    spawn = StageContext.spawn
+
+    def run_script(self, arguments: Sequence[str]) -> int:
+        self.list_call.append(" ".join([*SCRIPTS, *arguments]))
+        return 1 if arguments[1] == "skip" else 0
+
+
+SLEEP_COMMAND = [sys.executable, "-c", "import time; time.sleep(600)"]
+
+
+class SlowJob(Job):
+    name = "slow job"
+
+    def run(self, shell: StageContext) -> bool:
+        return shell.run(SLEEP_COMMAND, "slow.job.log") == 0
+
+
+class SlowStage(Stage):
+    """끝나지 않는 자식을 단계와 갈래가 하나씩 띄운다."""
+
+    name = "slow"
+    time_limit = "_slowSeconds"
+    last_start = "slow"
+    record = "slow"
+    steps = (SlowJob(),)
+
+    def run(self, shell: StageContext) -> None:
+        if shell.run(SLEEP_COMMAND, "slow.log") != 0:
+            raise StageFailedError("slow")
+
+
+class TimeLimitTest(PreflightTest):
+    """단계마다 시한이 있고, 넘기면 그 단계가 띄운 자식 트리만 끝내고 진다."""
+
+    def test_every_stage_names_a_time_limit(self) -> None:
+        for stage in list_stages():
+            with self.subTest(stage=stage.name):
+                if stage.name == "tree":
+                    self.assertIsNone(stage.time_limit, "자식을 띄우지 않는 단계")
+                else:
+                    self.assertGreater(read_script_time_limit(stage.time_limit), 0)
+
+    def test_thread_without_limit_cannot_spawn(self) -> None:
+        shell = StageContext(self.root, SHA, PreflightParams("build", 1), "")
+        with self.assertRaisesRegex(StageFailedError, "시한 없는 단계"):
+            shell.run([sys.executable, "-c", "open('ran', 'w')"], "out.log")
+        self.assertFalse((self.root / "ran").exists(), "자식을 띄우지 않았다")
+        with self.assertRaises(AttributeError, msg="시한 칸을 적지 않은 단계는 시작에서 멈춘다"):
+            PreflightRun(self.shell(), [type("NoLimitStage", (Stage,), {"name": "x", "last_start": "x"})()])
+
+    def test_limit_kills_own_child_tree_and_records_timeout(self) -> None:
+        """자식이 찍은 손자 pid 가 사라지기를 기다린다 — 이 호출이 띄운 트리만 pid 로 끝낸다."""
+        grandchild = "import time; time.sleep(600)"
+        child = f"import subprocess, sys, time; print(subprocess.Popen([sys.executable, '-c', {grandchild!r}]).pid, flush=True); time.sleep(600)"
+        shell = StageContext(self.root, SHA, PreflightParams("build", 1), "")
+        shell.enter_stage("cpu", "단계 1/1 cpu")
+        shell.use_time_limit(make_limit(5))
+        list_pid: list[int] = []
+        started = time.monotonic()
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = shell.run([sys.executable, "-c", child], "child.log", on_line=lambda line: list_pid.append(int(line)))
+        self.assertNotEqual(code, 0)
+        self.assertLess(time.monotonic() - started, 120)
+        self.assertEqual(len(list_pid), 1)
+        self.assertTrue(wait_process_exit(list_pid[0], 30), "손자가 살아남았다")
+        self.assertEqual([(failure.stage, failure.kind, failure.log) for failure in read_failures(self.root)], [("cpu", "Timeout", "child.log")])
+        self.assertIn("시한 5 초(_testSeconds)를 넘겨 자식 프로세스 트리를 끝냈다", (self.root / "child.log").read_text(encoding="utf-8"))
+
+    def test_stage_and_its_job_share_the_stage_limit(self) -> None:
+        shell = RealChildShell(self.root, start="slow")
+        started = time.monotonic()
+        with mock.patch("verify.preflight_run.read_script_time_limit", return_value=1.0) as read_limit:
+            self.assertEqual(PreflightRun(shell, [SlowStage()]).run(), 1)
+        read_limit.assert_called_with("_slowSeconds")
+        self.assertLess(time.monotonic() - started, 300, "시한이 없으면 자식 둘을 600 초 기다린다")
+        self.assertEqual(sorted((failure.stage, failure.kind, failure.log) for failure in read_failures(self.root)),
+                         [("slow", "Timeout", "slow.job.log"), ("slow", "Timeout", "slow.log")], "갈래도 띄운 단계의 시한을 쓴다")
+        self.assertFalse(any("verify-history pass" in line or "verify-history ok" in line for line in shell.list_call))
+        self.assertTrue(any(line.startswith(f"WINDOWS_FAILED (slow) - Linux 를 돌리지 않는다 sha={SHA}") for line in shell.list_line))
+
+    def test_expired_limit_fails_a_fake_child_too(self) -> None:
+        """시한이 이미 지났으면 돌려받은 종료 코드가 0 이어도 진 것이다."""
+        shell = self.shell()
+        shell.use_time_limit(make_limit(0))
+        shell.after_output = lambda: time.sleep(0.2)
+        self.assertNotEqual(shell.run(["x"], "x.log"), 0)
 
 
 class MemoryJobsTest(unittest.TestCase):

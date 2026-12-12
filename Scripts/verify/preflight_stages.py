@@ -17,7 +17,7 @@ from pathlib import Path
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
-from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, list_tree_changes, read_lines
+from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.project_constants import RELEASE_PRESET, RELEASE_SERVER_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, STD_CONTAINER_PRESET
@@ -263,6 +263,7 @@ class BuildStage(Stage):
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
+    time_limit = "_preflightBuildSeconds"
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
@@ -277,6 +278,7 @@ class TidyStage(BackgroundStage):
     못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). 낮은 우선순위라 겹친 테스트가 CPU 를 먼저 받는다. --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
     name = "tidy"
+    time_limit = "_preflightTidySeconds"
     last_start = "gpu-release"
     record = "tidy"
     inputs = (SANITIZER,)
@@ -290,6 +292,7 @@ class TidyStage(BackgroundStage):
     def run_detached(self, shell: StageContext) -> int:
         """떼어 낸 프로세스(`preflight tidy`)의 몸통 — 로그 끝에 TIDY_RESULT= 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다."""
         started = time.monotonic()
+        shell.use_time_limit(TimeLimit.start(self.time_limit))   # 실행기 밖에서 돌므로 여기서 잰다
         command = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
         code = shell.run(command, self.log)
         list_count = [match.group(1) for line in read_lines(shell.root / self.log) if (match := TIDY_SUMMARY.match(line))]
@@ -311,6 +314,7 @@ class ChangedStage(Stage):
     있으면 멈춘다. 지면 cpu · gpu-release 를 시작하지 않는다."""
 
     name = "changed"
+    time_limit = "_preflightChangedSeconds"
     last_start = "changed"
     record = "changed"
     inputs = (RELEASE, IMPORTED)   # ctest 고정 단계 없이 App 을 바로 띄운다
@@ -337,6 +341,7 @@ class CpuStage(Stage):
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다. 하나가 져도 통과한 나머지는 다시 돌지 않는다."""
 
     name = "cpu"
+    time_limit = "_preflightCpuSeconds"
     last_start = "cpu"
     record = "cpu"
     inputs = (RELEASE, SANITIZER, SERVER, IMPORTED)
@@ -351,6 +356,7 @@ class GpuReleaseStage(Stage):
     진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point)."""
 
     name = "gpu-release"
+    time_limit = "_preflightGpuReleaseSeconds"
     last_start = "gpu-release"
     record = "gpu-release"
     inputs = (RELEASE,)
@@ -386,6 +392,7 @@ class FlakyStage(Stage):
     """흔들림 판정 — 최근 검증 커밋에서 같은 커밋에 통과 · 실패가 함께 있는 (테스트, 백엔드)가 격리 표 밖에서 문턱(Verify.json)을 넘으면 진다. 끝 줄 FLAKY=."""
 
     name = "flaky"
+    time_limit = "_preflightFlakySeconds"
     last_start = "linux"
     log = "build/verify.flaky.log"
 
@@ -398,6 +405,7 @@ class TreeStage(Stage):
     """HEAD 가 시작 때 그대로이고 트리가 깨끗한가 — 빌드 · 테스트가 커밋되는 파일을 고치면(예: 리플렉션 생성의 AssetReferenceFields.generated.json) 여기서 진다."""
 
     name = "tree"
+    time_limit = None   # git 만 묻고 자식을 띄우지 않는다
     last_start = "linux"
 
     def run(self, shell: StageContext) -> None:
@@ -417,6 +425,7 @@ class LoadStage(Stage):
     바뀐 부하 시나리오는 changed 가 그대로 돈다."""
 
     name = "load"
+    time_limit = "_preflightLoadSeconds"
     last_start = "linux"
     runs_with = "linux"
     blocks_push = False
@@ -435,6 +444,7 @@ class LinuxStage(Stage):
     다음 실행은 빌드 뒤 그 일 · 체인만 돈다(`all --only=`)."""
 
     name = "linux"
+    time_limit = "_preflightLinuxSeconds"
     last_start = "linux"
     record = "linux"
     blocks_push = False
@@ -462,6 +472,7 @@ class SanitizeStage(Stage):
     """새니타이저(ASan + UBSan, Linux-Debug-ASan 단위 테스트) — 묶음마다 한 번(linux-verify 스킬). 체인과 CPU 를 다투지 않게 all 뒤에 차례로 돈다."""
 
     name = "sanitize"
+    time_limit = "_preflightSanitizeSeconds"
     last_start = "linux"
     record = "linux"
     blocks_push = False

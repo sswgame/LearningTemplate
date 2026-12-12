@@ -43,6 +43,16 @@
         "_linuxChainSeconds": 3000,
         "_linuxStageSetSeconds": 1200,
         "_linuxServerStartSeconds": 120,
-        "_linuxServerUnitSeconds": 1800
+        "_linuxServerUnitSeconds": 1800,
+        "_ctestListSeconds": 300,
+        "_preflightBuildSeconds": 18000,
+        "_preflightTidySeconds": 36000,
+        "_preflightChangedSeconds": 25200,
+        "_preflightCpuSeconds": 5400,
+        "_preflightGpuReleaseSeconds": 10800,
+        "_preflightFlakySeconds": 300,
+        "_preflightLoadSeconds": 3600,
+        "_preflightLinuxSeconds": 21600,
+        "_preflightSanitizeSeconds": 7200
     }
 }
