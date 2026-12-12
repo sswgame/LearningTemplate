@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -360,6 +362,26 @@ SW_TEST_CASE( ShopTest, SellAboveBuyIsRejected )
 
     SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "fair" } ) != nullptr );
+}
+
+/**
+ * @brief [WalletTest] 잔액은 int64 끝에서 멈춘다. 더하기는 최댓값, 빚(`charge`)은 최솟값에서
+ * @details 결함: `cheat.money 9223372036854775807` 을 두 번 하면 부호 정수 덧셈이 넘쳐(미정의) 잔액이 음수가 되었다.
+ */
+SW_TEST_CASE( WalletTest, BalanceSaturatesAtInt64Limits )
+{
+    const sw::hashed_string kGold{ "Gold" };
+    sw::Wallet              wallet;
+    wallet.add( kGold, sw::MathUtil::kMaxInt64 );
+    wallet.add( kGold, sw::MathUtil::kMaxInt64 );
+    SW_EXPECT_EQUAL( sw::MathUtil::kMaxInt64, wallet.getBalance( kGold ) );
+    SW_EXPECT_TRUE( wallet.trySpend( kGold, 1 ) );
+    SW_EXPECT_EQUAL( sw::MathUtil::kMaxInt64 - 1, wallet.getBalance( kGold ) );
+
+    const sw::hashed_string kDebt{ "Debt" };
+    wallet.charge( kDebt, sw::MathUtil::kMaxInt64 );
+    wallet.charge( kDebt, sw::MathUtil::kMaxInt64 );
+    SW_EXPECT_EQUAL( sw::MathUtil::kMinInt64, wallet.getBalance( kDebt ) );
 }
 
 /**

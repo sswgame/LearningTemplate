@@ -63,7 +63,7 @@ namespace sw
         /** @brief 통화를 적지 않으면 쓰는 기본 통화 "Gold" 입니다. */
         static hashed_string getDefaultCurrency();
 
-        /** @brief @p amount 를 더합니다. 0 보다 커야 합니다. */
+        /** @brief @p amount 를 더합니다. 0 보다 커야 합니다. 잔액은 int64 최댓값에서 멈춥니다(`charge` 의 빚도 최솟값에서 멈춘다). */
         void add( const hashed_string& currency, int64 amount );
         /** @brief 잔액이 @p amount 이상이면 빼고 true 를 반환합니다. 모자라면 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool trySpend( const hashed_string& currency, int64 amount );
