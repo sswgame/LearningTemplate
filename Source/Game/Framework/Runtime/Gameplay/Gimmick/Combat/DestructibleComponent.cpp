@@ -51,8 +51,8 @@ namespace sw
         float32 _shatterStrain{ 600.0f };
         PROPERTY( RuntimeState, Category = "Destructible", DisplayName = "Damage Taken", Tooltip = "Runtime" )
         float32 _damageTaken{ 0.0f };
-        PROPERTY( RuntimeState, Category = "Destructible", DisplayName = "Stage", Tooltip = "Runtime" )
-        int32 _stage{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Category = "Destructible", DisplayName = "Stage", Tooltip = "Runtime" )
+        int32 _stage{ 0 }; ///< 임계값 목록의 자리다. 음수를 읽으면 `stepOnce` 가 목록 밖을 읽으므로 읽기가 거절한다
     };
 
     DestructibleComponent::DestructibleComponent()

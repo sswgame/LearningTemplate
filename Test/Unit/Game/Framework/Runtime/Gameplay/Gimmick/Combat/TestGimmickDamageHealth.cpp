@@ -7,12 +7,15 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
@@ -80,4 +83,26 @@ SW_TEST_CASE( GimmickDamageHealthTest, ExplosionReachesHealthSourceInRadius )
     SW_REQUIRE_TRUE( pBlast->hasExploded() );
     SW_EXPECT_NEAR( 60.0f, Internal::getHealth( *pNear ), 1.0e-4f );
     SW_EXPECT_NEAR( 100.0f, Internal::getHealth( *pFar ), 1.0e-4f );
+}
+
+/**
+ * @brief [GimmickDamageHealthTest] 부서지는 엄폐물의 단계는 임계값 목록의 자리라 음수면 선언 범위 검사(상태 읽기가 부른다)가 거절한다
+ * @details 음수 단계를 받으면 `stepOnce` 가 임계값 목록 밖을 읽었다.
+ */
+SW_TEST_CASE( GimmickDamageHealthTest, DestructibleStageMustNotBeNegative )
+{
+    GameObjectManager manager;
+    GameObject*       pCover     = manager.createGameObject( hashed_string( "Cover" ) );
+    Component*        pComponent = manager.addComponentByName( pCover, hashed_string( "DestructibleComponent" ) );
+    SW_REQUIRE_NOT_NULL( pComponent );
+    const TypeInfo* pType = pComponent->findCachedTypeInfo();
+    SW_REQUIRE_NOT_NULL( pType );
+    const PropertyInfo* pStage = pType->findProperty( "_stage" );
+    SW_REQUIRE_NOT_NULL( pStage );
+    SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ pComponent } ) );
+
+    *pStage->getValuePointer<int32>( pComponent ) = -1;
+    vector<string> listError;
+    PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ pComponent }, "", listError );
+    SW_EXPECT_EQUAL( size_t( 1 ), listError.size() );
 }
