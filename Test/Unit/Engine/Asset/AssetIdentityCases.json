@@ -41,10 +41,6 @@
                 {
                     "_assetID": "game/x/sounds/hit.ogg.meta",
                     "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000002\" _source=\"hit.ogg\" />"
-                },
-                {
-                    "_assetID": "game/x/golden/shot.ppm",
-                    "_text": ""
                 }
             ],
             "_listIssue": [],

@@ -4,13 +4,18 @@
 
 #include "Core/Base/ReadResult.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationScenario.h"
+
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 
 namespace sw
@@ -125,6 +130,27 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
+    }
+
+    string AutomationGoldenUtil::makeGoldenFolderID( string_view scenarioSourceID )
+    {
+        StringBuilder<constant::buffer::kMax1024> id;
+        id.appendFormat( "%#/%#/%#", AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), kAutomationGoldenFolder, PathText::getFolderPart( scenarioSourceID ) );
+        return string( id.view() );
+    }
+
+    bool AutomationGoldenUtil::mountFixtureDomain()
+    {
+        const ProcessRoots& roots = ProcessRoots::get();
+        if ( roots._bSourceTree == 0 )
+            return false;
+        const AbsolutePath folder = roots._project.join( kAutomationFixtureFolder );
+        if ( FileUtil::isFolder( folder ) == false )
+        {
+            SW_LOG_ERROR_ID( "Automation.FixtureFolderMissing", "[Scenario] 시나리오 픽스처 폴더 '%#' 가 없다 - 골든 · 테스트 입력이 그 아래에 있다", folder.c_str() );
+            return false;
+        }
+        return engine::getSubsystem<AssetPaths>().mountDiskDomain( AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), folder ); // 거절하면 이유를 로그로 남긴다
     }
 
     string AutomationGoldenUtil::makeGoldenID( string_view folderID, string_view scenarioName, string_view goldenName, string_view backendTag, string_view platformTag )

@@ -36,7 +36,7 @@ from pathlib import Path
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, run_git_or_raise
-from common.golden_names import GOLDEN_FOLDER, SCENARIO_NAME, SCENARIO_SUFFIX, find_golden_scenario
+from common.golden_names import GOLDEN_FOLDER, SCENARIO_NAME, SCENARIO_SUFFIX, has_scenario_prefix
 from assets.asset_guid import META_EXTENSION, parse_meta
 
 OLD_PACK = "game/playground"
@@ -99,6 +99,25 @@ def make_new_rel(rel: str, pack: str) -> str:
         return f"game/{pack}/{name}"
     body = parts[1:] if is_owner_head(parts[0], False) else parts
     return "/".join([COMMON if pack == COMMON else f"game/{pack}", *body])
+
+
+def find_old_golden_scenario(golden_key: str, list_scenario_file: list[str], map_scenario_name: dict[str, str]) -> str | None:
+    """
+    옛 배치의 골든(`<시나리오 폴더>/golden/<이름>.….ppm`, 그때는 Content 안)의 시나리오. 지금 골든은 `common.golden_names.GOLDEN_ROOT` 아래라
+    공용 `find_golden_scenario` 는 이 배치를 읽지 않는다. 앞머리가 가장 긴 `<Scenario name>` 이 맞다.
+    """
+    folder, _, file_name = golden_key.rpartition("/")
+    scenario_folder, _, tail = folder.rpartition("/")
+    if tail != GOLDEN_FOLDER:
+        return None
+    best: tuple[int, str] | None = None
+    for scenario in list_scenario_file:
+        prefix = map_scenario_name.get(scenario)
+        if prefix is None or scenario.rpartition("/")[0] != scenario_folder:
+            continue
+        if has_scenario_prefix(file_name, prefix) and (best is None or len(prefix) > best[0]):
+            best = (len(prefix), scenario)
+    return best[1] if best is not None else None
 
 
 @dataclass
@@ -184,7 +203,7 @@ def assign_packs(items: dict[str, Item], manifest_owner: dict[str, str]) -> tupl
     for item in rest:
         if head_is(item, AUTOMATION):
             if f"/{GOLDEN_FOLDER}/" in item.key:
-                owner = find_golden_scenario(item.key, scenario_files, scenario_names)
+                owner = find_old_golden_scenario(item.key, scenario_files, scenario_names)
                 if owner is None:
                     issues.append(f"골든의 시나리오를 찾지 못했다: {item.key}")
                 pack[item.key] = pack.get(owner, TESTBED) if owner else TESTBED

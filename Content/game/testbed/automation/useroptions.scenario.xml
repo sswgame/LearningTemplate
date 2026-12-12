@@ -3,7 +3,7 @@
 <!--
   사용자 설정이 화면에 닿는지 — 렌더 스케일 · 시야 거리 · 후처리 품질 · 색각 보정을 한 무대(maps/rendertest3d, 디퍼드)에서 하나씩 바꿔 사진을 찍고 기준과 견준다(UserSettingsConsumers U4).
   변수는 옵션 메뉴가 쓰는 gv_* 와 같다(UserSettingsVariables.h). 결정적: 애니메이션 없는 무대, 고정 프레임 시간, 카메라는 움직이지 않는다.
-  견주는 영역은 큐브가 놓인 가운데 아래쪽이고, 설정마다 백엔드별 골든(golden/)과 비교한다.
+  견주는 영역은 큐브가 놓인 가운데 아래쪽이고, 설정마다 백엔드별 골든(Test/Integration/Scenario/Fixtures/golden/)과 비교한다.
   UI 는 그대로인지 · 렌더 텍스처 모니터가 색각 보정을 두 번 받지 않는지 · 텍스처 품질(재시작) · 이펙트 품질은 이 무대로 볼 수 없어 눈 확인 항목(usersettings-visual-review)이 맡는다.
   실행: ctest -R Scenario.game.testbed.useroptions
         (ctest 가 <Launch> 를 명령줄로 옮긴다)

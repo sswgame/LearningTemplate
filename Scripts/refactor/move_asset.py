@@ -21,7 +21,8 @@
      팩 흡수(`game/<옛>` → `game/<새>/<하위>` — 폐기할 게임을 허브 팩의 미니게임 폴더로)면 콘텐츠 경로 `game/<옛>/` 와 도메인 `"game/<옛>"` 만 새 자리로 바꾸고,
      시나리오 이름 `game.<옛>.` · 체인 `Scenario.<옛>` 은 새 자리를 시나리오마다 고르므로 남은 목록에 찍는다.
      시나리오 파일 하나를 옮기면(`….scenario.xml` → `….scenario.xml`) 이름이 파일을 따라간다: `<Scenario name>` 의 끝 마디는 새 파일 이름, 팩 마디는 새 팩이고
-     그 시나리오의 골든(`golden/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
+     그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
+     콘텐츠 폴더를 옮기면 그 폴더를 비춘 골든 폴더(`…/Fixtures/golden/<옛 id>`)도 `…/golden/<새 id>` 로 따라간다.
   4. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
 `--resume` 은 파일 옮기기를 건너뛰고 2–5 만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
 산출물 곁 `import.stamp` 는 옛 원본 id 를 적고 있어 다음 임포트가 옮긴 원본을 다시 임포트한다.
@@ -38,7 +39,7 @@ from common.script_command import Command, ScriptContext
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, move_tracked_file, run_git
-from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
+from common.golden_names import GOLDEN_ROOT, SCENARIO_SUFFIX, has_scenario_prefix, is_golden_path, make_golden_folder, read_scenario_name_text
 from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
 from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
@@ -137,7 +138,13 @@ def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename |
     if len(list_part) > 1 and list_part[0] == new_parts[0] == "game":
         list_part[1] = new_parts[1]
     new_name = ".".join([*list_part, new_stem])
-    return ScenarioRename(old_name, new_name,f"{CONTENT_FOLDER}/{old_folder}/{GOLDEN_FOLDER}", f"{CONTENT_FOLDER}/{new_folder}/{GOLDEN_FOLDER}")
+    return ScenarioRename(old_name, new_name, make_golden_folder(f"{CONTENT_FOLDER}/{old_id}"), make_golden_folder(f"{CONTENT_FOLDER}/{new_id}"))
+
+
+def list_golden_folder_moves(list_index: list[str], old_id: str, new_id: str) -> list[tuple[str, str]]:
+    """콘텐츠 폴더를 옮길 때 그 폴더를 비춘 골든 폴더(`GOLDEN_ROOT/<id>`) 아래 파일마다 (옛 경로, 새 경로) — 골든은 Content 밖이라 폴더 옮기기에 들지 않는다."""
+    old_folder, new_folder = f"{GOLDEN_ROOT}/{old_id}/", f"{GOLDEN_ROOT}/{new_id}/"
+    return [(path, new_folder + path[len(old_folder):]) for path in list_index if path.startswith(old_folder)]
 
 
 def list_scenario_golden_renames(list_index: list[str], rename: ScenarioRename) -> list[tuple[str, str]]:
@@ -216,7 +223,7 @@ def list_golden_renames(list_index: list[str], rename: PackRename) -> list[tuple
     list_rename = []
     for path in list_index:
         folder, _, name = path.rpartition("/")
-        if folder.rsplit("/", 1)[-1] == GOLDEN_FOLDER and name.startswith(rename.old_scenario_prefix):
+        if is_golden_path(path) and name.startswith(rename.old_scenario_prefix):
             list_rename.append((path, f"{folder}/{rename.new_scenario_prefix}{name[len(rename.old_scenario_prefix):]}"))
     return list_rename
 
@@ -432,6 +439,11 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
         if not is_folder:
             move_sidecar(root, old_path, new_path)   # 폴더는 안의 .meta 가 함께 간다
             move_outputs(root, old_id, new_id, config)
+    if is_folder and not resume:
+        for old_golden, new_golden in list_golden_folder_moves(list_tracked_files(root, f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
+            print(f"  [골든 폴더] {old_golden} -> {new_golden}")
+            if not dry_run:
+                git_move(root, old_golden, new_golden)
     list_golden = list_golden_renames(list_tracked_files(root), rename) if rename is not None else []
     if scenario is not None:
         list_golden = list_scenario_golden_renames(list_tracked_files(root), scenario)

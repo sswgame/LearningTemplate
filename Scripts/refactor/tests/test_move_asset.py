@@ -17,16 +17,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from assets.asset_guid import make_meta_text  # noqa: E402
 from assets.asset_reference_scan import load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
+from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
-                            is_rewrite_only_code_file, list_companion_pairs, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
+                            is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
                             rewrite_absorbed_strings, rewrite_code_literals, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
 
 RENAME = PackRename("oldpack", "newpack")
 
 
 class MoveAssetScenarioRenameTest(unittest.TestCase):
-    RENAME = ScenarioRename("game.oldpack.mount", "game.newpack.old_mount", "Content/game/newpack/old/automation/golden", "Content/game/newpack/automation/golden")
+    RENAME = ScenarioRename("game.oldpack.mount", "game.newpack.old_mount", f"{GOLDEN_ROOT}/game/newpack/old/automation", f"{GOLDEN_ROOT}/game/newpack/automation")
 
     def test_the_name_follows_the_file_and_the_pack(self) -> None:
         text = '<Scenario name="game.oldpack.mount" timeoutFrames="9">'
@@ -37,10 +38,18 @@ class MoveAssetScenarioRenameTest(unittest.TestCase):
         self.assertIsNone(get_scenario_rename("game/x/data/a.xml", "game/x/data/b.xml", text))
 
     def test_only_its_goldens_move(self) -> None:
-        folder = "Content/game/newpack/old/automation/golden/"
+        folder = f"{GOLDEN_ROOT}/game/newpack/old/automation/"
         list_index = [folder + "game.oldpack.mount.gallop.dx11.ppm", folder + "game.oldpack.mountain.view.dx11.ppm"]
         self.assertEqual(list_scenario_golden_renames(list_index, self.RENAME),
-                         [(list_index[0], "Content/game/newpack/automation/golden/game.newpack.old_mount.gallop.dx11.ppm")])
+                         [(list_index[0], f"{GOLDEN_ROOT}/game/newpack/automation/game.newpack.old_mount.gallop.dx11.ppm")])
+
+    def test_golden_folder_follows_the_content_folder(self) -> None:
+        # 골든은 Content 밖이라 콘텐츠 폴더 옮기기에 들지 않는다 — 그 폴더를 비춘 골든 폴더를 같은 자리로 옮긴다(하위 폴더 포함, 이름이 겹치는 이웃 폴더는 아니다)
+        list_index = [f"{GOLDEN_ROOT}/game/oldpack/automation/a.v.dx12.ppm", f"{GOLDEN_ROOT}/game/oldpack/automation/showcase/b.v.vk.ppm",
+                      f"{GOLDEN_ROOT}/game/oldpack2/automation/c.v.dx12.ppm"]
+        self.assertEqual(list_golden_folder_moves(list_index, "game/oldpack", "game/hub/oldpack"),
+                         [(list_index[0], f"{GOLDEN_ROOT}/game/hub/oldpack/automation/a.v.dx12.ppm"),
+                          (list_index[1], f"{GOLDEN_ROOT}/game/hub/oldpack/automation/showcase/b.v.vk.ppm")])
 
     def test_only_the_exact_name_changes(self) -> None:
         self.assertEqual(rewrite_scenario_name('"game.oldpack.mount" game.oldpack.mount.gallop game.oldpack.mountain x.game.oldpack.mount', self.RENAME),
@@ -57,14 +66,14 @@ class MoveAssetPackRenameTest(unittest.TestCase):
         self.assertFalse(is_domain_root("game/oldpack/maps", ("game", "dlc")))
 
     def test_golden_files_get_the_new_scenario_prefix(self) -> None:
-        list_index = ["Content/game/oldpack/automation/golden/game.oldpack.boat.storm.dx11.ppm",
-                      "Content/game/oldpack/automation/golden/game.oldpack.boat.storm.dx11.golden.json",
-                      "Content/game/oldpack/automation/golden/engine.editor.view.dx11.ppm",   # 다른 시나리오 이름 — 그대로
-                      "Content/game/oldpack/automation/game.oldpack.notgolden.ppm"]           # 골든 폴더 밖 — 그대로
+        folder = f"{GOLDEN_ROOT}/game/newpack/automation/"   # 폴더 옮기기가 골든 폴더를 먼저 새 팩 자리로 옮겼다
+        list_index = [folder + "game.oldpack.boat.storm.dx11.ppm",
+                      folder + "game.oldpack.boat.storm.dx11.golden.json",
+                      folder + "engine.editor.view.dx11.ppm",                            # 다른 시나리오 이름 — 그대로
+                      "Content/game/newpack/automation/game.oldpack.notgolden.ppm"]     # 골든 뿌리 밖 — 그대로
         self.assertEqual(list_golden_renames(list_index, RENAME), [
-            ("Content/game/oldpack/automation/golden/game.oldpack.boat.storm.dx11.ppm", "Content/game/oldpack/automation/golden/game.newpack.boat.storm.dx11.ppm"),
-            ("Content/game/oldpack/automation/golden/game.oldpack.boat.storm.dx11.golden.json",
-             "Content/game/oldpack/automation/golden/game.newpack.boat.storm.dx11.golden.json")])
+            (folder + "game.oldpack.boat.storm.dx11.ppm", folder + "game.newpack.boat.storm.dx11.ppm"),
+            (folder + "game.oldpack.boat.storm.dx11.golden.json", folder + "game.newpack.boat.storm.dx11.golden.json")])
 
     def test_scenario_names_and_path_prefixes_change_but_plain_words_do_not(self) -> None:
         text = ('<Scenario name="game.oldpack.boat" timeout="5">\n'

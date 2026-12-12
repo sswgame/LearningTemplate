@@ -21,7 +21,7 @@ from generators.content_roots import make_header_text  # noqa: E402
 
 GOOD = [{"_folder": "Content_Raw", "_kind": "source", "_domain": "raw"}, {"_folder": "Content", "_kind": "authored", "_domain": ""}]
 GOOD_ROLES = [{"_role": "Scratch", "_domain": "work"}, {"_role": "ImportScratch", "_parent": "Scratch", "_domain": "import"},
-              {"_role": "Saved", "_domain": "kept"}, {"_role": "Autosave", "_domain": "recover"}]
+              {"_role": "Saved", "_domain": "kept"}, {"_role": "Autosave", "_domain": "recover"}, {"_role": "ScenarioFixture", "_domain": "testdata"}]
 
 
 class ContentRootsTest(unittest.TestCase):
@@ -55,13 +55,14 @@ class ContentRootsTest(unittest.TestCase):
     def test_roles_come_in_role_order_and_follow_parent(self) -> None:
         names = self._load_roles(list(reversed(GOOD_ROLES)))
         self.assertEqual(list(ROLES), list(names))
-        self.assertEqual({"Scratch": "work", "ImportSource": "raw", "ImportScratch": "work/import", "Saved": "kept", "Autosave": "recover"}, names)
+        self.assertEqual({"Scratch": "work", "ImportSource": "raw", "ImportScratch": "work/import", "Saved": "kept", "Autosave": "recover",
+                          "ScenarioFixture": "testdata"}, names)
 
     def test_bad_role_rows_are_errors(self) -> None:
         for role_rows in (GOOD_ROLES[1:], GOOD_ROLES + [GOOD_ROLES[0]], GOOD_ROLES + [{"_role": "ImportSource", "_domain": "src"}],
                           [{**GOOD_ROLES[0], "_domain": "Work"}, *GOOD_ROLES[1:]], [{**GOOD_ROLES[0], "_domain": "a/b"}, *GOOD_ROLES[1:]],
-                          [GOOD_ROLES[0], {**GOOD_ROLES[1], "_parent": "Nothing"}, *GOOD_ROLES[2:]], [*GOOD_ROLES[:3], {**GOOD_ROLES[3], "_domain": "kept"}],
-                          [*GOOD_ROLES[:3], {**GOOD_ROLES[3], "_domain": "raw"}], [{**GOOD_ROLES[0], "_extra": "x"}, *GOOD_ROLES[1:]], {"Scratch": "work"}):
+                          [GOOD_ROLES[0], {**GOOD_ROLES[1], "_parent": "Nothing"}, *GOOD_ROLES[2:]], [*GOOD_ROLES[:3], {**GOOD_ROLES[3], "_domain": "kept"}, *GOOD_ROLES[4:]],
+                          [*GOOD_ROLES[:3], {**GOOD_ROLES[3], "_domain": "raw"}, *GOOD_ROLES[4:]], [{**GOOD_ROLES[0], "_extra": "x"}, *GOOD_ROLES[1:]], {"Scratch": "work"}):
             with self.assertRaises(ConfigError, msg=str(role_rows)):
                 self._load_roles(role_rows)
 

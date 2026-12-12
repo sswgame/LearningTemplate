@@ -51,11 +51,12 @@ namespace sw
      */
     enum class AssetDomainRole : uint8
     {
-        Scratch,       ///< 실행이 쓰고 버리는 작업 도메인. 디스크 자리는 실행 뿌리 아래(`AssetPaths::getScratchFolderPath`)
-        ImportSource,  ///< 임포트 원본 뿌리(`ContentRootKind::Source`)의 도메인
-        ImportScratch, ///< 에디터 가져오기 사본의 그릇(작업 도메인 아래). `asset.import` 가 받는 폴더는 이 아래뿐이다
-        Saved,         ///< 시나리오 기록이 실행 폴더의 `Saved/` 를 붙이는 디스크 도메인
-        Autosave,      ///< 에디터 자동 저장 사본 폴더를 붙이는 디스크 도메인
+        Scratch,         ///< 실행이 쓰고 버리는 작업 도메인. 디스크 자리는 실행 뿌리 아래(`AssetPaths::getScratchFolderPath`)
+        ImportSource,    ///< 임포트 원본 뿌리(`ContentRootKind::Source`)의 도메인
+        ImportScratch,   ///< 에디터 가져오기 사본의 그릇(작업 도메인 아래). `asset.import` 가 받는 폴더는 이 아래뿐이다
+        Saved,           ///< 시나리오 기록이 실행 폴더의 `Saved/` 를 붙이는 디스크 도메인
+        Autosave,        ///< 에디터 자동 저장 사본 폴더를 붙이는 디스크 도메인
+        ScenarioFixture, ///< 시나리오 골든 · 테스트 입력(소스 트리 `Test/Integration/Scenario/Fixtures`)을 붙이는 디스크 도메인. 팩에 굽지 않는다
         Count
     };
 

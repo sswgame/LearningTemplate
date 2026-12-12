@@ -20,7 +20,7 @@ from typing import Callable
 from common import app_arguments
 from common.project_constants import RELEASE_PRESET
 from common.script_command import Command, ScriptContext
-from common.golden_names import IMAGE_SUFFIX, is_golden_path, parse_mismatched_goldens, parse_recorded_goldens
+from common.golden_names import GOLDEN_ROOT, IMAGE_SUFFIX, make_golden_path, parse_mismatched_goldens, parse_recorded_goldens
 from common.project_paths import get_build_dir
 from common.run_process import run_process
 
@@ -47,7 +47,7 @@ class RegenGoldensCommand(Command):
             result = run_process(command, cwd=build_dir / 'Bin', log=folder / 'console.out')
             return result.return_code, read_folder_text(folder)
 
-        return record_mismatched_goldens(run_chain, context.root / 'Content', args.rounds)
+        return record_mismatched_goldens(run_chain, context.root, args.rounds)
 
 
 def make_regen_command(chain_command: list[str], backend: str | None, folder: Path, record: bool) -> list[str]:
@@ -67,15 +67,16 @@ def read_folder_text(folder: Path) -> str:
     return ''.join(path.read_text(encoding='utf-8', errors='replace') for path in sorted(folder.glob('*')) if path.is_file() and path.suffix in ('.log', '.out'))
 
 
-def resolve_golden(content_root: Path, golden_id: str) -> Path:
-    """로그에서 읽은 골든 id 를 Content 아래 그림 파일로. 골든 폴더의 `.ppm` 이 아니거나 Content 밖이면 멈춘다(로그 글로 다른 파일을 지우지 않게)."""
-    path = (content_root / golden_id).resolve()
-    if not golden_id.endswith(IMAGE_SUFFIX) or not is_golden_path(golden_id) or not path.is_relative_to(content_root.resolve()):
+def resolve_golden(root: Path, golden_id: str) -> Path:
+    """로그에서 읽은 골든 id 를 저장소 골든 뿌리 아래 그림 파일로. 골든 폴더의 `.ppm` 이 아니거나 그 뿌리 밖이면 멈춘다(로그 글로 다른 파일을 지우지 않게)."""
+    relative = make_golden_path(root, golden_id)
+    path = (root / relative).resolve() if relative is not None else None
+    if path is None or not golden_id.endswith(IMAGE_SUFFIX) or not path.is_relative_to((root / GOLDEN_ROOT).resolve()):
         raise SystemExit(f'[regen-goldens] 골든 그림이 아니다: {golden_id}')
     return path
 
 
-def record_mismatched_goldens(run_chain: Callable[[int, bool], tuple[int, str]], content_root: Path, rounds: int) -> int:
+def record_mismatched_goldens(run_chain: Callable[[int, bool], tuple[int, str]], root: Path, rounds: int) -> int:
     """
     확인 → 진 골든 지우기 → 없는 것만 기록을 어긋남이 없을 때까지(최대 @p rounds 번)되풀이하고 다시 뜬 골든 목록을 낸다.
     @p run_chain 은 (회차, 기록 여부) → (종료 코드, 출력 · 로그 글)이다. 어긋남이 없어도 체인이 졌으면(크래시 · 골든 밖 실패) 끝이 아니다.
@@ -94,14 +95,14 @@ def record_mismatched_goldens(run_chain: Callable[[int, bool], tuple[int, str]],
             print(f'[regen-goldens] 끝: 다시 뜬 골든 {len(regenerated)} 개. 그림을 보고 커밋한다', flush=True)
             return 0
         for golden in sorted(mismatched):
-            resolve_golden(content_root, golden).unlink(missing_ok=True)
+            resolve_golden(root, golden).unlink(missing_ok=True)
         _, text = run_chain(round_number, True)
         recorded = parse_recorded_goldens(text)
         for golden in sorted(recorded - mismatched):
-            resolve_golden(content_root, golden).unlink(missing_ok=True)
+            resolve_golden(root, golden).unlink(missing_ok=True)
             print(f'  원래 없던 골든이라 지움(이 명령은 진 것만 뜬다): {golden}')
         for golden in sorted(mismatched - recorded):
-            print(f'  지웠지만 다시 뜨지 않음(그 단계가 돌지 않았다, git checkout -- Content/{golden} 로 되살린다): {golden}')
+            print(f'  지웠지만 다시 뜨지 않음(그 단계가 돌지 않았다, git checkout -- {make_golden_path(root, golden)} 로 되살린다): {golden}')
         regenerated |= mismatched & recorded
     print(f'[regen-goldens] {rounds} 회 뒤에도 어긋남이 남았다 — 흔들리는 골든이면 scenario-bisect --golden-margins 로 여유를 본다', flush=True)
     return 1

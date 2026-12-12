@@ -11,6 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetPaths.h"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -54,8 +55,7 @@ namespace
                     const string_view kind = step._kind;
                     bChoosesBackend        = bChoosesBackend || kind == "SkipUnless" || kind == "SwapBackend";
                 }
-                StringBuilder<constant::buffer::kMax1024> goldenFolder;
-                goldenFolder.appendFormat( "%#/%#", PathText::getFolderPart( scenarioID.view() ), kAutomationGoldenFolder );
+                const string goldenFolder = AutomationGoldenUtil::makeGoldenFolderID( scenarioID.view() );
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
                     const string* pGolden = string_view{ step._kind } == "ExpectImage" ? step.findAttribute( "golden" ) : nullptr;
@@ -67,7 +67,7 @@ namespace
                     uint32 missingCount = 0;
                     for ( const string& tag : listTag )
                     {
-                        const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder.view(), scenario.getName(), *pGolden, tag, "" );
+                        const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder, scenario.getName(), *pGolden, tag, "" );
                         if ( AssetIO::hasAsset( AssetID{ goldenID } ) )
                         {
                             ++foundCount;
@@ -93,6 +93,11 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
 {
     const vector<string> listTag = Util::getWindowsChainTags();
     SW_REQUIRE_FALSE( listTag.empty() );
+    // 골든은 소스 트리의 픽스처 도메인에 있다 — 시나리오 세션처럼 붙이고, 이 케이스가 붙였으면 끝에 뗀다.
+    AssetPaths&       paths         = engine::getSubsystem<AssetPaths>();
+    const string_view fixtureDomain = AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture );
+    const bool        bWasMounted   = paths.isMountedDiskDomainID( fixtureDomain );
+    SW_REQUIRE_TRUE( AutomationGoldenUtil::mountFixtureDomain() );
     SW_EXPECT_TRUE( Util::validateFolder( "engine/automation", listTag ) );
     (void)Util::validateFolder( "engine/automation/editor", listTag );
     (void)Util::validateFolder( "engine/automation/rhiswap", listTag );
@@ -107,6 +112,8 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
         }
     }
     SW_EXPECT_TRUE( bGameScenario );
+    if ( bWasMounted == false )
+        SW_EXPECT_TRUE( paths.unmountDiskDomain( fixtureDomain ) );
 }
 
 // 골든 꼬리는 쿠킹 표의 명령줄 이름이다 — 판정기에 따로 적은 표가 WebGPU 를 빠뜨려 그 백엔드의 골든을 뜰 수 없었다.

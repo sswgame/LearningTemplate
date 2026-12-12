@@ -10,7 +10,7 @@
       (Config/Dev/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
   둘 다 없는 기준 파일만 쓴다(`--record-missing-snapshots` · `-scenario-record-missing-golden`) — 쓴 케이스 · 시나리오는 `MissingBaseline` 으로 지고, 쓴 파일(추적 안 된
-  `golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
+  `Test/Integration/Scenario/Fixtures/golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
   실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
   끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
@@ -209,12 +209,10 @@ def read_scenario_names(project_root: Path, list_scenario_file: Sequence[str]) -
 
 
 def select_scenarios(list_changed: Sequence[ChangedFile], list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str]) -> dict[str, list[ChangedFile]]:
-    """시나리오(Content 기준 에셋 경로) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든)."""
+    """시나리오(Content 기준 에셋 경로) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든 — 골든은 Content 밖 `GOLDEN_ROOT` 아래다)."""
     map_scenario: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
-        if not changed.path.startswith("Content/"):
-            continue
-        if changed.path.endswith(SCENARIO_SUFFIX):
+        if changed.path.startswith("Content/") and changed.path.endswith(SCENARIO_SUFFIX):
             scenario: str | None = changed.path
         elif is_golden_path(changed.path):
             scenario = find_golden_scenario(changed.path, list_scenario_file, map_scenario_name)
@@ -639,7 +637,7 @@ def make_row_failures(list_row: Sequence[ChangedRow], log: str, rerun: str) -> l
 def list_new_references(status_text: str) -> list[str]:
     """`git status --porcelain --untracked-files=all` 의 추적 안 된 골든 · 스냅숏 — 이 단계가 처음 쓴 기준 파일이다(앞 실행이 남긴 것도 아직 사람이 보지 않았다)."""
     return sorted(line[3:].strip() for line in status_text.splitlines()
-                  if line.startswith("?? ") and (is_golden_path(line) or "/Snapshots/" in line))
+                  if line.startswith("?? ") and (is_golden_path(line[3:].strip()) or "/Snapshots/" in line))
 
 
 def list_passed_whole_tests(list_run: Sequence[ChangedRun], map_run_row: Mapping[int, Sequence[ChangedRow]]) -> list[str]:

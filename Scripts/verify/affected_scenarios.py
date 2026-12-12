@@ -21,7 +21,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Mapping, Sequence
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
-from common.golden_names import SCENARIO_SUFFIX, is_golden_path  # noqa: E402
+from common.golden_names import SCENARIO_SUFFIX  # noqa: E402
 from common.project_paths import is_test_path  # noqa: E402
 from assets.asset_guid import (META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id,  # noqa: E402
                                make_source_disk_path, parse_meta)
@@ -132,9 +132,8 @@ def find_referrer_closure(asset: str, map_referrer: Mapping[str, set[str]]) -> s
 
 
 def is_asset_change(content_path: str) -> bool:
-    """시나리오 · 골든이 아닌 Content 파일. 시나리오와 골든은 제 시나리오를 바로 고른다(changed_tests.select_scenarios)."""
-    asset = find_asset_of(content_path)
-    return not asset.endswith(SCENARIO_SUFFIX) and not is_golden_path(asset)
+    """시나리오가 아닌 Content 파일. 시나리오와 골든(Content 밖)은 제 시나리오를 바로 고른다(changed_tests.select_scenarios)."""
+    return not find_asset_of(content_path).endswith(SCENARIO_SUFFIX)
 
 
 def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, set[str]]) -> list[Reach]:
@@ -210,7 +209,7 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
 def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, str], dict[str, set[str]]]:
     """(글 에셋 → 글, 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     from assets.asset_guid import load_rules
-    list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None and not is_golden_path(path)]
+    list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
     read: Callable[[str], str] = lambda asset_id: (project_root / make_source_disk_path(asset_id)).read_text(encoding="utf-8", errors="replace")
     map_text = {path: read(path) for path in list_id if path.endswith(TEXT_SUFFIXES)}

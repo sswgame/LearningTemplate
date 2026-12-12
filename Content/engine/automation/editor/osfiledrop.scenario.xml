@@ -4,6 +4,7 @@
   에디터 시나리오 — OS 파일 끌어 놓기 → 콘텐츠 브라우저 임포트(EditorUI R11 · 창 능력 WindowFileDropSupport). 자체 시험 입력(EditorDropFiles)이 창 처리기와 같은 입구(EditorFileDrop)로
   파일 둘을 에셋 영역(contentBrowser.assetView)에 놓는다: 글 파일(notes.txt — 임포트 종류)은 지금 폴더(scratch/osfiledrop/target)로 임포트되고(새 GUID),
   임포트 종류가 아닌 파일(payload.unknownkind)은 거른다(ContentBrowser.FileDropRejected — 사유와 함께). 경로 검사 · 크기 · 개수 한도는 단위 테스트 ContentBrowserFileDropTest 가 본다.
+  놓는 두 파일은 OS 에서 온 바깥 파일 역할이라 콘텐츠가 아니다 — 시나리오 픽스처(Test/Integration/Scenario/Fixtures/osfiledrop, 도메인 fixture)에 둔다.
   실행: App -EnableEditor -scenario=engine/automation/editor/osfiledrop.scenario.xml -unattended
 -->
 <Scenario name="editor.osfiledrop" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
@@ -17,7 +18,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="content.open scratch/osfiledrop/target"/>
 	<EditorWaitStable/>
-	<EditorDropFiles mark="contentBrowser.assetView" files="engine/automation/editor/osfiledrop/notes.txt;engine/automation/editor/osfiledrop/payload.unknownkind"/>
+	<EditorDropFiles mark="contentBrowser.assetView" files="fixture/osfiledrop/notes.txt;fixture/osfiledrop/payload.unknownkind"/>
 	<EditorWaitStable/>
 	<ExpectLog id="ContentBrowser.FileDropRejected" contains="payload.unknownkind" count="1"/>
 	<ExpectLog id="ContentBrowser.FileDropImported" contains="Imported 1 of 2" count="1"/>

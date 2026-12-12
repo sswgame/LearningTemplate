@@ -19,7 +19,8 @@ AUTHORED, SOURCE = "authored", "source"
 KINDS = (AUTHORED, SOURCE)   # 줄 순서 = C++ `ContentRootKind` 열거 값
 # 도메인 역할 = C++ `AssetDomainRole` 열거자 철자, 순서 = 열거 값. ImportSource 는 `_roots` 의 source 줄 도메인이라 `_domainRoles` 에 적지 않는다.
 SCRATCH, IMPORT_SOURCE, IMPORT_SCRATCH, SAVED, AUTOSAVE = "Scratch", "ImportSource", "ImportScratch", "Saved", "Autosave"
-ROLES = (SCRATCH, IMPORT_SOURCE, IMPORT_SCRATCH, SAVED, AUTOSAVE)
+SCENARIO_FIXTURE = "ScenarioFixture"
+ROLES = (SCRATCH, IMPORT_SOURCE, IMPORT_SCRATCH, SAVED, AUTOSAVE, SCENARIO_FIXTURE)
 _FOLDER_SHAPE = re.compile(r"[A-Za-z_]+")
 _DOMAIN_SHAPE = re.compile(r"[a-z]+")
 

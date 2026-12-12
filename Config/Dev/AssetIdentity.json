@@ -4,7 +4,6 @@
     ".material"
   ],
   "_listSkipPattern": [
-    "*/golden/*",
     "*.md",
     ".clang-format",
     "*.po",

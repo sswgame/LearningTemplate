@@ -227,7 +227,7 @@ namespace sw
         vector<DeferredImageCheck>        _listDeferredImage;                                    ///< 시나리오 끝에서 판정할 `<ExpectImage>`
         vector<const AutomationStep*>     _listDeferredImagesDiffer;                             ///< 시나리오 끝에서 판정할 `<ExpectImagesDiffer>`
         vector<DeferredAtMostCheck>       _listDeferredAtMost;                                   ///< 시나리오 끝에서 판정할 값 상한(편집기 UI 캡처의 마젠타 비율)
-        string                            _goldenFolderID;                                       ///< 골든 폴더(시나리오 파일 옆 `golden/`, 에셋 id)
+        string                            _goldenFolderID;                                       ///< 골든 폴더(픽스처 도메인의 `golden/<시나리오 폴더>`, 에셋 id)
         string                            _goldenPrefix;                                         ///< 골든 파일 이름의 앞머리(시나리오 이름)
         expected<test::BaselineWriteMode> _goldenWriteMode{ test::BaselineWriteMode::Off };      ///< 골든을 쓰는 범위(`-scenario-record-missing-golden` · `-scenario-update-golden`) — 두 깃발을 함께 주면 이미지 단언마다 그 이유로 진다
         vector<string>                    _listUnhandledLog;                                     ///< 로그 게이트가 처리하지 않았다고 본 줄(`[Warning] [호출자] (id=…) 본문`)

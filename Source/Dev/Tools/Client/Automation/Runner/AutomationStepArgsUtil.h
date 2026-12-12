@@ -60,7 +60,7 @@ namespace sw
         struct ExpectImageArgs
         {
             AutomationImageRegion _region{};
-            string                _golden{};               ///< 골든 이름(`<시나리오 폴더>/golden/<시나리오>.<이름>.<백엔드>.ppm`)
+            string                _golden{};               ///< 골든 이름(`fixture/golden/<시나리오 폴더>/<시나리오>.<이름>.<백엔드>.ppm`)
             optional<float64>     _maxDifferingFraction{}; ///< `tolerance` — 적지 않으면 정책의 기본
             optional<float64>     _maxMeanDistance{};      ///< `maxMeanDistance`
             optional<uint32>      _maxDeepRegionPixels{};  ///< `maxRegionPixels`
