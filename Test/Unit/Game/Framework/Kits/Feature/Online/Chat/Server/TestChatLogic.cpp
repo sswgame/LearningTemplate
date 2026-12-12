@@ -123,17 +123,20 @@ namespace
         void releaseSubscription( uint64 /*id*/ ) override {}
     };
 
-    /** @brief 운영 견본(`Hub.online.json` 의 채팅 `_spam`)과 같은 도배 한도를 채운 설정입니다 — 한도는 필수라 빈 설정은 서지 않는다. */
+    /**
+     * @brief 도배 · 신고 한도를 채운 설정입니다 — 한도는 필수라 빈 설정은 서지 않는다. 버스트는 운영 견본(`Hub.online.json`)의 두 배라 서버 전체 창이
+     *        계정마다 보내기 5 번 · 신고 3 번이다. 시계를 밀지 않으므로 테스트 하나가 한 계정으로 쓸 수 있는 몫이다.
+     */
     ChatLogicDesc makeChatSettings()
     {
         ChatLogicDesc settings;
         settings._spam._refillIntervalMs  = Duration::fromMilliseconds( 1000 );
         settings._spam._repeatWindowMs    = Duration::fromMilliseconds( 10000 );
-        settings._spam._burstCount        = 5;
+        settings._spam._burstCount        = 10;
         settings._spam._maxRepeatCount    = 2;
         settings._maxChannelPerMember     = kChannelLimit;
         settings._reportContextCount      = 10;
-        settings._reportBurst             = 3;
+        settings._reportBurst             = 6;
         settings._reportRefillIntervalMs  = Duration::fromMilliseconds( 60000 );
         settings._sanctionCacheMs         = Duration::fromMilliseconds( 60000 );
         settings._maxQueuedHistory        = 4096;

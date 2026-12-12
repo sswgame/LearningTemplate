@@ -19,6 +19,7 @@ namespace
     constexpr AccountID        kBob   = 12;
     constexpr AccountID        kCarol = 13;
     constexpr AccountID        kDave  = 14;
+    constexpr AccountID        kStranger = 15; ///< 거절될 초대의 대상이다. 받은 초대 한도(창 하나에 2 번)를 수락할 계정과 나누지 않는다
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief 파티 찾기의 답을 받습니다. */
@@ -310,7 +311,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteAndAcceptRules )
 
     SW_EXPECT_TRUE( rig.invite( kAlice, kAlice ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.invite( kAlice, kInvalidAccountID ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.invite( kBob, kCarol ) == MatchmakingResult::NotInParty );
+    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ) == MatchmakingResult::NotInParty );
     SW_EXPECT_TRUE( rig.accept( kBob, partyID ) == MatchmakingResult::InviteMissing );
 
     (void)rig.takeNotifications();
@@ -323,7 +324,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteAndAcceptRules )
 
     SW_EXPECT_TRUE( rig.accept( kBob, partyID ) == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), rig.find( kAlice )._party._listMemberID.size() );
-    SW_EXPECT_TRUE( rig.invite( kBob, kCarol ) == MatchmakingResult::NotPartyLeader );
+    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ) == MatchmakingResult::NotPartyLeader );
     SW_EXPECT_TRUE( rig.invite( kAlice, kBob ) == MatchmakingResult::AlreadyInParty );
 
     SW_EXPECT_TRUE( rig.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
