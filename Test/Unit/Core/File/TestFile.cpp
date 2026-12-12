@@ -654,7 +654,7 @@ SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
 SW_TEST_CASE( FileTest, ConcurrentWriteTargetsShareMissingParents )
 {
     constexpr int32        kOpenerCount = 6;
-    constexpr int32        kRoundCount  = 200;
+    constexpr int32        kRoundCount  = 50; // 판마다 경쟁 구간이 독립으로 열린다. 200 판은 혼자 돌아도 20 초를 넘어 시한 30 초에 붙었다
     const sw::AbsolutePath root         = sw::test::makeScratchPath( "SwConcurrentParentsTest" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root ).has_value() );
     sw::atomic<int32> failCount{ 0 };
