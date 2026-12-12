@@ -6,6 +6,7 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/Process.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "sw/config/ConfigConstants.h"
@@ -13,19 +14,22 @@
 using namespace sw;
 
 /**
- * @brief [ProcessRootsTest] 위쪽 폴더에 `Content` 만 우연히 있으면 소스 트리가 아니고, 빌드 파일(`CMakeLists.txt`)이 함께 있어야 소스 트리 루트다
- * @details 배포본을 `D:/Games/Content/…` 아래 두면 `Content` 하나로는 소스 트리로 읽어 개발 정책 파일을 읽었다.
+ * @brief [ProcessRootsTest] 소스 트리는 configure 가 바이너리 폴더에 쓴 파일(`config::kFileSourceTree`)이 정한다. 위쪽 폴더에 `Content` 와 빌드 파일이 있어도 그 파일이 없으면 배포본이다
+ * @details 변이: 예전처럼 위쪽 폴더를 훑어 `Content` · `CMakeLists.txt` 로 짐작하면 첫 단언이 진다(남의 소스 트리 아래 둔 배포본이 그 트리를 읽는다).
+ *          파일의 앞뒤 공백 · 줄바꿈을 떼지 않으면 둘째 단언이 진다.
  */
-SW_TEST_CASE( ProcessRootsTest, ContentAloneIsNotASourceTree )
+SW_TEST_CASE( ProcessRootsTest, SourceTreeComesFromTheBuildFile )
 {
     const AbsolutePath outer  = test::makeScratchPath( "fakeRoot" );
     const AbsolutePath binary = outer.join( "Game/Bin" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( binary ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( outer.join( constant::path::kContentFolder ) ).has_value() );
-    // 스크래치 폴더는 저장소 안이라 더 위에서 진짜 소스 트리를 찾을 수 있다. 가짜 루트에서 멈추지만 않으면 된다.
-    SW_EXPECT_TRUE( ProcessRoots::findSourceTreeRoot( binary ).str() != outer.str() );
-
     SW_REQUIRE_TRUE( FileUtil::writeFile( outer.join( "CMakeLists.txt" ), string_view( "project(Fake)\n" ) ).has_value() );
+    SW_EXPECT_TRUE( ProcessRoots::findSourceTreeRoot( binary ).empty() );
+
+    StringBuilder<constant::buffer::kMax256> line;
+    line.appendFormat( "%#\n", outer.str() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( binary.join( config::kFileSourceTree ), line.view() ).has_value() );
     SW_EXPECT_EQUAL( outer.str(), ProcessRoots::findSourceTreeRoot( binary ).str() );
 }
 

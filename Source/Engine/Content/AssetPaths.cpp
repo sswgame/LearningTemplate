@@ -584,7 +584,7 @@ namespace sw
         static_assert( AssetPathsRootInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
         static_assert( AssetPathsRootInternal::kArrRoleRow[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsRootInternal::getRow( ContentRootKind::Source )._domain,
                        "the ImportSource role must name the source root of ContentFolders.json _roots" );
-        // Core 는 엔진 표를 읽기 전에 이 폴더로 소스 트리를 찾는다(`ProcessRoots::findSourceTreeRoot`).
+        // Core 는 엔진 표를 읽기 전에 이 폴더로 소스 트리 파일이 적은 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Authored )._folder == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match the authored root of ContentFolders.json _roots" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._folder == string_view{ constant::path::kContentRawFolder }, "kContentRawFolder must match the source root of ContentFolders.json _roots" );
     } // namespace

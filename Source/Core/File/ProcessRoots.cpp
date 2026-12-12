@@ -19,9 +19,6 @@ namespace sw
     {
         struct ProcessRootsInternal
         {
-            /** @brief 소스 트리 루트에 `Content` 와 함께 있어야 하는 빌드 파일입니다. */
-            static constexpr const utf8* kSourceTreeMarker = "CMakeLists.txt";
-
             /** @brief 절대 경로를 만들거나 멈춥니다 - 루트는 폴백 없이 정해져야 한다. */
             static AbsolutePath requireAbsolute( const string& path, const utf8* pWhat )
             {
@@ -92,8 +89,8 @@ namespace sw
                     project = binary;
                 if ( project.empty() )
                 {
-                    reportFatalError( "ProcessRoots: no source tree ('%#' with '%#') above the binaries '%#' and no '%#' beside them", constant::path::kContentFolder,
-                                      kSourceTreeMarker, binary.str(), constant::path::kPacksFolder );
+                    reportFatalError( "ProcessRoots: 바이너리 폴더 '%#' 에 소스 트리 파일 '%#'(configure 가 쓴다)도 '%#' 폴더(패키지)도 없다", binary.str(), config::kFileSourceTree,
+                                      constant::path::kPacksFolder );
                 }
 
                 // 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어 쓰는 두 뿌리를 하나로 모아 그 게임의 사용자 데이터 쪽에 둔다
@@ -120,19 +117,23 @@ namespace sw
 
 namespace sw
 {
-    AbsolutePath ProcessRoots::findSourceTreeRoot( const AbsolutePath& startFolder )
+    AbsolutePath ProcessRoots::findSourceTreeRoot( const AbsolutePath& binary )
     {
-        AbsolutePath folder = startFolder;
-        while ( folder.empty() == false )
+        static constexpr uint64 kMaxFileBytes = 4096; // 절대 경로 한 줄이다
+        const AbsolutePath      file          = binary.join( config::kFileSourceTree );
+        string                  text;
+        const ReadResult        result = FileUtil::readOptionalTextFile( file, text, kMaxFileBytes );
+        if ( result == ReadResult::Missing )
+            return {};
+        if ( result == ReadResult::Invalid )
+            reportFatalError( "ProcessRoots: 소스 트리 파일 '%#' 을 읽지 못했다", file.str() );
+        const AbsolutePath root = ProcessRootsInternal::requireAbsolute( string{ StringUtil::trim( text ) }, "source tree" );
+        if ( FileUtil::isFolder( root.join( constant::path::kContentFolder ) ) == false )
         {
-            if ( FileUtil::isFolder( folder.join( constant::path::kContentFolder ) ) && FileUtil::isRegularFile( folder.join( ProcessRootsInternal::kSourceTreeMarker ) ) )
-                return folder;
-            const AbsolutePath parent = folder.getParent();
-            if ( parent.empty() || parent.str() == folder.str() )
-                break;
-            folder = parent;
+            reportFatalError( "ProcessRoots: '%#' 가 적은 소스 트리 '%#' 에 '%#' 폴더가 없다 - 빌드 폴더를 옮겼거나 소스 트리가 사라졌다. 다시 configure 한다", file.str(), root.str(),
+                              constant::path::kContentFolder );
         }
-        return {};
+        return root;
     }
 
     AbsolutePath ProcessRoots::findInstalledSavedFolder( const AbsolutePath& binary, string_view gameName )
