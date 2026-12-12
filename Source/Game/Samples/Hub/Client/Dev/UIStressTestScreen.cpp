@@ -5,6 +5,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
@@ -21,8 +22,8 @@
 #include "Engine/UI/Widgets/ImageWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
-SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestUiWidgets, 0, "UI 벤치 — 격자 셀 수(셀마다 테두리 · 아이콘 · 글, 대부분 스크롤 밖) (0=사용 안 함)" );
-SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestUiChurn, 0, "UI 벤치 — 프레임마다 글을 바꾸는 셀 수(앞쪽 보이는 셀 안에서 돈다)" );
+SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestUiWidgets, 0, "UI 벤치 — 격자 셀 수(셀마다 테두리 · 아이콘 · 글, 대부분 스크롤 밖) (0=사용 안 함)", 0, sw::MathUtil::kMaxInt32 );
+SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestUiChurn, 0, "UI 벤치 — 프레임마다 글을 바꾸는 셀 수(앞쪽 보이는 셀 안에서 돈다)", 0, sw::MathUtil::kMaxInt32 );
 SW_TEST_GLOBAL_VARIABLE( bool, gv_stressTestUiOpacityPulse, false, "UI 벤치 — 프레임마다 화면 루트 불투명도를 바꿔 보이는 자손 전체를 다시 칠하게 한다 (조상 kTransform 비용 측정)" );
 
 namespace sw
@@ -101,7 +102,7 @@ namespace sw
             /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). */
             static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
             {
-                const uint32              wanted    = gv_stressTestUiWidgets > 0 ? static_cast<uint32>( gv_stressTestUiWidgets ) : 0u;
+                const uint32              wanted    = static_cast<uint32>( gv_stressTestUiWidgets );
                 UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.findScreen( current ) );
                 const uint32              cellCount = pBench != nullptr ? pBench->getCellCount() : 0u;
                 if ( wanted == cellCount )
@@ -169,7 +170,7 @@ namespace sw
                 pRoot->setOpacity( ( _frameIndex & 1u ) == 0 ? 1.0f : kPulseOpacity );
         }
         const uint32 window = _listCellText.size() < kChurnWindow ? static_cast<uint32>( _listCellText.size() ) : kChurnWindow;
-        const uint32 churn  = gv_stressTestUiChurn > 0 ? static_cast<uint32>( gv_stressTestUiChurn ) : 0u;
+        const uint32 churn  = static_cast<uint32>( gv_stressTestUiChurn );
         if ( window == 0 || churn == 0 )
             return;
         WidgetTree& tree = getTree();

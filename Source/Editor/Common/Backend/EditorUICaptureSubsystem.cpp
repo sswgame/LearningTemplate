@@ -35,7 +35,7 @@ namespace sw::editor
      * @details `-gv_screenshotEditorFrame=N`(기본 60) 번째 에디터 UI 프레임에 찍는다. 도킹 배치와 글꼴 아틀라스가 자리 잡을 때까지 기다리는 값이다.
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_screenshotEditor, "", "에디터 UI 전체(ImGui 패널 + 플로팅 창)를 이 경로(.png)에 한 장 찍는다 (비면 사용 안 함)" );
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_screenshotEditorFrame, 60, "-gv_screenshotEditor 를 찍을 에디터 UI 프레임 번호 (기본 60)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotEditorFrame, 60, "-gv_screenshotEditor 를 찍을 에디터 UI 프레임 번호 (기본 60)", 1, MathUtil::kMaxInt32 );
 } // namespace sw::editor
 
 namespace sw::editor
@@ -225,7 +225,7 @@ namespace sw::editor
         if ( _uiFrameCount == 1u && gv_screenshotEditor.get().empty() == false )
             EditorUICaptureSubsystemInternal::expectStartupCapture(); // 첫 사진(기본 60 프레임 뒤)보다 앞서 알린다
         const bool bGlobalDue = gv_screenshotEditor.get().empty() == false && _bGlobalRequested == SW_FALSE &&
-                                _uiFrameCount >= static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_screenshotEditorFrame ), 1 ) );
+                                _uiFrameCount >= static_cast<uint32>( static_cast<int32>( gv_screenshotEditorFrame ) );
         if ( bGlobalDue )
         {
             _bGlobalRequested = SW_TRUE;

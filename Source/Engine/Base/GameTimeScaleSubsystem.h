@@ -24,7 +24,7 @@ namespace sw
     /**
      * @class GameTimeScaleSubsystem
      * @brief 게임 시간 배율입니다. 값은 전역 변수 `gv_timeScale` 하나에 있습니다(에디터 툴바 · 전역 변수 패널 · 콘솔 `timescale` 이 같은 값을 씁니다).
-     * @details 0 이면 게임 시간이 멈춥니다(에디터 UI 와 에디터 카메라는 자기 시간으로 계속 돕니다). 범위 밖은 `kMinScale` · `kMaxScale` 로 자릅니다.
+     * @details 0 이면 게임 시간이 멈춥니다(에디터 UI 와 에디터 카메라는 자기 시간으로 계속 돕니다). `set` 은 범위 밖을 `kMinScale` · `kMaxScale` 로 자르고, 콘솔 · 명령줄의 전역 변수 쓰기는 범위 밖을 거절합니다(`SW_GLOBAL_VARIABLE_RANGE`).
      *          정지 요청 수와 이번 프레임의 실제 경과는 이 서비스(서비스 범위 — `engine::` · `game::` · `editor::getSubsystem<GameTimeScaleSubsystem>()`)가 든다(정적 칸이 아니다).
      */
     class SW_API GameTimeScaleSubsystem final : public Subsystem

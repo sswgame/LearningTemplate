@@ -23,6 +23,8 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
+#include <limits>
+
 namespace sw
 {
     /**
@@ -35,11 +37,18 @@ namespace sw
      * @details 성능 설정이라 배포본에도 있다 — 약한 기기(모바일)가 군중 전체를 텍스처 애니메이션으로 돌린다. 언리얼 Animation Sharing 의 플랫폼별 스케일러빌리티 · 유니티 GPU 군중 설정과 같은 자리다.
      */
     SW_GLOBAL_VARIABLE( int32, gv_animationForceVertexAnimation, 0, "Draw every crowd-shared skeletalMesh with vertex animation regardless of distance (low-end scalability, verification)" );
+
+    namespace
+    {
+        constexpr int32 kAutoLODGrade = -1; ///< 등급을 고정하지 않는다(판정한 등급을 쓴다)
+    } // namespace
+
     /**
      * @brief `-gv_animationLODGrade=2` — 모든 유닛의 LOD 등급을 이 값으로 두고 노드를 페이드 없이 바로 바꿉니다(그래프 · 리그 노드의 `max_lod`). -1 이면 판정한 등급입니다.
      * @details 품질 설정이라 배포본에도 있다 — 언리얼 `r.SkeletalMeshLODBias` · `r.ForceLOD`(스케일러빌리티 콘솔 변수)와 같은 자리다. 시나리오(riglod · animgraphlod)가 등급마다의 모양을 본다.
      */
-    SW_GLOBAL_VARIABLE( int32, gv_animationLODGrade, -1, "Force every skeletalMesh's animation LOD grade (graph layers, blend branches and rig nodes compare it with max_lod; -1 = judged grade)" );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_animationLODGrade, kAutoLODGrade, "Force every skeletalMesh's animation LOD grade (graph layers, blend branches and rig nodes compare it with max_lod; -1 = judged grade)",
+                              kAutoLODGrade, static_cast<int32>( std::numeric_limits<uint8>::max() ) );
 
     namespace
     {
@@ -463,7 +472,7 @@ namespace sw
             // 고정한 등급은 페이드 없이 바로 그 등급의 끝 상태다 — 시간을 멈춘(gv_timeScale=0) 검증이 같은 시각의 두 장을 견줄 수 있게.
             if ( gv_animationLODGrade >= 0 )
             {
-                state._lodGrade        = static_cast<uint8>( MathUtil::min( static_cast<int32>( gv_animationLODGrade ), 255 ) );
+                state._lodGrade        = static_cast<uint8>( static_cast<int32>( gv_animationLODGrade ) ); // uint8 범위는 정의가 지킨다
                 state._nodeFadeSeconds = Duration::zero();
             }
         }

@@ -90,6 +90,7 @@
 | 열쇠 순 · 겹침 없는 목록 | `sw::map` · `sw::set`(정렬 벡터, `insert().second` 가 겹침을 거절, 이진 탐색). 열쇠가 원소 안에 들면 원소와 열쇠 글을 양쪽 순서로 받는 투명 비교자(`using is_transparent = void`, 예: `PackChunkFiles::NameLess`)를 주고 `find( string_view )` 로 찾는다 | Core/Container/map.h · set.h | `std::lower_bound` 자리에 손으로 넣고 겹침을 따로 보는 벡터 |
 | 쓰임마다 다른 정수 번호(섞어 넘기면 컴파일 오류) | `TypedID<TTag, TValue, kNone>` | Core/Base/PassKey.h | 맨 `uint32` · `uint64` 번호를 다른 번호 자리에 넘기기 |
 | 상태 바이트 쓰기 · 읽기(한 함수가 두 방향을 낸다) | `StateIO`(`value` · `list( 목록, 원소 최소 바이트, 함수 )` · `section`) | Engine/Serialization/Serializer/StateIO.h | 한 상태 형식에 쓰기 함수와 읽기 함수를 따로 두기(`writeState` · `readState( Archive& )` 짝은 린트 `code-patterns` 의 `statePair` 가 막는다) |
+| 수 전역 변수(int32 · float32)가 받는 값의 범위 | `SW_GLOBAL_VARIABLE_RANGE` · `SW_TEST_GLOBAL_VARIABLE_RANGE`(`GlobalVariableRange`, 양 끝 포함, 기본값이 범위 안인지는 컴파일이 본다). 콘솔 · 명령줄 · 에디터 · `setValue` 가 범위 밖 값을 거절하고 값을 그대로 둔다. 0 · -1 처럼 "끔" 을 뜻하는 값은 범위에 넣고 읽는 쪽이 그 값을 가른다 | Core/GlobalVariable/GlobalVariableManager.h | 읽는 곳마다 `MathUtil::clamp` · `max` · `> 0 ? :` 로 다시 자르기 |
 | 씬 오브젝트 id 를 열쇠로 든 기록을 오브젝트가 놓일 때 지우기 | 씬 서브시스템은 `ISceneSubsystem::onObjectsDestroyed( span<const uint64> )`(지연 파괴가 놓은 id, 같은 id 로 다시 만든 것은 빠진다, 씬 비우기는 `onSceneCleared`), 씬 부품은 `GameObjectManager::processDeferredDestruction` 이 부르는 자리에 한 줄을 더한다(`DerivedSpawnLedger::removeObjects`) | Engine/Object/GameObject/Subsystem/ISceneSubsystem.h | 표 크기 문턱 · 구조 세대마다 표를 훑어 `findGameObjectByID` 로 산 것만 남기는 덜어 내기 |
 
 ## 만들지 않은 공용 형식

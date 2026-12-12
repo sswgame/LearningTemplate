@@ -48,10 +48,10 @@ namespace sw
     } // namespace
 
     SW_GLOBAL_VARIABLE( bool, gv_scenePreload, true, "씬 로드 요청 때 쿠킹이 구운 프리로드 목록(<씬>.preload.json)의 파일을 미리 읽는다 (끄면 씬이 에셋을 잡을 때 읽는다)" );
-    SW_GLOBAL_VARIABLE( int32, gv_scenePreloadInFlight, 8, "씬 프리로드가 한 번에 걸어 두는 읽기 요청 수 (프레임에 IO 를 몰지 않는 예산)" );
-    SW_GLOBAL_VARIABLE( int32, gv_scenePreloadPinMegabytes, 256, "씬 프리로드가 캐시에 붙드는 에셋 바이트 합의 상한 (MB, 넘으면 오래 안 쓴 것부터 놓는다)" );
-    SW_GLOBAL_VARIABLE( int32, gv_scenePreloadHoldFrames, 120, "로드가 끝난 뒤 프리로드를 붙들고 있는 프레임 수 (씬이 에셋을 잡을 시간)" );
-    SW_GLOBAL_VARIABLE( int32, gv_scenePreloadAheadFrames, kPreloadAheadFrames, "열기 전에 미리 읽은 씬(preloadScene)을 열지 않고 붙들고 있는 프레임 수 (지나면 놓는다)" );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadInFlight, 8, "씬 프리로드가 한 번에 걸어 두는 읽기 요청 수 (프레임에 IO 를 몰지 않는 예산)", 1, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadPinMegabytes, 256, "씬 프리로드가 캐시에 붙드는 에셋 바이트 합의 상한 (MB, 넘으면 오래 안 쓴 것부터 놓는다)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadHoldFrames, 120, "로드가 끝난 뒤 프리로드를 붙들고 있는 프레임 수 (씬이 에셋을 잡을 시간)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadFrames, kPreloadAheadFrames, "열기 전에 미리 읽은 씬(preloadScene)을 열지 않고 붙들고 있는 프레임 수 (지나면 놓는다)", 0, MathUtil::kMaxInt32 );
     // 언리얼 PIE 가 에디터 데이터로 World Partition 을 스트리밍하는 자리 — 셀은 쿠킹본에만 있어 소스 콘텐츠 실행(개발 · 시나리오)은 셀 경계를 밟지 못한다.
     SW_GLOBAL_VARIABLE( bool, gv_sceneStreamSourceCells, false, "스트리밍하는 씬을 소스(XML)로 열 때 쿠커처럼 메모리에서 셀로 나눠 스트리밍한다 (쿠킹본은 이미 셀이 있다)" );
     SW_GLOBAL_VARIABLE( int32, gv_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
@@ -411,9 +411,9 @@ namespace sw
         vector<string> listAsset;
         if ( ScenePreloadList::read( AssetID{ listPath }, listAsset ) == false || listAsset.empty() )
             return nullptr; // 읽지 못한 이유는 읽기가 남겼다. 로드는 그대로 간다
-        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_scenePreloadInFlight ), 1 ) ) );
+        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
         if ( _services._pAssetManager != nullptr )
-            pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( MathUtil::max( static_cast<int32>( gv_scenePreloadPinMegabytes ), 0 ) ) * constant::memory::kBytesPerMegabyte );
+            pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
         return pPreload;
     }
 
@@ -447,7 +447,7 @@ namespace sw
             if ( pQueue != nullptr )
                 _pAheadPreload->update( *pQueue );
             ++_aheadHeldFrames;
-            if ( _aheadHeldFrames >= static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_scenePreloadAheadFrames ), 0 ) ) )
+            if ( _aheadHeldFrames >= static_cast<uint32>( static_cast<int32>( gv_scenePreloadAheadFrames ) ) )
                 _pAheadPreload.reset();
         }
         if ( _pScenePreload == nullptr )
@@ -457,7 +457,7 @@ namespace sw
         if ( _bLoadInFlight.load( std::memory_order_acquire ) )
             return;
         ++_preloadHeldFrames;
-        if ( _preloadHeldFrames >= static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_scenePreloadHoldFrames ), 0 ) ) )
+        if ( _preloadHeldFrames >= static_cast<uint32>( static_cast<int32>( gv_scenePreloadHoldFrames ) ) )
             _pScenePreload.reset();
     }
 

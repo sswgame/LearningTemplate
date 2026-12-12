@@ -47,8 +47,8 @@ namespace sw
     {
         RenderDiagnosticsPolicy _diagnostics{};                                           ///< 이 프레임의 진단 정책(`RenderDiagnostics::get` 의 그 프레임 값 — 라이트 그리드 생산자 · 안개 진단 · 메시지 예산)
         DisplayOutputDesc       _displayOutput{};                                         ///< 화면 출력 장치 값(`-gv_displayOutput` · 사용자 설정 display.hdr — 주 패킷은 엔진 렌더러가 능력에 맞춘 값으로 덮는다)
-        float32                 _upscalerSharpness{ 0.2f };                               ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 0 으로 자른 값 — `-gv_upscalerSharpness`)
-        uint32                  _shadowMapResolution{ 2048 };                             ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위로 자른 값 — 사용자 설정 graphics.shadowQuality)
+        float32                 _upscalerSharpness{ 0.2f };                               ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 변수 정의가 거절한다 — `-gv_upscalerSharpness`)
+        uint32                  _shadowMapResolution{ 2048 };                             ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위만 변수가 받는다 — 사용자 설정 graphics.shadowQuality)
         int32                   _postQuality{ 2 };                                        ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
         int32                   _upscaler{ 0 };                                           ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
         uint32                  _psoVariantDelayFrames{ 0 };                              ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`-gv_psoVariantDelayFrames`, 대신 그리기 시나리오 — 배포는 0)

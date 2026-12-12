@@ -220,7 +220,7 @@ namespace sw
      * @details 애니메이션 시스템의 의존 레벨(몸 = 레벨 0, 부품 = 레벨 1)과 연결 성분(캐릭터마다 K+1 개)을 재는 스위치입니다. 부품은 메시가 없고 몸과 같은 스켈레톤만 가져
      *          평가 비용만 더합니다. 대조군은 같은 총 유닛 수를 독립 캐릭터로 채웁니다(`-gv_stressTestCharacters` = N × (1 + K), 부품 없음).
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestCharacterFollowers, 0, "벤치 캐릭터마다 리더 포즈 부품 유닛 수 (0=없음, 의존 레벨 · 성분 측정)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestCharacterFollowers, 0, "벤치 캐릭터마다 리더 포즈 부품 유닛 수 (0=없음, 의존 레벨 · 성분 측정)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestCharacterWeapon=1`: 벤치 캐릭터마다 후처리 리그(`knight_weapon.rig.xml`)가 달린 무기 유닛을 더합니다.
@@ -248,7 +248,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestRagdolls, 0, "벤치 래그돌 군중 수 (0=사용 안 함, KayKit 스켈레톤 — 쓰러지고 일어나기를 반복)" );
 
     /** @brief `-gv_stressTestRagdollPeriod=P`: 군중의 각 캐릭터가 P 프레임마다 서 있으면 쓰러지고 쓰러져 있으면 일어납니다(시작 프레임은 인덱스로 흩어 놓습니다). */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestRagdollPeriod, 60, "래그돌 군중이 상태를 바꾸는 주기 (프레임)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRagdollPeriod, 60, "래그돌 군중이 상태를 바꾸는 주기 (프레임)", 1, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestMaterialInstances=1`: 벤치 큐브마다 개별 MaterialInstance 를 줍니다.
@@ -271,7 +271,7 @@ namespace sw
      * @details 기본값 1 에서는 모든 큐브가 한 배치로 합쳐져서 드로우 경로(드로우별 상수와 바인딩)를 전혀 측정하지 못합니다.
      *          실제 씬은 늘 여러 메시를 쓰므로, 드로우 경로를 측정하거나 다중 배치 버그를 찾으려면 이 값을 올립니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMeshVariants, 1, "벤치 메시 종류 수 (= 배치 수, 드로우 경로 측정용)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMeshVariants, 1, "벤치 메시 종류 수 (= 배치 수, 드로우 경로 측정용)", 1, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestTransparent=<퍼센트>`: 벤치 큐브 중 이 비율을 투명으로 만듭니다(0 이면 전부 불투명).
@@ -280,7 +280,7 @@ namespace sw
      *          실행하지 않습니다. 투명 큐브는 소수의 머티리얼 인스턴스를 나눠 쓰므로 한 배치에 투명
      *          인스턴스가 여럿 들어갑니다. 그래야 배치 안의 정렬이 실제로 검사됩니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestTransparent, 25, "벤치 큐브 중 투명으로 만들 비율 (퍼센트)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestTransparent, 25, "벤치 큐브 중 투명으로 만들 비율 (퍼센트)", 0, 100 );
 
     /**
      * @brief `-gv_stressTestMaterialChurn=N`: 매 프레임 머티리얼 인스턴스 N 개의 값을 무작위로 바꿉니다.
@@ -288,7 +288,7 @@ namespace sw
      *          "바뀐 것만 업로드하는" 경로(`GPUMaterialGroupBuffer::_lastBytes` 비교, 인스턴스 CB 재작성,
      *          구조 버퍼 재업로드)를 한 번도 실행하지 않습니다. 이 스위치가 그 경로를 매 프레임 실행합니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialChurn, 0, "프레임당 값을 무작위로 바꿀 머티리얼 인스턴스 수 (0=사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMaterialChurn, 0, "프레임당 값을 무작위로 바꿀 머티리얼 인스턴스 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestMaterialChurnAdd=N`: 매 프레임 인스턴스 N 개를 새로 붙이거나 제거합니다.
@@ -299,7 +299,7 @@ namespace sw
      *          실제로 사라지는지(상수 버퍼 해제 포함)도 함께 검사합니다.
      * @note 인스턴스 수는 512개에서 멈춘다. 그 뒤로는 새로 붙이는 대신 제거하는 쪽으로 기운다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialChurnAdd, 0, "프레임당 새로 붙이거나 떼어낼 머티리얼 인스턴스 수 (0=사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMaterialChurnAdd, 0, "프레임당 새로 붙이거나 떼어낼 머티리얼 인스턴스 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestMaterialChurnKeyword=N`: N 프레임마다 인스턴스 하나의 런타임 스위치를 바꿉니다. 큐브는 스위치를 선언한 머티리얼(`_permutationMaterial`)을 씁니다.
@@ -307,7 +307,7 @@ namespace sw
      *          만들어지므로 프레임 시간이 크게 튑니다. 성능 측정용이 아니라 퍼뮤테이션 경로가 살아 있는지
      *          확인하는 스위치입니다. 값은 크게 줍니다(예: 60 은 1초에 한 번).
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialChurnKeyword, 0, "N 프레임마다 런타임 스위치를 흔듭니다 (0=사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMaterialChurnKeyword, 0, "N 프레임마다 런타임 스위치를 흔듭니다 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestMaterialChurnSwap=N`: 매 프레임 큐브 N 개의 머티리얼 인스턴스를 이미 있는 다른 인스턴스로 바꿉니다(메시 컴포넌트의 머티리얼 교체).
@@ -315,7 +315,7 @@ namespace sw
      *          다시 나누기(`GT.GPUScene.build.partition`)로 가지 않는지 잰다. 같은 부모의 인스턴스로만 바꾼다(블렌드가 뒤집히지 않게).
      *          `-gv_stressTestMaterialInstances=1` 과 함께 쓴다(돌려 쓸 인스턴스가 큐브 수만큼 있다).
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialChurnSwap, 0, "프레임당 머티리얼 인스턴스를 다른 기존 인스턴스로 바꿀 큐브 수 (0=사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMaterialChurnSwap, 0, "프레임당 머티리얼 인스턴스를 다른 기존 인스턴스로 바꿀 큐브 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestMeshShapes=N`: 벤치가 섞어 쓸 도형 수입니다(1 은 큐브만, 최대 5).
@@ -325,7 +325,7 @@ namespace sw
      * @note 기본값이 1 인 이유는 기존 측정과 스크린샷을 그대로 유지하기 위해서입니다. 도형을 섞으면 이미지가
      *       달라지므로 큐브만 쓴 측정값과 직접 비교할 수 없습니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMeshShapes, 1, "벤치가 섞어 쓸 도형 수 (1=큐브만 · 최대 5: 큐브·구·실린더·캡슐·원뿔)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMeshShapes, 1, "벤치가 섞어 쓸 도형 수 (1=큐브만 · 최대 5: 큐브·구·실린더·캡슐·원뿔)", 1, static_cast<int32>( SW_COUNT_OF( kArrBenchShape ) ) );
 
     /**
      * @brief `-gv_stressTestMeshMorph=1`: 벤치 도형의 정점을 GPU 가 매 프레임 변형합니다.
@@ -369,7 +369,7 @@ namespace sw
      * @details "일부만 움직이는 씬"을 측정하기 위한 스위치입니다. 트랜스폼 플러시는 더티 루트만 순회하므로 그 이득은
      *          전부 움직이는 벤치에서는 보이지 않습니다. 10 이면 열 개 중 하나만 씁니다(index % 100 < percent).
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMovePercent, 100, "프레임마다 위치·스케일을 다시 쓰는 큐브의 비율 (퍼센트, 기본 100)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMovePercent, 100, "프레임마다 위치·스케일을 다시 쓰는 큐브의 비율 (퍼센트, 기본 100)", 0, 100 );
 
     /**
      * @brief `-gv_stressTestInstanced=1`: 큐브를 GameObject 와 SceneComponent 없이 메시 인스턴스 배치(언리얼의 ISM 에 해당)로 만듭니다.
@@ -417,14 +417,14 @@ namespace sw
      * @details 스폰과 파괴 경로(이름 유일화, 풀, 레지스트리)와 "틱 멤버십이 매 프레임 바뀌는" 틱 레지스트리를 측정합니다. 새 큐브는 같은 메시
      *          종류와 기본 머티리얼을 쓰고, 무버(`-gv_stressTestTickMovers`)도 함께 붙습니다. `-gv_stressTestInstanced=1` 이면 인스턴스 격자 옆에 메시 컴포넌트 큐브 N 개를 따로 두고 그것을 돌립니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestSpawnChurn, 0, "프레임마다 큐브 N 개를 지우고 같은 자리에 새로 만든다 (스폰·파괴·틱 레지스트리 측정)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestSpawnChurn, 0, "프레임마다 큐브 N 개를 지우고 같은 자리에 새로 만든다 (스폰·파괴·틱 레지스트리 측정)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestAppearanceChurn=N`: N 프레임마다 프리팹 캐릭터(`-gv_stressTestCharacterPrefab`)마다 외형 씨앗을 바꿔 다시 입힙니다(게임 중 꾸미기 · 차림 교체가 잦은 게임의 패턴).
      * @details 씨앗은 `kAppearanceChurnSeeds` 개 안에서 돈다 — 차림 수가 유한해 구운 메시 캐시가 적중하기 시작하고, 수백 번 바꿔도 오브젝트 · 캐시 항목이 늘지 않아야 한다
      *          (시나리오 load/appearancechurn 이 `Scene.ObjectCount` · `Appearance.BakedMeshEntries` 로 본다). 외형이 없는 프리팹이면 아무것도 하지 않는다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestAppearanceChurn, 0, "N 프레임마다 벤치 캐릭터의 외형 씨앗을 바꿔 다시 입힌다 (0=끔 · 꾸미기 교체 · 캐시 · 수명 측정)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestAppearanceChurn, 0, "N 프레임마다 벤치 캐릭터의 외형 씨앗을 바꿔 다시 입힌다 (0=끔 · 꾸미기 교체 · 캐시 · 수명 측정)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestViews=N`: 격자를 둘러보는 캡처 카메라(CCTV) N 개를 둡니다(렌더 텍스처 512², 프레임마다 그립니다).
@@ -741,12 +741,12 @@ namespace sw
 
         // 메시 종류 수입니다. 배치 키에 메시가 들어가므로 종류 수가 곧 배치 수입니다. 1 이면 배치가 하나로 합쳐져서
         // 드로우 경로(드로우별 상수와 바인딩)를 전혀 측정하지 못합니다. 실제 씬은 늘 여러 메시를 씁니다.
-        uint32 meshVariantCount = static_cast<uint32>( MathUtil::max( 1, static_cast<int32>( gv_stressTestMeshVariants ) ) );
+        uint32 meshVariantCount = static_cast<uint32>( static_cast<int32>( gv_stressTestMeshVariants ) );
         meshVariantCount        = MathUtil::min( meshVariantCount, meshCount );
 
         // 도형을 몇 종 섞을지 정합니다. 1 이면 큐브만 씁니다(기존 측정과 스크린샷을 유지합니다). 스캔 소품이면 종류 = 소품이다.
         const uint32 shapeCount = static_cast<uint32>(
-            MathUtil::clamp( static_cast<int32>( gv_stressTestMeshShapes ), 1, static_cast<int32>( SW_COUNT_OF( kArrBenchShape ) ) ) );
+            static_cast<int32>( gv_stressTestMeshShapes ) );
         if ( gv_stressTestScanProps != 0 )
         {
             // 인스턴스 배치는 머티리얼 포인터 하나를 받는다 — 소품 머티리얼을 캐시에서 쥐고 놓는 수명은 컴포넌트 경로에만 있다.
@@ -774,7 +774,7 @@ namespace sw
         _listBenchExtra.clear();
 
         const uint32 transparentPercent =
-            ( gv_stressTestTransparent > 0 ) ? static_cast<uint32>( MathUtil::min( static_cast<int32>( gv_stressTestTransparent ), 100 ) ) : 0u;
+            static_cast<uint32>( static_cast<int32>( gv_stressTestTransparent ) );
         vector<shared_ptr<MaterialInstance>> listTransparentMaterial;
         if ( transparentPercent > 0 )
             createTransparentMaterials( listTransparentMaterial );
@@ -786,7 +786,7 @@ namespace sw
             spawnInstancedGrid( pObjects, pSceneMaterial, meshCount, meshVariantCount, side, origin );
             // 스폰 · 소멸 부하(`-gv_stressTestSpawnChurn`)는 인스턴스 격자 위에 메시 컴포넌트 큐브를 그 수만큼 따로 두고 `updateSpawnChurn` 이 프레임마다 지우고 새로 만든다 —
             // 큰 인스턴스 집합 옆에서 프리미티브 몇 개가 드나드는 씬(GPUScene 부분 수집 측정, load/instancechurn)이다.
-            const uint32 churnCubeCount = MathUtil::min( static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestSpawnChurn ), 0 ) ), meshCount );
+            const uint32 churnCubeCount = MathUtil::min( static_cast<uint32>( static_cast<int32>( gv_stressTestSpawnChurn ) ), meshCount );
             for ( uint32 index = 0; index < churnCubeCount; ++index )
             {
                 if ( MeshComponent* pMesh = spawnCube( pObjects, pSceneMaterial, index, side, origin ) )
@@ -906,7 +906,7 @@ namespace sw
 
     void StressTestScene::spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody )
     {
-        const uint32 followerCount    = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacterFollowers ), 0 ) );
+        const uint32 followerCount    = static_cast<uint32>( static_cast<int32>( gv_stressTestCharacterFollowers ) );
         const bool   bWeapon          = gv_stressTestCharacterWeapon != 0;
         const bool   bNothingToAttach = followerCount == 0 && bWeapon == false;
         if ( pBody == nullptr || bNothingToAttach )
@@ -1025,7 +1025,7 @@ namespace sw
     {
         if ( _listRagdoll.empty() )
             return;
-        const uint32 period = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestRagdollPeriod ), 1 ) );
+        const uint32 period = static_cast<uint32>( static_cast<int32>( gv_stressTestRagdollPeriod ) );
         const uint32 frame  = _ragdollFrame++;
         if ( frame % kRagdollLogInterval == kRagdollLogInterval - 1u )
         {
@@ -1223,7 +1223,7 @@ namespace sw
         // 틱 무버입니다. 첫 번째 무버만 틱 안에서 위치와 스케일을 씁니다(게임플레이의 일반적인 패턴). 나머지는 틱만 실행되어,
         // 한 오브젝트에 틱 컴포넌트가 여럿일 때의 디스패치 비용을 측정합니다.
         const int32  moverCount  = gv_stressTestTickMovers;
-        const uint32 movePercent = static_cast<uint32>( MathUtil::clamp( static_cast<int32>( gv_stressTestMovePercent ), 0, 100 ) );
+        const uint32 movePercent = static_cast<uint32>( static_cast<int32>( gv_stressTestMovePercent ) );
         for ( int32 moverIndex = 0; moverIndex < moverCount; ++moverIndex )
         {
             StressTestMoverComponent* pMover = pObject->addComponent<StressTestMoverComponent>();
@@ -1262,7 +1262,7 @@ namespace sw
     {
         // 씨앗 수 — 마을 사람 프리셋은 머리 셋 × 옷 둘이라 여덟이면 차림이 모두 나오고 되풀이된다(캐시 적중).
         constexpr uint32 kAppearanceChurnSeeds = 8;
-        const uint32     every                 = ( gv_stressTestAppearanceChurn > 0 ) ? static_cast<uint32>( gv_stressTestAppearanceChurn ) : 0u;
+        const uint32     every                 = static_cast<uint32>( gv_stressTestAppearanceChurn );
         if ( every == 0 || pObjects == nullptr )
             return;
         ++_appearanceChurnFrame;
@@ -1649,7 +1649,7 @@ namespace sw
         const uint32  count       = _listInstanceBatch.empty() ? static_cast<uint32>( _listBenchMesh.size() ) : _instanceCubeCount;
         const uint32  side        = MathUtil::max( _benchGridSide, 1u );
         const float32 origin      = -0.5f * static_cast<float32>( side - 1 ) * _settings._cubeSpacing;
-        const uint32  movePercent = static_cast<uint32>( MathUtil::clamp( static_cast<int32>( gv_stressTestMovePercent ), 0, 100 ) );
+        const uint32  movePercent = static_cast<uint32>( static_cast<int32>( gv_stressTestMovePercent ) );
         if ( _listInstanceBatch.empty() == false )
         {
             // 인스턴스 배치에는 씬 컴포넌트도 배치 쓰기도 없습니다. 월드 행렬을 항목에 바로 적습니다(언리얼의 ISM 에 해당합니다). 회전은
@@ -1743,10 +1743,10 @@ namespace sw
 
     void StressTestScene::updateMaterialChurn( GameObjectManager* pObjects )
     {
-        const uint32 valueChurn   = ( gv_stressTestMaterialChurn > 0 ) ? static_cast<uint32>( gv_stressTestMaterialChurn ) : 0u;
-        const uint32 addChurn     = ( gv_stressTestMaterialChurnAdd > 0 ) ? static_cast<uint32>( gv_stressTestMaterialChurnAdd ) : 0u;
-        const uint32 keywordEvery = ( gv_stressTestMaterialChurnKeyword > 0 ) ? static_cast<uint32>( gv_stressTestMaterialChurnKeyword ) : 0u;
-        const uint32 swapChurn    = ( gv_stressTestMaterialChurnSwap > 0 ) ? static_cast<uint32>( gv_stressTestMaterialChurnSwap ) : 0u;
+        const uint32 valueChurn   = static_cast<uint32>( gv_stressTestMaterialChurn );
+        const uint32 addChurn     = static_cast<uint32>( gv_stressTestMaterialChurnAdd );
+        const uint32 keywordEvery = static_cast<uint32>( gv_stressTestMaterialChurnKeyword );
+        const uint32 swapChurn    = static_cast<uint32>( gv_stressTestMaterialChurnSwap );
         if ( ( valueChurn | addChurn | keywordEvery | swapChurn ) == 0u )
             return;
 
@@ -1842,20 +1842,20 @@ namespace sw
      * @details 기사마다 무기(쇠뇌) · 망토 유닛이 자식으로 붙는다. 비용을 측정하려면 `-gv_stressTestRigEnabled=0` 과 짝으로 돌려
      *          `GT.Animation.evaluate` 차이를 기사 수로 나눈다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestRig, 0, "후처리 리그 데모 기사 수 (0=사용 안 함, 발 디딤 · 시선 · 왼손 IK · 망토 스프링)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRig, 0, "후처리 리그 데모 기사 수 (0=사용 안 함, 발 디딤 · 시선 · 왼손 IK · 망토 스프링)", 0, MathUtil::kMaxInt32 );
 
     /** @brief `-gv_stressTestRigEnabled=0` — 리그 컴포넌트를 끈 채 세웁니다(리그 비용 대조군). */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestRigEnabled, 1, "리그 데모의 PoseModifierComponent 를 켤지 (0=대조군)" );
 
     /** @brief `-gv_stressTestRigView=N` — 리그 데모 카메라(기사 한 명일 때): 0 왼쪽 앞(시선 · 왼손 · 발) · 1 정면 · 2 오른쪽 옆(쇠뇌 · 망토) · 3 오른쪽 뒤(망토 · 발). */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestRigView, 0, "리그 데모 카메라 (0 왼쪽 앞 · 1 정면 · 2 오른쪽 옆 · 3 오른쪽 뒤)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRigView, 0, "리그 데모 카메라 (0 왼쪽 앞 · 1 정면 · 2 오른쪽 옆 · 3 오른쪽 뒤)", 0, 3 );
 
     /** @brief 벤치 공통 스위치 — 0 이면 시간 구동 변화를 멈춘다(StressTestScene.cpp 가 정의). */
     SW_EXTERN_TEST_GLOBAL_VARIABLE( int32, gv_stressTestAnimate );
 
     uint32 StressTestScene::getRigCharacterCount()
     {
-        return static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestRig ), 0 ) );
+        return static_cast<uint32>( static_cast<int32>( gv_stressTestRig ) );
     }
 
     int32 StressTestScene::getRigView()
@@ -2050,7 +2050,7 @@ namespace sw
             {
                 // 한 명 — 상반신 · 다리가 함께 들어오게 비스듬히 가까이(손잡이 · 시선 · 망토 · 발이 한 화면).
                 const float3 arrEye[] = { _settings._rigViewFrontLeft, _settings._rigViewFront, _settings._rigViewRightSide, _settings._rigViewBackRight };
-                pCamera->setLocalPosition( arrEye[MathUtil::clamp( static_cast<int32>( gv_stressTestRigView ), 0, 3 )] );
+                pCamera->setLocalPosition( arrEye[static_cast<int32>( gv_stressTestRigView )] );
                 pCamera->lookAt( _settings._rigViewFocus );
                 continue;
             }
@@ -2121,7 +2121,7 @@ namespace sw
      * @brief `-gv_stressTestWatchFrame=F`: 한 번 일어나는 감시 값(한글 글, 씬 로드)을 거는 벤치 프레임입니다.
      * @details 프로파일 측정 창은 워밍업(60 프레임) 뒤에 시작하므로 그보다 뒤여야 표에 잡힌다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestWatchFrame, 180, "한 번 일어나는 벤치 감시 값(한글 글 · 씬 로드)을 거는 프레임(측정 창 워밍업 60 뒤)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestWatchFrame, 180, "한 번 일어나는 벤치 감시 값(한글 글 · 씬 로드)을 거는 프레임(측정 창 워밍업 60 뒤)", 1, MathUtil::kMaxInt32 );
 } // namespace sw
 
 namespace sw
@@ -2162,7 +2162,7 @@ namespace sw
     void StressTestScene::updateProbes( GameObjectManager* pObjects )
     {
         ++_probeFrame;
-        if ( _probeFrame != static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestWatchFrame ), 1 ) ) )
+        if ( _probeFrame != static_cast<uint32>( static_cast<int32>( gv_stressTestWatchFrame ) ) )
             return;
 
         if ( gv_stressTestUiHangulGlyphs > 0 && pObjects != nullptr )

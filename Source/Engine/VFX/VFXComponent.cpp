@@ -31,11 +31,13 @@
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
+#include <limits>
+
 /**
  * @brief 이펙트 입자 생성 배율입니다. 사용자 설정 `graphics.effectsQuality` 선택지의 `targetValue` 가 넣는다(`engine.settings.xml`).
  * @details VFX 가 UserSettings 보다 아래 층이라 이 변수는 읽는 쪽인 여기에 둔다(설정은 이름으로 넣는다). 효과를 읽을 때 정하므로 바꾸면 다음에 읽는 효과부터 따른다.
  */
-SW_GLOBAL_VARIABLE( float32, gv_effectsSpawnScale, 1.0f, "이펙트 입자 생성 배율 (사용자 설정 graphics.effectsQuality 의 targetValue)" );
+SW_GLOBAL_VARIABLE_RANGE( float32, gv_effectsSpawnScale, 1.0f, "이펙트 입자 생성 배율 (사용자 설정 graphics.effectsQuality 의 targetValue)", 0.0f, std::numeric_limits<float32>::max() );
 
 namespace sw
 {
@@ -93,7 +95,7 @@ namespace sw
             }
 
             /** @brief 지금 이펙트 품질의 생성 배율(0 이상)입니다. */
-            static float32 readSpawnScale() { return MathUtil::max( 0.0f, static_cast<float32>( gv_effectsSpawnScale ) ); }
+            static float32 readSpawnScale() { return static_cast<float32>( gv_effectsSpawnScale ); }
 
             /** @brief 메시 id 의 로드입니다(`.mesh` 경로는 메시 캐시가 워커에서 읽고, 내장 도형은 메모리에서 바로 만들므로 빈 핸들이다 — `MeshComponent` 와 같은 규칙). */
             static MeshHandle requestMesh( const string& meshID )

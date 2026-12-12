@@ -160,18 +160,18 @@ namespace sw
      * @brief `-gv_profileFrames=N`: 워밍업 뒤 N 프레임을 재고 보고한 다음 종료합니다.
      * @details 선언이 여기 있는 이유: 이 스위치를 해석하고 판정하는 코드가 모두 이 파일에 있습니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_profileFrames, 0, "프레임 프로파일 측정 프레임 수 (0=사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_profileFrames, 0, "프레임 프로파일 측정 프레임 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
     /**
      * @brief `-gv_profileSeconds=S`: 워밍업 뒤 S 초를 재고 보고한 다음 종료합니다. `-gv_profileFrames` 와 함께 주면 먼저 닿는 쪽이 끝냅니다.
      * @details 장시간 실행(soak)이 쓴다. 프레임 상한이 없으면 같은 프레임 수가 장면마다 몇 초인지 모른다. 부하 시나리오(`<Load>`)는 이름으로 넣는다(`AutomationRunner`).
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_profileSeconds, 0, "프레임 프로파일 측정 시간(초, 0=사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_profileSeconds, 0, "프레임 프로파일 측정 시간(초, 0=사용 안 함)", 0, MathUtil::kMaxInt32 );
     /**
      * @brief `-gv_profileAllocSites=N`: 측정 구간의 할당을 콜스택별로 세어 상위 N 곳을 보고합니다 (0=끄기).
      * @details 프레임당 할당 횟수는 시간 표에 보이지 않는 비용입니다. 잡았다 놓는 것은 살아 있는 양에 남지 않습니다.
      *          할당마다 콜스택을 잡으므로 느립니다. 숫자를 읽는 용도이지 프레임 시간을 같이 측정하는 용도가 아닙니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_profileAllocSites, 0, "측정 구간의 할당을 콜스택별로 세어 상위 N 곳을 보고 (0=끄기)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_profileAllocSites, 0, "측정 구간의 할당을 콜스택별로 세어 상위 N 곳을 보고 (0=끄기)", 0, MathUtil::kMaxInt32 );
     /**
      * @brief `-gv_profileTracePath=<경로>`: 측정 창(워밍업 뒤 ~ 보고) 전체를 트레이스로 저장합니다(비면 끄기).
      * @details 성능 회귀 스크립트가 진 게임을 한 번 더 돌려 "어느 스레드의 어느 구간이 늘었나" 를 볼 파일을 남길 때 씁니다.
@@ -212,8 +212,8 @@ namespace sw
 
     void FrameProfileSessionSubsystem::begin()
     {
-        _frameTarget                     = gv_profileFrames > 0 ? static_cast<uint64>( gv_profileFrames ) : 0;
-        _secondsTarget                   = gv_profileSeconds > 0 ? static_cast<int64>( gv_profileSeconds ) : 0;
+        _frameTarget                     = static_cast<uint64>( gv_profileFrames );
+        _secondsTarget                   = static_cast<int64>( gv_profileSeconds );
         _bActive                         = SW_TRUE;
         FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
         _profilerRequest.set( profiler, true );

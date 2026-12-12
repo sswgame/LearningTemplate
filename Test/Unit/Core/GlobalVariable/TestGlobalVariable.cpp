@@ -576,3 +576,50 @@ SW_TEST_CASE( GlobalSecretTest, TextFormIsMaskedAndMaskIsRejected )
     SW_EXPECT_EQUAL( sw::string_view( "token-1" ), value.reveal().view() );
     SW_EXPECT_FALSE( value.isEmpty() );
 }
+
+/**
+ * @brief 범위를 선언한 수 변수는 입구(콘솔 글 · 명령줄 · 값 쓰기)마다 범위 밖 값을 거절하고 값을 그대로 둔다. 양 끝 값은 받는다
+ * @details 읽는 쪽이 자르지 않으므로(`SW_GLOBAL_VARIABLE_RANGE`) 입구 하나라도 새면 범위 밖 값이 그대로 쓰인다.
+ *          변이: `GlobalVariableScalarOps::isOutOfRange` 가 늘 false 면 첫 거절 단언이 진다.
+ */
+SW_TEST_CASE( GlobalVariableTest, DeclaredRangeRejectsOutsideValuesAtEveryInput )
+{
+    SW_EXPECT_LOG( "GlobalVariableManager.OutOfRange" ); // 엔진 명령줄의 범위 밖 값을 오류로 알린다
+    sw::GlobalVariableManager manager;
+    sw::GlobalValue<int32>    count{ 2 };
+    sw::GlobalValue<float32>  opacity{ 0.5f };
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testRangeCount", count, int32{ 2 }, "", "", "", false, sw::GlobalVariableRange{ 1.0, 4.0 } ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testRangeOpacity", opacity, 0.5f, "", "", "", false, sw::GlobalVariableRange{ 0.0, 1.0 } ) );
+    sw::GlobalVariableInfo* pCount   = manager.findVariable( "gv_testRangeCount" );
+    sw::GlobalVariableInfo* pOpacity = manager.findVariable( "gv_testRangeOpacity" );
+    SW_REQUIRE_NOT_NULL( pCount );
+    SW_REQUIRE_NOT_NULL( pOpacity );
+
+    SW_EXPECT_FALSE( manager.setValueFromString( "gv_testRangeCount", "0" ) );
+    SW_EXPECT_FALSE( manager.setValueFromString( "gv_testRangeCount", "5" ) );
+    SW_EXPECT_FALSE( pCount->setValue( int32{ -1 } ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( count ) );
+    SW_EXPECT_TRUE( manager.setValueFromString( "gv_testRangeCount", "4" ) );
+    SW_EXPECT_EQUAL( 4, static_cast<int32>( count ) );
+    SW_EXPECT_TRUE( pCount->setValue( int32{ 1 } ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( count ) );
+
+    const sw::expected<void> rejected = pOpacity->setValueFromCommandLine( "1.5" );
+    SW_REQUIRE_FALSE( rejected.has_value() );
+    SW_EXPECT_TRUE( rejected.error().kind() == sw::ErrorKind::InvalidArgument );
+    SW_EXPECT_FALSE( pOpacity->setValue( -0.25f ) );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( opacity ), 1e-6f );
+    SW_EXPECT_TRUE( pOpacity->setValueFromCommandLine( "1" ).has_value() );
+    SW_EXPECT_NEAR( 1.0f, static_cast<float32>( opacity ), 1e-6f );
+
+    // 엔진 변수처럼 명령줄 파싱 전에 등록한 변수는 `updateFromCommandLine` 이 읽는다 — 같은 거절을 지난다.
+    sw::CommandLine cmd;
+    cmd.initialize();
+    manager.registerToCommandLine( &cmd );
+    utf8  argument0[] = "CoreTest";
+    utf8  argument1[] = "-gv_testRangeCount=9";
+    utf8* argv[]      = { argument0, argument1 };
+    cmd.parse( 2, argv, makeGlobalVariableTestBaseFolder() );
+    manager.updateFromCommandLine( &cmd );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( count ) );
+}

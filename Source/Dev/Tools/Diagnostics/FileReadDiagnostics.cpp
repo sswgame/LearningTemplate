@@ -11,8 +11,8 @@
 
 namespace sw
 {
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_ioEmulationReadLatencyMs, 0, "디스크 흉내: 파일 읽기 한 번마다 더하는 지연(ms, 0=끔)" );
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_ioEmulationReadKilobytesPerSecond, 0, "디스크 흉내: 파일 읽기 대역폭(KB/s, 0=제한 없음)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_ioEmulationReadLatencyMs, 0, "디스크 흉내: 파일 읽기 한 번마다 더하는 지연(ms, 0=끔)", 0, MathUtil::kMaxInt32 );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_ioEmulationReadKilobytesPerSecond, 0, "디스크 흉내: 파일 읽기 대역폭(KB/s, 0=제한 없음)", 0, MathUtil::kMaxInt32 );
     SW_TEST_GLOBAL_VARIABLE( bool, gv_ioLogReads, false, "읽으려고 연 파일마다 경로 · 바이트 · 스레드를 로그로 남긴다(기동 · 히치의 동기 읽기 찾기)" );
 
     namespace
@@ -39,7 +39,7 @@ namespace sw
 
     void FileReadDiagnostics::recordDeviceRead( size_t byteCount )
     {
-        int64 delayMicro = static_cast<int64>( MathUtil::max( 0, static_cast<int32>( gv_ioEmulationReadLatencyMs ) ) ) * constant::time::kMicrosecondsPerMillisecond;
+        int64 delayMicro = static_cast<int64>( static_cast<int32>( gv_ioEmulationReadLatencyMs ) ) * constant::time::kMicrosecondsPerMillisecond;
         if ( gv_ioEmulationReadKilobytesPerSecond > 0 )
             delayMicro += static_cast<int64>( byteCount ) * constant::time::kMicrosecondsPerSecond / ( static_cast<int64>( gv_ioEmulationReadKilobytesPerSecond ) * static_cast<int64>( constant::memory::kBytesPerKilobyte ) );
         if ( delayMicro <= 0 )
