@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 

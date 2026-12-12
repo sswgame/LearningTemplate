@@ -34,7 +34,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerBakeBinding.h"
 
 #include "Foundation/Object/ComponentHandle.h"
@@ -43,6 +42,9 @@
 
 namespace sw
 {
+    struct ResolvedAppearance;
+    struct ResolvedPart;
+
     enum class CustomizationKind : uint8; // Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h
 
     struct CharacterAppearanceDef;

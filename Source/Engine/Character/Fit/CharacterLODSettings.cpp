@@ -10,6 +10,7 @@
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistrar.h"

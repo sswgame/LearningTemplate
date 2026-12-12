@@ -13,8 +13,7 @@
 namespace sw
 {
     RemoveStacksOnJumpComponent::RemoveStacksOnJumpComponent()
-        : _escapeCount{ 0 }
-        , _bWasGrounded{ SW_FALSE }
+        : _bWasGrounded{ SW_FALSE }
         , _reserved{ 0 }
     {
     }

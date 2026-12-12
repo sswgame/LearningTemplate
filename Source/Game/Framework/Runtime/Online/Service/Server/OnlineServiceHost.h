@@ -27,7 +27,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Memory/Memory.h"
@@ -48,10 +47,11 @@
 namespace sw
 {
     class ICacheStore;
-    class ServiceStore;
     class IStreamTransport;
     class OnlineServiceHost;
     class RemoteConfig;
+    class ServiceStore;
+    class Subscription;
 
     /** @brief `OnlineServiceHost::linkAccount` 의 결과입니다. 까닭마다 계정 키트가 할 일이 다르므로 bool 로 줄이지 않는다. */
     enum class AccountLinkResult : uint8

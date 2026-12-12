@@ -4,6 +4,8 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 namespace sw
 {
     bool ServerSecret::read( string_view environmentName, SecretText& outSecret )

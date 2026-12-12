@@ -16,6 +16,7 @@
 namespace sw
 {
     struct ScenePlaySnapshot;
+    struct ScenePreviewPolicy;
 
     class CommandStack;
     class GameObject;

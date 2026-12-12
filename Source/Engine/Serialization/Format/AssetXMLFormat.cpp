@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
 {

@@ -20,7 +20,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
@@ -40,6 +39,7 @@ namespace sw
 {
     class FileChangeWatcher;
     class IModuleCompiler;
+    class Subscription;
 
     enum class ModuleOpenMode : uint8; // 헤드리스 작업 등록 줄이 고르는 값이라 Engine/Base/CommandletRegistration.h 에 정의한다
 

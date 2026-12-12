@@ -29,7 +29,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -40,6 +39,7 @@
 namespace sw
 {
     class CharacterSurfaceState;
+    class DerivedKey;
     class Mesh;
     class SkeletalMeshComponent;
     class ValidationContext;

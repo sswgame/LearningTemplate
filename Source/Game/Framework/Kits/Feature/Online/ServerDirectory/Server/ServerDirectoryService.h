@@ -12,11 +12,12 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
-#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 namespace sw
 {
     class MetricRegistry;
+    struct OnlineCallContext;
+    class OnlineServiceHost;
     class ServerDirectoryLogic;
 
     /**

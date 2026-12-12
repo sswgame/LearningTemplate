@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 
 #include <algorithm>
 

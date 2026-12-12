@@ -18,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchPack.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 using namespace sw;
 

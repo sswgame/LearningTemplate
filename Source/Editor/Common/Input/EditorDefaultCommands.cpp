@@ -15,6 +15,7 @@
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
+#include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"

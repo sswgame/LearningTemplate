@@ -11,7 +11,6 @@
  *          게임 스레드에서만 씁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -30,6 +29,7 @@
 namespace sw
 {
     class AbsolutePath;
+    class Duration;
     class GameObjectManager;
     class GameSceneSubsystem;
     class IGameStateHost;

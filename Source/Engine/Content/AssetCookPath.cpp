@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {

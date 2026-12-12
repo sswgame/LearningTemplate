@@ -11,6 +11,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
+#include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
 namespace sw

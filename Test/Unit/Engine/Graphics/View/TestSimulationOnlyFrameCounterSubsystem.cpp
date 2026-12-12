@@ -3,6 +3,7 @@
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Base/Duration.h"
 
 // 그리지 않고 진행하는 고정 걸음 — 고정 프레임 시간이 있어야 받고, 요청한 수만큼만 건너뛰며, 건너뛴 뒤 그린 프레임이 따라잡을 때까지 캡처를 막는다.
 

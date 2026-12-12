@@ -21,7 +21,6 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.h"
 
-#include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/StreamPeer.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 
@@ -29,6 +28,7 @@ namespace sw
 {
     class IStreamTransport;
     class ITLSContext;
+    struct NetAddress;
 
     /** @brief 답이 누구의 것인지 나타냅니다. 맡은 요청 id 와 그 요청의 몇 번째 명령인지를 가집니다. */
     struct RESPCommandTag

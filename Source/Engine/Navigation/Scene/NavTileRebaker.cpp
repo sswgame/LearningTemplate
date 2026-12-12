@@ -6,6 +6,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"

@@ -20,7 +20,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -40,6 +39,8 @@
 
 namespace sw
 {
+    struct AbsolutePosition;
+
     /** @brief 승무원 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. */
     struct ScavengerCommand
     {

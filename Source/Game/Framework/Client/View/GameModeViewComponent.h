@@ -6,7 +6,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -19,12 +18,13 @@
 namespace sw
 {
     class CameraDirectorComponent;
+    struct ControlIntent;
+    class GameInputView;
     class GameModeComponent;
     class GameModeViewComponent;
     class GameObject;
     class GameObjectManager;
     class InputSubsystem;
-    struct ControlIntent;
 
     /**
      * @class GameModeInput

@@ -72,6 +72,10 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    `substr( start, end - start )` 로 자른 뒤 `start = end + 1` 로 넘어간다. 시작 변수가 몸통 안에서 새로 서는 한 번짜리 토큰 읽기는 뺀다.
 27. 머리 주석의 `@file` 은 실제 파일 이름이다(끝이 맞는 경로도 받는다). 파일을 옮기거나 나눌 때 머리를 그대로 두어 194 곳이 옛 이름을 적고 있었다.
    이름을 지우면 어긋날 수 없지만 3400 여 파일을 고쳐야 해 다른 갈래와 부딪힌다. `move-source` 는 옮긴 파일의 `@file` 을 새 이름으로 바꾼다.
+28. 앞 선언으로 충분한 헤더 include(`docs/agents/CppStyle.md` "Includes and layers"): Source 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의
+   인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 .cpp 로 옮긴다. 규칙 문서에만 있어 2026-12-12 에 439 헤더 525 곳이 남아 있었다.
+   판정(`lint/forward_declarations.py`)은 거짓 후보가 커밋을 막지 않게 보수적이고, include 한 헤더의 글이 필요해 `evaluate` 가 색인으로 낸다.
+   완전한 형식이 필요한데 판정이 못 보는 자리는 `Config/Rules/Lint/CppStyle.json` 의 `_forwardDeclaration` 에 `헤더|include` → 까닭으로 적는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -79,6 +83,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 from __future__ import annotations
 
 import functools
+import json
 import re
 from pathlib import Path
 from typing import Iterable, Iterator, Mapping
@@ -86,11 +91,13 @@ from typing import Iterable, Iterator, Mapping
 from common.git import search_tracked_files
 from common.project_paths import is_test_path, to_source_form
 from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
+from lint import forward_declarations
 from lint.class_members import ClassInfo, collect_classes, is_constructor_head
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
-from lint.rule_tables import get_table_path
+from lint.rule_tables import ExceptionTable, get_table_path
+from lint.rules.header_include_limits import read_edges
 
 
 BOOL_FLAG_EXEMPT = "NOLINT(sw-bool-flag)"
@@ -98,6 +105,7 @@ ONLINE_KIT_FOLDER = "Source/Game/Framework/Kits/Feature/Online/"
 ONLINE_CORE_FOLDER = "Source/Game/Framework/Kits/Feature/Online/OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
 ONLINE_INTERFACE_PATTERN = re.compile(r"public\s+(IOnlineServerService|OnlineClientService)\b")
 RULE_ID = "cpp-style"
+SOURCE_FOLDER = "Source/"
 HINT = get_table_path(RULE_ID) + " 의 {} 에 까닭과 함께"   # 예외를 어디에 적는가
 Finding = tuple[int, str, str, str]   # 줄 · 글 · 예외 칸 · 예외 열쇠(칸이 빈 것은 예외가 없는 판정)
 UNCOUNTED_BASES = ("enable_shared_from_this",)  # 표준 믹스인 — 상속 계층이 아니다
@@ -327,6 +335,70 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
         classes = facts.map_fact.get(path[:-len(".cpp")] + ".h", {})
         list_constant = [(line, *key.split("|", 2)) for line, key, _, _ in list_finding]
         list_problem += [f"{path}:{line}: {message}" for line, message in find_property_ctor_problems(list_constant, classes)]
+    return list_problem
+
+
+FORWARD_PENDING = "_forwardDeclarationPending"   # 헤더의 `#include "…"` 자리. 판정은 `evaluate` 가 include 그래프와 색인으로
+FORWARD_USES = "_forwardDeclarationUses"         # 헤더가 낱말을 쓰는 꼴(JSON). 스테이지된 글에서 뽑아 `evaluate` 에 넘긴다
+FORWARD_SECTION = "_forwardDeclaration"
+QUOTED_INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
+
+
+def find_header_includes(text: str, relative: str) -> list[Finding]:
+    """Source 헤더(`.h`)의 따옴표 include 자리와 낱말 쓰임. 규칙 28 은 `evaluate` 가 판정한다(include 한 파일이 주는 이름이 필요하다)."""
+    if not (relative.startswith(SOURCE_FOLDER) and relative.endswith(".h")):
+        return []
+    list_finding = [(get_line_of(text, match.start()), match.group(1), FORWARD_PENDING, "") for match in QUOTED_INCLUDE_LINE.finditer(text)]
+    if list_finding:
+        list_finding.append((0, json.dumps(forward_declarations.collect_header_uses(text)), FORWARD_USES, ""))
+    return list_finding
+
+
+def contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
+    """요약 토큰 하나에 파일이 주는 이름 전부(경로 · 탭 · JSON). 커밋 훅이 헤더 하나에 조각 여럿을 열지 않게 판정은 요약만 읽는다."""
+    return [f"{relative}\t{json.dumps(provided, separators=(',', ':'), sort_keys=True)}"]
+
+
+def find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable) -> list[str]:
+    """
+    규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾼다. 판정은 `lint/forward_declarations.py` 다.
+    include 한 헤더와 그 닫힘이 주는 이름은 `index_cache` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다).
+    """
+    map_line: dict[tuple[str, str], int] = {}
+    map_uses: dict[str, dict] = {}
+    edges: dict[str, list[str]] | None = None
+    for path, list_finding in found.items():
+        header = path[len(SOURCE_FOLDER):]
+        list_include = [finding for finding in list_finding if finding[2] == FORWARD_PENDING]
+        if not list_include:
+            continue
+        edges = edges if edges is not None else read_edges(root)
+        map_uses[header] = next(json.loads(finding[1]) for finding in list_finding if finding[2] == FORWARD_USES)
+        folder = header.rpartition("/")[0]
+        for line, spec, _, _ in list_include:
+            include = spec if spec in edges else f"{folder}/{spec}"
+            if include.endswith(".h") and include != header and include in edges.get(header, ()):
+                map_line.setdefault((header, include), line)
+    if edges is None or not map_line:
+        return []
+    facts = open_facts(root, "cpp-style-forward-declarations", [__file__, forward_declarations.__file__],
+                       [SOURCE_FOLDER + path for path in edges if not path.endswith(".cpp")],
+                       lambda _, text: forward_declarations.collect_provided_names(text), errors="replace", contribute=contribute_provided_names)
+    map_token = {token.partition("\t")[0][len(SOURCE_FOLDER):]: token.partition("\t")[2] for token in facts.summary}
+    map_provided: dict[str, dict | None] = {}
+
+    def provided_of(path: str) -> dict | None:
+        if path not in map_provided:
+            map_provided[path] = json.loads(map_token[path]) if path in map_token else None
+        return map_provided[path]
+
+    list_problem: list[str] = []
+    for (header, include), used in sorted(forward_declarations.find_candidates(edges, map_line, map_uses, provided_of).items()):
+        if table.allows(FORWARD_SECTION, f"{SOURCE_FOLDER}{header}|{include}"):
+            continue
+        names = " · ".join(f"`{name}`" for name in used)
+        list_problem.append(f"{SOURCE_FOLDER}{header}:{map_line[(header, include)]}: `{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
+                            f" include 는 .cpp 로 옮긴다(CppStyle.md Includes and layers). 완전한 형식이 필요하면 {HINT.format(FORWARD_SECTION)} 적는다")
     return list_problem
 
 
@@ -1007,7 +1079,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -1059,14 +1131,16 @@ class CppStyleRule(LintRule):
         list_plain += find_if_brace_problems(code, file.text)
         list_plain += find_case_brace_problems(code)
         list_finding += find_facility_ban_problems(code, file.path)
+        list_finding += find_header_includes(file.text, file.path)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner")
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", FORWARD_SECTION)
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
                         sorted({(line, message) for line, message, section, key in list_finding
-                                if section != PROPERTY_CTOR_PENDING and not (section and table.allows(section, key))})]
+                                if section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and table.allows(section, key))})]
         list_problem += find_pending_property_ctor_problems(self.root, found)
+        list_problem += find_pending_forward_declaration_problems(self.root, found, table)
         return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:

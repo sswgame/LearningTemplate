@@ -5,7 +5,6 @@
  *          두 모터(저주파 · 고주파) 곡선을 키 사이 선형 보간으로 읽는다. 재생은 `HapticPlayback`(장치가 든다) 이고 출력은 `IInputFeedbackDevice` 다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -23,6 +22,7 @@
 
 namespace sw
 {
+    class Duration;
     class ValidationContext;
     /** @brief 진동 곡선의 키 하나입니다(그 시각의 두 모터 세기). */
     REFLECT()

@@ -6,15 +6,15 @@
 #pragma once
 #include "Core/CoreMinimal.h"
 
-#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
-#include "Programs/ReflectionParser/Run/ParserSession.h"
-
 #include "Foundation/Reflection/ReflectionEnumNames.h"
 
 #include <clang-c/Index.h>
 
 namespace sw
 {
+    struct ParsedPropertyInfo;
+    struct ParserSession;
+
     /** @brief 필드 타입에서 컨테이너 트리(Vector/Map 중첩)를 만들고 사용자 별칭을 벗깁니다. */
     struct ContainerTreeBuilder
     {

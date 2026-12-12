@@ -4,6 +4,7 @@
 
 #include "Core/Log/LogOnce.h"
 
+#include "Engine/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"

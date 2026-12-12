@@ -12,10 +12,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Audio/AudioPanDirection.h"
-
 namespace sw
 {
+    struct AudioPanDirection;
+
     /**
      * @struct AudioBinauralFilter
      * @brief 보이스 하나의 바이노럴 상태(입력 지연선, 귀마다 지연과 머리 그림자 필터)입니다.

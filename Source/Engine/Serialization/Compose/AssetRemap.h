@@ -13,10 +13,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Content/AssetID.h"
-
 namespace sw
 {
+    class AssetID;
+
     /**
      * @struct AssetRemap
      * @brief 프로세스의 경로 교체 표입니다(게임 팩 설정 `PackEngineSettings::_assetRemap` 이 기동 때 읽는다). 읽기는 로드 워커 · IO 스레드에서도 오므로 잠금으로 지킵니다.

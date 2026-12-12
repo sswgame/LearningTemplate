@@ -7,7 +7,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -27,6 +26,7 @@
 // Input Map Editor 의 바인딩 충돌 찾기입니다 — 같은 레이어에서 한 입력이 두 액션을 함께 발화시키는 곳(ImGui 없음, EditorTest 가 본다).
 namespace sw
 {
+    class Duration;
     class InputMap;
 } // namespace sw
 

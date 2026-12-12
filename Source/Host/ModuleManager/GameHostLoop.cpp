@@ -4,6 +4,7 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"

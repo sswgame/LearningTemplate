@@ -9,6 +9,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
 using namespace sw;
 using namespace sw::editor;

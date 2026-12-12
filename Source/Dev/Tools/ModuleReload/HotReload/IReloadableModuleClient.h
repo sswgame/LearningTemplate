@@ -8,10 +8,12 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
+    class DynamicLibraryView;
+
     /**
      * @class IReloadableModuleClient
      * @brief 리로드 매니저가 모듈 하나의 교체 단계마다 부르는 주인 쪽 창구입니다. 게임 스레드에서 불립니다.

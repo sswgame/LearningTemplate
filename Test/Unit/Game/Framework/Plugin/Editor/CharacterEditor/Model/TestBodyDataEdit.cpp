@@ -17,6 +17,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Editor/Common/Asset/AssetWriter.h"
 
 using namespace sw;
 using namespace sw::editor;

@@ -12,7 +12,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
@@ -23,6 +22,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class ValidationContext;
     /**
      * @struct CSVTable

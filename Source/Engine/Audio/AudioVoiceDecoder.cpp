@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/File/ByteRange.h"
+
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioPCM.h"
 #include "Engine/Content/AssetIO.h"

@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Presentation/FrameDrawMode.h"
@@ -16,11 +15,12 @@
 
 namespace sw
 {
+    class DevCounter;
+    struct FrameViewports;
     class GameObjectManager;
     class IRHIDevice;
-    class RenderThread;
     class RHI;
-    struct FrameViewports;
+    class RenderThread;
     enum class RHIDeviceLostPolicy : uint8;
     enum class RHIInitResult : uint8;
     enum class RHIWaitIdleReason : uint8;

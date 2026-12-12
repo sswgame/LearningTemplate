@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 using namespace sw;
 

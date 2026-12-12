@@ -5,12 +5,13 @@
  */
 #pragma once
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct MovementConstraint;
+
     /**
      * @class IMovementConstraintSource
      * @brief 이동 제약 읽기 계약입니다. 어빌리티 시스템이 태그 · 속성에서 지금 제약을 계산해 내보냅니다(`REFLECT_INTERFACE( IMovementConstraintSource, _movementConstraintPort )`).

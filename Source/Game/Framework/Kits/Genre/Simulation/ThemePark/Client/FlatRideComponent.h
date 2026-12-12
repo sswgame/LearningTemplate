@@ -10,11 +10,12 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class GameObjectHandle;
+
     /**
      * @class FlatRideComponent
      * @brief `TickGroup::PostUpdate` 에서 디렉터 시뮬레이션의 탑승자 수를 읽기만 하고 자기 오브젝트의 메시만 돌립니다.

@@ -9,12 +9,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/PackedValues.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 namespace sw
 {
+    class AbsolutePath;
+
     /**
      * @struct RenderTargetImageFile
      * @brief 읽어 온 픽셀을 RGBA8 로 풀고 파일로 쓰는 정적 함수 모음입니다.

@@ -15,13 +15,11 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
 
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Renderer/Canvas/CanvasRenderer.h"
 #include "Engine/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Renderer/Frame/FrameFeaturePhase.h"
-#include "Engine/Renderer/Frame/FramePassContext.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
@@ -31,12 +29,10 @@
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
 #include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
 #include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
-#include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
 #include "Engine/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
-#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
@@ -47,13 +43,17 @@
 
 namespace sw
 {
-    struct RHIPipelineStateDesc;
+    struct CanvasFrameData;
     struct FogSettings;
+    struct FramePassContext;
     struct FrameRendererTestAccess;
+    struct RHIPipelineStateDesc;
+    struct RenderConvergenceSample;
     struct RenderFramePacket;
     struct RenderFramePacketDeltas;
     struct RenderPassKindInfo;
     struct SkyGradient;
+    class TransientAttachmentPool;
 
     class CameraComponent;
     class IRHICommandList;

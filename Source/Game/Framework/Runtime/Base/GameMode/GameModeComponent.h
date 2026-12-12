@@ -4,7 +4,6 @@
  * @details 언리얼의 `AGameModeBase` 와 `AGameStateBase` 에 해당한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -17,7 +16,6 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -32,6 +30,8 @@
 namespace sw
 {
     class Archive;
+    class DerivedKey;
+    class Duration;
     class GameObject;
     class GameObjectManager;
     class Hasher;

@@ -15,6 +15,8 @@
 
 namespace sw
 {
+    struct ByteRange;
+
     /** @brief 콘텐츠를 읽는 쪽의 계약입니다. 경로는 이 소스가 뜻을 정하는 글이고, 구현은 여러 스레드가 동시에 불러도 됩니다. */
     class IContentFileSource
     {

@@ -13,11 +13,11 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class GameObjectHandle;
     class MeshComponent;
 
     /**

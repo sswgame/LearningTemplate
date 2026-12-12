@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
 // AutosaveTest — 자동 저장 정책(순환 슬롯 · 요청 합치기 · 최소 간격 · 막기 문 · 종료 · 체크포인트 되돌리기 · 깨진 복원). 슬롯은 메모리 로컬 저장소에 쓴다(nogpu, 디스크 없음).
 

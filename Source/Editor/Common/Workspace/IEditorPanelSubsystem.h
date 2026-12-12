@@ -8,7 +8,11 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
+
+namespace sw::editor
+{
+    struct EditorPanelID;
+} // namespace sw::editor
 
 namespace sw
 {

@@ -11,6 +11,8 @@
 #include "Dev/Engine/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
+
 namespace sw
 {
     expected<bool> AutomationStepArgsUtil::matchesIncrease( const AutomationStep& step, float64 value, const string* pStoredText )

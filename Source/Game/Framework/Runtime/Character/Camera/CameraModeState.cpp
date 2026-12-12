@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
+#include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 
 namespace sw

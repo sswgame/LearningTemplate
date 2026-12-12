@@ -25,6 +25,7 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
+#include "Engine/UI/World/WorldWidgetHit.h"
 #include "Engine/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 

@@ -309,7 +309,7 @@ namespace sw
         SW_TRANSIENT float3        _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 바닥 위에서 걷지 않는데 자라면 실려 가지 못한 것이다(클라이언트, 바닥 위가 아니면 0).
         PROPERTY( Transient, ReadOnly, Watch = "Hub.PawnFloorSlip", Units = m, Tooltip = "Distance the own pawn slid on the moving floor it stands on (metres)" )
-        float32                       _floorSlip;
+        float32                       _floorSlip{ 0.0f };
         SW_TRANSIENT int32            _floorTickOffset;        ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         SW_TRANSIENT AbsolutePosition _previousPosition;       ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
         SW_TRANSIENT float32          _pendingFrameSeconds;    ///< 틱이 모은 게임 시간(초). 다음 넷 걸음 프레임이 가져간다(ShooterNetPawnComponent 처럼 틱의 게임 시간 하나로 돈다)

@@ -13,13 +13,13 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Rig/RigBodyInput.h"
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 
 namespace sw
 {
     class RigInstance;
+    struct RigJiggleGroupParams;
     class RigNodeRegistrySubsystem;
 
     /** @class RigJiggleNode @brief 파일 머리말 참고. */

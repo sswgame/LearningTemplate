@@ -9,10 +9,12 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/AnimationCore/IAnimationPlayable.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/CharacterDataReader.h"
+#include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 

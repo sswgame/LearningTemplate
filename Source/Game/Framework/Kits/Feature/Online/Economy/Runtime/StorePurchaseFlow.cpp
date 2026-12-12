@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
 
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 
 namespace sw

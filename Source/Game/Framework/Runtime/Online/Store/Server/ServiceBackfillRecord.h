@@ -14,7 +14,6 @@
  *          온라인 스키마 이전 도구(gh-ost · pt-online-schema-change)의 백필 자리다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
@@ -27,6 +26,8 @@
 
 namespace sw
 {
+    class Duration;
+
     template <typename TRecord>
     class ServiceRecordTable;
 

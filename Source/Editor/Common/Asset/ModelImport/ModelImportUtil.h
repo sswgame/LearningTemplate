@@ -11,9 +11,12 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Skeletal/Pose.h"
-
 #include <cgltf.h>
+
+namespace sw
+{
+    struct BoneTransform;
+} // namespace sw
 
 namespace sw::editor
 {

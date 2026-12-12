@@ -4,13 +4,13 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/String/Name/TagID.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {
     class GameObject;
+    struct TagID;
 
     /**
      * @struct TargetFilter

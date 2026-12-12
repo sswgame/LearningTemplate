@@ -7,10 +7,11 @@
 
 #include "Dev/Tools/DevToolsAPI.h"
 
-#include "Engine/Module/ModuleCatalog.h"
-
 namespace sw
 {
+    class ModuleCatalog;
+    struct ModuleResolution;
+
     /** @brief 매니페스트 읽기 · 해석을 호스트(App · Server)가 같이 쓰는 도우미입니다. */
     struct SW_DEV_TOOLS_API ModuleCatalogLoader
     {

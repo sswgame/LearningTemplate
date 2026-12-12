@@ -9,6 +9,7 @@
 #include "Core/String/formatString.h"
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <cmath>
 #include <limits>

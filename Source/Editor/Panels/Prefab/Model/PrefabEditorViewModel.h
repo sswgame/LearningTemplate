@@ -13,8 +13,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+
+namespace sw::editor
+{
+    class EditorAssetType;
+} // namespace sw::editor
 
 namespace sw
 {

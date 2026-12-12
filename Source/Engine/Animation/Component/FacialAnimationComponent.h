@@ -21,7 +21,6 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Foundation/Object/ComponentHandle.h"
@@ -29,16 +28,14 @@
 
 namespace sw
 {
+    class AssetID;
     class FacialRig;
     class LiveLinkFaceSource;
     class MaterialInstance;
     class Mesh;
     class SkeletalAnimatorComponent;
     class Skeleton;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FacialAnimationComponent
      * @brief 얼굴 리그(`_facialRigPath`, `.facial.xml`)대로 얼굴을 움직입니다. 자기 onTick 이 아니라 유닛의 단계 일로 돕니다.

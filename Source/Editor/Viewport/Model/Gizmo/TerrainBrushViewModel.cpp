@@ -17,6 +17,7 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Content/AssetPaths.h"

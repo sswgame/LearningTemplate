@@ -13,13 +13,14 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Task/TaskProfileHook.h"
 
 #include "Engine/Profiling/IProfilerBackend.h"
 #include "Engine/Profiling/ProfileScopeID.h" // `SW_PROFILER_BACKEND_COMPILED` 의 정의
 
 namespace sw
 {
+    struct TaskProfileHook;
+
     /**
      * @class ProfilerBackend
      * @brief 활성 외부 프로파일러 출력 하나와 계측 지점 저장소입니다(모두 static — 프로세스에 하나).

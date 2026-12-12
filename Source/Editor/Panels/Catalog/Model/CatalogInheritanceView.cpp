@@ -6,6 +6,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
+
+#include "Engine/Serialization/Inherit/DataInheritance.h"
+
 #include <utility>
 
 namespace sw::editor

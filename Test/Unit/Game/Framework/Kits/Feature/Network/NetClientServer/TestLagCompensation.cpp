@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Math/Ray.h"
 
 using namespace sw;
 

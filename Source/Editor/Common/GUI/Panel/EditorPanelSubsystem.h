@@ -8,6 +8,7 @@
 
 namespace sw::editor
 {
+    struct EditorPanelID;
     class EditorPanelRegistrySubsystem;
 
     /**

@@ -16,7 +16,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Tick/SceneFrameAccess.h"
 #include "Engine/Object/GameObject/Tick/SceneFrameStep.h"
@@ -28,6 +27,7 @@
 
 namespace sw
 {
+    class SceneIterationKey;
     struct WorldOrigin;
 
     class AssetManager;

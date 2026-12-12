@@ -8,9 +8,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/EditorExports.h"
+
+namespace sw::editor
+{
+    struct EditorCommandTarget;
+} // namespace sw::editor
 
 namespace sw
 {

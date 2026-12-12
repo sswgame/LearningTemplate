@@ -25,7 +25,6 @@
  *          읽기와 커밋 사이가 벌어져도 낙관적 버전 조건이 정합성을 지킨다 — 커밋이 다시 읽은 솔트 · 매개변수가 해시한 것과 같으면 계산한 해시를 그대로 쓰고, 다르면 해시 단계로 돌아간다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
@@ -39,10 +38,12 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 namespace sw
 {
+    class Duration;
+    struct ServiceTTLRule;
+
     enum class ServiceStoreResult : uint8;
 
     class IServiceStoreConnection;

@@ -4,6 +4,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 // 블릿의 허용 조합은 공용 입구 한 곳이다(`RHICheckedTextureBlit`). 같은 입력이 백엔드마다 다르게 끝나지 않고 입구에서 같이 거절되는지 본다.
 

@@ -13,8 +13,10 @@
 
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPUConstantRingPolicy.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"

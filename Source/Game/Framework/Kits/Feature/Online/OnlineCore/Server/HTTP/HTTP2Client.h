@@ -18,7 +18,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 
@@ -32,11 +31,9 @@
 
 namespace sw
 {
+    class IClock;
     class ITLSContext;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTP2Client
      * @brief HTTP/2 클라이언트 하나입니다. `submitRequest`, `pollResponses`, `update` 는 한 스레드(주인)에서 부른다.

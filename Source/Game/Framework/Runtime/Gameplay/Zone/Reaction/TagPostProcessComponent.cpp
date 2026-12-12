@@ -15,7 +15,6 @@
 namespace sw
 {
     TagPostProcessComponent::TagPostProcessComponent()
-        : _weight{ 0.0f }
     {
     }
 

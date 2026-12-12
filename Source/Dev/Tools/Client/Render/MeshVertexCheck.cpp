@@ -10,6 +10,7 @@
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"

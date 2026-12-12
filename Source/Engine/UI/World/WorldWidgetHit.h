@@ -8,11 +8,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw
 {
+    struct Ray;
+
     /** @brief 광선이 사각형을 맞힌 자리입니다. */
     struct SW_API WorldWidgetHit
     {

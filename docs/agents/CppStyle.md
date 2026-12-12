@@ -115,7 +115,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Includes and layers
 
-- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
+- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
 - **Layers**: 낮은 층은 위 층을 include 하지 않는다(`#error` 가드 · `layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.

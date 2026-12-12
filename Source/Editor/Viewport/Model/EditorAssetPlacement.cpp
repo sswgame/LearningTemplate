@@ -3,7 +3,9 @@
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 
+#include "Editor/Viewport/Model/EditorPlacementDrag.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
 #include "Engine/Physics/Collision/PhysicsCastHit.h"

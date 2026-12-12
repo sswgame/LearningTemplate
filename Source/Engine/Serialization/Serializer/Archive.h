@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
 
     class AbsolutePath; // 파일 생성자 · saveToFile 의 const& 인자에만 쓴다
     struct float2;

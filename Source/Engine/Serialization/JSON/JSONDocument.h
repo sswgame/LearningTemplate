@@ -13,14 +13,13 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetID.h"
-
 namespace sw
 {
+    class AssetID;
     class AssetReadOrigin;
     class Duration;
-    struct float3;
     class SecretText;
+    struct float3;
 
     /**
      * @enum JSONType

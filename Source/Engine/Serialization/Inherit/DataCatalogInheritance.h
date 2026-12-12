@@ -17,10 +17,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-
 namespace sw
 {
+    struct DataInheritanceSchema;
+    class DataInheritanceSource;
+
     /**
      * @struct DataCatalogInheritance
      * @brief 카탈로그 문서의 펼치기입니다.

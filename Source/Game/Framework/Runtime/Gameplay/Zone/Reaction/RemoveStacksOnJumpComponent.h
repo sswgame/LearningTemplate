@@ -55,7 +55,7 @@ namespace sw
         TagID _blockedTag{};
 
         PROPERTY( Transient, ReadOnly, Watch = "Zone.EscapeCount", Tooltip = "Jumps that removed stacks through the target's RemoveStacksOnJumpComponent" )
-        uint32                 _escapeCount;
+        uint32                 _escapeCount{ 0 };
         SW_TRANSIENT uint8     _bWasGrounded : 1; ///< 지난 프레임에 디디고 있었다(떠오르는 순간을 점프로 본다)
         [[maybe_unused]] uint8 _reserved     : 7;
     };

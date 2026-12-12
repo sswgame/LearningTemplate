@@ -8,7 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskHandle.h"
 
@@ -16,6 +15,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     struct MemorySnapshot;
 
     /**

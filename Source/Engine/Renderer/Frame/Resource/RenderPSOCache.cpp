@@ -16,6 +16,7 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 namespace sw
 {

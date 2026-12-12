@@ -10,7 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 
@@ -20,6 +19,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class IRHIDevice;
     class RenderThread;
 

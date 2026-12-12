@@ -17,6 +17,8 @@
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
+#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
+
 namespace sw
 {
     void ModPackBuilder::addIdentity( const string& relativePath, const vector<uint8>& bytes, AssetPackIndex& inoutIndex )

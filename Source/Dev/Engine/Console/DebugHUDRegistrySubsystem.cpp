@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/SceneIterationKey.h"
 
 namespace sw
 {

@@ -35,13 +35,14 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
-#include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 
 namespace sw
 {
+    struct NetAddress;
+
     /**
      * @class LoadBotGameSession
      * @brief 봇의 게임 UDP 세션 하나 — 전용 서버의 게임 포트(UDP)에 붙는 클라이언트 `NetEndpoint` 입니다(서버 디버깅 S5: Profiler 탭이 보는 `net.stats` 는 이 세션의 것이다). 실행기 스레드 하나에서만 부릅니다.

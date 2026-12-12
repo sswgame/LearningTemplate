@@ -13,6 +13,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Material/MaterialCache.h"

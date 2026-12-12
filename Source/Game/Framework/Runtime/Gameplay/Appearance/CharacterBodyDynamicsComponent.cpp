@@ -64,9 +64,6 @@ namespace sw
         , _pendingImpulse{}
         , _appliedHash{ 0 }
         , _pendingSeconds{ 0.0f }
-        , _footLift{ 0.0f }
-        , _pupilSize{ 0.5f }
-        , _eyeLuminance{ 0.0f }
         , _motionScale{ 1.0f }
         , _pendingWipe{ 0.0f }
         , _bJiggleApplied{ SW_FALSE }

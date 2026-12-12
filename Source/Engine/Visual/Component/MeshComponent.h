@@ -16,7 +16,6 @@
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Presentation/InstanceCameraFade.h"
-#include "Engine/Presentation/InstanceCustomData.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Presentation/InstanceSpriteFrame.h"
 
@@ -26,6 +25,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    struct InstanceCustomData;
     struct MeshAssetFormat;
 
     class Material;

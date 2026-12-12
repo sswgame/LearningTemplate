@@ -18,8 +18,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Base/WorldOrigin.h"
-
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
@@ -28,6 +26,8 @@
 
 namespace sw
 {
+    struct AbsolutePosition;
+
     /**
      * @class InterestReplicationPolicy
      * @brief 복제 객체 자리와 연결의 관찰 중심을 받아 연결마다 보이는 복제 객체를 정합니다.

@@ -18,7 +18,6 @@
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
@@ -26,6 +25,7 @@
 
 namespace sw
 {
+    class AssetID;
     class ValidationContext;
     class XMLNode;
 

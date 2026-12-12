@@ -25,13 +25,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/GraphCommentBox.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
@@ -39,6 +37,9 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
+
     /** @brief 받는 노드의 입력 핀 하나에 이어진 출력 핀입니다. */
     REFLECT()
     struct SW_DEV_TOOLS_API MaterialGraphLink

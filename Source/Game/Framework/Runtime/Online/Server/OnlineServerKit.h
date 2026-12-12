@@ -27,8 +27,6 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Server/IServerService.h"
-
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
@@ -45,6 +43,7 @@
 namespace sw
 {
     struct OnlineServerConfig;
+    struct ServerShutdownNotice;
 
     class CacheStoreRouter;
     class IClock;

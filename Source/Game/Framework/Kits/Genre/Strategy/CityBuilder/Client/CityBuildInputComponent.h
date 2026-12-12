@@ -14,11 +14,11 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -26,6 +26,7 @@
 namespace sw
 {
     class CityBuilderGameModeComponent;
+    struct CityBuildingDef;
     class GameModeInput;
     class GameObjectManager;
 

@@ -16,13 +16,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
@@ -32,8 +30,10 @@
 
 namespace sw
 {
+    class AssetID;
     class LocalizedTextArena;
     class StringTable;
+    class Subscription;
     class TextArgumentList;
 
     /** @brief 프로젝트를 누가 로드했는지 나타냅니다. 게임을 다시 로드해도 엔진 문자열은 남습니다. */

@@ -23,6 +23,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw

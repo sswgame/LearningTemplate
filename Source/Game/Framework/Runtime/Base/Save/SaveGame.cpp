@@ -4,6 +4,8 @@
 
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
+
 namespace sw
 {
     uint64 SaveGame::saveToSlot( ILocalStore& store, string_view slot, const LocalStoreWriteParams& params ) const

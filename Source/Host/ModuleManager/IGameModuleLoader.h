@@ -8,10 +8,10 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Module/DynamicLibrary.h"
 
 namespace sw
 {
+    class DynamicLibraryView;
     struct GameAPI;
     struct ModuleResolution;
 

@@ -13,13 +13,14 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
 namespace sw::editor
 {
+    class CatalogDocument;
+
     /** @brief 카탈로그 창 하나의 틀 설정입니다. */
     struct CatalogPanelDesc
     {

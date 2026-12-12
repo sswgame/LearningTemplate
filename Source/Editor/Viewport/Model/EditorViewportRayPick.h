@@ -4,13 +4,13 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/View/SceneViewQuery.h"
 
 namespace sw
 {
+    struct Ray;
     struct float4x4;
 
     class Component;

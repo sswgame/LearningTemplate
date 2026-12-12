@@ -18,7 +18,6 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Text/FontCatalogDef.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphCache.h"
@@ -29,11 +28,9 @@
 
 namespace sw
 {
+    class AssetID;
     class LocalizationSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 폰트 하나를 고르는 값입니다. 패밀리 이름, 굵기, 기울기를 가집니다. 크기는 배치 인자라 여기에 없습니다. */
     REFLECT()
     struct SW_API FontDesc

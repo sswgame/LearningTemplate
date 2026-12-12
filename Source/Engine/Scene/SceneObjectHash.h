@@ -14,16 +14,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/SceneIterationKey.h"
-
 namespace sw
 {
     class GameObjectManager;
+    class SceneIterationKey;
+    class Subscription;
 
     /** @brief 틱 하나의 해시입니다. */
     struct StateHashSample

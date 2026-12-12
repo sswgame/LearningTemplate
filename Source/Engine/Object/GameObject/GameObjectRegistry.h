@@ -29,6 +29,8 @@
 
 namespace sw
 {
+    class GameObjectHandle;
+
     template <typename T>
     class span; // 선언에만 쓴다(`stageGameObjects`) — 정의는 .cpp 가 포함한다
     class Component;

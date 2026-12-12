@@ -3,6 +3,7 @@
 #include "Editor/Panels/Scene/Model/PropertyShapeValue.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 

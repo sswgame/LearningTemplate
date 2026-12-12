@@ -4,6 +4,8 @@
 
 #include "Core/Base/BuildConfig.h"
 
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
+
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Log/Logger.h"
 

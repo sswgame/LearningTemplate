@@ -9,6 +9,8 @@
 namespace sw
 {
     struct D3D11RecordingState;
+    struct RHIBufferTransition;
+    struct RHITextureTransition;
 
     class D3D11RHIDevice;
 

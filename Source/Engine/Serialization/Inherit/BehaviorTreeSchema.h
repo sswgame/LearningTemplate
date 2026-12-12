@@ -6,10 +6,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-
 namespace sw
 {
+    struct DataInheritanceSchema;
+
     /** @struct BehaviorTreeSchema @brief 행동 트리의 `DataInheritanceSchema` 를 만듭니다. */
     struct SW_API BehaviorTreeSchema
     {

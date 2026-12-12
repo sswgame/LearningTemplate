@@ -6,6 +6,7 @@
 #include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"

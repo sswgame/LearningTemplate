@@ -22,7 +22,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -33,9 +32,10 @@
 
 namespace sw
 {
-    class ValidationContext;
     class Archive;
+    class AssetID;
     class SplinePath;
+    class ValidationContext;
 
     /** @brief 차 밑 한 점의 표면입니다. 땅(`IVehicleGround`)이 답합니다. */
     struct VehicleSurface

@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
+
 #include <algorithm>
 
 namespace sw

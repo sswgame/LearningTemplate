@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -16,17 +15,19 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
-#include "Engine/UI/World/WorldWidgetHit.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct Ray;
     struct UIDocumentAsset;
     struct UIEngineDocuments;
     struct UILayoutContext;
     struct UIPaintContext;
+    struct UIPointerEvent;
+    struct WorldWidgetHit;
 
     class CameraComponent;
     class GameObjectManager;

@@ -12,13 +12,13 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {
+    struct AbsolutePosition;
     class Archive;
 
     /** @brief 차지한 셀을 다른 키트의 길찾기가 지나갈 수 있는지입니다. */

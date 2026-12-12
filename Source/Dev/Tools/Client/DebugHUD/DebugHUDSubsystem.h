@@ -11,7 +11,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -27,13 +26,11 @@ SW_EXTERN_GLOBAL_VARIABLE( int32, gv_debugHUDCorner );              ///< HUD 모
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_debugHUDOpacity );           ///< HUD 불투명도 0.2~1.
 namespace sw
 {
+    struct DebugHUDSectionRegistration;
     class InputMap;
     class UISubsystem;
     class UserSettingsSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugHUDSubsystem
      * @brief 디버그 HUD 를 제어하는 컨트롤러입니다. 마스터 단축키, 켜짐 상태, HUD 화면과 설정 창을 관리합니다(언리얼의 `stat`, Godot 의 디버그 모니터에 해당).

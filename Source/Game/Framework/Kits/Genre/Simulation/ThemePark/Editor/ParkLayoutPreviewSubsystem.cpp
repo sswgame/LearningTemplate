@@ -17,6 +17,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 namespace sw::editor
 {

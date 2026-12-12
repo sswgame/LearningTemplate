@@ -25,18 +25,13 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
-#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
-#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/RHITextureAllocationInfo.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
-#include "Engine/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
@@ -44,6 +39,16 @@
 
 namespace sw
 {
+    struct RHIBufferSlice;
+    struct RHIDeviceDesc;
+    struct RHIDisplayMetadata;
+    struct RHISwapChainDesc;
+    struct RHITextureDesc;
+    struct RHITextureMipSpan;
+    struct RHITextureRegionUploadDesc;
+    struct RHITextureUploadDesc;
+    struct RHITransferSubmit;
+    struct RHITransferTicket;
 
     struct RHIDeferredHandleQueue;
     struct RHIBindlessReservationQueue;

@@ -13,7 +13,6 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
@@ -21,6 +20,7 @@
 namespace sw
 {
     class INetSecurityProvider;
+    class SecretText;
 
     /**
      * @class LoginSecretVault

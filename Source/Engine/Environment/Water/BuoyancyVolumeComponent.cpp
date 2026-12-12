@@ -12,7 +12,6 @@ namespace sw
     BuoyancyVolumeComponent::BuoyancyVolumeComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint } // 바디가 모두 선 뒤에 띄운다
         , _listOverlapBody{}
-        , _submergedBodyCount{ 0 }
     {
     }
 

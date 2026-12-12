@@ -11,10 +11,11 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Report/ServiceReport.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 namespace sw
 {
+    struct ServiceTTLRule;
+
     template <typename TRecord>
     class ServiceRecordTable;
     template <typename TShape>

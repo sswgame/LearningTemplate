@@ -22,10 +22,11 @@
 #include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
-#include "Engine/Base/SceneIterationKey.h"
 
 namespace sw
 {
+    class SceneIterationKey;
+
     /**
      * @brief 개발 명령이 일을 못 한 까닭입니다. 까닭이 비었으면 인자가 잘못됐다는 뜻이라 콘솔 · `<DevCommand>` 단계가 사용법(`_pUsage`)을 함께 알린다.
      * @details 본문이 bool 과 답 글을 따로 돌려주면 일을 못 하고도 까닭을 답에 적고 true 를 돌릴 수 있었다(시나리오는 답 글로 성공을 짐작했다). 실패는 이 형식으로만 낸다.

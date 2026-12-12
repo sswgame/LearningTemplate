@@ -19,7 +19,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 
@@ -28,6 +27,7 @@
 
 namespace sw
 {
+    class IClock;
     class ITLSContext;
 
     /**

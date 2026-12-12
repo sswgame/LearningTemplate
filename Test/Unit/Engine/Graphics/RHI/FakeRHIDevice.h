@@ -22,6 +22,10 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
+#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 
 #include <algorithm>
 #include <iterator>

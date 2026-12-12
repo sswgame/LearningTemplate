@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
 // TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
 

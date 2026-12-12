@@ -2,6 +2,7 @@
 
 #include "Core/Math/SH9Color.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw

@@ -9,13 +9,14 @@
  *          게임 스레드 · 렌더 스레드 어느 쪽이든 예산 하나는 한 스레드가 쓴다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
 {
+    class Duration;
+
     /**
      * @class FrameTimeBudget
      * @brief 프레임 시간 예산입니다. 무제한이면 시계를 읽지 않습니다.

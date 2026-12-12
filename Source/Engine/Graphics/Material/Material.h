@@ -12,9 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
@@ -24,6 +22,9 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
+
     enum class RHIBackend : uint32;
 
     struct float4;

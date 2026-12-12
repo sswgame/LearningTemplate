@@ -5,6 +5,7 @@
 #pragma once
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 namespace sw
 {

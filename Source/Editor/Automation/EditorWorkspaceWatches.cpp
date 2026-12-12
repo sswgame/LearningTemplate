@@ -14,6 +14,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 

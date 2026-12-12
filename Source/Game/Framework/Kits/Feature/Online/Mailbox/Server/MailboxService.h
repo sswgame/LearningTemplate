@@ -22,14 +22,15 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
-#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {
+    struct OnlineCallContext;
+    class OnlineServiceHost;
+    struct ScheduledRun;
     struct ServiceMailNotification;
 
     class IAccountDirectory;

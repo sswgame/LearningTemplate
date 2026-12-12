@@ -17,7 +17,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
@@ -30,6 +29,7 @@
 
 namespace sw
 {
+    class AssetID;
     class XMLCatalogRoot;
     class XMLNode;
 

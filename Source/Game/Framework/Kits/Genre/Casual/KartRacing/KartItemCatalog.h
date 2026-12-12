@@ -14,7 +14,6 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -25,10 +24,11 @@
 namespace sw
 {
     class GameRandom;
-    class ValidationContext;
-    class XMLNode;
     struct ItemDef;
     struct ProjectileDef;
+    class ValidationContext;
+    class XMLElementReadResult;
+    class XMLNode;
 
     /** @brief 아이템이 하는 일입니다. XML 에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). */
     ENUM()

@@ -13,14 +13,14 @@
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Content/AssetID.h"
 
 namespace sw
 {
-    struct MeshAssetData;
+    class AssetID;
     class AssetLoadScope;
     class IRHIDevice;
     class Mesh;
+    struct MeshAssetData;
     enum class MeshCPUAccess : uint8; // 값은 Mesh.h
     struct MeshLoadPolicy;            // 정의는 MeshCache.cpp(표 `AssetLoadTable` 의 정책)
     template <typename TPolicy>

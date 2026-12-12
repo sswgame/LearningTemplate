@@ -26,8 +26,6 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 
@@ -46,7 +44,9 @@ namespace sw
 {
     class GameObjectManager;
     class INetPeers;
+    class PairedAnimationSession;
     class PairedAnimationSystem;
+    class SceneIterationKey;
     class SkeletalAnimatorComponent;
 
     /** @brief 페어드 애니메이션 선 형식의 상한입니다. 세션 상태 칸 선언(`PROPERTY( MaxCount )`)이 쓴다. */

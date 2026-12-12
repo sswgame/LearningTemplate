@@ -65,7 +65,6 @@ namespace sw
         , _gunPrevious{ 0.0f, 0.0f, 0.0f }
         , _gunBeforePrevious{ 0.0f, 0.0f, 0.0f }
         , _gunSampleCount{ 0 }
-        , _gunJerkMax{ 0.0f }
         , _replicatedPose{}
         , _bYawReady{ SW_FALSE }
         , _bStrideErrorShown{ SW_FALSE }

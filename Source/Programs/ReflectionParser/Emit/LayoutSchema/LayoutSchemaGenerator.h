@@ -17,12 +17,15 @@
 #pragma once
 #include "Core/CoreMinimal.h"
 
-#include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
-#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 namespace sw
 {
+    class CodeEmit;
+    struct ParsedHeader;
+    struct ParsedLayoutEnum;
+    struct ParsedTypeInfo;
+
     /** @brief 헤더 하나의 타입마다 스키마를 계획하고 그 표를 냅니다. 계획(`makePlan`)을 먼저 부릅니다. */
     class LayoutSchemaGenerator
     {

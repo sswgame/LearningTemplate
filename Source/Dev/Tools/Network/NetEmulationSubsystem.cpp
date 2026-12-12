@@ -17,6 +17,8 @@
 #include "Engine/Config/NetEmulationPresetTable.h"
 #include "Engine/Network/NetSessionSubsystem.h"
 
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
+
 namespace sw
 {
     /**

@@ -30,6 +30,7 @@ namespace sw
     class GameObjectManager;
     class INetPeers;
     class PairedAnimationSystem;
+    class SceneIterationKey;
     class SkeletalAnimatorComponent;
 
     /**

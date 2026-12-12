@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 
+#include "Core/File/UserDataPath.h"
+
 #include "Engine/Config/GameSelection.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

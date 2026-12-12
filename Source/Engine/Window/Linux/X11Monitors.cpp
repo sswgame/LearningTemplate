@@ -4,6 +4,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Window/WindowMonitor.h"
 

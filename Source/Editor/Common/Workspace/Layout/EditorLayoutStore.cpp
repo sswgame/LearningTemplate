@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
+#include "Editor/Common/Workspace/Layout/EditorPanelVisibility.h"
 
 namespace sw::editor
 {

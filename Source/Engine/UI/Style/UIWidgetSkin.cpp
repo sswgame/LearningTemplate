@@ -10,6 +10,7 @@
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/WidgetStyle.h"

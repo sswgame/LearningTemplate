@@ -16,12 +16,13 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
-#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 namespace sw
 {
     class AccountPresence;
     class MetricRegistry;
+    struct OnlineCallContext;
+    class OnlineServiceHost;
 
     /**
      * @class SocialService

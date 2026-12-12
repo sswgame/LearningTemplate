@@ -18,7 +18,6 @@
 #include "Engine/Behavior/GameplayContext.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneProfile.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -26,6 +25,7 @@
 namespace sw
 {
     class AbilityCatalog;
+    class ActionValues;
     class GameObject;
     class GameObjectManager;
     class IZoneModuleProcessor;

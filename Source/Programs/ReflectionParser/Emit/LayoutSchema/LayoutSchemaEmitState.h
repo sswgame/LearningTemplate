@@ -7,10 +7,13 @@
 #pragma once
 #include "Core/CoreMinimal.h"
 
-#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
-
 namespace sw
 {
+    struct ParsedHeader;
+    struct ParsedLayoutEnum;
+    struct ParsedPropertyInfo;
+    struct ParsedTypeInfo;
+
     /** @brief 범위 한쪽 끝입니다. 숫자면 `_value` 와 적힌 글이고, 필드 이름이면 그 필드가 사는 범위 깊이 · 타입 · 이름입니다. */
     struct LayoutSchemaBound
     {

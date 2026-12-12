@@ -14,12 +14,12 @@
 #include "Core/Math/Ray.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
 
 namespace sw
 {
+    struct CameraPose;
+    struct CameraShakeOffset;
 
     class ICameraCollisionProbe;
 

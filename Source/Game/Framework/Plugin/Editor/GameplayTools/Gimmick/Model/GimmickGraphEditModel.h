@@ -17,17 +17,14 @@
 #include "Engine/Asset/GraphCommentBox.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
     class GimmickDef;
-} // namespace sw
-
-namespace sw
-{
+    struct GimmickNodeKind;
+    class GimmickNodeRegistry;
     class ValidationContext;
 } // namespace sw
 

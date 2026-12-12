@@ -29,6 +29,11 @@ class ToolPolicyTest(unittest.TestCase):
     def post(tool, tool_input):
         tool_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_post_tool_use()
 
+    def read_docs(self, *names):
+        """규칙 문서를 읽은 표지(doc:<이름>). 절만 읽어도(offset · limit) 남는다."""
+        for name in names:
+            self.post("Read", {"file_path": f"D:/P/docs/agents/{name}.md", "offset": 40, "limit": 30})
+
     def test_reading_source_needs_symbol_tool_per_file(self):
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:\\P\\Source\\Engine\\A.h"}))
         self.assertIsNotNone(self.pre("Bash", {"command": "sed -n 1,5p Source/Engine/A.h"}))
@@ -56,10 +61,15 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIn("ponytail", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
         self.post("Skill", {"skill": "ponytail"})
         self.post("Skill", {"skill": "humanizer"})
+        self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
+        self.read_docs("CppStyle")
+        self.assertIn("doc-editorui-before-editor", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
+        self.read_docs("EditorUI")
         self.assertIsNone(self.pre("Edit", target))
 
     def test_comments_and_commits_need_the_writing_skill(self):
         self.post("Skill", {"skill": "ponytail"})
+        self.read_docs("CppStyle")
         self.assertIn("humanizer", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertIsNotNone(self.pre("Bash", {"command": "git commit -q -F msg.txt"}))
         self.assertIsNotNone(self.pre("Bash", {"command": "git -C D:/P/LT-wt/x commit -m a"}))
@@ -83,6 +93,7 @@ class ToolPolicyTest(unittest.TestCase):
         for event in ("PostCompact", "SubagentStart"):
             self.post("Skill", {"skill": "ponytail"})
             self.post("Skill", {"skill": "humanizer"})
+            self.read_docs("NamingCpp")
             self.assertIsNone(self.pre("Edit", target))
             policy = tool_policy.ToolPolicy({"hook_event_name": event, "session_id": "t"})
             if event == "SubagentStart":
@@ -244,6 +255,7 @@ class ToolPolicyTest(unittest.TestCase):
 
     def test_any_of_requirement(self):
         target = {"file_path": "D:/P/Source/Engine/Graphics/RHI/Vulkan/V.cpp"}
+        self.read_docs("CppStyle", "Rendering")
         self.post("Skill", {"skill": "ponytail"})
         self.post("Skill", {"skill": "humanizer"})
         self.assertIsNotNone(self.pre("Edit", target))
@@ -266,6 +278,7 @@ class ToolPolicyTest(unittest.TestCase):
         }
         self.post("Skill", {"skill": "ponytail"})
         self.post("Skill", {"skill": "humanizer"})
+        self.read_docs("CppStyle", "FolderLayout", "Rendering", "NamingCpp")
         for name, calls in refused.items():
             for tool, tool_input in calls:
                 self.assertIn(name, self.pre(tool, tool_input)["hookSpecificOutput"]["permissionDecisionReason"], (tool, tool_input))
@@ -280,6 +293,36 @@ class ToolPolicyTest(unittest.TestCase):
                                  ("Write", {"file_path": os.path.join(tool_policy.PROJECT_ROOT, "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.h")}),  # 있는 파일은 다시 써도 된다. 경로는 move-source 가 고치게 한 글로 적는다
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"})):
             self.assertIsNone(self.pre(tool, tool_input), (tool, tool_input))
+
+    def test_rule_documents_are_required_by_path(self):
+        """경로로 정해지는 규칙 문서(AGENTS.md 표)는 그 경로를 고치기 전에 Read 해야 한다. 절만 읽어도 되고, 자동 요약 뒤에는 다시 읽는다(사용자 2026-12-12)."""
+        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "humanizer"})
+        for tool_input, rule in (({"file_path": "D:/P/Source/Core/A.h"}, "doc-cppstyle-before-cpp"), ({"file_path": "D:/P/Scripts/lint/a.py"}, "doc-naming-before-scripts"),
+                                 ({"file_path": "D:/P/Content/shaders/a.hlsl"}, "doc-naming-before-scripts"), ({"file_path": "D:/P/Test/Unit/Core/TestA.cpp"}, "doc-cppstyle-before-cpp"),
+                                 ({"file_path": "D:/P/Content/engine/automation/editor/uicapture.scenario.xml"}, "doc-testing-before-tests")):
+            self.assertIn(rule, self.pre("Edit", tool_input)["hookSpecificOutput"]["permissionDecisionReason"], tool_input)
+        self.assertIn("doc-folderlayout-before-new-file", self.pre("Write", {"file_path": "D:/P/Config/New.json"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.post("Read", {"file_path": "D:\\P\\docs\\agents\\CppStyle.md", "offset": 100, "limit": 20})
+        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"}))
+        self.read_docs("NamingCpp", "Rendering", "Testing", "FolderLayout")
+        for tool, path in (("Edit", "D:/P/Scripts/lint/a.py"), ("Edit", "D:/P/Content/shaders/a.hlsl"), ("Edit", "D:/P/Test/Unit/Core/TestA.cpp"), ("Write", "D:/P/Config/New.json")):
+            self.assertIsNone(self.pre(tool, {"file_path": path}), path)
+        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))   # 문서 표에 없는 경로
+        tool_policy.ToolPolicy({"hook_event_name": "PostCompact", "session_id": "t"}).clear_skill_markers()
+        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "humanizer"})
+        self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_debugger_escape_is_refused(self):
+        """MCP 디버거(mcp-windbg)의 명령은 셸 훅을 비켜 간다. 외부 실행 · 붙기 · 확장 · 스크립트 읽기 · 파일 쓰기는 대소문자 · `;` 뒤 이어 쓰기까지 거절한다."""
+        for tool in ("mcp__mcp-windbg__run_cdb_command", "mcp__mcp-windbg__run_kd_command"):
+            for command in (".shell dir", "kb; .SHELL -ci \"k\" calc", "!!dir", ".create notepad.exe", ".attach 0n1234", ".load C:/x.dll", ".loadby sos clr",
+                            ".scriptload a.js", ".scriptrun a.js", ".writemem C:/a.bin 0 L10", ".dump /ma C:/a.dmp", ".logopen C:/a.log", "$<C:/a.txt",
+                            "$$>a<C:/a.txt arg", "$$><C:/a.txt", "j 1 '.shell dir'; kb"):
+                self.assertIn("no-debugger-escape", self.pre(tool, {"session_id": "s", "command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
+            for command in ("~*k", "!analyze -v", "!locks", "kb", "lm", ".reload /f", "dt sw!Foo", ".frame 3", ".ecxr"):
+                self.assertIsNone(self.pre(tool, {"session_id": "s", "command": command}), command)
 
 
 class RuleTableHeadTest(unittest.TestCase):
@@ -300,6 +343,17 @@ class RuleTableHeadTest(unittest.TestCase):
                     self.assertTrue((root / ".claude" / "skills" / marker[len("skill:"):] / "SKILL.md").is_file(), (rule["name"], marker))
             for stem, extension in re.findall(r"(\w+)\\\.(sh|py)\b", rule.get("shell", "")):
                 self.assertTrue(any((root / "Scripts").rglob(f"{stem}.{extension}")), (rule["name"], f"{stem}.{extension}"))
+
+    def test_required_documents_are_in_the_agents_index(self):
+        """규칙이 요구하는 문서(doc:<이름>)는 docs/agents 에 있고 AGENTS.md 표가 가리킨다 — 둘이 어긋나면 훅이 없는 문서를 요구하거나 표가 강제를 모른다."""
+        root = Path(__file__).resolve().parents[2]
+        rules = json.loads(Path(__file__).with_name("ToolPolicyRules.json").read_text(encoding="utf-8"))["_rules"]
+        index = (root / "AGENTS.md").read_text(encoding="utf-8")
+        names = {marker[len("doc:"):] for rule in rules for marker in rule["requiresAny"] if marker.startswith("doc:")}
+        self.assertTrue(names)
+        for name in names:
+            self.assertTrue((root / "docs" / "agents" / f"{name}.md").is_file(), name)
+            self.assertIn(f"(docs/agents/{name}.md)", index, name)
 
 
 class AgentDispatchTest(unittest.TestCase):

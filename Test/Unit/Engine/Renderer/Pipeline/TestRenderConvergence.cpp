@@ -8,6 +8,7 @@
 #include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Automation/Scenario/AutomationReadiness.h"
 
 #include <thread>
 

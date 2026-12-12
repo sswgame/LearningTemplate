@@ -9,7 +9,6 @@
  *          측정 창 전체(`-gv_profileTracePath`), 느린 틱(`-gv_traceSlowTickMs`) — 실행 인자는 개발 도구(`Dev/Tools/Profiling`)가 읽는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -26,9 +25,10 @@
 
 namespace sw
 {
-    class FrameProfilerSubsystem;
     struct DevCommandFailure;
     class DevCommandReply;
+    class Duration;
+    class FrameProfilerSubsystem;
 
     /** @brief 트레이스에 전역 인스턴트 이벤트로 찍는 표식입니다(느린 틱 · 잘림 같은 "여기를 보라"). */
     struct ProfilerTraceMarker

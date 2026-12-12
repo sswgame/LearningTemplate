@@ -21,12 +21,12 @@
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
-
 namespace sw
 {
+    class IClock;
     class INetSecurityProvider;
     class IStreamTransport;
+    struct StreamTransportDesc;
 
     /** @brief 제공자 하나의 PKCE 설정입니다. 앱 등록에서 받은 client id 와 주소를 담은 데이터입니다. */
     struct PkceLoginProviderDesc

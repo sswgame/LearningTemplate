@@ -3,6 +3,7 @@
 #include "Editor/Common/Asset/EditorContentScan.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"

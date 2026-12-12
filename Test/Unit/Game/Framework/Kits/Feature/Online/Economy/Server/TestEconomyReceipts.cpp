@@ -24,6 +24,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 using namespace sw;
 

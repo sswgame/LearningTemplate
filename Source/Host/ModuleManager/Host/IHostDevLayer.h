@@ -14,7 +14,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -23,14 +22,15 @@
 
 namespace sw
 {
-    struct ModuleResolution;
-    struct ProgramModule;
     class CommandLine;
     class Engine;
     class GameHostLoop;
     class HostLaunch;
     class ModuleCatalog;
     class ModuleLoaderSubsystem;
+    struct ModuleResolution;
+    struct ProgramModule;
+    class Subscription;
     class SubsystemCollection;
 
     /** @brief 리로드 묶음을 시작하기 전에 부르는 델리게이트입니다(바꿀 모듈 이름들). false 면 이번 묶음을 미룬다. */

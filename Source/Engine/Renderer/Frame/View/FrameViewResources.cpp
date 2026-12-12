@@ -27,6 +27,7 @@
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
+#include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Renderer/Graph/RenderGraphMemoryPlan.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"

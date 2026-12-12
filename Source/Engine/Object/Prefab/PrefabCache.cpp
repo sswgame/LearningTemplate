@@ -13,6 +13,7 @@
 #include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"

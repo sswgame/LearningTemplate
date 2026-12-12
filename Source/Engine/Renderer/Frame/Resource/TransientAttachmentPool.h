@@ -15,12 +15,13 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
 {
     class IRHIDevice;
+    struct RHITextureDesc;
 
     class TransientTextureLeases;
 

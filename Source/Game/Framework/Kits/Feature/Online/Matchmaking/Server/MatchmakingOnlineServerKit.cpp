@@ -4,6 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Server/IServerService.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSender.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"

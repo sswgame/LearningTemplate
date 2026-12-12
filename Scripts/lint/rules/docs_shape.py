@@ -4,7 +4,9 @@ Scripts/lint/rules/docs_shape.py
 문서(.md) 꼴 두 가지를 본다. 표는 `Config/Rules/Lint/DocsShape.json`.
 - `_shapes`: 할 일 문서(`docs/NEXT.md`)에 규칙 · 결정 절, 진행 상태 표, 하지 않기로 한 목록의 꼴이 오면 옮길 곳을 알린다. docs 는 계획 · 할 일 · 규칙만이고 규칙은 `docs/agents/` 다(CLAUDE.md).
 - `_links`: git 이 아는 .md 전부(ThirdParty 빼고)의 가리킴이 살아 있는지 본다. 마크다운 링크 `[..](경로#절)` 의 파일 · 절 머리, 백틱 안의 저장소 상대 경로,
-  NEXT 의 절을 가리키는 글(`NEXT "절"` · `NEXT 의 절 이름 절`)이다. 파일을 옮기거나 절 이름을 바꾸면 가리킴이 소리 없이 낡는다.
+  NEXT 의 절을 가리키는 글(`NEXT "절"` · `NEXT 의 절 이름 절`), 규칙 문서의 절을 가리키는 글(`[CppStyle](CppStyle.md) "절"` · `FolderLayout.md "절"`)이다.
+  파일을 옮기거나 절 이름을 바꾸면 가리킴이 소리 없이 낡는다.
+- `_links.index`: 목차 문서(`AGENTS.md`)가 규칙 폴더(`docs/agents/`)의 문서를 모두 가리키는지 본다. 목차에 없는 규칙 문서는 아무도 읽지 않는다.
 왜 린트인가. 문서에 무엇을 적는지, 문서 글이 어느 파일을 가리키는지는 형식이 말하지 못한다.
 """
 
@@ -26,6 +28,9 @@ _LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^()\s]+)(?:\s+\"[^\"]*\")?\)")
 _CODE_SPAN = re.compile(r"`([^`\n]+)`")
 # NEXT 의 절 가리킴: `NEXT "절"` · `[NEXT](../NEXT.md) "절"` · `NEXT 의 「절」` · `NEXT 의 절 이름 절`
 _NEXT_QUOTED = re.compile(r"NEXT(?:\.md)?(?:\]\([^)\s]*\))?`?(?:\s*의)?\s*[\"“「]([^\"”」\n]+)[\"”」]")
+# 규칙 문서의 절 가리킴: `CppStyle "절"` · `CppStyle.md "절"` · `[CppStyle](CppStyle.md) 의 "절"`. 이름이 `docs/agents/` 의 문서가 아니면 판정에서 빠진다
+_DOC_QUOTED = re.compile(r"\b([A-Z][A-Za-z]+)(?:\.md)?(?:\]\([^)\s]*\))?`?(?:\s*의)?\s*[\"“「]([^\"”」\n]+)[\"”」]")
+RULE_FOLDER = "docs/agents/"
 _NEXT_NAMED = re.compile(r"NEXT(?:\.md)?(?:\]\([^)\s]*\))?`?\s*의\s+([^\s\"“「`(]+(?:\s[^\s\"“「`(]+){0,3}?)\s+절")
 
 
@@ -47,7 +52,7 @@ def make_anchor(heading: str) -> str:
 def scan_document(path: str, text: str, roots: Sequence[str]) -> tuple[list[tuple[int, str, str, str]], list[str]]:
     """
     문서 @p path 를 한 번 훑어 (가리킴, 절 머리 글). 가리킴은 (줄, 종류, 저장소 기준 경로, 절)이고 종류는 `link`(마크다운 링크) · `path`(백틱 경로) ·
-    `next`(NEXT 의 절)다. 코드 울타리 안은 예시라 보지 않는다. 같은 문서 안 앵커 링크의 파일은 `path` 자신이다.
+    `next`(NEXT 의 절) · `section`(규칙 문서의 절 — 없는 문서 이름이면 판정이 건너뛴다)다. 코드 울타리 안은 예시라 보지 않는다. 같은 문서 안 앵커 링크의 파일은 `path` 자신이다.
     줄마다 정규식을 돌기 전에 글자 하나로 거른다(문서 전체 약 640 KB 를 커밋 훅 예산 안에 훑는다).
     """
     list_reference: list[tuple[int, str, str, str]] = []
@@ -76,6 +81,10 @@ def scan_document(path: str, text: str, roots: Sequence[str]) -> tuple[list[tupl
             for pattern in (_NEXT_QUOTED, _NEXT_NAMED):
                 for match in pattern.finditer(line):
                     list_reference.append((number, "next", NEXT_DOCUMENT, match.group(1).strip()))
+        if "\"" in line or "“" in line or "「" in line:
+            for match in _DOC_QUOTED.finditer(line):
+                if match.group(1) != "NEXT":
+                    list_reference.append((number, "section", f"{RULE_FOLDER}{match.group(1)}.md", match.group(2).strip()))
     return list_reference, list_heading
 
 
@@ -109,7 +118,9 @@ def find_reference_problems(path: str, references: Iterable[tuple[int, str, str,
     list_problem: list[str] = []
     for line, kind, target, section in references:
         where = f"{path}:{line}"
-        if kind != "next" and any(re.search(skip, target) for skip in skips):
+        if kind == "section" and exists_in(list_repo, target) is False:
+            continue   # 규칙 문서 이름이 아닌 낱말 뒤의 따옴표다
+        if kind not in ("next", "section") and any(re.search(skip, target) for skip in skips):
             continue
         if not exists_in(list_repo, target):
             list_problem.append(f"{where}: `{target}` 가 저장소에 없다 — 옮겼으면 새 경로로, 지웠으면 가리킴을 지운다(DocsShape.json _links)")
@@ -121,7 +132,16 @@ def find_reference_problems(path: str, references: Iterable[tuple[int, str, str,
             list_problem.append(f"{where}: `{target}#{section}` 의 절이 없다(DocsShape.json _links)")
         elif kind == "next" and not any(section in heading for heading in list_heading):
             list_problem.append(f"{where}: NEXT 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)")
+        elif kind == "section" and not any(section in heading for heading in list_heading):
+            list_problem.append(f"{where}: `{target}` 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)")
     return list_problem
+
+
+def find_index_problems(index_path: str, index_references: Iterable[tuple[int, str, str, str]], list_repo: Sequence[str], folder: str) -> list[str]:
+    """목차 문서 @p index_path 의 링크가 @p folder 의 .md 를 모두 가리키는지. 빠진 문서마다 안내 하나."""
+    linked = {target for _, kind, target, _ in index_references if kind == "link"}
+    return [f"{index_path}: `{document}` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)"
+            for document in list_repo if document.startswith(folder) and document.endswith(".md") and "/" not in document[len(folder):] and document not in linked]
 
 
 class DocsShapeRule(LintRule):
@@ -160,6 +180,14 @@ class DocsShapeRule(LintRule):
         for path, value in found.items():
             list_problem += value["shapes"]
             list_problem += find_reference_problems(path, value["references"], list_repo, get_heading_list, table["_links"]["skip"])
+        index = table["_links"]["index"]
+        if scope.whole_repo or any(path == index["document"] or path.startswith(index["folder"]) for path in found):
+            if index["document"] in found:
+                index_references = found[index["document"]]["references"]
+            else:
+                text = read_text(self.root / index["document"])
+                index_references = scan_document(index["document"], text, ())[0] if text is not None else []
+            list_problem += find_index_problems(index["document"], index_references, list_repo, index["folder"])
         return list_problem
 
     def self_check(self) -> None:
@@ -170,5 +198,7 @@ class DocsShapeRule(LintRule):
         assert find_document_shape_problems("docs/NEXT.md", "## 0.1 통합\n- 결정을 지킬 곳을 본다. 남긴 몫\n", shapes) == []   # 음성: 머리말이 아닌 줄 · 다른 활용
         assert make_anchor("2. 결함 수정") == "2-결함-수정" and make_anchor("A · B") == "a--b"
         text = "[a](../NEXT.md#2-결함-수정) `Scripts/x.py:3` [NEXT](../NEXT.md) \"결함\"\n```\n`Source/gone.h`\n```\n"
+        assert find_index_problems("AGENTS.md", [(1, "link", "docs/agents/A.md", "")], ["docs/agents/A.md", "docs/agents/B.md", "docs/agents/x/C.md"], "docs/agents/") == [
+            "AGENTS.md: `docs/agents/B.md` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)"]
         assert scan_document("docs/agents/A.md", text, ("Source/", "Scripts/"))[0] == [
             (1, "link", "docs/NEXT.md", "2-결함-수정"), (1, "link", "docs/NEXT.md", ""), (1, "path", "Scripts/x.py", ""), (1, "next", "docs/NEXT.md", "결함")]

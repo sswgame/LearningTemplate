@@ -20,18 +20,19 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Scene/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
 #include "Game/Samples/Hub/HubSimulation.h"
 
-#include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class NetMessageRouter;
+    struct StreamingCellGridDef;
+
     /**
      * @brief 연결 하나의 세션 객체입니다. 서버에서는 그 연결의 아바타를 움직이고, 클라이언트에서는 서버가 알린 진행을 들고 있습니다.
      * @details 같은 형식이 양쪽에 있다(언리얼 PlayerController 처럼). `Server` 함수 몸은 서버에서만, `Client` 함수 몸은 클라이언트에서만 불린다(`RemoteCall` 이 역할로 막는다).

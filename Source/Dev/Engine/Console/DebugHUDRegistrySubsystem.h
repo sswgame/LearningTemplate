@@ -19,7 +19,6 @@
 #include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
-#include "Engine/Base/SceneIterationKey.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 
@@ -27,6 +26,7 @@ namespace sw
 {
     class IDebugDrawQueue;
     class Scene;
+    class SceneIterationKey;
 
     /** @brief HUD 줄 값의 색 갈래입니다. 상태만 색을 갖는다 — 보통 값은 중립이고 실패 · 경고만 경고색이다(앱 화면 규칙: 강조색은 데이터 · 상태에만). */
     enum class DebugHUDLineStyle : uint8

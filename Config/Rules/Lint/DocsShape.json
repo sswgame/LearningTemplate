@@ -9,7 +9,8 @@
         }
     },
     "_links": {
-        "_comment": "git 이 아는 .md(ThirdParty 빼고)의 가리킴 검사. roots: 백틱 안 낱말이 이 앞머리로 시작하면 저장소 상대 경로로 본다. skip: 건너뛸 경로 정규식(글롭 · 자리표시 · git 밖 생성물).",
+        "_comment": "git 이 아는 .md(ThirdParty 빼고)의 가리킴 검사. roots: 백틱 안 낱말이 이 앞머리로 시작하면 저장소 상대 경로로 본다. skip: 건너뛸 경로 정규식(글롭 · 자리표시 · git 밖 생성물). index: 목차 문서가 규칙 폴더의 문서를 모두 링크하는지.",
+        "index": {"document": "AGENTS.md", "folder": "docs/agents/"},
         "roots": ["Source/", "Scripts/", "Config/", "Test/", "docs/", "Content/", "cmake/", ".claude/"],
         "skip": [
             "[*?<>{}$]",

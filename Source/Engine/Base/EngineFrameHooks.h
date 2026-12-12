@@ -11,7 +11,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
@@ -19,6 +18,7 @@
 namespace sw
 {
     class InputSubsystem;
+    class Subscription;
     class SubsystemCollection;
 
     /** @brief 프레임 앞 · 씬 틱 뒤 · 프레임 뒤와 창 닫힘에서 관찰자에게 넘기는 문맥입니다. */

@@ -3,7 +3,6 @@
  * @brief 부스트(대시 판 · 버섯)를 받는 이동 컴포넌트가 내보내는 리플렉션 인터페이스입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
@@ -11,6 +10,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /**
      * @class IBoostReceiver
      * @brief 부스트를 받는 계약입니다. 이동 컴포넌트(바디 없는 탈것 등)가 포트 멤버로 내보내고(`REFLECT_INTERFACE( IBoostReceiver, _boostReceiverPort )`),

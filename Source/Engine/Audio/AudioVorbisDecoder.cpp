@@ -63,6 +63,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Audio/AudioDownmix.h"
+#include "Engine/Audio/AudioPCM.h"
 #include "Engine/Audio/AudioStreamSource.h"
 
 namespace sw

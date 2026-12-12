@@ -165,7 +165,7 @@ namespace sw
         // 걷기 클립 · 리그가 주는 매끄러운 흔들림은 프레임당 수 mm 아래이고, 프레임마다 오가는 떨림은 진폭의 4 배로 드러난다. 몸 공간이라 몸이 걷는 속도는 들지 않는다.
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.GunJerkMax", Units = m,
                   Tooltip = "Largest frame-to-frame second difference of the first shooter body's weapon position in body space during the current walk (m; 0 while standing)" )
-        float32                        _gunJerkMax;
+        float32                        _gunJerkMax{ 0.0f };
         SW_TRANSIENT ShooterAvatarPose _replicatedPose; ///< 남의 몸이면 따르는 자세(`_bReplicated`)
         SW_TRANSIENT uint8             _bYawReady         : 1;
         SW_TRANSIENT uint8             _bStrideErrorShown : 1; ///< 노드가 없다는 오류를 한 번만 남긴다

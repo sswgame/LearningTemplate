@@ -27,7 +27,6 @@
 #include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
@@ -35,6 +34,8 @@
 
 namespace sw
 {
+    struct ServiceTTLRule;
+
     /** @brief 토큰 → 기기 레코드 역색인(`liveops_device_owner`, 키 `<제공자>.<토큰 해시>`)의 값 — 그 토큰을 가진 기기 레코드의 키입니다. */
     REFLECT()
     struct PushDeviceOwnerRecord

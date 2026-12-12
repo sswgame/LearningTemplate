@@ -11,12 +11,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 
 namespace sw
 {
+    class AssetTagSet;
     class UIDocumentCacheSubsystem;
     class UIScreen;
     class UIScreenStack;

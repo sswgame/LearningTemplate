@@ -18,6 +18,7 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Math/Ray.h"
 
 namespace
 {

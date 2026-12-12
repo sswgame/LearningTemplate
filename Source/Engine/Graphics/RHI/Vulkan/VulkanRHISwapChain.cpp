@@ -6,6 +6,8 @@
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIFenceWait.h"
+#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 

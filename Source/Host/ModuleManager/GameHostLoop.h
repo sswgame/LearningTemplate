@@ -10,7 +10,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Module/DynamicLibrary.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Graphics/View/FrameViewports.h"
@@ -23,6 +22,7 @@
 
 namespace sw
 {
+    class DynamicLibraryView;
     struct ModuleResolution;
     struct NativeWindowEvent;
 

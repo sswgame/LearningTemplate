@@ -24,6 +24,7 @@
 #include "Engine/Localization/TextFormatter.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

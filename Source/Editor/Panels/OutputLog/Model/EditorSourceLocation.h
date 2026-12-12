@@ -6,7 +6,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Process/Process.h"
+#include "Core/Path/AbsolutePath.h"
+
+namespace sw
+{
+    struct ProcessCommand;
+} // namespace sw
 
 namespace sw::editor
 {

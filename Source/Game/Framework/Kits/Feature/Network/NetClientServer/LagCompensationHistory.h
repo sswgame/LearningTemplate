@@ -12,12 +12,13 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/Ray.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {
+    struct Ray;
+
     /** @brief 히트박스 바디 하나의 자세입니다(절대 자리). */
     struct LagBodyPose
     {

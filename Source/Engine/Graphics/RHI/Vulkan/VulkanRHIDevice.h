@@ -18,7 +18,6 @@
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
-#include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
@@ -27,6 +26,7 @@
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingRing.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanMemoryAllocator.h"
@@ -39,9 +39,12 @@
 
 namespace sw
 {
-    struct RHIPipelineStateDesc;
+    struct RHIDeviceDesc;
     struct RHIMemoryBudget;
     struct RHIMemoryHeapStats;
+    struct RHIPipelineStateDesc;
+    struct RHIReleasedResource;
+    struct RHITextureDesc;
 
     class VulkanRHICommandContext;
 

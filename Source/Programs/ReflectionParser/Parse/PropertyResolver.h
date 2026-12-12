@@ -6,13 +6,15 @@
 #pragma once
 #include "Core/CoreMinimal.h"
 
-#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 
 #include <clang-c/Index.h>
 
 namespace sw
 {
+    struct ParsedFunctionInfo;
+    struct ParsedPropertyInfo;
+
     /** @brief 프로퍼티 · 함수 인자의 형식 철자(컴포넌트 핸들 · 에셋 참조)와 애노테이션이 이름으로 적은 상수를 값으로 풉니다. */
     struct PropertyResolver
     {

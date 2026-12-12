@@ -28,9 +28,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/AnimationCore/IAnimationPlayable.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -38,6 +36,9 @@
 
 namespace sw
 {
+    struct AnimationFiredNotify;
+    class AssetID;
+
     /**
      * @struct AnimationFootContactDef
      * @brief 발 하나의 닿음 감지 데이터입니다. 알림 테이블 `<FootContact notify="FootL" bone="foot.l" contact_height="0.05" release_height="0.12" max_vertical_speed="0.6"/>` 한 줄입니다.

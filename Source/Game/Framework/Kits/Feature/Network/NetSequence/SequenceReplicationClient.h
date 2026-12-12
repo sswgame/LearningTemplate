@@ -28,6 +28,7 @@ namespace sw
 {
     class GameObjectManager;
     class INetPeers;
+    class SceneIterationKey;
 
     /**
      * @class SequenceReplicationClient

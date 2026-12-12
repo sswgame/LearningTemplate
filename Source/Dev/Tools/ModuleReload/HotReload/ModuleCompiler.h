@@ -11,13 +11,14 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Host/ModuleAPI/Service/IModuleCompiler.h"
 
 namespace sw
 {
+    class AbsolutePath;
+
     enum class MemoryTag : uint8;
 
     class ModuleBuildWatch;

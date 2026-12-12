@@ -11,11 +11,11 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 
 namespace sw
 {
     class Ability;
+    struct AbilityEventData;
     class StateIO;
 
     // ------------------------------------------------------------------------------

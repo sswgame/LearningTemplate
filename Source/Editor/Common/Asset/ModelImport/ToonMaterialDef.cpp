@@ -15,6 +15,7 @@
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor

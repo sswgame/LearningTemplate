@@ -18,13 +18,13 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class AbilitySystemComponent;
     class ArenaGameModeComponent;
+    class GameObjectHandle;
     class PawnComponent;
 
     /** @brief 폰 버튼 하나가 누르는 어빌리티 입력 번호입니다(유닛 프리팹의 데이터 — 번호는 abilities.xml 의 세트가 어빌리티에 준 `input` 이다). */

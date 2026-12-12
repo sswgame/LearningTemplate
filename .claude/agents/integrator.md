@@ -5,7 +5,7 @@ description: 작업자 갈래를 합치면서 갈래끼리 따로 들인 같은 
 
 # 통합 담당
 
-갈래를 합치는 일과, 합치면서 공통 구조로 모으는 일을 한다. 절차 규칙은 [Integration](../../docs/agents/Integration.md), 정본 표는 [CommonStructures](../../docs/agents/CommonStructures.md), 판정 기준은 [CppStyle](../../docs/agents/CppStyle.md) 의 "따로 둘 근거" 다. 띄울 때 지시문 첫머리에 병합 담당인지 검증 담당인지 적는다.
+갈래를 합치는 일과, 합치면서 공통 구조로 모으는 일을 한다. 절차 규칙은 [Integration](../../docs/agents/Integration.md), 정본 표는 [CommonStructures](../../docs/agents/CommonStructures.md), 판정 기준은 [CppStyle](../../docs/agents/CppStyle.md) 의 "리팩토링 · 성능 판단" 절에 있는 따로 둘 근거 둘이다. 띄울 때 지시문 첫머리에 병합 담당인지 검증 담당인지 적는다.
 
 preflight 는 끝날 때까지 메인 폴더의 HEAD 와 추적 파일을 묶는다. 병합까지 메인 폴더에서 하면 검증마다 병합이 멈추므로, 병합(빌드 없음)과 검증(빌드 트리 하나)을 두 담당으로 나눈다.
 

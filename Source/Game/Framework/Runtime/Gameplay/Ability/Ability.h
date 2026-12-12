@@ -3,7 +3,6 @@
  * @brief 게임플레이 어빌리티입니다. 태그, 비용, 쿨다운 같은 발동 조건을 통과하면 실행되는 행동입니다(언리얼의 `UGameplayAbility` 에 해당).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
@@ -26,6 +25,7 @@ namespace sw
 {
     class AbilitySystemComponent;
     class AbilityTask;
+    class Duration;
     class GameObject;
     class StateIO;
 

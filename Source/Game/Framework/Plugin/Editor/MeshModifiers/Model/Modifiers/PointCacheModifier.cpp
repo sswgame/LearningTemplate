@@ -10,6 +10,7 @@
  */
 #include "pch.h"
 
+#include "Core/File/ByteRange.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 

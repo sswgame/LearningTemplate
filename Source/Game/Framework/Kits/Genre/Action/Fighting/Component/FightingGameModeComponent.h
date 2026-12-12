@@ -18,7 +18,6 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -33,6 +32,8 @@
 
 namespace sw
 {
+    struct AbsolutePosition;
+
     /** @brief 컴퓨터가 쥔 쪽의 손놀림입니다. 생각할 때 고른 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`FightingGameModeComponent::_arrCPUHand`) 원소로 실린다. */
     REFLECT()
     struct FightingCPUHand

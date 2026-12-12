@@ -25,8 +25,6 @@ namespace sw
 {
     CharacterWetnessComponent::CharacterWetnessComponent()
         : _pendingSeconds{ 0.0f }
-        , _submersion{ 0.0f }
-        , _rainExposure{ 0.0f }
         , _waterDepth{ 0.0f }
     {
     }

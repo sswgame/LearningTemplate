@@ -27,7 +27,6 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -46,8 +45,9 @@
 namespace sw
 {
     class GameObjectManager;
-    class SequencePlayerComponent;
     class INetPeers;
+    class SceneIterationKey;
+    class SequencePlayerComponent;
 
     /** @brief 재생 시작(서버 → 클라이언트) 본문입니다. 서버가 튼 재생 하나와 서버의 지금 프레임입니다. */
     REFLECT()

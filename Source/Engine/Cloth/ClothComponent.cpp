@@ -45,7 +45,6 @@ namespace sw
         , _listPinBoneWorld{}
         , _softBody{}
         , _windTime{ 0.0f }
-        , _appliedIterationCount{ 0 }
         , _bPinBoneErrorReported{ SW_FALSE }
         , _bLODSuspended{ SW_FALSE }
         , _reserved{ 0 }

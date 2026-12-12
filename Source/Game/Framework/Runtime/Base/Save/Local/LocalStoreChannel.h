@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/File/UserDataPath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -23,6 +22,7 @@ namespace sw
     class INetSecurityProvider;
     class LocalDeviceKeyProvider;
     struct LocalStoreChannelList;
+    class LocalStoreLocation;
 
     /**
      * @class LocalStoreChannel

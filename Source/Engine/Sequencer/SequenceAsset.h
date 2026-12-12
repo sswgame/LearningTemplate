@@ -18,7 +18,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/PrefabAssetKind.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 
@@ -26,12 +25,10 @@
 
 namespace sw
 {
-    class ValidationContext;
+    class AssetID;
     struct SequenceSpanHandler;
-} // namespace sw
+    class ValidationContext;
 
-namespace sw
-{
     /**
      * @brief 프레임 번호(정수 프레임과 키 시각)의 절댓값 상한입니다. 밖의 값은 읽기 오류다.
      * @details 키 시각 · 커브 평가 · 섞임 가중치는 float32 프레임이라 2^24 위의 정수를 정확히 담지 못하고, 반 프레임 허용치(`kSequenceKeyFrameTolerance`)로

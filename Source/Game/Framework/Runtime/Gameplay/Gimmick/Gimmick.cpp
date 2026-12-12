@@ -17,6 +17,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

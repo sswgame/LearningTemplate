@@ -12,6 +12,7 @@
 #include "sw/config/ProcessExitCodes.gen.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Concurrency/DevCounter.h"
 
 using namespace sw;
 

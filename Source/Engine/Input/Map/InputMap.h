@@ -22,7 +22,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/Math.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
@@ -39,6 +38,7 @@
 // `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
 namespace sw
 {
+    class AbsolutePath;
     class ValidationContext;
     enum class DeadzoneShape : uint8
     {

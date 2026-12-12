@@ -15,13 +15,13 @@
 
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Object/Prefab/SpawnLifetime.h"
 
 namespace sw
 {
+    class AssetID;
     class Component;
     class ObjectStateBatch;
     class PrefabCache;

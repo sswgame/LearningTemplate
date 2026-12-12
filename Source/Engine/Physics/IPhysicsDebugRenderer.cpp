@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw

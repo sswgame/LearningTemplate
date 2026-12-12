@@ -27,6 +27,7 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

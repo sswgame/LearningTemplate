@@ -7,7 +7,6 @@
  *          도착률 실행기가 풀이 모자라 버린 도착 수. 서버 쪽 값은 같은 프로세스 서버(`--local-server`)만 있어 `setServerStats` 로 받는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/map.h"
@@ -18,6 +17,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /** @brief 동작 하나의 요약입니다. */
     struct LoadBotActionSummary
     {

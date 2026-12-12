@@ -4,6 +4,7 @@
 #include "Core/Encoding/PercentUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Container/SecretBuffer.h"
 
 using namespace sw;
 

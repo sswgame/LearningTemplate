@@ -14,13 +14,14 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
-#include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 
 namespace sw
 {
     class AssetCacheBase;
     class GameObjectManager;
     class MemoryProfiler;
+    struct MemorySheet;
+    struct MemorySnapshot;
     class RHIMemoryTracker;
 
     /**

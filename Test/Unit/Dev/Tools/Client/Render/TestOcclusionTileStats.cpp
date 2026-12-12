@@ -9,6 +9,7 @@
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
 
 using namespace sw;
 

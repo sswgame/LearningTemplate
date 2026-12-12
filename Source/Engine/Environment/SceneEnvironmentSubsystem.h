@@ -18,14 +18,14 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
-#include "Engine/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 namespace sw
 {
-    class GameObjectManager;
-    class MaterialParameterCollection;
     struct FogSettings;
+    class GameObjectManager;
+    struct MaterialGlobals;
+    class MaterialParameterCollection;
     struct RainOcclusionSettings;
     struct SkyGradient;
 

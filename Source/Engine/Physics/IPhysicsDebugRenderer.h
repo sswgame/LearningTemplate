@@ -12,10 +12,12 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 
 namespace sw
 {
+    struct PhysicsShapeDesc2D;
+    struct PhysicsShapeDesc3D;
+
     /** @brief 물리 디버그 선을 받는 쪽입니다. 2D 는 Z = 0 평면에 냅니다. */
     class SW_API IPhysicsDebugRenderer
     {

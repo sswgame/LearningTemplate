@@ -15,12 +15,12 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 namespace sw
 {
     class SkeletalMeshComponent;
+    class TagContainer;
 
     /** @brief 씬의 일부(스트리밍 셀 · 데이터 레이어 묶음)가 상태를 남기고 내려가며 함께 내려가는 오브젝트들입니다. 알림 동안만 삽니다. */
     struct GameObjectUnloadInfo

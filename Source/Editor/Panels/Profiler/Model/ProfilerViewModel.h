@@ -11,12 +11,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 namespace sw
 {
+    class AbsolutePath;
     class FrameProfilerSubsystem;
     class IRHIDevice;
     class MemoryProfiler;

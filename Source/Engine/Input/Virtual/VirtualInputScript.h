@@ -8,11 +8,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {
+    struct InputSlot;
+
     /** @struct VirtualInputScriptEntry @brief 프레임 하나에 낼 이벤트 하나입니다. */
     struct VirtualInputScriptEntry
     {

@@ -23,13 +23,14 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 
 namespace sw
 {
+    class Subscription;
+
     /** @brief 에셋 종류의 정의(`static constexpr AssetTypeDef kType`)입니다. 인스턴스화하는 .cpp 의 캐시 등록 줄이 특수화합니다(`SharedAssetCacheDefinition.h` 참고). */
     template <typename AssetType>
     struct SharedAssetCacheTraits;

@@ -18,6 +18,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
 using namespace sw;
 

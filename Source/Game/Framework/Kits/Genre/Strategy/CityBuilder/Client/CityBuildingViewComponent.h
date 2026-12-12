@@ -12,14 +12,14 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct RuleViewDef;
-    class RuleViewCatalog;
     struct CityBuildingDef;
+    class GameObjectHandle;
+    class RuleViewCatalog;
+    struct RuleViewDef;
 
     /**
      * @class CityBuildingViewComponent

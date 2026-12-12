@@ -3,7 +3,6 @@
  * @brief 모든 플랫폼 게임패드 구현이 함께 쓰는 추상 기반 클래스와, 콜백 입력 플랫폼의 패드 배치 표입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
@@ -17,6 +16,7 @@
 
 namespace sw
 {
+    class Duration;
     struct HapticEffectDef;
 
     enum class GamepadBatteryType : uint8

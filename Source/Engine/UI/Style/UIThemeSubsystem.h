@@ -13,13 +13,14 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/UI/Style/UIStyleSheetAssetKind.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class AssetID;
+
     /** @struct UIThemeDef @brief 테마 하나입니다. 모든 화면의 문서 시트 앞에 적용할 시트들을 가집니다. */
     REFLECT()
     struct SW_API UIThemeDef

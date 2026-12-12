@@ -4,6 +4,9 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Input/IInputDevice.h"
+#include "Engine/Input/Map/ActionBinding.h"
+
 namespace sw
 {
     void InputTriggerRules::advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const InputBindingSample& sample ) const

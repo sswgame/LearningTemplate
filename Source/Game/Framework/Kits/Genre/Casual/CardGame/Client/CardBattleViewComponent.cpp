@@ -38,7 +38,6 @@ namespace sw
         , _cardViews{}
         , _enemyViews{}
         , _hudViewModel{ nullptr }
-        , _selectedCard{ 0 }
         , _lastStep{ 0 }
     {
         setCanEverTick( true );

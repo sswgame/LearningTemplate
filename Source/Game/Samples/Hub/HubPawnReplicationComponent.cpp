@@ -92,7 +92,6 @@ namespace sw
         , _bytesScratch{}
         , _pFloorStep{ nullptr }
         , _floorLocalPosition{}
-        , _floorSlip{ 0.0f }
         , _floorTickOffset{ 0 }
         , _previousPosition{}
         , _pendingFrameSeconds{ 0.0f }

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 

@@ -3,7 +3,7 @@
 CLAUDE.md 의 "보조 도구" 는 글로만 있어 세션마다 지켜지지 않았다(2026-11-08 사용자 지적). 에이전트의 행동은 형식으로 막을 수 없어
 정책으로 둔다: 규칙 표(`ToolPolicyRules.json` — 규칙은 데이터, 이 파일은 판정만)의 조건을 채우지 않은 호출은 거절하고 먼저 할 일을 알린다.
 
-PostToolUse 는 표지를 남긴다: `skill:<이름>`(Skill 도구), 그리고 규칙 표 `_markers` 의 표지(CodeGraph 호출). 표지 `never` 는 남지 않아
+PostToolUse 는 표지를 남긴다: `skill:<이름>`(Skill 도구), 그리고 규칙 표 `_markers` 의 표지(CodeGraph 호출, 규칙 문서 Read 의 `doc:<이름>` — 절만 읽어도 남는다). 표지 `never` 는 남지 않아
 그것을 요구하는 규칙은 언제나 거절한다(금지 명령 · 손으로 고치지 않는 파일). 상태는 에이전트마다(하위 에이전트는 agent_id, 아니면 session_id) 임시 폴더의 JSON 에 둔다.
 
 경로 규칙은 `stemTables` 로 린트 표를 읽어 파일 줄기도 볼 수 있다(`newFileOnly` 면 아직 없는 파일만): 금지 낱말 목록을 훅에 다시 적지 않고 린트와 한 표를 쓴다.
@@ -220,8 +220,15 @@ class ToolPolicy:
     def marker_for(self) -> str | None:
         if self._tool_name == "Skill":
             return "skill:" + str(self._tool_input.get("skill", "")).split(":")[-1]
-        tool_marker = next((entry["marker"] for entry in self._table.markers if entry.get("tool") and self.search(entry["tool"], self._tool_name)), None)
-        return tool_marker or self.shell_marker()
+        for entry in self._table.markers:
+            if not entry.get("tool") or self.search(entry["tool"], self._tool_name) is None:
+                continue
+            if not entry.get("path"):
+                return entry["marker"]
+            found = self.search(entry["path"], self.target_path())   # 규칙 문서 읽기 — `doc:{1}` 의 {1} 은 경로의 첫 무리(문서 이름)
+            if found:
+                return entry["marker"].replace("{1}", found.group(1))
+        return self.shell_marker()
 
     def rule_matches(self, rule: dict) -> bool:
         if self._tool_name not in rule.get("tools", []):
@@ -233,7 +240,8 @@ class ToolPolicy:
             return False
         if rule.get("mainTreeOnly") and not self.target_path().lstrip("/").lower().startswith(PROJECT_ROOT.replace("\\", "/").lstrip("/").lower() + "/"):
             return False
-        if self._tool_name in ("Bash", "PowerShell", "Monitor"):
+        if self._tool_name in ("Bash", "PowerShell", "Monitor") or (rule.get("shell") and not rule.get("path")):
+            # 셸 밖의 명령 도구(MCP 디버거의 `command` 인자)도 shell 정규식으로 본다
             return bool(rule.get("shell")) and self.search(rule["shell"], self.command()) is not None and self.shell_marker() is None
         if rule.get("text"):
             return self.search(rule["text"], self.message_text()) is not None
@@ -274,9 +282,9 @@ class ToolPolicy:
         self.save_state(state)
 
     def clear_skill_markers(self) -> None:
-        """자동 요약 · 재개 뒤에는 스킬 본문이 문맥에 없을 수 있다. 표지를 지워 다음에 걸리는 호출에서 다시 부르게 한다."""
+        """자동 요약 · 재개 뒤에는 스킬 본문 · 읽은 규칙 문서가 문맥에 없을 수 있다. 표지를 지워 다음에 걸리는 호출에서 다시 부르거나 읽게 한다."""
         state = self.load_state()
-        kept = {marker: when for marker, when in state.items() if not marker.startswith("skill:")}
+        kept = {marker: when for marker, when in state.items() if not marker.startswith(("skill:", "doc:"))}
         if len(kept) != len(state):
             self.save_state(kept)
 

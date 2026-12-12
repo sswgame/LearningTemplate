@@ -6,12 +6,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {
+    struct UIPointerEvent;
     class Widget;
     class WidgetTree;
 

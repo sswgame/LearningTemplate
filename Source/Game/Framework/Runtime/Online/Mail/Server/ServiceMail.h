@@ -26,13 +26,14 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Mail/ServiceMailAttachment.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct ServiceTTLRule;
+
     template <typename TRecord>
     class ServiceRecordTable;
 

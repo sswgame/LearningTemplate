@@ -6,7 +6,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/EditorExports.h"
 
 #if defined( SW_PLATFORM_WINDOWS )

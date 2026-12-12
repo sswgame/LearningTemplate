@@ -24,12 +24,12 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
-#include "Foundation/Network/NetAddress.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct GameSettings;
+    struct NetAddress;
 
     class IOnlineLocalServer;
     class ServiceStore;

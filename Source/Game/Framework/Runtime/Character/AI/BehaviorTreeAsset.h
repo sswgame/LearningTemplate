@@ -9,7 +9,6 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -18,6 +17,7 @@
 
 namespace sw
 {
+    class DataInheritanceSource;
     class XMLNode;
 
     struct BehaviorTreeNodeData;

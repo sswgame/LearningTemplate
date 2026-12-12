@@ -18,12 +18,13 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
-#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 namespace sw
 {
+    class IAccountDirectory;
     class MetricRegistry;
+    struct OnlineCallContext;
+    class OnlineServiceHost;
 
     /**
      * @class TradeService

@@ -14,7 +14,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -22,6 +21,8 @@
 
 namespace sw
 {
+    class Subscription;
+
     enum class CameraRole : uint8;
 
     class CameraComponent;

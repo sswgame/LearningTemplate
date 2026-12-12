@@ -19,10 +19,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 
-#include "Engine/Automation/Scenario/AutomationReadiness.h"
-
 namespace sw
 {
+    class AutomationReadiness;
+
     /** @brief 렌더러의 정착 값 한 벌입니다. 시간 누적 칸은 그린 뷰 모두에서, 나머지는 주 시점에서 모은다(`FrameRenderer::getConvergenceSample`). */
     struct SW_API RenderConvergenceSample
     {

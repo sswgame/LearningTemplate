@@ -2,6 +2,8 @@
 
 #include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 
+#include "Core/File/ByteRange.h"
+
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileClaims.h"

@@ -10,6 +10,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

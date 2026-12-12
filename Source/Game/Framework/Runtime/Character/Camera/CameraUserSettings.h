@@ -15,11 +15,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 namespace sw
 {
+    struct CameraPose;
+
     /** @brief 카메라가 읽는 사용자 설정 값입니다. 기본값은 사용자가 아무것도 바꾸지 않은 상태(저작한 화면 그대로)입니다. */
     struct SW_GAME_API CameraUserSettings
     {

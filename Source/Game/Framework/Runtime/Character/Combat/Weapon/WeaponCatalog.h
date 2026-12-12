@@ -23,7 +23,6 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -40,6 +39,7 @@ namespace sw
     class GameSoundQueue;
     struct ItemDef;
     class ValidationContext;
+    class XMLElementReadResult;
     class XMLNode;
 
     /**

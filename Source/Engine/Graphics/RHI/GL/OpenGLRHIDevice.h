@@ -17,7 +17,6 @@
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -25,6 +24,7 @@
 #include "Engine/Graphics/RHI/GL/OpenGLVertexAttribShadow.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -33,7 +33,11 @@
 
 namespace sw
 {
+    struct RHIDeviceDesc;
     struct RHIMemoryBudget;
+    struct RHIReleasedResource;
+    struct RHISwapChainDesc;
+    struct RHITextureDesc;
 
     class IOpenGLPlatformContext;
     class OpenGLRHICommandContext;

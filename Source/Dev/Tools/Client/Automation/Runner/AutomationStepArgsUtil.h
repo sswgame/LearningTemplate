@@ -14,10 +14,9 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
-
 namespace sw
 {
+    struct AutomationWatchValue;
     struct GlobalVariableInfo;
 
     /**

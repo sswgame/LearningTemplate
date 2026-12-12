@@ -8,11 +8,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {
+    struct UIActionEvent;
+    struct UIPointerEvent;
+    struct UIReply;
     class WidgetTree;
 
     /**

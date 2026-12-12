@@ -6,10 +6,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Serialization/Serializer/SecretText.h"
-
 namespace sw
 {
+    class SecretText;
+
     /** @brief 서버 비밀을 읽는 도우미입니다. 로그에 값을 남기지 않습니다. */
     struct SW_API ServerSecret
     {

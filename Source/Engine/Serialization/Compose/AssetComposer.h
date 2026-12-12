@@ -21,7 +21,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Compose/AssetFieldWrite.h"
@@ -29,6 +28,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+
     /** @brief 차이 글을 다시 읽어 펼친 글을 돌려줍니다. 읽지 못하면 빈 글입니다(`AssetComposer::saveDelta`). */
     using AssetRereadFunction = Delegate<string( const string& deltaText )>;
 

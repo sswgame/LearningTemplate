@@ -9,8 +9,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
-#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
 #include "Engine/Graphics/RHI/RHITextureParameter.h"
@@ -18,6 +16,10 @@
 
 namespace sw
 {
+    struct RHIBufferSlice;
+    struct RHIBufferTransition;
+    struct RHITextureTransition;
+
     enum class ComputeRWTextureSlot : uint8; // 정의는 Engine/Graphics/Shader/Binding/ShaderBindingSlots.h(칸 이름 표와 같은 자리)
 
     /**

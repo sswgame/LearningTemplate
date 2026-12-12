@@ -12,11 +12,12 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class GameObjectHandle;
+
     /**
      * @class ArenaProjectileComponent
      * @brief 투사체 프리팹의 컴포넌트입니다. 뷰(`ArenaViewComponent`)가 처음 보는 탄에 모습을 세우고 `bind` 로 그 탄 id 를 줍니다.

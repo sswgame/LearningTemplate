@@ -22,7 +22,6 @@
 
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Telemetry/ConsentLink.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetrySchema.h"
@@ -32,6 +31,7 @@
 
 namespace sw
 {
+    class AssetID;
     class TelemetryEvent;
     class UserSettingsSubsystem;
 } // namespace sw

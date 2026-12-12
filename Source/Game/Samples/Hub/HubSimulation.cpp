@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"

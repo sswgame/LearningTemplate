@@ -11,7 +11,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -21,6 +20,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class GameObject;
     class GameObjectManager;
     class PrefabAsset;

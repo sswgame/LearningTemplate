@@ -13,7 +13,6 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"
@@ -28,6 +27,8 @@
 
 namespace sw
 {
+    class Subscription;
+
     /** @brief 처리기가 없는 메시지입니다. */
     struct NetReceivedMessage
     {

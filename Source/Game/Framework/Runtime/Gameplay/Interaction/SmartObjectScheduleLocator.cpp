@@ -15,6 +15,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneObjectReference.h"
 
+#include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 
 namespace sw

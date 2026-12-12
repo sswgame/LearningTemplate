@@ -19,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
+#include "Engine/Content/AssetID.h"
 
 namespace
 {

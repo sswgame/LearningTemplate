@@ -26,13 +26,16 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct CacheReply;
+    struct CacheRequest;
+    class CacheValue;
+
     /** @brief 이름으로 찾는 접속 기록(키 `presence.name:<소문자 이름>`)입니다. 다시 만들 수 있는 캐시다. */
     REFLECT()
     struct CacheAccountPresenceNameRecord

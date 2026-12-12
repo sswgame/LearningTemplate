@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/Object/Component/SceneTransformWrite.h"
 
 #include "Foundation/Object/ComponentHandle.h"
@@ -21,6 +20,7 @@ namespace sw
     class GameObjectManager;
     class PrimitiveRegistry;
     class SceneComponent;
+    class SceneTransformStorageSubsystem;
 
     /**
      * @class SceneTransformHierarchy

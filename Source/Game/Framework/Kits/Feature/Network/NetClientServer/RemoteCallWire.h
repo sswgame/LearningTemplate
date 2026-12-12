@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"

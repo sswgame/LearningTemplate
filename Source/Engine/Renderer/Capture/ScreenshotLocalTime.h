@@ -5,12 +5,13 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {
+    class AbsolutePath;
+
     /** @brief 경로에 쓰는 지역 시각입니다(월 1 ~ 12, 일 1 ~ 31). */
     struct SW_API ScreenshotLocalTime
     {

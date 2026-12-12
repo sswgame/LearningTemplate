@@ -14,6 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+#include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 
 using namespace sw;
 

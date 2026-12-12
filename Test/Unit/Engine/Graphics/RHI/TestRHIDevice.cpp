@@ -22,6 +22,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 
 #include <iterator>
 #include <thread>

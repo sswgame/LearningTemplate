@@ -8,11 +8,15 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorExports.h"
+
+namespace sw
+{
+    struct Ray;
+} // namespace sw
 
 namespace sw::editor
 {

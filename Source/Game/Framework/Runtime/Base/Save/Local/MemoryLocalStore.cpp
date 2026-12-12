@@ -2,6 +2,11 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+
 namespace sw
 {
     MemoryLocalStore::MemoryLocalStore( MemoryLocalStoreBackend* pDatabase, const LocalSealContext& sealContext )

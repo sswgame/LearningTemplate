@@ -15,19 +15,19 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class ValidationContext;
+    class AssetID;
+    struct DataInheritanceSchema;
     class DataInheritanceSource;
     class Mesh;
     class Skeleton;
+    class ValidationContext;
     class XMLNode;
-    struct DataInheritanceSchema;
 
     /**
      * @struct SkeletonBoneLODLevel

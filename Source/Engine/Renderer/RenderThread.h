@@ -13,10 +13,8 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
@@ -25,6 +23,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    struct RHITextureMipSpan;
 
     class FrameRenderer;
     class IFrameCapture;

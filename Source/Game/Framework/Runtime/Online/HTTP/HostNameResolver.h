@@ -13,10 +13,10 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 
-#include "Foundation/Network/NetAddress.h"
-
 namespace sw
 {
+    struct NetAddress;
+
     /**
      * @class HostNameResolver
      * @brief 맡긴 이름을 받은 순서대로 하나씩 풉니다. 처음 이름을 받을 때 스레드를 띄우고, 주인이 `stop` 을 부릅니다.

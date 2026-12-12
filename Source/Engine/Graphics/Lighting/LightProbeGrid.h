@@ -16,13 +16,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
     class ValidationContext;
     /**
      * @struct LightProbeGridLayout

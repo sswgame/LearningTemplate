@@ -10,16 +10,16 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Diagnostics/CrashContextTable.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
+    class AbsolutePath;
     struct CrashHandlerProcessHook;
+    class Subscription;
 
     /**
      * @brief 크래시 문맥 파일(`crash_<세션>.txt`) 끝에 붙일 글을 쓰는 함수입니다. 할당 · 잠금 없이 @p pOutText 에 쓰고 쓴 길이를 돌려줍니다.

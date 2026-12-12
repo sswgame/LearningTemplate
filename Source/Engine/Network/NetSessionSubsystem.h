@@ -75,7 +75,6 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -88,6 +87,7 @@ namespace sw
 {
     struct EngineFrameContext;
     struct EngineFrameHooks;
+    struct NetEmulationReport;
     struct NetStatsReport;
     struct ServerConfig;
 

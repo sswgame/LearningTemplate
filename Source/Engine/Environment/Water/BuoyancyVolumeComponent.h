@@ -62,6 +62,6 @@ namespace sw
         SW_TRANSIENT vector<PhysicsBodyHandle> _listOverlapBody; ///< 고정 스텝마다 다시 채우는 겹친 바디(할당을 되풀이하지 않는다)
         // 지난 고정 스텝에 수면 아래로 잠긴 바디 수다. 감시 값만 읽어 getter 없이 올린다.
         PROPERTY( Transient, ReadOnly, Watch = "BuoyancyVolume.SubmergedBodies", Tooltip = "Bodies the first water box floated in the last fixed step" )
-        uint32 _submergedBodyCount;
+        uint32 _submergedBodyCount{ 0 };
     };
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
 
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 

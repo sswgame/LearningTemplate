@@ -65,6 +65,6 @@ namespace sw
         Duration _fadeOutTimeSeconds{ Duration::fromSeconds( 1 ) };
 
         PROPERTY( Transient, ReadOnly, Watch = "Zone.ScreenWeight", Tooltip = "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it" )
-        float32 _weight;
+        float32 _weight{ 0.0f };
     };
 } // namespace sw

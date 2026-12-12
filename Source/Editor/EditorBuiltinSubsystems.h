@@ -3,9 +3,13 @@
  * @brief 에디터 범위에 들어가는 내장 하위 객체를 정하는 조립점입니다(셸 `ImGuiEditor::initializeEditorScope` 가 부른다).
  */
 #pragma once
-#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/EditorExports.h"
+
+namespace sw
+{
+    class SubsystemCollection;
+} // namespace sw
 
 namespace sw::editor
 {

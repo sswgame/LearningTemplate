@@ -13,14 +13,13 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetID.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class ValidationContext;
+    class AssetID;
     struct CharacterLODSectionRule;
+    class ValidationContext;
 
     enum class XMLRootStatus : uint8;
 } // namespace sw

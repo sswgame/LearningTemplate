@@ -2,6 +2,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Core/Base/SourceLocation.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

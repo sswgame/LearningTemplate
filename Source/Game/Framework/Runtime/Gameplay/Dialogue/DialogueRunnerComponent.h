@@ -7,7 +7,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
@@ -20,6 +19,7 @@
 
 namespace sw
 {
+    class AssetID;
     class DialogueGraphAsset;
     struct DialogueStepInput;
 

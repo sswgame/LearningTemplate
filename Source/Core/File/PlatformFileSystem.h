@@ -11,11 +11,12 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/File/HeldFolder.h"
 #include "Core/Path/PathRules.h"
 
 namespace sw
 {
+    struct HeldFolder;
+
     /**
      * @struct PlatformFileSystem
      * @brief 파일 시스템 OS 원시 연산 모음입니다.

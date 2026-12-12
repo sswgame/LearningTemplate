@@ -15,10 +15,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
+    class AbsolutePath;
+
     /** @brief 사용자 데이터 · 설정 폴더의 뿌리를 덮어쓰는 환경 변수 이름입니다(자동화용 — 정본은 이 줄이고 파이썬 러너가 이 헤더에서 읽습니다). */
     inline constexpr const utf8* kUserDataRootVariable = "SW_USER_DATA_ROOT";
 

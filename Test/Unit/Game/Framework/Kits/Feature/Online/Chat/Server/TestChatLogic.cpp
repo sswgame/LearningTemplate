@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 
 using namespace sw;
 

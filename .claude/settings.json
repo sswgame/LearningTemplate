@@ -26,7 +26,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Read|Grep|Glob|Edit|Write|NotebookEdit|Bash|PowerShell|Monitor|SendMessage",
+        "matcher": "Read|Grep|Glob|Edit|Write|NotebookEdit|Bash|PowerShell|Monitor|SendMessage|mcp__mcp-windbg__.*",
         "hooks": [
           {
             "type": "command",
@@ -70,7 +70,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Skill|Bash|PowerShell|mcp__codegraph__.*",
+        "matcher": "Skill|Read|Bash|PowerShell|mcp__codegraph__.*",
         "hooks": [
           {
             "type": "command",

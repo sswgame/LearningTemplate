@@ -4,6 +4,7 @@
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include <type_traits>
 

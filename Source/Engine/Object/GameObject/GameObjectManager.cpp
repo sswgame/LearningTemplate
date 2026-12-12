@@ -20,6 +20,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Object/Component/CameraComponent.h"

@@ -4,17 +4,19 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/SecretBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
-
 namespace sw
 {
     class NetSessionSubsystem;
     class INetTransport;
+    struct NetEmulationReport;
+    class NetEmulationTransport;
 
     /**
      * @class NetEmulationSubsystem

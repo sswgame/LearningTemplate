@@ -7,6 +7,7 @@
  *          포함을 잊으면 clang 은 컴파일에서(`-Werror=undefined-func-template`, `sw_enable_undefined_template_error`), MSVC 는 링크에서 정의 없는 템플릿 심볼로 멈춘다 — 그 이름(`GameObjectManager::forEach…`)이 이 파일을 가리킨다.
  */
 #pragma once
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"

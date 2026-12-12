@@ -16,7 +16,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/RegistrationList.h"
@@ -30,11 +29,12 @@ namespace sw
     class AudioEmitterComponent;
     class AudioEngine;
     class AudioListenerComponent;
+    class AudioSubsystem;
     class CameraComponent;
     struct EngineConfig;
     class GameObjectManager;
     class IAudioOcclusionQuery;
-    class AudioSubsystem;
+    class Subscription;
 
     /** @class SceneAudioSubsystem @brief 씬 하나의 오디오 묶기입니다. 파일 머리말 참고. */
     class SW_API SceneAudioSubsystem final : public ISceneSubsystem

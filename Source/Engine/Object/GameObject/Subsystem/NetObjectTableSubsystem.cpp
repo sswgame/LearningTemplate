@@ -7,6 +7,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"

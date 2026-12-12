@@ -16,6 +16,7 @@
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Renderer/Graph/RenderGraphSnapshot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

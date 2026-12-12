@@ -11,7 +11,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -19,6 +18,8 @@
 namespace sw
 {
     struct MeshVertex;
+    struct PhysicsSoftBodyDesc;
+    struct PhysicsSoftBodySkinnedVertex;
 
     class SkeletalMeshComponent;
 
@@ -193,7 +194,7 @@ namespace sw
         SW_TRANSIENT float32               _windTime; ///< 돌풍의 시각(고정 스텝으로 흐른다 — 저장하지 않는다)
         // 지금 소프트 바디에 준 반복 수다(천이 없으면 0). 감시 값만 읽어 getter 없이 올린다.
         PROPERTY( Transient, ReadOnly, Watch = "Cloth.IterationCount", Tooltip = "Solver iterations given to the first cloth's soft body (0: no soft body, e.g. suspended by LOD)" )
-        uint32                 _appliedIterationCount;
+        uint32                 _appliedIterationCount{ 0 };
         SW_TRANSIENT uint8     _bPinBoneErrorReported : 1; ///< 설정 오류(본 없음 · 스켈레탈 메시 덮어쓰기)를 이미 냈다(본을 바꾸면 다시 낸다)
         SW_TRANSIENT uint8     _bLODSuspended         : 1; ///< LOD 등급이 `_maxLOD` 를 넘어 천을 내렸다
         [[maybe_unused]] uint8 _reserved              : 6;

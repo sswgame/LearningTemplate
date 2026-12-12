@@ -30,7 +30,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -46,6 +45,7 @@ namespace sw
     class GameObjectManager;
     class INetPeers;
     class NetMessageRouter;
+    class SceneIterationKey;
 
 } // namespace sw
 

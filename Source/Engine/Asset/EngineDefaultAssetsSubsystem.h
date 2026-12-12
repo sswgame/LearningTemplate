@@ -12,11 +12,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Config/EngineDefaultSettings.h"
-
 namespace sw
 {
     struct EngineDefaultAssets;
+    struct EngineDefaultSettingsRegistrar;
 
     /**
      * @class EngineDefaultAssetsSubsystem

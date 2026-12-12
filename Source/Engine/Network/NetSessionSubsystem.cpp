@@ -31,6 +31,7 @@
 #include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Foundation/Network/Transport/StreamNetTransport.h"

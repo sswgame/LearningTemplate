@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
@@ -17,16 +16,14 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class AssetPaths;
 } // namespace sw
 
 namespace sw::editor
 {
     struct VrmGltfNames;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ModelImportVrm
      * @brief VRM 아바타(humanoid · 표정 · 스프링 본 · 1인칭)를 읽어 아바타 파일과 캐릭터 프리팹을 씁니다.

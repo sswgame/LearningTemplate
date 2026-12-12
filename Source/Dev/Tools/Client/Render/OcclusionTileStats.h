@@ -12,10 +12,10 @@
 
 #include "Dev/Tools/DevToolsAPI.h"
 
-#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
-
 namespace sw
 {
+    struct OcclusionTileSnapshot;
+
     /**
      * @struct OcclusionTileStats
      * @brief 가림 타일 한 벌의 요약입니다.

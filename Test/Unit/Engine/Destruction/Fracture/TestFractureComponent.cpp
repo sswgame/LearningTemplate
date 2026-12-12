@@ -8,6 +8,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Base/WorldOrigin.h"
 
 // FractureComponentTest — 파괴 컴포넌트의 질의는 엔진(씬 · 물리) 없이 정해진다.
 

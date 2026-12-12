@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
+#include "Engine/Input/IInputDevice.h"
+#include "Engine/Input/Map/ActionBinding.h"
 
 using namespace sw;
 using sw::test::InputTestUtil;

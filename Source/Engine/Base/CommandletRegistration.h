@@ -11,13 +11,14 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/span.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
+    class CommandLine;
+
     /** @brief 헤드리스 작업의 결과입니다(호스트 소유). */
     struct SW_API CommandletState
     {

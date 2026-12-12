@@ -10,10 +10,11 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
-#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 
 namespace sw
 {
+    struct ModSupportSettings;
+
     /**
      * @struct ModResolver
      * @brief 모드 집합의 검증과 순서입니다.

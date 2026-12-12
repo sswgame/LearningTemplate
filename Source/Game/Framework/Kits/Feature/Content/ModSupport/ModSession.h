@@ -22,13 +22,13 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
-#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 
 namespace sw
 {
     class AssetManager;
     struct ModAllowList;
+    struct ModSupportSettings;
     struct ProcessRoots;
 
     /** @struct ModSessionRequest @brief 한 세션에 켤 모드와 그 자리입니다. */

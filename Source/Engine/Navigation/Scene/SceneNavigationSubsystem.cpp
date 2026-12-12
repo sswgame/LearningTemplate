@@ -3,6 +3,7 @@
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"

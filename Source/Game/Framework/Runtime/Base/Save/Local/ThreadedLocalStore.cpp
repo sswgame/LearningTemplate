@@ -3,6 +3,8 @@
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkThreadAccess.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
 namespace sw
 {

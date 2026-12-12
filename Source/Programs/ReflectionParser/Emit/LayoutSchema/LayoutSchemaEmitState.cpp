@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 namespace sw
 {

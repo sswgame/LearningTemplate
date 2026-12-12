@@ -19,7 +19,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Engine/EngineDevAPI.h"
 
@@ -30,6 +29,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class ValidationContext;
 
     /** @brief 참조를 담는 글의 문법입니다. 파일 종류로 고른다(`.json` → JSON, 테스트 CMake → CMake, 나머지 글 에셋 → XML). */

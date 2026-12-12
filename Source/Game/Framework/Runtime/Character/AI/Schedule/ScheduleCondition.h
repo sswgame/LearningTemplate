@@ -24,9 +24,10 @@
 
 namespace sw
 {
-    class ValidationContext;
     class GameFlags;
+    class GameplayContext;
     class TagContainer;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 조건의 절입니다. 비트로 결과를 담습니다. */

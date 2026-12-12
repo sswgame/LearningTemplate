@@ -8,13 +8,14 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Engine/Automation/AutomationResult.h"
 #include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {
+    class AbsolutePath;
+
     /**
      * @brief 이미 통과한 단계 표(줄마다 `-scenario=` 의 경로 하나) 파일을 가리키는 환경 변수입니다. 묶음 검증의 gpu-release 가 같은 커밋에서 changed 가 통과시킨 시나리오를 적어 건다.
      * @details ctest 항목의 명령줄은 실행 중에 바꿀 수 없어 환경으로 준다. ctest, 백엔드별 부모, 자식이 모두 물려받는다(`AutomationScenarioChain::applyPassedStageFile`).

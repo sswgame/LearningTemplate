@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/String/Name/TagID.h"
 
 using namespace sw;
 

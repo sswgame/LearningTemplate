@@ -5,6 +5,7 @@
 #include "Game/Samples/Hub/HubSimulation.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Base/WorldOrigin.h"
 
 #include <limits>
 #include <type_traits>

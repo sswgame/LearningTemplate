@@ -6,12 +6,12 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {
+    class AbsolutePath;
     struct EnumInfo;
     struct TypeInfo;
 

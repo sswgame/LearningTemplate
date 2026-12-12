@@ -16,19 +16,16 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/View/LODView.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class ValidationContext;
+    class AssetID;
     class SkeletonBoneLOD;
-} // namespace sw
+    class ValidationContext;
 
-namespace sw
-{
     /**
      * @brief 화면에 보이지 않는(뷰 밖 · 숨김) 유닛이 무엇을 계속 도는지입니다. 이름은 언리얼 `EVisibilityBasedAnimTickOption` 의 같은 값을 따른다.
      * @details 두 값 모두 시간 단계(상태 머신 · 알림 · 루트 모션 · 커브)는 매 프레임 돈다 — 화면 밖 적이 다가오는 거리 · 시간과 알림은 화면 안과 같다.

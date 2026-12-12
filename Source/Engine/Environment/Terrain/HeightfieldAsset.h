@@ -17,14 +17,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
+
     /**
      * @struct HeightfieldAsset
      * @brief 높이장 한 장의 원시 값입니다. 읽기, 쓰기, 셀 조회만 하고 월드 좌표는 모릅니다(`TerrainHeightfield` 가 압니다).

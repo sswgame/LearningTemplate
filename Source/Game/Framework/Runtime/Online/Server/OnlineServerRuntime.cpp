@@ -10,6 +10,7 @@
 
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
+#include "Engine/Server/IServerService.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

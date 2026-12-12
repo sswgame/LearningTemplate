@@ -16,15 +16,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Task/TaskArgs.h"
 
 #include "Engine/Asset/AssetHandle.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 
 namespace sw
 {
+    class AssetID;
     struct AudioPCM;
 
     class AudioGraph;

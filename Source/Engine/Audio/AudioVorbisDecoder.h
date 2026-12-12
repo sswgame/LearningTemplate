@@ -7,10 +7,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Audio/AudioPCM.h"
-
 namespace sw
 {
+    struct AudioPCM;
     struct AudioStreamInfo;
 
     class IAudioStreamDecoder;

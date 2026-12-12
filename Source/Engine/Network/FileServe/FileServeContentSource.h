@@ -29,6 +29,7 @@
 
 namespace sw
 {
+    struct ByteRange;
     class IHTTPClient;
 
     /**

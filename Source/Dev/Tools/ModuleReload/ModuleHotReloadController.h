@@ -9,7 +9,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Host/ModuleManager/Host/IHostDevLayer.h"
@@ -18,6 +17,7 @@ namespace sw
 {
     struct ModuleResolution;
     struct ProgramModule;
+    class Subscription;
 
     class DebugKeyActionsSubsystem;
     class FileChangeWatcher;

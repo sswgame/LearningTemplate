@@ -1,5 +1,5 @@
 """
-cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) · PROPERTY 칸의 상수 기본값은 선언 자리(규칙 20) · if/else 중괄호(규칙 21) · case 중괄호(규칙 22) · 시설 대신 쓴 표준 함수(규칙 23).
+cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) · PROPERTY 칸의 상수 기본값은 선언 자리(규칙 20) · if/else 중괄호(규칙 21) · case 중괄호(규칙 22) · 시설 대신 쓴 표준 함수(규칙 23) · 앞 선언으로 충분한 헤더 include(규칙 28).
 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 걸리고, 인자 값 · 비트필드 · 선언 기본값과 다른 값은 안 걸린다.
 
 실행: python -X utf8 Scripts/lint/tests/test_cpp_style.py (CTest `Scripts.CppStyle`). 저장소 파일을 읽지 않는다.
@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cpp_text import strip_code  # noqa: E402
+from lint.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
 from lint.rules.cpp_style import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
                                   find_loop_brace_problems, find_range_check_problems, find_statement_end)
 from lint.rules.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
@@ -252,6 +253,59 @@ class FacilityBanTest(unittest.TestCase):
         list_expected = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
         self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], list_expected)
         self.assertGreater(len(list_expected), 20)
+
+
+CATALOG = "#pragma once\n#include \"Core/Entry.h\"\nnamespace sw\n{\nclass ModuleCatalog\n{\npublic:\n    int32 getCount() const;\n};\n} // namespace sw\n"
+ENTRY = "#pragma once\nnamespace sw\n{\nstruct ModuleEntry\n{\n    int32 _id;\n};\nenum class EModuleKind : uint8 { kGame };\n} // namespace sw\n"
+
+
+def forward_candidates(header: str, catalog: str = CATALOG) -> list[str]:
+    """`Host/Loader.h`(@p header) 가 `Host/Catalog.h`(@p catalog) 를 include 한다. Catalog 는 `Core/Entry.h` 를 거쳐 끌어온다."""
+    texts = {"Host/Loader.h": header, "Host/Catalog.h": catalog, "Core/Entry.h": ENTRY}
+    edges = {"Host/Loader.h": ["Host/Catalog.h"], "Host/Catalog.h": ["Core/Entry.h"], "Core/Entry.h": []}
+    provided = {path: collect_provided_names(text) for path, text in texts.items()}
+    result = find_candidates(edges, [("Host/Loader.h", "Host/Catalog.h")], {"Host/Loader.h": collect_header_uses(header)}, provided.get)
+    return result.get(("Host/Loader.h", "Host/Catalog.h"), [])
+
+
+class ForwardDeclarationTest(unittest.TestCase):
+    """규칙 28: 앞 선언으로 충분한 include 만 후보다. 완전한 형식이 필요한 쓰임이 하나라도 있으면 후보가 아니다(거짓 후보가 커밋을 막는다)."""
+
+    LOADER = "#pragma once\n#include \"Host/Catalog.h\"\nnamespace sw\n{\nclass Loader\n{\npublic:\n{body}\n}};\n}} // namespace sw\n"
+
+    def loader(self, body: str) -> list[str]:
+        return forward_candidates(self.LOADER.replace("{body}", body).replace("}}", "}"))
+
+    def test_pointer_reference_and_declaration_are_candidates(self) -> None:
+        self.assertEqual(self.loader("    bool load( const ModuleCatalog& catalog );\n    ModuleCatalog* _pCatalog = nullptr;"), ["ModuleCatalog"])
+        self.assertEqual(self.loader("    ModuleCatalog makeCatalog() const;\n    void use( ModuleCatalog catalog );"), ["ModuleCatalog"])
+
+    def test_complete_type_uses_are_not_candidates(self) -> None:
+        self.assertEqual(self.loader("    ModuleCatalog _catalog;"), [], "값 멤버는 정의가 필요하다")
+        self.assertEqual(self.loader("    int32 count( const ModuleCatalog& catalog ) const { return catalog.getCount(); }"), [], "인라인 본문이 매개변수를 쓴다")
+        self.assertEqual(self.loader("    int32 count() const { return _pCatalog->getCount(); }\n    ModuleCatalog* _pCatalog = nullptr;"), [],
+                         "인라인 본문이 포인터 멤버를 쓴다")
+        self.assertEqual(self.loader("    vector<ModuleCatalog> _listCatalog;"), [], "템플릿 인자")
+        self.assertEqual(self.loader("    PROPERTY() ModuleCatalog* _pCatalog = nullptr;"), [], "리플렉션은 가리키는 형식을 읽는다")
+        self.assertEqual(self.loader("    int32 count() const { return sizeof( ModuleCatalog ); }"), [], "sizeof 는 정의가 필요하다")
+        self.assertEqual(self.loader("    bool load( const ModuleCatalog& catalog = {} );"), [], "기본 인자 `= {}` 는 값을 만든다")
+        self.assertEqual(self.loader("    bool load( const ModuleCatalog& catalog = ModuleCatalog() );"), [], "기본 인자 `= X()` 는 값을 만든다")
+        self.assertEqual(self.loader("    bool load( const ModuleCatalog& catalog = ModuleCatalog{} );"), [], "기본 인자 `= X{}` 는 값을 만든다")
+        self.assertEqual(self.loader("    bool load( const ModuleCatalog* pCatalog = nullptr );"), ["ModuleCatalog"], "널 포인터 기본값은 값을 만들지 않는다")
+
+    def test_base_class_is_not_a_candidate(self) -> None:
+        for head in ("class Loader : public ModuleCatalog\n", "class Loader : public Other, public ModuleCatalog\n", "class Loader : public ModuleCatalog, public Other\n"):
+            header = self.LOADER.replace("class Loader\n", head).replace("{body}", "    void load();").replace("}}", "}")
+            self.assertEqual(forward_candidates(header), [], f"상속은 정의가 필요하다: {head.strip()}")
+
+    def test_other_names_from_the_include_drop_the_candidate(self) -> None:
+        self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog, EModuleKind kind );"), [], "include 로만 닿는 열거")
+        self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog );\n    ModuleEntry _entry;"), [], "헤더가 기대는 전이 include 의 이름")
+        self.assertEqual(self.loader("    void load( const ModuleCatalog& catalog );\n    ModuleEntry* _pEntry = nullptr;\n    friend class ModuleEntry;"), [],
+                         "friend 선언은 이름 찾기에 이름을 내지 않아 헤더가 여전히 include 에 기댄다")
+        template = CATALOG.replace("class ModuleCatalog", "template <typename T>\nclass ModuleCatalog")
+        self.assertEqual(forward_candidates(self.LOADER.replace("{body}", "    void load( const ModuleCatalog<int32>& catalog );").replace("}}", "}"), template), [],
+                         "클래스 템플릿은 `class X;` 로 앞 선언할 수 없다")
 
 
 if __name__ == "__main__":

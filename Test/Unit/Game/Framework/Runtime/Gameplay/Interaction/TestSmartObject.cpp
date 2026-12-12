@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 
 using namespace sw;
 

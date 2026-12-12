@@ -9,17 +9,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
-
-#include "Engine/Content/AssetID.h"
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
     class CookCache;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LocalizationCooker
      * @brief 이진 번역 표 쿠킹입니다. 헤드리스 쿠킹의 씬 단계(`--cook-scenes` · `--cook-all`)가 다른 쿠커와 함께 부른다.

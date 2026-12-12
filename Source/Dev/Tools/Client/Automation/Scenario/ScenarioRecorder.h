@@ -8,7 +8,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Dev/Engine/Replay/ReplayRawInputTrack.h"
@@ -16,6 +15,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class GameObjectManager;
     class InputSubsystem;
     class InputMap;

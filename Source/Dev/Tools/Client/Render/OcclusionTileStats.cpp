@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
+
 namespace sw
 {
     OcclusionTileStats OcclusionTileStats::make( const OcclusionTileSnapshot& snapshot )

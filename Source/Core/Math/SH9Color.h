@@ -10,11 +10,12 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw
 {
+    struct DeterministicRandom32;
+
     /**
      * @struct SH9Color
      * @brief RGB 2차 구면 조화 함수 계수입니다. `_arrCoefficient[계수 * 3 + 채널]` 입니다.
