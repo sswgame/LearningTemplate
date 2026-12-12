@@ -59,8 +59,8 @@ namespace
             HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &ProviderHTTPFixture::onRequest, this ) ) );
-            SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{} ) );
-            SW_EXPECT_TRUE( _appleClient.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{} ) );
+            SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
+            SW_EXPECT_TRUE( _appleClient.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             StringBuilder<constant::buffer::kMax64> baseURL;
             baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
             _baseURL = string( baseURL.view() );

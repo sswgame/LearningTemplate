@@ -95,11 +95,11 @@ namespace sw
         static constexpr int32    kStatusTooManyRequests        = 429;
         static constexpr int32    kStatusServerError            = 500;                            ///< 이 값과 그 위(5xx)
         static constexpr int64    kMaxRetryAfterSeconds         = constant::time::kSecondsPerDay; ///< `Retry-After` 를 믿는 상한(하루)
-        static constexpr int32    kDefaultMaxConcurrentRequests = 32;                             ///< HTTP/1.1 클라이언트 — 요청마다 연결이다
-        static constexpr int32    kHTTP2MaxConcurrentRequests   = 256;                            ///< HTTP/2 클라이언트 — 연결 하나에 스트림을 겹친다
+        static constexpr int32    kDefaultMaxConcurrentRequests = 32;                             ///< 프로토콜을 협상하는 클라이언트 — 서버가 HTTP/1.1 을 고르면 요청마다 연결이다
+        static constexpr int32    kHTTP2MaxConcurrentRequests   = 256;                            ///< HTTP/2 만 받는 클라이언트 — 연결 하나에 스트림을 겹친다
     };
 
-    /** @brief HTTP 클라이언트 설정입니다(HTTP/1.1 · HTTP/2 클라이언트가 함께 쓴다). */
+    /** @brief HTTP 클라이언트 설정입니다. */
     struct HTTPClientDesc
     {
         int32 _maxResponseBodyBytes{ HTTPConstant::kDefaultMaxBodyBytes };
@@ -197,6 +197,13 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 요청이 받아들이는 HTTP 프로토콜입니다(`HTTPClientRequest::_protocolMode`). 제공자를 소유하는 묶음(`OwnedHTTPClient`)도 같은 값으로 TLS 를 등록한다. */
+    enum class HTTPProtocolMode : uint8
+    {
+        Negotiated = 0, ///< TLS 의 ALPN 이 고른 것을 쓴다. 서버가 `h2` 를 고르면 HTTP/2, 고르지 않으면 HTTP/1.1 이다
+        RequireHTTP2    ///< `h2` 가 협상되지 않으면 보내지 않고 전송 실패다(HTTP/2 만 받는 APNs). 평문 주소도 전송 실패다
+    };
+
     /** @brief 나가는 요청 하나입니다. */
     struct SW_API HTTPClientRequest
     {
@@ -205,10 +212,17 @@ namespace sw
         SecureURL          _url{};        ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
         Duration           _timeout{ HTTPConstant::kDefaultTimeout };
         HTTPMethod         _method{ HTTPMethod::Get };
+        HTTPProtocolMode   _protocolMode{ HTTPProtocolMode::Negotiated };
 
         /**
+         * @brief 주소(`HTTPAddress::isWritable`)와 머리(`HTTPHeader::isWritable`)가 줄 주입 꼴이 아니면 true 입니다.
+         * @details HTTP/1.1 쓰기(`write`)와 HTTP/2 부호화가 같은 판정을 쓴다. HTTP/2 는 길이로 끊어 줄 주입이 틀을 깨지는 않지만, 값의 NUL · CR · LF 는 보내면 안 되는
+         *          잘못된 메시지다(RFC 9113 8.2.1, https://www.rfc-editor.org/rfc/rfc9113#section-8.2.1). 뒤에서 HTTP/1.1 로 넘기는 중간 장치에서 요청 밀반입이 된다.
+         */
+        [[nodiscard]] static bool isWritable( const HTTPClientRequest& request, const HTTPAddress& url );
+        /**
          * @brief 요청 줄 · 머리 · 본문을 씁니다. 머리와 본문에 키 · 토큰이 실리므로 늘릴 때마다 옛 블록을 지우는 버퍼에 쓴다.
-         * @return 주소(`HTTPAddress::isWritable`)나 머리(`HTTPHeader::isWritable`)가 줄 주입 꼴이면 아무것도 쓰지 않고 false 입니다.
+         * @return 쓸 수 없는 꼴(`isWritable`)이면 아무것도 쓰지 않고 false 입니다.
          */
         [[nodiscard]] static bool write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
     };

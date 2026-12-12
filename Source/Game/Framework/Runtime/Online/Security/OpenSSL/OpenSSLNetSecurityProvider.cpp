@@ -576,7 +576,7 @@ namespace sw
             OpenSSLContext( SSL_CTX* pContext, const TLSContextDesc& settings )
                 : _serverName{ settings._serverName }
                 , _pinnedSHA256Hex{ settings._pinnedCertificateSHA256Hex }
-                , _alpnWire{ makeALPNWire( settings._alpnProtocol ) }
+                , _alpnWire{ makeALPNWire( settings._listALPNProtocol ) }
                 , _pContext{ pContext }
                 , _role{ settings._role }
             {
@@ -585,13 +585,20 @@ namespace sw
                     SSL_CTX_set_alpn_select_cb( _pContext, &selectALPN, &_alpnWire );
             }
 
-            /** @brief ALPN 와이어 형식(길이 1 바이트 + 이름)입니다. 이름이 비었거나 255 바이트를 넘으면 빈 문자열. */
-            static string makeALPNWire( const string& protocol )
+            /**
+             * @brief ALPN 와이어 형식입니다: 이름마다 길이 1 바이트 + 이름을 목록 순서(좋아하는 순서)로 잇는다. 이름 하나라도 비었거나 255 바이트를 넘으면 빈 문자열.
+             * @details 출처: https://docs.openssl.org/3.6/man3/SSL_CTX_set_alpn_select_cb/#notes "a vector of nonempty, 8-bit length-prefixed, byte strings ... Each string is limited to 255 bytes."
+             */
+            static string makeALPNWire( const vector<string>& listProtocol )
             {
-                if ( protocol.empty() || protocol.size() > 255 )
-                    return {};
-                string wire( 1, static_cast<utf8>( protocol.size() ) );
-                wire += protocol;
+                string wire;
+                for ( const string& protocol : listProtocol )
+                {
+                    if ( protocol.empty() || protocol.size() > kMaxALPNNameSize )
+                        return {};
+                    wire.push_back( static_cast<utf8>( protocol.size() ) );
+                    wire.append( protocol.data(), protocol.size() );
+                }
                 return wire;
             }
             ~OpenSSLContext() override { SSL_CTX_free( _pContext ); }
@@ -603,7 +610,9 @@ namespace sw
             NetPeerRole             getRole() const override { return _role; }
 
         private:
-            /** @brief 서버의 ALPN 선택 — 클라이언트가 제시한 목록에 설정한 이름이 있으면 고르고 없으면 ALPN 없이 진행한다(거절은 부르는 쪽이 협상 결과를 보고 정한다). */
+            static constexpr size_t kMaxALPNNameSize = 255; ///< 이름 길이를 1 바이트로 적는다
+
+            /** @brief 서버의 ALPN 선택 — 설정한 목록에서 클라이언트도 제시한 첫 이름을 고르고, 겹치는 이름이 없으면 ALPN 없이 진행한다(거절은 부르는 쪽이 협상 결과를 보고 정한다). */
             static int32 selectALPN( SSL* pSSL, const uint8** ppOut, uint8* pOutLength, const uint8* pIn, uint32 inLength, void* pArgument )
             {
                 (void)pSSL;
@@ -746,6 +755,9 @@ namespace sw
         SSL_CTX*   pContext = SSL_CTX_new( bServer ? TLS_server_method() : TLS_client_method() );
         bool       bReady   = pContext != nullptr && SSL_CTX_set_min_proto_version( pContext, Internal::toOpenSSLVersion( settings._minVersion ) ) == 1 &&
                       SSL_CTX_set_max_proto_version( pContext, Internal::toOpenSSLVersion( settings._maxVersion ) ) == 1;
+        // 쓸 수 없는 ALPN 이름을 받으면 컨텍스트를 만들지 않는다. ALPN 없이 서면 부르는 쪽이 청한 프로토콜 협상이 말없이 빠진다.
+        const string alpnWire = OpenSSLContext::makeALPNWire( settings._listALPNProtocol );
+        bReady                = bReady && alpnWire.empty() == settings._listALPNProtocol.empty();
         if ( bReady && bServer )
         {
             vector<X509*> listCertificate = Internal::readCertificates( settings._certificatePem );
@@ -779,9 +791,8 @@ namespace sw
             // 신뢰 목록에 포함된 끝 인증서(개발용 자체 서명 · 고정한 서버 인증서)를 CA 없이 그대로 믿는다.
             X509_VERIFY_PARAM_set_flags( SSL_CTX_get0_param( pContext ), X509_V_FLAG_PARTIAL_CHAIN );
             SSL_CTX_set_verify( pContext, SSL_VERIFY_PEER, nullptr );
-            const string alpnWire = OpenSSLContext::makeALPNWire( settings._alpnProtocol );
             if ( alpnWire.empty() == false )
-                bReady = SSL_CTX_set_alpn_protos( pContext, reinterpret_cast<const uint8*>( alpnWire.data() ), static_cast<uint32>( alpnWire.size() ) ) == 0; // 0 이 성공
+                bReady = bReady && SSL_CTX_set_alpn_protos( pContext, reinterpret_cast<const uint8*>( alpnWire.data() ), static_cast<uint32>( alpnWire.size() ) ) == 0; // 0 이 성공
         }
         if ( bReady == false )
         {

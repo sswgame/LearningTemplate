@@ -241,7 +241,7 @@ namespace sw
 
     expected<unique_ptr<IPlatformLoginProvider>> PlatformLoginProviderConfig::createProvider( const PlatformLoginProviderConfig& settings, string_view trustFile, OnlineProviderClients& clients )
     {
-        const expected<OwnedHTTPClient*> started = clients.startHTTPClient();
+        const expected<OwnedHTTPClient*> started = clients.startHTTPClient( HTTPProtocolMode::Negotiated );
         if ( started.has_value() == false )
             return unexpected( started.error() );
         OwnedHTTPClient& oidcClient = **started;
@@ -255,7 +255,7 @@ namespace sw
             return create( settings, pSecurity, &oidcClient.get() ); // 설정이 틀려 nullptr 이면 그룹이 오류로 바꾼다
 
         // 교환 · 철회는 JWKS 와 다른 클라이언트로 한다(클라이언트의 응답은 소유한 쪽이 모두 회수한다).
-        const expected<OwnedHTTPClient*> exchangeStarted = clients.startHTTPClient();
+        const expected<OwnedHTTPClient*> exchangeStarted = clients.startHTTPClient( HTTPProtocolMode::Negotiated );
         if ( exchangeStarted.has_value() == false )
             return unexpected( exchangeStarted.error() );
         OwnedHTTPClient&     exchangeClient        = **exchangeStarted;

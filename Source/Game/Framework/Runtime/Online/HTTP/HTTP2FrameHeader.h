@@ -1,9 +1,9 @@
 /**
  * @file HTTP2FrameHeader.h
  * @brief HTTP/2(RFC 9113) 프레임의 읽기 · 쓰기입니다. 연결 서문, 프레임 머리 9 바이트, SETTINGS · WINDOW_UPDATE · PING · HEADERS · DATA · GOAWAY · RST_STREAM 을 만들고 읽습니다.
- * @details APNs 제공자가 필요로 하는 HTTP/2 클라이언트의 첫 단계다(온라인 키트 G4). 이 파일은 바이트만 다루고 연결 · 흐름 제어 · 스트림 상태는 모른다 — 다음 단계(`HTTP2Connection`)가 얹는다.
+ * @details `HTTPClient` 가 `h2` 를 협상한 연결에서 쓰는 첫 단계다(온라인 키트 G4). 이 파일은 바이트만 다루고 연결 · 흐름 제어 · 스트림 상태는 모른다 — 다음 단계(`HTTP2Connection`)가 얹는다.
  *          상태가 없고 입력은 부르는 쪽이 준 바이트뿐이라 네트워크 없이 테스트한다. 범위 밖 값(프레임 길이 24 비트 초과, 스트림 id 31 비트 초과)은 만들지 않고 false 로 거절한다.
- *          HTTP/2 의 TLS 협상(ALPN `h2`)은 TLS 계층(`TLSContextDesc::_alpnProtocol`)이 하고, 연결 · 스트림 상태는 `HTTP2Connection` 이 얹는다.
+ *          HTTP/2 의 TLS 협상(ALPN `h2`)은 TLS 계층(`TLSContextDesc::_listALPNProtocol`)이 하고, 연결 · 스트림 상태는 `HTTP2Connection` 이 얹는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -35,7 +35,7 @@ namespace sw
     struct HTTP2GoAway;
 
     /** @brief 프레임 머리입니다. */
-    struct SW_ONLINE_CORE_SERVER_API HTTP2FrameHeader
+    struct SW_GAME_API HTTP2FrameHeader
     {
         uint32 _length{ 0 };   ///< 본문 길이(24 비트)
         uint32 _streamID{ 0 }; ///< 31 비트. 0 은 연결 전체

@@ -93,7 +93,7 @@ namespace
             HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = kRequestTimeout;
             SW_EXPECT_TRUE( _tokenServer.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &PkceFixture::onTokenRequest, this ) ) );
-            SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{} ) );
+            SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             PkceLoginProviderDesc settings;
             settings._provider         = "google";
             settings._authorizationURL = "https://accounts.example/o/oauth2/v2/auth?prompt=select_account";

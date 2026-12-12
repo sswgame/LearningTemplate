@@ -10,7 +10,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/APNS/APNSPushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/FCM/FCMPushProvider.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/OwnedHTTP2Client.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
@@ -82,8 +81,8 @@ namespace sw
                 return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &( *started )->get() ) );
             }
 
-            /** @brief 환경 변수의 인증 키로 APNs 제공자를 만들고 HTTP/2 클라이언트의 TLS(ALPN h2)를 준비합니다. 키가 ES256 서명에 못 쓰이면 기동을 멈춘다. */
-            [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createAPNS( const PushProviderConfig& config, string_view trustFile, OwnedHTTP2Client& httpClient )
+            /** @brief 환경 변수의 인증 키로 APNs 제공자를 만들고 HTTP/2 만 받는 클라이언트의 TLS(ALPN h2)를 준비합니다. 키가 ES256 서명에 못 쓰이면 기동을 멈춘다. */
+            [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createAPNS( const PushProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
                 SecretText privateKeyPem;
                 const bool bNamed      = config._keyEnvironment.empty() == false;
@@ -154,7 +153,8 @@ namespace sw
         using Internal = PushProviderConfigInternal;
         if ( config._kind == Internal::kKindFCM )
             return Internal::createFCM( config, trustFile, clients );
-        return clients.startHTTP2Client().and_then( [&]( OwnedHTTP2Client* pClient )
+        // APNs 는 HTTP/2 만 받는다(HTTP/1.1 끝점이 없다). 협상이 `h2` 로 끝나지 않으면 보내지 않게 클라이언트와 요청(`APNSPushProvider::send`)에 같은 값을 적는다.
+        return clients.startHTTPClient( HTTPProtocolMode::RequireHTTP2 ).and_then( [&]( OwnedHTTPClient* pClient )
         { return Internal::createAPNS( config, trustFile, *pClient ); } );
     }
 } // namespace sw

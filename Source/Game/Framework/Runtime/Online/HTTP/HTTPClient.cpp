@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -12,15 +13,19 @@ namespace sw
     HTTPClient::HTTPClient( const IClock& clock )
         : _clock{ clock }
         , _mutex{}
-        , _mapCall{}
+        , _mapSession{}
+        , _mapKeyToSession{}
+        , _mapHandleToSession{}
         , _mapHostToTLSContext{}
-        , _listResolvingCall{}
+        , _uniqueHTTP1Keys{}
         , _listDone{}
         , _progressBroadcast{}
         , _transport{}
         , _settings{}
+        , _http2Settings{}
         , _resolver{ "HTTPResolve", SW_DELEGATE_METHOD( HostNameResolver::ResolvedDelegate, &HTTPClient::onHostResolved, this ) }
         , _requestIDAllocator{}
+        , _sessionIDAllocator{}
         , _ioThreadCount{ 0 }
         , _bInitialized{ SW_FALSE }
     {
@@ -31,18 +36,25 @@ namespace sw
         shutdown();
     }
 
-    bool HTTPClient::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings )
+    bool HTTPClient::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings, const HTTP2ConnectionDesc& http2Settings )
     {
         if ( transport == nullptr || _bInitialized.load( std::memory_order_acquire ) == true )
             return false;
+        if ( http2Settings._maxControlRepliesPerSecond < 1 )
+        {
+            SW_LOG_ERROR_ID( "HTTPClient.MissingControlReplyLimit", "HTTP client needs _maxControlRepliesPerSecond of at least 1 for its HTTP/2 connections (got %#)", http2Settings._maxControlRepliesPerSecond );
+            return false;
+        }
         _transport.set( std::move( transport ) );
         _settings.set( settings );
+        _http2Settings.set( http2Settings );
         _ioThreadCount = transportSettings._ioThreadCount;
         if ( _transport->initialize( this, transportSettings ) == false )
         {
             SW_LOG_ERROR_ID( "HTTPClient.HTTPClientTransportDid", "HTTP client transport did not start" );
             _transport.reset();
             _settings.reset();
+            _http2Settings.reset();
             return false;
         }
         _bInitialized.store( true, std::memory_order_release );
@@ -57,18 +69,17 @@ namespace sw
         _transport->shutdown(); // 열린 연결은 Shutdown 으로 닫히며 onStreamClosed 가 요청을 끝낸다
         _transport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
+        _http2Settings.reset();
         ScopedLock<mutex> lock{ _mutex };
-        for ( auto& [packed, call] : _mapCall )
+        for ( auto& [sessionID, session] : _mapSession )
         {
-            (void)packed;
-            finishLocked( *call, "client shut down" );
+            (void)sessionID;
+            failSessionLocked( *session, "client shut down" );
         }
-        for ( unique_ptr<Call>& call : _listResolvingCall )
-        {
-            finishLocked( *call, "client shut down" );
-        }
-        _mapCall.clear();
-        _listResolvingCall.clear();
+        _mapSession.clear();
+        _mapKeyToSession.clear();
+        _mapHandleToSession.clear();
+        _uniqueHTTP1Keys.clear();
         _bInitialized.store( false, std::memory_order_release );
     }
 
@@ -81,8 +92,9 @@ namespace sw
     uint64 HTTPClient::submitRequest( const HTTPClientRequest& request )
     {
         ScopedLock<mutex>  lock{ _mutex };
-        const uint64       requestID = _requestIDAllocator.allocate();
-        const HTTPAddress& url       = request._url.getAddress();
+        const uint64       requestID     = _requestIDAllocator.allocate();
+        const HTTPAddress& url           = request._url.getAddress();
+        const bool         bRequireHTTP2 = request._protocolMode == HTTPProtocolMode::RequireHTTP2;
         if ( _bInitialized.load( std::memory_order_acquire ) == false )
         {
             failImmediately( requestID, "client is not running" );
@@ -91,6 +103,11 @@ namespace sw
         if ( request._url.empty() )
         {
             failImmediately( requestID, "the request has no URL (only https, or plain http to a loopback host in a development build, is taken)" );
+            return requestID;
+        }
+        if ( bRequireHTTP2 && url._bSecure == SW_FALSE )
+        {
+            failImmediately( requestID, "HTTP/2 needs an https:// URL" ); // ALPN 이 있어야 하므로 개발 빌드의 평문 루프백으로도 보내지 않는다
             return requestID;
         }
         if ( countPendingLocked() >= _settings->_maxConcurrentRequests )
@@ -109,78 +126,344 @@ namespace sw
             }
             pTLSContext = contextIt->second;
         }
-        unique_ptr<Call> call = make_unique<Call>();
-        if ( HTTPClientRequest::write( request, url, call->_requestBytes ) == false )
+        // 어느 프로토콜로 가든 같은 판정을 지난다. HTTP/2 부호화는 빈 이름만 거절해 값의 줄바꿈이 그대로 실렸다.
+        if ( HTTPClientRequest::isWritable( request, url ) == false )
         {
             failImmediately( requestID, "a header or the request target has a line break or control byte - not sent" );
             return requestID;
         }
-        call->_requestID = requestID;
-        call->_deadline  = _clock.nowMilliseconds() + ( request._timeout > Duration::zero() ? request._timeout : HTTPConstant::kDefaultTimeout );
-        call->_parser.reset( HTTPMessageKind::Response, _settings->_maxResponseBodyBytes );
-        call->_pTLSContext = pTLSContext;
-        if ( NetAddress::parse( url._host, url._port, call->_address ) )
+        StringBuilder<constant::buffer::kMax256> keyBuilder;
+        keyBuilder.appendFormat( "%#:%#", url._host, static_cast<int32>( url._port ) );
+        const string key{ keyBuilder.view() };
+        Session*     pSession = url._bSecure == SW_TRUE ? findAcceptingSessionLocked( key ) : nullptr;
+
+        // 프로토콜이 정해지기 전에는 두 꼴을 모두 써 둔다. 평문은 HTTP/1.1 뿐이고, HTTP/2 만 받는 요청과 이미 HTTP/2 인 연결에는 HTTP/1.1 꼴이 필요 없다.
+        Pending pending;
+        pending._requestID         = requestID;
+        pending._protocolMode      = request._protocolMode;
+        const bool bHTTP2Session   = pSession != nullptr && pSession->_state == SessionState::HTTP2;
+        const bool bNeedsHTTP1Form = bRequireHTTP2 == false && bHTTP2Session == false;
+        bool       bEncoded        = url._bSecure == SW_FALSE || HTTP2Connection::encodeRequest( request, url, pending._http2Request );
+        if ( bEncoded && bNeedsHTTP1Form )
+            bEncoded = HTTPClientRequest::write( request, url, pending._http1Bytes );
+        if ( bEncoded == false )
         {
-            connectLocked( std::move( call ) );
+            failImmediately( requestID, "malformed request header" );
             return requestID;
         }
-        // 이름이다 — 해석 스레드에 맡기고 `update` 가 연결을 건다. 여기서 풀면 DNS 왕복만큼 주인 스레드와 I/O 콜백이 잠금에 막힌다.
-        call->_address      = NetAddress::makeAnyInterface( url._port );
-        call->_resolveState = AsyncLoadState::Pending;
-        _listResolvingCall.push_back( std::move( call ) );
-        (void)_resolver.submit( requestID, url._host, url._port ); // 못 받아도 요청은 Pending 으로 남아 시한이 끝낸다
+        if ( pSession == nullptr )
+        {
+            pSession = createSessionLocked( url, pTLSContext, key );
+            if ( pSession == nullptr )
+            {
+                failImmediately( requestID, "could not connect" );
+                return requestID;
+            }
+            // 평문과 HTTP/1.1 로 알려진 호스트는 요청마다 연결이다. 그 밖에는 뒤 요청이 이 연결에서 프로토콜이 정해지기를 함께 기다린다.
+            const bool bShared = url._bSecure == SW_TRUE && _uniqueHTTP1Keys.find( key ) == _uniqueHTTP1Keys.end();
+            if ( bShared )
+                _mapKeyToSession[pSession->_key] = pSession->_sessionID;
+            else
+                pSession->_bAccepting = SW_FALSE;
+        }
+        pSession->_listWaiting.push_back( std::move( pending ) );
+        const Duration timeout = request._timeout > Duration::zero() ? request._timeout : HTTPConstant::kDefaultTimeout;
+        pSession->_mapDeadline.insert_or_assign( requestID, _clock.nowMilliseconds() + timeout );
+        if ( pSession->_state == SessionState::HTTP2 && sendWaitingLocked( *pSession ) == false )
+        {
+            failSessionLocked( *pSession, "could not send the request" );
+            _transport->close( pSession->getHandle(), StreamCloseMode::Abort );
+        }
         return requestID;
     }
 
-    void HTTPClient::connectLocked( unique_ptr<Call> call )
+    HTTPClient::Session& HTTPClient::addSessionLocked( ITLSContext* pTLSContext, string_view key )
     {
-        const StreamConnectionHandle handle = _transport->connect( call->_address );
-        if ( handle.isValid() == false )
-        {
-            finishLocked( *call, "could not connect" );
-            return;
-        }
-        call->_link = StreamPeer::open( handle, call->_pTLSContext );
-        if ( call->_link == nullptr )
-        {
-            _transport->close( handle, StreamCloseMode::Abort );
-            finishLocked( *call, "could not create a TLS session" );
-            return;
-        }
-        _mapCall[handle.packed()] = std::move( call );
+        unique_ptr<Session> session   = make_unique<Session>();
+        session->_pTLSContext         = pTLSContext;
+        session->_sessionID           = _sessionIDAllocator.allocate();
+        session->_key                 = string( key );
+        Session& added                = *session;
+        _mapSession[added._sessionID] = std::move( session );
+        return added;
     }
 
-    void HTTPClient::advanceResolvingLocked( MonotonicMilliseconds now )
+    HTTPClient::Session* HTTPClient::createSessionLocked( const HTTPAddress& url, ITLSContext* pTLSContext, string_view key )
     {
-        for ( size_t index = 0; index < _listResolvingCall.size(); )
+        Session& session = addSessionLocked( pTLSContext, key );
+        if ( NetAddress::parse( url._host, url._port, session._address ) )
         {
-            unique_ptr<Call>& call     = _listResolvingCall[index];
-            const bool        bExpired = now >= call->_deadline;
-            if ( call->_resolveState == AsyncLoadState::Pending && bExpired == false )
+            if ( connectSessionLocked( session ) == false )
             {
-                ++index;
+                removeSessionLocked( session._sessionID );
+                return nullptr;
+            }
+            return &session;
+        }
+        // 이름이다 — 해석 스레드에 맡기고 `update` 가 연결을 건다. 여기서 풀면 DNS 왕복만큼 주인 스레드와 I/O 콜백이 잠금에 막힌다.
+        session._address      = NetAddress::makeAnyInterface( url._port );
+        session._state        = SessionState::Resolving;
+        session._resolveState = AsyncLoadState::Pending;
+        (void)_resolver.submit( session._sessionID, url._host, url._port ); // 못 받아도 요청은 시한이 끝낸다
+        return &session;
+    }
+
+    bool HTTPClient::connectSessionLocked( Session& session )
+    {
+        const StreamConnectionHandle handle = _transport->connect( session._address );
+        if ( handle.isValid() == false )
+            return false;
+        session._link = StreamPeer::open( handle, session._pTLSContext );
+        if ( session._link == nullptr )
+        {
+            _transport->close( handle, StreamCloseMode::Abort ); // TLS 세션을 만들지 못했다
+            return false;
+        }
+        session._state                       = SessionState::Connecting;
+        _mapHandleToSession[handle.packed()] = session._sessionID;
+        return true;
+    }
+
+    HTTPClient::Session* HTTPClient::findAcceptingSessionLocked( const string& key )
+    {
+        const auto keyIt = _mapKeyToSession.find( key );
+        if ( keyIt == _mapKeyToSession.end() )
+            return nullptr;
+        Session* const pCandidate = _mapSession[keyIt->second].get();
+        const bool     bUsable    = pCandidate->_bAccepting == SW_TRUE && ( pCandidate->_connection == nullptr || pCandidate->_connection->isUsable() );
+        return bUsable ? pCandidate : nullptr; // 끊기는 중이거나 GOAWAY 를 받은 연결은 새 요청을 받지 않는다
+    }
+
+    void HTTPClient::advanceResolvingLocked()
+    {
+        vector<uint64> listRemoved;
+        for ( auto& [sessionID, session] : _mapSession )
+        {
+            if ( session->_state != SessionState::Resolving )
+                continue;
+            if ( session->_resolveState == AsyncLoadState::Ready )
+            {
+                if ( connectSessionLocked( *session ) == false )
+                {
+                    failSessionLocked( *session, "could not connect" );
+                    listRemoved.push_back( sessionID );
+                }
+            }
+            else if ( session->_resolveState == AsyncLoadState::Failed )
+            {
+                failSessionLocked( *session, "could not resolve host" );
+                listRemoved.push_back( sessionID );
+            }
+            else if ( session->_mapDeadline.empty() )
+            {
+                listRemoved.push_back( sessionID ); // 기다리는 요청이 시한으로 모두 끝났다 — 풀린 주소를 쓸 곳이 없다
+            }
+        }
+        for ( const uint64 sessionID : listRemoved )
+        {
+            removeSessionLocked( sessionID );
+        }
+    }
+
+    void HTTPClient::onHostResolved( uint64 sessionID, const NetAddress& address, bool bResolved )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        const auto        sessionIt = _mapSession.find( sessionID );
+        if ( sessionIt == _mapSession.end() )
+            return; // 그새 정리됐다
+        sessionIt->second->_address      = address;
+        sessionIt->second->_resolveState = bResolved ? AsyncLoadState::Ready : AsyncLoadState::Failed;
+        _progressBroadcast.notifyAll(); // 기다리는 주인이 깨어 `update` 로 연결을 건다
+    }
+
+    bool HTTPClient::establishLocked( Session& session )
+    {
+        // `h2` 는 ALPN 이 고른 때만 쓴다(RFC 9113 3.2). 서버가 ALPN 을 모르거나 `http/1.1` 을 고르면 협상 결과가 `h2` 가 아니다(RFC 7301 3.2).
+        if ( session._link->getNegotiatedProtocol() != kHTTP2ProtocolID )
+            return establishHTTP1Locked( session );
+        // HTTP/1.1 로 알려져 제 연결을 맺은 요청도 `h2` 를 받을 수 있다(서버 설정이 바뀌었거나 부하 분산 뒤 인스턴스마다 다르다).
+        // 그 연결은 맡은 요청만 보내고 닫히며(`isSpent`), 호스트를 표에서 지워 뒤 요청이 다시 한 연결에 모이게 한다.
+        _uniqueHTTP1Keys.erase( session._key );
+        HTTP2ConnectionDesc config   = _http2Settings.get();
+        config._maxResponseBodyBytes = _settings->_maxResponseBodyBytes;
+        session._connection          = make_unique<HTTP2Connection>( config );
+        session._connection->start( session._outBytes );
+        session._state = SessionState::HTTP2;
+        if ( sendWaitingLocked( session ) == false )
+        {
+            failSessionLocked( session, "could not send the request" );
+            return false;
+        }
+        return true;
+    }
+
+    bool HTTPClient::establishHTTP1Locked( Session& session )
+    {
+        session._state      = SessionState::HTTP1;
+        session._bAccepting = SW_FALSE; // 연결 하나에 요청 하나다(`Connection: close`)
+        const auto keyIt    = _mapKeyToSession.find( session._key );
+        if ( keyIt != _mapKeyToSession.end() && keyIt->second == session._sessionID )
+            _mapKeyToSession.erase( keyIt );
+        if ( session._pTLSContext != nullptr )
+            _uniqueHTTP1Keys.insert( session._key ); // 뒤 요청은 이 협상을 기다리지 않고 바로 제 연결을 맺는다
+        vector<Pending> listWaiting = std::move( session._listWaiting );
+        session._listWaiting.clear();
+        bool bSent = true;
+        for ( Pending& pending : listWaiting )
+        {
+            const uint64                requestID = pending._requestID;
+            const MonotonicMilliseconds deadline  = session._mapDeadline[requestID];
+            if ( pending._protocolMode == HTTPProtocolMode::RequireHTTP2 )
+            {
+                session._mapDeadline.erase( requestID );
+                failImmediately( requestID, "server did not negotiate h2" );
                 continue;
             }
-            unique_ptr<Call> finished = std::move( call );
-            _listResolvingCall.erase( _listResolvingCall.begin() + static_cast<ptrdiff_t>( index ) );
-            if ( finished->_resolveState == AsyncLoadState::Ready && bExpired == false )
-                connectLocked( std::move( finished ) );
-            else
-                finishLocked( *finished, bExpired ? "timed out" : "could not resolve host" );
+            if ( session._http1RequestID == 0 )
+            {
+                session._http1RequestID = requestID;
+                session._parser.reset( HTTPMessageKind::Response, _settings->_maxResponseBodyBytes );
+                bSent = session._link->writePlain( *_transport.get(), pending._http1Bytes.data(), pending._http1Bytes.size() );
+                continue;
+            }
+            // 같은 협상을 기다리던 나머지 요청이다. 이미 푼 주소로 요청마다 연결을 맺는다.
+            session._mapDeadline.erase( requestID );
+            Session& next = addSessionLocked( session._pTLSContext, session._key );
+            next._address = session._address;
+            if ( connectSessionLocked( next ) == false )
+            {
+                removeSessionLocked( next._sessionID );
+                failImmediately( requestID, "could not connect" );
+                continue;
+            }
+            next._bAccepting = SW_FALSE;
+            next._mapDeadline.insert_or_assign( requestID, deadline );
+            next._listWaiting.push_back( std::move( pending ) );
+        }
+        if ( bSent == false )
+            finishHTTP1Locked( session, "could not send the request" );
+        return session._http1RequestID != 0; // 실을 요청이 없으면(모두 시한을 넘겼거나 HTTP/2 만 받는다) 부르는 쪽이 닫는다
+    }
+
+    void HTTPClient::receiveHTTP1Locked( Session& session )
+    {
+        if ( session._http1RequestID == 0 )
+        {
+            session._plainBytes.secureZero(); // 끝난 요청 뒤에 온 바이트다
+            return;
+        }
+        const StreamParseResult state = session._parser.append( session._plainBytes.data(), session._plainBytes.size() );
+        session._plainBytes.secureZero();
+        if ( state == StreamParseResult::NeedMore )
+            return;
+        finishHTTP1Locked( session, state == StreamParseResult::Failed ? session._parser.getFailureText().c_str() : nullptr );
+        _transport->close( session.getHandle(), StreamCloseMode::Graceful );
+    }
+
+    void HTTPClient::finishHTTP1Locked( Session& session, const utf8* pFailure )
+    {
+        if ( session._http1RequestID == 0 )
+            return;
+        HTTPClientResponse response;
+        response._requestID = session._http1RequestID;
+        session._mapDeadline.erase( session._http1RequestID );
+        session._http1RequestID = 0; // 한 번만 — 닫힘 콜백이 다시 끝내지 않게
+        if ( pFailure != nullptr )
+        {
+            response.setTransportFailed( pFailure );
+        }
+        else
+        {
+            response.setStatusCode( session._parser.getStatusCode() );
+            response._listHeader = session._parser.getHeaders();
+            response._bodyBytes  = std::move( session._parser.getBody() );
+        }
+        addDoneLocked( std::move( response ) );
+    }
+
+    bool HTTPClient::sendWaitingLocked( Session& session )
+    {
+        for ( Pending& pending : session._listWaiting )
+        {
+            session._connection->submit( pending._requestID, std::move( pending._http2Request ), session._outBytes );
+        }
+        session._listWaiting.clear();
+        return pollLocked( session );
+    }
+
+    bool HTTPClient::pollLocked( Session& session )
+    {
+        bool bWritten = true;
+        if ( session._outBytes.empty() == false )
+            bWritten = session._link->writePlain( *_transport.get(), session._outBytes.data(), session._outBytes.size() );
+        session._outBytes.secureZero();
+        collectLocked( session );
+        return bWritten;
+    }
+
+    void HTTPClient::collectLocked( Session& session )
+    {
+        if ( session._connection == nullptr )
+            return;
+        vector<HTTPClientResponse> listResponse;
+        (void)session._connection->takeResponses( listResponse );
+        for ( HTTPClientResponse& response : listResponse )
+        {
+            session._mapDeadline.erase( response._requestID );
+            addDoneLocked( std::move( response ) );
         }
     }
 
-    void HTTPClient::onHostResolved( uint64 requestID, const NetAddress& address, bool bResolved )
+    void HTTPClient::failSessionLocked( Session& session, const utf8* pFailure )
     {
-        ScopedLock<mutex> lock{ _mutex }; // 그새 시한으로 끝난 요청은 목록에 없다
-        for ( unique_ptr<Call>& call : _listResolvingCall )
+        session._bAccepting = SW_FALSE;
+        if ( session._connection != nullptr )
+            session._connection->failAll( pFailure );
+        finishHTTP1Locked( session, pFailure );
+        for ( const Pending& pending : session._listWaiting )
         {
-            if ( call->_requestID != requestID )
-                continue;
-            call->_address      = address;
-            call->_resolveState = bResolved ? AsyncLoadState::Ready : AsyncLoadState::Failed;
+            failImmediately( pending._requestID, pFailure );
         }
-        _progressBroadcast.notifyAll(); // 기다리는 주인이 깨어 `update` 로 연결을 건다
+        session._listWaiting.clear();
+        collectLocked( session );
+        session._mapDeadline.clear();
+    }
+
+    void HTTPClient::removeSessionLocked( uint64 sessionID )
+    {
+        const auto sessionIt = _mapSession.find( sessionID );
+        if ( sessionIt == _mapSession.end() )
+            return;
+        const Session& session = *sessionIt->second;
+        const auto     keyIt   = _mapKeyToSession.find( session._key );
+        if ( keyIt != _mapKeyToSession.end() && keyIt->second == sessionID )
+            _mapKeyToSession.erase( keyIt );
+        if ( session.getHandle().isValid() )
+            _mapHandleToSession.erase( session.getHandle().packed() );
+        _mapSession.erase( sessionIt );
+    }
+
+    void HTTPClient::failImmediately( uint64 requestID, const utf8* pFailure )
+    {
+        HTTPClientResponse response;
+        response._requestID = requestID;
+        response.setTransportFailed( pFailure );
+        addDoneLocked( std::move( response ) );
+    }
+
+    void HTTPClient::addDoneLocked( HTTPClientResponse&& response )
+    {
+        _listDone.push_back( std::move( response ) );
+        _progressBroadcast.notifyAll(); // 대기자가 없으면 원자 읽기 하나다
+    }
+
+    HTTPClient::Session* HTTPClient::findByHandleLocked( StreamConnectionHandle handle )
+    {
+        const auto handleIt = _mapHandleToSession.find( handle.packed() );
+        if ( handleIt == _mapHandleToSession.end() )
+            return nullptr;
+        const auto sessionIt = _mapSession.find( handleIt->second );
+        return sessionIt != _mapSession.end() ? sessionIt->second.get() : nullptr;
     }
 
     void HTTPClient::update()
@@ -190,23 +473,94 @@ namespace sw
             return;
         if ( _ioThreadCount == 0 )
             (void)_transport->pollIO( 0 );
-        vector<StreamConnectionHandle> listExpired;
+        vector<StreamConnectionHandle> listClose;
         {
             ScopedLock<mutex> lock{ _mutex };
-            advanceResolvingLocked( now );
-            for ( auto& [packed, call] : _mapCall )
+            advanceResolvingLocked();
+            for ( auto& [sessionID, session] : _mapSession )
             {
-                if ( now >= call->_deadline && call->_requestID != 0 )
-                {
-                    finishLocked( *call, "timed out" );
-                    listExpired.push_back( StreamConnectionHandle::fromPacked( packed ) );
-                }
+                (void)sessionID;
+                const bool bKept = expireRequestsLocked( *session, now );
+                if ( bKept && isSpent( *session ) == false )
+                    continue;
+                failSessionLocked( *session, "could not send the request" ); // 새 요청을 받지 않는다. 쓸 일이 끝난 연결에는 끝낼 요청이 없다
+                listClose.push_back( session->getHandle() );
             }
         }
-        for ( const StreamConnectionHandle handle : listExpired )
+        for ( const StreamConnectionHandle handle : listClose )
         {
             _transport->close( handle, StreamCloseMode::Abort );
         }
+    }
+
+    bool HTTPClient::expireRequestsLocked( Session& session, MonotonicMilliseconds now )
+    {
+        vector<uint64> listExpired;
+        for ( const auto& [requestID, deadline] : session._mapDeadline )
+        {
+            if ( now >= deadline )
+                listExpired.push_back( requestID );
+        }
+        if ( listExpired.empty() )
+            return true;
+        bool bKept = true;
+        for ( const uint64 requestID : listExpired )
+        {
+            bool bWaiting = false;
+            for ( size_t index = 0; index < session._listWaiting.size(); ++index )
+            {
+                if ( session._listWaiting[index]._requestID != requestID )
+                    continue;
+                session._listWaiting.erase( session._listWaiting.begin() + static_cast<ptrdiff_t>( index ) );
+                failImmediately( requestID, "timed out" );
+                session._mapDeadline.erase( requestID );
+                bWaiting = true;
+                break;
+            }
+            if ( bWaiting )
+                continue;
+            if ( session._connection != nullptr )
+            {
+                session._connection->cancel( requestID, "timed out", session._outBytes ); // 응답으로 모이고 아래 poll 가 회수한다(시한도 거기서 지운다)
+            }
+            else if ( requestID == session._http1RequestID )
+            {
+                finishHTTP1Locked( session, "timed out" ); // HTTP/1.1 은 요청만 취소할 길이 없다 — 연결을 끊는다
+                bKept = false;
+            }
+            else
+            {
+                session._mapDeadline.erase( requestID );
+            }
+        }
+        return bKept && ( session._connection == nullptr || pollLocked( session ) );
+    }
+
+    bool HTTPClient::isSpent( const Session& session )
+    {
+        switch ( session._state )
+        {
+            case SessionState::Resolving:
+            {
+                return false; // 연결이 없다 — `advanceResolvingLocked` 가 정리한다
+            }
+            case SessionState::Connecting:
+            case SessionState::Handshaking:
+            {
+                return session._mapDeadline.empty();
+            }
+            case SessionState::HTTP1:
+            {
+                return false; // 요청이 끝난 자리에서 닫는다(`receiveHTTP1Locked` · `expireRequestsLocked`)
+            }
+            case SessionState::HTTP2:
+            {
+                // 요청마다 맺은 연결이 `h2` 를 받으면(`establishLocked`) 새 요청을 받지 않으므로 맡은 스트림이 끝난 뒤 닫는다.
+                const bool bRetired = session._bAccepting == SW_FALSE || session._connection->isUsable() == false;
+                return bRetired && session._connection->getActiveCount() == 0;
+            }
+        }
+        return false;
     }
 
     void HTTPClient::waitForProgress( const Duration maxWait )
@@ -220,16 +574,16 @@ namespace sw
             ScopedLock<mutex>           lock{ _mutex };
             bool                        bProgressed = _listDone.empty() == false;
             const MonotonicMilliseconds now         = _clock.nowMilliseconds();
-            for ( const unique_ptr<Call>& call : _listResolvingCall )
+            for ( const auto& [sessionID, session] : _mapSession )
             {
-                bProgressed = bProgressed || call->_resolveState != AsyncLoadState::Pending;
-                waitTime    = MathUtil::min( waitTime, call->_deadline - now );
-            }
-            for ( const auto& [packed, call] : _mapCall )
-            {
-                (void)packed;
-                if ( call->_requestID != 0 )
-                    waitTime = MathUtil::min( waitTime, call->_deadline - now ); // 시한이 지나면 `update` 가 전송 실패로 끝낸다
+                (void)sessionID;
+                const bool bResolved = session->_state == SessionState::Resolving && session->_resolveState != AsyncLoadState::Pending;
+                bProgressed          = bProgressed || bResolved;
+                for ( const auto& [requestID, deadline] : session->_mapDeadline )
+                {
+                    (void)requestID;
+                    waitTime = MathUtil::min( waitTime, deadline - now ); // 시한이 지나면 `update` 가 전송 실패로 끝낸다
+                }
             }
             if ( bProgressed )
             {
@@ -268,14 +622,19 @@ namespace sw
 
     int32 HTTPClient::countPendingLocked() const
     {
-        // 끝났지만 닫힘 콜백을 기다리는 연결(id 0)은 세지 않는다
-        int32 count = static_cast<int32>( _listResolvingCall.size() );
-        for ( const auto& [packed, call] : _mapCall )
+        int32 count = 0;
+        for ( const auto& [sessionID, session] : _mapSession )
         {
-            (void)packed;
-            count += call->_requestID != 0 ? 1 : 0;
+            (void)sessionID;
+            count += static_cast<int32>( session->_mapDeadline.size() );
         }
         return count;
+    }
+
+    int32 HTTPClient::getSessionCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return static_cast<int32>( _mapSession.size() );
     }
 
     void HTTPClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
@@ -283,83 +642,76 @@ namespace sw
         (void)remote;
         (void)origin;
         ScopedLock<mutex> lock{ _mutex };
-        const auto        callIt = _mapCall.find( handle.packed() );
-        if ( callIt == _mapCall.end() || callIt->second->_requestID == 0 )
+        Session*          pSession = findByHandleLocked( handle );
+        if ( pSession == nullptr )
             return;
-        Call& call    = *callIt->second;
-        call._bOpened = SW_TRUE;
-        if ( call._link->writePlain( *_transport.get(), call._requestBytes.data(), call._requestBytes.size() ) == false )
+        pSession->_state = SessionState::Handshaking;
+        if ( pSession->_link->flushHandshake( *_transport.get() ) == false )
         {
-            finishLocked( call, "could not send the request" );
+            failSessionLocked( *pSession, "could not start the TLS handshake" );
             _transport->close( handle, StreamCloseMode::Abort );
+            return;
         }
-        call._requestBytes.secureZero();
+        // 평문 연결은 핸드셰이크가 없어 열리면 곧 선다. TLS 연결은 서버의 답을 받은 뒤(`onStreamReceived`) 선다.
+        if ( pSession->_link->isEstablished() && establishLocked( *pSession ) == false )
+            _transport->close( handle, StreamCloseMode::Abort );
     }
 
     void HTTPClient::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        callIt = _mapCall.find( handle.packed() );
-        if ( callIt == _mapCall.end() || callIt->second->_requestID == 0 )
+        Session*          pSession = findByHandleLocked( handle );
+        if ( pSession == nullptr )
             return;
-        Call& call = *callIt->second;
-        call._plainBytes.secureZero();
-        if ( call._link->readReceived( *_transport.get(), pData, size, call._plainBytes ) == false )
+        Session& session = *pSession;
+        session._plainBytes.secureZero();
+        if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) == false )
         {
-            finishLocked( call, call._link->getFailureText() );
+            failSessionLocked( session, session._link->getFailureText() );
             _transport->close( handle, StreamCloseMode::Abort );
             return;
         }
-        const StreamParseResult state = call._parser.append( call._plainBytes.data(), call._plainBytes.size() );
-        call._plainBytes.secureZero();
-        if ( state == StreamParseResult::NeedMore )
+        const bool bHandshakeDone = session._state == SessionState::Handshaking && session._link->isEstablished();
+        if ( bHandshakeDone && establishLocked( session ) == false )
+        {
+            _transport->close( handle, StreamCloseMode::Abort );
             return;
-        finishLocked( call, state == StreamParseResult::Failed ? call._parser.getFailureText().c_str() : nullptr );
-        _transport->close( handle, StreamCloseMode::Graceful );
+        }
+        if ( session._state == SessionState::HTTP1 )
+        {
+            receiveHTTP1Locked( session );
+            return;
+        }
+        if ( session._state != SessionState::HTTP2 || session._plainBytes.empty() )
+            return;
+        const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), _clock.nowMilliseconds(), session._outBytes );
+        session._plainBytes.secureZero();
+        const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
+        if ( fed.has_value() == false || bWritten == false )
+        {
+            failSessionLocked( session, fed.has_value() ? "could not send the request" : fed.error().messageText() );
+            _transport->close( handle, StreamCloseMode::Abort );
+            return;
+        }
+        if ( session._connection->hasGoneAway() )
+        {
+            session._bAccepting = SW_FALSE; // 새 요청은 새 연결로 간다
+            if ( session._connection->getActiveCount() == 0 )
+                _transport->close( handle, StreamCloseMode::Graceful );
+        }
     }
 
     void HTTPClient::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        callIt = _mapCall.find( handle.packed() );
-        if ( callIt == _mapCall.end() )
+        Session*          pSession = findByHandleLocked( handle );
+        if ( pSession == nullptr )
             return;
-        Call& call = *callIt->second;
-        if ( call._requestID != 0 )
-        {
-            const StreamParseResult state = call._parser.finishOnClose();
-            if ( state == StreamParseResult::Complete )
-                finishLocked( call, nullptr );
-            else
-                finishLocked( call, call._bOpened == SW_TRUE ? getEnumName( reason ) : "could not connect" );
-        }
-        _mapCall.erase( callIt );
-    }
-
-    void HTTPClient::finishLocked( Call& call, const utf8* pFailure )
-    {
-        if ( call._requestID == 0 )
-            return;
-        HTTPClientResponse& response = _listDone.emplace_back();
-        response._requestID          = call._requestID;
-        call._requestID              = 0; // 한 번만 — 닫힘 콜백이 다시 끝내지 않게
-        if ( pFailure != nullptr )
-        {
-            response.setTransportFailed( pFailure );
-        }
-        else
-        {
-            response.setStatusCode( call._parser.getStatusCode() );
-            response._listHeader = call._parser.getHeaders();
-            response._bodyBytes  = std::move( call._parser.getBody() );
-        }
-        _progressBroadcast.notifyAll(); // 대기자가 없으면 원자 읽기 하나다
-    }
-
-    void HTTPClient::failImmediately( uint64 requestID, const utf8* pFailure )
-    {
-        HTTPClientResponse& response = _listDone.emplace_back();
-        response._requestID          = requestID;
-        response.setTransportFailed( pFailure );
+        Session& session = *pSession;
+        // 길이가 없는 HTTP/1.1 응답 몸은 연결이 닫힐 때 끝난다.
+        if ( session._http1RequestID != 0 && session._parser.finishOnClose() == StreamParseResult::Complete )
+            finishHTTP1Locked( session, nullptr );
+        failSessionLocked( session, session._state == SessionState::Connecting ? "could not connect" : getEnumName( reason ) );
+        removeSessionLocked( session._sessionID );
     }
 } // namespace sw

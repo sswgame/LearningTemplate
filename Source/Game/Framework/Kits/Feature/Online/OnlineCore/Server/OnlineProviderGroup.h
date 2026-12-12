@@ -18,17 +18,12 @@
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Connection.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
 
 namespace sw
 {
-    class HTTP2Client;
-    class HTTPClient;
-    template <typename TClient>
-    class OwnedClient;
-    using OwnedHTTPClient  = OwnedClient<HTTPClient>; // 정의는 `OwnedHTTPClient.h` · `OwnedHTTP2Client.h`. 같은 형식의 별칭이라 다시 적어도 된다
-    using OwnedHTTP2Client = OwnedClient<HTTP2Client>;
+    class OwnedHTTPClient;
     class SecureURL;
 
     struct ServiceAccountCredentials;
@@ -50,7 +45,7 @@ namespace sw
     class SW_ONLINE_CORE_SERVER_API OnlineProviderClients
     {
     public:
-        /** @param http2Settings HTTP/2 클라이언트가 연결마다 쓸 상한입니다(온라인 서버 설정의 `_maxHTTP2ControlRepliesPerSecond`). */
+        /** @param http2Settings 서버가 `h2` 를 고른 연결마다 쓸 상한입니다(온라인 서버 설정의 `_maxHTTP2ControlRepliesPerSecond`). */
         OnlineProviderClients( const IClock& clock, const HTTP2ConnectionDesc& http2Settings );
         ~OnlineProviderClients();
 
@@ -60,12 +55,13 @@ namespace sw
         OnlineProviderClients( const OnlineProviderClients& )            = delete;
         OnlineProviderClients& operator=( const OnlineProviderClients& ) = delete;
 
-        /** @brief HTTP/1.1 클라이언트를 새로 시작합니다. 시작하지 못하면 오류입니다. */
-        [[nodiscard]] expected<OwnedHTTPClient*> startHTTPClient();
-        /** @brief HTTP/2 클라이언트를 새로 시작합니다. 시작하지 못하면 오류입니다. */
-        [[nodiscard]] expected<OwnedHTTP2Client*> startHTTP2Client();
         /**
-         * @brief 환경 변수의 서비스 계정 JSON 을 @p outCredentials 로 읽고, 토큰 주소와 @p inoutBaseURL 에 설정 값을 얹은 뒤 HTTP/1.1 클라이언트를 시작해 두 주소의 TLS 를 등록합니다.
+         * @brief HTTP 클라이언트를 새로 시작합니다. 시작하지 못하면 오류입니다(제어 프레임 상한이 빠진 설정 포함).
+         * @param protocolMode 제공자가 받는 프로토콜입니다. `RequireHTTP2`(APNs)는 요청이 모두 한 연결에 겹치므로 동시 요청 상한을 넓힌다(`HTTPConstant::kHTTP2MaxConcurrentRequests`).
+         */
+        [[nodiscard]] expected<OwnedHTTPClient*> startHTTPClient( HTTPProtocolMode protocolMode );
+        /**
+         * @brief 환경 변수의 서비스 계정 JSON 을 @p outCredentials 로 읽고, 토큰 주소와 @p inoutBaseURL 에 설정 값을 얹은 뒤 프로토콜을 협상하는 클라이언트를 시작해 두 주소의 TLS 를 등록합니다.
          * @details 변수 이름이 비었거나 변수가 없거나 JSON 이 틀리면 폴백 없이 오류다. @p inoutBaseURL 은 제공자의 공식 주소를 담아 넘긴다.
          */
         [[nodiscard]] expected<OwnedHTTPClient*> startServiceAccountClient( const ServiceAccountClientDesc& desc, ServiceAccountCredentials& outCredentials, SecureURL& inoutBaseURL );
@@ -73,10 +69,9 @@ namespace sw
         void shutdown();
 
     private:
-        const IClock*                        _pClock;
-        HTTP2ConnectionDesc                  _http2Settings;
-        vector<unique_ptr<OwnedHTTPClient>>  _listHTTPClient;
-        vector<unique_ptr<OwnedHTTP2Client>> _listHTTP2Client;
+        const IClock*                       _pClock;
+        HTTP2ConnectionDesc                 _http2Settings;
+        vector<unique_ptr<OwnedHTTPClient>> _listHTTPClient;
     };
 } // namespace sw
 
@@ -100,7 +95,7 @@ namespace sw
 
         /**
          * @brief 제공자 파일 @p providersFile 을 읽어(`OnlineProviderFile::read`) 항목마다 클라이언트와 제공자를 만듭니다.
-         * @param http2Settings 제공자가 HTTP/2 클라이언트를 띄울 때 쓰는 연결 상한입니다(`OnlineProviderClients`).
+         * @param http2Settings 제공자의 클라이언트가 `h2` 연결에 쓰는 상한입니다(`OnlineProviderClients`).
          * @return 파일을 정하지 않았으면 제공자 없이 성공이다. 하나라도 실패하면 만든 것을 모두 버리고, 제공자 이름을 붙인 오류입니다.
          */
         [[nodiscard]] expected<void> initialize( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock, const HTTP2ConnectionDesc& http2Settings )

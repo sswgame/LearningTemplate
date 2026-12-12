@@ -1,6 +1,6 @@
 /**
  * @file HPACKDecoder.h
- * @brief HTTP/2 헤더 압축(HPACK, RFC 7541)의 부호기와 복호기입니다. HTTP/2 클라이언트(APNs 제공자)의 둘째 조각이다(온라인 키트 G4).
+ * @brief HTTP/2 헤더 압축(HPACK, RFC 7541)의 부호기와 복호기입니다. `HTTPClient` 가 `h2` 를 협상한 연결에서 쓴다(온라인 키트 G4).
  * @details 부호기는 정적 표의 완전 일치를 색인 하나로 쓰고, 이름만 일치하면 이름을 색인으로, 나머지는 문자열 그대로(허프만 없이) "색인에 더하지 않는 글자 그대로" 로 쓴다.
  *          동적 표에 더하지 않으므로 상대의 표 상태에 기대지 않고, 같은 입력은 같은 바이트다.
  *          복호기는 정적 표 · 동적 표 · 표 크기 갱신 · 정수 접두사 · 글자 그대로의 표현을 모두 읽는다.
@@ -25,7 +25,7 @@ namespace sw
      * @brief 헤더 목록을 헤더 블록 바이트로 씁니다. 상태가 없습니다.
      * @details 값은 허프만 없이 글자 그대로 실리므로 블록에 `authorization` 의 토큰이 평문으로 든다. 그래서 지우며 늘고 주는 `SecretBuffer` 에만 쓴다.
      */
-    class SW_ONLINE_CORE_SERVER_API HPACKEncoder
+    class SW_GAME_API HPACKEncoder
     {
     public:
         /** @brief @p listHeader 를 @p outListBlock 뒤에 붙입니다. 이름이 비었거나 대문자가 든 헤더가 있으면 아무것도 쓰지 않고 false 입니다(HTTP/2 는 소문자 이름만 허용한다). */
@@ -38,7 +38,7 @@ namespace sw
 namespace sw
 {
     /** @class HPACKDecoder @brief 헤더 블록 바이트를 읽습니다. 동적 표를 연결 하나 동안 들고 있으므로 연결마다 하나를 둡니다. */
-    class SW_ONLINE_CORE_SERVER_API HPACKDecoder
+    class SW_GAME_API HPACKDecoder
     {
     public:
         static constexpr uint32 kDefaultTableSize       = 4096;      ///< SETTINGS_HEADER_TABLE_SIZE 의 처음 값

@@ -599,11 +599,16 @@ namespace sw
         return _state;
     }
 
+    bool HTTPClientRequest::isWritable( const HTTPClientRequest& request, const HTTPAddress& url )
+    {
+        return url.isWritable() && HTTPMessageParserInternal::canWriteHeaders( request._listHeader );
+    }
+
     bool HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
     {
         using Internal = HTTPMessageParserInternal;
         outBytes.secureZero();
-        if ( url.isWritable() == false || Internal::canWriteHeaders( request._listHeader ) == false )
+        if ( isWritable( request, url ) == false )
             return false;
         Internal::appendText( outBytes, toString( request._method ) );
         Internal::appendText( outBytes, " " );
