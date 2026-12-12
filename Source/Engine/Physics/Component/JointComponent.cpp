@@ -121,7 +121,8 @@ namespace sw
         if ( bBodiesChanged )
             _bJointRejected = SW_FALSE;
         // 바디가 있는지는 핸들로 안다 — 강체 컴포넌트가 바디를 놓으면 핸들을 비우므로(바디 단계가 관절 단계보다 먼저 돈다) 백엔드에 묻지 않는다.
-        if ( _joint.isValid() || _bJointRejected == SW_TRUE || bodyA.isValid() == false )
+        const bool bJointDecided = _joint.isValid() || _bJointRejected == SW_TRUE;
+        if ( bJointDecided || bodyA.isValid() == false )
             return;
         if ( pBodyB != nullptr && bodyB.isValid() == false )
             return; // 부모 바디가 아직 없다 — 다음 프레임

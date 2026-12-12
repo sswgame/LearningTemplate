@@ -157,10 +157,11 @@ namespace sw
             return false;
         for ( size_t index = 0; index < _listTriangleIndex.size(); index += 3 )
         {
-            const uint32 vertexA = _listTriangleIndex[index];
-            const uint32 vertexB = _listTriangleIndex[index + 1];
-            const uint32 vertexC = _listTriangleIndex[index + 2];
-            if ( vertexA == vertexB || vertexB == vertexC || vertexA == vertexC )
+            const uint32 vertexA  = _listTriangleIndex[index];
+            const uint32 vertexB  = _listTriangleIndex[index + 1];
+            const uint32 vertexC  = _listTriangleIndex[index + 2];
+            const bool   bRepeats = vertexA == vertexB || vertexB == vertexC || vertexA == vertexC;
+            if ( bRepeats )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyTriangleRepeats", "Soft body triangle %# repeats a vertex", index / 3 );
                 return false;
@@ -309,7 +310,8 @@ namespace sw
     template <typename TDimension>
     bool PhysicsCharacterDesc<TDimension>::validateCapsule( float32 radius, float32 halfHeight )
     {
-        if ( PhysicsDescInternal::isNonNegative( radius ) == false || radius == 0.0f || PhysicsDescInternal::isNonNegative( halfHeight ) == false )
+        const bool bRadiusInvalid = PhysicsDescInternal::isNonNegative( radius ) == false || radius == 0.0f;
+        if ( bRadiusInvalid || PhysicsDescInternal::isNonNegative( halfHeight ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.CharacterCapsuleInvalid", "Character radius %# and half height %# do not make a capsule", radius, halfHeight );
             return false;

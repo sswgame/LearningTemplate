@@ -204,9 +204,11 @@ namespace sw
 
     void RigidBody2DComponent::serializeState( StateIO& io )
     {
-        float2  linear  = getLinearVelocity();
-        float32 angular = getAngularVelocity();
-        if ( io.isWriting() && ( _bodyType != PhysicsBodyType::Dynamic || ( linear.getLengthSquared() == 0.0f && angular == 0.0f ) ) )
+        float2     linear      = getLinearVelocity();
+        float32    angular     = getAngularVelocity();
+        const bool bAtRest     = linear.getLengthSquared() == 0.0f && angular == 0.0f;
+        const bool bNoVelocity = _bodyType != PhysicsBodyType::Dynamic || bAtRest;
+        if ( io.isWriting() && bNoVelocity )
             return; // 멈춘 바디는 실을 것이 없다 — 큰 씬의 정적 바디마다 칸을 쓰지 않는다
         io.header( RigidBody2DComponentInternal::kStateFormat );
         io.value( linear );

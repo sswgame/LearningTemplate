@@ -260,9 +260,10 @@ namespace sw
             refreshStayPairs();
             for ( typename PairMap::iterator iter = _mapPair.begin(); iter != _mapPair.end(); )
             {
-                PairState& state   = iter->second;
-                const bool bActive = ( state._subContactCount > 0 || state._suspendedCount > 0 ) && state._bBodyRemoved == false;
-                if ( state._bWasActive && bActive && state._bRestarted )
+                PairState& state        = iter->second;
+                const bool bActive      = ( state._subContactCount > 0 || state._suspendedCount > 0 ) && state._bBodyRemoved == false;
+                const bool bStillActive = state._bWasActive && bActive;
+                if ( bStillActive && state._bRestarted )
                 {
                     _listRestartEnd.push_back( makeEvent( state, PhysicsContactPhase::End ) ); // 옛 생애의 끝 — 아래 정렬 묶음 앞에 둔다
                     outListEvent.push_back( makeEvent( state, PhysicsContactPhase::Begin ) );
@@ -332,9 +333,10 @@ namespace sw
             listPair.reserve( _mapPair.size() );
             for ( const auto& [key, state] : _mapPair )
             {
-                const uint32 first  = findBodyIndex( state._first._body );
-                const uint32 second = findBodyIndex( state._second._body );
-                if ( state._bBodyRemoved == false && first != kNoBodyIndex && second != kNoBodyIndex )
+                const uint32 first        = findBodyIndex( state._first._body );
+                const uint32 second       = findBodyIndex( state._second._body );
+                const bool   bBothIndexed = first != kNoBodyIndex && second != kNoBodyIndex;
+                if ( state._bBodyRemoved == false && bBothIndexed )
                     listPair.push_back( SavedPair{ first, second, &state } );
             }
             VectorUtil::sort( listPair, []( const SavedPair& lhs, const SavedPair& rhs )
@@ -371,7 +373,9 @@ namespace sw
                 const Vector       normal          = reader.template readPod<Vector>();
                 const int32        subContactCount = static_cast<int32>( reader.readUint32() );
                 const int32        suspendedCount  = static_cast<int32>( reader.readUint32() );
-                if ( bResolved == false || reader.hasFailed() || subContactCount < 0 || suspendedCount < 0 || subContactCount + suspendedCount == 0 )
+                const bool         bReadFailed     = bResolved == false || reader.hasFailed();
+                const bool         bCountsInvalid  = subContactCount < 0 || suspendedCount < 0 || subContactCount + suspendedCount == 0;
+                if ( bReadFailed || bCountsInvalid )
                     break;
                 // A · B 는 지금 씬의 핸들 차례로 다시 정한다. 다시 지은 씬은 핸들 크기 차례가 뜰 때와 다를 수 있다.
                 const bool bSwap       = second._body < first._body;

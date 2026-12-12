@@ -1254,9 +1254,10 @@ namespace sw
 
     PhysicsJointHandle Box2DPhysicsScene::createValidJoint( const PhysicsJointDesc2D& desc )
     {
-        const BodyRecord* pRecordA = findBody( desc._bodyA );
-        const BodyRecord* pRecordB = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
-        if ( pRecordA == nullptr || ( desc._bodyB.isValid() && pRecordB == nullptr ) )
+        const BodyRecord* pRecordA    = findBody( desc._bodyA );
+        const BodyRecord* pRecordB    = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
+        const bool        bBodyBStale = desc._bodyB.isValid() && pRecordB == nullptr;
+        if ( pRecordA == nullptr || bBodyBStale )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};

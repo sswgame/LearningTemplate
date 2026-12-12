@@ -376,13 +376,15 @@ namespace sw
                 size_t liveIndex = 0;
                 for ( size_t savedIndex = 0; savedIndex < listSaved.size(); ++savedIndex )
                 {
-                    const TSaved& saved = listSaved[savedIndex];
-                    while ( liveIndex < listLive.size() &&
-                            ( listLive[liveIndex]._userData < saved._userData || ( listLive[liveIndex]._userData == saved._userData && listLive[liveIndex]._ordinal < saved._ordinal ) ) )
+                    const TSaved& saved         = listSaved[savedIndex];
+                    const auto    isBeforeSaved = [&saved]( const auto& live )
+                    { return live._userData < saved._userData || ( live._userData == saved._userData && live._ordinal < saved._ordinal ); };
+                    while ( liveIndex < listLive.size() && isBeforeSaved( listLive[liveIndex] ) )
                     {
                         ++liveIndex;
                     }
-                    if ( liveIndex == listLive.size() || listLive[liveIndex]._userData != saved._userData || listLive[liveIndex]._ordinal != saved._ordinal )
+                    const bool bFound = liveIndex < listLive.size() && listLive[liveIndex]._userData == saved._userData && listLive[liveIndex]._ordinal == saved._ordinal;
+                    if ( bFound == false )
                         return savedIndex;
                     outListLiveIndex[savedIndex] = static_cast<uint32>( liveIndex );
                     ++liveIndex;
@@ -1433,8 +1435,9 @@ namespace sw
         collectCandidates( query, listCandidate );
         for ( const SlotHandle candidate : listCandidate )
         {
-            const Entry& entry = getEntry( candidate );
-            if ( entry._pCharacter == pCharacter || ioCollector.ShouldEarlyOut() || layers.shouldCollide( layer1, entry._layer ) == false )
+            const Entry& entry    = getEntry( candidate );
+            const bool   bSkipped = entry._pCharacter == pCharacter || ioCollector.ShouldEarlyOut();
+            if ( bSkipped || layers.shouldCollide( layer1, entry._layer ) == false )
                 continue;
             const JPH::Mat44 transform2 = entry._pMirror->GetCenterOfMassTransform().PostTranslated( -baseOffset ).ToMat44();
             // 상대의 패딩만큼 더 멀리서 잡는다 — 패딩 없는 셰이프와 부딪히고 Jolt 가 `GetContactsAtPosition` 에서 고친다.
@@ -1474,8 +1477,9 @@ namespace sw
         collectCandidates( query, listCandidate );
         for ( const SlotHandle candidate : listCandidate )
         {
-            const Entry& entry = getEntry( candidate );
-            if ( entry._pCharacter == pCharacter || ioCollector.ShouldEarlyOut() || layers.shouldCollide( layer1, entry._layer ) == false )
+            const Entry& entry    = getEntry( candidate );
+            const bool   bSkipped = entry._pCharacter == pCharacter || ioCollector.ShouldEarlyOut();
+            if ( bSkipped || layers.shouldCollide( layer1, entry._layer ) == false )
                 continue;
             const JPH::Mat44 transform2 = entry._pMirror->GetCenterOfMassTransform().PostTranslated( -baseOffset ).ToMat44();
             const float32    padding    = entry._pMirror->GetCharacterPadding();
@@ -1579,7 +1583,8 @@ namespace sw
         report._subShapeA           = manifold.mSubShapeID1.GetValue();
         report._subShapeB           = manifold.mSubShapeID2.GetValue();
         report._kind                = kind;
-        if ( bodyA.IsSensor() == false && bodyB.IsSensor() == false && bOverlapPair == false )
+        const bool bSolidPair       = bodyA.IsSensor() == false && bodyB.IsSensor() == false;
+        if ( bSolidPair && bOverlapPair == false )
         {
             JPH::CollisionEstimationResult estimate;
             JPH::EstimateCollisionResponse( bodyA, bodyB, manifold, estimate, ioSettings.mCombinedFriction, ioSettings.mCombinedRestitution );
@@ -2517,10 +2522,11 @@ namespace sw
                                  solveOrder, index );
                 return false;
             }
-            listOrderSeen[solveOrder]        = 1;
-            outListSolveOrder[index]         = solveOrder;
-            const SimulationConstraint& live = listConstraint[index];
-            if ( live._bodyIndexA != bodyIndexA || live._bodyIndexB != bodyIndexB || live._ordinal != ordinal )
+            listOrderSeen[solveOrder]                   = 1;
+            outListSolveOrder[index]                    = solveOrder;
+            const SimulationConstraint& live            = listConstraint[index];
+            const bool                  bSameConstraint = live._bodyIndexA == bodyIndexA && live._bodyIndexB == bodyIndexB && live._ordinal == ordinal;
+            if ( bSameConstraint == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateConstraintMissing", "restoreSimulationState: no joint or vehicle between bodies #%# and #%# (#%#) - the scene does not match the saved one",
                                  bodyIndexA, bodyIndexB, ordinal );
@@ -2627,9 +2633,10 @@ namespace sw
 
     PhysicsJointHandle JoltPhysicsScene::createValidJoint( const PhysicsJointDesc3D& desc )
     {
-        const BodyRecord* pRecordA = findBody( desc._bodyA );
-        const BodyRecord* pRecordB = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
-        if ( pRecordA == nullptr || ( desc._bodyB.isValid() && pRecordB == nullptr ) )
+        const BodyRecord* pRecordA    = findBody( desc._bodyA );
+        const BodyRecord* pRecordB    = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
+        const bool        bBodyBStale = desc._bodyB.isValid() && pRecordB == nullptr;
+        if ( pRecordA == nullptr || bBodyBStale )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};
@@ -2920,8 +2927,8 @@ namespace sw
             const float32       maxImpulse    = virtualCharacter.GetMaxStrength() * deltaTime;
             for ( const JPH::CharacterContact& contact : virtualCharacter.GetActiveContacts() )
             {
-                if ( contact.mHadCollision == false || contact.mWasDiscarded || contact.mIsSensorB || contact.mBodyB.IsInvalid() ||
-                     contact.mMotionTypeB != JPH::EMotionType::Dynamic )
+                const bool bNoSolidBody = contact.mHadCollision == false || contact.mWasDiscarded || contact.mIsSensorB || contact.mBodyB.IsInvalid();
+                if ( bNoSolidBody || contact.mMotionTypeB != JPH::EMotionType::Dynamic )
                     continue;
                 const float32 projectedVelocity = ( movedVelocity - contact.mLinearVelocity ).Dot( contact.mContactNormal );
                 const float32 deltaVelocity     = -projectedVelocity * JoltPhysicsSceneInternal::kCharacterPushDamping -

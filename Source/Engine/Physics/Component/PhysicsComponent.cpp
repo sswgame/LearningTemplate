@@ -57,8 +57,9 @@ namespace sw
 
     bool PhysicsComponent::absorbWorldOriginShift( const float3& delta )
     {
-        const bool bNotComparable = _syncedTransformVersion == 0 || _bSyncedParented || getParent() != nullptr;
-        if ( bNotComparable || getLocalPosition() != _syncedLocalPosition + delta || getLocalRotation() != _syncedLocalRotation )
+        const bool bNotComparable   = _syncedTransformVersion == 0 || _bSyncedParented || getParent() != nullptr;
+        const bool bPositionDiffers = bNotComparable || getLocalPosition() != _syncedLocalPosition + delta;
+        if ( bPositionDiffers || getLocalRotation() != _syncedLocalRotation )
             return false;
         markTransformSynced();
         (void)consumeTeleport();
@@ -75,8 +76,9 @@ namespace sw
 
     void PhysicsComponent::markBodyCreated()
     {
-        const GameObject* pOwner = getOwner();
-        if ( _bBodyCreated || _pScenePhysics == nullptr || pOwner == nullptr )
+        const GameObject* pOwner   = getOwner();
+        const bool        bNoScene = _pScenePhysics == nullptr || pOwner == nullptr;
+        if ( _bBodyCreated || bNoScene )
             return;
         _bBodyCreated = true;
         _pScenePhysics->markObjectSpawned( pOwner->getObjectID() );
@@ -212,7 +214,8 @@ namespace sw
     {
 #if defined( SW_DO_CHECKS )
         // 시뮬레이션이 낸 NaN(벌어진 구속 · 0 질량)을 트랜스폼 탓으로 보지 않게 물리 이름으로 먼저 알린다(언리얼 `DiagnosticCheckNaN`).
-        if ( position.isFinite() == false || rotation.isFinite() == false || scale.isFinite() == false )
+        const bool bFinitePose = position.isFinite() && rotation.isFinite() && scale.isFinite();
+        if ( bFinitePose == false )
         {
             const GameObject*   pOwner = component.getOwner();
             const hashed_string name   = pOwner != nullptr ? pOwner->getName() : hashed_string{};
