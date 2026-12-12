@@ -73,19 +73,15 @@ namespace sw
             uint32                      _emitterCount{ 0 };
             array<uint32, kMaxEmitters> _arrBatch{};
         };
-        static constexpr uint32 kReadbackMetaCount = 8;
 
         /** @brief 값을 한꺼번에 냅니다. */
         void publish( uint32 emitterCount, uint32 aliveCount, uint32 drawnCount );
 
     private:
-        RHIStructuredBuffer                     _probeBuffer; ///< 방출기마다 (살아 있는 수, 그린 수) 두 단어
-        AsyncBufferReadback                     _readback;
-        array<ReadbackMeta, kReadbackMetaCount> _arrMeta;
-        uint64                                  _readbackSerial;
-        uint64                                  _minAcceptedSerial; ///< 방출기가 없어 0 을 바로 낸 뒤로는 그 앞 요청의 사본을 받지 않는다
-        atomic<uint32>                          _emitterCount;
-        atomic<uint64>                          _packedCounts; ///< 아래 32 비트 살아 있는 수, 위 32 비트 그린 수(`readCounts`)
-        atomic<uint8>                           _bHasValue;
+        RHIStructuredBuffer                       _probeBuffer; ///< 방출기마다 (살아 있는 수, 그린 수) 두 단어
+        AsyncBufferReadbackWithMeta<ReadbackMeta> _readback;
+        atomic<uint32>                            _emitterCount;
+        atomic<uint64>                            _packedCounts; ///< 아래 32 비트 살아 있는 수, 위 32 비트 그린 수(`readCounts`)
+        atomic<uint8>                             _bHasValue;
     };
 } // namespace sw

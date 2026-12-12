@@ -33,9 +33,6 @@ namespace sw
     VFXGPUMeshReadback::VFXGPUMeshReadback()
         : _probeBuffer{}
         , _readback{}
-        , _arrMeta{}
-        , _readbackSerial{ 0 }
-        , _minAcceptedSerial{ 0 }
         , _emitterCount{ 0 }
         , _packedCounts{ 0 }
         , _bHasValue{ 0 }
@@ -53,7 +50,7 @@ namespace sw
             return;
         if ( listSource.empty() )
         {
-            _minAcceptedSerial = _readbackSerial + 1;
+            _readback.discardPending(); // 0 을 바로 냈으니 그 앞 요청의 사본은 받지 않는다
             publish( 0, 0, 0 );
             return;
         }
@@ -67,9 +64,7 @@ namespace sw
         if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kWordBytes, kWordCount ) == false )
             return;
 
-        const uint64  next = _readbackSerial + 1;
-        ReadbackMeta& meta = _arrMeta[next % kReadbackMetaCount];
-        meta._emitterCount = 0;
+        ReadbackMeta                meta{};
         vector<RHIBufferTransition> listBefore;
         vector<RHIBufferTransition> listAfter;
         listBefore.push_back( RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDestination } );
@@ -100,18 +95,19 @@ namespace sw
             ++emitterIndex;
         }
         cmd.transitionBuffers( listAfter.data(), static_cast<uint32>( listAfter.size() ) );
-        if ( _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDestination, next ) )
-            _readbackSerial = next;
+        if ( _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDestination, meta ) == false )
+            return; // 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 앞 값을 둔다(기다리지 않는다).
     }
 
     void VFXGPUMeshReadback::poll()
     {
         using Internal = VFXGPUMeshReadbackInternal;
-        vector<uint8> bytes;
-        uint64        serial = 0;
-        if ( _readback.takeLatest( bytes, serial ) == false || serial < _minAcceptedSerial )
+        vector<uint8>             bytes;
+        uint64                    serial = 0;
+        const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
+        if ( pMeta == nullptr )
             return;
-        const ReadbackMeta& meta     = _arrMeta[serial % kReadbackMetaCount];
+        const ReadbackMeta& meta     = *pMeta;
         const uint32        needWord = meta._emitterCount * Internal::kWordsPerEmitter;
         if ( bytes.size() < static_cast<size_t>( needWord ) * Internal::kWordBytes )
             return;

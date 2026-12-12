@@ -36,20 +36,19 @@ namespace sw
             _cullReasonFramesLeft = kCullReasonHoldFrames;
         else if ( _cullReasonFramesLeft > 0 )
             --_cullReasonFramesLeft;
-        vector<uint8> bytes;
-        uint64        serial = 0;
-        if ( _readback.takeLatest( bytes, serial ) )
-            applyReadback( bytes, serial );
+        vector<uint8>             bytes;
+        uint64                    serial = 0;
+        const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
+        if ( pMeta != nullptr )
+            applyReadback( bytes, *pMeta );
     }
 
-    void PassVisibilityReadback::applyReadback( const vector<uint8>& bytes, uint64 serial )
+    void PassVisibilityReadback::applyReadback( const vector<uint8>& bytes, const ReadbackMeta& meta )
     {
-        using Internal            = PassVisibilityReadbackInternal;
-        const ReadbackMeta* pMeta = findMeta( serial );
-        if ( pMeta == nullptr || bytes.size() < static_cast<size_t>( pMeta->_batchCount ) * Internal::kArgsSize )
+        using Internal = PassVisibilityReadbackInternal;
+        if ( bytes.size() < static_cast<size_t>( meta._batchCount ) * Internal::kArgsSize )
             return; // 고리를 다시 만든 사이의 늦은 값이다
-        const ReadbackMeta& meta             = *pMeta;
-        uint32              visibleInstances = 0;
+        uint32 visibleInstances = 0;
         for ( uint32 batchIndex = 0; batchIndex < meta._batchCount; ++batchIndex )
         {
             RHIDrawIndexedIndirectCommand command{};
@@ -93,13 +92,6 @@ namespace sw
         publishStats( stats );
     }
 
-    const PassVisibilityReadback::ReadbackMeta* PassVisibilityReadback::findMeta( uint64 serial ) const
-    {
-        // 칸 수보다 늦게 도착한 값의 칸은 뒤 요청이 덮었다. 다른 요청의 배치 목록 · 프레임으로 읽지 않는다.
-        const ReadbackMeta& meta = _arrMeta[serial % kReadbackMetaCount];
-        return meta._serial == serial ? &meta : nullptr;
-    }
-
     PassVisibilityReadback::PassVisibilityReadback()
     {
         publishStats( CullStats{} ); // 되읽기 전에 읽어도 빈 통계가 온다
@@ -134,13 +126,11 @@ namespace sw
             _readback.shutdown();
         if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kArgsSize, elementCount ) == false )
             return; // 이유는 initialize 가 남겼다 — 판정 없이 둔다
-        const uint64  next = _readbackSerial + 1;
-        ReadbackMeta& meta = _arrMeta[next % kReadbackMetaCount];
-        meta._serial       = next;
-        meta._listBatch    = gpuScene.getScreenEffectBatches();
-        meta._frameNumber  = frameNumber;
-        meta._batchCount   = batchCount;
-        uint32 candidates  = 0;
+        ReadbackMeta meta{};
+        meta._listBatch   = gpuScene.getScreenEffectBatches();
+        meta._frameNumber = frameNumber;
+        meta._batchCount  = batchCount;
+        uint32 candidates = 0;
         for ( const GPUMeshBatch& batch : listBatch )
         {
             candidates += batch._instanceCount;
@@ -149,8 +139,8 @@ namespace sw
         meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
         meta._bCullReasons       = bCullReasons ? SW_TRUE : SW_FALSE;
         meta._statsArgumentIndex = statsArgumentIndex;
-        if ( _readback.request( cmd, args, RHIBufferState::IndirectArgument, next ) )
-            _readbackSerial = next;
+        if ( _readback.request( cmd, args, RHIBufferState::IndirectArgument, std::move( meta ) ) == false )
+            return; // 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 판정은 앞 값으로 둔다(기다리지 않는다).
     }
 
     void PassVisibilityReadback::release()
