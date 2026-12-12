@@ -17,6 +17,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
+#include "Dev/Tools/ModuleReload/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/ModuleReload/ModuleHotReloadController.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -28,14 +29,6 @@ namespace sw
     {
         struct ModuleRebuildStepInternal
         {
-            /** @brief 빌드 트리(바이너리 폴더의 부모 — `ModuleCompiler` 가 `cmake --build` 를 부르는 자리)입니다. 없으면(패키지 · 복사한 바이너리) 빈 글입니다. */
-            static AbsolutePath findBuildFolder()
-            {
-                const AbsolutePath parentDir  = ProcessRoots::get()._binary.getParent();
-                const bool         bBuildTree = FileUtil::isRegularFile( parentDir.join( "build.ninja" ) ) || FileUtil::isRegularFile( parentDir.join( "CMakeCache.txt" ) );
-                return bBuildTree ? parentDir : AbsolutePath{};
-            }
-
             /** @brief 판 머리를 판 글로 덮습니다(시나리오 끝에 실행기가 표의 기본 글로 되돌린다). 실패하면 그 까닭입니다. */
             static expected<void> applyVariant( IAutomationStepContext& context, string_view variantName )
             {
@@ -45,7 +38,7 @@ namespace sw
                 const expected<ModuleRebuildVariant> variant = table->find( variantName );
                 if ( variant.has_value() == false )
                     return unexpected( variant.error() );
-                const AbsolutePath buildDir = findBuildFolder();
+                const AbsolutePath buildDir = ModuleCompiler::findBuildFolder(); // 이 단계가 고친 판 머리를 다시 짓는 빌드와 같은 트리다
                 if ( buildDir.empty() )
                     return unexpected( Error{ ErrorKind::Unsupported, "no CMake build tree next to the binary folder - this run cannot rebuild modules", ProcessRoots::get()._binary.str() } );
                 // 판 머리는 CMake 가 기본 글로 만든다(추적 소스를 고치지 않으려고 빌드 트리에 둔다) — 없으면 판을 받는 소스가 없는 빌드다. 지어낸 자리에 쓰지 않는다.
