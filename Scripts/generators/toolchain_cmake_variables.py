@@ -13,9 +13,7 @@ Scripts/generators/toolchain_cmake_variables.py
 키 목록을 여기서도 들지 않는다 — JSON 에 있는 키를 그대로 `SW_TOOLCHAIN_<KEY 대문자>` 로 찍는다.
 `environment.py` 가 키를 하나 더하면 CMake 에서 바로 쓸 수 있다.
 
-(`FindLlvmBin.cmake` 는 그대로 둔다 — vcpkg 오버레이 생성(`VcpkgTriplets.cmake`)이 `project()` 앞에서 불러
-이 생성 파일이 아직 없을 때도 성립해야 한다. 그래서 저장소 루트의 JSON 을 `sw_require_json_value`(`cmake/Modules/Config/JsonValue.cmake`)로
-직접 읽는 코드가 거기 있는 것이다.)
+CMake 가 도구 경로를 읽는 곳은 이 생성 파일 하나다. vcpkg 오버레이 생성(`VcpkgTriplets.cmake`)도 DetectToolchain 뒤라 같은 변수를 읽는다.
 
 Usage:
 """
@@ -54,8 +52,7 @@ def generate_toolchain_cmake(output_path: Path, project_root: Path | None = None
     list_line: list[str] = [HEADER.format(rel_path=rel_path)]
 
     if not config_path.is_file():
-        # 없는 것도 답이다 — Environment 가 아직 안 돌았거나 도구를 못 찾은 상태다.
-        # CMake 쪽 폴백(find_program 등)이 그대로 동작하도록 변수를 하나도 만들지 않는다.
+        # setup 이 아직 안 돌았다. DetectToolchain 이 이 표지를 보고 구성을 멈춘다(CMake 에 따로 찾는 길은 없다).
         list_line += ["set(SW_TOOLCHAIN_CONFIG_FOUND FALSE)", ""]
         write_generated_file(output_path, "\n".join(list_line), tag=TAG, summary=f"{rel_path} 없음 — 빈 변수 파일")
         return

@@ -138,7 +138,7 @@ KEY_LLVM_PATH = "llvm_path"
 KEY_LIBCLANG_DLL_PATH = "libclang_dll_path"
 KEY_WINDOWS_SDK_DIR = "windows_sdk_dir"
 KEY_WINDOWS_SDK_VERSION = "windows_sdk_version"
-KEY_MSVC_TOOLS_DIR = "msvc_tools_dir"
+KEY_MANIFEST_TOOL_PATH = "manifest_tool_path"
 KEY_VCPKG_ROOT = "vcpkg_root"
 KEY_NINJA_PATH = "ninja_path"
 

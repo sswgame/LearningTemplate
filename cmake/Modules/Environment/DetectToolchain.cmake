@@ -5,7 +5,7 @@
 #
 # [동작 파이프라인]:
 # 1. Python 서브프로세스로 `setup` 을 실행하여 툴체인 및 패키지 매니저 경로를 자동 탐지/다운로드.
-# 2. `toolchain_config.json`의 키(llvm_path, vcpkg_root, windows_sdk_dir, msvc_tools_dir, ninja_path 등)를 파싱.
+# 2. `toolchain_config.json`의 키(llvm_path, vcpkg_root, windows_sdk_dir, manifest_tool_path, ninja_path 등)를 파싱.
 # 3. `CMAKE_TOOLCHAIN_FILE`, `CMAKE_C_COMPILER`, `CMAKE_CXX_COMPILER`, `CMAKE_AR` 등의 빌드 도구 변수를 강제 바인딩(FORCE).
 # ==============================================================================
 
@@ -81,18 +81,18 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 				set(CMAKE_RC_COMPILER "${SW_TOOLCHAIN_LLVM_PATH}/bin/llvm-rc.exe" CACHE FILEPATH "RC 컴파일러" FORCE)
 			endif()
 
-			# 정적 아카이브(lib.exe/llvm-lib.exe) 및 매니페스트 도구(mt.exe/llvm-mt.exe) 탐색
+			# 정적 아카이버(llvm-lib) · 매니페스트 도구(setup 이 고른 SDK mt.exe, manifest_tool_path)
 			include("${CMAKE_CURRENT_LIST_DIR}/ToolchainBinaries.cmake")
 			include("${CMAKE_CURRENT_LIST_DIR}/WindowsToolPaths.cmake")
 			sw_find_windows_archive_and_mt(ar mt)
 
-			# 아카이버 · 매니페스트 도구가 없으면 정적 라이브러리 · 링크가 나중에 선다 — 지금 세운다.
+			# 아카이버 · 매니페스트 도구가 없으면 정적 라이브러리 · 링크가 나중에 선다. 지금 세운다.
 			if(NOT ar)
-				message(FATAL_ERROR "[DetectToolchain] llvm-lib / lib.exe not found (LLVM ${SW_TOOLCHAIN_LLVM_PATH}, MSVC '${SW_TOOLCHAIN_MSVC_TOOLS_DIR}')")
+				message(FATAL_ERROR "[DetectToolchain] llvm-lib.exe not found in ${SW_TOOLCHAIN_LLVM_PATH}/bin")
 			endif()
 
 			if(NOT mt)
-				message(FATAL_ERROR "[DetectToolchain] llvm-mt / mt.exe not found (Windows SDK '${SW_TOOLCHAIN_WINDOWS_SDK_DIR}' ${SW_TOOLCHAIN_WINDOWS_SDK_VERSION})")
+				message(FATAL_ERROR "[DetectToolchain] manifest tool missing — ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (Windows SDK '${SW_TOOLCHAIN_WINDOWS_SDK_DIR}' ${SW_TOOLCHAIN_WINDOWS_SDK_VERSION})")
 			endif()
 
 			set(CMAKE_AR "${ar}" CACHE FILEPATH "정적 라이브러리 아카이버" FORCE)

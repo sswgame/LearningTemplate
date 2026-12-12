@@ -13,7 +13,9 @@ Scripts/lint/rules/folder_layout.py
 왜 린트인가. 폴더 자리는 형식이 말하지 못한다. 기준표 없이 "처음 쓰는 쪽" · 이름 낱말로 자리를 정해 RegistrationList(String 폴더) · StringUtil(Container) 같은
 어긋남이 쌓였다(FolderMoves 13 절, 2026-11-08 전수 조사). 1 · 2 · 3 은 경로만, 4 는 헤더 · .cpp 글을 본다.
 3 · 4 의 지금 위반은 기준선(`Config/Rules/Lint/FolderLayoutBaseline.json`, 파일 → 종류 → 수)에 두고 새 파일만 멈춘다. 줄면 `--ratchet`, 올리는 것은 통합의 `--accept` 뿐이다.
-`Dev/` 폴더 자리는 린트가 아니라 configure 가 막는다(`cmake/Modules/Build/ExcludedSources.cmake`, 표 `Config/Rules/Build/DevFolders.json`) — 배포가 빼는 개발 폴더 목록과 한 표다.
+  5. 구성이 빼는 폴더의 자리 표(`Config/Rules/Build/DevFolders.json` · `TargetFolders.json`)가 실제 폴더와 맞는다: `Source/` 의 `Dev/` · `Client/` · `Server/` · `Headless/` 는
+     표가 연 자리에만 있고, 표의 줄은 있는 폴더를 가리킨다. CMake(`ExcludedSources.cmake`)는 같은 표로 빼는 정규식만 만든다. 표 밖 `Dev/` 를 배포가 조용히 짓지 않게
+     커밋에서 막는다(구성마다 소스 트리 전체를 다시 훑지 않는다). 표 줄 검사는 저장소 전체 · 표를 고친 커밋 · `Source/` 에서 지운 파일이 있는 커밋에서 돈다.
 """
 
 from __future__ import annotations
@@ -21,11 +23,12 @@ from __future__ import annotations
 import functools
 import re
 from typing import Any, Mapping, Sequence
+from common.config_file import require_table
 from common.project_paths import find_module_path, is_test_path
 from common.project_constants import CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, read_staged_renames
+from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
 from lint.name_collection import split_words
 from lint.rule_tables import Baseline, ExceptionTable
 
@@ -37,6 +40,12 @@ ONLINE_KIT_ROOT = "Source/Game/Framework/Kits/Feature/Online/"
 KEPT = "kept"   # inspect 줄 종류 — 예외 칸이 판정을 막았다(기준선에 세지 않고 낡은 예외 판정에만 쓴다)
 #: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
 ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
+DEV_FOLDER_TABLE = "Config/Rules/Build/DevFolders.json"
+TARGET_FOLDER_TABLE = "Config/Rules/Build/TargetFolders.json"
+#: (표, 칸, 그 칸이 여는 폴더 이름) — ExcludedSources.cmake 의 `sw_read_source_folder_table` 호출과 같은 넷
+SOURCE_FOLDER_SECTIONS = ((DEV_FOLDER_TABLE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_TABLE, "_clientOnlyFolders", "Client"),
+                          (TARGET_FOLDER_TABLE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_TABLE, "_dedicatedServerOnlyFolders", "Headless"))
+ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통째로 짓지 않는 엔진 폴더(TargetFolders.json)
 
 
 def is_online_kit_types(path: str) -> bool:
@@ -124,6 +133,34 @@ def find_problems(list_path: list[str], table: dict) -> list[str]:
     return list_problem
 
 
+def find_named_folder(path: str, name: str) -> str | None:
+    """@p path 의 첫 `<name>/` 폴더까지(`Source/A/Dev/B/x.h` → `Source/A/Dev/`). 더 깊은 같은 이름 폴더는 바깥 폴더를 따른다. 없으면 None."""
+    index = f"/{path}".find(f"/{name}/")
+    return None if index == -1 else path[:index + len(name) + 1]
+
+
+def find_folder_table_problems(list_source: Sequence[str], tables: Mapping[str, Mapping[str, Any]], check_rows: bool) -> list[str]:
+    """
+    `Source/` 파일 @p list_source 와 자리 표 @p tables(표 경로 → JSON)를 견준다. 표 밖 `<이름>/` 폴더는 늘, 가리키는 폴더가 없는 줄은 @p check_rows 일 때만 낸다
+    (@p list_source 가 저장소 전체여야 "없다" 고 말할 수 있다). 줄이 `<이름>/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `<이름>/` 든이다.
+    """
+    list_problem: list[str] = []
+    for table_path, section, name in SOURCE_FOLDER_SECTIONS:
+        rows = tables[table_path][section]
+        set_used: set[str] = set()
+        for folder in sorted({folder for path in list_source if (folder := find_named_folder(path, name)) is not None}):
+            list_hit = [row for row in rows if folder.startswith(row)]
+            set_used.update(list_hit)
+            if not list_hit:
+                list_problem.append(f"{folder}: `{name}/` 폴더가 {table_path} 의 {section} 밖에 있다 — 까닭과 함께 줄을 적거나, 그 구성이 지어야 하는 코드면 폴더 이름을 바꾼다")
+        if check_rows:
+            list_problem += [f"{table_path}: {section} 의 '{row}' 가 가리키는 `{name}/` 폴더가 없다 — 옮겼으면 줄도 고친다" for row in rows if row not in set_used]
+    if check_rows:
+        list_problem += [f"{TARGET_FOLDER_TABLE}: {ENGINE_FOLDER_SECTION} 의 '{row}' 폴더가 없다 — 옮겼으면 줄도 고친다"
+                         for row in tables[TARGET_FOLDER_TABLE][ENGINE_FOLDER_SECTION] if not any(path.startswith(row) for path in list_source)]
+    return list_problem
+
+
 def compare_rows(found: Mapping[str, list[tuple[str, str]]], baseline: Baseline, list_path: Sequence[str], map_old: Mapping[str, str]) -> list[str]:
     """(종류, 안내) 를 파일마다 기준선과 견준다 — 늘면 그 종류의 안내, 줄면 래칫 안내."""
     list_problem: list[str] = []
@@ -149,7 +186,7 @@ def count_rows(found: Mapping[str, list[tuple[str, str]]]) -> dict[str, dict[str
 class FolderLayoutRule(LintRule):
     id = "folder-layout"
     group = "경계"
-    blocks = "잡동사니 폴더 · Component 폴더 · 잡동사니 파일 줄기 · 파일 이름 = 주 형식"
+    blocks = "잡동사니 폴더 · Component 폴더 · 잡동사니 파일 줄기 · 파일 이름 = 주 형식 · 구성이 빼는 폴더의 자리 표"
     why_not_type = "파일 자리 · 이름은 형식이 아니다"
     tables = ("", "Baseline")
 
@@ -185,9 +222,22 @@ class FolderLayoutRule(LintRule):
         list_path = [path for path in scope.list_file if self.selects(path)]
         map_old = read_staged_renames(self.root, scope) if list_path else {}
         list_problem = find_problems(scope.select(("Source",)), table) + compare_rows(found, baseline, list_path, map_old)
+        list_problem += self.find_folder_table_problems(scope)
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))
         return list_problem + exceptions.list_problems(scope.whole_repo)
+
+    def find_folder_table_problems(self, scope: LintScope) -> list[str]:
+        """자리 표 검사(5). 표 줄은 저장소 전체를 봐야 판정하므로 표를 고쳤거나 `Source/` 파일을 지운 커밋이면 git 이 아는 `Source/` 파일 전체로 본다."""
+        set_table = {DEV_FOLDER_TABLE, TARGET_FOLDER_TABLE}
+        check_rows = (scope.whole_repo or any(path in set_table for path in (*scope.list_file, *scope.list_removed))
+                      or any(path.startswith("Source/") for path in scope.list_removed))
+        if check_rows and not scope.whole_repo:
+            list_source = [path for path in list_repo_files(self.root) if path.startswith("Source/")]
+        else:
+            list_source = scope.select(("Source",))
+        tables = {path: require_table(self.root / path) for path in sorted(set_table)}
+        return find_folder_table_problems(list_source, tables, check_rows)
 
     baseline_comment = BASELINE_COMMENT
 
@@ -230,6 +280,19 @@ class FolderLayoutRule(LintRule):
         assert find_main_type_problem("Source/A/Bend.cpp", "class Bend final : public Modifier {};", False) is None   # .cpp 안에서 정의한 형식
         assert find_main_type_problem("Source/A/FooWatches.cpp", "SW_WATCH( a );", False, ["Watches"]) is None   # 등록 파일
         assert not is_main_type_target("Source/A/FooFwd.h") and not is_main_type_target("Source/A/Foo.gen.h") and not is_main_type_target("Source/A/pch.h")
+
+        assert find_named_folder("Source/A/Dev/B/Dev/x.h", "Dev") == "Source/A/Dev/" and find_named_folder("Source/A/Devices/x.h", "Dev") is None
+        tables = {DEV_FOLDER_TABLE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
+                  TARGET_FOLDER_TABLE: {"_clientOnlyFolders": {"Source/Game/Kits/": ""}, "_serverOnlyFolders": {"Source/Engine/Server/": ""},
+                                        "_dedicatedServerOnlyFolders": {"Source/Engine/Window/Headless/": ""}, ENGINE_FOLDER_SECTION: {"Source/Engine/Audio/": ""}}}
+        list_good = ["Source/Dev/Tools/a.cpp", "Source/Game/Samples/Hub/Dev/b.cpp", "Source/Game/Kits/Chat/Client/Sub/Client/c.cpp", "Source/Engine/Server/d.cpp",
+                     "Source/Engine/Window/Headless/e.cpp", "Source/Engine/Audio/f.cpp"]
+        assert find_folder_table_problems(list_good, tables, True) == []   # 음성: 표가 연 자리 · 바깥 폴더를 따르는 깊은 `Client/`
+        list_stray = find_folder_table_problems(["Source/Engine/Scene/Dev/a.cpp", "Source/Engine/Net/Server/b.cpp", "Source/Engine/Window/Headless/Sub/c.cpp"], tables, False)
+        assert [line.split(":")[0] for line in list_stray] == ["Source/Engine/Scene/Dev/", "Source/Engine/Net/Server/"], list_stray   # 양성: 표 밖 폴더(줄 검사는 꺼짐)
+        list_row = find_folder_table_problems(["Source/Dev/x.h"], tables, True)
+        assert len(list_row) == 5 and all("없다" in line for line in list_row), list_row   # 양성: 가리키는 폴더가 없는 줄(Samples · Kits · Server · Headless · Audio)
+        assert find_folder_table_problems(["Source/Engine/Server/Sub/x.cpp"], tables, False) == []   # 음성: `Server/` 로 끝나는 줄은 그 폴더 하나 — 그 아래는 같은 폴더
 
         baseline = Baseline("t.json", {"_comment": "t", "_files": {"Source/A/B.h": {"main-type": 1}}})
         found = {"Source/A/B.h": [("main-type", "b")], "Source/A/C.h": [("stem:Types", "c")]}

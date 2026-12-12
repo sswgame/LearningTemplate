@@ -5,15 +5,13 @@
 # vcpkg 는 포트의 ABI 해시에 triplet 파일과 chainload 툴체인 파일의 **바이트**를 넣고, 그 파일이 include 한 파일은 보지 않는다.
 # 저장소의 .cmake 를 그대로 triplet 으로 쓰면 두 방향으로 틀린다(2026-11-08 — 줄끝을 LF 로 바꾼 커밋 하나에 포트 95 개를 모두 다시 지었다):
 #   - 너무 거칠다: 주석 · 이름 · 줄끝만 바뀌어도 모든 포트를 다시 짓는다(바이너리 캐시 275 벌을 하나도 쓰지 못했다).
-#   - 빠뜨린다: 툴체인이 include 한 탐색 코드(FindLlvmBin · WindowsToolPaths)가 다른 도구를 골라도 해시가 그대로라 옛 바이너리를 쓴다.
-# 그래서 도구 탐색은 여기(본 구성)서 끝내고, 생성 파일에는 풀린 값만 적는다 — 줄끝 LF · 주석 없음 · include 없음. 내용이 같으면 다시 쓰지 않는다.
+#   - 빠뜨린다: 툴체인이 include 한 탐색 코드가 다른 도구를 골라도 해시가 그대로라 옛 바이너리를 쓴다.
+# 그래서 생성 파일에는 풀린 값만 적는다(줄끝 LF · 주석 없음 · include 없음). 값은 본 구성과 같은 `SW_TOOLCHAIN_*`(setup 이 쓴 toolchain_config.json)이다. 내용이 같으면 다시 쓰지 않는다.
 # 컴파일 규칙 파일(CMAKE_USER_MAKE_RULES_OVERRIDE)은 `VCPKG_HASH_ADDITIONAL_FILES` 로 해시에 넣는다. 컴파일러 자체는 vcpkg 가 실행 파일 SHA1 로 따로 센다.
 # 파일 사이 참조는 `${CMAKE_CURRENT_LIST_DIR}` 그대로 적어 빌드 폴더 위치가 해시에 섞이지 않게 한다(워크트리 · 프리셋마다 같은 해시).
 # 언리얼 UBT 가 툴체인 버전 · 플래그로 빌드 키를 만드는 것과 같은 자리다. 이 파일을 고쳐도 생성 결과가 같으면 포트를 다시 짓지 않는다.
 # ==============================================================================
 include_guard(GLOBAL)
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/FindLlvmBin.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/WindowsToolPaths.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
@@ -25,23 +23,23 @@ function(sw_write_vcpkg_file_if_changed FILE_PATH)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 2) sw_resolve_vcpkg_windows_port_tools — 포트 빌드 도구(고정 LLVM 키트 + Windows SDK mt.exe). 없으면 구성을 멈춘다(폴백 없음)
+# 2) sw_resolve_vcpkg_windows_port_tools — 포트 빌드 도구(고정 LLVM 키트 + 매니페스트 도구). 없으면 구성을 멈춘다(폴백 없음)
+#   DetectToolchain 이 include 한 ToolchainVars.cmake 의 값만 읽는다(이 파일은 DetectToolchain 뒤의 Vcpkg.cmake 가 부른다).
 # ------------------------------------------------------------------------------
 function(sw_resolve_vcpkg_windows_port_tools OUT_PREFIX)
-	sw_find_llvm_bin(llvm_bin)
+	set(llvm_bin "${SW_TOOLCHAIN_LLVM_PATH}/bin")
+	if(NOT SW_TOOLCHAIN_LLVM_PATH OR NOT IS_DIRECTORY "${llvm_bin}")
+		message(FATAL_ERROR "[VcpkgTriplets] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: llvm_path='${SW_TOOLCHAIN_LLVM_PATH}' has no bin folder (py -3 -m Scripts setup --install)")
+	endif()
 	foreach(tool IN ITEMS clang-cl lld-link llvm-lib llvm-rc)
 		if(NOT EXISTS "${llvm_bin}/${tool}.exe")
 			message(FATAL_ERROR "[VcpkgTriplets] ${llvm_bin}/${tool}.exe is missing — the pinned LLVM kit builds the ports (py -3 -m Scripts setup --install)")
 		endif()
 	endforeach()
 
-	get_filename_component(repo_root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
-	set(config_file "${repo_root}/${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}")
-	sw_require_json_value(sdk_dir "${config_file}" "${SW_KEY_WINDOWS_SDK_DIR}")
-	sw_require_json_value(sdk_version "${config_file}" "${SW_KEY_WINDOWS_SDK_VERSION}")
-	sw_find_windows_sdk_mt("${sdk_dir}" "${sdk_version}" mt)
-	if(NOT mt)
-		message(FATAL_ERROR "[VcpkgTriplets] mt.exe not found in Windows SDK ${sdk_version} (${sdk_dir}) — port links need the manifest tool")
+	set(mt "${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}")
+	if(NOT mt OR NOT EXISTS "${mt}")
+		message(FATAL_ERROR "[VcpkgTriplets] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: manifest_tool_path='${mt}' is missing — port links need the manifest tool (py -3 -m Scripts setup)")
 	endif()
 
 	set(${OUT_PREFIX}_LLVM_BIN "${llvm_bin}" PARENT_SCOPE)

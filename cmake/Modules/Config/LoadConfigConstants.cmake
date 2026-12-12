@@ -2,7 +2,7 @@
 # @file cmake/Modules/Config/LoadConfigConstants.cmake
 # @brief Scripts/common/project_constants.py 의 상수를 CMake 변수(SW_DIR_* · SW_FILE_* · SW_KEY_*)로 읽어 들입니다.
 # ==============================================================================
-# 상수만 필요한 곳(툴체인 탐색 `sw_find_llvm_bin` · vcpkg 연동 · vcpkg 포트 툴체인)은 이것을 include 한다. C++ 헤더까지 만드는
+# 상수만 필요한 곳(vcpkg 연동 · vcpkg 포트 툴체인)은 이것을 include 한다. C++ 헤더까지 만드는
 # `GenerateConfigConstants.cmake` 를 include 하면 헤더 생성기가 따라 돈다 — 상수만 필요한 곳이 그것을 include 하면 configure 한 번에
 # 파이썬 생성기가 여러 번 돌고, vcpkg 포트를 빌드할 때마다 포트 빌드 폴더에 엔진 헤더를 써 넣는다.
 #
