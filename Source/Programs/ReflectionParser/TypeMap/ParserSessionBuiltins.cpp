@@ -162,7 +162,8 @@ namespace sw
             /** @brief Layout 칸(`none` · `num` · `angle` · `ticks` · `f32(멤버, …)` · `i32(멤버, …)`)을 읽습니다. 모르는 철자 · 빈 멤버 목록 · 식별자가 아닌 멤버는 false 입니다. */
             [[nodiscard]] static bool parseLayout( const string_view text, BuiltinTypeTraits& outTraits )
             {
-                if ( text == builtinmacro::kLayoutNone || text == builtinmacro::kLayoutNumber || text == builtinmacro::kLayoutAngle || text == builtinmacro::kLayoutTicks )
+                const bool bPlainLayout = text == builtinmacro::kLayoutNone || text == builtinmacro::kLayoutNumber || text == builtinmacro::kLayoutAngle || text == builtinmacro::kLayoutTicks;
+                if ( bPlainLayout )
                 {
                     outTraits._layout = text == builtinmacro::kLayoutNone   ? ReflectBuiltinLayout::None
                                       : text == builtinmacro::kLayoutNumber ? ReflectBuiltinLayout::Number

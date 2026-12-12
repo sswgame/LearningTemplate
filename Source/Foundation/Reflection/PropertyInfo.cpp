@@ -275,7 +275,8 @@ namespace sw
 
     bool PropertyInfo::readMaxCountLength( const void* pValue, size_t& outLength ) const
     {
-        if ( pValue == nullptr || _bIsBitField == SW_TRUE || hasValueAccessor() )
+        const bool bDirectValue = _bIsBitField != SW_TRUE && hasValueAccessor() == false;
+        if ( pValue == nullptr || bDirectValue == false )
             return false;
         if ( _bIsContainer == SW_TRUE )
         {

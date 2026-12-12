@@ -41,7 +41,8 @@ namespace sw
             _minRtt          = 0.0;
             _windowStartTime = now;
         }
-        if ( rtt > 0.0 && ( _minRtt <= 0.0 || rtt < _minRtt ) )
+        const bool bNewMinimum = _minRtt <= 0.0 || rtt < _minRtt;
+        if ( rtt > 0.0 && bNewMinimum )
             _minRtt = rtt;
         if ( bFirstUpdate )
         {

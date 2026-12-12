@@ -316,7 +316,8 @@ namespace sw
                 const string_view written    = method._returnTypeName;
                 const size_t      openAngle  = written.find( '<' );
                 const size_t      closeAngle = written.rfind( '>' );
-                if ( openAngle != string_view::npos && closeAngle != string_view::npos && TypeSpelling::scopeLeaf( StringUtil::trim( written.substr( 0, openAngle ) ) ) == "optional" )
+                const bool        bHasAngles = openAngle != string_view::npos && closeAngle != string_view::npos;
+                if ( bHasAngles && TypeSpelling::scopeLeaf( StringUtil::trim( written.substr( 0, openAngle ) ) ) == "optional" )
                     method._optionalValueTypeName = session._typeNameMap.normalize( string( written.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) );
                 else
                     method._optionalValueTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( valueType ) ) );
@@ -643,9 +644,9 @@ namespace sw
         // 이름 · 경로 칸의 C++ 문자열 기본값 — 데이터가 그 칸을 안 적으면 맞지 않는 이름이 조용히 쓰인다(판정은 `validatePropertyFlags`). 테스트 형식은 기본값 자체를 시험하므로 보지 않는다.
         CXFile declarationFile = nullptr;
         clang_getExpansionLocation( clang_getCursorLocation( cursor ), &declarationFile, nullptr, nullptr, nullptr );
-        const bool bNameCheckSkipped = declarationFile != nullptr && session._config.isNameFieldCheckSkipped( CursorReader::takeString( clang_getFileName( declarationFile ) ) );
-        if ( bNameCheckSkipped == false && CursorReader::hasStringLiteralDefault( cursor, prop._memberName ) &&
-             CursorReader::isNameFieldType( clang_getCursorType( cursor ) ) )
+        const bool bNameCheckSkipped  = declarationFile != nullptr && session._config.isNameFieldCheckSkipped( CursorReader::takeString( clang_getFileName( declarationFile ) ) );
+        const bool bHasLiteralDefault = bNameCheckSkipped == false && CursorReader::hasStringLiteralDefault( cursor, prop._memberName );
+        if ( bHasLiteralDefault && CursorReader::isNameFieldType( clang_getCursorType( cursor ) ) )
             prop._bHasNameLiteralDefault = SW_TRUE;
         if ( ContainerTreeBuilder::fillContainerDetails( prop, fieldType, session ) == false )
         {

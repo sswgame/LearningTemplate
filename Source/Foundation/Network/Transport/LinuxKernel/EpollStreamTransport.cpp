@@ -688,7 +688,8 @@ namespace sw
         void sweepLoop( int32 loopIndex, MonotonicNanoseconds now )
         {
             // 리슨 소켓은 루프 0 에 있다. 자원 한도로 멈춘 받기를 여기서 다시 한다(에지 트리거라 새 연결이 오기 전에는 알림이 없다).
-            if ( loopIndex == 0 && _listenFd >= 0 && _bAcceptRetryDue.exchange( false, std::memory_order_acq_rel ) )
+            const bool bListenLoop = loopIndex == 0 && _listenFd >= 0;
+            if ( bListenLoop && _bAcceptRetryDue.exchange( false, std::memory_order_acq_rel ) )
                 acceptAvailable();
             const Duration idleTimeout = _settings->_idleTimeoutSeconds;
             const bool     bStopping   = _stop.isStopRequested();
@@ -780,8 +781,9 @@ namespace sw
 
     bool EpollStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
-        State& state = *_state;
-        if ( pHandler == nullptr || state._bInitialized == SW_TRUE || settings.validate() == false )
+        State&     state          = *_state;
+        const bool bCanInitialize = pHandler != nullptr && state._bInitialized != SW_TRUE;
+        if ( bCanInitialize == false || settings.validate() == false )
             return false;
         state._settings.set( settings );
         state._pHandler.set( pHandler );

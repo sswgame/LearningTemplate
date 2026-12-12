@@ -64,7 +64,9 @@ namespace sw
             static CXType getFlatKeyedValueType( const ParsedPropertyInfo& prop, const CXType valueType )
             {
                 const ParsedContainerNode* pTree = prop._containerTree.get();
-                if ( prop._bIsContainer == SW_FALSE || prop._containerKind != ContainerKind::Map || pTree == nullptr || pTree->_elementNested != nullptr )
+                const bool                 bMap  = prop._bIsContainer != SW_FALSE && prop._containerKind == ContainerKind::Map;
+                const bool                 bFlat = pTree != nullptr && pTree->_elementNested == nullptr;
+                if ( bMap == false || bFlat == false )
                     return CXType{};
                 return clang_Type_getTemplateArgumentAsType( valueType, 1 );
             }

@@ -88,7 +88,9 @@ namespace sw
                 // 이름 없는 이름공간 마디만 띄어쓰기를 품는다
                 const bool bAnonymousSpace =
                     character == ' ' && begin >= kAnonymousScopeSize && startsWith( pSignature + begin - kAnonymousScopeSize, kAnonymousScope );
-                if ( ( character == ' ' && bAnonymousSpace == false ) || character == '*' || character == '&' )
+                const bool bPlainSpace         = character == ' ' && bAnonymousSpace == false;
+                const bool bPointerOrReference = character == '*' || character == '&';
+                if ( bPlainSpace || bPointerOrReference )
                     break;
                 --begin;
             }

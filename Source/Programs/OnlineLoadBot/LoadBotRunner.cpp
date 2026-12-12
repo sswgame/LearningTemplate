@@ -44,10 +44,11 @@ namespace sw
     expected<void> LoadBotRunner::initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerSettings& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
-        _scenario = scenario;
-        _settings = settings;
-        _runID    = WallClock::nowUnixMilliseconds().count();
-        if ( _scenario._botCount <= 0 || _scenario._durationSeconds <= Duration::zero() || _scenario._rampUp < Duration::zero() )
+        _scenario                 = scenario;
+        _settings                 = settings;
+        _runID                    = WallClock::nowUnixMilliseconds().count();
+        const bool bDurationValid = _scenario._durationSeconds > Duration::zero() && _scenario._rampUp >= Duration::zero();
+        if ( _scenario._botCount <= 0 || bDurationValid == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the load (bots, ramp-up, duration) is not set - it comes from the <Load> declaration (--load)" } );
         if ( _scenario._executor == LoadBotExecutor::ConstantArrivalRate )
         {

@@ -747,7 +747,8 @@ namespace sw
     int32 App::getInitFailureExitCode() const
     {
         // 헤드리스 작업이 정한 코드(시나리오 행렬의 시나리오 결과)가 먼저다.
-        if ( _launch.getEngine().isHeadless() && _launch.getEngine().hasCommandletFailed() && _launch.getEngine().getHeadlessFailureExitCode() != -1 )
+        const bool bHeadlessFailed = _launch.getEngine().isHeadless() && _launch.getEngine().hasCommandletFailed();
+        if ( bHeadlessFailed && _launch.getEngine().getHeadlessFailureExitCode() != -1 )
             return _launch.getEngine().getHeadlessFailureExitCode();
         // 기동 단계가 실패하면서 종료 코드를 골랐으면 그 코드다(시나리오 실행의 사용자 데이터 뿌리 거절 — 로드 오류 11, `AutomationUserDataSubsystem`).
         if ( _launch.getEngine().isQuitRequested() && _launch.getEngine().getExitCode() != ProcessExitCode::Passed )

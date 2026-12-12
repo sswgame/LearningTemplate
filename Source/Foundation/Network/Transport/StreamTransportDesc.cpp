@@ -6,7 +6,8 @@ namespace sw
 {
     bool StreamTransportDesc::validate() const
     {
-        if ( _receiveChunkBytes < 1 || _maxReadsPerEvent < 1 || _maxReadBytesPerEvent < _receiveChunkBytes )
+        const bool bReadCountsValid = _receiveChunkBytes >= 1 && _maxReadsPerEvent >= 1;
+        if ( bReadCountsValid == false || _maxReadBytesPerEvent < _receiveChunkBytes )
         {
             SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidReadBudget", "Stream transport read budget is invalid (_receiveChunkBytes %#, _maxReadsPerEvent %#, _maxReadBytesPerEvent %#) - _maxReadsPerEvent must be at least 1 and _maxReadBytesPerEvent at least _receiveChunkBytes",
                              _receiveChunkBytes, _maxReadsPerEvent, _maxReadBytesPerEvent );

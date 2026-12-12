@@ -123,10 +123,11 @@ namespace sw
         {
             if ( prop._repNotify.empty() )
                 continue;
-            const string                 owner      = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
-            const ParsedMethodSignature* pSignature = DeclarationValidatorInternal::findMethodSignature( listMethodSignature, prop._repNotify, 1 );
-            const bool                   bTakesOld  = pSignature != nullptr && pSignature->_listParameterTypeName.size() == 1;
-            if ( pSignature == nullptr || ( bTakesOld && pSignature->_listParameterTypeName[0] != prop._typeName ) )
+            const string                 owner           = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
+            const ParsedMethodSignature* pSignature      = DeclarationValidatorInternal::findMethodSignature( listMethodSignature, prop._repNotify, 1 );
+            const bool                   bTakesOld       = pSignature != nullptr && pSignature->_listParameterTypeName.size() == 1;
+            const bool                   bOldTypeDiffers = bTakesOld && pSignature->_listParameterTypeName[0] != prop._typeName;
+            if ( pSignature == nullptr || bOldTypeDiffers )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepNotifyNeeds", type._site, "PROPERTY( RepNotify = %# ) on '%#' needs a method of the same type named '%#' taking nothing or the old "
                                                                                               "value (const %#&).",
@@ -153,7 +154,8 @@ namespace sw
                 bValid = false;
             }
             // 기반이 없으면 조건식의 이름은 이 타입의 프로퍼티여야 한다. 기반이 있으면 생성된 판정의 멤버 접근이 컴파일에서 본다.
-            if ( prop._editCondition.empty() == false && type._baseCount == 0 && DeclarationValidatorInternal::hasEditConditionSubject( type, prop._editCondition ) == false )
+            const bool bConditionOnRootType = prop._editCondition.empty() == false && type._baseCount == 0;
+            if ( bConditionOnRootType && DeclarationValidatorInternal::hasEditConditionSubject( type, prop._editCondition ) == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEditConditionName", type._site, "PROPERTY( EditCondition = \"%#\" ) on '%#' - names a property '%#' does not declare.",
                                         prop._editCondition, owner, type._fullyQualifiedName );
@@ -182,7 +184,8 @@ namespace sw
                 bValid = false;
             }
             // 부모를 가리키는 칸이 없으면 "부모가 없을 때만" 은 늘 참이다 — Required 로 적는다(기반 타입의 칸은 등록이 합쳐 보므로 기반이 있으면 넘긴다).
-            if ( prop._bRequiredAtRoot == SW_TRUE && type._baseCount == 0 && DeclarationValidatorInternal::hasInheritParent( type ) == false )
+            const bool bRequiredAtRootOfRootType = prop._bRequiredAtRoot == SW_TRUE && type._baseCount == 0;
+            if ( bRequiredAtRootOfRootType && DeclarationValidatorInternal::hasInheritParent( type ) == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRequiredAtRootNoParent", type._site,
                                         "PROPERTY( RequiredAtRoot ) on '%#' - '%#' has no PROPERTY( InheritParent ) field, so every element is a root. Write Required.", owner, type._fullyQualifiedName );

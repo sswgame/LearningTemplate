@@ -96,8 +96,9 @@ namespace sw
                 int32 depth = 0;
                 for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
                 {
-                    const SourceToken& token = listToken[tokenIndex];
-                    if ( depth == 0 && token._kind == CXToken_Identifier && token._spelling == name )
+                    const SourceToken& token  = listToken[tokenIndex];
+                    const bool         bNamed = token._kind == CXToken_Identifier && token._spelling == name;
+                    if ( depth == 0 && bNamed )
                         return tokenIndex;
                     depth += getBracketDelta( token._spelling );
                 }
@@ -305,8 +306,11 @@ namespace sw
                             }
                             uint32 value  = 0;
                             size_t digits = 0;
-                            while ( digits < 3 && index < body.size() && '0' <= body[index] && body[index] <= '7' )
+                            while ( digits < 3 && index < body.size() )
                             {
+                                const bool bOctalDigit = '0' <= body[index] && body[index] <= '7';
+                                if ( bOctalDigit == false )
+                                    break;
                                 value = value * 8 + static_cast<uint32>( body[index] - '0' );
                                 ++index;
                                 ++digits;
@@ -376,7 +380,10 @@ namespace sw
     {
         const vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::tokenizeCursor( fieldCursor );
         const size_t                                    nameIndex = CursorReaderInternal::findTopLevelName( listToken, name );
-        if ( nameIndex + 1 >= listToken.size() || ( listToken[nameIndex + 1]._spelling != "=" && listToken[nameIndex + 1]._spelling != "{" ) )
+        if ( nameIndex + 1 >= listToken.size() )
+            return false;
+        const string& nextSpelling = listToken[nameIndex + 1]._spelling;
+        if ( nextSpelling != "=" && nextSpelling != "{" )
             return false;
         for ( size_t tokenIndex = nameIndex + 2; tokenIndex < listToken.size(); ++tokenIndex )
         {
@@ -427,9 +434,10 @@ namespace sw
         size_t chunkStart = cursorIndex + 1;
         for ( size_t tokenIndex = cursorIndex; tokenIndex < listToken.size(); ++tokenIndex )
         {
-            const string& spelling = listToken[tokenIndex]._spelling;
-            const int32   delta    = CursorReaderInternal::getBracketDelta( spelling );
-            if ( depth == 1 && ( spelling == "," || ( delta < 0 && spelling == ")" ) ) )
+            const string& spelling  = listToken[tokenIndex]._spelling;
+            const int32   delta     = CursorReaderInternal::getBracketDelta( spelling );
+            const bool    bChunkEnd = spelling == "," || ( delta < 0 && spelling == ")" );
+            if ( depth == 1 && bChunkEnd )
             {
                 if ( tokenIndex > chunkStart )
                     listName.push_back( CursorReaderInternal::findParameterName( listToken, chunkStart, tokenIndex ) );

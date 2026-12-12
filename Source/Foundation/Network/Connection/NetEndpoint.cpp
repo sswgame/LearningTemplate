@@ -313,7 +313,8 @@ namespace sw
             SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointEncryptedModeNeeds", "NetEndpoint: encrypted mode needs a security provider (the INetSecurityProvider subsystem GameFramework publishes)" );
             return false;
         }
-        if ( isEncrypted() && _settings._security._pAuthenticator == nullptr && NetEndpointSecurityPolicy::getActive()._bAllowEncryptionWithoutAuthenticator == 0 )
+        const bool bEncryptedWithoutAuthenticator = isEncrypted() && _settings._security._pAuthenticator == nullptr;
+        if ( bEncryptedWithoutAuthenticator && NetEndpointSecurityPolicy::getActive()._bAllowEncryptionWithoutAuthenticator == 0 )
         {
             SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointShippingServerMust", "NetEndpoint: a shipping server must bind encrypted connections to session tokens (set NetSecurityDesc::_pAuthenticator)" );
             return false;
@@ -754,7 +755,8 @@ namespace sw
         const bool bSameToken = pSlot != nullptr && token == static_cast<uint32>( pSlot->getConnectionToken() );
         // 봉인 패킷은 키가 준비된 슬롯만, 평문 패킷은 암호 상태가 없는 슬롯만 받는다. 섞이면 봉인 방식 연결에 평문 데이터를 밀어 넣을 수 있다.
         const bool bSecurityMatches = pSlot != nullptr && ( bSealed ? pSlot->_security != nullptr && pSlot->_security->_bKeysReady == SW_TRUE : pSlot->_security == nullptr );
-        if ( bSameToken && bSecurityMatches && pSlot->isEstablished() )
+        const bool bSlotMatches     = bSameToken && bSecurityMatches;
+        if ( bSlotMatches && pSlot->isEstablished() )
             return PayloadTokenResult::Accept;
         if ( type != PacketKind::Payload )
             return PayloadTokenResult::Drop;
@@ -1262,8 +1264,9 @@ namespace sw
                 replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
             return;
         }
-        const NetAddress& remote = packet._reply.getAddress();
-        if ( _settings._maxConnectionsPerRemote > 0 && remote.isLoopback() == false && _slotTable.countLiveFromRemote( remote ) >= _settings._maxConnectionsPerRemote )
+        const NetAddress& remote         = packet._reply.getAddress();
+        const bool        bRemoteLimited = _settings._maxConnectionsPerRemote > 0 && remote.isLoopback() == false;
+        if ( bRemoteLimited && _slotTable.countLiveFromRemote( remote ) >= _settings._maxConnectionsPerRemote )
         {
             replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
             return;
@@ -1634,9 +1637,10 @@ namespace sw
 
     bool NetEndpoint::sendLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
-        NetEndpointSlot* pSlot     = _slotTable.findConnected( connectionID );
-        const bool       bReliable = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
-        if ( pSlot != nullptr && bReliable && mode._kind == NetSendMode::Kind::FailOnFull && pSlot->_connection->isReliableBulkWindowFull( size ) )
+        NetEndpointSlot* pSlot         = _slotTable.findConnected( connectionID );
+        const bool       bReliable     = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+        const bool       bChecksWindow = pSlot != nullptr && bReliable && mode._kind == NetSendMode::Kind::FailOnFull;
+        if ( bChecksWindow && pSlot->_connection->isReliableBulkWindowFull( size ) )
             return false;
         const bool bNotified = mode._kind == NetSendMode::Kind::Notified;
         const bool bQueued   = pSlot != nullptr && ( bNotified ? pSlot->_connection->sendNotifiedMessage( pData, size, mode._notifyTag ) : pSlot->_connection->sendMessage( channel, pData, size ) );

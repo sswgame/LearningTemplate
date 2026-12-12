@@ -79,8 +79,11 @@ namespace sw::reflect::attr
                 return false;
             int32 depth   = 0;
             bool  bQuoted = false;
-            while ( *pText != '\0' && ( bQuoted || depth != 0 || *pText != ',' ) )
+            while ( *pText != '\0' )
             {
+                const bool bInsideValue = bQuoted || depth != 0;
+                if ( bInsideValue == false && *pText == ',' )
+                    break;
                 const bool bEscapeInsideQuote = bQuoted && *pText == '\\' && pText[1] != '\0';
                 if ( bEscapeInsideQuote )
                     ++pText;

@@ -181,7 +181,8 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            if ( bUndeclaredAllowed || bMarked || field._declaration == StateDeclaration::Property || MemberCollectorValidationInternal::hasStateValue( field._type ) == false )
+            const bool bDeclared = bUndeclaredAllowed || bMarked || field._declaration == StateDeclaration::Property;
+            if ( bDeclared || MemberCollectorValidationInternal::hasStateValue( field._type ) == false )
                 continue;
             // 남는 비트(`_reserved`)와 인터페이스 포트는 값이 아니다.
             bool bWithoutValue = StringUtil::startsWith( field._name, annotation::kReservedMemberPrefix );

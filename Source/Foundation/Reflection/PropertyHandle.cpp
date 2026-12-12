@@ -18,7 +18,8 @@ namespace sw
         {
             const TypeInfo&             declaring = *pLevel;
             const vector<PropertyInfo>& list      = declaring._listProperty;
-            if ( list.empty() == false && &property >= list.data() && &property < list.data() + list.size() )
+            const bool                  bInList   = list.empty() == false && list.data() <= &property && &property < list.data() + list.size();
+            if ( bInList )
                 return PropertyHandle{ &declaring, static_cast<uint32>( &property - list.data() ), declaring._contentGeneration };
         }
         reportFatalError( "PropertyHandle: property '%#' is not declared by %# or its bases", property._name.c_str(), type._fullyQualifiedName.c_str() );
