@@ -134,7 +134,7 @@ namespace sw
 
     string ContentHashCacheSubsystem::makeKey( string_view path )
     {
-        return PathText::normalizeSeparators( path );
+        return PathText::makeComparableDiskPath( path ).str();
     }
 
     expected<uint64> ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )

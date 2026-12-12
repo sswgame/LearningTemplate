@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
@@ -138,28 +139,21 @@ namespace sw::editor
                 return false;
             }
 
-            /** @brief @p path 가 @p listKeep 가운데 한 자취(`<자취>.<확장자>` 또는 `<자취>/` 아래)의 것이면 true 입니다. */
-            static bool isKept( const string& path, const vector<string>& listKeep )
-            {
-                if ( VectorUtil::contains( listKeep, EditorFileTransaction::makeFootprint( path ) ) )
-                    return true;
-                bool bKept = false;
-                PathRules::forEachAncestorFolder( PathText::normalizePath( path ).view(), [&listKeep, &bKept]( string_view folder )
-                {
-                    bKept = VectorUtil::contains( listKeep, string( folder ) );
-                    return bKept == false;
-                } );
-                return bKept;
-            }
-
             /** @brief Fill 단계의 폴더 아래에서 이 트랜잭션이 만든 파일(자취 밖)입니다. 폴더가 없으면 빈 목록입니다. */
             static vector<AbsolutePath> collectFilled( const EditorFileTransaction::Step& step )
             {
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::isFolder( step._path ) )
                     (void)EditorContentScan::collectFiles( step._path, "", listFile, ScanDepth::Recursive ); // 도중에 멈춘 목록은 훑기가 알린다 — 남은 파일은 다음 되돌리기가 지운다
-                VectorUtil::removeIf( listFile, [&step]( const AbsolutePath& path )
-                { return isKept( path.str(), step._listKeep ); } );
+                if ( listFile.empty() )
+                    return listFile;
+                unordered_set<string> uniqueKeep;
+                for ( const string& keep : step._listKeep )
+                {
+                    uniqueKeep.insert( keep );
+                }
+                VectorUtil::removeIf( listFile, [&uniqueKeep]( const AbsolutePath& path )
+                { return EditorFileTransaction::findFootprintHit( path.str(), uniqueKeep ) != EditorFileTransaction::FootprintHit::None; } );
                 return listFile;
             }
 
@@ -169,12 +163,16 @@ namespace sw::editor
              */
             [[nodiscard]] static bool flushSteps( const vector<EditorFileTransaction::Step>& listStep )
             {
-                vector<string> listFolder;
-                bool           bFlushed  = true;
-                const auto     addFolder = [&listFolder]( const AbsolutePath& path )
+                vector<AbsolutePath>  listFolder;
+                unordered_set<string> uniqueFolder;
+                bool                  bFlushed  = true;
+                const auto            addFolder = [&listFolder, &uniqueFolder]( const AbsolutePath& path )
                 {
-                    if ( path.empty() == false )
-                        VectorUtil::addUnique( listFolder, path.getParent().str() );
+                    if ( path.empty() )
+                        return;
+                    AbsolutePath parent = path.getParent();
+                    if ( uniqueFolder.insert( parent.str() ).second )
+                        listFolder.push_back( std::move( parent ) );
                 };
                 for ( const EditorFileTransaction::Step& step : listStep )
                 {
@@ -191,9 +189,9 @@ namespace sw::editor
                         addFolder( created );
                     }
                 }
-                for ( const string& folder : listFolder )
+                for ( const AbsolutePath& folder : listFolder )
                 {
-                    bFlushed = FileUtil::flushToStorage( AbsolutePath{ FileUtil::toDiskPath( folder ) } ).has_value() && bFlushed;
+                    bFlushed = FileUtil::flushToStorage( folder ).has_value() && bFlushed;
                 }
                 return bFlushed;
             }
@@ -358,13 +356,28 @@ namespace sw::editor
         return PathText::normalizePath( PathText::removeExtension( path ) ).str();
     }
 
+    EditorFileTransaction::FootprintHit EditorFileTransaction::findFootprintHit( string_view path, const unordered_set<string>& uniqueFootprint )
+    {
+        const PathKey key     = PathText::normalizePath( path );
+        bool          bInside = false;
+        PathRules::forEachAncestorFolder( key.view(), [&uniqueFootprint, &bInside]( string_view folder )
+        {
+            bInside = ContainerUtil::contains( uniqueFootprint, folder );
+            return bInside == false;
+        } );
+        if ( bInside )
+            return FootprintHit::Folder;
+        // 접은 경로에서 뗀 확장자는 `makeFootprint` 와 같은 글이다. 접기는 글자만 바꾸고 `.` · 구분자 자리를 옮기지 않는다.
+        return ContainerUtil::contains( uniqueFootprint, PathText::removeExtension( key.view() ) ) ? FootprintHit::File : FootprintHit::None;
+    }
+
     EditorFileTransaction::EditorFileTransaction( const AbsolutePath& journalRoot, string_view label )
         : _journalRoot{ journalRoot }
         , _journalPath{}
         , _backupFolder{}
         , _label{ label }
         , _listStep{}
-        , _listTouched{}
+        , _uniqueTouched{}
         , _listWritten{}
         , _bOpen{ SW_FALSE }
         , _reserved{ 0 }
@@ -419,7 +432,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorFileTransaction::record( const Step& step )
+    bool EditorFileTransaction::record( Step step )
     {
         using Internal = EditorFileTransactionInternal;
         SW_ASSERT( _bOpen == SW_TRUE );
@@ -435,7 +448,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorFileTransaction.StepNotRecorded", "The file operation '%#' could not record its step for '%#' - the step was not done", _label, step._path.str() );
             return false;
         }
-        _listStep.push_back( step );
+        _listStep.push_back( std::move( step ) );
         return true;
     }
 
@@ -454,30 +467,33 @@ namespace sw::editor
         step._kind   = StepKind::Move;
         step._path   = from;
         step._target = to;
-        if ( record( step ) == false || FileUtil::ensureParentFolderExists( to ).has_value() == false )
+        if ( record( std::move( step ) ) == false || FileUtil::ensureParentFolderExists( to ).has_value() == false )
             return false;
         return EditorFileTransactionInternal::relocate( from, to ) && FileUtil::flushToStorage( to.getParent() ).has_value() && FileUtil::flushToStorage( from.getParent() ).has_value();
     }
 
     bool EditorFileTransaction::prepareOverwrite( const AbsolutePath& path )
     {
-        if ( VectorUtil::contains( _listTouched, path.str() ) )
+        // 같은 파일은 이 OS 의 디스크 비교 규칙으로 가른다. 글 그대로 견주면 Windows 에서 대소문자만 다른 두 표기가 두 번 백업된다.
+        ComparableDiskPath touched = PathText::makeComparableDiskPath( path.str() );
+        if ( ContainerUtil::contains( _uniqueTouched, touched.view() ) )
             return true; // 이 트랜잭션이 이미 백업했다 — 다시 백업하면 원본이 아니라 바꾼 글이 백업된다
         Step step;
         step._kind = StepKind::Overwrite;
         step._path = path;
         if ( FileUtil::isRegularFile( path ) )
             step._backup = makeBackupPath();
-        if ( record( step ) == false )
+        if ( record( std::move( step ) ) == false )
             return false;
-        _listTouched.push_back( path.str() );
-        if ( step._backup.empty() )
+        _uniqueTouched.emplace( std::move( touched ).str() );
+        const AbsolutePath& backup = _listStep.back()._backup;
+        if ( backup.empty() )
             return true;
         // 백업은 다 쓴 뒤 이름을 바꿔 둔다 — 복사 도중에 멈추면 되돌리기가 반쪽 백업으로 원본을 덮는다.
         // 원본을 바꾸기 전에 백업 내용과 그 이름을 내린다 — 전원이 나간 뒤 백업 없이 바뀐 원본만 남지 않게.
-        const AbsolutePath partial    = step._backup.appendSuffix( ".part" );
+        const AbsolutePath partial    = backup.appendSuffix( ".part" );
         const bool         bHasBackup = FileUtil::ensureFolderExists( _backupFolder ).has_value() && FileUtil::copyFile( path, partial ).has_value() && FileUtil::flushToStorage( partial ).has_value() &&
-                                FileUtil::renamePath( partial, step._backup ).has_value() && FileUtil::flushToStorage( _backupFolder ).has_value();
+                                FileUtil::renamePath( partial, backup ).has_value() && FileUtil::flushToStorage( _backupFolder ).has_value();
         if ( bHasBackup )
             return true;
         (void)FileUtil::tryRemoveFile( partial );
@@ -508,10 +524,10 @@ namespace sw::editor
         step._kind   = StepKind::Remove;
         step._path   = path;
         step._backup = makeBackupPath();
-        if ( record( step ) == false || FileUtil::ensureFolderExists( _backupFolder ).has_value() == false )
+        if ( record( std::move( step ) ) == false || FileUtil::ensureFolderExists( _backupFolder ).has_value() == false )
             return false;
         // 옮긴 이름을 내린다 — 같은 자리에 새로 쓰는 파일보다 백업이 늦게 내려가지 않게.
-        return EditorFileTransactionInternal::relocate( path, step._backup ) && FileUtil::flushToStorage( _backupFolder ).has_value() && FileUtil::flushToStorage( path.getParent() ).has_value();
+        return EditorFileTransactionInternal::relocate( path, _listStep.back()._backup ) && FileUtil::flushToStorage( _backupFolder ).has_value() && FileUtil::flushToStorage( path.getParent() ).has_value();
     }
 
     bool EditorFileTransaction::recordFill( const AbsolutePath& folder, vector<string> listKeep )
@@ -520,7 +536,7 @@ namespace sw::editor
         step._kind     = StepKind::Fill;
         step._path     = folder;
         step._listKeep = std::move( listKeep );
-        return record( step );
+        return record( std::move( step ) );
     }
 
     bool EditorFileTransaction::setAside( const AbsolutePath& path )

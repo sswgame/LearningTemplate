@@ -88,9 +88,10 @@ namespace sw::editor
 
     const AssetWriter::Entry* AssetWriter::find( string_view path ) const
     {
+        const ComparableDiskPath key = PathText::makeComparableDiskPath( path );
         for ( const Entry& entry : _listEntry )
         {
-            if ( PathText::isSameDiskPath( entry._path, path ) )
+            if ( entry._key == key.view() )
                 return &entry;
         }
         return nullptr;
@@ -112,7 +113,7 @@ namespace sw::editor
         }
         if ( pEntry == nullptr )
         {
-            _listEntry.push_back( Entry{ path.str(), 0, 0 } );
+            _listEntry.push_back( Entry{ PathText::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
             pEntry = &_listEntry.back();
         }
         pEntry->_hash        = hash;
@@ -161,10 +162,13 @@ namespace sw::editor
 
     bool AssetWriter::validateUnchanged( const DiskPath& path )
     {
-        if ( isChangedOnDisk( path ) == false )
-            return true; // 기준이 없거나(새 자리) 지워졌거나(다시 만든다) 그대로다
-        Entry* const           pEntry = find( path.str() );
-        const expected<uint64> hash   = ContentHash::computeFile( path );
+        // `isChangedOnDisk` 와 같은 판정을 찾기 한 번 · 해시 한 번으로 한다(거절한 내용을 다시 저장할 때 파일을 두 번 읽지 않는다).
+        Entry* const pEntry = find( path.str() );
+        if ( pEntry == nullptr || FileUtil::isRegularFile( path ) == false )
+            return true; // 기준이 없거나(새 자리) 지워졌다(다시 만든다)
+        const expected<uint64> hash = ContentHash::computeFile( path );
+        if ( hash.has_value() && *hash == pEntry->_hash )
+            return true; // 그대로다
         if ( hash.has_value() && *hash == pEntry->_refusedHash )
             return true; // 이미 알린 내용이다 — 알고 다시 저장한다. 읽지 못한 파일은 알린 내용과 같다고 볼 수 없어 매번 막는다
         pEntry->_refusedHash = hash.has_value() ? *hash : 0;
@@ -203,15 +207,25 @@ namespace sw::editor
         return FileUtil::ensureParentFolderExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 
+    // 글 · 바이트를 쓰는 둘은 기준을 쓴 바이트의 해시로 적는다. 디스크 내용과 같은 값이고(`ContentHash::computeFile` 은 같은 FNV 걸음),
+    // 자기 쓰기는 해시 캐시에 남지 않아(`recordOwnWrite`) `capture` 가 방금 쓴 파일 전체를 다시 읽던 자리다.
     AssetWriteResult AssetWriter::writeText( const DiskPath& path, string_view text )
     {
-        return save( path, [text]( const AbsolutePath& writable )
-        { return FileUtil::writeFile( writable, text ).has_value(); } );
+        const auto writeTo = [text]( const AbsolutePath& writable )
+        { return FileUtil::writeFile( writable, text ).has_value(); };
+        const AssetWriteResult written = writeThrough( path, writeTo );
+        if ( written == AssetWriteResult::Written )
+            setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() ) );
+        return written;
     }
 
     AssetWriteResult AssetWriter::writeBytes( const DiskPath& path, span<const uint8> bytes )
     {
-        return save( path, [bytes]( const AbsolutePath& writable )
-        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); } );
+        const auto writeTo = [bytes]( const AbsolutePath& writable )
+        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); };
+        const AssetWriteResult written = writeThrough( path, writeTo );
+        if ( written == AssetWriteResult::Written )
+            setBaseline( path, ContentHash::computeBytes( bytes.data(), bytes.size() ) );
+        return written;
     }
 } // namespace sw::editor

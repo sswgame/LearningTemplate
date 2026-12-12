@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -53,6 +54,13 @@ namespace sw::editor
             RolledBack, ///< 시작 전 상태로 다 되돌렸다
             Incomplete, ///< 되돌리지 못한 파일이 남았다. 경로는 `EditorFileTransaction.RollbackIncomplete` 가 남겼고 저널이 남아 다음 기동이 다시 되돌린다
         };
+        /** @brief 결과 경로를 덮는 자취를 어디서 찾았는지입니다(`findFootprintHit`). */
+        enum class FootprintHit : uint8
+        {
+            None,   ///< 어느 자취의 것도 아니다
+            File,   ///< 경로 자신의 자취가 집합에 있다(`<자취>.<확장자>`)
+            Folder, ///< 조상 폴더가 자취다(`<자취>/` 아래)
+        };
 
         /** @brief 파일 세션 폴더 안의 저널 폴더 이름입니다. */
         static constexpr const utf8* kJournalFolderName = "FileJournal";
@@ -74,6 +82,12 @@ namespace sw::editor
          * @details 저널에 그대로 적히고, 임포터가 같은 자리에 쓰는 원본을 묶을 때(`AssetImportDigestUtil`)도 이 글로 견준다. 만드는 곳은 여기 하나다.
          */
         [[nodiscard]] static string makeFootprint( string_view path );
+        /**
+         * @brief 결과 경로 @p path 를 덮는 자취를 @p uniqueFootprint(`makeFootprint` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
+         *        그래서 결과 파일 일치를 일부 종류에만 받는 쪽(모델 임포터의 `.mesh`)도 폴더 안의 파일은 놓치지 않는다.
+         * @details 접은 경로를 한 번만 만들고 조상 폴더와 자취는 그 뷰로 찾는다. Fill 되돌리기와 커밋 전 내리기가 폴더의 파일마다 부르는 자리다.
+         */
+        [[nodiscard]] static FootprintHit findFootprintHit( string_view path, const unordered_set<string>& uniqueFootprint );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
         EditorFileTransaction( const AbsolutePath& journalRoot, string_view label );
@@ -134,8 +148,8 @@ namespace sw::editor
         const vector<Step>& getSteps() const { return _listStep; }
 
     private:
-        /** @brief 단계를 저널에 덧붙이고 목록에 넣습니다. */
-        [[nodiscard]] bool record( const Step& step );
+        /** @brief 단계를 저널에 덧붙이고 목록에 옮겨 넣습니다. 적은 단계는 `_listStep.back()` 이다. */
+        [[nodiscard]] bool record( Step step );
         /** @brief 다음 백업 자리입니다(`<저널 이름>/<번호>`). */
         AbsolutePath makeBackupPath() const;
         /** @brief `writeFile` 의 앞 절반입니다. 쓰기 문이 열 경로를 백업하고, 되돌릴 때 기준을 다시 적을 파일로 @p writer 와 함께 기억한다. */
@@ -156,9 +170,9 @@ namespace sw::editor
         AbsolutePath           _backupFolder; ///< 번호를 잡은 폴더(`begin` 이 만들고 끝낼 때 저널 다음에 지운다). 저널은 이 이름 + `.journal`
         string                 _label;
         vector<Step>           _listStep;
-        vector<string>         _listTouched;  ///< 덮어쓸 자리(같은 자리를 두 번 백업하지 않는다)
-        vector<WrittenFile>    _listWritten;  ///< `writeFile` 로 쓴 파일
-        uint8                  _bOpen    : 1; ///< 저널을 열었고 아직 끝내지 않았다
+        unordered_set<string>  _uniqueTouched; ///< 덮어쓸 자리의 `PathText::makeComparableDiskPath` 글(같은 파일을 두 번 백업하지 않는다)
+        vector<WrittenFile>    _listWritten;   ///< `writeFile` 로 쓴 파일
+        uint8                  _bOpen    : 1;  ///< 저널을 열었고 아직 끝내지 않았다
         [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw::editor

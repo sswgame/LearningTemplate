@@ -125,23 +125,30 @@ namespace sw::editor
         template <typename Func>
         [[nodiscard]] AssetWriteResult save( const DiskPath& path, Func&& saveTo )
         {
-            AbsolutePath           writable;
-            const AssetWriteResult begun = beginWrite( path, writable );
-            if ( begun != AssetWriteResult::Written )
-                return begun;
-            if ( saveTo( writable ) == false )
-                return AssetWriteResult::Failed;
-            capture( path );
-            return AssetWriteResult::Written;
+            const AssetWriteResult written = writeThrough( path, saveTo );
+            if ( written == AssetWriteResult::Written )
+                capture( path );
+            return written;
         }
 
     private:
         struct Entry
         {
-            string _path;
+            string _key;              ///< 경로의 `PathText::makeComparableDiskPath` 글(찾을 때 항목마다 접지 않는다)
             uint64 _hash{ 0 };        ///< 읽은(쓴) 때의 내용
             uint64 _refusedHash{ 0 }; ///< 거절하며 알린 디스크 내용. 같은 내용이면 다음 저장은 덮어쓴다
         };
+
+        /** @brief `save` 의 앞 절반입니다. 확인을 지나면 @p saveTo 로 쓴다. 기준은 부르는 쪽이 적는다. */
+        template <typename Func>
+        [[nodiscard]] AssetWriteResult writeThrough( const DiskPath& path, Func& saveTo )
+        {
+            AbsolutePath           writable;
+            const AssetWriteResult begun = beginWrite( path, writable );
+            if ( begun != AssetWriteResult::Written )
+                return begun;
+            return saveTo( writable ) ? AssetWriteResult::Written : AssetWriteResult::Failed;
+        }
 
         const Entry* find( string_view path ) const;
         Entry*       find( string_view path );
