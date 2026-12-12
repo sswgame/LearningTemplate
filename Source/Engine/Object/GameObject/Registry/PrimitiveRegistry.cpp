@@ -423,6 +423,9 @@ namespace sw
                 _listInstanceBatch[keepCount++] = batch;
                 continue;
             }
+            // 위에서 표시한 배치만 `_pRegistry` 가 널이다. 다른 레지스트리가 가져간 배치(`addInstanceBatch` 단언 뒤)는 목록에서만 뺀다. 첫 자리 · 항목은 그쪽 것이다.
+            if ( pBatch->_pRegistry != nullptr )
+                continue;
             const uint32 first           = pBatch->_firstEntry;
             const uint32 count           = pBatch->getCount();
             const bool   bOutsideEntries = first > entryTotal || count > entryTotal - first || ( count > 0 && _listInstanceEntry[first]._pBatch != batch._pMesh );
