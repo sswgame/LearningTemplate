@@ -293,7 +293,6 @@ namespace sw
             uint8            _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(0 이면 없다)
             uint8            _weaponIndex{ 0 };
             uint8            _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
-            uint8            _bSeen{ SW_FALSE };  ///< 이번 프레임의 보이는 목록에 있다
         };
 
         /** @brief 의도 하나로 몸을 한 걸음 옮깁니다(서버). 디딘 바닥은 @p fromFloorTick(앞 명령의 바닥 틱) 자세에서 @p floorTick 자세로 싣습니다. */

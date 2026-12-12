@@ -203,8 +203,7 @@ namespace sw
             Subscription     _seatSuspension{};     ///< 타고 있는 동안의 캡슐 멈춤
             float3           _floorLocalPosition{}; ///< 그린 바닥 기준의 자리(`_floorNumber` 일 때)
             uint32           _netObjectID{ 0 };
-            uint8            _floorNumber{ 0 };  ///< 디딘 바닥의 번호(0 이면 없다)
-            uint8            _bSeen{ SW_FALSE }; ///< 이번 프레임의 보이는 목록에 있다
+            uint8            _floorNumber{ 0 }; ///< 디딘 바닥의 번호(0 이면 없다)
         };
 
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */

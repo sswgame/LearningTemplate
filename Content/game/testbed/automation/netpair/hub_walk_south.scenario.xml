@@ -47,10 +47,20 @@
 	<Press slot="Key.D"/>
 	<WaitUntil watch="Object.X" target="Player" atLeast="6.5" timeoutWallSeconds="20"/>
 	<Release slot="Key.D"/>
+	<!-- 발판(X 5~9, 반 폭 2 m)이 서쪽 끝에 있을 때 북쪽 변으로 오른다. 아무 때나 내려가면 오르는 자리가 발판의 위상에 달린다:
+	     발판이 동쪽 끝이면 그 옆에 섰다가 다가오는 서쪽 변에 밀려 오르고, 통과한 실행도 변에서 7 cm 안쪽(바닥 기준 X -1.93, 캡슐 반지름 0.3 m)에 실려 갔다.
+	     변에 선 폰은 반환점의 밀림 한 번에 바닥을 잃어, 상대가 보는 바닥 번호(Hub.RemotePawnFloor)가 실행마다 달라진다 -->
+	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWallSeconds="20"/>
 	<Press slot="Key.S"/>
 	<WaitUntil watch="Object.Z" target="Player" atMost="-12" timeoutWallSeconds="20"/>
 	<Release slot="Key.S"/>
 	<WaitUntil watch="Hub.PawnFloor" equals="1" timeoutWallSeconds="20"/>
+	<!-- 바닥 기준 X 를 보고 가운데로 옮긴다(위에서 오르면 0 ~ 1.5 m 동쪽이다). 변에서 1 m 넘게 떨어져야 반환점의 밀림에도 바닥 위다 -->
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Hub.PawnFloorX" atMost="0" timeoutWallSeconds="20"/>
+	<Release slot="Key.A"/>
+	<Expect watch="Hub.PawnFloor" equals="1"/>
+	<Expect watch="Hub.PawnFloorX" near="0" tolerance="1"/>
 	<WaitUntil watch="Object.X" target="FloorShuttle" atLeast="8.5" timeoutWallSeconds="20"/>
 	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWallSeconds="20"/>
 	<Expect watch="Hub.PawnFloor" equals="1"/>
