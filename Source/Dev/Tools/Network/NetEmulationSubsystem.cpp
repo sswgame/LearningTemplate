@@ -94,7 +94,7 @@ namespace sw
                     for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                     {
                         NetEmulationTransport* const pShardEmulation = pTool->find( *pSession, shardIndex );
-                        if ( pShardEmulation != nullptr ) // `kMaxShardCount` 뒤 샤드는 감싸지 않았다
+                        if ( pShardEmulation != nullptr ) // 흉내를 건 뒤에 다시 연 세션의 샤드는 감싸지 않았다
                             pShardEmulation->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
                     }
                     StringBuilder<constant::buffer::kMax128> reply;
@@ -144,7 +144,7 @@ namespace sw
                 for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                 {
                     NetEmulationTransport* pShardEmulation = pTool->find( *pSession, shardIndex );
-                    if ( pShardEmulation == nullptr ) // `kMaxShardCount` 뒤 샤드는 감싸지 않았다
+                    if ( pShardEmulation == nullptr ) // 흉내를 건 뒤에 다시 연 세션의 샤드는 감싸지 않았다
                         continue;
                     if ( bUp )
                         pShardEmulation->setDefaultConditions( *upConditions );
@@ -158,7 +158,7 @@ namespace sw
 
     NetEmulationSubsystem::NetEmulationSubsystem( NetSessionSubsystem& session )
         : _pSession{ &session }
-        , _arrIssued{}
+        , _listIssued{}
     {
     }
 
@@ -183,7 +183,7 @@ namespace sw
 
     unique_ptr<INetTransport> NetEmulationSubsystem::decorate( int32 shardIndex, INetTransport& inner )
     {
-        if ( shardIndex < 0 || kMaxShardCount <= shardIndex )
+        if ( shardIndex < 0 )
             return nullptr;
         NetEmulationConditions conditions = NetEmulationSubsystemInternal::makeConditionsFromGlobalVariables();
         if ( gv_netEmulationPreset.get().empty() == false )
@@ -196,17 +196,21 @@ namespace sw
         }
         unique_ptr<NetEmulationTransport> emulation = make_unique<NetEmulationTransport>( &inner );
         emulation->setDefaultConditions( conditions );
-        _arrIssued[shardIndex] = emulation.get();
+        // 샤드 수에 상한을 두지 않는다 — 상한 뒤 샤드를 감싸지 않으면 샤드마다 도는 명령이 흉내 없는 샤드를 만난다.
+        const size_t index = static_cast<size_t>( shardIndex );
+        if ( _listIssued.size() <= index )
+            _listIssued.resize( index + 1, nullptr );
+        _listIssued[index] = emulation.get();
         return emulation;
     }
 
     NetEmulationTransport* NetEmulationSubsystem::find( NetSessionSubsystem& session, int32 shardIndex ) const
     {
-        if ( shardIndex < 0 || kMaxShardCount <= shardIndex )
+        if ( shardIndex < 0 || _listIssued.size() <= static_cast<size_t>( shardIndex ) )
             return nullptr;
         // 세션이 지금 든 데코레이터가 이 서브시스템이 마지막으로 만든 것일 때만 흉내다(형식을 짐작해 바꾸지 않는다).
         const INetTransport* const   pDecorator = session.findTransportDecorator( shardIndex );
-        NetEmulationTransport* const pIssued    = _arrIssued[shardIndex];
+        NetEmulationTransport* const pIssued    = _listIssued[static_cast<size_t>( shardIndex )];
         return pDecorator != nullptr && pIssued == pDecorator ? pIssued : nullptr;
     }
 

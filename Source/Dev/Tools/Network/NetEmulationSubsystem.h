@@ -27,8 +27,6 @@ namespace sw
     {
     public:
         static constexpr const utf8* kSubsystemName = "NetEmulationSubsystem";
-        /** @brief 알아보는 샤드 수의 상한입니다(그 뒤 샤드는 감싸지 않는다). */
-        static constexpr int32 kMaxShardCount = 128; // UDP 샤드 64 + 같은 수의 스트림 샤드(`ServerConfig::_gameStreamPort`)
 
         explicit NetEmulationSubsystem( NetSessionSubsystem& session );
         ~NetEmulationSubsystem() override;
@@ -48,7 +46,7 @@ namespace sw
         unique_ptr<INetTransport> decorate( int32 shardIndex, INetTransport& inner );
 
     private:
-        NetSessionSubsystem*   _pSession;
-        NetEmulationTransport* _arrIssued[kMaxShardCount]; ///< 샤드마다 마지막으로 만든 흉내(세션이 든 것과 같을 때만 쓴다 — 다시 열면 바뀐다)
+        NetSessionSubsystem*           _pSession;
+        vector<NetEmulationTransport*> _listIssued; ///< 샤드 번호마다 마지막으로 만든 흉내(세션이 든 것과 같을 때만 쓴다 — 다시 열면 바뀐다). 상한 없이 늘어 모든 샤드를 감싼다
     };
 } // namespace sw
