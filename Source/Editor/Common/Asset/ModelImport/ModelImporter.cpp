@@ -316,7 +316,7 @@ namespace sw::editor
                 const string baseStem      = ModelImportUtil::makeFileStem( attachment._name );
                 const uint32 useCount      = inoutMapStemUse[baseStem]++;
                 attachment._fileStem       = ModelImportUtil::makeNumberedStem( baseStem, useCount );
-                ModelImportUtil::MergedMesh part;
+                ModelImportUtil::ImportMesh part;
                 for ( cgltf_size primitiveIndex = 0; primitiveIndex < node.mesh->primitives_count; ++primitiveIndex )
                 {
                     if ( ModelImportGeometry::appendPrimitive( node.mesh->primitives[primitiveIndex], node.mesh, arrIdentity, nullptr, part ) == false )
@@ -350,7 +350,7 @@ namespace sw::editor
                 ModelImportUtil::SkinBinding rigidBinding{};
 
                 // 노드를 순회하며 메시를 나눈다. 이 스킨을 쓰는 메시는 몸, 관절 아래의 스킨 없는 메시는 부착, 그 밖의 스킨 없는 메시는 몸(루트 본에 가중치 1)이다.
-                ModelImportUtil::MergedMesh body;
+                ModelImportUtil::ImportMesh body;
                 const bool                  bSections = listSectionMaterialName.empty() == false;
                 // 머티리얼(구간 머티리얼 · 텍스처 PBR 머티리얼 하나)이 색 계수를 가지면 정점에 굽지 않는다 — 두 번 곱한다(정적 모델과 같은 규칙)
                 const bool bPBRMaterial  = bSections == false && rule._bImportMaterials == SW_TRUE && ModelImportMaterial::findTexturedPBRMaterial( data ) != nullptr;
@@ -669,7 +669,7 @@ namespace sw::editor
                                                        const ModelImportRule& rule, const AbsolutePath& sourcePath, ModelImportResult& outResult )
             {
                 const bool                  bSections = listSectionMaterialName.empty() == false;
-                ModelImportUtil::MergedMesh merged;
+                ModelImportUtil::ImportMesh merged;
                 // 머티리얼(구간 머티리얼 · 텍스처 PBR 머티리얼 하나)이 색 계수를 가지면 정점에 굽지 않는다 — 두 번 곱한다
                 merged._bBakeMaterialColor = bSections == false && ( rule._bImportMaterials == SW_FALSE || ModelImportMaterial::findTexturedPBRMaterial( data ) == nullptr );
                 for ( const cgltf_node* pRoot : listRoot )

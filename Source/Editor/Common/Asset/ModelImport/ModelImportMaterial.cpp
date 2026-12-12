@@ -119,7 +119,7 @@ namespace sw::editor
         return VrmFirstPersonMode::Auto;
     }
 
-    bool ModelImportMaterial::triangleTouchesHead( const ModelImportUtil::MergedMesh& body, const vector<uint8>& listHeadBone, size_t triangle )
+    bool ModelImportMaterial::triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& listHeadBone, size_t triangle )
     {
         for ( uint32 corner = 0; corner < 3; ++corner )
         {
@@ -159,7 +159,7 @@ namespace sw::editor
         return true;
     }
 
-    void ModelImportMaterial::populateMaterialSections( ModelImportUtil::MergedMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, ModelImportResult& inoutResult )
+    void ModelImportMaterial::populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, ModelImportResult& inoutResult )
     {
         // 1인칭 본(머리) 아래 본 — Auto 메시는 이 본에 가중치가 있는 꼭짓점을 가진 삼각형을 3인칭 전용으로 나눈다(UniVRM 과 같다).
         const Skeleton& skeleton = inoutResult._skeleton;

@@ -4,7 +4,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
+#include "Engine/Character/Fit/FitSolver.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -12,6 +15,7 @@
 using namespace sw;
 
 // 메시 병합(CharacterMeshUtil::mergeMeshes) — 구간 있는 부품은 고른 구간마다 조각이 되고, 고르지 않은 구간의 삼각형 · 정점은 빠진다. 디바이스 없음(nogpu).
+// 덮인 삼각형 빼기 · 피팅 델타는 병합 앞의 굽기(createBakedMesh)가, 쉬는 강체 부품은 병합(소켓 본)과 떼어 내기(extractPart)가 맡는다.
 
 namespace
 {
@@ -56,6 +60,17 @@ namespace
                 SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
             return mesh;
         }
+
+        /** @brief 스킨 없는 사각형 하나입니다(강체 소품). 정점 · 인덱스는 `makeQuads( 1 )` 과 같다. */
+        static shared_ptr<Mesh> makeRigidQuad()
+        {
+            const shared_ptr<Mesh> skinned = makeQuads( 1u, false );
+            shared_ptr<Mesh>       rigid   = Mesh::create( MeshCPUAccess::Keep );
+            SW_EXPECT_TRUE( rigid->setGeometryWithTangents( vector<MeshVertex>( skinned->getCPUView().getVertices() ), vector<uint32>( skinned->getIndices() ) ) );
+            return rigid;
+        }
+
+        static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }
     };
 } // namespace
 
@@ -131,4 +146,152 @@ SW_TEST_CASE( MeshMergeTest, PartsWithAnotherBindPoseMoveToTheFirstPose )
     SW_EXPECT_NEAR( 0.0f, listVertex[1]._arrPosition[2], 1e-4f ); // 몸은 그대로다
     SW_EXPECT_NEAR( 5.0f, listVertex[5]._arrPosition[2], 1e-4f ); // 옷의 본 1 정점은 옮겼다
     SW_EXPECT_NEAR( 0.0f, listVertex[4]._arrPosition[2], 1e-4f ); // 옷의 본 0 정점은 바인드가 같아 그대로다
+}
+
+/**
+ * @brief [MeshMergeTest] 스킨 있는 부품과 없는 부품을 섞으면 거절하고, 소켓 본이 있는 강체 부품은 그 본 하나에 가중치 1 로 묶여 스킨 부품과 합쳐진다
+ * @details 변이: `validateMergeParts` 의 스킨 유무 검사를 빼면 섞인 병합이 성공하고 스킨 없는 부품의 정점이 스키닝에서 원점으로 접힌다.
+ *          강체 갈래의 본 번호를 빼면 소품이 본 0 을 따라간다.
+ */
+SW_TEST_CASE( MeshMergeTest, RefusesMixingSkinnedAndUnskinnedParts )
+{
+    using Internal              = MeshMergeTestInternal;
+    const shared_ptr<Mesh> body = Internal::makeQuads( 1u, false );
+    const shared_ptr<Mesh> prop = Internal::makeRigidQuad();
+
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name  = hashed_string( "Body" );
+    listPart[0]._pMesh = body.get();
+    listPart[1]._name  = hashed_string( "Prop" );
+    listPart[1]._pMesh = prop.get();
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
+
+    listPart[1]._socketBone                = 2u;
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    SW_REQUIRE_TRUE( result.has_value() );
+    const Mesh& merged = *result->_mesh;
+    SW_REQUIRE_EQUAL( 8u, merged.getVertexCount() );
+    SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( merged.getSkinVertices().size() ) );
+    SW_EXPECT_EQUAL( 4u, merged.getSkinBoneCount() ); // 뼈대는 첫 부품의 것이다
+    for ( uint32 vertex = 4u; vertex < 8u; ++vertex )
+    {
+        SW_EXPECT_EQUAL( 2u, static_cast<uint32>( merged.getSkinVertices()[vertex]._arrJoint[0] ) );
+        SW_EXPECT_NEAR( 1.0f, merged.getSkinVertices()[vertex]._arrWeight[0], 1e-6f );
+    }
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( merged.getSkinVertices()[1]._arrJoint[0] ) ); // 몸의 스킨은 그대로다
+
+    // 강체 부품의 거절: 소켓 본이 첫 부품의 본 수 밖 · 제 스킨이 있는 메시 · 뼈대를 줄 스킨 부품보다 앞.
+    listPart[1]._socketBone = 4u;
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
+    const shared_ptr<Mesh> skinnedProp = Internal::makeQuads( 1u, false );
+    listPart[1]._socketBone            = 2u;
+    listPart[1]._pMesh                 = skinnedProp.get();
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
+    listPart[1]._pMesh = prop.get();
+    std::swap( listPart[0], listPart[1] );
+    SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
+}
+
+/**
+ * @brief [MeshMergeTest] 강체 부품은 쉬는 변환으로 옮겨 합쳐지고, 떼어 내면 부품 공간으로 돌아와 스킨이 없다. 스킨 부품은 떼어 내도 스킨을 가진다
+ * @details 변이: `extractPart` 의 역변환을 빼면 떼어 낸 소품이 쉬는 자리에 남는다. 병합의 `transformVertex` 를 빼면 소품이 바인드 자세에서 원점에 놓인다.
+ */
+SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
+{
+    using Internal              = MeshMergeTestInternal;
+    const shared_ptr<Mesh> body = Internal::makeQuads( 1u, false );
+    const shared_ptr<Mesh> prop = Internal::makeRigidQuad();
+    // X 축으로 세워 +X 로 5 옮긴다 — 회전이 x 를 바꾸지 않아 옮긴 x 는 곱 순서 규약과 무관하게 원래 x + 5 다.
+    const float4x4 rest = float4x4::makeRotationX( MathUtil::kHalfPi ) * float4x4::makeTranslation( 5.0f, 0.0f, 0.0f );
+
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name          = hashed_string( "Body" );
+    listPart[0]._pMesh         = body.get();
+    listPart[1]._name          = hashed_string( "Prop" );
+    listPart[1]._pMesh         = prop.get();
+    listPart[1]._socketBone    = 3u;
+    listPart[1]._restTransform = rest;
+
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    SW_REQUIRE_TRUE( result.has_value() );
+    const vector<MeshVertex>& listMerged = result->_mesh->getCPUView().getVertices();
+    const vector<MeshVertex>& listProp   = prop->getCPUView().getVertices();
+    SW_REQUIRE_EQUAL( size_t( 8 ), listMerged.size() );
+    for ( size_t vertex = 0; vertex < listProp.size(); ++vertex )
+    {
+        const float3 expectedPosition = float3::transform( Internal::getPosition( listProp[vertex] ), rest );
+        const float3 mergedPosition   = Internal::getPosition( listMerged[4 + vertex] );
+        SW_EXPECT_NEAR( listProp[vertex]._arrPosition[0] + 5.0f, mergedPosition._x, 1e-4f );
+        SW_EXPECT_NEAR( 0.0f, ( mergedPosition - expectedPosition ).getLengthSquared(), 1e-6f );
+        // 노멀 +Z 는 X 축 회전으로 Y 축에 눕는다.
+        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( listMerged[4 + vertex]._arrNormal[1] ), 1e-4f );
+        SW_EXPECT_NEAR( 0.0f, listMerged[4 + vertex]._arrNormal[2], 1e-4f );
+    }
+    SW_EXPECT_NEAR( 1.0f, listMerged[0]._arrNormal[2], 1e-6f ); // 몸은 그대로다
+
+    const expected<shared_ptr<Mesh>> extracted = result->extractPart( hashed_string( "Prop" ) );
+    SW_REQUIRE_TRUE( extracted.has_value() );
+    const Mesh& part = **extracted;
+    SW_EXPECT_FALSE( part.hasSkin() );
+    SW_REQUIRE_EQUAL( prop->getVertexCount(), part.getVertexCount() );
+    SW_REQUIRE_EQUAL( prop->getIndexCount(), part.getIndexCount() );
+    for ( size_t vertex = 0; vertex < listProp.size(); ++vertex )
+    {
+        const float3 difference = Internal::getPosition( part.getCPUView().getVertices()[vertex] ) - Internal::getPosition( listProp[vertex] );
+        SW_EXPECT_NEAR( 0.0f, difference.getLengthSquared(), 1e-6f );
+        SW_EXPECT_NEAR( 1.0f, part.getCPUView().getVertices()[vertex]._arrNormal[2], 1e-4f );
+    }
+    for ( size_t corner = 0; corner < prop->getIndices().size(); ++corner )
+    {
+        SW_EXPECT_EQUAL( prop->getIndices()[corner], part.getIndices()[corner] );
+    }
+
+    const expected<shared_ptr<Mesh>> extractedBody = result->extractPart( hashed_string( "Body" ) );
+    SW_REQUIRE_TRUE( extractedBody.has_value() );
+    SW_EXPECT_TRUE( ( *extractedBody )->hasSkin() );
+    SW_EXPECT_EQUAL( 4u, ( *extractedBody )->getVertexCount() );
+    SW_EXPECT_EQUAL( 4u, ( *extractedBody )->getSkinBoneCount() );
+
+    const expected<shared_ptr<Mesh>> missing = result->extractPart( hashed_string( "Sheath" ) );
+    SW_REQUIRE_FALSE( missing.has_value() );
+    SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
+}
+
+/**
+ * @brief [MeshMergeTest] 피팅 결과의 덮인 삼각형은 굽기에서 빠져 정점이 압축되고 정점 델타가 더해지며, 그 구운 메시가 그대로 합쳐진다
+ * @details 병합은 보임 마스크 · 델타를 받지 않는다. 런타임은 `AppearanceMeshPart::assemble` 이 구운 메시를 병합에 넣는다.
+ *          변이: `bakeVertices` 의 보임 검사를 빼면 구운 정점이 8 개로 남고, 델타 더하기를 빼면 정점 1 의 z 가 0 이다.
+ */
+SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBeforeMerge )
+{
+    using Internal                = MeshMergeTestInternal;
+    const shared_ptr<Mesh> body   = Internal::makeQuads( 1u, false );
+    const shared_ptr<Mesh> outfit = Internal::makeQuads( 2u, false ); // 삼각형 넷 — 뒤 사각형(삼각형 2 · 3)이 덮였다
+
+    AppearanceGeometry welded;
+    CharacterMeshUtil::makeWeldedGeometry( *outfit, welded );
+    FitPartResult fit;
+    fit.initialize( outfit->getIndexCount() / 3u, welded.getVertexCount() );
+    fit.setTriangleVisible( 2u, false );
+    fit.setTriangleVisible( 3u, false );
+    fit._listVertexDelta[welded._listIndex[1]] = float3{ 0.0f, 0.0f, 3.0f }; // 삼각형 0 의 둘째 모서리(메시 정점 1)
+
+    const shared_ptr<Mesh> baked = CharacterMeshUtil::createBakedMesh( *outfit, vector_reference<const BodyMorphWeight>{}, &welded, &fit );
+    SW_REQUIRE_TRUE( baked != nullptr );
+    SW_REQUIRE_EQUAL( 4u, baked->getVertexCount() ); // 덮인 사각형의 정점 넷이 빠졌다
+    SW_EXPECT_EQUAL( 6u, baked->getIndexCount() );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( baked->getSkinVertices().size() ) );
+    SW_EXPECT_NEAR( 3.0f, baked->getCPUView().getVertices()[1]._arrPosition[2], 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, baked->getCPUView().getVertices()[0]._arrPosition[2], 1e-5f );
+
+    vector<MeshMergePart> listPart( 2 );
+    listPart[0]._name  = hashed_string( "Body" );
+    listPart[0]._pMesh = body.get();
+    listPart[1]._name  = hashed_string( "Outfit.Body" );
+    listPart[1]._pMesh = baked.get();
+    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    SW_REQUIRE_TRUE( result.has_value() );
+    SW_EXPECT_EQUAL( 8u, result->_mesh->getVertexCount() );
+    SW_EXPECT_EQUAL( 12u, result->_mesh->getIndexCount() );
+    SW_EXPECT_NEAR( 3.0f, result->_mesh->getCPUView().getVertices()[5]._arrPosition[2], 1e-5f );
 }

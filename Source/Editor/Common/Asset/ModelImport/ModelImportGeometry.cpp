@@ -194,7 +194,7 @@ namespace sw::editor
     }
 
     bool ModelImportGeometry::appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
-                                                  cgltf_size vertexCount, ModelImportUtil::MergedMesh& inoutMesh )
+                                                  cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const size_t totalCount = inoutMesh._listVertex.size();
         // 이름 → 번호를 한 번 색인한다 — 모프마다 이름 목록을 훑지 않는다(모프 수의 제곱). 새 이름은 목록 끝에 붙는다(순서 그대로).
@@ -290,7 +290,7 @@ namespace sw::editor
         return accessors;
     }
 
-    float4 ModelImportGeometry::readPrimitiveBaseColor( const cgltf_primitive& primitive, ModelImportUtil::MergedMesh& inoutMesh )
+    float4 ModelImportGeometry::readPrimitiveBaseColor( const cgltf_primitive& primitive, ModelImportUtil::ImportMesh& inoutMesh )
     {
         float4 baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
         if ( primitive.material != nullptr && primitive.material->has_pbr_metallic_roughness != 0 )
@@ -310,7 +310,7 @@ namespace sw::editor
     }
 
     bool ModelImportGeometry::appendPrimitiveVertices( const cgltf_primitive& primitive, const PrimitiveAccessors& accessors, const float32 ( &arrWorld )[16], const ModelImportUtil::SkinBinding* pSkin,
-                                                       ModelImportUtil::MergedMesh& inoutMesh )
+                                                       ModelImportUtil::ImportMesh& inoutMesh )
     {
         // 정점 속성은 접근자 단위로 통째로 읽는다 — 정점 하나씩 읽다 실패한 칸을 0 · 흰색으로 남기지 않는다(못 읽으면 임포트가 실패한다).
         const cgltf_size vertexCount = accessors._pPosition->count;
@@ -367,7 +367,7 @@ namespace sw::editor
     }
 
     bool ModelImportGeometry::appendPrimitive( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], const ModelImportUtil::SkinBinding* pSkin,
-                                               ModelImportUtil::MergedMesh& inoutMesh )
+                                               ModelImportUtil::ImportMesh& inoutMesh )
     {
         if ( primitive.type != cgltf_primitive_type_triangles )
         {
@@ -394,7 +394,7 @@ namespace sw::editor
     }
 
     void ModelImportGeometry::appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
-                                                        cgltf_size vertexCount, ModelImportUtil::MergedMesh& inoutMesh )
+                                                        cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const cgltf_size indexCount   = primitive.indices != nullptr ? primitive.indices->count : vertexCount;
         const bool       bSwapWinding = computeDeterminant3( arrWorld ) >= 0.0f;
@@ -482,7 +482,7 @@ namespace sw::editor
         return promotedCount;
     }
 
-    void ModelImportGeometry::applyRule( const ModelImportRule& rule, ModelImportUtil::MergedMesh& inoutMesh )
+    void ModelImportGeometry::applyRule( const ModelImportRule& rule, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const float3 translation = ModelImportUtil::convertToEngineSpace( float3{ rule._arrTranslation } );
         if ( translation.getLength() > 0.0f )
@@ -512,7 +512,7 @@ namespace sw::editor
         }
     }
 
-    bool ModelImportGeometry::appendNode( const cgltf_node& node, ModelImportUtil::MergedMesh& inoutMesh )
+    bool ModelImportGeometry::appendNode( const cgltf_node& node, ModelImportUtil::ImportMesh& inoutMesh )
     {
         if ( node.mesh != nullptr )
         {
@@ -582,7 +582,7 @@ namespace sw::editor
         return skin;
     }
 
-    void ModelImportGeometry::optimizeTriangleRange( ModelImportUtil::MergedMesh& inoutMesh, size_t begin, size_t end )
+    void ModelImportGeometry::optimizeTriangleRange( ModelImportUtil::ImportMesh& inoutMesh, size_t begin, size_t end )
     {
         if ( end <= begin || inoutMesh._listVertex.empty() )
             return;
@@ -593,14 +593,14 @@ namespace sw::editor
         meshopt_optimizeOverdraw( pIndex, pIndex, indexCount, &inoutMesh._listVertex[0]._position._x, vertexCount, sizeof( ModelImportUtil::ImportVertex ), kOverdrawThreshold );
     }
 
-    void ModelImportGeometry::makeMeshData( ModelImportUtil::MergedMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData )
+    void ModelImportGeometry::makeMeshData( ModelImportUtil::ImportMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData )
     {
         // 메시 전체를 한 묶음으로 최적화한다 — 구간이 있는 메시는 묶음마다 최적화하고 순서를 지켜 펼친다(populateMaterialSections · makeMeshDataInOrder).
         optimizeTriangleRange( inoutMesh, 0, inoutMesh._listIndex.size() / 3 );
         makeMeshDataInOrder( inoutMesh, skinBoneCount, outData );
     }
 
-    void ModelImportGeometry::makeMeshDataInOrder( const ModelImportUtil::MergedMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData )
+    void ModelImportGeometry::makeMeshDataInOrder( const ModelImportUtil::ImportMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData )
     {
         outData = MeshAssetData{};
         if ( inoutMesh._listIndex.empty() )
@@ -659,7 +659,7 @@ namespace sw::editor
         }
     }
 
-    bool ModelImportGeometry::makeLODLevels( const BakeStageKey<MeshLODLevel>& /*key*/, const ModelImportUtil::MergedMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
+    bool ModelImportGeometry::makeLODLevels( const BakeStageKey<MeshLODLevel>& /*key*/, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
     {
         outListLevel.clear();
         if ( rule._listLOD.empty() )
@@ -675,7 +675,7 @@ namespace sw::editor
             const size_t              sourceTriangleCount = sourceIndexCount / 3;
             const size_t              targetIndexCount    = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * lodRule._triangleRatio ), size_t( 1 ) ) * 3;
             // 펼치기는 인덱스 메시를 받는다 — 정점은 원본 그대로, 인덱스만 단순화한 것으로 바꾼다(단순화는 정점을 옮기지 않고 고른다).
-            ModelImportUtil::MergedMesh simplified{};
+            ModelImportUtil::ImportMesh simplified{};
             simplified._listVertex = mesh._listVertex;
             simplified._listIndex.resize( sourceIndexCount );
             float32      resultError = 0.0f;

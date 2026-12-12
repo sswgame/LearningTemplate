@@ -7661,6 +7661,9 @@
     "HidingGhostRuntime": "HidingGhostInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
     "EditorOverlayBarRuntime": "EditorOverlayBarInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
     "NodeRuntime": "NodeInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
+    "MergedMesh": "ImportMesh — 모델 임포터의 프리미티브 합친 메시다. 형상 수준 부품 병합 sw::MergedMesh 는 CharacterMeshUtil::mergeMeshes 하나로 모았다",
+    "MergedPartRange": "MeshMergePartRange(CharacterMeshUtil.h) — 형상 수준 부품 병합(MergedMesh.h)을 메시 수준 CharacterMeshUtil::mergeMeshes 하나로 모았다(2026-12-12)",
+    "MergedSection": "MeshSection(합친 메시의 구간, 범위는 MeshMergeRange) — 형상 수준 부품 병합(MergedMesh.h)을 메시 수준 CharacterMeshUtil::mergeMeshes 하나로 모았다(2026-12-12)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
