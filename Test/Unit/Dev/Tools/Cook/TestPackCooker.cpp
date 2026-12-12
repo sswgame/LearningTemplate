@@ -51,12 +51,12 @@ namespace
         return config;
     }
 
-    bool includes( const PackConfig& config, string_view relativePath, string_view buildTarget = {} )
+    bool includes( const PackConfig& config, string_view relativePath, BuildTarget buildTarget = BuildTarget::Game )
     {
         return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, kShaderFolder, buildTarget );
     }
 
-    bool includesStaged( const PackConfig& config, string_view relativePath, string_view buildTarget = {} )
+    bool includesStaged( const PackConfig& config, string_view relativePath, BuildTarget buildTarget = BuildTarget::Game )
     {
         return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Staged, config, kShaderFolder, buildTarget );
     }
@@ -182,15 +182,21 @@ SW_TEST_CASE( PackCookerTest, ShaderSourcesAndOtherBackendsAreExcluded )
 }
 
 /**
- * @brief [PackCookerTest] 빌드 타깃이 빼는 종류(전용 서버의 `Texture`)는 원본 · 스테이징 모두 빼고, 다른 타깃 · 빈 타깃은 담는다
+ * @brief [PackCookerTest] 빌드 타깃이 빼는 종류(전용 서버의 `Texture`)는 원본 · 스테이징 모두 빼고, 다른 타깃은 담는다
+ * @details 타깃 이름은 작업 키 · 스테이징 폴더(`Client-dx12`)에 든다. 철자가 바뀌면 모든 팩을 다시 구우므로 여기서 고정한다.
  */
 SW_TEST_CASE( PackCookerTest, BuildTargetExcludesItsAssetKinds )
 {
     const PackConfig config = makeConfig();
-    SW_EXPECT_FALSE( includes( config, "textures/rock.dds", "Server" ) );
-    SW_EXPECT_TRUE( includes( config, "textures/rock.dds", "Game" ) );
-    SW_EXPECT_FALSE( includesStaged( config, "textures/rock.dds", "Server" ) );
+    SW_EXPECT_FALSE( includes( config, "textures/rock.dds", BuildTarget::Server ) );
+    SW_EXPECT_TRUE( includes( config, "textures/rock.dds", BuildTarget::Game ) );
+    SW_EXPECT_TRUE( includes( config, "textures/rock.dds", BuildTarget::Client ) );
+    SW_EXPECT_FALSE( includesStaged( config, "textures/rock.dds", BuildTarget::Server ) );
     SW_EXPECT_TRUE( includesStaged( config, "textures/rock.dds" ) );
+
+    SW_EXPECT_EQUAL( string( "Game" ), string( BuildTargetInfo::getName( BuildTarget::Game ) ) );
+    SW_EXPECT_EQUAL( string( "Client" ), string( BuildTargetInfo::getName( BuildTarget::Client ) ) );
+    SW_EXPECT_EQUAL( string( "Server" ), string( BuildTargetInfo::getName( BuildTarget::Server ) ) );
 }
 
 /**
@@ -292,14 +298,14 @@ SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
     project.assignFormatTruncated( "localization/engine%#", LocalizationProject::kExtension );
     fixed_string<constant::buffer::kMax128> cookedTable;
     cookedTable.assignFormatTruncated( "localization/engine.ko%#", LocalizationBinaryTable::kExtension );
-    for ( const utf8* pBuildTarget : { "Game", "Client", "Server" } )
+    for ( const BuildTarget buildTarget : { BuildTarget::Game, BuildTarget::Client, BuildTarget::Server } )
     {
         fixed_string<constant::buffer::kMax64> label;
-        label.assignFormatTruncated( "build target %#", pBuildTarget );
-        SW_EXPECT_FALSE_MSG( includes( config, stringTable, pBuildTarget ), label );
-        SW_EXPECT_FALSE_MSG( includes( config, translationTable, pBuildTarget ), label );
-        SW_EXPECT_TRUE_MSG( includes( config, project, pBuildTarget ), label );
-        SW_EXPECT_TRUE_MSG( includesStaged( config, cookedTable, pBuildTarget ), label );
+        label.assignFormatTruncated( "build target %#", BuildTargetInfo::getName( buildTarget ) );
+        SW_EXPECT_FALSE_MSG( includes( config, stringTable, buildTarget ), label );
+        SW_EXPECT_FALSE_MSG( includes( config, translationTable, buildTarget ), label );
+        SW_EXPECT_TRUE_MSG( includes( config, project, buildTarget ), label );
+        SW_EXPECT_TRUE_MSG( includesStaged( config, cookedTable, buildTarget ), label );
     }
 }
 

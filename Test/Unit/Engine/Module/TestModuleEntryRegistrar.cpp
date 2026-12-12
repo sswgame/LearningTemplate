@@ -30,7 +30,7 @@ namespace
         {
             FakeRegistry* _pRegistry{ nullptr };
 
-            void*                    findInScope( const uint64 typeHash ) const override { return typeHash == getSubsystemTypeHash<FakeRegistry>() ? _pRegistry : nullptr; }
+            void*                    findInScope( const uint64 typeHash ) const override { return typeHash == Hash::computeTypeKey<FakeRegistry>() ? _pRegistry : nullptr; }
             const ISubsystemLocator* getParentScope() const override { return nullptr; }
         };
 

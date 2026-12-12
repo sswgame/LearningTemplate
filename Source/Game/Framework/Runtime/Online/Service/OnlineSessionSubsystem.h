@@ -86,7 +86,7 @@ namespace sw
         template <class T>
         [[nodiscard]] T* find() const
         {
-            return static_cast<T*>( findByType( getSubsystemTypeHash<T>() ) );
+            return static_cast<T*>( findByType( Hash::computeTypeKey<T>() ) );
         }
         /** @brief 올라온 키트 클라이언트 @p T 입니다. 없으면 멈춥니다 - 게임 매니페스트에 키트 의존을 적지 않은 결함입니다. */
         template <class T>

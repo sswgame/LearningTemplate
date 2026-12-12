@@ -98,7 +98,7 @@ def make_header_text(spec: CookContractConfig) -> str:
 
 /**
  * @brief 빌드 타깃 이름 전부입니다(CMake `SW_TARGET_TYPE`). X( Target ).
- * @details 위 표에 줄이 없는 타깃(`Game` · `Client`)도 든다. 타깃 이름을 받는 자리(`AssetPaths::setHostTarget` · `isExcludedForTarget`)가 모르는 이름을 오류로 거절한다.
+ * @details 위 표에 줄이 없는 타깃(`Game` · `Client`)도 든다. 열거형 `BuildTarget`(Core/Base/BuildTarget.h)의 열거자와 이름이 이 표에서 나온다.
  */
 {_emit_macro("SW_BUILD_TARGET_TABLE", list(LIST_BUILD_TARGET))}
 """)

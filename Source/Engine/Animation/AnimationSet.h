@@ -11,8 +11,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/set.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -66,6 +66,15 @@ namespace sw
         string _retargetProfile{};    ///< 구운 클립이면 그 프로필(비면 원본 그대로다)
         string _retargetSourceClip{}; ///< 구운 클립이면 원본 클립 경로(가져오기가 이것을 `_clipPath` 로 굽는다)
     };
+
+    /** @brief 줄을 이름으로 견줍니다. 이름 글(`string_view`)과도 견줘 찾을 때 줄을 만들지 않는다. */
+    struct AnimationSetEntryNameLess
+    {
+        using is_transparent = void;
+        bool operator()( const AnimationSetEntry& left, const AnimationSetEntry& right ) const { return left._name < right._name; }
+        bool operator()( const AnimationSetEntry& left, string_view right ) const { return string_view{ left._name } < right; }
+        bool operator()( string_view left, const AnimationSetEntry& right ) const { return left < string_view{ right._name }; }
+    };
 } // namespace sw
 
 namespace sw
@@ -99,7 +108,7 @@ namespace sw
         /** @brief 원본 클립을 프로필로 구운 클립의 자원 경로입니다(`EngineConfig::_retargetedClipFolder/<프로필 이름>/<원본 클립 파일 이름>`). 가져오기가 쓰고 셋이 읽는다 — 두 쪽이 이 하나로 맞춘다. */
         [[nodiscard]] static string makeRetargetedClipPath( string_view profilePath, string_view sourceClipPath );
         /** @brief 이름순 표입니다. */
-        [[nodiscard]] const vector<AnimationSetEntry>& getEntries() const { return _listEntry; }
+        [[nodiscard]] const set<AnimationSetEntry, AnimationSetEntryNameLess>& getEntries() const { return _uniqueEntry; }
 
         /** @brief 클립 한 줄을 넣습니다(임포트가 쓴다). 같은 이름이면 바꿉니다. */
         void setClip( string_view name, string_view clipPath );
@@ -125,11 +134,11 @@ namespace sw
         [[nodiscard]] bool parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context, ChainLoad& chain );
         /** @brief 셋 파일을 @p depth 번째 사슬 칸으로 읽습니다. 이미 읽은 파일은 @p chain 이 쥔 것을 돌려줍니다. 틀리면 nullptr 입니다. */
         [[nodiscard]] static const AnimationSet* loadChained( string_view path, uint32 depth, ChainLoad& chain );
-        /** @brief 정렬을 지키며 한 줄을 넣습니다. */
-        void insertEntry( string name, string clipPath );
+        /** @brief 한 줄을 넣습니다. 같은 이름이 있으면 바꿉니다. */
+        void insertEntry( AnimationSetEntry entry );
 
     private:
-        vector<AnimationSetEntry> _listEntry;
+        set<AnimationSetEntry, AnimationSetEntryNameLess> _uniqueEntry;
     };
 
     /** @brief 애니메이션 셋을 경로로 나눠 줍니다("AnimationSet"). 같은 셋을 쓰는 캐릭터 백 명이 XML 을 백 번 읽지 않습니다. */

@@ -36,6 +36,7 @@
 #include "Engine/Scene/SceneDataLayerState.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSettings.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -114,20 +115,26 @@ namespace sw
         }
 
         /** @brief 세이브에 싣는 묶음 하나의 상태입니다. */
-        struct SavedGroup
+        struct SW_API SavedGroup
         {
             vector<string>                         _listLayer;
             vector<SceneDocument::SceneObjectNode> _listHeldNode;
             bool                                   _bStateHeld{ false };
+
+            void serializeState( StateIO& io );
         };
-        /** @brief 세이브의 데이터 레이어 몫입니다. */
-        struct SaveState
+        /** @brief 세이브의 데이터 레이어 몫입니다. 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
+        struct SW_API SaveState
         {
             vector<string>     _listActiveLayer;
             vector<SavedGroup> _listGroup;
+
+            SW_DECLARE_STATE_IO();
         };
         /** @brief 켜진 레이어와 묶음마다의 상태(지어 있으면 지금 떠서, 내려가 있으면 떠 둔 것)를 @p outBytes 에 씁니다(비우고 채운다). 씬을 받지 않았으면 빈 목록입니다. */
         void writeSaveState( vector<uint8>& outBytes ) const;
+        /** @brief `writeSaveState` 가 쓸 값을 @p outState 에 채웁니다(바이트 없이 — 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다). */
+        void captureSaveState( SaveState& outState ) const;
         /** @brief `writeSaveState` 의 짝입니다(검증 — 씬을 건드리지 않는다). 잘렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 켜진 레이어 · 묶음 상태를 얹습니다(매니저를 비운 뒤). 다음 갱신이 켜진 묶음을 그 상태로 짓습니다. 문서에 없는 묶음 · 선언하지 않은 레이어는 오류를 남기고 건너뜁니다. */

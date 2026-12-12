@@ -381,7 +381,7 @@ namespace sw
     RecastNavMesh::RecastNavMesh()
         : _agentType{}
         , _grid{}
-        , _listDisabledLinkID{}
+        , _uniqueDisabledLinkID{}
         , _arrQuery{}
         , _querySlotCount{ 0 }
         , _pSharedQuery{ nullptr }
@@ -586,7 +586,7 @@ namespace sw
             // 실패해도 옛 묶음을 다시 지어 폴리곤 참조가 바뀌므로 번호는 늘 올린다.
             ++_revision;
             const bool bInstalled = _pTileCache->installPack( tile, *_pNavMesh );
-            if ( _listDisabledLinkID.empty() == false )
+            if ( _uniqueDisabledLinkID.empty() == false )
                 applyLinkFlags( tile._tileX, tile._tileZ );
             return bInstalled;
         }
@@ -629,7 +629,7 @@ namespace sw
         if ( tile._bytes.empty() )
             return true;
         // 새 타일은 베이크한 표시(모두 열림)로 들어온다 — 막힌 링크를 다시 막는다.
-        if ( _listDisabledLinkID.empty() == false )
+        if ( _uniqueDisabledLinkID.empty() == false )
             applyLinkFlags( tile._tileX, tile._tileZ );
         return true;
     }
@@ -650,7 +650,7 @@ namespace sw
             {
                 const dtOffMeshConnection& link      = pTile->offMeshCons[linkIndex];
                 const dtPoly&              poly      = pTile->polys[link.poly];
-                const bool                 bDisabled = std::binary_search( _listDisabledLinkID.begin(), _listDisabledLinkID.end(), link.userId );
+                const bool                 bDisabled = _uniqueDisabledLinkID.count( link.userId ) > 0;
                 const uint16               flags     = bDisabled ? static_cast<uint16>( 0 ) : RecastUtil::toPolyFlags( poly.getArea() );
                 (void)_pNavMesh->setPolyFlags( base | static_cast<dtPolyRef>( link.poly ), flags ); // 참조는 방금 이 타일에서 만든 것이라 실패하지 않는다
             }
@@ -697,7 +697,7 @@ namespace sw
             return false;
         ++_revision;
         // 캐시가 다시 지은 타일은 베이크한 표시(모두 열림)로 들어온다 — 막힌 링크를 다시 막는다.
-        if ( _listDisabledLinkID.empty() == false )
+        if ( _uniqueDisabledLinkID.empty() == false )
             applyLinkFlagsToAllTiles();
         return true;
     }
@@ -706,14 +706,9 @@ namespace sw
     {
         if ( linkID == 0 )
             return;
-        const auto found    = std::lower_bound( _listDisabledLinkID.begin(), _listDisabledLinkID.end(), linkID );
-        const bool bPresent = found != _listDisabledLinkID.end() && *found == linkID;
-        if ( bPresent == ( bEnabled == false ) )
+        const bool bChanged = bEnabled ? _uniqueDisabledLinkID.erase( linkID ) > 0 : _uniqueDisabledLinkID.insert( linkID ).second;
+        if ( bChanged == false )
             return;
-        if ( bEnabled )
-            _listDisabledLinkID.erase( found );
-        else
-            _listDisabledLinkID.insert( found, linkID );
         ++_revision;
         if ( _pNavMesh == nullptr )
             return;
@@ -722,7 +717,7 @@ namespace sw
 
     bool RecastNavMesh::isOffMeshLinkEnabled( uint32 linkID ) const
     {
-        return std::binary_search( _listDisabledLinkID.begin(), _listDisabledLinkID.end(), linkID ) == false;
+        return _uniqueDisabledLinkID.count( linkID ) == 0;
     }
 
     void RecastNavMesh::collectTiles( vector<NavTileData>& outListTile ) const

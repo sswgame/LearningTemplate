@@ -155,6 +155,38 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     SW_EXPECT_EQUAL( int32{ 11 }, pValue->_value ); // 시작이 kSpawnValue 로 덮은 뒤 읽은 값으로 돌아왔다
 }
 
+/**
+ * @brief [ComponentStateCodecTest] 놓인 파생은 지연 파괴의 소멸 알림이 장부에서 지운다. 남은 파생이 없는 주인은 파생 상태가 없다
+ * @details 변이: 알림을 받지 않으면 놓인 파생이 주인 목록에 남아 `hasDerivedStateOf` 가 true 로 남는다.
+ */
+SW_TEST_CASE( ComponentStateCodecTest, ReleasedDerivedIsForgottenByLedger )
+{
+    GameObjectManager manager;
+    GameObject*       pOwner = manager.createGameObject( hashed_string( "Spawner" ) );
+    SW_REQUIRE_NOT_NULL( pOwner );
+    const HandleTargetTestComponent* pSpawner = pOwner->addComponent<HandleTargetTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSpawner );
+    GameObject* pFirst  = manager.createGameObject( hashed_string( "Body" ) );
+    GameObject* pSecond = manager.createGameObject( hashed_string( "Body" ) );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    pSpawner->recordDerived( *pFirst, DerivedKey::make( 1, 0 ) );
+    pSpawner->recordDerived( *pSecond, DerivedKey::make( 1, 1 ) );
+    vector<DerivedSpawnRecord> listRecord;
+    manager.collectDerivedSpawnsOf( *pSpawner, listRecord );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listRecord.size() );
+
+    manager.destroyGameObject( pFirst );
+    manager.processDeferredDestruction();
+    manager.collectDerivedSpawnsOf( *pSpawner, listRecord );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
+    SW_EXPECT_TRUE( manager.hasDerivedStateOf( *pSpawner ) );
+
+    manager.destroyGameObject( pSecond );
+    manager.processDeferredDestruction();
+    SW_EXPECT_FALSE( manager.hasDerivedStateOf( *pSpawner ) );
+}
+
 /** @brief [ComponentStateCodecTest] 같은 형식 이름의 코덱을 정적 등록 길로 두 번 올리면 공용 겹침 로그를 남기고 거절한다. 먼저 오른 코덱이 남는다 */
 SW_TEST_CASE( ComponentStateCodecTest, DuplicateTypeNameIsRejectedWithLog )
 {

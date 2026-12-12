@@ -9,7 +9,6 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 
@@ -24,6 +23,9 @@ namespace sw
          * @details 자동화 체인(ctest `Scenario.*`)은 구성과 무관하게 `-gv_validateBindlessIndex=DeadIndex` 로 켠다(Test/Integration/Scenario/CMakeLists.txt — 부하 측정은 빼고).
          */
         constexpr BindlessIndexCheck kDefaultBindlessIndexCheck = build::kDebug ? BindlessIndexCheck::DeadIndex : BindlessIndexCheck::Off;
+        /// 정책의 uint8 칸(안개 단면 · 메시지 예산)에 담을 수 있는 범위입니다. froxel 조각 수로 자르는 일은 렌더러가 한다.
+        constexpr int32 kUint8FieldMin = 0;
+        constexpr int32 kUint8FieldMax = static_cast<int32>( std::numeric_limits<uint8>::max() );
     } // namespace
 
     /**
@@ -32,7 +34,8 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_gpuMessages, false, "셰이더 메시지(SW_GPU_PRINT · SW_GPU_LOG · SW_GPU_ASSERT) 를 켠다 - 셰이더가 UAV 링에 기록하고 CPU 가 몇 프레임 뒤 로그로 낸다" );
     /** @brief `-gv_gpuMessageLogBudget=N`: `SW_GPU_LOG` 가 메시지 id 하나당 한 프레임에 적는 기록 수(언리얼 ShaderPrint 의 최대 글자 수와 같은 상한). */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_gpuMessageLogBudget, RenderDiagnosticsPolicy{}._gpuMessageLogBudget, "SW_GPU_LOG 가 메시지 id 하나당 한 프레임에 적는 기록 수 (0 .. 255)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_gpuMessageLogBudget, RenderDiagnosticsPolicy{}._gpuMessageLogBudget, "SW_GPU_LOG 가 메시지 id 하나당 한 프레임에 적는 기록 수 (0 .. 255)", kUint8FieldMin,
+                                   kUint8FieldMax );
     /** @brief `-gv_nanCheck=1`: 그래프가 끝난 뒤 주 시점의 부동소수 패스 출력을 컴퓨트로 훑어 NaN · Inf 를 패스 이름과 함께 로그로 낸다(언리얼 r.CheckNaN, DX12 · Vulkan 만). */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_nanCheck, false, "패스 출력 텍스처의 NaN/Inf 를 컴퓨트로 세고 패스 이름과 함께 로그로 낸다 (DX12 · Vulkan 만)" );
     /** @brief `-gv_shaderDebugCodegen=1`: 실행 중 셰이더 컴파일을 디버그 코드젠으로(RenderDoc 에서 한 줄씩, 언리얼 `r.Shaders.Optimize=0`). 기동 때 컴파일한 셰이더도 따르므로 명령줄로 준다. */
@@ -49,26 +52,23 @@ namespace sw
     /** @brief `-gv_fogDebugView=<보기>`: 안개 패스의 진단 보기. 에디터의 볼륨 안개 창이 이 이름으로 고른다. */
     SW_TEST_GLOBAL_VARIABLE( FogDebugView, gv_fogDebugView, FogDebugView::None, "안개 진단 보기 (None / Compare=왼쪽 볼륨 · 오른쪽 평범 / Scattering / Transmittance=froxel 단면)" );
     /** @brief `-gv_fogDebugSlice=N`: 진단 단면의 거리 조각(큰 번호가 먼 조각, 그 조각까지 누적한 값). 범위 밖은 렌더러가 froxel 조각 수로 자른다. */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_fogDebugSlice, RenderDiagnosticsPolicy{}._fogDebugSlice, "안개 진단 단면의 거리 조각 (0 .. 31, 큰 번호가 먼 조각)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice, RenderDiagnosticsPolicy{}._fogDebugSlice, "안개 진단 단면의 거리 조각 (0 .. 31, 큰 번호가 먼 조각)", kUint8FieldMin, kUint8FieldMax );
 
     namespace
     {
         struct RenderDiagnosticsVariablesInternal
         {
-            /// 정책의 uint8 칸(안개 단면 · 메시지 예산)에 담을 수 있는 범위입니다 — froxel 조각 수로 자르는 일은 렌더러가 한다.
-            static constexpr int32 kUint8FieldMin = 0;
-            static constexpr int32 kUint8FieldMax = static_cast<int32>( std::numeric_limits<uint8>::max() );
-
+            // uint8 칸에 담기는 범위는 두 변수의 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`).
             static void fill( RenderDiagnosticsPolicy& inoutPolicy )
             {
                 inoutPolicy._bGPUMessages        = gv_gpuMessages ? SW_TRUE : SW_FALSE;
-                inoutPolicy._gpuMessageLogBudget = static_cast<uint8>( MathUtil::clamp( static_cast<int32>( gv_gpuMessageLogBudget ), kUint8FieldMin, kUint8FieldMax ) );
+                inoutPolicy._gpuMessageLogBudget = static_cast<uint8>( static_cast<int32>( gv_gpuMessageLogBudget ) );
                 inoutPolicy._bNanCheck           = gv_nanCheck ? SW_TRUE : SW_FALSE;
                 inoutPolicy._bShaderDebugCodegen = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
                 inoutPolicy._bindlessIndexCheck  = gv_validateBindlessIndex;
                 inoutPolicy._lightGridProducer   = gv_lightCulling;
                 inoutPolicy._fogDebugView        = gv_fogDebugView;
-                inoutPolicy._fogDebugSlice       = static_cast<uint8>( MathUtil::clamp( static_cast<int32>( gv_fogDebugSlice ), kUint8FieldMin, kUint8FieldMax ) );
+                inoutPolicy._fogDebugSlice       = static_cast<uint8>( static_cast<int32>( gv_fogDebugSlice ) );
             }
         };
     } // namespace

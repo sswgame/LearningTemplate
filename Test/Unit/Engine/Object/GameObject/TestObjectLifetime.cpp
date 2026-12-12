@@ -7,6 +7,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
+#include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
@@ -63,6 +64,34 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearReapsAChainThatUsesEveryRound )
     SW_EXPECT_EQUAL( GameObjectRegistry::kMaxClearRounds - 1, spawnCount );
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) ) == nullptr );
     manager.update( GameSeconds{ kFrameSeconds } );
+}
+
+/**
+ * @brief [ObjectLifetimeTest] 해체 콜백이 같은 id 로 다시 만든 오브젝트의 id 는 소멸 알림(`onObjectsDestroyed`)에 들지 않는다
+ * @details 받는 쪽은 알린 id 의 기록을 지운다. 다시 만든 오브젝트는 살아 있으니 그 기록이 남아야 한다.
+ *          변이: 산 id 거르기를 오브젝트 해체(콜백) 앞으로 옮기면 그때는 아직 다시 만들기 전이라 id 가 알려지고 항목이 지워진다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, IDRecreatedByTeardownCallbackIsNotAnnouncedAsDestroyed )
+{
+    GameObjectManager                          manager;
+    PrefabInstanceRegistrySubsystem&           registry        = manager.getSubsystem<PrefabInstanceRegistrySubsystem>();
+    uint32                                     spawnCount      = 0;
+    GameObject*                                pSpawner        = manager.createGameObject( hashed_string( "Respawner" ) );
+    LifetimeSpawnOnDestroyTestComponent* const pSpawnComponent = pSpawner->addComponent<LifetimeSpawnOnDestroyTestComponent>();
+    pSpawnComponent->_pSpawnCount                              = &spawnCount;
+    pSpawnComponent->_bReuseOwnerID                            = true;
+    const uint64 objectID                                      = pSpawner->getObjectID();
+    registry.registerNestedPart( objectID, objectID, "prefabs/part.prefab.xml", "Respawner" );
+    manager.beginPlay();
+    manager.update( GameSeconds{ kFrameSeconds } );
+
+    manager.destroyGameObject( pSpawner );
+    manager.processDeferredDestruction();
+    SW_EXPECT_EQUAL( 1u, spawnCount );
+    const GameObject* const pRecreated = manager.findGameObjectByID( objectID );
+    SW_REQUIRE_NOT_NULL( pRecreated ); // 같은 id 를 받았다(이름이 다르면 새 id 로 만든 것이다)
+    SW_EXPECT_TRUE( pRecreated->getName() == hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) );
+    SW_EXPECT_NOT_NULL( registry.findNestedPart( objectID ) );
 }
 
 /**

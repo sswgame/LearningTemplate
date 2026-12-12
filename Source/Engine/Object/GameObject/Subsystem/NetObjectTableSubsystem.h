@@ -22,6 +22,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/map.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
@@ -102,13 +103,15 @@ namespace sw
         };
 
         const Entry* findSceneEntry( NetObjectID netID ) const;
-        const Entry* findSpawnedEntryByObject( GameObjectHandle object ) const;
+        /** @brief 오브젝트의 생성 번호입니다. 없으면 0 입니다(생성 번호는 `kSpawnedBit` 가 켜져 0 이 아니다). */
+        NetObjectID findSpawnedID( GameObjectHandle object ) const;
 
     private:
         GameObjectManager* _pManager;
-        vector<Entry>      _listScene;   ///< 번호 순서(이분 탐색)
-        vector<Entry>      _listSpawned; ///< 번호 순서(새 번호가 늘 크다 — 클라이언트의 묶기는 끼워 넣는다)
-        /// 오브젝트 → 생성 번호. `_listSpawned` 와 항상 함께 고친다(오브젝트로 찾을 때 목록을 훑지 않는다 — N 개에 O(1) + 이분 탐색).
+        /// 번호 순서(이분 탐색). `sw::map` 이 아닌 까닭: 잡기가 지워진 오브젝트를 제자리에서 한 번에 거르는데(`VectorUtil::removeIf`) `sw::map` 에는 조건 지우기가 없어 원소마다 지우면 O(N²)다.
+        vector<Entry>                      _listScene;
+        map<NetObjectID, GameObjectHandle> _mapSpawnedObject; ///< 생성 번호 → 오브젝트(번호 순서)
+        /// 오브젝트 → 생성 번호. `_mapSpawnedObject` 와 항상 함께 고친다(오브젝트로 찾을 때 표를 훑지 않는다).
         unordered_map<GameObjectHandle, NetObjectID> _mapSpawnedNetID;
         IDAllocator<uint64>                          _spawnedSerialAllocator; ///< 생성 일련번호(번호는 일련번호 × 2 + `kSpawnedBit`)
         uint32                                       _spawnedRevision;

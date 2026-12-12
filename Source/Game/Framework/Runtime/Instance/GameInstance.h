@@ -229,7 +229,7 @@ namespace sw
         {
             if ( _gameScope.registerBorrowed( pService ) )
                 return true;
-            reportScopedSubsystemConflict( getSubsystemTypeHash<T>() );
+            reportScopedSubsystemConflict( Hash::computeTypeKey<T>() );
             return false;
         }
         /** @brief 이 인스턴스의 게임 범위입니다(기동 뒤 `game::findGameScope()` 와 같다). */

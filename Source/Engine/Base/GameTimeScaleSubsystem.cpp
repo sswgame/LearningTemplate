@@ -14,7 +14,7 @@ namespace sw
 {
 
     /** @brief 게임 시간 배율입니다(1 = 실시간). 에디터 툴바 · 콘솔 `timescale` 도 이 값을 바꿉니다. */
-    SW_GLOBAL_VARIABLE( float32, gv_timeScale, 1.0f, "게임 시간 배율 (1=실시간, 0.25=슬로 모션, 0=멈춤)" );
+    SW_GLOBAL_VARIABLE_RANGE( float32, gv_timeScale, 1.0f, "게임 시간 배율 (1=실시간, 0.25=슬로 모션, 0=멈춤)", GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale );
 
     GameTimeScaleSubsystem::GameTimeScaleSubsystem()
         : _arrPauseRequestCount{}
@@ -32,7 +32,7 @@ namespace sw
 
     float32 GameTimeScaleSubsystem::getSetting() const
     {
-        return MathUtil::clamp( static_cast<float32>( gv_timeScale ), kMinScale, kMaxScale );
+        return gv_timeScale; // 범위는 정의가 지킨다(`SW_GLOBAL_VARIABLE_RANGE`), `set` 은 받은 값을 자른다
     }
 
     bool GameTimeScaleSubsystem::isPaused() const

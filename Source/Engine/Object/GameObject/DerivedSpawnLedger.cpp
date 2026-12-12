@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -17,7 +16,6 @@ namespace sw
         , _mapDerivedSpawn{}
         , _mapSpawnerDerived{}
         , _listRestored{}
-        , _compactThreshold{ kMinCompactThreshold }
         , _mutex{}
     {
     }
@@ -26,8 +24,10 @@ namespace sw
     {
         derived.setTransient( true );
         ScopedLock<mutex> lock{ _mutex };
-        const auto        found                 = _mapDerivedSpawn.find( derived.getObjectID() );
-        const bool        bIndexed              = found != _mapDerivedSpawn.end() && found->second._spawner == spawner; // 같은 주인이 풀에서 다시 꺼냈다
+        const auto        found    = _mapDerivedSpawn.find( derived.getObjectID() );
+        const bool        bIndexed = found != _mapDerivedSpawn.end() && found->second._spawner == spawner; // 같은 주인이 풀에서 다시 꺼냈다
+        if ( found != _mapDerivedSpawn.end() && bIndexed == false )
+            removeFromSpawnerLocked( found->second._spawner, derived.getObjectID() ); // 다른 주인이 꺼냈다 — 앞 주인의 목록에서 뺀다
         _mapDerivedSpawn[derived.getObjectID()] = DerivedSpawnRecord{ derived.getHandle(), spawner, key };
         if ( bIndexed == false )
             _mapSpawnerDerived[spawner.componentID()].push_back( derived.getObjectID() );
@@ -36,29 +36,6 @@ namespace sw
             if ( restored._spawner == spawner && restored._state._key == key )
                 restored._object = derived.getHandle(); // 입히기는 다음 시작 단계 머리다(`takeMatchedStates`)
         }
-        if ( _mapDerivedSpawn.size() >= _compactThreshold )
-            compactLocked();
-    }
-
-    void DerivedSpawnLedger::compactLocked()
-    {
-        // 스스로 사라지는 파생(투사체 · 조각)의 줄이 쌓이지 않게 지워진 것을 덜어 낸다. 지울 때 빼지 않는 까닭은 병렬 틱의 지우기가 저장소 잠금 밖에서 돌기 때문이다.
-        vector<uint64> listDead;
-        for ( const auto& entry : _mapDerivedSpawn )
-        {
-            if ( _registry.resolveGameObject( entry.second._object ) == nullptr )
-                listDead.push_back( entry.first );
-        }
-        for ( const uint64 objectID : listDead )
-        {
-            _mapDerivedSpawn.erase( objectID );
-        }
-        _mapSpawnerDerived.clear();
-        for ( const auto& entry : _mapDerivedSpawn )
-        {
-            _mapSpawnerDerived[entry.second._spawner.componentID()].push_back( entry.first );
-        }
-        _compactThreshold = MathUtil::max( kMinCompactThreshold, _mapDerivedSpawn.size() * 2 );
     }
 
     void DerivedSpawnLedger::collectAll( vector<DerivedSpawnRecord>& outListRecord ) const
@@ -170,9 +147,34 @@ namespace sw
         _listRestored.resize( keptCount );
     }
 
-    void DerivedSpawnLedger::clearRestoredStates()
+    void DerivedSpawnLedger::removeObjects( span<const uint64> listObjectID )
     {
         ScopedLock<mutex> lock{ _mutex };
+        for ( const uint64 objectID : listObjectID )
+        {
+            const auto found = _mapDerivedSpawn.find( objectID );
+            if ( found == _mapDerivedSpawn.end() )
+                continue;
+            removeFromSpawnerLocked( found->second._spawner, objectID );
+            _mapDerivedSpawn.erase( found );
+        }
+    }
+
+    void DerivedSpawnLedger::removeFromSpawnerLocked( ComponentHandle spawner, uint64 objectID )
+    {
+        const auto spawnerIt = _mapSpawnerDerived.find( spawner.componentID() );
+        if ( spawnerIt == _mapSpawnerDerived.end() )
+            return;
+        (void)VectorUtil::removeValue( spawnerIt->second, objectID );
+        if ( spawnerIt->second.empty() )
+            _mapSpawnerDerived.erase( spawnerIt );
+    }
+
+    void DerivedSpawnLedger::clear()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _mapDerivedSpawn.clear();
+        _mapSpawnerDerived.clear();
         _listRestored.clear(); // 읽은 몸 상태의 주인이 지워졌다 — 다음 복원이 새로 둔다
     }
 } // namespace sw

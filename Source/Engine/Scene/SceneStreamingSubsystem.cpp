@@ -44,27 +44,9 @@ namespace sw
     {
         struct SceneStreamingSaveInternal
         {
-            /** @brief 세이브의 조각 하나가 적어도 쓰는 바이트입니다(좌표 둘 · 레이어 수 · 든 표시 · 섹션 머리 넷). 깨진 수가 큰 할당이 되지 않게 `readCount` 가 쓴다. */
-            static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 ) * 4;
+            /** @brief 세이브의 조각 하나가 적어도 쓰는 바이트입니다(좌표 둘 · 레이어 수 · 표시 둘 · 섹션 머리 넷). 깨진 수가 큰 할당이 되지 않게 `StateIO::list` 가 쓴다. */
+            static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) * 2 + sizeof( uint32 ) * 4;
             static constexpr const utf8* kSaveSource      = "save game (streaming cells)";
-            /** @brief 조각마다의 표시 바이트입니다. 옛 세이브는 든 표시(0 · 1)만 쓴다. */
-            static constexpr uint8 kSavedHeldBit   = 1u;
-            static constexpr uint8 kSavedLoadedBit = 2u;
-
-            /** @brief 세이브 씬 오브젝트 목록(`SceneDocument::writeSavedNodes`)을 섹션 하나로 씁니다. */
-            static void writeNodes( Archive& arch, const vector<SceneDocument::SceneObjectNode>& listNode )
-            {
-                vector<uint8> bytes;
-                SceneDocument::writeSavedNodes( listNode, bytes );
-                arch.writeSection( bytes.data(), bytes.size() );
-            }
-
-            /** @brief `writeNodes` 의 짝입니다. */
-            [[nodiscard]] static bool readNodes( Archive& arch, vector<SceneDocument::SceneObjectNode>& outListNode )
-            {
-                vector<uint8> bytes;
-                return arch.readSection( bytes ) && SceneDocument::readSavedNodes( bytes.data(), bytes.size(), outListNode, kSaveSource );
-            }
         };
     } // namespace
 
@@ -1092,78 +1074,67 @@ namespace sw
         setSlotState( slot, CellState::Unloaded );
     }
 
+    void SceneStreamingSubsystem::SavedCell::serializeState( StateIO& io )
+    {
+        io.value( _cell._x );
+        io.value( _cell._z );
+        io.list( _listDataLayer );
+        io.flag( _bContentHeld );
+        io.flag( _bLoaded );
+        SceneDocument::serializeSavedNodes( io, _listNode, SceneStreamingSaveInternal::kSaveSource );
+        SceneDocument::serializeSavedNodes( io, _listArrivedNode, SceneStreamingSaveInternal::kSaveSource );
+    }
+
+    void SceneStreamingSubsystem::SaveState::serializeState( StateIO& io )
+    {
+        io.list( _listCell, SceneStreamingSaveInternal::kMinBytesPerCell, [&io]( SavedCell& cell )
+        { io.value( cell ); } );
+        io.end();
+    }
+
     void SceneStreamingSubsystem::writeSaveState( vector<uint8>& outBytes ) const
     {
+        SaveState state;
+        captureSaveState( state );
+        Archive arch;
+        state.writeState( arch );
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+    }
+
+    void SceneStreamingSubsystem::captureSaveState( SaveState& outState ) const
+    {
         // 문서 내용 그대로인 조각(쿠킹 내용만 들고 들어온 것도 없다)은 싣지 않는다 — 올라 있는 조각은 지금 떠서 싣는다(그동안 바뀌었을 수 있다).
-        vector<const CellSlot*> listSaved;
+        SaveState& state = outState;
+        state            = SaveState{};
         for ( const unique_ptr<CellSlot>& pSlot : _listCell )
         {
-            const bool bHasContent = pSlot->_state == CellState::Loaded || pSlot->_bContentHeld || pSlot->_listArrivedNode.empty() == false;
-            if ( bHasContent )
-                listSaved.push_back( pSlot.get() );
+            const bool bLoaded     = pSlot->_state == CellState::Loaded;
+            const bool bHasContent = bLoaded || pSlot->_bContentHeld || pSlot->_listArrivedNode.empty() == false;
+            if ( bHasContent == false )
+                continue;
+            SavedCell& saved       = state._listCell.emplace_back();
+            saved._cell            = pSlot->_cell;
+            saved._listDataLayer   = pSlot->_listDataLayer;
+            saved._bContentHeld    = bLoaded || pSlot->_bContentHeld;
+            saved._bLoaded         = bLoaded;
+            saved._listArrivedNode = pSlot->_listArrivedNode;
+            if ( bLoaded )
+                _pScene->captureCellNodes( pSlot->_listObjectID, saved._listNode );
+            else if ( pSlot->_bContentHeld )
+                saved._listNode = pSlot->_listNode;
         }
-        Archive arch;
-        arch << static_cast<uint32>( listSaved.size() );
-        const vector<SceneDocument::SceneObjectNode> listNone;
-        for ( const CellSlot* pSlot : listSaved )
-        {
-            arch << pSlot->_cell._x << pSlot->_cell._z;
-            arch << static_cast<uint32>( pSlot->_listDataLayer.size() );
-            for ( const string& layer : pSlot->_listDataLayer )
-            {
-                arch << string_view( layer );
-            }
-            vector<SceneDocument::SceneObjectNode> listCaptured;
-            if ( pSlot->_state == CellState::Loaded )
-                _pScene->captureCellNodes( pSlot->_listObjectID, listCaptured );
-            const bool                                    bHeld      = pSlot->_state == CellState::Loaded || pSlot->_bContentHeld;
-            const vector<SceneDocument::SceneObjectNode>& listState  = pSlot->_state == CellState::Loaded ? listCaptured : ( bHeld ? pSlot->_listNode : listNone );
-            const uint8                                   bLoadedBit = pSlot->_state == CellState::Loaded ? SceneStreamingSaveInternal::kSavedLoadedBit : uint8{ 0 };
-            arch << static_cast<uint8>( ( bHeld ? SceneStreamingSaveInternal::kSavedHeldBit : uint8{ 0 } ) | bLoadedBit );
-            SceneStreamingSaveInternal::writeNodes( arch, listState );
-            SceneStreamingSaveInternal::writeNodes( arch, pSlot->_listArrivedNode );
-        }
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }
 
     bool SceneStreamingSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
     {
-        outState._listCell.clear();
+        outState = SaveState{};
         if ( pData == nullptr )
             return false;
         Archive arch( pData, size );
-        uint32  cellCount{ 0 };
-        cellCount = arch.readCount( SceneStreamingSaveInternal::kMinBytesPerCell );
-        if ( arch.isError() )
-            return false;
-        outState._listCell.reserve( cellCount );
-        for ( uint32 cellIndex = 0; cellIndex < cellCount; ++cellIndex )
-        {
-            SavedCell saved{};
-            arch >> saved._cell._x >> saved._cell._z;
-            uint32 layerCount{ 0 };
-            layerCount = arch.readCount( sizeof( uint32 ) );
-            if ( arch.isError() )
-                return false;
-            saved._listDataLayer.resize( layerCount );
-            for ( string& layer : saved._listDataLayer )
-            {
-                arch >> layer;
-            }
-            uint8 held{ 0 };
-            arch >> held;
-            saved._bContentHeld   = ( held & SceneStreamingSaveInternal::kSavedHeldBit ) != 0;
-            saved._bLoaded        = ( held & SceneStreamingSaveInternal::kSavedLoadedBit ) != 0;
-            const bool bNodesRead = SceneStreamingSaveInternal::readNodes( arch, saved._listNode ) && SceneStreamingSaveInternal::readNodes( arch, saved._listArrivedNode );
-            if ( bNodesRead == false || arch.isError() )
-            {
-                SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsCorrupted", "Save game streaming cell %# of %# could not be read - the save is not used", cellIndex, cellCount );
-                outState._listCell.clear();
-                return false;
-            }
-            outState._listCell.push_back( std::move( saved ) );
-        }
-        return arch.isError() == false;
+        if ( outState.readState( arch ) )
+            return true;
+        SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsCorrupted", "Save game streaming cells could not be read - the save is not used" );
+        return false;
     }
 
     void SceneStreamingSubsystem::applySaveState( SaveState state )

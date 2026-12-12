@@ -140,15 +140,6 @@ SW_TEST_CASE( WriteIDTest, ColonOrNulIsNotAnAssetID )
     SW_EXPECT_FALSE( assetPaths.toDiskPath( "engine/x.xml:stream" ).has_value() );
 }
 
-/**
- * @brief [WriteIDTest] 모르는 빌드 타깃 이름(대소문자가 다른 `server`)은 호스트 타깃으로 받지 않는다. 받으면 아무것도 빼지 않아 서버가 없는 텍스처 · 셰이더를 찾는다
- */
-SW_TEST_CASE( WriteIDTest, UnknownHostTargetIsRefused )
-{
-    SW_EXPECT_LOG( "AssetPaths.UnknownBuildTarget" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetPaths>().setHostTarget( "server" ) );
-}
-
 namespace
 {
     template <typename T, typename = void>

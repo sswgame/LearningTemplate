@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/set.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -44,6 +45,15 @@ namespace sw
     {
         string                    _name;
         vector<PackChunkPackFile> _listPack;
+
+        /** @brief 이름 순 비교자입니다. 이름 글만으로도 찾는다(`set::find( string_view )`). */
+        struct NameLess
+        {
+            using is_transparent = void;
+            bool operator()( const PackChunkFiles& left, const PackChunkFiles& right ) const { return left._name < right._name; }
+            bool operator()( const PackChunkFiles& left, string_view right ) const { return string_view{ left._name } < right; }
+            bool operator()( string_view left, const PackChunkFiles& right ) const { return left < string_view{ right._name }; }
+        };
     };
 
     /** @brief 씬 하나와 그 씬을 열기 전에 마운트할 청크 이름(기동 필수 청크는 적지 않는다)입니다. */
@@ -51,6 +61,15 @@ namespace sw
     {
         string         _sceneID;
         vector<string> _listChunk;
+
+        /** @brief 씬 id 순 비교자입니다. id 글만으로도 찾는다. */
+        struct IDLess
+        {
+            using is_transparent = void;
+            bool operator()( const PackSceneEntry& left, const PackSceneEntry& right ) const { return left._sceneID < right._sceneID; }
+            bool operator()( const PackSceneEntry& left, string_view right ) const { return string_view{ left._sceneID } < right; }
+            bool operator()( string_view left, const PackSceneEntry& right ) const { return left < string_view{ right._sceneID }; }
+        };
     };
 
     /**
@@ -59,6 +78,9 @@ namespace sw
      */
     struct SW_API PackChunkManifest
     {
+        using ChunkSet = set<PackChunkFiles, PackChunkFiles::NameLess>;
+        using SceneSet = set<PackSceneEntry, PackSceneEntry::IDLess>;
+
         /** @brief 목록 파일 이름의 앞뒤입니다(`packchunks.<도메인 줄기>.xml`). */
         static constexpr string_view kFilePrefix = "packchunks.";
         static constexpr string_view kFileSuffix = ".xml";
@@ -77,9 +99,9 @@ namespace sw
         /** @brief 씬 하나를 id(정규화한다) 순 자리에 넣습니다. 같은 씬이 이미 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addScene( PackSceneEntry entry, string_view sourceName );
         /** @brief 청크들입니다(이름순, 같은 이름 없음). */
-        const vector<PackChunkFiles>& getChunks() const { return _listChunk; }
+        const ChunkSet& getChunks() const { return _setChunk; }
         /** @brief 씬들입니다(id 순, 같은 id 없음). */
-        const vector<PackSceneEntry>& getScenes() const { return _listScene; }
+        const SceneSet& getScenes() const { return _setScene; }
 
         /** @brief 도메인(`game/hub`)의 줄기(`game_hub` — 팩 파일 이름과 같은 납작한 이름)입니다. */
         static string makeDomainStem( string_view domain );
@@ -104,8 +126,8 @@ namespace sw
         [[nodiscard]] bool appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const;
 
     private:
-        // 정렬 · 겹침 없음은 넣는 길(`addChunk` · `addScene` · `merge`)이 지킨다. 그래서 찾기가 이진 탐색이고, 같은 이름 둘 가운데 하나를 조용히 고르는 일이 없다.
-        vector<PackChunkFiles> _listChunk;
-        vector<PackSceneEntry> _listScene;
+        // 겹친 이름은 넣는 길(`addChunk` · `addScene` · `merge`)이 오류로 거절한다. 같은 이름 둘 가운데 하나를 조용히 고르는 일이 없다.
+        ChunkSet _setChunk;
+        SceneSet _setScene;
     };
 } // namespace sw

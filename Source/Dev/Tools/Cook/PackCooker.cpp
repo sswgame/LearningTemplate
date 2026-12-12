@@ -863,7 +863,7 @@ namespace sw
                 {
                     canonical.append( "\nstored=" ).append( extension );
                 }
-                canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( params._buildTarget );
+                canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( BuildTargetInfo::getName( params._buildTarget ) );
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
                 fixed_string<constant::buffer::kMax32> formatLine;
                 formatLine.assignFormat( "\nformat=%#", kPackFormat._version );
@@ -1631,7 +1631,7 @@ namespace sw
         return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey ), packName );
     }
 
-    bool PackCooker::shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, string_view buildTarget )
+    bool PackCooker::shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, BuildTarget buildTarget )
     {
         // 그 타깃의 런타임은 같은 표로 이 종류를 읽지 않는다(`AssetPaths::setHostTarget`).
         if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
@@ -1788,7 +1788,7 @@ namespace sw
         }
 
         StringBuilder<constant::buffer::kMax128> targetBuilder;
-        targetBuilder.appendFormat( "%#-%#", params._buildTarget, params._shaderFolder );
+        targetBuilder.appendFormat( "%#-%#", BuildTargetInfo::getName( params._buildTarget ), params._shaderFolder );
         CookJobDesc desc = CookJobDesc::make( "Pack", 0, targetBuilder.view() ); // 설정 해시는 게임 규칙을 합친 뒤 채운다
 
         // 엔진 규칙 뒤에 굽는 게임들의 규칙을 합친 사본이 이 쿠킹의 설정이다(언리얼 DefaultGame.ini 의 쿠킹 설정이 엔진 기본을 덮는 자리). 작업 범위 안에서 읽는다.

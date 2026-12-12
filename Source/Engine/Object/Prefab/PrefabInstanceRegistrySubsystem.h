@@ -39,7 +39,7 @@ namespace sw
      * @details 부품은 바깥 프리팹이 로드할 때마다 다시 스폰하므로 씬 저장(`Scene::serializeToDocument`)이 씬 오브젝트로 적지 않습니다. 그 판정에 이 레지스트리를
      *          씁니다. 언리얼의 차일드 액터가 저장되지 않고 부모 컴포넌트가 다시 스폰하는 것과 같습니다.
      *
-     *          항목의 수명은 오브젝트의 수명입니다. 매니저가 지운 오브젝트를 놓은 뒤(`SceneFrameStep::DestroyPost`) 그 항목을 거둡니다(`pruneDestroyedParts`).
+     *          항목의 수명은 오브젝트의 수명입니다. 매니저가 지운 오브젝트를 놓으면 그 항목을 거둡니다(`onObjectsDestroyed`).
      *          지운 오브젝트를 같은 id 로 다시 만드는 쪽(에디터 되돌리기 `ObjectSnapshot::makeLifetime`, 플레이 종료 복원)은 항목을 오브젝트 스냅샷과 함께
      *          값으로 들고 있다가 다시 기록합니다 — 씬의 씬 오브젝트 프리팹 경로를 다루는 방식과 같습니다. 그래서 기록은 되돌리기 이력이 쥔 동안만 남습니다
      *          (언리얼 · 유니티가 프리팹 연결을 오브젝트에 두어 오브젝트 · 트랜잭션 수명을 따르는 것과 같다). 씬을 비울 때(`onSceneCleared`) 모두 버립니다.
@@ -60,16 +60,12 @@ namespace sw
         PrefabInstanceRegistrySubsystem( const PrefabInstanceRegistrySubsystem& )            = delete;
         PrefabInstanceRegistrySubsystem& operator=( const PrefabInstanceRegistrySubsystem& ) = delete;
 
-        /**
-         * @brief 놓인 오브젝트의 항목을 거둡니다(`pruneDestroyedParts`). 매니저가 파괴를 처리한 뒤(`DestroyPost`) 부릅니다.
-         * @details 매니저의 구조 세대(`GameObjectManager::getStructureGeneration` — 생성 · 파괴 표시 · 놓기마다 오른다)가 지난 거두기 뒤로 그대로이고
-         *          그 뒤 기록도 없으면 표를 훑지 않는다(예전에는 프레임마다 부품 수만큼 id 를 찾았다).
-         */
-        void update( GameSeconds deltaTime ) override;
-        /** @brief 매니저에 더는 없는 오브젝트의 항목을 지웁니다. 삭제 대기(아직 놓지 않은) 오브젝트의 항목은 남깁니다. */
-        void pruneDestroyedParts();
+        /** @brief 할 일이 없다 — 항목은 소멸 알림(`onObjectsDestroyed`)이 거둔다. */
+        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 씬을 비울 때 항목을 모두 버립니다. */
         void onSceneCleared() override;
+        /** @brief 놓인 오브젝트의 항목을 지웁니다. 삭제 대기(아직 놓지 않은) 오브젝트의 항목은 남는다. */
+        void onObjectsDestroyed( span<const uint64> listObjectID ) override;
 
         /** @brief @p objectID 를 @p ownerObjectID 인스턴스의 부품으로 기록합니다(@p partKey 는 `PrefabNestedPart::_partKey`). 이미 있으면 바꿉니다. */
         void registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey );
@@ -110,9 +106,5 @@ namespace sw
         GameObjectManager*                      _pManager;         ///< 이 레지스트리를 가진 매니저(빌림)
         unordered_map<uint64, PrefabNestedPart> _mapNestedPart;    ///< 부품 오브젝트 id → 기록
         uint64                                  _nextRegistration; ///< 다음 기록에 줄 순서
-        /// 마지막으로 표를 훑었을 때의 매니저 구조 세대. 기록하면 `kPruneNeeded` 로 되돌린다(없는 id 로 기록한 항목도 다음 프레임에 거둔다)
-        uint64 _lastPruneStructureGeneration;
-        /** @brief 구조 세대가 갖지 않는 값입니다(세대는 오브젝트 id 를 위 비트에 둔 값에서 오르기만 한다 — `GameObjectRegistry::getStructureGeneration`). */
-        static constexpr uint64 kPruneNeeded = ~uint64{ 0 };
     };
 } // namespace sw

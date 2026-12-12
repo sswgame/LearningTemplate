@@ -198,7 +198,7 @@ namespace sw
             return;
         }
         const float32 sizeScale         = computeSizeScale( gv_subtitleSize );
-        const float32 backgroundOpacity = MathUtil::clamp( static_cast<float32>( gv_subtitleBackgroundOpacity ), 0.0f, 1.0f );
+        const float32 backgroundOpacity = gv_subtitleBackgroundOpacity; // 0..1 은 정의가 지킨다
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
             applySlot( *pScreen, slot, slot < _listActive.size() ? &_listActive[slot] : nullptr, sizeScale, backgroundOpacity );

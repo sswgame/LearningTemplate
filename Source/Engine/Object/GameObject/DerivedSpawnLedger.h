@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
@@ -39,7 +40,7 @@ namespace sw
         void collectAll( vector<DerivedSpawnRecord>& outListRecord ) const;
         /** @brief @p spawner 가 세운 것 가운데 살아 있고 켜진 기록을 열쇠 순으로 @p outListRecord 에 채웁니다(먼저 비운다). */
         void collectOf( ComponentHandle spawner, vector<DerivedSpawnRecord>& outListRecord ) const;
-        /** @brief @p spawner 가 세운 적이 있거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. */
+        /** @brief @p spawner 가 세운 파생이 아직 놓이지 않았거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. */
         [[nodiscard]] bool hasStateOf( ComponentHandle spawner ) const;
         /** @brief 상태 복원이 읽은 @p spawner 의 몸 상태를 둡니다(앞에 둔 그 주인의 것은 버린다). */
         void restoreStates( ComponentHandle spawner, vector<DerivedBodyState>&& listState );
@@ -52,8 +53,10 @@ namespace sw
          * @details 시작 단계 머리(`GameObjectManager::dispatchPendingBeginPlay`)가 부른다.
          */
         void takeMatchedStates( vector<MatchedState>& outListMatched );
-        /** @brief 읽고 아직 입히지 않은 몸 상태를 모두 버립니다(씬 비우기). */
-        void clearRestoredStates();
+        /** @brief 지연 파괴가 놓은 오브젝트 @p listObjectID 의 기록을 지웁니다(`GameObjectManager::processDeferredDestruction` 의 소멸 알림). */
+        void removeObjects( span<const uint64> listObjectID );
+        /** @brief 기록과 읽고 아직 입히지 않은 몸 상태를 모두 버립니다(씬 비우기). */
+        void clear();
 
     private:
         /** @brief 읽고 아직 입히지 않은 파생 몸 상태 하나입니다. `_object` 가 있으면 주인이 그 열쇠로 다시 세웠다. */
@@ -64,17 +67,14 @@ namespace sw
             DerivedBodyState _state{};
         };
 
-        /** @brief 지워진 파생의 줄을 덜어 냅니다. 잠금을 쥐고 부릅니다. */
-        void compactLocked();
+        /** @brief @p spawner 의 목록에서 @p objectID 를 뺍니다. 잠금을 쥐고 부릅니다. */
+        void removeFromSpawnerLocked( ComponentHandle spawner, uint64 objectID );
 
     private:
-        static constexpr size_t kMinCompactThreshold = 64; ///< 덜어 내기를 이보다 자주 돌지 않는다
-
         const GameObjectRegistry&                 _registry;
-        unordered_map<uint64, DerivedSpawnRecord> _mapDerivedSpawn;   ///< 파생 오브젝트 id → 기록. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 지워진 것은 다음 기록이 덜어 낸다
-        unordered_map<uint64, vector<uint64>>     _mapSpawnerDerived; ///< 주인 컴포넌트 id → 그 주인이 세운 파생 오브젝트 id. 주인이 바뀐 것 · 지워진 것은 읽을 때 거르고, 덜어 내기가 다시 짓는다
+        unordered_map<uint64, DerivedSpawnRecord> _mapDerivedSpawn;   ///< 파생 오브젝트 id → 기록. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 놓인 것은 소멸 알림(`removeObjects`)이 지운다
+        unordered_map<uint64, vector<uint64>>     _mapSpawnerDerived; ///< 주인 컴포넌트 id → 그 주인이 세운 파생 오브젝트 id. 다른 주인이 꺼내면 `record` 가, 놓이면 `removeObjects` 가 뺀다
         vector<RestoredState>                     _listRestored;
-        size_t                                    _compactThreshold{ kMinCompactThreshold }; ///< 표가 이 수를 넘으면 지워진 것을 덜어 낸다
         mutable mutex                             _mutex;
     };
 } // namespace sw

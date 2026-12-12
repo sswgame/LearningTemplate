@@ -10,7 +10,6 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -18,11 +17,26 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
+#include <limits>
+
 namespace sw
 {
     namespace
     {
-        const RenderFrameSettings kDefaultSettings{};
+        constexpr RenderFrameSettings kDefaultSettings{}; // 범위 정의(`SW_GLOBAL_VARIABLE_RANGE`)가 기본값을 컴파일 때 견준다
+
+        struct RenderFrameSettingsInternal
+        {
+            /// 그림자 맵 한 변의 상한 — 밉 상한을 넘는 한 변은 첨부를 만들지 못한다.
+            static constexpr int32 kMaxShadowMapResolution = static_cast<int32>( 1u << ( constant::render::kMaxTextureMipCount - 1 ) );
+            /// HDR 출력 휘도의 범위(nits) — `DisplayOutputDesc` 의 PROPERTY 범위와 같다(콘솔 · 명령줄 값도 이 범위로 거른다).
+            static constexpr float32 kMinPaperWhiteNits   = 80.0f;
+            static constexpr float32 kMaxPaperWhiteNits   = 500.0f;
+            static constexpr float32 kMinMaxLuminanceNits = 100.0f;
+            static constexpr float32 kMaxMaxLuminanceNits = 10000.0f;
+
+            static uint8 toFlag( bool bValue ) { return bValue ? SW_TRUE : SW_FALSE; }
+        };
 
         // --- 렌더 품질 · 성능 설정(그림은 같거나 품질만 다르다 — 배포에도 있다). 진단 · 비교 스위치는 개발 도구가 사본을 덮는다(`SW_RENDER_FRAME_SETTINGS_OVERRIDE`) ---
 
@@ -40,14 +54,16 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCascadeCulling, kDefaultSettings._bShadowCascadeCulling != SW_FALSE, "방향광 그림자를 캐스케이드마다 따로 컬링한다(0 이면 모든 타일을 덮는 상자 하나 — 전/후 비교용)" );
         /** @brief `-gv_upscalerSharpness=<단계>`: FSR 1 RCAS 의 선명도를 줄이는 단계입니다(0 = 가장 선명, 1 단계마다 절반 — AMD FSRRcasCon 의 sharpness). AMD 예제 기본값은 0.2 다. */
-        SW_GLOBAL_VARIABLE( float32, gv_upscalerSharpness, kDefaultSettings._upscalerSharpness, "FSR 1 선명화(RCAS) 를 줄이는 단계 — 0 가장 선명, 1 마다 절반 (graphics.upscaler 가 spatial 일 때)" );
+        SW_GLOBAL_VARIABLE_RANGE( float32, gv_upscalerSharpness, kDefaultSettings._upscalerSharpness, "FSR 1 선명화(RCAS) 를 줄이는 단계 — 0 가장 선명, 1 마다 절반 (graphics.upscaler 가 spatial 일 때)", 0.0f,
+                                  std::numeric_limits<float32>::max() );
         /** @brief `-gv_cloudShadows=0`: 볼륨 구름의 그림자 맵(CloudShadow 패스)을 끕니다 — 지면이 구름 그늘을 받지 않는다(언리얼 `r.VolumetricCloud.ShadowMap` 자리, 품질 설정이라 배포에도 있다). */
         SW_GLOBAL_VARIABLE( bool, gv_cloudShadows, kDefaultSettings._bCloudShadows != SW_FALSE, "볼륨 구름의 그림자 맵 — 끄면 지면 · 볼륨 안개가 구름 그늘을 받지 않는다 (CloudShadow 패스)" );
 
         // --- 사용자 설정(Config 의 사용자 설정 스키마가 이름으로 쓴다 — `UserSettingsVariables.h` 의 다른 사용자 설정과 같은 값 경로) ---
 
         SW_GLOBAL_VARIABLE( int32, gv_upscaler, kDefaultSettings._upscaler, "업스케일 필터 0 선형 1 FSR 1 — 렌더 배율 뷰를 Present 가 키울 때 (사용자 설정 graphics.upscaler)" );
-        SW_GLOBAL_VARIABLE( int32, gv_shadowMapResolution, static_cast<int32>( kDefaultSettings._shadowMapResolution ), "그림자 맵 한 변 텍셀 수 (사용자 설정 graphics.shadowQuality 의 targetValue)" );
+        SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowMapResolution, static_cast<int32>( kDefaultSettings._shadowMapResolution ), "그림자 맵 한 변 텍셀 수 (사용자 설정 graphics.shadowQuality 의 targetValue)", 1,
+                                  RenderFrameSettingsInternal::kMaxShadowMapResolution );
         SW_GLOBAL_VARIABLE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS — 원천 크기로 반그림자 폭을 바꾼다 (사용자 설정 graphics.shadowFilter)" );
         SW_GLOBAL_VARIABLE( int32, gv_postQuality, kDefaultSettings._postQuality, "후처리 품질 0~3 — 패스의 _minPostQuality 보다 낮으면 건너뛴다 (사용자 설정 graphics.postQuality)" );
         SW_GLOBAL_VARIABLE( bool, gv_motionBlur, kDefaultSettings._bMotionBlur != SW_FALSE, "모션 블러 (사용자 설정 graphics.motionBlur, MotionBlur 패스가 읽는다)" );
@@ -57,24 +73,13 @@ namespace sw
          * @details 실행 중에 바꾸면 엔진 렌더러가 다음 프레임 앞에서 스왑체인을 다시 만든다(창 크기 바뀜과 같은 길 — `EngineRenderer::applyDisplayOutput`). 언리얼 `r.HDR.EnableHDROutput` · `r.HDR.Display.OutputDevice` 자리다.
          */
         SW_GLOBAL_VARIABLE( RHIColorSpace, gv_displayOutput, kDefaultSettings._displayOutput._colorSpace, "화면 출력 색 공간 SRGBNonLinear(SDR) · HDR10ST2084(HDR10) · ExtendedSRGBLinear(scRGB) — 받지 않는 모니터는 SDR (사용자 설정 display.hdr)" );
-        SW_GLOBAL_VARIABLE( float32, gv_displayPaperWhite, kDefaultSettings._displayOutput._paperWhiteNits, "HDR 출력의 종이 흰색(nits) — 장면 흰색 · UI 의 휘도 (사용자 설정 display.hdrPaperWhite)" );
-        SW_GLOBAL_VARIABLE( float32, gv_displayMaxLuminance, kDefaultSettings._displayOutput._maxLuminanceNits, "HDR 출력의 최대 휘도(nits) — 톤 곡선이 닿는 휘도 (사용자 설정 display.hdrMaxLuminance)" );
+        SW_GLOBAL_VARIABLE_RANGE( float32, gv_displayPaperWhite, kDefaultSettings._displayOutput._paperWhiteNits, "HDR 출력의 종이 흰색(nits) — 장면 흰색 · UI 의 휘도 (사용자 설정 display.hdrPaperWhite)",
+                                  RenderFrameSettingsInternal::kMinPaperWhiteNits, RenderFrameSettingsInternal::kMaxPaperWhiteNits );
+        SW_GLOBAL_VARIABLE_RANGE( float32, gv_displayMaxLuminance, kDefaultSettings._displayOutput._maxLuminanceNits, "HDR 출력의 최대 휘도(nits) — 톤 곡선이 닿는 휘도 (사용자 설정 display.hdrMaxLuminance)",
+                                  RenderFrameSettingsInternal::kMinMaxLuminanceNits, RenderFrameSettingsInternal::kMaxMaxLuminanceNits );
 
         /** @brief 붙은 덮는 함수입니다(이미지에 하나 — 둘째는 거절). 걸기 · 떼기는 정적 초기화 · 종료 때, 부르기는 게임 스레드(`capture`)만. */
         SW_DEFINE_REGISTRATION_SLOT( getOverrideSlot, void( RenderFrameSettings& ), "RenderFrameSettingsOverride" )
-
-        struct RenderFrameSettingsInternal
-        {
-            /// 그림자 맵 한 변의 상한 — 밉 상한을 넘는 한 변은 첨부를 만들지 못한다.
-            static constexpr int32 kMaxShadowMapResolution = static_cast<int32>( 1u << ( constant::render::kMaxTextureMipCount - 1 ) );
-            /// HDR 출력 휘도의 범위(nits) — `DisplayOutputDesc` 의 PROPERTY 범위와 같다(콘솔 · 명령줄 값도 이 안으로 자른다).
-            static constexpr float32 kMinPaperWhiteNits   = 80.0f;
-            static constexpr float32 kMaxPaperWhiteNits   = 500.0f;
-            static constexpr float32 kMinMaxLuminanceNits = 100.0f;
-            static constexpr float32 kMaxMaxLuminanceNits = 10000.0f;
-
-            static uint8 toFlag( bool bValue ) { return bValue ? SW_TRUE : SW_FALSE; }
-        };
     } // namespace
 
     RenderFrameSettings RenderFrameSettings::capture()
@@ -85,12 +90,13 @@ namespace sw
             engine::getSubsystem<TaskSubsystem>().ensureMainThread();
         RenderDiagnostics::publish(); // 패킷 밖 소비자(bindless 검사 · 셰이더 컴파일)의 원자 사본도 같은 자리에서 내보낸다
         RenderFrameSettings settings;
-        settings._diagnostics                     = RenderDiagnostics::get();
-        settings._displayOutput._colorSpace       = gv_displayOutput;
-        settings._displayOutput._paperWhiteNits   = MathUtil::clamp( static_cast<float32>( gv_displayPaperWhite ), Internal::kMinPaperWhiteNits, Internal::kMaxPaperWhiteNits );
-        settings._displayOutput._maxLuminanceNits = MathUtil::clamp( static_cast<float32>( gv_displayMaxLuminance ), Internal::kMinMaxLuminanceNits, Internal::kMaxMaxLuminanceNits );
-        settings._upscalerSharpness               = MathUtil::max( 0.0f, static_cast<float32>( gv_upscalerSharpness ) );
-        settings._shadowMapResolution             = static_cast<uint32>( MathUtil::clamp( static_cast<int32>( gv_shadowMapResolution ), 1, Internal::kMaxShadowMapResolution ) );
+        settings._diagnostics               = RenderDiagnostics::get();
+        settings._displayOutput._colorSpace = gv_displayOutput;
+        // 수 변수의 범위는 정의가 지킨다(`SW_GLOBAL_VARIABLE_RANGE` — 범위 밖 값은 입구가 거절한다).
+        settings._displayOutput._paperWhiteNits   = gv_displayPaperWhite;
+        settings._displayOutput._maxLuminanceNits = gv_displayMaxLuminance;
+        settings._upscalerSharpness               = gv_upscalerSharpness;
+        settings._shadowMapResolution             = static_cast<uint32>( static_cast<int32>( gv_shadowMapResolution ) );
         settings._postQuality                     = gv_postQuality;
         settings._upscaler                        = gv_upscaler;
         settings._shadowFilter                    = gv_shadowFilter;

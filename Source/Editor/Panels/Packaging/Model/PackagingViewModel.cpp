@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
 
+#include "Core/Base/BuildTarget.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -23,8 +24,8 @@ namespace sw::editor
         constexpr const utf8* kScriptsCommand = "build-package";
         /** @brief 진입점이 받는 플랫폼 이름입니다(`--platform`, `build_package.py` 의 `MAP_PLATFORM_PRESET`). 맨 앞이 이 호스트다. */
         constexpr const utf8* kArrPlatform[] = { "Desktop", "Web", "Android" };
-        /** @brief 진입점이 받는 타깃 이름입니다(`--target`). */
-        constexpr const utf8* kArrTarget[] = { "Client", "Server" };
+        /** @brief 진입점이 고르게 하는 타깃입니다(`--target`, 철자는 `BuildTargetInfo::getName`). */
+        constexpr BuildTarget kArrTarget[] = { BuildTarget::Client, BuildTarget::Server };
         /** @brief 백엔드 고르기의 맨 앞 칸("프리셋 기본값")입니다. 나머지 칸은 백엔드 기술자 표의 이름이다(`--rhi` · `SW_SHIPPING_RHI_BACKEND`). */
         constexpr const utf8* kPresetDefaultBackend = "(preset default)";
     } // namespace
@@ -80,7 +81,7 @@ namespace sw::editor
 
     const utf8* PackagingViewModel::getTargetName( uint32 index )
     {
-        return kArrTarget[index];
+        return BuildTargetInfo::getName( kArrTarget[index] );
     }
 
     uint32 PackagingViewModel::getBackendCount()
@@ -113,7 +114,7 @@ namespace sw::editor
         vector<string>& listArgument = command._listArgument;
         listArgument.insert( listArgument.end(), { "--platform", kArrPlatform[_platformIndex] } );
         if ( isDesktopPlatform() )
-            listArgument.insert( listArgument.end(), { "--target", kArrTarget[_targetIndex] } );
+            listArgument.insert( listArgument.end(), { "--target", BuildTargetInfo::getName( kArrTarget[_targetIndex] ) } );
         if ( isDesktopPlatform() && _rhiIndex > 0 )
             listArgument.insert( listArgument.end(), { "--rhi", getBackendName( _rhiIndex ) } );
         // 더 큰 실행의 일부(백엔드별 체인)면 실행 뿌리 아래에 둔다 — 동시에 도는 형제가 한 산출 폴더의 팩을 함께 쓰다 WinError 32 로 졌다(버그 리포트와 같은 규칙).

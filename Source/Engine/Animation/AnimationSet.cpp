@@ -60,26 +60,22 @@ namespace sw
     const string* AnimationSet::findClipPath( const hashed_string& name ) const
     {
         const string lowered = StringUtil::toLower( name.c_str() );
-        const auto   it      = std::lower_bound( _listEntry.begin(), _listEntry.end(), lowered, []( const AnimationSetEntry& entry, const string& key )
-               { return entry._name < key; } );
-        return it != _listEntry.end() && it->_name == lowered ? &it->_clipPath : nullptr;
+        const auto   it      = _uniqueEntry.find( string_view{ lowered } );
+        return it != _uniqueEntry.end() ? &it->_clipPath : nullptr;
     }
 
-    void AnimationSet::insertEntry( string name, string clipPath )
+    void AnimationSet::insertEntry( AnimationSetEntry entry )
     {
-        const auto it = std::lower_bound( _listEntry.begin(), _listEntry.end(), name, []( const AnimationSetEntry& entry, const string& key )
-        { return entry._name < key; } );
-        if ( it != _listEntry.end() && it->_name == name )
-        {
-            it->_clipPath = std::move( clipPath );
-            return;
-        }
-        _listEntry.insert( it, AnimationSetEntry{ std::move( name ), std::move( clipPath ) } );
+        // 집합의 원소는 고치지 못하므로 같은 이름의 줄을 빼고 새 줄을 넣는다.
+        const auto it = _uniqueEntry.find( string_view{ entry._name } );
+        if ( it != _uniqueEntry.end() )
+            _uniqueEntry.erase( it );
+        (void)_uniqueEntry.insert( std::move( entry ) );
     }
 
     void AnimationSet::setClip( string_view name, string_view clipPath )
     {
-        insertEntry( StringUtil::toLower( name ), string( clipPath ) );
+        insertEntry( AnimationSetEntry{ StringUtil::toLower( name ), string( clipPath ) } );
     }
 
     string AnimationSet::saveToString() const
@@ -87,7 +83,7 @@ namespace sw
         XMLDocument   document;
         const XMLNode root = document.appendRoot( AnimationSetInternal::kRootName );
         AssetXMLFormat::writeXMLVersion( root, kAssetType._formatVersion );
-        for ( const AnimationSetEntry& entry : _listEntry )
+        for ( const AnimationSetEntry& entry : _uniqueEntry )
         {
             AnimationSetClipParams params;
             params._name = entry._name;
@@ -210,7 +206,7 @@ namespace sw
             }
             if ( params._path.empty() == false )
             {
-                insertEntry( name, params._path.path() );
+                insertEntry( AnimationSetEntry{ name, string( params._path.path() ) } );
                 continue;
             }
             const AnimationSet* const pOther = loadChained( params._set, depth + 1, chain );
@@ -225,14 +221,10 @@ namespace sw
             }
             if ( params._retarget.empty() )
             {
-                insertEntry( name, *pClipPath );
+                insertEntry( AnimationSetEntry{ name, *pClipPath } );
                 continue;
             }
-            insertEntry( name, makeRetargetedClipPath( params._retarget, *pClipPath ) );
-            AnimationSetEntry& entry  = *std::find_if( _listEntry.begin(), _listEntry.end(), [&name]( const AnimationSetEntry& item )
-             { return item._name == name; } );
-            entry._retargetProfile    = params._retarget.path();
-            entry._retargetSourceClip = *pClipPath;
+            insertEntry( AnimationSetEntry{ name, makeRetargetedClipPath( params._retarget, *pClipPath ), string( params._retarget.path() ), *pClipPath } );
         }
         return true;
     }

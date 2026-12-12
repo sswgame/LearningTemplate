@@ -5,7 +5,9 @@
         "files": [ "Source/**/*.{cpp,h,inl}" ],
         "macros": [
             { "name": "SW_GLOBAL_VARIABLE", "tag": "", "label": "일반" },
-            { "name": "SW_TEST_GLOBAL_VARIABLE", "tag": "test", "label": "테스트 (Shipping 제외)" }
+            { "name": "SW_TEST_GLOBAL_VARIABLE", "tag": "test", "label": "테스트 (Shipping 제외)" },
+            { "name": "SW_GLOBAL_VARIABLE_RANGE", "tag": "", "label": "일반" },
+            { "name": "SW_TEST_GLOBAL_VARIABLE_RANGE", "tag": "test", "label": "테스트 (Shipping 제외)" }
         ],
         "argument_index": { "type": 0, "name": 1, "default_value": 2, "description": 3 },
         "name_prefix": "gv_",

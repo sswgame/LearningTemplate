@@ -9,8 +9,6 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include <algorithm>
-
 namespace sw::editor
 {
     string PropertyGridFavorites::makeKey( string_view typeName, string_view propertyName )
@@ -23,29 +21,22 @@ namespace sw::editor
 
     bool PropertyGridFavorites::contains( string_view key ) const
     {
-        return std::binary_search( _listKey.begin(), _listKey.end(), key, []( const auto& lhs, const auto& rhs )
-        { return string_view{ lhs } < string_view{ rhs }; } );
+        return _uniqueKey.count( key ) > 0;
     }
 
     bool PropertyGridFavorites::add( string_view key )
     {
-        if ( key.empty() )
+        if ( key.empty() || contains( key ) )
             return false;
-        auto it = std::lower_bound( _listKey.begin(), _listKey.end(), key, []( const string& lhs, string_view rhs )
-        { return string_view{ lhs } < rhs; } );
-        if ( it != _listKey.end() && string_view{ *it } == key )
-            return false;
-        _listKey.insert( it, string{ key } );
-        return true;
+        return _uniqueKey.insert( string{ key } ).second;
     }
 
     bool PropertyGridFavorites::remove( string_view key )
     {
-        auto it = std::lower_bound( _listKey.begin(), _listKey.end(), key, []( const string& lhs, string_view rhs )
-        { return string_view{ lhs } < rhs; } );
-        if ( it == _listKey.end() || string_view{ *it } != key )
+        const auto it = _uniqueKey.find( key ); // 글 키 지우기(`erase( key )`)의 이종 판은 std 에서 C++23 이라 찾아서 지운다
+        if ( it == _uniqueKey.end() )
             return false;
-        _listKey.erase( it );
+        _uniqueKey.erase( it );
         return true;
     }
 
@@ -59,9 +50,8 @@ namespace sw::editor
     bool PropertyGridFavorites::hasAnyForType( string_view typeName ) const
     {
         const string prefix = makeKey( typeName, {} );
-        auto         it     = std::lower_bound( _listKey.begin(), _listKey.end(), string_view{ prefix }, []( const string& lhs, string_view rhs )
-                    { return string_view{ lhs } < rhs; } );
-        return it != _listKey.end() && string_view{ *it }.substr( 0, prefix.size() ) == string_view{ prefix };
+        const auto   it     = _uniqueKey.lower_bound( string_view{ prefix } );
+        return it != _uniqueKey.end() && string_view{ *it }.substr( 0, prefix.size() ) == string_view{ prefix };
     }
 
     string PropertyGridFavorites::makePropertyKey( const TypeInfo& type, const PropertyInfo& prop )
@@ -105,7 +95,7 @@ namespace sw::editor
     string PropertyGridFavorites::toText() const
     {
         string text;
-        for ( const string& key : _listKey )
+        for ( const string& key : _uniqueKey )
         {
             text += key;
             text += '\n';
@@ -115,7 +105,7 @@ namespace sw::editor
 
     void PropertyGridFavorites::fromText( string_view text )
     {
-        _listKey.clear();
+        _uniqueKey.clear();
         for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
         {
             (void)add( line ); // 중복은 add 가 거른다
@@ -124,7 +114,7 @@ namespace sw::editor
 
     bool PropertyGridFavorites::loadFromFile( const AbsolutePath& filePath )
     {
-        _listKey.clear();
+        _uniqueKey.clear();
         if ( filePath.empty() )
             return false;
         string text;

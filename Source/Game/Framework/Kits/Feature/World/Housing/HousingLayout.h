@@ -265,7 +265,7 @@ namespace sw
         PROPERTY( Transient )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 부지) — 상태에 싣지 않는다(땅은 판 상태가 싣는다)
         PROPERTY( RuntimeState )
-        vector<HousingPlacement> _listPlacement{}; ///< id 오름차순
+        vector<HousingPlacement> _listPlacement{}; ///< id 오름차순. 세이브 · 네트워크 델타가 목록째 바꾸고(`applyPlacements`, 순서는 `validatePlacements` 가 본다) 하나씩 끼우는 곳은 `tryInsert` 뿐이라 `sw::map` 으로 옮겨도 읽는 개념이 줄지 않는다
         PROPERTY( Transient )
         vector<uint32> _listCellOwner; ///< [층(바닥 · 구조물 · 가구)][층수][z][x] 의 배치 id(0 은 빈 칸)
         PROPERTY( Transient )

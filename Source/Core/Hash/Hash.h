@@ -185,6 +185,18 @@ namespace sw
             return foldNumber<ValueType<Algorithm>>( number, kSeed<Algorithm> );
         }
 
+        /**
+         * @brief 형식 @p T 마다 다른 키입니다. 이 함수 서명(컴파일러가 형식 이름을 적는다)의 FNV-1a 64 해시라 상수식입니다.
+         * @details 서비스 칸 조회(`SubsystemCollection`) · 형식 지운 값의 형식 확인(`TaskValue`) · 되돌리기 처리기 열쇠(`UndoStepFunction`)가 쓴다.
+         *          함수 정적 지역의 주소로 가르지 않는 까닭은 게임 · 에디터 모듈이 DLL 이라 같은 형식도 모듈마다 주소가 달라서다. 서명 글은 한 빌드 안에서 모듈과 무관하다.
+         *          `T` 와 `const T` 는 다른 키다. 서명 글은 컴파일러 · 빌드마다 달라 다른 빌드가 읽는 파일 · 네트워크에 싣지 않는다(언리얼 `TTypeHash`, EnTT `type_hash` 와 같은 자리).
+         */
+        template <typename T>
+        [[nodiscard]] static constexpr uint64 computeTypeKey() noexcept
+        {
+            return compute( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, TextCase::Exact );
+        }
+
         /** @brief 64 비트 해시 글의 자리 수입니다. 쓰는 쪽은 `HexUtil::encodeUint64`(소문자, 접두어 없음)다. */
         static constexpr size_t kTextDigitCount = 16;
 

@@ -83,7 +83,7 @@ namespace
         /** @brief 테스트 모듈의 서브시스템이 모듈 창구에 보이면 true 입니다. */
         static bool isProbeMounted( const ModuleRegistrationHostSubsystem& host )
         {
-            return host.getMountedLocator().findInScope( getSubsystemTypeHash<ProbeSubsystem>() ) != nullptr;
+            return host.getMountedLocator().findInScope( Hash::computeTypeKey<ProbeSubsystem>() ) != nullptr;
         }
     };
 } // namespace

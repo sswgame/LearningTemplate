@@ -28,6 +28,7 @@
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -927,6 +928,19 @@ namespace sw
             }
         }
         return true;
+    }
+
+    void SceneDocument::serializeSavedNodes( StateIO& io, vector<SceneObjectNode>& inoutListNode, string_view sourcePath, const uint64 wideFileID )
+    {
+        vector<uint8> bytes;
+        if ( io.isWriting() )
+        {
+            writeSavedNodes( inoutListNode, bytes );
+            io.getArchive().writeSection( bytes.data(), bytes.size() );
+            return;
+        }
+        if ( io.check( io.getArchive().readSection( bytes ) ) )
+            io.check( readSavedNodes( bytes.data(), bytes.size(), inoutListNode, sourcePath, wideFileID ) );
     }
 
     uint64 SceneDocument::computeMaxFileID( const vector<SceneObjectNode>& listNode )

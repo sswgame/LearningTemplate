@@ -64,6 +64,7 @@ namespace sw
 
     class AssetLoadScope;
     class AssetReadOrigin;
+    class StateIO;
     class XMLDocument;
 
     /** @brief 씬 인스턴스의 멤버를 쿠킹이 묶는지입니다(`SceneObjectNode::_instancePacking`). */
@@ -271,6 +272,11 @@ namespace sw
          * @param wideFileID 파일 id 상한(`kMaxLocalFileID`)을 보지 않는 넓은 id 하나입니다 — 하위 레벨 세이브의 앵커(`SceneSubLevelSubsystem::computeAnchorFileID`). 0 이면 없다.
          */
         [[nodiscard]] SW_API static bool readSavedNodes( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath, uint64 wideFileID = 0 );
+        /**
+         * @brief 세이브 씬 오브젝트 목록을 길이가 붙은 구간 하나로 씁니다 · 읽습니다(`writeSavedNodes` · `readSavedNodes`). 세이브 몫의 `serializeState` 가 칸 하나로 부른다.
+         * @details 읽다 어긋나면 @p io 를 실패로 남긴다. 인자는 `readSavedNodes` 와 같다.
+         */
+        SW_API static void serializeSavedNodes( StateIO& io, vector<SceneObjectNode>& inoutListNode, string_view sourcePath, uint64 wideFileID = 0 );
         /** @brief 씬 오브젝트 목록에서 인스턴스 멤버(넓은 평평한 id)를 뺀 가장 큰 파일 id 입니다(없으면 0). 셀 머리 값(`_maxCellFileID`)과 씬의 다음 파일 id 가 같은 규칙으로 센다. */
         [[nodiscard]] SW_API static uint64 computeMaxFileID( const vector<SceneObjectNode>& listNode );
         /** @brief 셀까지 메모리에 든 씬 오브젝트 수입니다(색인만 읽은 셀의 씬 오브젝트는 세지 않는다). */

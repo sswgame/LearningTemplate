@@ -48,7 +48,7 @@
 SW_GLOBAL_VARIABLE( bool, gv_debugHUD, false, "디버그 HUD 표시 — 개발 도구, 단축키 Ctrl+F3 · 명령 hud (사용자 설정 debug.hud)" );
 SW_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections, "", "디버그 HUD 섹션 켬 · 끔 — 공백으로 나눈 '이름'(켬) · '-이름'(끔), 적지 않은 섹션은 기본 (사용자 설정 debug.hudSections)" );
 SW_GLOBAL_VARIABLE( int32, gv_debugHUDCorner, 0, "디버그 HUD 모서리 0 왼위 1 오위 2 왼아래 3 오아래 (사용자 설정 debug.hudCorner)" );
-SW_GLOBAL_VARIABLE( float32, gv_debugHUDOpacity, 0.85f, "디버그 HUD 불투명도 0.2~1 (사용자 설정 debug.hudOpacity)" );
+SW_GLOBAL_VARIABLE_RANGE( float32, gv_debugHUDOpacity, 0.85f, "디버그 HUD 불투명도 0.2~1 (사용자 설정 debug.hudOpacity)", sw::DebugHUDSubsystem::kMinOpacity, sw::DebugHUDSubsystem::kMaxOpacity );
 SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDWatchSection, "", "자동화 감시 값 DebugHUDSubsystem.SectionShown 이 볼 디버그 HUD 섹션 이름" );
 SW_TEST_GLOBAL_VARIABLE( bool, gv_debugHUDScenario, true, "창이 보이는 시나리오 실행에서 디버그 HUD 의 Scenario 섹션(이름 · 단계 · 판정 · 프레임)을 띄운다 — 사용자 설정에 쓰지 않는다" );
 
@@ -833,7 +833,7 @@ namespace sw
 
     float32 DebugHUDSubsystem::getOpacity()
     {
-        return MathUtil::clamp( static_cast<float32>( gv_debugHUDOpacity ), kMinOpacity, kMaxOpacity );
+        return gv_debugHUDOpacity; // 범위는 정의가 지킨다(`SW_GLOBAL_VARIABLE_RANGE`)
     }
 
     void DebugHUDSubsystem::setOpacity( float32 opacity )

@@ -244,7 +244,7 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, UndeclaredMemberLookupDuringInitial
     ScopeCatalogOwnerSubsystem& owner = scope.emplaceSubsystem<ScopeCatalogOwnerSubsystem>();
     SW_REQUIRE_TRUE( scope.exposeMember( owner, owner.getCatalog() ) );
     SW_EXPECT_FALSE( scope.exposeMember( owner, owner.getCatalog() ) );                         // 같은 타입을 두 번 걸지 않는다
-    SW_EXPECT_TRUE( scope.findOwnerInScope( getSubsystemTypeHash<ScopeCatalog>() ) == &owner ); // 서브시스템 칸이 바인딩 때 묻는 주인
+    SW_EXPECT_TRUE( scope.findOwnerInScope( Hash::computeTypeKey<ScopeCatalog>() ) == &owner ); // 서브시스템 칸이 바인딩 때 묻는 주인
     (void)scope.emplaceSubsystem<ScopeLookupSubsystem<0, ScopeCatalog>>( scope, "ZLookup", vector<const utf8*>{}, &bShutDown );
     SW_EXPECT_FALSE( scope.initializeAll( SubsystemHostMask::All ) );
     const string& error = scope.getError();
@@ -480,13 +480,13 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, HostModuleVisibilityFollowsTheDecla
     ScopeCatalog catalog{};
     SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
 
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<HostModuleProbeSubsystem>() ) == &visible );
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<ScopeProbeSubsystem>() ) == nullptr );       // 선언하지 않은 서브시스템
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<ScopeCatalog>() ) == nullptr );              // 빌려 건 객체
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( getSubsystemTypeHash<HostModuleProbeSubsystem>() ) == nullptr ); // 상위는 하위를 보지 않는다
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == &visible );
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeProbeSubsystem>() ) == nullptr );       // 선언하지 않은 서브시스템
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeCatalog>() ) == nullptr );              // 빌려 건 객체
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr ); // 상위는 하위를 보지 않는다
 
     scope.destroyAll();
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<HostModuleProbeSubsystem>() ) == nullptr ); // 지운 서브시스템을 가리키지 않는다
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr ); // 지운 서브시스템을 가리키지 않는다
 }
 
 /** @brief [SubsystemCollectionLookupTest] 서브시스템이 드러낸 멤버는 멤버의 형식이 선언한 호스트 모듈 노출을 따른다 — 선언하지 않은 멤버는 보이지 않고 주인과 함께 사라진다 */
@@ -499,12 +499,12 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, ExposedMemberFollowsItsOwnDeclarati
     SW_EXPECT_TRUE( scope.exposeMember<DeclaredMember>( owner, declared ) );
     SW_EXPECT_TRUE( scope.exposeMember<PlainMember>( owner, plain ) );
 
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<DeclaredMember>() ) == &declared );
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<PlainMember>() ) == nullptr );
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<DeclaredMember>() ) == &declared );
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<PlainMember>() ) == nullptr );
     SW_EXPECT_TRUE( scope.find<PlainMember>() == &plain );
 
     scope.destroyAll();
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<DeclaredMember>() ) == nullptr );
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<DeclaredMember>() ) == nullptr );
 }
 
 /**
@@ -517,12 +517,12 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, HostModuleVisibilityReachesMountedC
     const HostModuleProbeSubsystem& visible = child.emplaceSubsystem<HostModuleProbeSubsystem>();
     (void)child.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
 
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( getSubsystemTypeHash<HostModuleProbeSubsystem>() ) == &visible );
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( getSubsystemTypeHash<ScopeProbeSubsystem>() ) == nullptr ); // 선언하지 않은 서브시스템
-    SW_EXPECT_TRUE( parent.findInScope( getSubsystemTypeHash<HostModuleProbeSubsystem>() ) == nullptr );             // 공개하지 않았으니 일반 조회에는 없다
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == &visible );
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeProbeSubsystem>() ) == nullptr ); // 선언하지 않은 서브시스템
+    SW_EXPECT_TRUE( parent.findInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr );             // 공개하지 않았으니 일반 조회에는 없다
 
     parent.unmountChildScope( "ModuleA" );
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( getSubsystemTypeHash<HostModuleProbeSubsystem>() ) == nullptr );
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr );
 }
 
 /**

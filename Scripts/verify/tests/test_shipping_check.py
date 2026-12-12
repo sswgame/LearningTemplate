@@ -59,9 +59,10 @@ class CollectAbsentNamesTest(unittest.TestCase):
         self.assertEqual(names.dev_registrations, ["RHI.Backend", "dev.spawnCrate"])
 
     def test_test_variables_come_from_cpp(self) -> None:
-        names = self.collect({"Source/Engine/Thing.cpp": "SW_TEST_GLOBAL_VARIABLE( bool, gv_testThing, false, \"tip\" );",
+        names = self.collect({"Source/Engine/Thing.cpp": "SW_TEST_GLOBAL_VARIABLE( bool, gv_testThing, false, \"tip\" );\n"
+                                                         "SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_testRanged, 1, \"tip\", 1, 4 );",
                               "Source/Engine/Thing.h": "SW_TEST_GLOBAL_VARIABLE( bool, gv_headerOnly, false, \"tip\" );"})
-        self.assertEqual(names.test_variables, ["gv_testThing"])
+        self.assertEqual(names.test_variables, ["gv_testRanged", "gv_testThing"])
 
 
 class FindNamesLeftTest(unittest.TestCase):

@@ -122,7 +122,7 @@ namespace sw
         /** @brief 여러 키트가 내는 인터페이스(`kProviderKits`)의 구현 하나입니다. 지역 범위는 형식마다 칸이 하나라 따로 둔다. */
         struct Implementation
         {
-            uint64      _typeHash{ 0 };           ///< const 를 뗀 인터페이스 형식의 해시(`getSubsystemTypeHash`)
+            uint64      _typeHash{ 0 };           ///< const 를 뗀 인터페이스 형식의 해시(`Hash::computeTypeKey`)
             void*       _pObject{ nullptr };      ///< 그 형식으로 바꾼 주소
             const utf8* _pProviderKit{ nullptr }; ///< 건 키트(`kProviderKits` 의 한 칸)
         };
@@ -206,7 +206,7 @@ namespace sw
             using TPlain = std::remove_const_t<TInterface>;
             if constexpr ( internal::kIsImplementationInterface<TPlain> )
             {
-                return exposeImplementation( context, entry, getSubsystemTypeHash<TPlain>(), TPlain::kProviderKits, const_cast<TPlain*>( &object ) );
+                return exposeImplementation( context, entry, Hash::computeTypeKey<TPlain>(), TPlain::kProviderKits, const_cast<TPlain*>( &object ) );
             }
             else
             {
@@ -486,7 +486,7 @@ namespace sw
             outList.clear();
             for ( const OnlineServerKitContext::Implementation& implementation : context._listImplementation )
             {
-                if ( implementation._typeHash == getSubsystemTypeHash<std::remove_const_t<T>>() )
+                if ( implementation._typeHash == Hash::computeTypeKey<std::remove_const_t<T>>() )
                     outList.push_back( static_cast<T*>( implementation._pObject ) );
             }
         }

@@ -133,10 +133,19 @@ namespace sw
                     bParsed = StringUtil::parseInt( text, value );
                 else
                     bParsed = StringUtil::parseFloat( text, value );
-                if ( bParsed == false )
+                if ( bParsed == false || isOutOfRange( info, value ) )
                     return false;
                 GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( value );
                 return true;
+            }
+
+            /** @brief 수 변수의 값 @p value 가 선언한 범위(`GlobalVariableInfo::_range`) 밖이면 true 입니다. bool 은 범위가 없다. */
+            [[nodiscard]] static bool isOutOfRange( const GlobalVariableInfo& info, T value )
+            {
+                if constexpr ( std::is_same_v<T, bool> )
+                    return false;
+                else
+                    return info._range.contains( static_cast<float64>( value ) ) == false;
             }
 
             static void writeDefault( GlobalVariableInfo& info )
@@ -156,6 +165,12 @@ namespace sw
                 T value{};
                 if ( commandLine.getArgument( info._name, value ) == false )
                     return false;
+                if ( isOutOfRange( info, value ) )
+                {
+                    SW_LOG_ERROR_ID( "GlobalVariableManager.OutOfRange", "-%#=%# is outside the declared range [%#, %#] - the value stays %#", info._name.c_str(), value, info._range._minValue,
+                                     info._range._maxValue, formatValue( info ).c_str() );
+                    return false;
+                }
                 GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( value );
                 return true;
             }
@@ -441,7 +456,7 @@ namespace sw
         }
         else if constexpr ( std::is_same_v<T, int32> )
         {
-            if ( _type == GlobalVariableType::Int32 )
+            if ( _type == GlobalVariableType::Int32 && GlobalVariableScalarOps<int32>::isOutOfRange( *this, assignedValue ) == false )
                 GlobalVariableInternal::getStorage<int32>( _pData ).storeBits( assignedValue );
             else if ( _type == GlobalVariableType::Enum )
                 GlobalVariableInternal::writeEnumValue( _pData, _typeSize, assignedValue );
@@ -450,7 +465,7 @@ namespace sw
         }
         else if constexpr ( std::is_same_v<T, float32> )
         {
-            if ( _type != GlobalVariableType::Float )
+            if ( _type != GlobalVariableType::Float || GlobalVariableScalarOps<float32>::isOutOfRange( *this, assignedValue ) )
                 return false;
             GlobalVariableInternal::getStorage<float32>( _pData ).storeBits( assignedValue );
         }
@@ -512,6 +527,15 @@ namespace sw
             if ( _pEnumTextParser != nullptr && _pEnumTextParser->isBound() )
                 return unexpected( Error{ ErrorKind::NotFound, "no enumerator of that name", _enumType } );
             return unexpected( Error{ ErrorKind::Unsupported, "no enumerator name table is registered", _enumType } );
+        }
+        float32    parsedNumber{ 0.0f };
+        const bool bNumberType = _type == GlobalVariableType::Int32 || _type == GlobalVariableType::Float;
+        const bool bParsed     = bNumberType && StringUtil::parseFloat( stringValue, parsedNumber );
+        if ( bParsed && _range.contains( static_cast<float64>( parsedNumber ) ) == false )
+        {
+            StringBuilder<constant::buffer::kMax128> rangeText;
+            rangeText.appendFormat( "[%#, %#]", _range._minValue, _range._maxValue );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "is outside the declared range of the variable", string( rangeText.view() ) } );
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "cannot be read as the variable type", getTypeName() } );
     }
@@ -608,7 +632,8 @@ namespace sw
      *
      * std::unique_lock 을 잡아 동시 등록 경쟁을 막고, string_view 로 조회해 불필요한 string 을 만들지 않고 이미 있는지 확인합니다.
      */
-    bool GlobalVariableManager::registerStorage( string_view name, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType, string_view moduleName, uint32 typeSize, bool bTestOnly )
+    bool GlobalVariableManager::registerStorage( string_view name, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType, string_view moduleName, uint32 typeSize, bool bTestOnly,
+                                                 const GlobalVariableRange& range )
     {
         if ( name.empty() || pData == nullptr )
             return false;
@@ -639,6 +664,7 @@ namespace sw
         pInfo->_enumType                     = string{ enumType };
         pInfo->_moduleName                   = string{ moduleName };
         pInfo->_typeSize                     = typeSize;
+        pInfo->_range                        = range;
         pInfo->_bTestOnly                    = bTestOnly;
         pInfo->_pEnumTextParser              = type == GlobalVariableType::Enum ? &_enumTextParser : nullptr;
 
@@ -681,7 +707,8 @@ namespace sw
                                    pCurrent->_pEnumType,
                                    pCurrent->_pModuleName,
                                    pCurrent->_typeSize,
-                                   pCurrent->_bTestOnly );
+                                   pCurrent->_bTestOnly,
+                                   pCurrent->_range );
             pCurrent = pCurrent->_pNext;
         }
     }
@@ -834,7 +861,8 @@ namespace sw
     // GlobalVariableRegistrar 구현부
     // ============================================================================
 
-    GlobalVariableRegistrar::GlobalVariableRegistrar( const utf8* pName, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, const utf8* pDescription, const utf8* pEnumType, const utf8* pModuleName, uint32 typeSize, bool bTestOnly )
+    GlobalVariableRegistrar::GlobalVariableRegistrar( const utf8* pName, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, const utf8* pDescription, const utf8* pEnumType, const utf8* pModuleName, uint32 typeSize, bool bTestOnly,
+                                                      const GlobalVariableRange& range )
         : _pName{ pName }
         , _type{ type }
         , _pData{ pData }
@@ -843,6 +871,7 @@ namespace sw
         , _pEnumType{ pEnumType }
         , _pModuleName{ pModuleName }
         , _typeSize{ typeSize }
+        , _range{ range }
         , _bTestOnly{ bTestOnly }
         , _pNext{ getChain().pushFront( this ) }
     {

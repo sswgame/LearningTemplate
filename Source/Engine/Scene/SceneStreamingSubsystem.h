@@ -81,6 +81,7 @@
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Scene/StreamingCellGrid.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -162,7 +163,7 @@ namespace sw
         bool usesExternalSources() const { return _bExternalSources; }
 
         /** @brief 세이브에 싣는 조각 하나의 상태입니다(`writeSaveState` · `readSaveState`). 문서 내용 그대로인 조각은 싣지 않습니다. */
-        struct SavedCell
+        struct SW_API SavedCell
         {
             StreamingCellCoord                     _cell{};
             vector<string>                         _listDataLayer;
@@ -170,17 +171,23 @@ namespace sw
             vector<SceneDocument::SceneObjectNode> _listArrivedNode; ///< 다른 셀에서 들어와 아직 짓지 않은 씬 오브젝트
             bool                                   _bContentHeld{ false };
             bool                                   _bLoaded{ false }; ///< 찍을 때 올라 있었다 — 복원이 다음 갱신을 기다리지 않고 짓는다(`buildRestoredCells`)
+
+            void serializeState( StateIO& io );
         };
-        /** @brief 세이브의 스트리밍 몫입니다. */
-        struct SaveState
+        /** @brief 세이브의 스트리밍 몫입니다. 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
+        struct SW_API SaveState
         {
             vector<SavedCell> _listCell;
+
+            SW_DECLARE_STATE_IO();
         };
         /**
          * @brief 조각마다 문서 내용에서 달라진 상태를 @p outBytes 에 씁니다(비우고 채운다). 올라 있는 조각은 지금 떠서 쓴다(목적 `Snapshot`). 스트리밍하지 않으면 빈 목록입니다.
          * @details 씬 오브젝트의 읽을 목적(`SceneObjectNode::_statePurpose`)도 씬 오브젝트마다 싣는다 — 쿠킹 내용은 저작, 떠 둔 것은 스냅숏이다.
          */
         void writeSaveState( vector<uint8>& outBytes ) const;
+        /** @brief `writeSaveState` 가 쓸 값을 @p outState 에 채웁니다(바이트 없이 — 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다). */
+        void captureSaveState( SaveState& outState ) const;
         /** @brief `writeSaveState` 가 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 목적 값이 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 상태를 조각에 얹습니다(없는 조각은 만든다). 매니저를 비운 뒤(`onSceneCleared` — 조각이 문서 내용으로 돌아왔다) 부릅니다. 올라 있는 조각은 먼저 상태 없이 내립니다. */

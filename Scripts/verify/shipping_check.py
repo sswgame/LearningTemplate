@@ -87,7 +87,7 @@ REPLAY_CUT_BYTES = 5
 #: `-replay` 파일을 읽기 경계가 거절했을 때 리플레이 세션이 남기는 오류(`ReplaySubsystem::startLaunchRequest`).
 REPLAY_REFUSED_ERROR = "-replay could not read"
 #: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
-TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE\(\s*[^,]+?,\s*(gv_\w+)")
+TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(gv_\w+)")
 #: 개발 등록(개발 명령 · 감시 값 · 디버그 HUD)의 이름 — 둘째 인자가 문자열 하나인 줄만 뽑는다(`SW_DEV_COMMAND( 변수, "이름", …)`, 이어 붙인 글은 이름이 정해지지 않는다).
 DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_|SECRET_)?COMMAND|SW_AUTOMATION_\w*WATCH|SW_DEBUG_HUD_(?:CATEGORY|SECTION))\(\s*\w+\s*,\s*"([^"\\]+)"\s*[,)]')
 #: 런타임 소스의 문자열 글 — 개발 등록 이름과 같은 글이면 실행 파일에 있어도 등록이 남은 것으로 보지 않는다.

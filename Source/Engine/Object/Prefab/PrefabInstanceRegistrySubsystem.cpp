@@ -14,39 +14,26 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( PrefabInstanceRegistrySubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( PrefabInstanceRegistrySubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     PrefabInstanceRegistrySubsystem::PrefabInstanceRegistrySubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
         , _mapNestedPart{}
         , _nextRegistration{ 0 }
-        , _lastPruneStructureGeneration{ kPruneNeeded }
     {
-    }
-
-    void PrefabInstanceRegistrySubsystem::update( GameSeconds deltaTime )
-    {
-        (void)deltaTime;
-        if ( _lastPruneStructureGeneration == _pManager->getStructureGeneration() )
-            return;
-        pruneDestroyedParts();
-        _lastPruneStructureGeneration = _pManager->getStructureGeneration();
-    }
-
-    void PrefabInstanceRegistrySubsystem::pruneDestroyedParts()
-    {
-        for ( auto partIt = _mapNestedPart.begin(); partIt != _mapNestedPart.end(); )
-        {
-            if ( _pManager->findGameObjectByID( partIt->first ) == nullptr )
-                partIt = _mapNestedPart.erase( partIt );
-            else
-                ++partIt;
-        }
     }
 
     void PrefabInstanceRegistrySubsystem::onSceneCleared()
     {
         _mapNestedPart.clear();
+    }
+
+    void PrefabInstanceRegistrySubsystem::onObjectsDestroyed( span<const uint64> listObjectID )
+    {
+        for ( const uint64 objectID : listObjectID )
+        {
+            _mapNestedPart.erase( objectID );
+        }
     }
 
     void PrefabInstanceRegistrySubsystem::registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey )
@@ -57,13 +44,11 @@ namespace sw
         part._prefabPath        = string{ prefabPath };
         part._partKey           = string{ partKey };
         ++_nextRegistration;
-        _lastPruneStructureGeneration = kPruneNeeded;
     }
 
     void PrefabInstanceRegistrySubsystem::restoreNestedPart( uint64 objectID, const PrefabNestedPart& part )
     {
-        _mapNestedPart[objectID]      = part;
-        _lastPruneStructureGeneration = kPruneNeeded;
+        _mapNestedPart[objectID] = part;
         // 복원한 순서보다 뒤에 기록하는 부품이 늘 뒤에 오게 한다.
         _nextRegistration = MathUtil::max( _nextRegistration, part._registrationOrder + 1 );
     }
