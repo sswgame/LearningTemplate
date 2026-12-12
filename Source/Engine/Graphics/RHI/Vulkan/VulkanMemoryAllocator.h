@@ -141,6 +141,7 @@ namespace sw
         /**
          * @brief 이미지와 그 할당을 놓습니다(GPU 가 다 쓴 뒤). 앨리어싱 이미지는 빈 할당을 넘긴다.
          * @details 이미지를 놓는 길은 이것 하나다. 빈 할당이면 `vmaDestroyImage` 가 이미지만 놓는다(vk_mem_alloc.h `vmaDestroyImage` — 핸들마다 null 을 건너뛴다).
+         *          VMA 는 할당 콜백 없이 만들고 앨리어싱 · 질의 이미지도 콜백 없이 만든다. VMA 에 콜백을 주게 되면 그 이미지들도 같은 콜백으로 만들어야 한다(VUID-vkDestroyImage-image-01000).
          */
         void destroyImage( VkImage image, const VulkanAllocation& allocation );
         /**

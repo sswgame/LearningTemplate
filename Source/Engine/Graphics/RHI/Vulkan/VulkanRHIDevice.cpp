@@ -665,6 +665,11 @@ namespace sw
             _bindlessDummyImage  = nullptr;
             _bindlessDummyMemory = VulkanAllocation{};
             destroyBreadcrumbBuffer();
+            // 쌍의 풀 · 작업의 펜스는 소유 형식이라, 해제 큐 · 펜스 줄에 남으면 장치를 놓은 뒤 그 소멸에서 놓인다(VUID-vkDestroyDevice-device-05137).
+            // 기반의 종료 단언(`IRHIDevice::shutdown`)은 장치를 놓은 뒤에 서므로, 장치를 놓기 전에 여기서 먼저 멈춘다.
+            SW_LOG_ASSERT( getPendingReleaseCount() == 0 && _transferFenceQueue.getPendingCount() == 0,
+                           "Vulkan 종료: 논리 장치를 놓기 전에 해제 %# 개 · 전송 작업 %# 개가 남았다 - 그 풀 · 펜스를 장치가 사라진 뒤에 놓게 된다",
+                           getPendingReleaseCount(), _transferFenceQueue.getPendingCount() );
             _memoryAllocator.shutdown(); // 자원 · 해제 큐가 모두 놓은 뒤다 — 남은 할당은 이름과 함께 오류로 남는다
             _device.reset();
         }
