@@ -1,5 +1,5 @@
 {
-    "_comment": "code-patterns 규칙(Scripts/lint/rules/code_patterns.py)의 예외 — 칸은 갈래마다(손으로 적은 모양 · 결과 형식 · 가변 정적 · 스레드 주인 · 플랫폼 사슬), 줄마다 까닭을 적는다. [handWritten] Scripts/lint/code_patterns/hand_written_patterns.py 의 예외. 규칙마다 '자리' → 까닭이다. [resultTypes] 결과 형식 린트(Scripts/lint/code_patterns/result_types.py)의 예외 — `경로|종류` → 까닭. 모든 파일이 0 이어야 한다(기준선 래칫은 0 에 닿아 은퇴). [mutableStatics] Scripts/lint/code_patterns/mutable_statics.py 의 예외입니다. 주인 객체의 멤버로 둘 수 없는 가변 정적 저장소(정적 등록 틀과 서비스 표의 뿌리 · OS 와 외부 라이브러리 콜백이 문맥 없이 부르는 프로세스 바닥)와 그 까닭입니다. 키는 `경로|변수 이름`, 값은 까닭(필수)입니다. [threadOwners] 표준 · OS 함수(std::thread · std::async · CreateThread · pthread_create)로 스레드를 바로 만드는 파일과 그 까닭(Scripts/lint/code_patterns/thread_owners.py). _owners 의 키는 확장자 없는 경로(.h · .cpp 둘 다). 엔진 스레드(sw::thread · DedicatedWorker)의 주인은 형식이 막는다 — Core/Concurrency/thread.h 의 ThreadCreationKey 친구 목록. [platformChains] 플랫폼 #if 사슬 린트(Scripts/lint/code_patterns/platform_chains.py)의 예외. 예외가 아닌 곳은 빠진 플랫폼을 컴파일 오류로 낸다.",
+    "_comment": "code-patterns 규칙(Scripts/lint/rules/code_patterns.py)의 예외 — 칸은 갈래마다(손으로 적은 모양 · 결과 형식 · 가변 정적 · 스레드 주인 · 플랫폼 사슬), 줄마다 까닭을 적는다. [handWritten] Scripts/lint/code_patterns/hand_written_patterns.py 의 예외. 규칙마다 '자리' → 까닭이다. [resultTypes] 결과 형식 린트(Scripts/lint/code_patterns/result_types.py)의 예외 — `경로|종류` → 까닭. 모든 파일이 0 이어야 한다(기준선 래칫은 0 에 닿아 은퇴). [mutableStatics] Scripts/lint/code_patterns/mutable_statics.py 의 예외입니다. 주인 객체의 멤버로 둘 수 없는 가변 정적 저장소(정적 등록 틀과 서비스 표의 뿌리 · OS 와 외부 라이브러리 콜백이 문맥 없이 부르는 프로세스 바닥)와 그 까닭입니다. 키는 `경로|변수 이름`, 값은 까닭(필수)입니다. [threadOwners] 표준 · OS 함수(std::thread · std::async · CreateThread · pthread_create)로 스레드를 바로 만드는 파일과 그 까닭(Scripts/lint/code_patterns/thread_owners.py). _owners 의 키는 확장자 없는 경로(.h · .cpp 둘 다). 엔진 스레드(sw::thread · DedicatedWorker)의 주인은 형식이 막는다 — Core/Concurrency/thread.h 의 ThreadCreationKey 친구 목록. [platformChains] 플랫폼 #if 사슬 린트(Scripts/lint/code_patterns/platform_chains.py)의 예외. 예외가 아닌 곳은 빠진 플랫폼을 컴파일 오류로 낸다. [domainNames] 도메인 이름 리터럴 린트(Scripts/lint/code_patterns/domain_names.py)의 예외 — `경로|걸린 글` → 까닭. 도메인 이름과 같은 낱말의 다른 뜻(코덱 이름 등)만 적는다.",
     "_enumNameSwitch": {
         "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp|?": "바깥 표준 철자(VkResult 상수)다"
     },
@@ -391,5 +391,10 @@
         "Scripts/verify/linux_verify.py": "run_in_shell 은 셸 줄(파이프 · && · 리디렉션)과 check · stdout 인자를 받는 이 파일의 bash 입구다",
         "Scripts/verify/hot_reload_debug_check.py": "lldb 임베드 Python 안에서 도는 드라이버 글이라 Scripts 를 들여오지 못한다",
         "Scripts/verify/tests/test_preflight.py": "자손을 남기는 자식 프로그램 글(python -c)이다 — 프로세스 트리 끊기를 테스트한다"
+    },
+    "_domainName": {
+        "Source/Engine/Animation/Codec/RawAnimationCodec.h|raw": "애니메이션 코덱 이름이다(임포트 규칙 animationCodec 값). 원본 뿌리 도메인과 같은 낱말일 뿐이다",
+        "Scripts/lint/rules/assets.py|raw": "자체 검사 표본의 animationCodec 값(코덱 이름)이다",
+        "Scripts/refactor/migrate_content_layout.py|raw/": "끝난 일회용 이전 명령이 옛 배치 글(`raw/game/playground/…`)을 그대로 찾는다. 표 이름이 바뀌어도 옛 글은 바뀌지 않는다"
     }
 }

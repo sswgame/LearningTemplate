@@ -1417,7 +1417,7 @@ namespace sw::editor
 
     AbsolutePath AssetImportDigestUtil::SourceSite::makeSourceDomainFolder() const
     {
-        return AssetPaths::joinContentPath( _contentRoot, _domainFolder.empty() ? string( AssetPaths::kImportSourceDomain ) : AssetIdentityRules::makeImportSourceID( _domainFolder ) );
+        return AssetPaths::joinContentPath( _contentRoot, _domainFolder.empty() ? string( AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ) : AssetIdentityRules::makeImportSourceID( _domainFolder ) );
     }
 
     uint64 AssetImportDigestUtil::computeFileHash( const DiskPath& path )

@@ -322,8 +322,12 @@ namespace sw
             return false;
         if ( AssetReferenceFieldsInternal::isSearchPriorityInDomains( projectRoot, config._listDomain ) == false )
             return false;
-        _listDomain           = std::move( config._listDomain );
-        _listUncheckedDomain  = std::move( config._listUncheckedDomain );
+        _listDomain          = std::move( config._listDomain );
+        _listUncheckedDomain = std::move( config._listUncheckedDomain );
+        // 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(파이썬 `asset_reference_scan.load_config` 와 같다).
+        const string scratchDomain{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
+        _listDomain.push_back( scratchDomain );
+        _listUncheckedDomain.push_back( scratchDomain );
         _listTextExtension    = std::move( config._listTextExtension );
         _listCMakeFile        = std::move( config._listCMakeFile );
         _listCMakeArgument    = std::move( config._listCMakeArgument );

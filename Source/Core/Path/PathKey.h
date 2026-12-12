@@ -62,7 +62,7 @@ namespace sw
          *       형식을 만들어 두지 않은 한 번의 판정은 `PathText::isPathUnderRoot` 를 쓴다.
          */
         [[nodiscard]] bool isAtOrUnderComponent( const FoldedPath& root ) const noexcept { return isAtOrUnderText( root._text ); }
-        /** @brief 이 에셋 id 가 id 구간 @p component(늘 소문자 상수, `AssetPaths::kScratchDomain` 등) 자체이거나 `component/` 로 시작하는지 봅니다. `PathKey` 에만 있다. */
+        /** @brief 이 에셋 id 가 id 구간 @p component(늘 소문자, `AssetPaths::getDomainName` 등) 자체이거나 `component/` 로 시작하는지 봅니다. `PathKey` 에만 있다. */
         template <typename T = TFold, std::enable_if_t<T::kTextComponent, int> = 0>
         [[nodiscard]] bool isAtOrUnderComponent( string_view component ) const noexcept
         {

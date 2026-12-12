@@ -35,22 +35,24 @@ namespace sw
                 const string id = AssetPaths::normalizeAssetID( contentID );
                 if ( id.empty() )
                     return {};
-                const string_view scratchRest = AssetPaths::findUnderDomain( id, AssetPaths::kScratchDomain );
+                const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
+                const string_view scratchRest   = AssetPaths::findUnderDomain( id, scratchDomain );
                 if ( scratchRest.empty() == false )
-                    return AssetPaths::makeAssetID( AssetPaths::kScratchDomain, AssetPaths::makeAssetID( domain, scratchRest ) );
+                    return AssetPaths::makeAssetID( scratchDomain, AssetPaths::makeAssetID( domain, scratchRest ) );
                 return AssetPaths::makeAssetID( domain, id );
             }
 
             /** @brief `makeUnderRootDomain` 의 짝 — 뿌리 도메인 @p domain 아래 id @p rootID 의 콘텐츠 쪽 같은 자리입니다. 그 도메인 아래가 아니면 빈 글입니다. */
             [[nodiscard]] static string findContentID( string_view domain, string_view rootID )
             {
-                const string_view scratchRest = AssetPaths::findUnderDomain( rootID, AssetPaths::kScratchDomain );
+                const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
+                const string_view scratchRest   = AssetPaths::findUnderDomain( rootID, scratchDomain );
                 if ( scratchRest.empty() )
                     return string( AssetPaths::findUnderDomain( rootID, domain ) );
                 const string_view contentRest = AssetPaths::findUnderDomain( scratchRest, domain );
                 if ( contentRest.empty() )
                     return {};
-                return PathText::joinPath( AssetPaths::kScratchDomain, contentRest );
+                return PathText::joinPath( scratchDomain, contentRest );
             }
 
             /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
@@ -178,12 +180,12 @@ namespace sw
 
     string AssetIdentityRules::makeImportSourceID( string_view contentID )
     {
-        return AssetDatabaseInternal::makeUnderRootDomain( AssetPaths::kImportSourceDomain, contentID );
+        return AssetDatabaseInternal::makeUnderRootDomain( AssetPaths::getDomainName( AssetDomainRole::ImportSource ), contentID );
     }
 
     string AssetIdentityRules::findImportSourceContentID( string_view sourceID )
     {
-        return AssetDatabaseInternal::findContentID( AssetPaths::kImportSourceDomain, sourceID );
+        return AssetDatabaseInternal::findContentID( AssetPaths::getDomainName( AssetDomainRole::ImportSource ), sourceID );
     }
 
     string AssetIdentityRules::makeImportDigestID( string_view sourceFolderID, string_view digestFileName )
@@ -197,7 +199,7 @@ namespace sw
 
     AbsolutePath AssetIdentityRules::makeImportSourceRoot( const AbsolutePath& contentRoot )
     {
-        return AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain );
+        return AssetPaths::joinContentPath( contentRoot, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) );
     }
 
     AbsolutePath AssetIdentityRules::makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID )
@@ -994,8 +996,8 @@ namespace sw
             return AssetDatabase{};
         }
         // 원본 뿌리가 없는 체크아웃(원본을 빼고 받음 · 테스트 뿌리)은 그 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
-        const AbsolutePath sourceRoot = AssetPaths::joinContentPath( root, AssetPaths::kImportSourceDomain );
-        if ( FileUtil::isFolder( sourceRoot ) && collectUnder( sourceRoot, AssetPaths::kImportSourceDomain ) == false )
+        const AbsolutePath sourceRoot = AssetPaths::joinContentPath( root, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) );
+        if ( FileUtil::isFolder( sourceRoot ) && collectUnder( sourceRoot, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ) == false )
         {
             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, sourceRoot.str(), {} } );
             return AssetDatabase{};

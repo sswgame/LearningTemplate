@@ -25,7 +25,7 @@ namespace sw::editor
              */
             static bool isLeftoverScratch( string_view path )
             {
-                static const AbsolutePath s_leftoverFolder = ProcessRoots::get()._content.join( AssetPaths::kScratchDomain );
+                static const AbsolutePath s_leftoverFolder = ProcessRoots::get()._content.join( AssetPaths::getDomainName( AssetDomainRole::Scratch ) );
                 return PathText::isPathUnderRoot( s_leftoverFolder.str(), path, RootInclusion::IncludeRoot );
             }
 

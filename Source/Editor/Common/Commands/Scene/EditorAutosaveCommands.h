@@ -87,9 +87,6 @@ namespace sw::editor
      */
     struct EditorAutosaveCommands
     {
-        /** @brief 사본을 붙이는 콘텐츠 도메인 이름입니다(`autosave/<씬 칸>/<세대>.scene.xml`). */
-        static constexpr const utf8* kDomain = "autosave";
-
         /** @brief 게임 단계가 프레임마다 부릅니다 — 첫 프레임에 세션을 열고(잠금 · 복구 후보), 복원이 끝난 씬의 소스를 돌리고, 요청된 복원을 열고, 주기가 되면 사본을 쓴다. */
         static void update();
         /** @brief 세션을 내립니다 — 도메인을 떼고, 편집기 종료일 때만 자기 세션 폴더를 지운다. 에디터 데이터가 내려가기 직전에 부른다(에디터 상태 저장소는 이미 없다). */

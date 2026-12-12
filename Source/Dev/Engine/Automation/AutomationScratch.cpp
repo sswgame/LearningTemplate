@@ -12,9 +12,11 @@ namespace sw
 {
     void AutomationScratchFolder::validate( ValidationContext& context ) const
     {
+        // 사본 도메인 이름은 표(`ContentFolders.json` `_domainRoles`)가 정한다. 시나리오가 적은 앞머리가 표와 다르면 다른 폴더를 쓰지 않고 여기서 거절한다.
+        const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
         if ( _sourceID.empty() || _scratchID.empty() )
         {
-            context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"scratch/<name>\"" );
+            context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"%#/<name>\"", scratchDomain );
             return;
         }
         const bool bLeavesTree = PathText::hasParentComponent( _sourceID ) || PathText::hasParentComponent( _scratchID );
@@ -23,9 +25,9 @@ namespace sw
             context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );
             return;
         }
-        if ( AssetPaths::isUnderDomain( _scratchID, AssetPaths::kScratchDomain ) == false )
+        if ( AssetPaths::isUnderDomain( _scratchID, scratchDomain ) == false )
         {
-            context.addError( "AutomationScratch.Invalid", "<Scratch as> must sit under scratch/ (%#)", _scratchID );
+            context.addError( "AutomationScratch.Invalid", "<Scratch as> must sit under %#/ - the scratch domain named by ContentFolders.json _domainRoles (%#)", scratchDomain, _scratchID );
             return;
         }
         if ( AssetPaths::isScratchAssetID( _sourceID ) )

@@ -125,7 +125,7 @@ namespace sw::editor
                 const AbsolutePath&       contentRoot   = editor::getSubsystem<AssetPaths>().getRootFolderPath();
                 const AssetIdentityRules& identityRules = AssetIdentityRules::getProjectRules();
                 vector<AbsolutePath>      listFile;
-                for ( const AbsolutePath& root : { contentRoot, AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain ) } )
+                for ( const AbsolutePath& root : { contentRoot, AssetPaths::joinContentPath( contentRoot, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ) } )
                 {
                     // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 트리의 에셋이 아니다(EditorContentScan). 원본 뿌리가 없는 체크아웃은 그 몫이 비었다.
                     const bool bRootExists = root == contentRoot || FileUtil::isFolder( root );
