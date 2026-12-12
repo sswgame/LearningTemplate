@@ -279,6 +279,26 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
 }
 
 /**
+ * @brief [CraftingTest] 결과 개수 × 횟수가 int32 를 넘으면 횟수가 틀린 것으로 거절한다
+ * @details 변이: `evaluate` 의 결과 개수 검사를 지우면 첫 단언이 진다.
+ */
+SW_TEST_CASE( CraftingTest, OutputCountThatOverflowsIsRejected )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="Quiver"><Out item="arrow" count="1000000"/></Recipe></RecipeCatalog>)", "CraftingTest" ) );
+    const sw::hashed_string kRecipe{ "Quiver" };
+    sw::Inventory           inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( catalog, 4 ) );
+    sw::Crafter crafter;
+    crafter.initialize( recipes );
+    // 1000000 × 9999 는 int32 를 넘는다 — 결함이면 Ok 로 통과해 음수 개수를 넣으려 했다(아무것도 들어가지 않는다)
+    SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, sw::Crafter::kMaxBatch ) == sw::CraftResult::InvalidCount );
+    SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, 1 ) != sw::CraftResult::InvalidCount );
+}
+
+/**
  * @brief [CraftingTest] 결함: 명령 바이트의 제작 횟수가 int32 재료 곱을 넘쳐 "재료 충분" 으로 통과하고 그 횟수만큼 돌았다 — 상한 밖 횟수는 거절하고 곱은 int64 다
  */
 SW_TEST_CASE( CraftingTest, HugeCountIsRejectedWithoutOverflow )
