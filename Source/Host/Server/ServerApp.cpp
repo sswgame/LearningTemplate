@@ -84,27 +84,6 @@ namespace sw
     struct ServerConfig;
 
     /**
-     * @class ServerKitLocator
-     * @brief 호스트가 소유한 키트 창구(`ServerKitDirectory`, Engine)를 게임 모듈이 보는 형식(`IServerKitLocator`)으로 비춥니다. 게임 모듈은 `ServerKitDirectory` 를 모른다.
-     */
-    class ServerKitLocator final : public IServerKitLocator
-    {
-    public:
-        explicit ServerKitLocator( ServerKitDirectory& directory )
-            : _directory{ directory }
-        {
-        }
-
-        [[nodiscard]] Subscription subscribeBeforeWithdraw( const Delegate<void()>& onBeforeWithdraw ) override { return _directory.subscribeBeforeWithdraw( onBeforeWithdraw ); }
-
-    private:
-        const ISubsystemLocator* findKitScope() const override { return _directory.findKitScope(); }
-
-    private:
-        ServerKitDirectory& _directory;
-    };
-
-    /**
      * @class ServerApp
      * @brief 전용 서버 프로세스 하나입니다. `runMain` 이 initialize → run → shutdown 을 돌리고 종료 코드를 돌려줍니다.
      */
@@ -187,8 +166,7 @@ namespace sw
         IServerService*                _pServerService;       ///< 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트). 시작해서 멈출 때까지 들고, 없으면 nullptr
         string                         _serverConfigPath;     ///< 읽은 서버 설정 파일 경로(서비스가 옆 파일을 찾는다)
         optional<ServerServiceContext> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
-        ServerKitDirectory             _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거둔다(`ServerServiceContext::_pKitDirectory`)
-        ServerKitLocator               _kitLocator;           ///< `_kitFolder` 를 `IServerKitLocator` 로 호스트 범위에 걸고 게임 모듈 범위가 찾는다
+        ServerKitDirectory             _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거두고(`ServerServiceContext::_pKitDirectory`), `IServerKitLocator` 로 호스트 범위에 걸려 게임 모듈 범위가 찾는다
         const ServerConfig*            _pServerConfig;        // ConfigSubsystem 가 소유한다
         MonotonicNanoseconds           _drainDeadline;        ///< 드레인 기한
         uint64                         _tickCount;
@@ -328,7 +306,7 @@ namespace sw
             engine::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
-            return ( server._launch.getHostScope().registerBorrowed( server._pServerConfig ) && server._launch.getHostScope().registerBorrowed<IServerKitLocator>( &server._kitLocator ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+            return ( server._launch.getHostScope().registerBorrowed( server._pServerConfig ) && server._launch.getHostScope().registerBorrowed<IServerKitLocator>( &server._kitFolder ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
         }
         void shutdownSubsystem() override
         {
@@ -455,7 +433,6 @@ namespace sw
         , _serverConfigPath{}
         , _serverServiceContext{}
         , _kitFolder{}
-        , _kitLocator{ _kitFolder }
         , _pServerConfig{ nullptr }
         , _drainDeadline{}
         , _tickCount{ 0 }

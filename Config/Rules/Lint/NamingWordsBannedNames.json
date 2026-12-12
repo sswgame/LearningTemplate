@@ -1,6 +1,7 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "ServerKitLocator": "ServerKitDirectory — 호스트 키트 창구가 IServerKitLocator 를 직접 구현한다. 감싸기 형식은 엔진이 ModuleAPI 를 보지 않던 때의 것이다(2026-12-13)",
     "checkedByCaller": "ConditionNameResolver::only — 식이 조건 하나만 부르고 인자는 그 조건의 칸 형식(AssetTagName)이 대조한다. 컴파일한 뒤 forEachCall 로 인자를 손으로 대조하던 길(2026-12-13)",
     "ReflectionEnumNames": "ContainerKind — ContainerKind · FunctionNetRole 의 이름 변환은 그 열거 헤더(Core/ReflectionSchema/ContainerKind.h · FunctionNetRole.h)에 있다. 반사 코드 생성기가 Core 만 링크해 Foundation 헤더를 읽지 않는다(2026-12-13)",
     "TokenBucketMap": "SharedWindowCounter — 서버가 여럿이면 메모리 안 키마다 버킷은 인스턴스 수만큼 한도가 늘어난다. 계정 · 주소 한도는 캐시 고정 창 하나가 세고, 버킷 값은 SharedWindowLimit::fromBucket 으로 옮긴다(2026-12-13)",

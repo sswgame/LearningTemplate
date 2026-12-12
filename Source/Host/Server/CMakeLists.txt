@@ -11,7 +11,7 @@ if(SW_TARGET_TYPE STREQUAL "Client")
 endif()
 
 # 개발 전용(`Dev/`)은 배포가, 플랫폼 폴더(`Windows/` 의 서비스 호스트)는 다른 플랫폼이 짓지 않는다(다른 타깃과 같은 구성의 표).
-# 서버 개발 조종(`Host/ModuleManager/Host/IServerDebugControl` — 구현은 DevTools 의 `Host/`)과 개발 계층은 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
+# 서버 개발 조종(`Engine/Base/Module/IServerDebugControl` —구현은 DevTools 의 `Host/`)과 개발 계층은 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
 sw_filter_configuration_sources(SERVER_SOURCES)
 
 sw_add_executable(Server ${SERVER_SOURCES})
