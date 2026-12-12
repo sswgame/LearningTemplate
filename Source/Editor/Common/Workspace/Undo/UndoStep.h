@@ -282,12 +282,8 @@ namespace sw::editor
     template <auto TFunction, typename... TArgs>
     struct UndoStepFunction<TFunction, void ( * )( TArgs... )>
     {
-        /** @brief 이 함수의 이름 해시입니다(이 틀의 시그니처 — 함수의 정규 이름이 들어 있다). */
-        static uint64 getHash()
-        {
-            static const uint64 s_hash = Hash::compute( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, TextCase::Exact );
-            return s_hash;
-        }
+        /** @brief 이 함수의 처리기 열쇠입니다. 이 틀의 형식 키라 함수의 정규 이름(`TFunction`)과 문맥을 받는 판인지가 든다. */
+        static constexpr uint64 getHash() { return Hash::computeTypeKey<UndoStepFunction>(); }
 
         /** @brief 인자를 읽어 함수를 부릅니다(문맥은 받지 않는 처리기다). */
         static bool invoke( Archive& arguments, [[maybe_unused]] UndoStepContext& context )
@@ -323,12 +319,8 @@ namespace sw::editor
     template <auto TFunction, typename... TArgs>
     struct UndoStepFunction<TFunction, void ( * )( UndoStepContext&, TArgs... )>
     {
-        /** @brief 이 함수의 이름 해시입니다(이 틀의 시그니처 — 함수의 정규 이름이 들어 있다). */
-        static uint64 getHash()
-        {
-            static const uint64 s_hash = Hash::compute( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, TextCase::Exact );
-            return s_hash;
-        }
+        /** @brief 이 함수의 처리기 열쇠입니다. 이 틀의 형식 키라 함수의 정규 이름(`TFunction`)과 문맥을 받는 판인지가 든다. */
+        static constexpr uint64 getHash() { return Hash::computeTypeKey<UndoStepFunction>(); }
 
         /** @brief 인자를 읽어 문맥과 함께 함수를 부릅니다. */
         static bool invoke( Archive& arguments, UndoStepContext& context )

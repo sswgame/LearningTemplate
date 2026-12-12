@@ -27,7 +27,7 @@ namespace sw
      * - 소멸 · 복사 · 이동 VTable:
      *   C++ 가상 함수 대신 함수 포인터 3개로 된 정적 VTable 로 수명을 가볍게 관리합니다.
      * - 타입 안전성:
-     *   값은 `getPointer<T>()` 로 읽으며, 함수 표에 담긴 타입 키(`getTypeKey`)가 다르면 nullptr 입니다.
+     *   값은 `getPointer<T>()` 로 읽으며, 함수 표에 담긴 타입 키(`Hash::computeTypeKey`)가 다르면 nullptr 입니다.
      */
     class TaskValue
     {
@@ -46,26 +46,8 @@ namespace sw
             void ( *_pMove )( void* pSourceStorage, void* pDestination ){};        ///< 이동 생성 함수
             size_t _typeSize{ 0 };
             bool   _bIsInline{ false };
-            uint64 _typeKey{ 0 }; ///< `getTypeKey<T>()`. 크기가 같은 다른 타입(`int32` · `float32`)을 가른다
+            uint64 _typeKey{ 0 }; ///< `Hash::computeTypeKey<T>()`. 크기가 같은 다른 타입(`int32` · `float32`)을 가른다. 함수 표 주소로 가르지 않는 까닭은 그 함수 머리말
         };
-
-        /**
-         * @brief 타입마다 다른 키입니다. 컴파일러가 적는 이 함수의 서명(타입 이름이 든다)의 FNV-1a 64 해시입니다.
-         * @details 함수 표 주소로 가르지 않는 까닭: 게임 · 에디터 모듈이 DLL 이라 인라인 함수의 정적 지역은 모듈마다 따로 생기고,
-         *          값을 만든 모듈과 읽는 모듈이 다르면 같은 타입도 주소가 다르다. 서명 글은 한 빌드 안에서 모듈과 무관하게 같다.
-         */
-        template <typename T>
-        static constexpr uint64 getTypeKey()
-        {
-#if defined( SW_PLATFORM_WINDOWS )
-            const string_view signature{ __FUNCSIG__ };
-#elif defined( SW_PLATFORM_POSIX )
-            const string_view signature{ __PRETTY_FUNCTION__ };
-#else
-    #error "Unsupported platform"
-#endif
-            return Hash::compute( signature, TextCase::Exact );
-        }
 
         template <typename T>
         static const VTable* getInlineVtable()
@@ -86,7 +68,7 @@ namespace sw
             },
                 sizeof( T ),
                 true,
-                getTypeKey<T>() };
+                Hash::computeTypeKey<T>() };
             return &s_pVtable;
         }
 
@@ -111,7 +93,7 @@ namespace sw
             },
                 sizeof( T ),
                 false,
-                getTypeKey<T>() };
+                Hash::computeTypeKey<T>() };
             return &s_pVtable;
         }
 
@@ -208,7 +190,7 @@ namespace sw
         const T* getPointer() const
         {
             using Stored = std::decay_t<T>;
-            if ( _pVtable == nullptr || _pVtable->_typeKey != getTypeKey<Stored>() )
+            if ( _pVtable == nullptr || _pVtable->_typeKey != Hash::computeTypeKey<Stored>() )
                 return nullptr;
             if constexpr ( kIsInline<Stored> )
                 return reinterpret_cast<const Stored*>( _arrStorage );

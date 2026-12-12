@@ -54,15 +54,7 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief RTTI 없이 타입마다 고유한 64비트 해시입니다(함수 서명 글의 해시). 같은 빌드 안에서는 어느 모듈 라이브러리가 계산해도 같다.
-     * @details `T` 와 `const T` 는 해시가 다르다. 칸의 const 가 곧 그 해시다(`SubsystemCollection::registerBorrowed`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
-     */
-    template <typename T>
-    constexpr uint64 getSubsystemTypeHash() noexcept
-    {
-        return Hash::compute( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, TextCase::Exact );
-    }
+    // 칸의 타입 해시는 `Hash::computeTypeKey<T>()` 다. `T` 와 `const T` 는 해시가 달라 칸의 const 가 곧 그 해시다(`registerBorrowed`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
 
     /**
      * @class ISubsystemLocator
@@ -107,11 +99,11 @@ namespace sw
     template <typename T>
     T* findInLocator( const ISubsystemLocator& scope )
     {
-        void* pFound = scope.findInScope( getSubsystemTypeHash<T>() );
+        void* pFound = scope.findInScope( Hash::computeTypeKey<T>() );
         if constexpr ( std::is_const_v<T> )
         {
             if ( pFound == nullptr )
-                pFound = scope.findInScope( getSubsystemTypeHash<std::remove_const_t<T>>() );
+                pFound = scope.findInScope( Hash::computeTypeKey<std::remove_const_t<T>>() );
         }
         return static_cast<T*>( pFound );
     }
@@ -175,7 +167,7 @@ namespace sw
         TSubsystem& addSubsystem( unique_ptr<TSubsystem> subsystem )
         {
             TSubsystem& added = add( std::move( subsystem ) );
-            if ( registerEntry( getSubsystemTypeHash<TSubsystem>(), &added, &added, TSubsystem::kModuleVisibility ) == false )
+            if ( registerEntry( Hash::computeTypeKey<TSubsystem>(), &added, &added, TSubsystem::kModuleVisibility ) == false )
                 ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE, ::sw::internal::ContractViolation::DuplicateEntry );
             return added;
         }
@@ -214,7 +206,7 @@ namespace sw
         {
             static_assert( std::is_base_of_v<TInterface, TObject>, "SubsystemCollection::expose needs a base interface" );
             // 소유한 서브시스템을 드러낸 칸은 그 서브시스템과 함께 지워져야 한다(destroyAll).
-            return registerEntry( getSubsystemTypeHash<TInterface>(), static_cast<TInterface*>( &object ), findOwner( getSubsystemTypeHash<TObject>() ) );
+            return registerEntry( Hash::computeTypeKey<TInterface>(), static_cast<TInterface*>( &object ), findOwner( Hash::computeTypeKey<TObject>() ) );
         }
 
         /**
@@ -230,11 +222,11 @@ namespace sw
         {
             using TPlain = std::remove_const_t<TInterface>;
             static_assert( std::is_base_of_v<Subsystem, std::remove_const_t<TOwner>>, "SubsystemCollection::exposeMember needs the owning subsystem" );
-            Subsystem* const pOwner = findOwner( getSubsystemTypeHash<std::remove_const_t<TOwner>>() );
+            Subsystem* const pOwner = findOwner( Hash::computeTypeKey<std::remove_const_t<TOwner>>() );
             SW_ASSERT( pOwner == static_cast<const Subsystem*>( &owner ) );
-            if ( findOwnEntry( getSubsystemTypeHash<TPlain>() ) != nullptr || findOwnEntry( getSubsystemTypeHash<const TPlain>() ) != nullptr )
+            if ( findOwnEntry( Hash::computeTypeKey<TPlain>() ) != nullptr || findOwnEntry( Hash::computeTypeKey<const TPlain>() ) != nullptr )
                 return false;
-            return registerEntry( getSubsystemTypeHash<TInterface>(), const_cast<TPlain*>( &member ), pOwner, kModuleVisibilityOf<TPlain> );
+            return registerEntry( Hash::computeTypeKey<TInterface>(), const_cast<TPlain*>( &member ), pOwner, kModuleVisibilityOf<TPlain> );
         }
 
         /**
@@ -248,7 +240,7 @@ namespace sw
         [[nodiscard]] bool publish( TObject& object )
         {
             static_assert( std::is_base_of_v<TInterface, TObject>, "SubsystemCollection::publish needs a base interface" );
-            return publishEntry( getSubsystemTypeHash<TInterface>(), static_cast<TInterface*>( &object ), findOwner( getSubsystemTypeHash<TObject>() ) );
+            return publishEntry( Hash::computeTypeKey<TInterface>(), static_cast<TInterface*>( &object ), findOwner( Hash::computeTypeKey<TObject>() ) );
         }
 
         /**
@@ -261,7 +253,7 @@ namespace sw
         {
             static_assert( std::is_base_of_v<TInterface, TPart>, "SubsystemCollection::publishPart needs a base interface of the part" );
             (void)owner; // 소유 여부를 정하는 타입만 쓴다
-            return publishEntry( getSubsystemTypeHash<TInterface>(), static_cast<TInterface*>( &part ), findOwner( getSubsystemTypeHash<TOwner>() ) );
+            return publishEntry( Hash::computeTypeKey<TInterface>(), static_cast<TInterface*>( &part ), findOwner( Hash::computeTypeKey<TOwner>() ) );
         }
 
         /**
@@ -289,16 +281,16 @@ namespace sw
             using TPlain = std::remove_const_t<T>;
             if ( pObject == nullptr )
                 return false;
-            if ( findOwnEntry( getSubsystemTypeHash<TPlain>() ) != nullptr || findOwnEntry( getSubsystemTypeHash<const TPlain>() ) != nullptr )
+            if ( findOwnEntry( Hash::computeTypeKey<TPlain>() ) != nullptr || findOwnEntry( Hash::computeTypeKey<const TPlain>() ) != nullptr )
                 return false;
-            return registerEntry( getSubsystemTypeHash<T>(), const_cast<TPlain*>( pObject ), nullptr );
+            return registerEntry( Hash::computeTypeKey<T>(), const_cast<TPlain*>( pObject ), nullptr );
         }
 
         /** @brief 타입 @p T(건 때와 같은 const)로 빌려 건 객체를 풉니다. 소유한 서브시스템은 풀지 않습니다. */
         template <class T>
         void unregisterBorrowed()
         {
-            unregisterBorrowedEntry( getSubsystemTypeHash<T>() );
+            unregisterBorrowedEntry( Hash::computeTypeKey<T>() );
         }
 
         /** @brief 이 컬렉션(과 매단 자식이 공개한 칸)만 봐서 @p T 를 찾습니다. 상위 범위는 보지 않습니다. 없으면 nullptr 입니다. */

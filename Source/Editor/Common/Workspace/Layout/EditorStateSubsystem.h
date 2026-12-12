@@ -44,7 +44,7 @@ namespace sw::editor
         template <typename TState>
         TState& get()
         {
-            void* pValue = getOrCreate( getSubsystemTypeHash<TState>(), sizeof( TState ), &EditorStateSubsystem::createHolder<TState> );
+            void* pValue = getOrCreate( Hash::computeTypeKey<TState>(), sizeof( TState ), &EditorStateSubsystem::createHolder<TState> );
             return *static_cast<TState*>( pValue );
         }
 

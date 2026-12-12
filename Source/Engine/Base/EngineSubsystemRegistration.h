@@ -113,7 +113,7 @@ namespace sw::engine
     struct SW_API EngineSubsystemSlotRegistration
     {
         const utf8*    _pTypeName;                                           ///< 오류 문구 · 정렬에 쓰는 타입 이름
-        uint64         _typeHash;                                            ///< 범위에서 찾는 타입 해시(`getSubsystemTypeHash`)
+        uint64         _typeHash;                                            ///< 범위에서 찾는 타입 해시(`Hash::computeTypeKey`)
         SubsystemSlot* _pSlot;                                               ///< 그 타입의 칸(`T::s_subsystemSlot`)
         bool ( *_pfnRegisterBorrowed )( SubsystemCollection& scope, void* ); ///< 모듈 범위에 그 타입으로 건다(`SubsystemCollection::registerBorrowed<T>`)
         Requirement                            _requirement;                 ///< 헤더의 칸 선언이 정한 필수 여부
@@ -198,7 +198,7 @@ namespace sw::engine
         template <class T>
         T& get() const
         {
-            requireDeclared( getSubsystemTypeHash<T>(), SW_FUNCTION_SIGNATURE );
+            requireDeclared( Hash::computeTypeKey<T>(), SW_FUNCTION_SIGNATURE );
             return _scope.get<T>();
         }
         /** @brief 만든 객체가 기동 뒤에 쓰려고 들고 가는 범위입니다. 공장 안의 찾기에는 `get` 을 쓴다. */
@@ -313,7 +313,7 @@ namespace sw::engine
     struct EngineSubsystemAfter
     {
         /// @brief 해시 배열입니다. 끝의 0 은 빈 묶음도 배열이게 하는 자리다. 등록은 주소만 들고 값은 기동(정적 초기화가 끝난 뒤)에 읽는다 — 초기화 순서에 기대지 않는다.
-        static inline const uint64 kArrHash[sizeof...( TAfter ) + 1] = { getSubsystemTypeHash<TAfter>()..., 0 };
+        static inline const uint64 kArrHash[sizeof...( TAfter ) + 1] = { Hash::computeTypeKey<TAfter>()..., 0 };
         static span<const uint64>  getHashes() { return span<const uint64>{ kArrHash, sizeof...( TAfter ) }; }
     };
 } // namespace sw::engine
@@ -327,7 +327,7 @@ namespace sw::engine
     SubsystemSlot                                              Type::s_subsystemSlot{ nullptr, nullptr }; /* 정의는 namespace `sw` 안이라야 한다(`::sw::SubsystemSlot ::sw::…` 는 한 이름으로 읽힌다) */ \
     static const ::sw::engine::EngineSubsystemSlotRegistration s_engineSubsystemSlotRegistration_##Type                                                                                                  \
     {                                                                                                                                                                                                    \
-        ::sw::engine::EngineRegistrationList::getGlobal(), SubsystemSlotOf<Type>::kTypeName, ::sw::getSubsystemTypeHash<Type>(), SubsystemSlotOf<Type>::getSlot(),                                       \
+        ::sw::engine::EngineRegistrationList::getGlobal(), SubsystemSlotOf<Type>::kTypeName, ::sw::Hash::computeTypeKey<Type>(), SubsystemSlotOf<Type>::getSlot(),                                       \
             &::sw::engine::EngineRegistrationOps<Type>::registerBorrowed, SubsystemSlotOf<Type>::kRequirement, ::sw::engine::EngineSubsystemVisibility::visibility                                       \
     }
 
@@ -342,7 +342,7 @@ namespace sw::engine
                    #Type ": a GameInstance subsystem overrides resetGameInstanceState and findGameInstanceState and declares kSimulationState, a Process subsystem none of them" ); \
     static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                     \
     {                                                                                                                                                                               \
-        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::getSubsystemTypeHash<Type>(), ::sw::engine::EngineSubsystemStage::stage,                                    \
+        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemStage::stage,                                    \
             ::sw::engine::EngineSubsystemAfter<SW_ENGINE_REGISTRATION_UNPAREN after>::getHashes(), #after, Function,                                                                \
             ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue                                                                                                                    \
     }

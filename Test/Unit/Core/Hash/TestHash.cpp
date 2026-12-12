@@ -110,6 +110,19 @@ namespace
     static_assert( kCanCompute<const PaddedKeyInternal*, size_t> == false, "패딩 바이트가 해시를 가른다" );
     static_assert( kCanCompute<const uint8* const*, size_t> == false, "포인터 값은 프로세스마다 다르다" );
     static_assert( Hash::kHasUniqueBytes<uint32> && Hash::kHasUniqueBytes<HashAlgorithm>, "정수 · 열거는 바이트 그대로 받는다" );
+
+    /** @brief 형식 키가 함수 포인터 템플릿 인자를 가르는지 보는 함수 둘입니다(되돌리기 처리기 열쇠 `UndoStepFunction` 의 꼴). */
+    struct TypeKeyFunctionsInternal
+    {
+        static void first() {}
+        static void second() {}
+    };
+    template <auto TFunction>
+    struct KeyedByFunctionInternal
+    {
+    };
+    // 상수식이라 서비스 등록 줄(`SW_ENGINE_SUBSYSTEM`)이 정적 초기화 없이 쓴다.
+    static_assert( Hash::computeTypeKey<int32>() != Hash::computeTypeKey<float32>(), "크기가 같은 다른 형식은 키가 다르다" );
 } // namespace
 
 /**
@@ -334,4 +347,17 @@ SW_TEST_CASE( HashTest, TextListHashKeepsBoundaries )
     SW_EXPECT_NOT_EQUAL( hashList( { "AB", "C" } ), hashList( { "A", "BC" } ) );
     SW_EXPECT_NOT_EQUAL( hashList( { "A" } ), hashList( { "A", "" } ) );
     SW_EXPECT_EQUAL( hashList( { "A", "BC" } ), hashList( { "A", "BC" } ) );
+}
+
+/**
+ * @brief [HashTest] 형식 키는 형식마다 다르고 같은 형식이면 같다. `T` 와 `const T` 를 가르고, 함수 포인터 템플릿 인자도 가른다
+ * @details 서비스 조회는 const 칸을 따로 찾고(`SubsystemCollection::registerBorrowed`), 되돌리기 처리기는 함수마다 열쇠가 달라야 한다.
+ */
+SW_TEST_CASE( HashTest, TypeKeySeparatesTypesConstAndFunctionArguments )
+{
+    SW_EXPECT_EQUAL( Hash::computeTypeKey<HashedKey>(), Hash::computeTypeKey<HashedKey>() );
+    SW_EXPECT_NOT_EQUAL( Hash::computeTypeKey<int32>(), Hash::computeTypeKey<uint32>() );
+    SW_EXPECT_NOT_EQUAL( Hash::computeTypeKey<HashedKey>(), Hash::computeTypeKey<const HashedKey>() );
+    SW_EXPECT_NOT_EQUAL( Hash::computeTypeKey<KeyedByFunctionInternal<&TypeKeyFunctionsInternal::first>>(),
+                         Hash::computeTypeKey<KeyedByFunctionInternal<&TypeKeyFunctionsInternal::second>>() );
 }

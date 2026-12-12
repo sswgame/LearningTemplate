@@ -139,7 +139,7 @@ namespace
         TestSubsystemSlotRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemVisibility visibility )
             : engine::EngineSubsystemSlotRegistration{ list,
                                                        SubsystemSlotOf<T>::kTypeName,
-                                                       getSubsystemTypeHash<T>(),
+                                                       Hash::computeTypeKey<T>(),
                                                        SubsystemSlotOf<T>::getSlot(),
                                                        &engine::EngineRegistrationOps<T>::registerBorrowed,
                                                        SubsystemSlotOf<T>::kRequirement,
@@ -155,7 +155,7 @@ namespace
         TestSubsystemRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemStage stage )
             : engine::EngineSubsystemRegistration{ list,
                                                    T::kSubsystemName,
-                                                   getSubsystemTypeHash<T>(),
+                                                   Hash::computeTypeKey<T>(),
                                                    stage,
                                                    engine::EngineSubsystemAfter<TAfter...>::getHashes(),
                                                    "(test)",
@@ -436,8 +436,8 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryScopeDeclaresOnlyTheAfterList )
     (void)scope.emplaceSubsystem<Alpha>();
     (void)scope.emplaceSubsystem<Bravo>(); // 먼저 서 있지만 적지 않았다
     engine::EngineSubsystemFactoryScope factoryScope{ scope, deltaRecord };
-    SW_EXPECT_TRUE( factoryScope.isDeclared( getSubsystemTypeHash<Alpha>() ) );
-    SW_EXPECT_FALSE( factoryScope.isDeclared( getSubsystemTypeHash<Bravo>() ) );
+    SW_EXPECT_TRUE( factoryScope.isDeclared( Hash::computeTypeKey<Alpha>() ) );
+    SW_EXPECT_FALSE( factoryScope.isDeclared( Hash::computeTypeKey<Bravo>() ) );
     SW_EXPECT_TRUE( &factoryScope.get<Alpha>() == scope.find<Alpha>() );
     SW_EXPECT_TRUE( &factoryScope.getScope() == &scope );
 }

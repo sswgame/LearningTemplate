@@ -92,7 +92,7 @@ namespace sw
             const bool bCanRegister = pService != nullptr && findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
             if ( bCanRegister == false || _gameScope.registerBorrowed( pService ) == false )
             {
-                reportServiceConflict( getSubsystemTypeHash<T>() );
+                reportServiceConflict( Hash::computeTypeKey<T>() );
                 return false;
             }
             addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()

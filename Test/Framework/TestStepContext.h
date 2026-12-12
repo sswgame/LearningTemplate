@@ -56,7 +56,7 @@ namespace sw::test
             if ( pFound != nullptr )
                 return *pFound;
             shared_ptr<T> pState = make_shared<T>();
-            _listState.push_back( StateSlot{ getSubsystemTypeHash<T>(), pState } );
+            _listState.push_back( StateSlot{ Hash::computeTypeKey<T>(), pState } );
             return *pState;
         }
 
@@ -64,7 +64,7 @@ namespace sw::test
         template <typename T>
         T* findTestState()
         {
-            const uint64 typeHash = getSubsystemTypeHash<T>();
+            const uint64 typeHash = Hash::computeTypeKey<T>();
             for ( const StateSlot& slot : _listState )
             {
                 if ( slot._typeHash == typeHash )
