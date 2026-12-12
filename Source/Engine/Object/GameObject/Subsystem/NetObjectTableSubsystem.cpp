@@ -21,7 +21,7 @@ namespace sw
     NetObjectTableSubsystem::NetObjectTableSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
         , _listScene{}
-        , _listSpawned{}
+        , _mapSpawnedObject{}
         , _mapSpawnedNetID{}
         , _spawnedSerialAllocator{}
         , _spawnedRevision{ 0 }
@@ -31,7 +31,7 @@ namespace sw
     void NetObjectTableSubsystem::onSceneCleared()
     {
         _listScene.clear();
-        _listSpawned.clear();
+        _mapSpawnedObject.clear();
         _mapSpawnedNetID.clear();
         _spawnedSerialAllocator = {};
         ++_spawnedRevision;
@@ -59,14 +59,14 @@ namespace sw
         _pManager->getAllGameObjects( key, listObject );
         // 이미 번호가 있는 오브젝트(씬 · 생성)를 한 번 모아 정렬한다 — 오브젝트마다 두 목록을 선형으로 훑지 않는다(오브젝트 N 개에 O(N log N)).
         vector<GameObjectHandle> listKnown;
-        listKnown.reserve( _listScene.size() + _listSpawned.size() );
+        listKnown.reserve( _listScene.size() + _mapSpawnedObject.size() );
         for ( const Entry& entry : _listScene )
         {
             listKnown.push_back( entry._object );
         }
-        for ( const Entry& entry : _listSpawned )
+        for ( const auto& spawned : _mapSpawnedObject )
         {
-            listKnown.push_back( entry._object );
+            listKnown.push_back( spawned.second );
         }
         VectorUtil::sort( listKnown );
 
@@ -127,22 +127,17 @@ namespace sw
         return ( it != _listScene.end() && it->_netID == netID ) ? &*it : nullptr;
     }
 
-    const NetObjectTableSubsystem::Entry* NetObjectTableSubsystem::findSpawnedEntryByObject( GameObjectHandle object ) const
+    NetObjectID NetObjectTableSubsystem::findSpawnedID( GameObjectHandle object ) const
     {
-        const auto itNetID = _mapSpawnedNetID.find( object );
-        if ( itNetID == _mapSpawnedNetID.end() )
-            return nullptr;
-        const NetObjectID netID = itNetID->second;
-        const auto        it    = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
-                  { return entry._netID < id; } );
-        return ( it != _listSpawned.end() && it->_netID == netID ) ? &*it : nullptr;
+        const auto it = _mapSpawnedNetID.find( object );
+        return it != _mapSpawnedNetID.end() ? it->second : NetObjectID{ 0 };
     }
 
     NetObjectID NetObjectTableSubsystem::findID( const GameObject& object ) const
     {
-        const Entry* pSpawned = findSpawnedEntryByObject( object.getHandle() );
-        if ( pSpawned != nullptr )
-            return pSpawned->_netID;
+        const NetObjectID spawnedID = findSpawnedID( object.getHandle() );
+        if ( spawnedID != 0 )
+            return spawnedID;
         const Entry* pScene  = findSceneEntry( computeSceneID( object ) );
         const bool   bIsThis = pScene != nullptr && pScene->_bAmbiguous == SW_FALSE && pScene->_object == object.getHandle();
         return bIsThis ? pScene->_netID : NetObjectID{ 0 };
@@ -154,9 +149,8 @@ namespace sw
             return nullptr;
         if ( ( netID & kSpawnedBit ) != 0 )
         {
-            const auto it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
-            { return entry._netID < id; } );
-            return ( it != _listSpawned.end() && it->_netID == netID ) ? _pManager->resolveGameObject( it->_object ) : nullptr;
+            const auto it = _mapSpawnedObject.find( netID );
+            return it != _mapSpawnedObject.end() ? _pManager->resolveGameObject( it->second ) : nullptr;
         }
         const Entry* pScene = findSceneEntry( netID );
         if ( pScene == nullptr || pScene->_bAmbiguous == SW_TRUE )
@@ -166,18 +160,15 @@ namespace sw
 
     NetObjectID NetObjectTableSubsystem::registerSpawned( GameObject& object )
     {
-        const Entry* pExisting = findSpawnedEntryByObject( object.getHandle() );
-        if ( pExisting != nullptr )
-            return pExisting->_netID;
-        Entry entry{};
-        entry._netID  = ( _spawnedSerialAllocator.allocate() << 1 ) | kSpawnedBit;
-        entry._object = object.getHandle();
-        const auto it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), entry._netID, []( const Entry& other, NetObjectID id )
-        { return other._netID < id; } );
-        (void)_listSpawned.insert( it, entry );
-        _mapSpawnedNetID.emplace( entry._object, entry._netID );
+        const GameObjectHandle handle     = object.getHandle();
+        const NetObjectID      existingID = findSpawnedID( handle );
+        if ( existingID != 0 )
+            return existingID;
+        const NetObjectID netID = ( _spawnedSerialAllocator.allocate() << 1 ) | kSpawnedBit;
+        (void)_mapSpawnedObject.insert( { netID, handle } );
+        _mapSpawnedNetID.emplace( handle, netID );
         ++_spawnedRevision;
-        return entry._netID;
+        return netID;
     }
 
     bool NetObjectTableSubsystem::registerSpawnedWithID( NetObjectID netID, GameObject& object )
@@ -187,35 +178,32 @@ namespace sw
             SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectCannotBound", "Net object '%#' cannot be bound to %# - it is not a spawned id", object.getName().c_str(), netID );
             return false;
         }
-        const Entry* pOwn = findSpawnedEntryByObject( object.getHandle() );
-        if ( pOwn != nullptr )
+        const GameObjectHandle handle = object.getHandle();
+        const NetObjectID      ownID  = findSpawnedID( handle );
+        if ( ownID != 0 )
         {
-            if ( pOwn->_netID == netID )
+            if ( ownID == netID )
                 return true;
-            SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectAlreadySpawned", "Net object '%#' already has spawned id %# - cannot bind it to %#", object.getName().c_str(), pOwn->_netID, netID );
+            SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectAlreadySpawned", "Net object '%#' already has spawned id %# - cannot bind it to %#", object.getName().c_str(), ownID, netID );
             return false;
         }
-        const auto it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), netID, []( const Entry& entry, NetObjectID id )
-        { return entry._netID < id; } );
-        if ( it != _listSpawned.end() && it->_netID == netID )
+        const auto it = _mapSpawnedObject.find( netID );
+        if ( it != _mapSpawnedObject.end() )
         {
             // 묶였던 오브젝트가 지워졌으면 새 오브젝트로 바꾼다(서버가 같은 번호를 다시 알린다 — 늦은 참가 · 재접속).
-            if ( _pManager->resolveGameObject( it->_object ) != nullptr )
+            if ( _pManager->resolveGameObject( it->second ) != nullptr )
             {
                 SW_LOG_ERROR_ID( "NetObjectTableSubsystem.SpawnedNetIdAlready", "Spawned net id %# is already bound to another object - '%#' was not bound", netID, object.getName().c_str() );
                 return false;
             }
-            (void)_mapSpawnedNetID.erase( it->_object );
-            it->_object = object.getHandle();
-            _mapSpawnedNetID.emplace( it->_object, netID );
-            ++_spawnedRevision;
-            return true;
+            (void)_mapSpawnedNetID.erase( it->second );
+            it->second = handle;
         }
-        Entry entry{};
-        entry._netID  = netID;
-        entry._object = object.getHandle();
-        (void)_listSpawned.insert( it, entry );
-        _mapSpawnedNetID.emplace( entry._object, entry._netID );
+        else
+        {
+            (void)_mapSpawnedObject.insert( { netID, handle } );
+        }
+        _mapSpawnedNetID.emplace( handle, netID );
         ++_spawnedRevision;
         return true;
     }
@@ -223,10 +211,10 @@ namespace sw
     void NetObjectTableSubsystem::unregisterSpawned( const GameObject& object )
     {
         const GameObjectHandle handle = object.getHandle();
-        const Entry*           pEntry = findSpawnedEntryByObject( handle );
-        if ( pEntry == nullptr )
+        const NetObjectID      netID  = findSpawnedID( handle );
+        if ( netID == 0 )
             return;
-        _listSpawned.erase( _listSpawned.begin() + ( pEntry - _listSpawned.data() ) );
+        (void)_mapSpawnedObject.erase( netID );
         (void)_mapSpawnedNetID.erase( handle );
         ++_spawnedRevision;
     }
@@ -234,14 +222,17 @@ namespace sw
     void NetObjectTableSubsystem::collectObjects( vector<GameObject*>& outListObject ) const
     {
         outListObject.clear();
-        for ( const vector<Entry>* pList : { &_listScene, &_listSpawned } )
+        for ( const Entry& entry : _listScene )
         {
-            for ( const Entry& entry : *pList )
-            {
-                GameObject* pObject = entry._bAmbiguous == SW_TRUE ? nullptr : _pManager->resolveGameObject( entry._object );
-                if ( pObject != nullptr )
-                    outListObject.push_back( pObject );
-            }
+            GameObject* pObject = entry._bAmbiguous == SW_TRUE ? nullptr : _pManager->resolveGameObject( entry._object );
+            if ( pObject != nullptr )
+                outListObject.push_back( pObject );
+        }
+        for ( const auto& spawned : _mapSpawnedObject )
+        {
+            GameObject* pObject = _pManager->resolveGameObject( spawned.second );
+            if ( pObject != nullptr )
+                outListObject.push_back( pObject );
         }
     }
 } // namespace sw

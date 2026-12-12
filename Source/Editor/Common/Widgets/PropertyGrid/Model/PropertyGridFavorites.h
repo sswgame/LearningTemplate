@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/set.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
 namespace sw
@@ -28,6 +28,13 @@ namespace sw::editor
     class PropertyGridFavorites
     {
     public:
+        /** @brief 키 글과 `string_view` 를 함께 받는 비교자입니다(찾을 때 키 글을 새로 만들지 않는다). */
+        struct KeyLess
+        {
+            using is_transparent = void;
+            bool operator()( string_view left, string_view right ) const { return left < right; }
+        };
+
         static constexpr const utf8* kPropertyFileName = "InspectorFavorites.txt"; // 이미 저장된 사용자 파일 이름이다(바꾸면 즐겨찾기를 잃는다) keep-old-name
         static constexpr const utf8* kActionFileName   = "InspectorActionFavorites.txt";
 
@@ -60,9 +67,9 @@ namespace sw::editor
         /** @brief 이 타입 이름으로 시작하는 키가 하나라도 있으면 true 입니다. */
         bool hasAnyForType( string_view typeName ) const;
         /** @brief 키가 없으면 true 입니다. */
-        bool isEmpty() const { return _listKey.empty(); }
-        /** @brief 정렬된 키 목록입니다. */
-        const vector<string>& getKeys() const { return _listKey; }
+        bool isEmpty() const { return _uniqueKey.empty(); }
+        /** @brief 정렬된 키 집합입니다. */
+        const set<string, KeyLess>& getKeys() const { return _uniqueKey; }
 
         /** @brief 줄마다 키 하나인 텍스트로 만듭니다. */
         string toText() const;
@@ -77,7 +84,7 @@ namespace sw::editor
         AbsolutePath getFilePath() const;
 
     private:
-        vector<string> _listKey;   ///< 정렬되어 있고 중복이 없다
-        const utf8*    _pFileName; ///< 에디터 상태 폴더 안의 저장 파일 이름(`kPropertyFileName` · `kActionFileName`)
+        set<string, KeyLess> _uniqueKey;
+        const utf8*          _pFileName; ///< 에디터 상태 폴더 안의 저장 파일 이름(`kPropertyFileName` · `kActionFileName`)
     };
 } // namespace sw::editor

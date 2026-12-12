@@ -48,23 +48,6 @@ namespace sw
                 optional<uint8>                    _externalWriteGroup;           ///< 그중 쓰기를 보는(`ReadsWrites`) 선행 조건의 가장 늦은 그룹 — 적용을 먼저 할지 가른다
             };
 
-            /** @brief 정렬된 id 목록에 @p id 를 넣습니다(이미 있으면 그대로). 새 오브젝트는 id 가 가장 커서 보통 끝에 붙습니다. */
-            static void insertSorted( vector<uint64>& inoutListSorted, uint64 id )
-            {
-                const auto position = std::lower_bound( inoutListSorted.begin(), inoutListSorted.end(), id );
-                if ( position == inoutListSorted.end() || *position != id )
-                    inoutListSorted.insert( position, id );
-            }
-            /** @brief 정렬된 id 목록에서 @p id 를 뺍니다. 있었으면 true 입니다. */
-            static bool eraseSorted( vector<uint64>& inoutListSorted, uint64 id )
-            {
-                const auto position = std::lower_bound( inoutListSorted.begin(), inoutListSorted.end(), id );
-                if ( position == inoutListSorted.end() || *position != id )
-                    return false;
-                inoutListSorted.erase( position );
-                return true;
-            }
-
             /** @brief 그룹의 단계 첫 그룹입니다(물리 앞이면 0, 뒤면 PostPhysics). */
             static uint8 getPhaseFirstGroup( uint8 group ) { return group >= kPostPhysicsGroup ? kPostPhysicsGroup : 0; }
 
@@ -619,8 +602,8 @@ namespace sw
         , _listStageInsertion{}
         , _stageGeneration{ 1 }
         , _builtStageGeneration{ 0 }
-        , _listDependentObjectID{}
-        , _listReferencedObjectID{}
+        , _uniqueDependentObjectID{}
+        , _uniqueReferencedObjectID{}
         , _listStage{}
     {
     }
@@ -698,8 +681,8 @@ namespace sw
     void TickRegistry::refreshObject( GameObjectManager& manager, GameObject* pObject )
     {
         const uint64  objectID      = pObject->getObjectID();
-        const bool    bWasDependent = std::binary_search( _listDependentObjectID.begin(), _listDependentObjectID.end(), objectID );
-        const bool    bReferenced   = std::binary_search( _listReferencedObjectID.begin(), _listReferencedObjectID.end(), objectID );
+        const bool    bWasDependent = _uniqueDependentObjectID.count( objectID ) > 0;
+        const bool    bReferenced   = _uniqueReferencedObjectID.count( objectID ) > 0;
         TickItemList& listItem      = pObject->_listTickItem;
         // 지금 버퍼의 위치(칸 · 파도 원소)로 먼저 뺀다 — 버퍼를 다시 지으면 위치를 잃는다.
         removeMembership( pObject );
@@ -790,9 +773,9 @@ namespace sw
         _prerequisiteCount              = _prerequisiteCount - pObject->_tickPrerequisiteCount + prerequisiteCount;
         pObject->_tickPrerequisiteCount = prerequisiteCount;
         if ( dependentCount > 0 )
-            TickRegistryInternal::insertSorted( _listDependentObjectID, objectID );
+            (void)_uniqueDependentObjectID.insert( objectID );
         else
-            (void)TickRegistryInternal::eraseSorted( _listDependentObjectID, objectID );
+            (void)_uniqueDependentObjectID.erase( objectID );
         if ( bReferenced )
         {
             ++_stageGeneration; // 다른 항목이 이 오브젝트의 항목을 기다린다 — 순서가 바뀔 수 있으니 전부 다시 짓는다
@@ -935,9 +918,9 @@ namespace sw
             for ( const SubTickPrerequisite& prerequisite : *pListPrerequisite )
             {
                 // 선행 조건이 의존 오브젝트(자기 자신 포함)를 가리키면 후보 사이의 간선이 생길 수 있다 — 말단이 아니다.
-                if ( std::binary_search( _listDependentObjectID.begin(), _listDependentObjectID.end(), prerequisite._handle._objectID ) )
+                if ( _uniqueDependentObjectID.count( prerequisite._handle._objectID ) > 0 )
                     return false;
-                TickRegistryInternal::insertSorted( _listReferencedObjectID, prerequisite._handle._objectID );
+                (void)_uniqueReferencedObjectID.insert( prerequisite._handle._objectID );
                 TickRegistryInternal::foldExternalGroup( entry._externalGroup, entry._externalWriteGroup, TickRegistryInternal::findExternalGroup( manager, prerequisite._handle ),
                                                          prerequisite._kind );
             }
@@ -1214,8 +1197,8 @@ namespace sw
         removeMembership( pObject );
         const uint64 objectID = pObject->getObjectID();
         // 스테이지가 이 오브젝트의 항목을 들고 있거나(선행 조건을 가진 쪽) 이 오브젝트를 기다린다(가리켜진 쪽) — 다음 틱 전에 다시 짓는다.
-        const bool bWasDependent = TickRegistryInternal::eraseSorted( _listDependentObjectID, objectID );
-        if ( std::binary_search( _listReferencedObjectID.begin(), _listReferencedObjectID.end(), objectID ) )
+        const bool bWasDependent = _uniqueDependentObjectID.erase( objectID ) > 0;
+        if ( _uniqueReferencedObjectID.count( objectID ) > 0 )
             ++_stageGeneration;
         else if ( bWasDependent && _builtStageGeneration == _stageGeneration )
             queueStageRemoval( objectID ); // 아무도 기다리지 않으니 자기 항목만 뺀다(스폰이 잦은 팔로워가 전체 재구축을 부르지 않게). 다음 `refresh` 가 한 번에 뺀다
@@ -1240,8 +1223,8 @@ namespace sw
         }
         _listProcessingObjectID.clear();
         _prerequisiteCount = 0;
-        _listDependentObjectID.clear();
-        _listReferencedObjectID.clear();
+        _uniqueDependentObjectID.clear();
+        _uniqueReferencedObjectID.clear();
         _listStage.clear();
         _listStageRemoval.clear();
         _listStageInsertion.clear();
@@ -1257,16 +1240,16 @@ namespace sw
         _listStage.clear();
         _listStageRemoval.clear(); // 처음부터 다시 짓는다 — 쌓인 편집은 필요 없다
         _listStageInsertion.clear();
-        _listReferencedObjectID.clear();
+        _uniqueReferencedObjectID.clear();
         _stageItemCount = 0;
-        if ( _listDependentObjectID.empty() )
+        if ( _uniqueDependentObjectID.empty() )
             return;
 
         // 의존 오브젝트 목록은 오브젝트 id(만든 순서) 순으로 정렬되어 있다 — 같은 씬이 늘 같은 스테이지를 짓는다.
         vector<TickRegistryInternal::StageCandidate> listCandidate;
         uint32                                       originalIndex = 0;
         uint32                                       objectOrdinal = 0;
-        for ( const uint64 objectID : _listDependentObjectID )
+        for ( const uint64 objectID : _uniqueDependentObjectID )
         {
             GameObject* pObject            = manager.findGameObjectByID( objectID );
             const bool  bObjectNotTickable = pObject == nullptr || pObject->isPendingDestroy() || pObject->isActiveInHierarchy() == false;
@@ -1301,13 +1284,14 @@ namespace sw
         candidateIndex.build( listCandidate );
         SubTickHandle   lastHandle{};
         optional<uint8> lastExternalGroup;
+        vector<uint64>  listReferencedObjectID; // 모아서 한 번에 넣는다(집합의 범위 넣기가 한 번 정렬한다)
         for ( TickRegistryInternal::StageCandidate& candidate : listCandidate )
         {
             for ( const SubTickPrerequisite& prerequisite : *candidate._pListPrerequisite )
             {
                 const SubTickHandle& handle = prerequisite._handle;
-                if ( _listReferencedObjectID.empty() || _listReferencedObjectID.back() != handle._objectID )
-                    _listReferencedObjectID.push_back( handle._objectID );
+                if ( listReferencedObjectID.empty() || listReferencedObjectID.back() != handle._objectID )
+                    listReferencedObjectID.push_back( handle._objectID );
                 if ( candidateIndex.find( handle._componentID, handle._subTickID ).has_value() )
                     continue;
                 if ( handle != lastHandle || lastHandle.isValid() == false )
@@ -1318,7 +1302,7 @@ namespace sw
                 TickRegistryInternal::foldExternalGroup( candidate._externalGroup, candidate._externalWriteGroup, lastExternalGroup, prerequisite._kind );
             }
         }
-        VectorUtil::sortUnique( _listReferencedObjectID );
+        _uniqueReferencedObjectID.insert( listReferencedObjectID.begin(), listReferencedObjectID.end() );
 
         TickRegistryInternal::PrerequisiteGraph graph;
         TickRegistryInternal::buildPrerequisiteGraph( listCandidate, candidateIndex, graph );

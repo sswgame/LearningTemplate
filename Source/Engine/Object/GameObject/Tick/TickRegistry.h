@@ -48,6 +48,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/set.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
@@ -345,8 +346,8 @@ namespace sw
         vector<StageInsertion>                           _listStageInsertion;            ///< 레벨 0 스테이지에 끼울 대기 항목이다(요청 순서)
         uint64                                           _stageGeneration;               ///< 선행 조건에 걸린 오브젝트가 바뀔 때마다 오른다
         uint64                                           _builtStageGeneration;          ///< `_listStage` 를 만든 세대
-        vector<uint64>                                   _listDependentObjectID;         ///< 선행 조건을 가진 항목이 있는 오브젝트 id(정렬됨 — 스테이지가 늘 같은 순서로 지어진다)
-        vector<uint64>                                   _listReferencedObjectID;        ///< 지난 스테이지 빌드에서 선행 조건이 가리킨 오브젝트 id(정렬됨, 중복 없음)다. 바뀌면 다시 만든다
+        set<uint64>                                      _uniqueDependentObjectID;       ///< 선행 조건을 가진 항목이 있는 오브젝트 id(id 순 — 스테이지가 늘 같은 순서로 지어진다)
+        set<uint64>                                      _uniqueReferencedObjectID;      ///< 지난 스테이지 빌드에서 선행 조건이 가리킨 오브젝트 id 다. 바뀌면 다시 만든다
         vector<TickStage>                                _listStage;                     ///< 선행 조건을 가진 항목의 스테이지(그룹 순)
     };
 } // namespace sw

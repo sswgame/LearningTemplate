@@ -48,7 +48,7 @@ SW_TEST_CASE( AnimationSetTest, RoundTripsAndIgnoresNameCase )
     AnimationSet read;
     SW_REQUIRE_TRUE( read.loadFromDetachedText( text, "<test>" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, read.getEntries().size() );
-    SW_EXPECT_EQUAL( string( "idle" ), read.getEntries()[0]._name ); // 이름순
+    SW_EXPECT_EQUAL( string( "idle" ), read.getEntries().begin()->_name ); // 이름순
     SW_EXPECT_EQUAL( string( "common/_store/clips/bbbb.animclip" ), AnimationSetTestUtil::findPath( read, "WALK" ) );
     SW_EXPECT_TRUE( read.findClipPath( hashed_string( "run" ) ) == nullptr );
     SW_EXPECT_EQUAL( text, read.saveToString() ); // 같은 표는 같은 바이트(스탬프의 결과 해시)

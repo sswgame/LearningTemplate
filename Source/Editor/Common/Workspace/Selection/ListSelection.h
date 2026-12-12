@@ -95,7 +95,8 @@ namespace sw::editor
         [[nodiscard]] int32 getRangeLast() const { return _anchor < _active ? _active : _anchor; }
 
     private:
-        vector<int32>          _listIndex;    ///< 구간 밖에서 고른 번호(오름차순, 겹치지 않음)
+        /// 구간 밖에서 고른 번호(오름차순, 겹치지 않음). `sw::set` 이 아닌 까닭: 항목을 지우면 뒤 번호를 제자리에서 하나씩 당기고(`onErased`) 구간과 겹친 수를 반복자 뺄셈으로 세는데, 집합은 키를 못 고치고 반복자가 양방향이다.
+        vector<int32>          _listIndex;
         int32                  _anchor;       ///< 범위 기준 번호
         int32                  _active;       ///< 지금 항목
         uint8                  _bRange   : 1; ///< 기준 ~ 지금 구간이 선택에 들어 있다
