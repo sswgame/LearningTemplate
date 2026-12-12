@@ -2,6 +2,13 @@
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
     "recordAttemptInWindow": "SharedWindowCounter::record — 서버 사이 고정 창 셈(캐시 INCR + TTL)은 Runtime/Online/RateLimit/Server 의 형식 하나가 한다. LoginLogic 은 recordSharedAttempt 가 결과를 잇는다(2026-12-12)",
+    "HTTP2Client": "HTTPClient — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",
+    "OwnedHTTP2Client": "OwnedHTTPClient( clock, HTTPProtocolMode::RequireHTTP2 ) — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",
+    "OwnedClient": "OwnedHTTPClient — 템플릿을 클래스 하나로 — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",
+    "HTTPClientTLSSet": "OwnedHTTPClient::registerHostTLS — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",
+    "startHTTP2Client": "OnlineProviderClients::startHTTPClient( HTTPProtocolMode::RequireHTTP2 ) — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",
+    "kALPNProtocol": "HTTPClient::kHTTP2ProtocolID · kHTTP1ProtocolID — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",
+    "_alpnProtocol": "TLSContextDesc::_listALPNProtocol — 좋아하는 순서의 목록(RFC 7301 3.1)(2026-12-12)",
     "HLODMeshComponent": "InstancedMeshComponent 의 부품 칸 _listPart — 메시 얻기만 덮던 파생 대신 부품이 있으면 합친 메시를 그린다(2026-12-11)",
     "LatticeFFD2Modifier": "LatticeModifier 등록 id ffd2 — 시작 해상도만 다른 파생 대신 createLatticePreset<2> 등록(2026-12-11)",
     "LatticeFFD3Modifier": "LatticeModifier 등록 id ffd3 — 시작 해상도만 다른 파생 대신 createLatticePreset<3> 등록(2026-12-11)",

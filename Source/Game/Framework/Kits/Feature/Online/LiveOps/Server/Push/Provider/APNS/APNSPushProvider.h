@@ -29,7 +29,7 @@
 
 namespace sw
 {
-    class HTTP2Client;
+    class HTTPClient;
     class INetSecurityProvider;
 
     /** @brief APNs 제공자의 설정입니다. */
@@ -58,8 +58,8 @@ namespace sw
     public:
         static constexpr Duration kTokenRefresh = Duration::fromSeconds( 40 * constant::time::kSecondsPerMinute ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
 
-        /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. @p pSecurity 는 JWT 서명에 씁니다. */
-        APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTP2Client* pHTTPClient );
+        /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 요청은 모두 `HTTPProtocolMode::RequireHTTP2` 로 맡긴다. @p pSecurity 는 JWT 서명에 씁니다. */
+        APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
         ~APNSPushProvider() override;
 
         string_view getProviderID() const override { return "apns"; }
@@ -92,7 +92,7 @@ namespace sw
         EventBuffer<PushDeliveryResult> _resultBuffer;
         unordered_map<uint64, uint64>   _mapRequestToDelivery;
         INetSecurityProvider*           _pSecurity;
-        HTTP2Client*                    _pHTTPClient;
+        HTTPClient*                     _pHTTPClient;
         UnixMilliseconds                _tokenIssued;
     };
 } // namespace sw

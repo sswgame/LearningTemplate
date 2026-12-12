@@ -272,7 +272,7 @@ namespace sw
             SW_LOG_WARNING_ID( "ReceiptProviderConfig.ReceiptProviderHasNoBuyerBinding", "Receipt provider '%#' does not bind receipts to buyers - the first account to submit a receipt receives it", config._kind );
         if ( config._kind == Internal::kKindGoogle )
             return Internal::createGoogle( config, trustFile, clients );
-        return clients.startHTTPClient().and_then( [&]( OwnedHTTPClient* pClient )
+        return clients.startHTTPClient( HTTPProtocolMode::Negotiated ).and_then( [&]( OwnedHTTPClient* pClient )
         {
             if ( config._kind == Internal::kKindSteam )
                 return Internal::createSteam( config, trustFile, *pClient );

@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -53,9 +54,10 @@ namespace sw
         /**
          * @brief 클라이언트 TLS 컨텍스트 — @p trustFile(CA 번들 또는 서버 인증서 그 자체)로 서버를 검증하고, @p serverName 이 있으면 이름도 본다.
          *        @p trustFile 을 비우면 개발 인증서를 신뢰 + 고정(SHA-256)한다(DevOnline 단위가 없는 구성은 오류).
+         * @param listALPNProtocol 제시할 ALPN 이름을 좋아하는 순서로(`TLSContextDesc::_listALPNProtocol`). 비우면 ALPN 을 보내지 않는다.
          */
         [[nodiscard]] static expected<unique_ptr<ITLSContext>> createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName,
-                                                                                       string_view alpnProtocol = {} );
+                                                                                       const vector<string>& listALPNProtocol = {} );
         /**
          * @brief 개발용 인증서 · 키가 없으면 만듭니다(서버 · 클라이언트가 같은 PC · 같은 폴더를 보는 경우). 쓴 경로를 돌려준다.
          * @details 확장점 `NetSecurityDevExtension` 가 비었으면(DevOnline 단위가 없는 구성 — 배포) 오류다.

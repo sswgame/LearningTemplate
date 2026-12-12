@@ -6,7 +6,6 @@
 
 #include "Engine/Network/HTTPMessageParser.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/OwnedHTTP2Client.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
@@ -44,12 +43,12 @@ namespace
         {
             if ( config._mode == "http2" )
             {
-                const sw::expected<sw::OwnedHTTP2Client*> startedHTTP2 = clients.startHTTP2Client();
+                const sw::expected<sw::OwnedHTTPClient*> startedHTTP2 = clients.startHTTPClient( sw::HTTPProtocolMode::RequireHTTP2 );
                 if ( startedHTTP2.has_value() == false )
                     return sw::unexpected( startedHTTP2.error() );
                 return sw::make_unique<FakeProvider>( FakeProvider{ config._name } );
             }
-            const sw::expected<sw::OwnedHTTPClient*> started = clients.startHTTPClient();
+            const sw::expected<sw::OwnedHTTPClient*> started = clients.startHTTPClient( sw::HTTPProtocolMode::Negotiated );
             if ( started.has_value() == false )
                 return sw::unexpected( started.error() );
             if ( config._mode == "noSecret" )
@@ -158,16 +157,16 @@ SW_TEST_CASE( OnlineProviderGroupTest, NullProviderIsAnError )
 }
 
 /**
- * @brief [OnlineProviderGroupTest] 제어 프레임 상한(`_maxControlRepliesPerSecond`)이 빠지면 HTTP/2 클라이언트가 서지 않아 그룹이 멈춘다(결함: 상한 없이 PING · SETTINGS 에 모두 답했다)
+ * @brief [OnlineProviderGroupTest] 제어 프레임 상한(`_maxControlRepliesPerSecond`)이 빠지면 HTTP/2 만 받는 제공자의 클라이언트가 서지 않아 그룹이 멈춘다(결함: 상한 없이 PING · SETTINGS 에 모두 답했다)
  */
-SW_TEST_CASE( OnlineProviderGroupTest, HTTP2ClientNeedsControlReplyLimit )
+SW_TEST_CASE( OnlineProviderGroupTest, RequireHTTP2ClientNeedsControlReplyLimit )
 {
-    SW_EXPECT_LOG( "HTTP2Client.MissingControlReplyLimit" );
+    SW_EXPECT_LOG( "HTTPClient.MissingControlReplyLimit" );
     sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "http2.json", R"({ "providers": [ { "name": "a", "mode": "http2" } ] })" );
     const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings( 0 ) ) );
-    SW_EXPECT_TRUE( error.find( "cannot start the HTTP/2 client" ) != sw::string::npos );
+    SW_EXPECT_TRUE( error.find( "cannot start the HTTP client" ) != sw::string::npos );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
     SW_REQUIRE_TRUE( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
     SW_EXPECT_EQUAL( 1, group.getProviderCount() );

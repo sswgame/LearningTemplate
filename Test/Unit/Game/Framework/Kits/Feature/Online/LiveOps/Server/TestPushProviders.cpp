@@ -91,7 +91,7 @@ namespace
             HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
-            SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{} ) );
+            SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             StringBuilder<constant::buffer::kMax64> baseURLBuilder;
             baseURLBuilder.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
             const string    baseURL( baseURLBuilder.view() );

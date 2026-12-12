@@ -61,7 +61,7 @@ namespace
             HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, serverSettings, onRequest ) );
-            SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientDesc{} ) );
+            SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
         }
 
         /** @brief 가짜 서버의 평문 루프백 주소입니다. 개발 빌드의 설정 읽기만 받는다. */

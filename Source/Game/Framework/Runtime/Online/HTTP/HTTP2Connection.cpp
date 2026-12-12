@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Connection.h"
+#include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"

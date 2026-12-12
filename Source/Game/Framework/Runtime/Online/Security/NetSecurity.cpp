@@ -144,13 +144,13 @@ namespace sw
         return provider.createTLSContext( settings ); // 키 · 암호는 `settings` 가 사라질 때 지워진다
     }
 
-    expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName, string_view alpnProtocol )
+    expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName, const vector<string>& listALPNProtocol )
     {
         using Internal = NetSecurityInternal;
         TLSContextDesc settings;
         settings._role                   = NetPeerRole::Client;
         settings._serverName             = string( serverName );
-        settings._alpnProtocol           = string( alpnProtocol );
+        settings._listALPNProtocol       = listALPNProtocol;
         expected<AbsolutePath> trustPath = resolveProjectPath( trustFile );
         if ( trustPath.has_value() == false )
             return unexpected( trustPath.error() );

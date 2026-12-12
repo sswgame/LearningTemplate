@@ -22,7 +22,7 @@ namespace sw
     BlockingHTTPClient::BlockingHTTPClient()
         : _sendMutex{}
         , _clock{}
-        , _client{ _clock }
+        , _client{ _clock, HTTPProtocolMode::Negotiated }
     {
     }
 
@@ -35,7 +35,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _sendMutex };
-        return _client.initialize( HTTPClientDesc{} );
+        return _client.initialize( HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ); // 올리기 끝점이 `h2` 를 고를 때의 상한. 게임 클라이언트 프로세스라 온라인 서버 설정이 없다
     }
 
     void BlockingHTTPClient::shutdown()

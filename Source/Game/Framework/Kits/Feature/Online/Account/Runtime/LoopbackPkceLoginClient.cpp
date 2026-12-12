@@ -70,7 +70,8 @@ namespace sw
         serverSettings._requestTimeoutMs = redirectRequestTimeout;
         if ( _redirectServer.initialize( std::move( serverTransport ), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &LoopbackPkceLoginClient::onHTTPRequest, this ) ) == false )
             return false;
-        return _httpClient.initialize( std::move( clientTransport ), transportSettings, HTTPClientDesc{} );
+        // 토큰 주소가 `h2` 를 고를 때의 상한은 게임 클라이언트 값이다(이 프로세스에는 온라인 서버 설정이 없다).
+        return _httpClient.initialize( std::move( clientTransport ), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() );
     }
 
     void LoopbackPkceLoginClient::shutdown()

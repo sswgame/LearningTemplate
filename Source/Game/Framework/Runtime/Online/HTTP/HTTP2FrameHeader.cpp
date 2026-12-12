@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
+#include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"
 
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Serialization/ByteOrderCodec.h"

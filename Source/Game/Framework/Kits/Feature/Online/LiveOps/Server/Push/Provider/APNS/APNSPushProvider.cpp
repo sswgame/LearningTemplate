@@ -7,8 +7,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushPayloadUtil.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Client.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
@@ -30,7 +30,7 @@ namespace sw
 
 namespace sw
 {
-    APNSPushProvider::APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTP2Client* pHTTPClient )
+    APNSPushProvider::APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : _settings{ std::move( settings ) }
         , _providerToken{}
         , _deviceURLPrefix{}
@@ -163,9 +163,10 @@ namespace sw
         }
         const bool        bAlert = message.hasAlert();
         HTTPClientRequest request;
-        request._method  = HTTPMethod::Post;
-        request._url     = std::move( *sameOrigin );
-        request._timeout = _settings._requestTimeout;
+        request._method       = HTTPMethod::Post;
+        request._url          = std::move( *sameOrigin );
+        request._timeout      = _settings._requestTimeout;
+        request._protocolMode = HTTPProtocolMode::RequireHTTP2; // APNs 는 HTTP/2 끝점뿐이다. `h2` 가 협상되지 않은 연결로는 제공자 토큰을 보내지 않는다
         request._bodyBytes.append( makePayloadJSON( message ) );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
         request._listHeader.push_back( HTTPHeader{ "apns-topic", _settings._topic } );

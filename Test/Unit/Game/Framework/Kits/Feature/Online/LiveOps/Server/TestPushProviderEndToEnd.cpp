@@ -15,10 +15,11 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACKDecoder.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
+#include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"
+#include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -63,6 +64,7 @@ namespace
     public:
         vector<APNSRequestRecord> _listRequest{};
         int32                     _status{ 200 };
+        uint8                     _bOfferHTTP2{ SW_TRUE }; ///< SW_FALSE 면 ALPN 을 모르는 서버로 선다(`start` 전에 정한다)
 
         ~FakeAPNSServer() override
         {
@@ -74,7 +76,8 @@ namespace
         {
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
-            settings._alpnProtocol = "h2";
+            if ( _bOfferHTTP2 == SW_TRUE )
+                settings._listALPNProtocol.push_back( HTTPClient::kHTTP2ProtocolID );
             SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
             _trustFile                                = test::writeScratchText( "apns-trust.pem", settings._certificatePem );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
@@ -383,6 +386,32 @@ namespace
             { return _dispatcher.getPendingJobCount() == 0 && _dispatcher.getInFlightCount() == 0; } ) );
         }
     };
+
+    /** @brief 가짜 APNs 에 @p protocolMode 묶음의 클라이언트로 요청 하나를 보내고 응답을 받습니다. 제공자와 같은 길(`OwnedHTTPClient` · 플랫폼 전송 · 신뢰 파일)이다. */
+    HTTPClientResponse sendToFakeAPNS( FakeAPNSServer& server, HTTPProtocolMode protocolMode )
+    {
+        OwnedHTTPClient client{ SystemMonotonicClock::get(), protocolMode };
+        SW_EXPECT_TRUE( client.initialize( HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
+        StringBuilder<constant::buffer::kMax64> url;
+        url.appendFormat( "https://localhost:%#/3/device/%#", static_cast<int32>( server.getPort() ), kAPNSToken );
+        HTTPClientRequest request;
+        request._method       = HTTPMethod::Post;
+        request._url          = SecureURL::parse( url.view() ).value();
+        request._protocolMode = protocolMode;
+        request._bodyBytes.append( "{}" );
+        SW_EXPECT_TRUE( client.registerHostTLS( request._url, server.getTrustFile(), "pushTrustFile" ).has_value() );
+        (void)client.get().submitRequest( request );
+        vector<HTTPClientResponse> listResponse;
+        SW_EXPECT_TRUE( test::pollUntil( [&client, &server, &listResponse]()
+        {
+            client.get().update();
+            server.update();
+            (void)client.get().pollResponses( listResponse );
+        }, [&listResponse]()
+        { return listResponse.empty() == false; } ) );
+        client.shutdown();
+        return listResponse.empty() ? HTTPClientResponse{} : std::move( listResponse.front() );
+    }
 } // namespace
 
 /** @brief [PushEndToEndTest] 파일이 고른 두 제공자가 기기마다 실제 전송으로 닿는다: FCM 은 서명으로 받은 토큰, APNs 는 HTTP/2 스트림에 ES256 제공자 토큰 · 토픽 · 경로를 싣는다 */
@@ -481,6 +510,31 @@ SW_TEST_CASE_F( PushEndToEndTest, BadSettingsStopAssembly )
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.find( kAPNSEnv ) != string::npos );
     SW_EXPECT_EQUAL( 0, _providers.getProviderCount() );
+}
+
+/**
+ * @brief [HTTPClientALPNTest] HTTP/2 만 받는 요청(APNs)은 ALPN 이 `h2` 로 끝나지 않으면 보내지 않고 전송 실패다. 서버가 ALPN 을 몰라도 HTTP/1.1 로 내려가지 않는다
+ */
+SW_TEST_CASE( HTTPClientALPNTest, RequireHTTP2FailsWithoutNegotiatedH2 )
+{
+    FakeAPNSServer server;
+    server._bOfferHTTP2 = SW_FALSE;
+    server.start();
+    const HTTPClientResponse response = sendToFakeAPNS( server, HTTPProtocolMode::RequireHTTP2 );
+    SW_EXPECT_TRUE( response.getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_EQUAL( string( "server did not negotiate h2" ), response.getFailureText() );
+    SW_EXPECT_EQUAL( size_t( 0 ), server._listRequest.size() );
+}
+
+/** @brief [HTTPClientALPNTest] 프로토콜을 협상하는 클라이언트는 `h2` · `http/1.1` 을 제시하고, `h2` 를 고른 서버와는 HTTP/2 로 주고받는다 */
+SW_TEST_CASE( HTTPClientALPNTest, NegotiatedClientUsesHTTP2WhenTheServerPicksIt )
+{
+    FakeAPNSServer server;
+    server.start();
+    const HTTPClientResponse response = sendToFakeAPNS( server, HTTPProtocolMode::Negotiated );
+    SW_EXPECT_EQUAL( 200, response.getStatusCode() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), server._listRequest.size() );
+    SW_EXPECT_EQUAL( string( "{}" ), server._listRequest[0]._body );
 }
 
 /** @brief [PushKitAssemblyTest] 라이브 운영 키트 조립: 설정 옵션이 고른 제공자로 서버가 서고 오프라인 푸시 창을 내놓는다. 신뢰 파일이 빠지면 서지 않는다 */

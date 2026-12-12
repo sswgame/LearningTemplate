@@ -3,7 +3,7 @@
  * @brief 스트림 연결 하나의 바이트 경로입니다. 스트림 핸들과 선택적 TLS 세션으로 이루어집니다.
  *        평문을 네트워크로 보내고(TLS 면 세션을 거쳐) 받은 바이트를 평문으로 복호화합니다. HTTP 클라이언트 · 서버와 RESP 연결이 같이 쓴다.
  * @details Godot `StreamPeer`(`StreamPeerTCP` · `StreamPeerTLS`)와 같은 자리다. 프로토콜을 모르므로 Core 의 전송 옆에 둔다.
- *          스레드 안전하지 않다. 주인(`HTTPClient`, `HTTP2Client`, `HTTPServer`, `RESPConnection`)이 잠금을 잡고 부른다.
+ *          스레드 안전하지 않다. 주인(`HTTPClient`, `HTTPServer`, `RESPConnection`)이 잠금을 잡고 부른다.
  *          피어는 연결 핸들을 받아야 생긴다(`open`). 핸들을 나중에 넣던 모양(`setHandle`)은 빠뜨려도 컴파일되어 HTTP/2 전송이 모두 졌다.
  *          주인은 연결 전에는 피어 없이(`unique_ptr` 빈 값) TLS 맥락만 들고, 연결을 맺거나 받은 자리에서 피어를 연다.
  */
