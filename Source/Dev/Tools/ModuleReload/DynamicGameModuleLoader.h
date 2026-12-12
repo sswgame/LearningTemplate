@@ -86,7 +86,7 @@ namespace sw
             explicit GameReloadClient( DynamicGameModuleLoader& owner )
                 : _owner( owner ) {}
             void               onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
-            void               onAfterReload( DynamicLibraryView library ) override { _owner._loop.onAfterGameReload( library ); }
+            void               onAfterReload( DynamicLibraryView library ) override { (void)_owner._loop.onAfterGameReload( library ); } // 실패는 그래프 깨짐으로 매니저가 본다(`runAfterReload`)
             void               onReloadFault( uint32 faultCode ) override { _owner._loop.onGameReloadFault( faultCode ); }
             [[nodiscard]] bool isLibraryUsable( DynamicLibraryView library ) override { return _owner.isGameLibraryUsable( library ); }
 

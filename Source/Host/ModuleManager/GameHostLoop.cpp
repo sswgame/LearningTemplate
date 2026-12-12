@@ -206,7 +206,7 @@ namespace sw
     // HotReload 콜백. 게임(리로드 매니저에 거는 쪽은 동적 구성의 `DynamicGameModuleLoader`).
     // ======================================================================
 
-    void GameHostLoop::onAfterGameReload( DynamicLibraryView library )
+    bool GameHostLoop::onAfterGameReload( DynamicLibraryView library )
     {
         const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
         // 핸들을 받지 못했으면(기동 · RHI 교체) 리로드 매니저가 든 것을 쓴다. 배포는 정적 링크라 핸들이 없고 `linkGameAPI` 가 정적 테이블을 읽는다.
@@ -214,17 +214,18 @@ namespace sw
         if ( linkGameAPI( gameLibrary ) == false )
         {
             markReloadGraphBroken( "GameAPI bind failed after reload" );
-            return;
+            return false;
         }
 
         if ( createGameInstance() == false )
         {
             _gameAPI = {};
             markReloadGraphBroken( "Game create/initialize failed after reload" );
-            return;
+            return false;
         }
 
         restoreGameState();
+        return true;
     }
 
     bool GameHostLoop::suspendGameForReload()
@@ -454,10 +455,7 @@ namespace sw
     {
         // 테이블이 비었으면(앞 바인딩 실패) 리로드 경로가 모듈 핸들로 다시 바인딩한다. 핸들은 모듈 수명을 아는 이 클래스가 찾는다(배포는 정적 링크라 nullptr).
         if ( _gameAPI.create == nullptr || _gameAPI.initialize == nullptr )
-        {
-            onAfterGameReload( getLoadedModuleHandle( sw::config::kTargetGameModule ) );
-            return _game != nullptr;
-        }
+            return onAfterGameReload( getLoadedModuleHandle( sw::config::kTargetGameModule ) );
 
         if ( createGameInstance() == false )
             return false;
