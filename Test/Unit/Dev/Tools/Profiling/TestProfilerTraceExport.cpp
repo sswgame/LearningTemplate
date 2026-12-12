@@ -246,6 +246,10 @@ SW_TEST_CASE( ProfilerTraceExportTest, ParseRejectsBrokenAndEmptyInput )
     SW_REQUIRE_TRUE( trace.has_value() );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), trace->_listThread.size() );
     SW_EXPECT_EQUAL( sw::string( "tid 7" ), trace->_listThread[0]._name );
+    // 음수 · int64 나노초를 넘는 시각은 정수로 바꾸지 않고 거절한다(그대로 바꾸면 정의되지 않은 값이 들어갔다).
+    SW_EXPECT_FALSE( sw::ProfilerTraceExport::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":-2}]" ).has_value() );
+    SW_EXPECT_FALSE( sw::ProfilerTraceExport::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":1e30,\"dur\":2}]" ).has_value() );
+    SW_EXPECT_FALSE( sw::ProfilerTraceExport::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":2},{\"name\":\"Frame\",\"ph\":\"i\",\"ts\":-1}]" ).has_value() );
 }
 
 namespace
@@ -375,6 +379,14 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeRejectsBadInput )
     const sw::expected<sw::ProfilerTraceMerged> broken = sw::ProfilerTraceExport::mergeTraceJSON( listInput );
     SW_REQUIRE_FALSE( broken.has_value() );
     SW_EXPECT_TRUE( broken.error().detail().find( "input 1" ) == 0 ); // 어느 입력이 깨졌는지 까닭 앞에 붙는다
+
+    // 시계 머리말 · 시각이 범위를 넘는 파일은 옮길 양을 셈하다 넘치지 않고 거절한다
+    listInput[1] = { makeProcessTrace( "B", "PC2", 2, 9000000000000000000, 0 ), "" };
+    SW_EXPECT_FALSE( sw::ProfilerTraceExport::mergeTraceJSON( listInput ).has_value() );
+    listInput[1] = { makeProcessTrace( "B", "PC2", 2, 1700000000000, 1700000000000 * 1000000ull + 1 ), "" }; // 단조 시계가 벽시계보다 크다
+    SW_EXPECT_FALSE( sw::ProfilerTraceExport::mergeTraceJSON( listInput ).has_value() );
+    listInput[1] = { "[{\"name\":\"a\",\"ph\":\"X\",\"pid\":2,\"ts\":1e30,\"dur\":2}]", "" };
+    SW_EXPECT_FALSE( sw::ProfilerTraceExport::mergeTraceJSON( listInput ).has_value() );
 }
 
 /**

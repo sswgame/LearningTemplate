@@ -128,8 +128,7 @@ namespace sw
             string       _label;
             string       _hostName;
             string       _alignment;
-            int64        _wallUnixMilliseconds{ 0 };
-            int64        _monotonicNanoseconds{ 0 };
+            int64        _monotonicEpochNanos{ 0 }; ///< 단조 시계 0 의 벽시계 시각(유닉스 나노초) — 파일끼리의 차가 옮길 양이다
             int64        _shiftNanos{ 0 };
             int64        _sourcePID{ 0 };
             int64        _outputPID{ 0 };
@@ -221,6 +220,20 @@ namespace sw
                 return {};
             }
 
+            /**
+             * @brief 파일의 마이크로초(실수) 시각 · 길이를 나노초로 읽습니다.
+             * @return 음수이거나 int64 나노초를 넘으면 false 다. 그대로 정수로 바꾸면 정의되지 않은 값이 된다.
+             */
+            [[nodiscard]] static bool tryReadMicroseconds( float64 micro, uint64& outNanos )
+            {
+                Duration   duration;
+                const bool bInRange = Duration::fromKeyUnit( micro, constant::time::kNanosecondsPerMicrosecond, duration ) && Duration::zero() <= duration;
+                if ( bInRange == false )
+                    return false;
+                outNanos = static_cast<uint64>( duration.toNanoseconds() );
+                return true;
+            }
+
             /** @brief 구간 이름의 슬롯 번호를 찾고, 없으면 이름 표에 더합니다. */
             static uint32 findSlot( ProfilerLoadedTrace& inoutTrace, const string& name )
             {
@@ -256,9 +269,11 @@ namespace sw
                         if ( event.readMember( "ts", Requirement::Required, begin ) == false || event.readMember( "dur", Requirement::Required, duration ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a complete event needs numeric ts and dur", to_string( index ) } );
                         ProfilerTimelineEvent loaded;
-                        loaded._beginNanos = MathUtil::roundToInt<uint64>( begin * constant::time::kNanosecondsPerMicrosecond );
-                        loaded._endNanos   = loaded._beginNanos + MathUtil::roundToInt<uint64>( duration * constant::time::kNanosecondsPerMicrosecond );
-                        loaded._slot       = findSlot( inoutTrace, event.get( "name" ).asString() );
+                        uint64                durationNanos = 0;
+                        if ( tryReadMicroseconds( begin, loaded._beginNanos ) == false || tryReadMicroseconds( duration, durationNanos ) == false )
+                            return unexpected( Error{ ErrorKind::InvalidArgument, "a complete event has a negative or too large ts or dur", to_string( index ) } );
+                        loaded._endNanos = loaded._beginNanos + durationNanos; // 둘 다 int64 안이라 합이 uint64 를 넘지 않는다
+                        loaded._slot     = findSlot( inoutTrace, event.get( "name" ).asString() );
                         inoutTrace._listThread[inoutState.findThread( inoutTrace, pid, tid )]._listEvent.push_back( loaded );
                         ++eventCount;
                     }
@@ -272,10 +287,11 @@ namespace sw
                     }
                     else if ( phase == "i" && event.get( "name" ).asString() == "Frame" )
                     {
-                        float64 frameBegin = 0.0;
-                        if ( event.readMember( "ts", Requirement::Required, frameBegin ) == false )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "a frame marker needs a numeric ts", to_string( index ) } );
-                        inoutTrace._listFrameBegin.push_back( MathUtil::roundToInt<uint64>( frameBegin * constant::time::kNanosecondsPerMicrosecond ) );
+                        float64 frameBegin      = 0.0;
+                        uint64  frameBeginNanos = 0;
+                        if ( event.readMember( "ts", Requirement::Required, frameBegin ) == false || tryReadMicroseconds( frameBegin, frameBeginNanos ) == false )
+                            return unexpected( Error{ ErrorKind::InvalidArgument, "a frame marker needs a numeric ts in range", to_string( index ) } );
+                        inoutTrace._listFrameBegin.push_back( frameBeginNanos );
                     }
                 }
                 if ( eventCount == 0 )
@@ -333,10 +349,15 @@ namespace sw
                                             other.readMember( "monotonicNanoseconds", Requirement::Required, monotonicNanoseconds );
                     if ( bClockRead == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "has a clock header that is not integers" } );
-                    outSource._bHasClock            = true;
-                    outSource._hostName             = other.get( "hostName" ).asString();
-                    outSource._wallUnixMilliseconds = wallMilliseconds;
-                    outSource._monotonicNanoseconds = monotonicNanoseconds;
+                    // 단조 시계는 부팅부터라 벽시계(1970 부터)보다 작다. 범위를 보면 두 파일의 기점 차가 int64 안에 들어 곱 · 차가 넘치지 않는다.
+                    Duration   wall;
+                    const bool bClockInRange = Duration::fromKeyUnit( wallMilliseconds, constant::time::kNanosecondsPerMillisecond, wall ) && 0 <= monotonicNanoseconds &&
+                                               monotonicNanoseconds <= wall.toNanoseconds();
+                    if ( bClockInRange == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "has a clock header out of range" } );
+                    outSource._bHasClock           = true;
+                    outSource._hostName            = other.get( "hostName" ).asString();
+                    outSource._monotonicEpochNanos = wall.toNanoseconds() - monotonicNanoseconds;
                 }
                 outSource._label = input._label;
                 if ( outSource._label.empty() && other.isObject() )
@@ -346,6 +367,15 @@ namespace sw
                     StringBuilder<constant::buffer::kMax256> labelBuilder;
                     labelBuilder.appendFormat( "trace %#", index );
                     outSource._label = string( labelBuilder.view() );
+                }
+                // 옮겨 쓸 시각이 범위 안인지 먼저 본다(`shiftMicroseconds` 가 정수로 바꾼다).
+                for ( size_t eventIndex = 0; eventIndex < outSource._listEvent.size(); ++eventIndex )
+                {
+                    const JSONValue         ts    = outSource._listEvent.at( eventIndex ).get( "ts" );
+                    const optional<float64> micro = ts.isNumber() ? ts.read<float64>() : nullopt;
+                    uint64                  nanos = 0;
+                    if ( micro.has_value() && tryReadMicroseconds( *micro, nanos ) == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "has a negative or too large ts", to_string( eventIndex ) } );
                 }
                 for ( size_t eventIndex = 0; eventIndex < outSource._listEvent.size(); ++eventIndex )
                 {
@@ -382,9 +412,8 @@ namespace sw
                     }
                     else
                     {
-                        pSource->_shiftNanos = ( pSource->_wallUnixMilliseconds - reference._wallUnixMilliseconds ) * constant::time::kNanosecondsPerMillisecond -
-                                               ( pSource->_monotonicNanoseconds - reference._monotonicNanoseconds );
-                        pSource->_alignment = "wall clock (off by the clock difference between hosts)";
+                        pSource->_shiftNanos = pSource->_monotonicEpochNanos - reference._monotonicEpochNanos;
+                        pSource->_alignment  = "wall clock (off by the clock difference between hosts)";
                     }
                 }
             }
