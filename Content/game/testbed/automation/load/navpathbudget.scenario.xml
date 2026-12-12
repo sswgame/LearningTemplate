@@ -6,7 +6,7 @@
   카운터가 0 이 아닌 프레임이 이어지면 예산이 모자라고, 구간 시간이 군중 워커 몫을 넘으면 예산이 크다. 비교 기준은 Detour MAX_ITERS_PER_UPDATE 100 · 유니티
   pathfindingIterationsPerFrame 기본 100(권장 50 ~ 500)이고, 이 엔진은 노드 풀(4096) 하나를 한 갱신에 준다. 상한은 통합이 잰 값으로 <Expect atMost> 를 건다.
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.hub)이 줍지 않는다.
-  실행: ctest -L load (항목 Scenario.hub.load.navpathbudget) · App -scenario=game/testbed/automation/load/navpathbudget.scenario.xml -unattended
+  실행: ctest -L load (항목 Scenario.testbed.load.navpathbudget) · App -scenario=game/testbed/automation/load/navpathbudget.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.load.navpathbudget" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/load/navcrowd/navcrowd_load.scene.xml"/>

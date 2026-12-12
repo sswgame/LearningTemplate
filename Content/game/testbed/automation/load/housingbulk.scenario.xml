@@ -4,7 +4,7 @@
   부하 시나리오 — 하우징 대량 가구: 24 x 24 칸 부지(maps/housing_bulk.scene.xml)에 housing.fill 로 바닥 576 · 탁자 288(합 864 배치)을 놓고
   부품 뷰가 배치 수와 같아진 뒤(중복 · 누락 없음) 프레임 측정 창을 연다 — 부품 프리팹 수가 프레임 비용에 얼마나 드는지 본다(시연 부지의 50 배쯤).
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.hub)이 줍지 않고 따로 혼자 도는 항목이다.
-  실행: ctest -L load (항목 Scenario.hub.load.housingbulk) · App -scenario=game/testbed/automation/load/housingbulk.scenario.xml -unattended
+  실행: ctest -L load (항목 Scenario.testbed.load.housingbulk) · App -scenario=game/testbed/automation/load/housingbulk.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.load.housingbulk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/housing_bulk.scene.xml"/>

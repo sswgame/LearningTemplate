@@ -371,14 +371,13 @@ namespace sw
             report._allocationCount        = static_cast<int64>( allocationCount );
             report._allocationsPerFrameX10 = static_cast<int64>( ( allocationCount * 10 ) / frames );
             report._allocationTracked      = 1;
-            // 예산 표(엔진 설정 `_memoryBudget`)에 든 태그와 측정 창에서 잡힌 태그만 — 비교기(`load-budget`)가 예산 범주를 칸 이름으로 읽는다.
+            // 모든 태그를 쓴다. 비교기(`load-budget`)는 엔진 설정 `_memoryBudget` 의 범주를 칸 이름으로 찾고, 행이 없으면 결함으로 진다.
+            // 최고치 0 인 태그(편집기 시나리오의 Navigation 등)를 거르면 예산이 아직 걸리지 않은 호스트에서 그 행이 빠진다.
             for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
             {
                 const MemoryTag          tag   = static_cast<MemoryTag>( tagIndex );
                 const MemoryProfileStats stats = pMemory->getStats( tag );
-                if ( stats._peakAllocatedBytes == 0 && stats._budgetBytes == 0 )
-                    continue;
-                FrameProfileMemoryTag row{};
+                FrameProfileMemoryTag    row{};
                 row._name        = getMemoryTagName( tag );
                 row._peakBytes   = static_cast<int64>( stats._peakAllocatedBytes );
                 row._budgetBytes = static_cast<int64>( stats._budgetBytes );

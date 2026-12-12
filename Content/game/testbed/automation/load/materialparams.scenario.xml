@@ -7,7 +7,7 @@
            RT.GPUScene.materialElementsUploaded(바뀐 원소 칸만 올린다), RT.GPUScene.uploadMaterials · GT.GPUScene.build 시간.
   짝: materialswap(머티리얼 교체) · materialpermutation(처음 보는 퍼뮤테이션). 측정 창(<Load>)은 시나리오마다 하나라 연산마다 파일을 나눴다.
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인이 줍지 않는다.
-  실행: ctest -L load (항목 Scenario.hub.load.materialparams)
+  실행: ctest -L load (항목 Scenario.testbed.load.materialparams)
 -->
 <Scenario name="game.testbed.load.materialparams" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestMeshes" value="512"/>
