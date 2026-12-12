@@ -16,6 +16,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -98,6 +100,17 @@ namespace
         }
     };
 } // namespace
+
+/** @brief [AIDirectorTest] 무한대 · NaN 걸음은 흘리지 않는다 — 결함이면 시계가 NaN 이 되어 시간 조건을 단 길이 다시는 열리지 않았다 */
+SW_TEST_CASE( AIDirectorTest, NonFiniteStepDoesNotAdvance )
+{
+    DirectorRig rig;
+    rig._director.update( std::numeric_limits<float32>::quiet_NaN() );
+    rig._director.update( std::numeric_limits<float32>::infinity() );
+    SW_EXPECT_EQUAL( 0.0f, rig._director.getTime() );
+    rig.run( 1.0f );
+    SW_EXPECT_NEAR( 1.0f, rig._director.getTime(), 1.0e-3f );
+}
 
 // ---- 긴장도 모델 ----
 

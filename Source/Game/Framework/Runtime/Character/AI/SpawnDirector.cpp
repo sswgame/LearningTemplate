@@ -212,8 +212,8 @@ namespace sw
 
     int32 SpawnDirector::update( float32 deltaTime )
     {
-        if ( _pTable == nullptr || deltaTime < 0.0f )
-            return 0;
+        if ( _pTable == nullptr || MathUtil::isFinite( deltaTime ) == false || deltaTime < 0.0f )
+            return 0; // NaN 은 `< 0` 을 빠져 시계 · 예산을 NaN 으로 만든다
         if ( _pTable->getPacing() == SpawnPacing::Interval )
             return updateInterval( deltaTime );
         // 구간 가운데의 배율로 쌓는다 — 프레임 길이가 달라도 같은 시간이면 거의 같은 예산.
