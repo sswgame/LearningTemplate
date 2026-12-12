@@ -10,8 +10,8 @@
  *
  * [불변식: 들어오는 것은 메시 계열뿐]
  * 두 기반의 생성자는 private 이고 friend 는 `MeshComponent` 와 `MeshInstanceBatch` 하나씩입니다. 그래서 실제 타입은 그 둘(과 그 파생)뿐이고,
- * 메시 칸은 등록할 때 받은 `MeshComponent*`(`PrimitiveRegistry::MeshSlot`)로 들려 읽는 쪽에 캐스트가 없습니다. 배치 항목을 읽는 빌더의
- * `static_cast<MeshInstanceBatch*>` 는 이 불변식으로 맞습니다. 다른 그릴 것을 더하려면 이 friend 를 바꾸고 빌더가 타입을 가르는 법을 함께 정해야 합니다.
+ * 메시 칸과 배치 항목은 등록할 때 받은 실제 형식(`PrimitiveRegistry::MeshSlot` · `BatchSlot`)으로 들려 읽는 쪽에 캐스트가 없습니다.
+ * 다른 그릴 것을 더하려면 이 friend 를 바꾸고 레지스트리가 그 형식을 들 칸을 함께 정해야 합니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

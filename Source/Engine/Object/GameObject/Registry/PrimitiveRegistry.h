@@ -15,8 +15,8 @@
  *
  * 레지스트리는 기반 타입(`PrimitiveComponent`, `PrimitiveBatch`)의 멤버만 부릅니다. 메시 헤더를 include 하지 않으므로 코어가 기능 폴더를
  * 가리키지 않습니다. 들어오는 타입이 메시 계열뿐이라는 불변식은 기반의 private 생성자가 지킵니다(`PrimitiveComponent.h`).
- * 메시 칸은 실제 형식(`MeshComponent*`, 앞 선언)으로 들고 내줍니다 — 읽는 쪽(빌더 · 복셀 · 스트리밍)이 칸마다 `static_cast` 하지 않습니다
- * (언리얼 `FScene` 이 프리미티브를 형식 있는 목록으로 주는 자리). 기반으로 올리는 변환은 메시 형식을 아는 등록 쪽이 합니다(`MeshSlot`).
+ * 메시 칸과 배치 항목은 실제 형식(`MeshComponent*` · `MeshInstanceBatch*`, 앞 선언)으로 들고 내줍니다. 읽는 쪽(빌더 · 복셀 · 스트리밍)이 칸마다
+ * `static_cast` 하지 않습니다(언리얼 `FScene` 이 프리미티브를 형식 있는 목록으로 주는 자리). 기반으로 올리는 변환은 메시 형식을 아는 등록 쪽이 합니다(`TypedSlot`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -33,6 +33,7 @@ namespace sw
 {
     class Component;
     class MeshComponent;
+    class MeshInstanceBatch;
     class PrimitiveComponent;
     class PrimitiveBatch;
 
@@ -43,8 +44,8 @@ namespace sw
      */
     struct PrimitiveInstanceEntry
     {
-        PrimitiveBatch* _pBatch{ nullptr };
-        uint32          _index{ 0 };
+        MeshInstanceBatch* _pBatch{ nullptr };
+        uint32             _index{ 0 };
         /// @brief 이 칸에 들어온 차례입니다(`PrimitiveRegistry::getPrimitiveSerials` 와 같은 뜻 — 칸을 다시 쓸 때마다 오른다). 지운 뒤에도 남겨 다음 차례가 이어진다.
         uint32 _serial{ 0 };
     };
@@ -70,22 +71,30 @@ namespace sw
          */
         using AssetWaitFunction = bool ( * )( Component& component, float32 deltaSeconds );
         /**
-         * @brief 등록 · 해제 · 더티 표시가 받는 메시 하나입니다. 같은 객체를 실제 형식과 기반 형식 두 포인터로 듭니다.
+         * @brief 등록 함수가 받는 메시 계열 객체 하나입니다. 같은 객체를 실제 형식과 기반 형식 두 포인터로 듭니다.
          * @details 이 헤더는 메시 헤더를 include 하지 않아 두 형식 사이를 변환하지 못한다. 메시 형식을 아는 부르는 쪽 TU 가 포인터 하나로 만든다(`add( this )`).
-         *          메시 계열이 아닌 포인터(기반 `PrimitiveComponent*` 포함)는 컴파일되지 않는다.
+         *          메시 계열이 아닌 포인터(기반 `PrimitiveComponent*` · `PrimitiveBatch*` 포함)는 컴파일되지 않는다.
          */
-        struct MeshSlot
+        template <class TMesh, class TBase>
+        struct TypedSlot
         {
-            MeshComponent*      _pMesh;
-            PrimitiveComponent* _pPrimitive;
+            TMesh* _pMesh;
+            TBase* _pBase;
 
-            template <class TMesh>
-            MeshSlot( TMesh* pMesh ) // NOLINT(google-explicit-constructor): 등록 함수가 메시 포인터를 그대로 받는다
-                : _pMesh{ pMesh }
-                , _pPrimitive{ pMesh }
+            template <class TObject>
+            TypedSlot( TObject* pObject ) // NOLINT(google-explicit-constructor): 등록 함수가 메시 포인터를 그대로 받는다
+                : _pMesh{ pObject }
+                , _pBase{ pObject }
             {
             }
         };
+        /** @brief 메시 컴포넌트 칸입니다(`add` · `remove` · `markDirty`). */
+        using MeshSlot = TypedSlot<MeshComponent, PrimitiveComponent>;
+        /**
+         * @brief 인스턴스 배치입니다(`addInstanceBatch`). 항목(`PrimitiveInstanceEntry::_pBatch`)이 가리킬 실제 형식은 등록 때 받은 이 값에서 온다.
+         * @details 해제 · 더티 표시는 기반 소멸자(메시 헤더를 모르는 TU)가 부르므로 기반 포인터를 받는다.
+         */
+        using BatchSlot = TypedSlot<MeshInstanceBatch, PrimitiveBatch>;
         /** @brief 빈 레지스트리를 만듭니다. */
         PrimitiveRegistry() = default;
         /**
@@ -188,7 +197,7 @@ namespace sw
          * @brief 인스턴스 배치를 등록합니다. 항목마다 프리미티브 번호 하나를 받습니다(메시 컴포넌트 뒤에 이어서). 집합 세대가 오릅니다.
          * @details 배치는 소유하지 않는다. 배치가 먼저 사라지면 자기 소멸자에서 빠지고, 레지스트리가 먼저 사라지면 배치의 포인터를 비운다.
          */
-        void addInstanceBatch( PrimitiveBatch* pBatch );
+        void addInstanceBatch( BatchSlot batch );
         /** @brief 인스턴스 배치를 제거합니다. 항목 구간을 비워 프리리스트에 돌려줍니다(다른 배치는 자리가 그대로다). 집합 세대가 오릅니다. `removeInstanceBatches` 의 배치 하나짜리 호출입니다. */
         void removeInstanceBatch( PrimitiveBatch* pBatch );
         /**
@@ -311,15 +320,15 @@ namespace sw
         /** @brief 등록된 메시 컴포넌트입니다. 소유하지 않습니다(수명은 GameObject 가 관리합니다). */
         vector<MeshComponent*> _listPrimitive;
         /** @brief `_listPrimitive` 와 같은 위치의 트랜스폼 슬롯 번호입니다(`getTransformSlots`). 빈 칸은 무효 번호입니다. */
-        vector<uint32>                             _listPrimitiveTransformSlot;
-        vector<uint32>                             _listPrimitiveSerial;                           ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
-        vector<uint64>                             _listMeshChangeGeneration;                      ///< 메시 칸마다 마지막으로 움직였거나 렌더 상태가 바뀐 변경 세대(`appendMeshChanges`). 게임 스레드만 씁니다
-        uint64                                     _meshChangeGeneration{ issueGenerationBase() }; ///< `getMeshChangeGeneration`
-        vector<uint32> _listFreePrimitiveSlot      SW_GUARDED_BY( _mutex );                        ///< 메시 칸 프리리스트(스택 — 끝에서 꺼낸다). 늘릴 때 작은 번호가 끝에 오게 넣는다
-        vector<EntrySpan> _listFreeEntrySpan       SW_GUARDED_BY( _mutex );                        ///< 빈 인스턴스 항목 구간(자리 순, 이웃끼리 합쳐 둔다)
-        vector<PrimitiveInstanceEntry>             _listInstanceEntry;                             ///< 배치 순서대로 이어 붙은 항목들
-        vector<PrimitiveBatch*> _listInstanceBatch SW_GUARDED_BY( _mutex );                        ///< 등록된 배치. 빼기와 자리 당기기에 씁니다
-        vector<AssetWaiter>                        _listAssetWaiter;                               ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다
+        vector<uint32>                        _listPrimitiveTransformSlot;
+        vector<uint32>                        _listPrimitiveSerial;                           ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
+        vector<uint64>                        _listMeshChangeGeneration;                      ///< 메시 칸마다 마지막으로 움직였거나 렌더 상태가 바뀐 변경 세대(`appendMeshChanges`). 게임 스레드만 씁니다
+        uint64                                _meshChangeGeneration{ issueGenerationBase() }; ///< `getMeshChangeGeneration`
+        vector<uint32> _listFreePrimitiveSlot SW_GUARDED_BY( _mutex );                        ///< 메시 칸 프리리스트(스택 — 끝에서 꺼낸다). 늘릴 때 작은 번호가 끝에 오게 넣는다
+        vector<EntrySpan> _listFreeEntrySpan  SW_GUARDED_BY( _mutex );                        ///< 빈 인스턴스 항목 구간(자리 순, 이웃끼리 합쳐 둔다)
+        vector<PrimitiveInstanceEntry>        _listInstanceEntry;                             ///< 배치 순서대로 이어 붙은 항목들
+        vector<BatchSlot> _listInstanceBatch  SW_GUARDED_BY( _mutex );                        ///< 등록된 배치(등록 순). 빼기와 자리 당기기에 씁니다
+        vector<AssetWaiter>                   _listAssetWaiter;                               ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다
         /// @brief 컴포넌트 → `_listAssetWaiter` 자리. 씬을 올리는 동안 걸기 · 풀기가 대기자 수만큼 훑지 않는다.
         unordered_map<const Component*, uint32> _mapAssetWaiterToIndex SW_GUARDED_BY( _mutex );
         uint8 _bWalkingAssetWaiters                                    SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다

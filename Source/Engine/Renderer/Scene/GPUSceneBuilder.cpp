@@ -756,7 +756,7 @@ namespace sw
 
     GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateFromInstanceEntry( const PrimitiveInstanceEntry& entry, Scene* pScene, DrawCandidate& candidate )
     {
-        const MeshInstanceBatch* pBatch            = static_cast<const MeshInstanceBatch*>( entry._pBatch );
+        const MeshInstanceBatch* pBatch            = entry._pBatch;
         const bool               bHiddenBatchEntry = pBatch == nullptr || pBatch->isVisible() == false || entry._index >= pBatch->getCount();
         if ( bHiddenBatchEntry )
             return CandidateFillResult::Excluded;

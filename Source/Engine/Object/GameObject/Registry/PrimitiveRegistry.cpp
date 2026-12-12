@@ -15,7 +15,7 @@ namespace sw
 {
     void PrimitiveRegistry::add( MeshSlot mesh )
     {
-        PrimitiveComponent* const pComp = mesh._pPrimitive;
+        PrimitiveComponent* const pComp = mesh._pBase;
         if ( pComp == nullptr )
             return;
 
@@ -128,7 +128,7 @@ namespace sw
 
     void PrimitiveRegistry::remove( MeshSlot mesh )
     {
-        PrimitiveComponent* const pComp = mesh._pPrimitive;
+        PrimitiveComponent* const pComp = mesh._pBase;
         if ( pComp == nullptr )
             return;
 
@@ -247,10 +247,10 @@ namespace sw
 
     void PrimitiveRegistry::markDirty( MeshSlot mesh )
     {
-        if ( mesh._pPrimitive == nullptr )
+        if ( mesh._pBase == nullptr )
             return;
         const vector<MeshComponent*>& listPrimitive     = std::as_const( _listPrimitive );
-        const uint32                  slot              = mesh._pPrimitive->getPrimitiveIndex();
+        const uint32                  slot              = mesh._pBase->getPrimitiveIndex();
         const bool                    bInvalidDirtySlot = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= listPrimitive.size() || listPrimitive[slot] != mesh._pMesh;
         if ( bInvalidDirtySlot )
             return;
@@ -301,15 +301,16 @@ namespace sw
 
     PrimitiveRegistry::~PrimitiveRegistry()
     {
-        for ( PrimitiveBatch* pBatch : _listInstanceBatch )
+        for ( const BatchSlot& batch : _listInstanceBatch )
         {
-            if ( pBatch != nullptr && pBatch->_pRegistry == this )
-                pBatch->_pRegistry = nullptr;
+            if ( batch._pBase != nullptr && batch._pBase->_pRegistry == this )
+                batch._pBase->_pRegistry = nullptr;
         }
     }
 
-    void PrimitiveRegistry::addInstanceBatch( PrimitiveBatch* pBatch )
+    void PrimitiveRegistry::addInstanceBatch( BatchSlot batch )
     {
+        PrimitiveBatch* const pBatch = batch._pBase;
         if ( pBatch == nullptr )
             return;
         ScopedLock<mutex> lock{ _mutex };
@@ -324,11 +325,11 @@ namespace sw
         {
             // 차례는 칸에 남아 있던 값에서 잇는다(지운 배치의 항목도 차례를 남겨 둔다).
             PrimitiveInstanceEntry& entry = _listInstanceEntry[first + index];
-            entry._pBatch                 = pBatch;
+            entry._pBatch                 = batch._pMesh;
             entry._index                  = index;
             ++entry._serial;
         }
-        _listInstanceBatch.push_back( pBatch );
+        _listInstanceBatch.push_back( batch );
         growDirtyFlags( getSlotCount() );
         // 새 항목 칸만 더티로 올린다 — 다른 칸의 번호는 그대로이므로 빌더가 이 칸들만 모은다.
         const uint32 firstSlot = static_cast<uint32>( _listPrimitive.size() ) + first;
@@ -395,27 +396,36 @@ namespace sw
         if ( listBatch.empty() )
             return;
         ScopedLock<mutex> lock{ _mutex };
-        // 이 레지스트리에 든 배치만 모은다(널 · 다른 레지스트리 · 미등록 · 두 번 넘긴 배치는 건너뛴다). 모으면서 `_pRegistry` 를 비워 "빠질 배치" 표시로 쓴다.
-        vector<PrimitiveBatch*> listRemoved;
-        listRemoved.reserve( listBatch.size() );
+        // 이 레지스트리에 든 배치만 표시한다(널 · 다른 레지스트리 · 미등록 · 두 번 넘긴 배치는 건너뛴다). `_pRegistry` 를 비워 "빠질 배치" 표시로 쓴다.
+        bool bAnyRemoved = false;
         for ( PrimitiveBatch* pBatch : listBatch )
         {
             if ( pBatch == nullptr || pBatch->_pRegistry != this )
                 continue;
             pBatch->_pRegistry = nullptr;
-            listRemoved.push_back( pBatch );
+            bAnyRemoved        = true;
         }
-        if ( listRemoved.empty() )
+        if ( bAnyRemoved == false )
             return;
 
-        // 배치마다 항목 구간을 비우고 그 칸들을 더티로 올린 뒤 빈 구간 목록에 돌려준다. 남은 배치는 옮기지 않는다 — 옮기면 그 뒤 항목 전부의 칸 번호가 바뀐다.
+        // 등록 목록을 한 번 돌며 표시된 배치의 항목 구간을 비우고 그 칸들을 더티로 올린 뒤 빈 구간 목록에 돌려준다. 남은 배치는 순서대로 당긴다.
+        // 항목과 견줄 실제 형식 포인터가 등록 목록에만 있어서 인자 목록이 아니라 이 목록을 돈다(배치마다 찾지 않으니 대량 해제도 O(등록 + 해제)).
+        // 항목 자리는 옮기지 않는다 — 옮기면 그 뒤 항목 전부의 칸 번호가 바뀐다. 빈 구간은 자리 순으로 합쳐지므로 비우는 차례는 결과를 바꾸지 않는다.
         const uint32 entryTotal = static_cast<uint32>( _listInstanceEntry.size() );
         const uint32 meshRegion = static_cast<uint32>( _listPrimitive.size() );
-        for ( PrimitiveBatch* pBatch : listRemoved )
+        size_t       keepCount  = 0;
+        for ( size_t batchIndex = 0; batchIndex < _listInstanceBatch.size(); ++batchIndex )
         {
+            const BatchSlot batch  = _listInstanceBatch[batchIndex];
+            PrimitiveBatch* pBatch = batch._pBase;
+            if ( pBatch->_pRegistry == this )
+            {
+                _listInstanceBatch[keepCount++] = batch;
+                continue;
+            }
             const uint32 first           = pBatch->_firstEntry;
             const uint32 count           = pBatch->getCount();
-            const bool   bOutsideEntries = first > entryTotal || count > entryTotal - first || ( count > 0 && _listInstanceEntry[first]._pBatch != pBatch );
+            const bool   bOutsideEntries = first > entryTotal || count > entryTotal - first || ( count > 0 && _listInstanceEntry[first]._pBatch != batch._pMesh );
             pBatch->_firstEntry          = 0;
             if ( bOutsideEntries )
                 continue; // 항목 목록과 어긋난 배치 — 항목은 건드리지 않는다
@@ -429,16 +439,8 @@ namespace sw
             _liveSlotCount -= count;
             freeEntrySpan( first, count );
         }
-
-        // 빠진 배치를 목록에서 뺀다(남은 배치의 순서는 그대로). 빠질 배치는 위에서 `_pRegistry` 를 비워 표시했다.
-        size_t keepCount = 0;
-        for ( PrimitiveBatch* pOther : _listInstanceBatch )
-        {
-            if ( pOther == nullptr || pOther->_pRegistry != this )
-                continue;
-            _listInstanceBatch[keepCount++] = pOther;
-        }
-        _listInstanceBatch.resize( keepCount );
+        // `resize` 는 슬롯의 기본 생성자를 요구한다. 빈 슬롯을 만들 수 없게 기본 생성자를 두지 않아서 뒤를 지운다.
+        _listInstanceBatch.erase( _listInstanceBatch.begin() + static_cast<ptrdiff_t>( keepCount ), _listInstanceBatch.end() );
         _setGeneration.fetch_add( 1, std::memory_order_relaxed );
     }
 
