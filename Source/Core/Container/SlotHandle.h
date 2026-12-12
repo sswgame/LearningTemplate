@@ -14,6 +14,8 @@ namespace sw
      * @brief 슬롯 인덱스와 세대를 묶은 핸들입니다.
      * @details 파괴된 뒤 인덱스가 재사용돼도, 옛 핸들은 세대가 달라 무효입니다.
      *          packed 배치는 (generation << 32) | index 이며, 값 0 은 무효입니다.
+     *          상태 코덱(`serializeState`)이 없다. 표가 런타임에 내주는 핸들(RHI · 물리 · 전송)은 실행마다 달라 상태에 싣지 않고, 이 형식은 내장 표 줄(역할 None)이라
+     *          상태 칸이 될 수도 없다. 시뮬레이션이 결정적으로 내주는 번호는 종류별 형식(RTS 키트 `RTSUnitID`)으로 감싸 그 형식에 코덱을 둔다.
      */
     class SlotHandle
     {
@@ -78,20 +80,6 @@ namespace sw
         friend constexpr bool operator==( SlotHandle lhs, SlotHandle rhs ) noexcept { return lhs._index == rhs._index && lhs._generation == rhs._generation; }
         friend constexpr bool operator!=( SlotHandle lhs, SlotHandle rhs ) noexcept { return ( lhs == rhs ) == false; }
         friend constexpr bool operator<( SlotHandle lhs, SlotHandle rhs ) noexcept { return lhs.packed() < rhs.packed(); }
-
-        /**
-         * @brief 상태 코덱입니다. packed uint64 하나를 놓는다. 시뮬레이션이 스스로 내주는 번호(RTS 유닛 `RTSUnitID`)를 상태 칸으로 싣는 데 쓴다.
-         * @details Core 는 StateIO 아래 층이라 형식 인자로 받는다(`StateIO::findStateValue` 가 `serializeState` 로 찾는다 — `IDAllocator` 와 같다). 값은 검사하지 않는다(무효 핸들도 상태다).
-         *          표가 런타임에 내주는 핸들(RHI · 물리 · 전송)은 실행마다 달라 상태에 싣지 않는다 — 그런 칸은 PROPERTY( RuntimeState ) 로 두지 않는다.
-         */
-        template <typename TStateIO>
-        void serializeState( TStateIO& io )
-        {
-            uint64 packedValue = packed();
-            io.value( packedValue );
-            if ( io.isReading() )
-                *this = fromPacked( packedValue );
-        }
 
         /// 스트림 타입을 템플릿으로 받아 <ostream> 없이 선언한다(쓰는 쪽이 스트림 헤더를 include 한다).
         template <typename Stream, typename = decltype( std::declval<Stream&>() << uint32{} )>

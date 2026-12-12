@@ -23,9 +23,9 @@ SW_TEST_CASE( RTSUnitViewPoolResetTest, ReleasedViewComesBackUnassigned )
     SW_REQUIRE_NOT_NULL( pObject ); // 처음 만든 인스턴스로 풀 계약을 확인했다
     RTSUnitViewComponent* pView = pObject->getComponent<RTSUnitViewComponent>();
     SW_REQUIRE_NOT_NULL( pView );
-    const SlotHandle freshUnit = pView->getUnitID();
+    const RTSUnitID freshUnit = pView->getUnitID();
 
-    pView->assignUnit( GameObjectHandle{}, SlotHandle::make( 3, 1 ), 2.0f );
+    pView->assignUnit( GameObjectHandle{}, RTSUnitID::make( 3, 1 ), 2.0f );
     SW_REQUIRE_TRUE( pView->getUnitID().isValid() );
 
     pool.release( manager, pObject->getHandle() );

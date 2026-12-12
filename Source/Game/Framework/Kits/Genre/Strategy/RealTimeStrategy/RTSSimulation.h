@@ -9,7 +9,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
@@ -28,6 +27,7 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/FogOfWar.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitID.h"
 #include "Game/Framework/Runtime/Character/Navigation/FlowField.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavAgent.h"
@@ -111,10 +111,6 @@ namespace sw
 
     class Archive;
     class Wallet;
-
-    /** @brief 유닛 id 입니다. 죽은 유닛의 슬롯이 다시 쓰여도 세대가 달라서 옛 id 로는 찾을 수 없습니다. */
-    using RTSUnitID = SlotHandle;
-
 } // namespace sw
 
 namespace sw

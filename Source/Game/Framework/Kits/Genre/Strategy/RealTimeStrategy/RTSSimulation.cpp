@@ -30,21 +30,13 @@ namespace sw
             static constexpr uint32  kMinOrderStateBytes  = 34;   ///< 명령 하나의 상태가 최소한 차지하는 바이트 수
             static constexpr uint32  kMinPlayerStateBytes = 27;   ///< 플레이어 하나의 최소 바이트 — 시작 위치(12) + 보급(8) + 팀(4) + 알림 걸음 있음(1) + 깃발(2)
 
-            static void serializeUnitID( StateIO& io, RTSUnitID& unitID )
-            {
-                uint64 packed = unitID.packed();
-                io.value( packed );
-                if ( io.isReading() )
-                    unitID = RTSUnitID::fromPacked( packed );
-            }
-
             static void serializeOrder( StateIO& io, const RTSCatalog* pCatalog, RTSOrder& order, vector<uint8>& outListFlowFieldOrder )
             {
                 uint8 bFlowField = order._pFlowField != nullptr ? SW_TRUE : SW_FALSE;
                 io.value( order._buildID );
                 io.value( order._target );
                 io.value( order._buildCell );
-                serializeUnitID( io, order._targetUnit );
+                io.value( order._targetUnit );
                 io.value( order._arriveRadius );
                 io.enumValue( order._type, RTSOrderKind::Hold );
                 io.flag( bFlowField );
@@ -85,12 +77,12 @@ namespace sw
                 io.value( unit._rallyPoint );
                 io.value( unit._moveGoal );
                 io.value( unit._cell );
-                serializeUnitID( io, unit._id );
-                serializeUnitID( io, unit._attackTarget );
-                serializeUnitID( io, unit._gatherTarget );
-                serializeUnitID( io, unit._harvester );
-                serializeUnitID( io, unit._builder );
-                serializeUnitID( io, unit._linkedResource );
+                io.value( unit._id );
+                io.value( unit._attackTarget );
+                io.value( unit._gatherTarget );
+                io.value( unit._harvester );
+                io.value( unit._builder );
+                io.value( unit._linkedResource );
                 io.value( unit._hp );
                 io.value( unit._cooldown._remaining );
                 io.value( unit._buildProgress );
