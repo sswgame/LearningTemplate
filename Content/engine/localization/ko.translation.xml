@@ -40,6 +40,7 @@
 		<entry key="Enum.InputGlyphStyle.GamepadSwitch" text="Nintendo Switch 게임패드" sourceHash="3283503dabc4228f" />
 		<entry key="Enum.InputGlyphStyle.GamepadXbox" text="Xbox 게임패드" sourceHash="33f8c6dd16d1b80b" />
 		<entry key="Enum.InputGlyphStyle.KeyboardMouse" text="키보드와 마우스" sourceHash="b83f9919638da259" />
+		<entry key="Enum.ModuleKind.DevFeature" text="개발 기능" />
 		<entry key="Enum.ModuleKind.Editor" text="에디터" sourceHash="a75b95980cd80e78" />
 		<entry key="Enum.ModuleKind.EditorExtension" text="에디터 확장" sourceHash="b55408d6f77faff2" />
 		<entry key="Enum.ModuleKind.Game" text="게임" sourceHash="b568a67e05a19907" />

@@ -496,35 +496,39 @@ namespace sw::test
 
 namespace sw::test
 {
-    TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration )
-        : _pRegistration{ pRegistration }
-        , _bRegistered{ SW_FALSE }
+    namespace
     {
-        TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
-        RegistrationResult            result   = RegistrationResult::Added;
-        SourceLocation                existing{};
+        bool registerTestCase( const TestCaseRegistration* pRegistration )
         {
-            ScopedLock<mutex> lock{ registry._mutex };
-            result                                = registry._registration.add( pRegistration, pRegistration->_pName );
-            const TestCaseRegistration* pExisting = result == RegistrationResult::DuplicateName ? registry._registration.findByName( pRegistration->_pName ) : nullptr;
-            if ( pExisting != nullptr )
-                existing = SourceLocation{ pExisting->_pFile, pExisting->_line };
+            TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
+            RegistrationResult result = RegistrationResult::Added;
+            SourceLocation     existing{};
+            {
+                ScopedLock<mutex> lock{ registry._mutex };
+                result                                = registry._registration.add( pRegistration, pRegistration->_pName );
+                const TestCaseRegistration* pExisting = result == RegistrationResult::DuplicateName ? registry._registration.findByName( pRegistration->_pName ) : nullptr;
+                if ( pExisting != nullptr )
+                    existing = SourceLocation{ pExisting->_pFile, pExisting->_line };
+            }
+            // 케이스는 늘 정적 등록이다 — 겹친 이름은 두 자리를 찍고 시작 단계(`run`)가 로드 오류로 멈춘다.
+            if ( result == RegistrationResult::DuplicateName )
+                reportDuplicateRegistration( "Test case", pRegistration->_pName, existing, SourceLocation{ pRegistration->_pFile, pRegistration->_line } );
+            else
+                reportRegistrationRejected( result, "Test case", pRegistration->_pName );
+            return result == RegistrationResult::Added;
         }
-        // 케이스는 늘 정적 등록이다 — 겹친 이름은 두 자리를 찍고 시작 단계(`run`)가 로드 오류로 멈춘다.
-        if ( result == RegistrationResult::DuplicateName )
-            reportDuplicateRegistration( "Test case", pRegistration->_pName, existing, SourceLocation{ pRegistration->_pFile, pRegistration->_line } );
-        else
-            reportRegistrationRejected( result, "Test case", pRegistration->_pName );
-        _bRegistered = result == RegistrationResult::Added;
-    }
 
-    TestCaseRegistrar::~TestCaseRegistrar()
+        void unregisterTestCase( const TestCaseRegistration* pRegistration )
+        {
+            TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
+            ScopedLock<mutex>             lock{ registry._mutex };
+            (void)registry._registration.remove( pRegistration );
+        }
+    } // namespace
+
+    TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration )
+        : StaticRegistrar<const TestCaseRegistration*>{ pRegistration, &registerTestCase, &unregisterTestCase, SourceLocation{ pRegistration->_pFile, pRegistration->_line } }
     {
-        if ( _bRegistered == false )
-            return;
-        TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
-        ScopedLock<mutex>             lock{ registry._mutex };
-        (void)registry._registration.remove( _pRegistration );
     }
 
     TestCaseEachRegistrar::TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,

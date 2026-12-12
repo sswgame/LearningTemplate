@@ -1499,11 +1499,11 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
         {
             written << combatantID;
         }
+        const GameRandom random; // 칸 차례: 목록 · 대기열 · 난수 · 라운드 · 방식
+        StateIO::writeRandom( written, random );
         written << round;
         written << static_cast<int64>( TurnOrderMode::Rounds ); // 리플렉션 열거는 int64 로 놓인다
-        const GameRandom random;
-        StateIO::writeRandom( written, random );
-        Archive   reading( written.getData(), written.getSize() );
+        Archive reading( written.getData(), written.getSize() );
         TurnOrder order;
         return order.readState( reading );
     };

@@ -165,6 +165,7 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
 
     Archive written;
     original.writeState( written );
+    const int32 writtenMagazine = original.getMagazineAmmo(); // 아래에서 원본이 한 발 더 쏘므로 쓴 때의 탄창을 잡아 둔다
     WeaponState restored;
     SW_REQUIRE_TRUE( restored.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
     Archive reading( written.getData(), written.getSize() );
@@ -196,9 +197,9 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
     WeaponState unbound;
     Archive     unboundReading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( unbound.readState( unboundReading ) );
-    SW_EXPECT_EQUAL( original.getMagazineAmmo(), unbound.getMagazineAmmo() );
+    SW_EXPECT_EQUAL( writtenMagazine, unbound.getMagazineAmmo() );
     SW_REQUIRE_TRUE( unbound.replaceDefinition( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound() ) );
-    SW_EXPECT_EQUAL( original.getMagazineAmmo(), unbound.getMagazineAmmo() );
+    SW_EXPECT_EQUAL( writtenMagazine, unbound.getMagazineAmmo() );
 }
 
 /** @brief [WeaponTest] 발사 · 재장전 시작 · 빈 방아쇠의 소리는 무기 표의 것이 한 번씩 나고, 빈 방아쇠는 새로 당길 때만 나며, 적지 않은 소리는 나지 않는다 */

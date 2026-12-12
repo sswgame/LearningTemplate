@@ -37,7 +37,7 @@
 	<Expect watch="Scene.StateHash" sameAs="pausedHash"/>
 	<Expect watch="Replay.PlaybackTick" equals="0"/>
 	<!-- ③-1 막대의 일시정지 단추로 멈춘 뒤 뒤로 가기로 막대를 닫으면 재생이 다시 돈다(닫힌 막대로는 풀 수 없고 호스트도 다시 열지 않는다) -->
-	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<!-- 위의 Key.W 누름이 UI 입력 방식을 탐색으로 바꿔 열린 막대의 기본 포커스(PlayPause)를 세웠다(UISubsystem::setInputMode). 패드 탐색을 더 누르면 한 칸 옮긴다 -->
 	<WaitUntil watch="UI.FocusedWidget" is="PlayPause" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<AdvanceSimulation frames="3"/> <!-- 막대가 멈췄다(일어나지 않음 — 시간이 내용) -->

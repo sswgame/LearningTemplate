@@ -74,6 +74,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, FailedAttachReleasesAtOnce )
     DevFeatureProbe::reset();
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
+    SW_EXPECT_LOG( "DevFeatureRegistry.AttachFailed" );
     SW_REQUIRE_TRUE( registry.registerEntry( &kOther ) );
     SW_EXPECT_FALSE( registry.isAttached( "Other" ) );
     SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_cleanupCount );
@@ -88,6 +89,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, ReloadReattachesWithTheNewImage )
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
     SW_REQUIRE_TRUE( registry.registerEntry( &kOldImage ) );
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_FALSE( registry.registerEntry( &kNewImage ) );
     SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_lastAttached );
 
@@ -107,6 +109,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, ShutdownDoesNotReattach )
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
     SW_REQUIRE_TRUE( registry.registerEntry( &kOldImage ) );
+    SW_EXPECT_LOG( "DevFeatureRegistry.AttachFailed" );
     SW_REQUIRE_TRUE( registry.registerEntry( &kOther ) );
     registry.shutdownSubsystem();
     SW_EXPECT_FALSE( DevFeatureProbe::s_observerSlot.isBound() );

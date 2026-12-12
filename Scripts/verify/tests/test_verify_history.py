@@ -121,6 +121,19 @@ class VerifyHistoryTest(unittest.TestCase):
         list_net_run, _, list_net_row = make_scenario_runs([net_item], {key: map_scenario["engine/automation/rhiswap/x.scenario.xml"] for key in ("a.scenario.xml", "b.scenario.xml")},
                                                            Path("B"), Path("O"), lambda path: "w-x", map_net={"a.scenario.xml": "Net.x", "b.scenario.xml": "Net.x"})
         assert [run.item for run in list_net_run] == ["Net.x"] and not list_net_row, "여러 프로세스 항목은 한 번만 돈다"
+        # 음성 시나리오: ctest 가 실패 이유 글(PASS_REGULAR_EXPRESSION)로 판정한다. 묶음으로 돌면 보고의 "Failed" 를 실패로 적는다
+        negative_shown = json.dumps({"tests": [
+            {"name": "Scenario.n", "command": ["App.exe", "-scenario=engine/automation/negative/n.scenario.xml"],
+             "properties": [{"name": "PASS_REGULAR_EXPRESSION", "value": ["<CaptureWindow> #[0-9]+: the window is not in front"]}, {"name": "TIMEOUT", "value": 300}]},
+            {"name": "Scenario.w", "command": ["App.exe", "-scenario=engine/automation/negative/w.scenario.xml"], "properties": [{"name": "WILL_FAIL", "value": True}]}]})
+        list_negative_item = parse_ctest_items(negative_shown)
+        assert [item.evaluated_by_output for item in list_negative_item] == [True, True] and not list_item[0].evaluated_by_output, "출력 판정 · 반대 판정을 읽는다"
+        list_negative_run, list_negative_batch, list_negative_row = make_scenario_runs(
+            list_negative_item, {key: map_scenario["engine/automation/rhiswap/x.scenario.xml"] for key in ("engine/automation/negative/n.scenario.xml", "engine/automation/negative/w.scenario.xml")},
+            Path("B"), Path("O"), lambda path: "w-x")
+        assert not list_negative_batch and not list_negative_row, "출력 판정 항목은 묶지 않는다"
+        assert [run.command for run in list_negative_run] == [["ctest", "-R", "^Scenario\\.n$", "--output-on-failure"], ["ctest", "-R", "^Scenario\\.w$", "--output-on-failure"]], list_negative_run
+        assert list_negative_run[0].timeout_seconds == 300 and list_negative_run[0].whole_test == "Scenario.n", "시한 · 통째로 돈 항목은 ctest 의 것"
         [new_batch] = list_batch
         command = new_batch.command
         assert read_value(command, "scenario") == "game/g/automation/new.scenario.xml" and read_value(command, "scenario-backends") == "all"

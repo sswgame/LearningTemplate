@@ -226,6 +226,7 @@ namespace
             written.writeBytes( mansionBytes.getData(), StateIO::kReflectedHeaderBytes );
             written << static_cast<uint32>( 0 ); // 맡아 둔 열쇠
             written << static_cast<uint32>( 0 ); // 동전을 준 유령
+            written << static_cast<uint32>( 0 ); // 어두운 방에서 잡은 유령
             StateIO::writeName( written, currentRoom );
             written << static_cast<uint32>( 5 ); // 씨앗
             const GameRandom random;

@@ -79,6 +79,7 @@ namespace
     {
         vector<uint8> _listByte{};
         size_t        _completedAt{ 0 }; ///< 리플렉션 칸의 완료 수 자리이다(해치 자리 다음)
+        size_t        _killerEnd{ 0 };   ///< 리플렉션 본문의 끝이자 살인마 칸의 끝이다
         size_t        _stageBase{ 0 };   ///< 무대(갈고리 수)가 시작하는 자리이다
 
         explicit AsymmetricFixtureBytes( const AsymmetricHorrorMatch& match )
@@ -95,8 +96,12 @@ namespace
             // 살인마 id, 리플렉션 머리, 해치 자리(12) 다음이 완료 수다. 그 뒤 팀 둘 · 걸음(12) 깃발 여섯(6) 걸음 시계(4) 붕괴 남은 시간(4) 살인마가 리플렉션 칸이고,
             // 손 본문의 시작(1) 판 다음이 무대다. 생존자가 바이트의 끝이다.
             _completedAt = static_cast<size_t>( name.getSize() ) + StateIO::kReflectedHeaderBytes + sizeof( float3 );
-            _stageBase   = _completedAt + 4 + 12 + 6 + 4 + 4 + killerBytes + 1 + static_cast<size_t>( matchBytes.getSize() );
+            _killerEnd   = _completedAt + 4 + 12 + 6 + 4 + 4 + killerBytes;
+            _stageBase   = _killerEnd + 1 + static_cast<size_t>( matchBytes.getSize() );
         }
+
+        /** @brief 살인마 칸의 끝에서 센 @p fromEnd 바이트 앞의 자리입니다. 살인마는 리플렉션 본문의 끝에 실려 무대 · 생존자 앞에 있다. */
+        size_t killerAt( size_t fromEnd ) const { return _killerEnd - fromEnd; }
 
         size_t getSize() const { return _listByte.size(); }
         /** @brief 깃발 여섯(전원 · 해치 놓임 · 열림 · 닫힘 · 붕괴 · 끝 알림) 중 @p index 번째 자리입니다. */
@@ -1359,7 +1364,6 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
     _match.start();
 
     const AsymmetricFixtureBytes fixture( _match );
-    const size_t                 size      = fixture.getSize();
     const size_t                 completed = fixture._completedAt;
     const size_t                 stage     = fixture._stageBase;
 
@@ -1371,9 +1375,9 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
     SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( stage + 49 ) );                 // 사물함에 든 사람
     SW_REQUIRE_EQUAL( 1u, fixture.readAt<uint32>( stage + 53 ) );                // 창틀 수
     SW_REQUIRE_EQUAL( 1u, fixture.readAt<uint32>( stage + 77 ) );                // 발전기 수
-    SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( size - 13 ) );                  // 든 사람
-    SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( size - 9 ) );                   // 부수는 판자
-    SW_REQUIRE_EQUAL( 2, fixture.readAt<int32>( size - 5 ) );                    // 살인마 참가자
+    SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( fixture.killerAt( 13 ) ) );     // 든 사람
+    SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( fixture.killerAt( 9 ) ) );      // 부수는 판자
+    SW_REQUIRE_EQUAL( 2, fixture.readAt<int32>( fixture.killerAt( 5 ) ) );       // 살인마 참가자
     SW_REQUIRE_EQUAL( 1, fixture.readAt<int32>( fixture.lastSurvivor( 9 ) ) );   // 생존자 참가자
     SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( fixture.lastSurvivor( 13 ) ) ); // 생존자 하던 일의 대상
     SW_REQUIRE_EQUAL( 0, fixture.readAt<int32>( fixture.lastSurvivor( 17 ) ) );  // 갈고리 단계
@@ -1416,13 +1420,13 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 53 ), std::numeric_limits<float32>::quiet_NaN() ) ); // 갈고리 시계(Countdown 은 음수 늦음을 실으므로 NaN 만 거절한다)
 
     // 살인마.
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, size - 13, 1 ) ); // 들린 상태가 아닌 사람을 든다
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, size - 13, 9 ) );
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, size - 9, 0 ) ); // 서 있는 판자를 부순다
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, size - 9, 9 ) );
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, size - 5, 0 ) ); // 생존자 팀의 참가자
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, size - 5, 99 ) );
-    SW_EXPECT_FALSE( fixture.readPatched<uint8>( _catalog, size - 1, 2 ) );
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 13 ), 1 ) ); // 들린 상태가 아닌 사람을 든다
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 13 ), 9 ) );
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 9 ), 0 ) ); // 서 있는 판자를 부순다
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 9 ), 9 ) );
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 5 ), 0 ) ); // 생존자 팀의 참가자
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 5 ), 99 ) );
+    SW_EXPECT_FALSE( fixture.readPatched<uint8>( _catalog, fixture.killerAt( 1 ), 2 ) );
 }
 
 /**

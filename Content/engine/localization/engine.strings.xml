@@ -133,6 +133,11 @@
 				<item>Source/Engine/Input/IInputDevice.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.ModuleKind.DevFeature" source="Dev features">
+			<origins>
+				<item>Source/Engine/Module/ModuleCatalog.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.ModuleKind.Editor" source="Editor">
 			<origins>
 				<item>Source/Engine/Module/ModuleCatalog.h</item>

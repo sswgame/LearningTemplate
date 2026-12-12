@@ -144,6 +144,11 @@ msgid "Keyboard & Mouse"
 msgstr "キーボードとマウス"
 
 #: Source/Engine/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.DevFeature"
+msgid "Dev features"
+msgstr "開発機能"
+
+#: Source/Engine/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.Editor"
 msgid "Editor"
 msgstr "エディター"

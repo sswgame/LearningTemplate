@@ -88,6 +88,7 @@ class CtestItem:
     working_directory: str
     timeout_seconds: int = CTEST_DEFAULT_TIMEOUT_SECONDS   # ctest TIMEOUT 속성
     labels: tuple[str, ...] = ()                           # ctest LABELS 속성
+    evaluated_by_output: bool = False                      # ctest 가 PASS_REGULAR_EXPRESSION · WILL_FAIL 로 판정한다(음성 시나리오는 보고의 실패가 통과다)
 
 
 @dataclass
@@ -238,7 +239,7 @@ def select_editor_files(list_changed: Sequence[ChangedFile], read_text: Callable
 
 
 def parse_ctest_items(json_text: str) -> list[CtestItem]:
-    """`ctest --show-only=json-v1` 의 항목(이름 · 명령 · 작업 폴더 · 시한). 명령이 없는 항목(꺼 둔 것)은 뺀다."""
+    """`ctest --show-only=json-v1` 의 항목(이름 · 명령 · 작업 폴더 · 시한 · 출력 판정). 명령이 없는 항목(꺼 둔 것)은 뺀다."""
     list_item: list[CtestItem] = []
     for test in json.loads(json_text).get("tests", []):
         if not test.get("command"):
@@ -246,8 +247,9 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
         properties = {prop.get("name"): prop.get("value") for prop in test.get("properties", [])}
         timeout = int(float(properties.get("TIMEOUT", CTEST_DEFAULT_TIMEOUT_SECONDS)))
         labels = properties.get("LABELS") or ()
+        evaluated_by_output = bool(properties.get("PASS_REGULAR_EXPRESSION")) or properties.get("WILL_FAIL") is True
         list_item.append(CtestItem(test["name"], tuple(test["command"]), properties.get("WORKING_DIRECTORY", ""), timeout,
-                                   tuple(labels) if isinstance(labels, list) else (str(labels),)))
+                                   tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output))
     return list_item
 
 
@@ -374,8 +376,8 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
                        map_quarantine: dict[str, QuarantineEntry] | None = None, map_net: dict[str, str] | None = None,
                        map_manual: dict[str, str] | None = None, batch_size: int = 1) -> tuple[list[ChangedRun], list[ScenarioBatch], list[ChangedRow]]:
     """
-    체인 항목의 시나리오는 항목마다 @p batch_size 개씩 한 프로세스로 묶는다(`make_scenario_batches`). 두 번 기동 쌍 · 여러 프로세스 시나리오(@p map_net — 시나리오 → ctest 이름)는
-    ctest 항목 그대로(기록 없이) 돈다. 항목이 띄울 수 없는 시나리오(@p map_manual — 시나리오 → 까닭과 명령)는 표에 그렇다고 적고, 어느 쪽도 아니면 실패다(아무도 돌리지 않는 시나리오다).
+    체인 항목의 시나리오는 항목마다 @p batch_size 개씩 한 프로세스로 묶는다(`make_scenario_batches`). 두 번 기동 쌍 · 여러 프로세스 시나리오(@p map_net — 시나리오 → ctest 이름) ·
+    출력으로 판정하는 항목(`CtestItem.evaluated_by_output`, 음성 시나리오)은 ctest 항목 그대로(기록 없이) 돈다. 항목이 띄울 수 없는 시나리오(@p map_manual — 시나리오 → 까닭과 명령)는 표에 그렇다고 적고, 어느 쪽도 아니면 실패다(아무도 돌리지 않는 시나리오다).
     """
     list_run: list[ChangedRun] = []
     list_row: list[ChangedRow] = []
@@ -388,6 +390,11 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
             # 격리한 ctest 의 시나리오는 묶음 검증이 빼고 돈다(gpu 단계의 `-E` 와 같은 표) — 표에 사유 · 만료를 남기고 돌리지 않는다.
             list_row.append(ChangedRow(scenario, describe_change(list_changed), "", f"격리 `{item.name}` — {quarantine.reason} (만료 {quarantine.expires.isoformat()})",
                                        find_branch(list_changed[0].path)))
+            continue
+        if item is not None and item.evaluated_by_output:
+            # 묶음은 보고의 통과로 판정해 일부러 지는 시나리오를 실패로 적는다. 판정 규칙(PASS_REGULAR_EXPRESSION · WILL_FAIL)은 ctest 에만 있다
+            list_run.append(ChangedRun(scenario, list_changed, ["ctest", "-R", f"^{re.escape(item.name)}$", "--output-on-failure"], str(build_dir),
+                                       folder, item.timeout_seconds, whole_test=item.name))
             continue
         if item is not None:
             map_item_scenario.setdefault(item.name, (item, []))[1].append((scenario, list_changed))
@@ -482,12 +489,12 @@ def fold_scenario_failures(list_report: Sequence[dict]) -> list[tuple[str, str, 
 
 
 def read_ctest_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> list[ChangedRow]:
-    """ctest 항목 그대로 돈 시나리오(두 번 기동 쌍 · 여러 프로세스)의 줄 — ctest 의 성패만."""
+    """ctest 항목 그대로 돈 시나리오(두 번 기동 쌍 · 여러 프로세스 · 출력 판정)의 줄 — ctest 의 성패만."""
     result = run.result or ProcessResult(return_code=-1, launched=False)
     change, branch = describe_change(run.files), find_branch(run.files[0].path)
     if result.succeeded:
-        return [ChangedRow(run.item, change, "", "통과(ctest 쌍)", branch)]
-    return [ChangedRow(run.item, change, "Assertion", "ctest 쌍이 졌다 — Testing/Logs 의 그 항목 로그", branch)]
+        return [ChangedRow(run.item, change, "", "통과(ctest 항목)", branch)]
+    return [ChangedRow(run.item, change, "Assertion", "ctest 항목이 졌다 — Testing/Logs 의 그 항목 로그", branch)]
 
 
 def list_batch_attempts(batch: ScenarioBatch) -> list[ScenarioBatch]:
@@ -684,7 +691,7 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
         is_new = any(changed.status == "A" and changed.path == f"Content/{scenario}" for changed in list_changed)
         item = next((item for item in list_item if scenario in (read_value(item.command, "scenario") or "").split(",")), None)
         has_photo = "<Screenshot" in (content_root / scenario).read_text(encoding="utf-8") or "<ExpectImage" in (content_root / scenario).read_text(encoding="utf-8")
-        if not is_new or item is None or not has_photo or item.name in map_quarantine:
+        if not is_new or item is None or not has_photo or item.name in map_quarantine or item.evaluated_by_output:
             continue
         name = read_scenario_name(scenario)
         list_path, target_index, note = select_determinism_stages(item, scenario, name, build_dir)

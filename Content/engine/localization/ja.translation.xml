@@ -44,6 +44,7 @@
 		       sourceHash="3283503dabc4228f" />
 		<entry key="Enum.InputGlyphStyle.GamepadXbox" text="Xbox ゲームパッド" sourceHash="33f8c6dd16d1b80b" />
 		<entry key="Enum.InputGlyphStyle.KeyboardMouse" text="キーボードとマウス" sourceHash="b83f9919638da259" />
+		<entry key="Enum.ModuleKind.DevFeature" text="開発機能" />
 		<entry key="Enum.ModuleKind.Editor" text="エディター" sourceHash="a75b95980cd80e78" />
 		<entry key="Enum.ModuleKind.EditorExtension" text="エディター拡張" sourceHash="b55408d6f77faff2" />
 		<entry key="Enum.ModuleKind.Game" text="ゲーム" sourceHash="b568a67e05a19907" />

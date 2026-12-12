@@ -32,6 +32,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Registry/StaticRegistrar.h"
 #include "Core/String/formatString.h"
 
 #include <iterator>
@@ -82,16 +83,13 @@ namespace sw::test
         TestStep ( *_pfnRunStepped )( TestStepContext& ){ nullptr }; ///< 단계형 케이스(`SW_TEST_CASE_STEPPED`)면 `_pfnRun` 대신 이것을 `Done` 까지 단계마다 부른다(`TestStepContext.h`)
     };
 
-    /** @brief `SW_TEST_CASE` 가 두는 정적 등록자입니다 — 만들 때 올리고 없앨 때(모듈을 내릴 때) 뺍니다. */
-    struct SW_API TestCaseRegistrar
+    /**
+     * @brief `SW_TEST_CASE` 가 두는 정적 등록자입니다. 다른 정적 등록과 같은 `StaticRegistrar` 라 모듈을 다시 읽을 때 로더가 옛 이미지의 케이스를 먼저 떼고 새 이미지의 것을 붙입니다.
+     * @details 생성자에서 바로 올리면 새 이미지의 생성자가 아직 올라 있는 옛 이미지의 같은 이름과 부딪쳐 케이스가 전부 겹침으로 거절된다.
+     */
+    struct SW_API TestCaseRegistrar final : StaticRegistrar<const TestCaseRegistration*>
     {
-
-        const TestCaseRegistration* _pRegistration;
-        uint8                       _bRegistered : 1;
         explicit TestCaseRegistrar( const TestCaseRegistration* pRegistration );
-        ~TestCaseRegistrar();
-        TestCaseRegistrar( const TestCaseRegistrar& )            = delete;
-        TestCaseRegistrar& operator=( const TestCaseRegistrar& ) = delete;
     };
 
     /** @brief 매개변수 케이스 원소의 안정 이름입니다(`_pTestName` 칸). 없으면 nullptr 이고 이름은 번호다. */
