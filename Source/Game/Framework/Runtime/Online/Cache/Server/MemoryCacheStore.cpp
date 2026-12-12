@@ -66,6 +66,7 @@ namespace sw
         , _mapScoreSet{}
         , _mapInbox{}
         , _inboxIDAllocator{}
+        , _sweepThreshold{ kMinSweepThreshold }
     {
     }
 
@@ -75,6 +76,8 @@ namespace sw
         reply._operation = request._operation;
         ScopedLock<mutex>           lock{ _mutex };
         const MonotonicMilliseconds now = _clock.nowMilliseconds(); // 만료는 같은 시계 안의 차이로만 잰다
+        if ( _mapValue.size() + _mapScoreSet.size() >= _sweepThreshold )
+            removeExpired( now );
         switch ( request._operation )
         {
             case CacheOperation::Get:
@@ -193,6 +196,32 @@ namespace sw
         return &setIt->second;
     }
 
+    void MemoryCacheDatabase::removeExpired( MonotonicMilliseconds now )
+    {
+        for ( auto valueIt = _mapValue.begin(); valueIt != _mapValue.end(); )
+        {
+            if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAt, now ) )
+                valueIt = _mapValue.erase( valueIt );
+            else
+                ++valueIt;
+        }
+        for ( auto setIt = _mapScoreSet.begin(); setIt != _mapScoreSet.end(); )
+        {
+            if ( MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt, now ) || setIt->second._mapMemberToScore.empty() )
+                setIt = _mapScoreSet.erase( setIt );
+            else
+                ++setIt;
+        }
+        const size_t doubledCount = ( _mapValue.size() + _mapScoreSet.size() ) * 2;
+        _sweepThreshold           = doubledCount > kMinSweepThreshold ? doubledCount : kMinSweepThreshold;
+    }
+
+    size_t MemoryCacheDatabase::getStoredKeyCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _mapValue.size() + _mapScoreSet.size();
+    }
+
     vector<CacheScoredMember> MemoryCacheDatabase::makeRanking( const ScoreSetEntry& entry )
     {
         vector<CacheScoredMember> listMember;
@@ -225,8 +254,9 @@ namespace sw
             }
             case CacheOperation::Set:
             {
-                const bool bBlocked = ( request._condition == CacheCondition::IfAbsent && pValue != nullptr ) ||
-                                      ( request._condition == CacheCondition::IfPresent && pValue == nullptr );
+                // 조건은 키의 종류를 가리지 않는다(RESP `SET NX` · `XX` 와 같다). 값만 보면 IfAbsent 가 정렬 집합을 덮어쓴다
+                const bool bExists  = pValue != nullptr || findScoreSet( request._key, now ) != nullptr;
+                const bool bBlocked = ( request._condition == CacheCondition::IfAbsent && bExists ) || ( request._condition == CacheCondition::IfPresent && bExists == false );
                 if ( bBlocked )
                 {
                     outReply._result = ServiceStoreResult::Conflict;
