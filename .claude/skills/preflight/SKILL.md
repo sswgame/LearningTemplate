@@ -29,6 +29,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|linux` 로 그 단계부터.
    - 지면 진 이름을 `build/verify.failed_tests.json` 에 적고, 고친 뒤 같은 명령(`bash Scripts/verify/preflight.sh --no-linux`)을 다시 돌리면 단계마다 진 것과 그 뒤 바뀐 것만 돈다: `changed`(못 끝낸 몫 + 바뀐 파일이 닿는 항목), `cpu`(진 ASan · 서버 케이스만, 통과한 하위 일은 건너뜀), `gpu-release`(진 항목 + 바뀐 것이 닿는 시나리오 항목), `linux`(진 일 · 체인만). 소스가 바뀌어도 통과한 항목은 다시 돌지 않는다. 전부 보려면 `--full`.
    - 단위 테스트(nogpu)가 모두 Not Run 이면 앞 준비 테스트 `Import.assets` 부터 본다.
+   - 단계마다 시한이 있다(`Config/Dev/TimeLimits.json` `_scripts` 의 `_preflight<단계>Seconds`, 단계와 그 갈래가 함께 쓴다). 넘기면 그 단계가 띄운 자식 트리를 끝내고 실패 요약에 `Timeout` 으로 적는다. 멈춘 자식을 먼저 찾고, 일이 늘어 정상으로 넘긴 것이 `verify-history` 단계 시간으로 확인될 때만 칸을 올린다.
 3. **로그 분류:** `build/<프리셋>/Testing/Logs/*.log` 의 Error · Warning 을 id 별로 모아 테스트가 선언한 것인지 본다. 통과만 보지 않는다.
 4. **push:** Windows 단계가 모두 통과하면 끝 줄 `WINDOWS_OK=<sha>` 의 sha 를 Linux 를 기다리지 않고 `git push origin <sha>:main`. pre-push 훅(preflight 가 시작에서 다시 깐다, 손으로는 `py -3 -m Scripts setup`)이 `build/verify.ok` 와 다른 sha 를 막는다 — 막히면 검증하지 않은 커밋이다. Linux 가 지면 고친 커밋을 다음 검증에서 push 한다.
 

@@ -30,8 +30,9 @@ from common.exit_code import ExitCode
 from common.git import get_main_working_tree, run_git_or_raise
 from common.host_platform import is_windows_host
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
-from common.run_process import run_process, spawn_process
+from common.run_process import CancellationToken, run_process, spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
+from common.time_limits import read_script_time_limit
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
@@ -105,6 +106,20 @@ def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
 
 
 @dataclass(frozen=True)
+class TimeLimit:
+    """단계 하나가 자식 프로세스에 쓸 수 있는 시간. 갈래 스레드는 띄운 단계의 것을 함께 쓴다."""
+
+    key: str          # Config/Dev/TimeLimits.json `_scripts` 의 칸
+    seconds: float
+    deadline: float   # time.monotonic() 기준
+
+    @staticmethod
+    def start(key: str) -> TimeLimit:
+        seconds = read_script_time_limit(key)
+        return TimeLimit(key, seconds, time.monotonic() + seconds)
+
+
+@dataclass(frozen=True)
 class PreflightParams:
     start: str           # --from
     ctest_jobs: int
@@ -151,10 +166,20 @@ class StageContext:
     def recorded_count(self) -> int:
         return getattr(self._local, "recorded", 0)
 
-    def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None) -> int:
-        """자식 하나 — 테스트는 이것만 갈아 끼운다."""
+    @property
+    def time_limit(self) -> TimeLimit | None:
+        """이 스레드가 띄우는 자식의 시한 — 갈래를 띄우는 쪽이 읽어 갈래 스레드에 넘긴다."""
+        return getattr(self._local, "time_limit", None)
+
+    def use_time_limit(self, limit: TimeLimit | None) -> None:
+        """이 스레드의 시한을 바꾼다(실행기가 단계 · 갈래를 띄울 때 부른다). None 이면 `run` 이 자식을 띄우지 않고 멈춘다."""
+        self._local.time_limit = limit
+
+    def spawn(self, command: Sequence[str], log: Path, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
+              cancellation: CancellationToken | None = None) -> int:
+        """자식 하나 — 테스트는 이것만 갈아 끼운다. @p cancellation 이 끊기면 이 호출이 띄운 자식 트리만 끝난다(pid 로 — 이름으로 찾지 않는다)."""
         program = str(self.root / command[0]) if "/" in command[0] else command[0]   # Windows 는 상대 경로 실행 파일을 cwd 가 아니라 부모의 폴더에서 찾는다
-        return run_process([program, *command[1:]], cwd=cwd, capture=False, log=log, environment=environment, on_line=on_line).return_code
+        return run_process([program, *command[1:]], cwd=cwd, capture=False, log=log, environment=environment, on_line=on_line, cancellation=cancellation).return_code
 
     def launch_detached(self, command: Sequence[str]) -> None:
         """기다리지 않을 자식(`BackgroundStage`). --dry-run 은 찍기만 한다. 띄우지 못해도 검증은 잇는다(그 단계는 push 를 막지 않는다)."""
@@ -193,19 +218,40 @@ class StageContext:
             self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.kind} - {make_one_line(failure.reason)}"
                             f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
 
-    def run(self, command: Sequence[str], log: str | None = None, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
+    def run(self, command: Sequence[str], log: str, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
             extra_environment: Mapping[str, str] | None = None) -> int:
         """
-        명령 하나 — `log` 는 출력 파일(`folder` 기준, 없으면 화면), `on_line` 은 로그 줄마다, `extra_environment` 는 자식에게 더 걸 환경 변수다.
-        --dry-run 이면 찍기만 하고 통과로 친다.
+        명령 하나 — `log` 는 출력 파일(`folder` 기준), `on_line` 은 로그 줄마다, `extra_environment` 는 자식에게 더 걸 환경 변수다.
+        --dry-run 이면 찍기만 하고 통과로 친다. 이 스레드의 시한(`use_time_limit`)을 넘기면 이 호출이 띄운 자식 트리를 끝내고 진 것으로 돌려준다.
+        시한이 없는 스레드는 자식을 띄우지 못한다 — 멈춘 자식을 끝없이 기다리는 단계를 만들 수 없게.
         """
         if self.options.dry_run:
             prefix = "".join(f"{name}={value} " for name, value in (extra_environment or {}).items())
-            self.write_line(f"[dry] {prefix}{' '.join(command)}{f' > {log}' if log else ''}")
+            self.write_line(f"[dry] {prefix}{' '.join(command)} > {log}")
             return 0
+        limit = self.time_limit
+        if limit is None:
+            raise StageFailedError(f"시한 없는 단계는 자식을 띄우지 못한다: {' '.join(command)}")
         cwd = self.root / folder
         added = {**({"PYTHONUTF8": "1"} if utf8 else {}), **(extra_environment or {})}
-        return self.spawn(command, cwd / log if log else None, cwd, {**os.environ, **added} if added else None, on_line)
+        cancellation = CancellationToken()
+        timer = threading.Timer(max(0.0, limit.deadline - time.monotonic()), cancellation.cancel)
+        timer.daemon = True
+        timer.start()
+        try:
+            code = self.spawn(command, cwd / log, cwd, {**os.environ, **added} if added else None, on_line, cancellation)
+        finally:
+            timer.cancel()
+        if not cancellation.is_cancelled:
+            return code
+        reason = f"시한 {limit.seconds:g} 초({limit.key})를 넘겨 자식 프로세스 트리를 끝냈다"
+        (cwd / log).parent.mkdir(parents=True, exist_ok=True)
+        with open(cwd / log, "a", encoding="utf-8", newline="\n") as stream:
+            stream.write(f"{reason}\n")
+        self.write_line(f"{reason}: {' '.join(command)}")
+        if self.stage_scope[0]:   # 떼어 낸 프로세스(tidy)는 단계 밖이다 — 제 로그 끝 줄에만 남기고 다음 실행의 실패 요약에 섞지 않는다
+            self.record_failure(" ".join(command[:4]), "Timeout", reason, log=f"{folder}/{log}" if folder else log, rerun=" ".join(command))
+        return code or ExitCode.FAILURE
 
     def run_record_command(self, *arguments: str) -> bool:
         """기록 · 판정 명령(`py -3 -m Scripts …`) — --dry-run 도 돈다(적는 것은 부르는 쪽이 뺀다)."""
@@ -429,6 +475,7 @@ class Stage(abc.ABC):
     record: str | None = None                       # 통과 기록 · 단계 시간의 이름(없으면 적지 않는다)
     runs_with: str | None = None                    # 제 기록 없이 이 이름의 기록을 따라 돈다
     blocks_push: bool = True                        # 거짓이면 WINDOWS_OK 뒤에 돌고, 져도 다음 단계를 돈다(끝에서 진다)
+    time_limit: str | None                          # 단계와 그 갈래가 띄우는 자식의 시한 칸(TimeLimits.json `_scripts`). None 은 자식을 띄우지 않는 단계뿐이다(`StageContext.run` 이 막는다)
     log: str = ""                                   # 진 단계의 로그(실패 요약에 적는다)
     inputs: tuple[Prerequisite, ...] = ()             # 있어야 하는 것
     prepares: tuple[Prerequisite, ...] = ()           # 이 단계가 만드는 것
@@ -480,6 +527,8 @@ class PreflightRun:
         self._current: tuple[str, float] | None = None
         self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
         self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
+        for stage in stages:   # 시한 칸이 빠졌으면 그 단계에 닿기 전에 시작에서 멈춘다(--dry-run 도)
+            self._start_limit(stage)
 
     @property
     def _dry(self) -> bool:
@@ -544,8 +593,13 @@ class PreflightRun:
 
     # --- 단계
 
+    def _start_limit(self, stage: Stage) -> None:
+        """이 스레드의 시한을 @p stage 의 것으로 새로 잰다. 갈래는 띄울 때 이 시한을 물려받는다(`_start_job`)."""
+        self.shell.use_time_limit(None if stage.time_limit is None else TimeLimit.start(stage.time_limit))
+
     def _run_stage(self, stage: Stage) -> None:
         self._enter(stage)
+        self._start_limit(stage)
         try:
             if self._is_in_range(stage):
                 for job in stage.standing_jobs:
@@ -622,6 +676,7 @@ class PreflightRun:
         map_started: dict[str, float] = {}
         for stage in list_stage:
             self._enter(stage)
+            self._start_limit(stage)
             note = stage.make_skip_note(options)
             if note is not None:
                 self.shell.write_line(f"== {stage.name} 건너뜀({note})")
@@ -697,11 +752,12 @@ class PreflightRun:
             self.shell.write_line(f"[dry] -- 갈래 {job.name} (겹쳐 돈다)")
             job.run(self.shell)
             return
-        self._jobs.append((job, self._executor.submit(self._run_job, job, self.shell.stage_scope, record)))
+        self._jobs.append((job, self._executor.submit(self._run_job, job, self.shell.stage_scope, record, self.shell.time_limit)))
 
-    def _run_job(self, job: Job, scope: tuple[str, str, str], record: str | None) -> bool:
-        """갈래 스레드 — 줄 머리 · 실패의 단계는 띄운 단계의 것이다. 통과하면 하위 기록(@p record)을 적는다. 갈래가 아무것도 적지 않고 지면 갈래를 한 줄로 적는다."""
+    def _run_job(self, job: Job, scope: tuple[str, str, str], record: str | None, limit: TimeLimit | None) -> bool:
+        """갈래 스레드 — 줄 머리 · 실패의 단계 · 시한은 띄운 단계의 것이다. 통과하면 하위 기록(@p record)을 적는다. 갈래가 아무것도 적지 않고 지면 갈래를 한 줄로 적는다."""
         self.shell.enter_stage(*scope)
+        self.shell.use_time_limit(limit)
         reason = "갈래가 졌다 - 위 줄"
         try:
             if job.run(self.shell):

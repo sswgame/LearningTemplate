@@ -26,7 +26,7 @@ from common.run_process import run_process
 from common.verify_config import read_verify_list
 from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, find_asset_id
 from verify.affected_scenarios import SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map
-from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, CtestItem, parse_ctest_items, read_scenario_names, select_scenarios
+from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, parse_ctest_items, read_scenario_names, select_scenarios
 from verify.verify_record import find_input_changes
 
 SCENARIO_LABELS = frozenset({"hostgpu", "net"})   # 시나리오를 띄우는 항목 — 범위면 닿는 것만 돈다. 나머지(nogpu · import)는 늘 돈다
@@ -153,7 +153,7 @@ def read_changed_passed(build_dir: Path, sha: str) -> tuple[list[str], list[str]
 def read_ctest_items(build_dir: Path) -> list[CtestItem]:
     if not build_dir.is_dir():
         raise RuntimeError(f"{build_dir} 가 없다 - 빌드 뒤에 범위를 정한다")
-    shown = run_process(["ctest", "--show-only=json-v1"], cwd=build_dir)
+    shown = run_process(["ctest", "--show-only=json-v1"], cwd=build_dir, timeout_seconds=CTEST_LIST_TIMEOUT_SECONDS)
     if not shown.succeeded:
         raise RuntimeError(f"{build_dir} 의 ctest 항목을 읽지 못했다: {(shown.stderr or shown.stdout).strip()[:200]}")
     return parse_ctest_items(shown.stdout)
