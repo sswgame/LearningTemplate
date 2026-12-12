@@ -506,7 +506,7 @@ namespace sw::editor
                     const bool bBlocked  = _model.isGameDataDirty() && bSelected == false;                                  // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBlocked );
-                        if ( EditorWidgets::drawSelectable( { entry._fileName.c_str(), bSelected } ) && bSelected == false )
+                        if ( EditorWidgets::drawSelectable( { entry._label.c_str(), bSelected } ) && bSelected == false )
                         {
                             // 콘텐츠 브라우저와 같은 길 — 에셋 id 로 바꿔 문서 열기(포커스)로 넘기고, 다음 그리기의 `updateFocusedDocument` 가 연다.
                             const string assetID = DataTableViewModel::makeGameDataAssetID( entry._absolutePath );
@@ -532,8 +532,8 @@ namespace sw::editor
             }
             if ( _model.getGameDataPath().empty() == false )
             {
-                const string fileName{ PathText::getFileNamePart( _model.getGameDataPath() ) };
-                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", fileName ) ).c_str() );
+                // 에셋 id 로 보인다 — 팩마다 같은 이름의 표가 있어 파일 이름만으로는 어느 팩의 것인지 모른다.
+                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", getDocumentAssetPath() ) ).c_str() );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveFile" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveFile" ) } ) )
                 {

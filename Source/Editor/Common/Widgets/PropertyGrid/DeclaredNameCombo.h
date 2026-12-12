@@ -2,6 +2,7 @@
  * @file DeclaredNameCombo.h
  * @brief 선언된 이름(`TagID` · `FlagName`)을 그 선언 표에서 검색해 고르는 콤보입니다(언리얼 GameplayTag 선택기 자리).
  * @details 속성 창의 칸(`DeclaredNamePropertyDrawer`)과 CallInEditor 인자 입력란이 같은 콤보를 쓴다. 고르는 목록이 곧 표라서 선언되지 않은 이름은 들어가지 않는다.
+ *          태그는 `TagRegistry` 의 부모 링크로 접고 펴는 나무로 보이고(언리얼 GameplayTag 선택기), 검색 글이 있으면 맞는 전체 이름의 목록이다. 플래그 표는 계층이 없어 늘 목록이다.
  *          정의는 `DeclaredNamePropertyDrawer.cpp` 에 있고 `TagID` · `FlagName` 두 형식만 명시적으로 인스턴스화한다.
  */
 #pragma once
@@ -29,7 +30,23 @@ namespace sw::editor
         bool draw( const utf8* pID, string_view current, TName& outPicked );
 
     private:
+        /** @brief 나무의 한 줄입니다. 줄은 부모 뒤에 자식이 오는 깊이 우선 차례다. */
+        struct TreeRow
+        {
+            TName  _name{};
+            uint32 _depth{ 0 };
+            uint32 _leafOffset{ 0 }; ///< 전체 이름(`Ammo.Arrow`)에서 마지막 마디(`Arrow`)가 시작하는 자리
+            bool   _bHasChildren{ false };
+        };
+
+        /** @brief `_listName` 을 표의 부모 링크로 깊이 우선 줄 세워 `_listTreeRow` 를 채웁니다. 계층 표(`TagID`)만 채우고 다른 표는 비운다. */
+        void collectTree();
+        /** @brief `_listTreeRow` 를 접고 펴는 나무로 그립니다. @p bRevealCurrent 면 지금 값 @p current 의 조상을 편다. 다른 이름을 고른 프레임에만 true 입니다. */
+        bool drawTree( string_view current, bool bRevealCurrent, TName& outPicked );
+
+    private:
         vector<TName>                          _listName{};                                 ///< 연 콤보의 선언된 이름(이름순)
+        vector<TreeRow>                        _listTreeRow{};                              ///< 연 콤보의 나무 줄(계층 표만)
         fixed_string<constant::buffer::kMax64> _search{};                                   ///< 연 콤보의 검색 글
         uint32                                 _openID{ constant::invalid_index::kUint32 }; ///< 열린 콤보의 ImGui ID
     };

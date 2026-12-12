@@ -7655,6 +7655,8 @@
     "format_overflow": "지움 — 끝난 일회용 서식 이전 명령 format-overflow 의 모듈",
     "migrate-imported-leftovers": "migrate-content-layout --clean-legacy-derived — 옛 임포트 산출물 지우기를 Content 배치 이전 명령 하나로 합쳤다",
     "migrate_imported_leftovers": "refactor/migrate_content_layout.py — 옛 임포트 산출물 지우기를 Content 배치 이전 명령 하나로 합쳤다",
+    "migrate-saved-leftovers": "지움 — pid 로 주인을 가리던 옛 Saved 잔재를 거두는 일회용 이전 명령이었다. 지금 꼴(파일 세션 id · 세션 폴더 안 기록)은 그 잔재를 만들지 않는다",
+    "migrate_saved_leftovers": "지움 — 일회용 이전 명령 migrate-saved-leftovers 의 모듈",
     "layer-grid": "layers — 같은 include 글을 보는 층 격자 규칙을 layers 의 grid 갈래로 합쳤다(기준선은 LayersBaseline.json)",
     "layer_grid": "lint/rules/layers.py · common/layer_table.py — 층 격자 판정은 layers 의 grid 갈래, 칸 모델은 층 표 모듈로 옮겼다",
     "list_index_files": "list_tracked_files — 같은 git ls-files 목록의 별칭이라 지웠다",

@@ -55,7 +55,7 @@ namespace sw::editor
     /** @brief 게임 데이터 XML 파일 항목 */
     struct GameDataFileEntry
     {
-        string   _fileName;
+        string   _label; ///< 목록에 보일 `<팩 폴더>/<파일 이름>`(`velmora/quests.xml`). 게임이 싣는 팩마다 같은 이름의 표(flags · tags · quests)가 있어 파일 이름만으로는 가를 수 없다
         DiskPath _absolutePath;
     };
 } // namespace sw::editor
