@@ -70,6 +70,9 @@ namespace sw
             if ( _pDevice->readReadbackBuffer( _arrBuffer[slot], _sizeBytes, bytes.data() ) == false )
             {
                 _arrSlotState[slot] = SlotState::Blocked;
+                // 장치를 잃었으면 `RHI.DeviceLost` 가 이미 알렸다. 손실 직전 프레임의 `Completed` 가 손실 뒤에 와서 읽기가 지는 것은 그 결과라 다시 경고하지 않는다.
+                if ( _pDevice->isDeviceLost() )
+                    return;
                 SW_LOG_WARNING_ID( "AsyncBufferReadback.FailedReadBackSlot", "Failed to read back slot %# (tag %#); the previous value stays", slot, _arrTag[slot] );
                 return;
             }

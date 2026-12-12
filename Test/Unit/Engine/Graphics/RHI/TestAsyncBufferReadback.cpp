@@ -103,3 +103,27 @@ SW_TEST_CASE( AsyncBufferReadbackTest, FailedReadKeepsTheSlotOutOfUse )
     SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 10 ) );
     readback.shutdown();
 }
+
+/**
+ * @brief [AsyncBufferReadbackTest] 장치를 잃은 뒤의 읽기 실패는 경고하지 않고(손실은 `RHI.DeviceLost` 가 알렸다) 칸은 그대로 격리한다
+ * @details 변이: 손실을 보지 않고 경고하면 기대하지 않은 `AsyncBufferReadback.FailedReadBackSlot` 경고로 진다. 손실 갈래에서 칸을 격리하지 않으면 tag 10 요청이 성공해 진다.
+ *          손실이 아닐 때의 경고는 `FailedReadKeepsTheSlotOutOfUse` 가 본다.
+ */
+SW_TEST_CASE( AsyncBufferReadbackTest, FailedReadAfterDeviceLossIsNotWarned )
+{
+    test::FakeRHIDevice      device;
+    test::FakeRHICommandList commands{ 0 };
+    AsyncBufferReadback      readback;
+    SW_REQUIRE_TRUE( readback.initialize( &device, 4, 1 ) );
+    for ( uint64 tag = 1; tag <= AsyncBufferReadback::kSlotCount; ++tag )
+    {
+        SW_REQUIRE_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, tag ) );
+    }
+
+    device._bReadbackReadable = false;
+    SW_REQUIRE_TRUE( device.debugRemoveDevice() );
+    RHIDeviceTestAccess::takeFrameCompletions( device )[0]( RHIFrameCompletion::Completed );
+    SW_EXPECT_EQUAL( 1u, device._readbackReadCount );
+    SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 10 ) );
+    readback.shutdown();
+}
