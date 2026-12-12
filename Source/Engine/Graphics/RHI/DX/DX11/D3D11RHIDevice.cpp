@@ -37,7 +37,7 @@ namespace sw
                        RHIStaticCapabilities::kD3DResourceSizeMegabytes == D3D11_REQ_RESOURCE_SIZE_IN_MEGABYTES_EXPRESSION_C_TERM &&
                        constant::texture::kMaxDimension2D == D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION && constant::texture::kMaxDimension2D == D3D11_REQ_TEXTURECUBE_DIMENSION &&
                        constant::texture::kMaxArrayLayers2D == D3D11_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION,
-                   "RHIStaticCapabilities::kD3D* or constant::texture differs from the D3D11 SDK limits" );
+                   "RHIStaticCapabilities::kD3D* 나 constant::texture 가 D3D11 SDK 한도와 다르다" );
 
     namespace
     {
