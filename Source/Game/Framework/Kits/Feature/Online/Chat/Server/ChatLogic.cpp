@@ -822,6 +822,11 @@ namespace sw
 
     void ChatLogic::handleWhisperPresenceResult( const AccountPresenceResult& result, ChatMessage&& message, uint64 requestTag )
     {
+        if ( result.isLookupFailed() )
+        {
+            completeSimple( ChatMethod::Whisper::kID, requestTag, ChatServiceResult::fail( OnlineError::kUnavailable ) ); // 접속 여부를 모른다. 받는 사람이 없다고 답하지 않는다
+            return;
+        }
         if ( result.isOnline() == false || result._serverID == _dependencies._serverID )
         {
             completeSimple( ChatMethod::Whisper::kID, requestTag, ChatResult::TargetOffline ); // 이 서버였다면 그사이 떠난 것이다

@@ -58,7 +58,7 @@ namespace sw
         ReceiptInvalid,    ///< 서명, 형식, 상품이 맞지 않거나 모르는 스토어이거나 허락하지 않은 샌드박스이다
         ReceiptRefunded,   ///< 환불되었거나 취소된 거래이다
         ReceiptPending,    ///< 스토어에 닿지 못했다. 같은 영수증으로 다시 시도한다
-        AlreadyRedeemed,   ///< 다른 계정이 이미 받은 영수증이다
+        AlreadyRedeemed,   ///< 이미 지급한 영수증이다(다른 계정이 받았거나, 분개가 보존 정리로 지워졌거나, 지급 전 부분 환불로 내용이 달라진 재전송). 다시 내도 더 받지 못한다
         AlreadyRefunded,   ///< 이미 환불되었거나 청약철회한 거래이다
         WithdrawalExpired, ///< 청약철회 기한(구매 뒤 7일)이 지났다
         NotPurchaser,      ///< 다른 계정이 받은 거래이거나 받은 적이 없는 거래이다. 영수증의 구매자가 이 계정이 아닐 때도 쓴다

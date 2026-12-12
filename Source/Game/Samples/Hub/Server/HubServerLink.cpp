@@ -266,7 +266,12 @@ namespace sw
     void HubServerLink::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
     {
         (void)reason;
-        _mapPendingAccount.erase( connectionID );
+        const auto pendingIt = _mapPendingAccount.find( connectionID );
+        if ( pendingIt != _mapPendingAccount.end() )
+        {
+            _profiles.releaseAccount( pendingIt->second ); // 읽는 중에 떠났다. 놓지 않으면 저장소가 그 계정을 끝없이 기억한다
+            _mapPendingAccount.erase( pendingIt );
+        }
         releaseAgent( connectionID );
     }
 
@@ -284,6 +289,7 @@ namespace sw
         if ( load._bOk == SW_FALSE )
         {
             ++_stats._refusedCount;
+            _profiles.releaseAccount( load._accountID ); // 들이지 않은 계정은 놓는다(들인 계정은 `releaseAgent` 가 놓는다)
             _pPeers->disconnect( connectionID, NetLinger::none() );
             return;
         }
@@ -300,6 +306,7 @@ namespace sw
         {
             _world.removeAvatar( pAgent->_avatarID );
             ++_stats._refusedCount;
+            _profiles.releaseAccount( load._accountID );
             _pPeers->disconnect( connectionID, NetLinger::none() );
             return;
         }

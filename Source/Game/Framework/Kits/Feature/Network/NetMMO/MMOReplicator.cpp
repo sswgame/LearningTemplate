@@ -167,6 +167,7 @@ namespace sw
         _cellLoadingRadius = cellGrid.getLoadingRadius();
         _pPolicy           = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
         _mapNetObject.clear();
+        _setAlwaysRelevant.clear(); // 복제 객체 표와 함께 비운다 — 남은 id 를 다음 틱의 sendEnters 가 없는 복제 객체로 찾는다(getNetObject)
         _observerTable.clear();
         _sentUpdateCount = 0;
         _tick            = 0;

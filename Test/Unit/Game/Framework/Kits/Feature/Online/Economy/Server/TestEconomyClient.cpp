@@ -467,7 +467,7 @@ SW_TEST_CASE( StorePurchaseFlowTest, RefusedPurchaseStaysOpen )
 {
     SW_EXPECT_LOG( "StorePurchaseFlow.BuyerTokenMissing" );
     PurchaseFlowFixture rig;
-    for ( EconomyResult result : { EconomyResult::NotPurchaser, EconomyResult::BuyerTokenMissing, EconomyResult::AlreadyRedeemed, EconomyResult::ReceiptInvalid } )
+    for ( EconomyResult result : { EconomyResult::NotPurchaser, EconomyResult::BuyerTokenMissing, EconomyResult::ReceiptInvalid } )
     {
         rig._client._service._reply._result = result;
         rig._bridge.pushPurchased( "gem100|TOKEN" );
@@ -480,6 +480,23 @@ SW_TEST_CASE( StorePurchaseFlowTest, RefusedPurchaseStaysOpen )
     rig._bridge.pushPurchased( "gem100|TOKEN" );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._listFinished.size() );
+}
+
+/**
+ * @brief [StorePurchaseFlowTest] 이미 지급된 거래(AlreadyRedeemed)는 마친다 — 지급 전 부분 환불 뒤 응답을 잃은 재전송 · 분개 보존 정리 뒤 재전송이 이 답을 받는다
+ * @details 변이: 마치는 조건에서 AlreadyRedeemed 를 빼면 마친 거래가 0 개라 진다(스토어가 기동마다 다시 내고, 구글 소비형은 다시 살 수 없다).
+ */
+SW_TEST_CASE( StorePurchaseFlowTest, AlreadyRedeemedPurchaseIsFinished )
+{
+    PurchaseFlowFixture rig;
+    rig._client._service._reply._result = EconomyResult::AlreadyRedeemed;
+    rig._bridge.pushPurchased( "gem100|TOKEN" );
+    rig.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._listReport.size() );
+    SW_EXPECT_TRUE( rig._listReport[0]._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( rig._listReport[0]._bRetryable == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._listFinished.size() );
+    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._bridge._listFinished[0] );
 }
 
 /** @brief [StorePurchaseFlowTest] 취소 · 실패 · 보류는 서버에 내지 않고 그대로 알린다 */

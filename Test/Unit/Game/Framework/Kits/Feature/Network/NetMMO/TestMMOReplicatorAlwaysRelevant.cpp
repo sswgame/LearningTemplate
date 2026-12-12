@@ -130,6 +130,47 @@ SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, AlwaysRelevantCandidatesAreAskedW
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), policy._callCount );
 }
 
+/**
+ * @brief [MMOReplicatorAlwaysRelevantTest] 다시 시작(`initialize`)하면 앞 판의 항상 보임 후보도 지운다 — 복제 객체 표만 비우면 남은 id 를 다음 틱이 없는 복제 객체로 찾는다
+ * @details 변이: `initialize` 에서 후보 집합 비우기를 빼면 sendEnters 의 getNetObject 단언이 지고(배포 빌드는 끝 반복자를 읽는다), 보이는 수가 1 이 아니다.
+ */
+SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, ReinitializeForgetsOldCandidates )
+{
+    using Internal = MMOReplicatorAlwaysRelevantTestInternal;
+
+    NetEndpointDesc settings;
+    settings._sendInterval   = Duration::fromMilliseconds( 50 );
+    settings._saltSeed       = 7;
+    settings._maxConnections = Internal::kClientCount + 2;
+    test::LoopbackCluster cluster( 5u );
+    SW_REQUIRE_TRUE( cluster.addEndpoint( 4100, settings ).has_value() );
+    for ( int32 index = 0; index < Internal::kClientCount; ++index )
+    {
+        SW_REQUIRE_TRUE( cluster.addEndpoint( static_cast<uint16>( 5100 + index ), settings ).has_value() );
+    }
+    SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
+    cluster.enterWorld();
+
+    MMOReplicatorDesc mmoSettings;
+    mmoSettings._enterRadius = 50.0f;
+    mmoSettings._leaveRadius = 60.0f;
+    StreamingCellGridDef cellGridDef;
+    cellGridDef._cellSize      = 32.0f;
+    cellGridDef._loadingRadius = 100.0f;
+    StreamingCellGrid cellGrid;
+    SW_REQUIRE_TRUE( StreamingCellGrid::tryCreate( cellGridDef, cellGrid ) );
+    MMOReplicator server;
+    SW_REQUIRE_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid, nullptr ) );
+    server.setNetObject( Internal::makeNetObject( Internal::kGlobalID, float3{ 9000.0f, 0.0f, 9000.0f }, true ) );
+
+    // 새 판: 앞 판의 후보는 다시 등록하지 않았다
+    SW_REQUIRE_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid, nullptr ) );
+    server.setNetObject( Internal::makeNetObject( 1000, float3{ 0.0f, 0.0f, 0.0f }, false ) );
+    server.setObserver( 0, 1000 );
+    Internal::runTicks( server, cluster, 3 );
+    SW_EXPECT_EQUAL( 1, server.getVisibleCount( 0 ) ); // 자기 자신뿐이다
+}
+
 namespace
 {
     /** @brief 새로 보임 메시지 하나(복제 객체 하나)를 씁니다 — 머리는 보내는 쪽과 같은 칸 선언(`MMONetObjectEnterHeader`)이다. */

@@ -234,13 +234,14 @@ namespace sw
     {
         if ( state._bWriting )
             return false;
+        if ( state._bReleased == SW_TRUE )
+            return true; // 기다리던 읽기를 청한 접속도 떠났다(다시 청하면 `requestLoad` 가 표시를 지운다) — 읽지 않고 잊는다
         if ( state._bLoadWaiting )
         {
             state._bLoadWaiting = SW_FALSE;
             submitRead( accountID );
-            return false;
         }
-        return state._bReleased == SW_TRUE;
+        return false;
     }
 
     void HubProfileStore::poll( vector<HubProfileLoad>& outListLoad )

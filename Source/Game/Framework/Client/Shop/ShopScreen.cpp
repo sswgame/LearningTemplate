@@ -106,34 +106,49 @@ namespace sw
             return true;
         }
         ConfirmDialogDesc desc{};
-        desc._title                     = SW_LOCKEYREF( "Shop", "ConfirmTitle" );
-        desc._message                   = SW_LOCALIZED_MESSAGE( "Shop", "ConfirmMessage" ).addKey( "item", offer._displayName ).addInteger( "price", total ).addKey( "currency", offer._currency.c_str() ).str();
-        desc._acceptText                = SW_LOCKEYREF( "Shop", "ConfirmAccept" );
-        desc._cancelText                = SW_LOCKEYREF( "Shop", "ConfirmCancel" );
-        const UIScreenHandle shop       = getHandle();
-        const uint32         offerIndex = *index;
-        const UIScreenHandle dialog     = ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pUI, shop, offerIndex]( ConfirmDialogResult result )
-            { onConfirmed( *pUI, shop, offerIndex, result ); } ) );
+        desc._title                    = SW_LOCKEYREF( "Shop", "ConfirmTitle" );
+        desc._message                  = SW_LOCALIZED_MESSAGE( "Shop", "ConfirmMessage" ).addKey( "item", offer._displayName ).addInteger( "price", total ).addKey( "currency", offer._currency.c_str() ).str();
+        desc._acceptText               = SW_LOCKEYREF( "Shop", "ConfirmAccept" );
+        desc._cancelText               = SW_LOCKEYREF( "Shop", "ConfirmCancel" );
+        const UIScreenHandle shop      = getHandle();
+        const ShopOffer      confirmed = offer;
+        const UIScreenHandle dialog    = ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pUI, shop, confirmed]( ConfirmDialogResult result )
+           { onConfirmed( *pUI, shop, confirmed, result ); } ) );
         if ( dialog != kInvalidUIScreenHandle )
             _bBusy = SW_TRUE;
         return true;
     }
 
-    void ShopScreen::onConfirmed( UISubsystem& ui, UIScreenHandle shop, uint32 offerIndex, ConfirmDialogResult result )
+    const ShopOffer* ShopScreen::findConfirmedOffer( const vector<ShopOffer>& listOffer, const ShopOffer& confirmed )
+    {
+        for ( const ShopOffer& offer : listOffer )
+        {
+            if ( offer._offerID == confirmed._offerID )
+                return offer._unitPrice == confirmed._unitPrice && offer._currency == confirmed._currency ? &offer : nullptr;
+        }
+        return nullptr;
+    }
+
+    void ShopScreen::onConfirmed( UISubsystem& ui, UIScreenHandle shop, const ShopOffer& confirmed, ConfirmDialogResult result )
     {
         UIScreen* pScreen = ui.findScreen( shop );
         if ( pScreen == nullptr || pScreen->isClosing() )
             return;
         ShopScreen& screen = static_cast<ShopScreen&>( *pScreen );
-        if ( result != ConfirmDialogResult::Accepted || screen._pProvider == nullptr || offerIndex >= screen._listOffer.size() )
+        screen._bBusy      = SW_FALSE;
+        screen.rebuild(); // 확인 창이 떠 있던 동안의 공급자 목록으로 맞춘다
+        if ( result != ConfirmDialogResult::Accepted || screen._pProvider == nullptr )
+            return;
+        const ShopOffer* pOffer = findConfirmedOffer( screen._listOffer, confirmed );
+        if ( pOffer == nullptr )
         {
-            screen._bBusy = SW_FALSE;
-            screen.rebuild();
+            screen.setStatus( LocalizedText::makeEnumKey( ShopPurchaseStatus::Rejected ) ); // 확인한 상품 · 값이 목록에서 바뀌었다. 다시 고르게 한다
             return;
         }
         // 재생 중 거절은 공급자 입구(`IShopPurchaseProvider::beginPurchase`)가 한다.
+        screen._bBusy = SW_TRUE;
         screen.setStatus( SW_LOCKEYREF( "Shop", "Purchasing" ) );
-        const ShopOffer offer = screen._listOffer[offerIndex]; // 공급자가 바로 답해(오프라인) 목록을 다시 만들어도 안전하게 복사한다
+        const ShopOffer offer = *pOffer; // 공급자가 바로 답해(오프라인) 목록을 다시 만들어도 안전하게 복사한다
         UISubsystem*    pUI   = &ui;
         screen._pProvider->beginPurchase( offer, 1, SW_DELEGATE_LAMBDA( ShopPurchaseDelegate, [pUI, shop]( const ShopPurchaseReceipt& receipt )
         { onPurchased( *pUI, shop, receipt ); } ) );

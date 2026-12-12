@@ -124,6 +124,14 @@ namespace sw
         {
             registration.reset(); // 화면이 먼저 닫혔으면 이미 무효다
         }
+        markClosed();
+    }
+
+    void ReplayBar::markClosed()
+    {
+        // 막대가 건 일시정지는 막대와 함께 푼다. 닫힌 막대로는 다시 틀 수 없고 호스트도 이 재생에 막대를 다시 열지 않아, 두면 재생이 멈춘 채 남는다. 배속은 그대로 둔다.
+        if ( _bPaused != SW_FALSE && _pReplay != nullptr && _pReplay->isPlaying() )
+            (void)_pReplay->setPlaybackTicksPerFrame( _ticksPerFrame ); // 틀고 있으면 실패하지 않는다
         _screen.reset();
         _bOpen   = SW_FALSE;
         _bPaused = SW_FALSE;
@@ -136,10 +144,7 @@ namespace sw
         UIScreen* pScreen = _screen.find();
         if ( pScreen == nullptr )
         {
-            // 사용자가 뒤로 가기로 화면을 닫았다. 막대도 닫힌 것으로 친다.
-            _screen.reset();
-            _bOpen   = SW_FALSE;
-            _bPaused = SW_FALSE;
+            markClosed(); // 사용자가 뒤로 가기로 화면을 닫았다. 막대도 닫힌 것으로 친다
             return;
         }
         static const hashed_string s_scrubName( ReplayBarInternal::kScrub );
@@ -217,9 +222,7 @@ namespace sw
         if ( command == hashed_string( ReplayBarInternal::kClose ) )
         {
             // 명령을 처리하는 중이라 명령 등록을 지우지 않는다. 화면 닫기는 지연 처리이고, 닫는 중인 화면은 더 이상 명령을 내지 않는다.
-            _screen.reset();
-            _bOpen   = SW_FALSE;
-            _bPaused = SW_FALSE;
+            markClosed();
         }
     }
 

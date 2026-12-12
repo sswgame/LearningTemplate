@@ -507,6 +507,32 @@ SW_TEST_CASE( PartyLobbyLogicTest, MovingToAnotherLobbyLeavesThePrevious )
     }
 }
 
+/** @brief [PartyLobbyLogicTest] 시한으로 사라진 로비를 떠나면(NotInLobby) 그 로비 표시도 지운다 — 다음 로비를 만들 때 사라진 로비로 헛 떠나기를 또 보내지 않는다(결함: 성공한 떠나기만 표시를 지웠다) */
+SW_TEST_CASE( PartyLobbyLogicTest, LeavingExpiredLobbyForgetsIt )
+{
+    PartyFixture rig;
+    const uint64 expired = rig.makeLobby( kAlice );
+    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._lobbyTTLMs + sw::Duration::fromMilliseconds( 1 ) );
+    rig._service.leaveLobby( kAlice, expired, 10 );
+    SW_EXPECT_TRUE( rig.take( 10 )._result == MatchmakingResult::NotInLobby );
+
+    LobbySnapshot request;
+    request._name           = "Room";
+    request._modeID         = "duel";
+    request._maxMemberCount = 4;
+    rig._service.createLobby( kAlice, request, kNow, 11 );
+    rig.poll();
+    vector<PartyLobbyCompletion> listCompletion;
+    rig._service.takeCompletions( listCompletion );
+    int32 leaveCount = 0;
+    for ( const PartyLobbyCompletion& completion : listCompletion )
+    {
+        leaveCount += completion._operation == PartyLobbyOperation::LobbyLeave ? 1 : 0;
+    }
+    SW_EXPECT_EQUAL( 0, leaveCount );
+    SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
+}
+
 /** @brief [PartyLobbyLogicTest] 계정이 떠나면 파티와 로비에서 함께 빠진다 */
 SW_TEST_CASE( PartyLobbyLogicTest, RemoveAccountLeavesPartyAndLobby )
 {

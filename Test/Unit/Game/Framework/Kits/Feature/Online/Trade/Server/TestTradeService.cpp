@@ -106,16 +106,10 @@ namespace
 
         size_t getPendingCount() const { return _listFind.size(); }
 
-        /** @brief 맨 앞 찾기에 @p accountID 로 답합니다(0 이면 못 찾음). */
-        void answerFront( AccountID accountID )
-        {
-            const PendingFind find = _listFind.front();
-            _listFind.erase( _listFind.begin() );
-            AccountPresenceResult result;
-            result._requestID           = find._requestID;
-            result._identity._accountID = accountID;
-            find._onFound( result );
-        }
+        /** @brief 맨 앞 찾기에 @p accountID 로 답합니다(0 이면 접속해 있지 않음). */
+        void answerFront( AccountID accountID ) { answerFrontWith( accountID, accountID == kInvalidAccountID ? ReadResult::Missing : ReadResult::Read ); }
+        /** @brief 맨 앞 찾기를 실패(캐시 장애)로 답합니다. */
+        void failFront() { answerFrontWith( kInvalidAccountID, ReadResult::Invalid ); }
 
     protected:
         void releaseSubscription( uint64 id ) override { (void)id; }
@@ -127,6 +121,19 @@ namespace
             uint64                  _requestID;
         };
 
+    private:
+        void answerFrontWith( AccountID accountID, ReadResult read )
+        {
+            const PendingFind find = _listFind.front();
+            _listFind.erase( _listFind.begin() );
+            AccountPresenceResult result;
+            result._requestID           = find._requestID;
+            result._identity._accountID = accountID;
+            result._read                = read;
+            find._onFound( result );
+        }
+
+    private:
         vector<PendingFind> _listFind{};
         uint64              _lastRequestID{ 0 };
     };
@@ -581,7 +588,7 @@ SW_TEST_CASE( TradeServiceTest, LeavingClosesTheTrade )
     SW_EXPECT_EQUAL( 0, rig._tradeLogic.getOpenTradeCount() );
 }
 
-/** @brief [TradeServiceTest] 서버 여러 대: 이 서버에 없는 이름은 접속 상태 관리자에게 묻고, 답이 오는 다음 틱에 응답한다. 못 찾으면 PeerOffline, 모르는 찾기 번호는 무시한다 */
+/** @brief [TradeServiceTest] 서버 여러 대: 이 서버에 없는 이름은 접속 상태 관리자에게 묻고, 답이 오는 다음 틱에 응답한다. 못 찾으면 PeerOffline, 찾기 실패는 kUnavailable, 모르는 찾기 번호는 무시한다 */
 SW_TEST_CASE( TradeServiceTest, PresenceLookupFinishesTheInvite )
 {
     TradeServiceFixture rig( true );
@@ -594,6 +601,13 @@ SW_TEST_CASE( TradeServiceTest, PresenceLookupFinishesTheInvite )
     rig.poll();
     SW_EXPECT_EQUAL( 1, rig._response._count );
     SW_EXPECT_TRUE( rig._response.readReply()._result == TradeResult::PeerOffline );
+
+    SW_EXPECT_EQUAL( 0, rig.send( kAliceSlot, TradeMethod::Invite::kID, request )._count );
+    rig._presence.failFront(); // 찾기 실패는 PeerOffline 이 아니다 — 상대가 접속해 있는지 모른다
+    rig.poll();
+    SW_EXPECT_EQUAL( 1, rig._response._count );
+    SW_EXPECT_TRUE( rig._response._bOk == SW_FALSE );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig._response._errorCode );
 
     SW_EXPECT_EQUAL( 0, rig.send( kAliceSlot, TradeMethod::Invite::kID, request )._count );
     rig._presence.answerFront( kBob );

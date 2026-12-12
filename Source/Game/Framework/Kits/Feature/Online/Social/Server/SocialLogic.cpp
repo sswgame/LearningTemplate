@@ -57,6 +57,7 @@ namespace sw
         {
             static constexpr Duration kPresenceTTL     = Duration::fromMilliseconds( 90000 );
             static constexpr Duration kPresenceRefresh = Duration::fromMilliseconds( 30000 );
+            static constexpr Duration kLinkLoadRetry   = Duration::fromMilliseconds( 5000 ); ///< 실패한 관계 읽기를 다시 맡기는 간격(저장소 장애 동안 틱마다 계정 수만큼 읽지 않게)
 
             static SocialLinkStoreRecord encodeLink( SocialLinkState state, UnixMilliseconds since )
             {
@@ -96,6 +97,33 @@ namespace sw
                 outCounts._outgoingCount = record._outgoingCount;
                 outCounts._blockedCount  = record._blockedCount;
                 return true;
+            }
+
+            /** @brief 읽히지 않는 관계 · 개수 레코드를 알립니다. 그 계정의 소셜 호출은 레코드를 고칠 때까지 실패한다(막음 · 상한을 없는 것으로 읽지 않는다). */
+            static void reportCorrupt( const ServiceRecord& raw )
+            {
+                SW_LOG_ERROR_ID( "SocialLogic.RecordCorrupt", "SocialLogic: 레코드 '%#' 를 읽지 못한다 - 고칠 때까지 그 계정의 소셜 호출은 실패한다", raw._key );
+            }
+
+            /** @brief 줄 @p raw 의 상태입니다. 없는 줄은 None 이고, 읽히지 않으면 알리고 false 다(None 으로 읽으면 막음이 빠진다). */
+            [[nodiscard]] static bool readLinkState( const ServiceRecord& raw, SocialLinkState& outState )
+            {
+                outState = SocialLinkState::None;
+                UnixMilliseconds since;
+                if ( raw._version == ServiceRecord::kAbsentVersion || decodeLink( raw, outState, since ) )
+                    return true;
+                reportCorrupt( raw );
+                return false;
+            }
+
+            /** @brief 개수 레코드 @p raw 입니다. 없으면 0 이고, 읽히지 않으면 알리고 false 다(0 으로 읽으면 상한이 초기화된다). */
+            [[nodiscard]] static bool readCounts( const ServiceRecord& raw, SocialCounts& outCounts )
+            {
+                outCounts = SocialCounts{};
+                if ( raw._version == ServiceRecord::kAbsentVersion || decodeCounts( raw, outCounts ) )
+                    return true;
+                reportCorrupt( raw );
+                return false;
             }
 
             static void addCounts( SocialCounts& inoutCounts, const SocialCounts& delta )
@@ -175,23 +203,21 @@ namespace sw
                 if ( Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherKey.view(), otherLink ) == false ||
                      Internal::readOrAbsent( connection, SocialLogic::getCountTable(), countKey, otherCount ) == false )
                     return ServiceStoreResult::Unavailable;
-                SocialLinkState  selfState  = SocialLinkState::None;
-                SocialLinkState  otherState = SocialLinkState::None;
-                UnixMilliseconds since;
-                if ( pSelfLink != nullptr && Internal::decodeLink( *pSelfLink, selfState, since ) == false )
-                    selfState = SocialLinkState::None;
-                if ( otherLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( otherLink, otherState, since ) == false )
-                    otherState = SocialLinkState::None;
-                SocialCounts counts;
-                if ( otherCount._version != ServiceRecord::kAbsentVersion && Internal::decodeCounts( otherCount, counts ) == false )
-                    counts = SocialCounts{};
+                SocialLinkState selfState  = SocialLinkState::None;
+                SocialLinkState otherState = SocialLinkState::None;
+                SocialCounts    counts;
+                // 지운 계정의 깨진 줄은 깨진 키처럼 지우기만 하고, 막음이었을 수 있어 역색인도 지운다.
+                const bool bSelfBroken = pSelfLink != nullptr && Internal::readLinkState( *pSelfLink, selfState ) == false;
+                // 상대의 깨진 줄 · 개수로는 무엇을 덜지 모른다. 0 에서 다시 세지 않고 탈퇴 정리를 실패로 돌려 재시도 대기열에 남긴다.
+                if ( Internal::readLinkState( otherLink, otherState ) == false || Internal::readCounts( otherCount, counts ) == false )
+                    return ServiceStoreResult::Corrupt;
                 ServiceTransaction transaction;
                 if ( pSelfLink != nullptr )
                     transaction.erase( SocialLogic::getLinkTable(), selfKey.view(), pSelfLink->_version );
                 if ( otherLink._version != ServiceRecord::kAbsentVersion )
                     transaction.erase( SocialLogic::getLinkTable(), otherKey.view(), otherLink._version );
                 Internal::stageCounts( transaction, countKey, otherCount, counts, makeOtherDelta( otherState ) );
-                if ( selfState == SocialLinkState::Blocked )
+                if ( selfState == SocialLinkState::Blocked || bSelfBroken )
                     transaction.erase( SocialLogic::getBlockedByTable(), SocialBlockedByKey{ otherID, selfID }.view() );
                 if ( otherState == SocialLinkState::Blocked || pSelfLink == nullptr )
                     transaction.erase( SocialLogic::getBlockedByTable(), SocialBlockedByKey{ selfID, otherID }.view() );
@@ -304,19 +330,14 @@ namespace sw
                 if ( bReadOk == false )
                     return ServiceStoreResult::Unavailable;
 
-                SocialLinkState  selfState  = SocialLinkState::None;
-                SocialLinkState  otherState = SocialLinkState::None;
-                UnixMilliseconds since;
-                SocialCounts     selfCounts;
-                SocialCounts     otherCounts;
-                if ( selfLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( selfLink, selfState, since ) == false )
-                    selfState = SocialLinkState::None;
-                if ( otherLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( otherLink, otherState, since ) == false )
-                    otherState = SocialLinkState::None;
-                if ( selfCount._version != ServiceRecord::kAbsentVersion && Internal::decodeCounts( selfCount, selfCounts ) == false )
-                    selfCounts = SocialCounts{};
-                if ( otherCount._version != ServiceRecord::kAbsentVersion && Internal::decodeCounts( otherCount, otherCounts ) == false )
-                    otherCounts = SocialCounts{};
+                SocialLinkState selfState  = SocialLinkState::None;
+                SocialLinkState otherState = SocialLinkState::None;
+                SocialCounts    selfCounts;
+                SocialCounts    otherCounts;
+                const bool      bDecoded = Internal::readLinkState( selfLink, selfState ) && Internal::readLinkState( otherLink, otherState ) && Internal::readCounts( selfCount, selfCounts ) &&
+                                      Internal::readCounts( otherCount, otherCounts );
+                if ( bDecoded == false )
+                    return ServiceStoreResult::Corrupt; // 다시 읽어도 같다 — runAttempts 가 kUnavailable 로 돌려준다
 
                 _decision = SocialCounts::decide( _policy, _operation, selfState, otherState, selfCounts, otherCounts );
                 if ( _decision._bWrite == SW_FALSE )
@@ -341,7 +362,7 @@ namespace sw
             SocialLinkOperation      _operation;
         };
 
-        /** @brief 한 계정의 관계를 모두 읽습니다. 읽지 못한 줄은 건너뛴다. */
+        /** @brief 한 계정의 관계를 모두 읽습니다. 읽지 못한 줄이 하나라도 있으면 읽기 전체가 Corrupt 다(건너뛰면 그 줄의 막음이 빠진 목록이 된다). */
         struct SocialStoreRun
         {
             static ServiceStoreRead<vector<SocialLink>> readLinks( IServiceStoreConnection& connection, AccountID accountID )
@@ -357,8 +378,15 @@ namespace sw
                     SocialLink link;
                     AccountID  ownerID = kInvalidAccountID;
                     const bool bParsed = SocialLinkKey::tryParse( record._key, ownerID, link._otherID ) && SocialLogicInternal::decodeLink( record, link._state, link._since );
-                    if ( bParsed )
-                        read._value.push_back( link );
+                    if ( bParsed == false )
+                    {
+                        // 불러오기는 Unknown 으로 남고 update 가 5 초마다 다시 읽는다(applyLinksLoaded).
+                        SocialLogicInternal::reportCorrupt( record );
+                        read._value.clear();
+                        read._result = ServiceStoreResult::Corrupt;
+                        return read;
+                    }
+                    read._value.push_back( link );
                 }
                 return read;
             }
@@ -405,13 +433,24 @@ namespace sw
 
     void SocialLogic::update( UnixMilliseconds now )
     {
+        vector<AccountID> listReload;
         for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
         {
+            // 실패한 관계 읽기는 여기서만 다시 맡긴다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못하고, 그대로 두면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
+            if ( local._bLoadFailed == SW_TRUE && local._bLoading == SW_FALSE && now >= local._loadRetryAt )
+            {
+                local._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
+                listReload.push_back( accountID );
+            }
             if ( local._status == SocialPresenceStatus::Offline || now - local._presenceWritten < SocialLogicInternal::kPresenceRefresh )
                 continue;
             local._presenceWritten = now;
             if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )
                 SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
+        }
+        for ( const AccountID accountID : listReload )
+        {
+            startLoad( accountID, 0 );
         }
         vector<SocialLinkChanged> listDeletedLink;
         _deletedLinkQueue.takeAll( listDeletedLink );
@@ -574,7 +613,8 @@ namespace sw
         const auto localIt = _mapAccountToLocal.find( accountID );
         if ( localIt != _mapAccountToLocal.end() )
         {
-            localIt->second._bLoading = SW_FALSE;
+            localIt->second._bLoading    = SW_FALSE;
+            localIt->second._bLoadFailed = bReadOk ? SW_FALSE : SW_TRUE;
             if ( bReadOk )
             {
                 replaceLinks( accountID, localIt->second, listLink );

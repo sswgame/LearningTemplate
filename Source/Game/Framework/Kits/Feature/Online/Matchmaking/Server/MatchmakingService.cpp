@@ -110,7 +110,7 @@ namespace sw
         const uint64           callID   = call._callID;
         const bool             bFinding = _presenceFinds.findByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEnd end )
                     {
-            if ( end == PendingRequestEnd::Cancelled || _pPartyLobby == nullptr )
+            if ( end == PendingRequestEnd::Cancelled || _pPartyLobby == nullptr || result.isLookupFailed() )
             {
                 (void)failCall( callID, OnlineError::kUnavailable );
                 return;
@@ -317,6 +317,11 @@ namespace sw
         if ( end == PendingRequestEnd::Cancelled )
         {
             _mapAccountToGraceEnd[accountID] = _now; // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
+            return;
+        }
+        if ( result.isLookupFailed() )
+        {
+            _mapAccountToGraceEnd[accountID] = _now + _reconnectGrace; // 돌아왔는지 모른다 — 빼지 않고 유예를 한 번 더 둔 뒤 다시 찾는다
             return;
         }
         if ( result.isOnline() || _pPartyLobby == nullptr )

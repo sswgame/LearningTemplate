@@ -1,5 +1,5 @@
 // CacheAccountPresenceTest — 서버 여러 대의 접속 상태: 한 서버가 적은 계정을 다른 서버가 id · 표시 이름(대소문자 무시)으로 찾고, 떠나면 지우되 다른 서버로 옮긴 기록은 남기며,
-// 캐시가 없는 호스트의 찾기는 다음 틱에 "없음" 으로 끝나고, 놓은 주인 몫의 찾기는 부르지 않는다. 서버 둘이 메모리 캐시 · 로컬 버스를 나눈다(`OnlineHostTestUtil.h`).
+// 캐시 장애와 캐시가 없는 호스트의 찾기는 "접속 안 함" 이 아니라 찾기 실패로 끝나고, 놓은 주인 몫의 찾기는 부르지 않는다. 서버 둘이 메모리 캐시 · 로컬 버스를 나눈다(`OnlineHostTestUtil.h`).
 // 알림 중계(`relayRemotePush`)는 거래 · 우편 끝단 테스트의 몫이다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
@@ -172,8 +172,28 @@ SW_TEST_CASE( CacheAccountPresenceTest, RenameMovesTheNameRecord )
     SW_EXPECT_EQUAL( kAlice, renamed._identity._accountID );
 }
 
-/** @brief [CacheAccountPresenceTest] 캐시 · 버스가 없는(붙지 않은) 접속 상태의 찾기는 맡긴 함수 안이 아니라 다음 틱에 "없음" 으로 한 번 끝난다 */
-SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsNotFoundOnTheNextTick )
+/**
+ * @brief [CacheAccountPresenceTest] 캐시 장애는 "접속 안 함" 이 아니다. 없는 기록은 Missing 이고, 캐시가 답하지 못하면 계정 id · 이름 찾기 모두 Invalid(찾기 실패)다
+ * @details 변이: 캐시 결과를 보지 않고 값을 못 읽으면 Missing 으로 답하면 아래 isLookupFailed 단언이 진다. 그러면 귓속말 · 거래 초대가 상대 없음, 매칭 유예가 파티 추방으로 끝난다.
+ */
+SW_TEST_CASE( CacheAccountPresenceTest, CacheFailureIsNotReadAsOffline )
+{
+    PresenceFixture rig;
+    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
+    rig.poll();
+    const AccountPresenceResult missingAccount = rig.findAccountFromB( kAlice + 1 );
+    SW_EXPECT_TRUE( missingAccount._read == ReadResult::Missing );
+    SW_EXPECT_TRUE( rig.findNameFromB( "Bob" )._read == ReadResult::Missing );
+
+    rig._serverB._cache.shutdown(); // 서버 B 의 캐시가 답하지 못한다(Unavailable)
+    const AccountPresenceResult failedAccount = rig.findAccountFromB( kAlice );
+    SW_EXPECT_TRUE( failedAccount.isLookupFailed() );
+    SW_EXPECT_FALSE( failedAccount.isOnline() );
+    SW_EXPECT_TRUE( rig.findNameFromB( "Alice" ).isLookupFailed() );
+}
+
+/** @brief [CacheAccountPresenceTest] 캐시 · 버스가 없는(붙지 않은) 접속 상태의 찾기는 맡긴 함수 안이 아니라 다음 틱에 한 번 끝난다. 접속 여부를 모르니 실패(Invalid)이고, 없는 계정 0 은 Missing 이다 */
+SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsFailedOnTheNextTick )
 {
     MetricRegistry       metricRegistry;
     OnlinePushRelayLog   relayLog( metricRegistry );
@@ -188,9 +208,14 @@ SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsNotFoundOnTheNextTick )
     presence.update( kNow );
     SW_REQUIRE_EQUAL( size_t( 1 ), sink._listResult.size() );
     SW_EXPECT_EQUAL( lookupID, sink._listResult[0]._requestID );
-    SW_EXPECT_FALSE( sink._listResult[0].isOnline() );
+    SW_EXPECT_TRUE( sink._listResult[0].isLookupFailed() );
     presence.update( kNow );
     SW_EXPECT_EQUAL( size_t( 1 ), sink._listResult.size() );
+
+    (void)presence.submitFindByAccount( kInvalidAccountID, SW_DELEGATE_METHOD( AccountPresenceDelegate, &FoundSink::onFound, &sink ), owner );
+    presence.update( kNow );
+    SW_REQUIRE_EQUAL( size_t( 2 ), sink._listResult.size() );
+    SW_EXPECT_TRUE( sink._listResult[1]._read == ReadResult::Missing );
     owner.reset();
 }
 

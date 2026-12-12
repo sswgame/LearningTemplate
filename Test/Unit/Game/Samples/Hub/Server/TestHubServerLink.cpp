@@ -343,6 +343,63 @@ SW_TEST_CASE( HubNetSessionTest, ReleasedAccountIsForgottenAfterItsLastWrite )
     SW_EXPECT_EQUAL( size_t{ 0 }, profiles.getKnownAccountCount() );
 }
 
+/** @brief [HubNetSessionTest] 결함: 쓰기 뒤에 기다리던 읽기를 청한 접속도 떠나면, 쓰기가 끝날 때 읽기를 맡기고 계정을 지우지 않았다 */
+SW_TEST_CASE( HubNetSessionTest, ReleasedAccountDropsItsWaitingLoad )
+{
+    MemoryServiceDatabase  database;
+    MemoryServiceStore     store( &database );
+    HubProfileStore        profiles;
+    vector<HubProfileLoad> listLoad;
+    profiles.linkStoreSource( makeStoreSource( store ) );
+    profiles.requestLoad( 7 );
+    (void)store.pollCompletions();
+    profiles.poll( listLoad );
+    HubProfile profile;
+    profile._coins = 5;
+    SW_REQUIRE_TRUE( profiles.requestSave( 7, profile ) );
+    profiles.requestLoad( 7 ); // 재접속 — 쓰기 뒤에 읽는다
+    profiles.releaseAccount( 7 ); // 그 재접속도 떠났다
+    SW_EXPECT_EQUAL( size_t{ 1 }, profiles.getKnownAccountCount() ); // 쓰기가 아직 거두어지지 않았다
+
+    (void)store.pollCompletions();
+    profiles.poll( listLoad );
+    SW_EXPECT_EQUAL( 0, profiles.getPendingCount() ); // 기다리던 읽기를 맡기지 않았다
+    SW_EXPECT_EQUAL( size_t{ 0 }, profiles.getKnownAccountCount() );
+}
+
+/** @brief [HubNetSessionTest] 결함: 진행을 읽는 중에 연결이 닫히면 그 계정을 놓지 않아 진행 저장소가 계정 기억을 끝없이 쌓았다 */
+SW_TEST_CASE( HubNetSessionTest, AccountClosedWhileLoadingIsForgotten )
+{
+    HubLinkTestRig rig( 1 );
+    SW_REQUIRE_TRUE( rig.startServer( rig._server ) ); // 붙어 있던 연결의 읽기를 맡긴다
+    SW_REQUIRE_EQUAL( 1, rig._server.getProfiles().getPendingCount() );
+    rig._server.onConnectionClosed( rig.getConnectionID( 0 ), NetDisconnectReason::Remote );
+    (void)rig._store.pollCompletions();
+    rig._server.update( 1.0f / 60.0f ); // 늦게 온 읽기는 들일 연결이 없다
+    SW_EXPECT_EQUAL( 0, rig._server.getProfiles().getPendingCount() );
+    SW_EXPECT_EQUAL( 0, rig._server.getOnlineCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, rig._server.getProfiles().getKnownAccountCount() );
+}
+
+/** @brief [HubNetSessionTest] 결함: 진행을 읽지 못해 거절한 계정을 놓지 않아 진행 저장소가 그 계정을 끝없이 기억했다 */
+SW_TEST_CASE( HubNetSessionTest, AccountRefusedOnLoadFailureIsForgotten )
+{
+    HubLinkTestRig rig( 1 );
+    rig._database.armFault( ServiceStoreFault::RejectRead );
+    SW_EXPECT_LOG( "Hub.ProfileLoadFailed" );
+    SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
+    for ( int32 step = 0; step < 8; ++step )
+    {
+        rig._cluster.step();
+        (void)rig._serverRouter.poll( *rig._pServerPeers ); // 서버만 — 끊긴 클라이언트 쪽 사건은 이 테스트가 보지 않는다
+        (void)rig._store.pollCompletions();
+        rig._server.update( 1.0f / 60.0f );
+    }
+    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server.getStats()._refusedCount );
+    SW_EXPECT_EQUAL( 0, rig._server.getOnlineCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, rig._server.getProfiles().getKnownAccountCount() );
+}
+
 /** @brief [HubNetSessionTest] 파티 초대 · 수락이 서버에서 서고, 쓰러뜨린 짐승의 경험을 두 클라이언트가 나눠 받는다. */
 SW_TEST_CASE( HubNetSessionTest, PartyIsServerAuthoritative )
 {
