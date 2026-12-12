@@ -68,6 +68,7 @@ namespace sw
         , _jobDone{}
         , _pDriver{}
         , _pendingCount{ 0 }
+        , _waiterCount{ 0 }
         , _bStopping{ SW_FALSE }
     {
     }
@@ -191,8 +192,10 @@ namespace sw
     {
         {
             UniqueLock<mutex> lock{ _mutex };
+            ++_waiterCount;
             (void)_jobDone.wait_for( lock, std::chrono::milliseconds( deadline.getRemaining().toMilliseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
             { return _listCompleted.empty() == false || _pendingCount == 0; } );
+            --_waiterCount;
         }
         return pollCompletions();
     }
@@ -201,6 +204,12 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _pendingCount;
+    }
+
+    int32 SQLConnectionPool::getWaiterCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _waiterCount;
     }
 
     void SQLConnectionPool::runWorker( int32 workerIndex )

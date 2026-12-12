@@ -90,6 +90,8 @@ namespace sw
         int32 waitCompletions( const Deadline& deadline );
         /** @brief 맡았지만 아직 회수하지 않은 작업의 수입니다. */
         int32 getPendingCount() const;
+        /** @brief `waitCompletions` 안에서 잠든 스레드 수입니다. 잠금 아래에서 세고 그 잠금을 놓으며 잠들므로, 1 을 본 쪽은 그 스레드가 알림을 기다리는 중임을 안다(테스트가 잠 없이 맞춘다). */
+        int32 getWaiterCount() const;
 
     private:
         void runWorker( int32 workerIndex );
@@ -104,6 +106,7 @@ namespace sw
         std::condition_variable_any                _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
         OnceInit<ISQLDriver*>                      _pDriver;
         int32 _pendingCount                        SW_GUARDED_BY( _mutex );
+        int32 _waiterCount                         SW_GUARDED_BY( _mutex );
         uint8                                      _bStopping;
     };
 } // namespace sw

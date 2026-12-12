@@ -340,7 +340,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, ShutdownCancelsQueuedJobsAndCanRestart )
 /**
  * @brief [SQLConnectionPoolTest] 종료 중에 맡겨 그 자리에서 취소된 일도 다른 스레드에서 기다리는 `waitCompletions` 를 깨운다
  * @details 결함: 받지 못한 일과 종료가 닫힌 연결로 끝낸 일은 완료 큐에 넣기만 하고 알리지 않아, 기다리는 쪽이 워커가 다음 일을 끝낼 때까지(없으면 시한까지) 잤다.
- *          기다리는 쪽이 잠들기 전에 일이 들어오면 고치기 전에도 통과한다. 그래서 맡기기 전에 조금 쉰다.
+ *          기다리는 쪽이 잠들기 전에 일이 들어오면 고치기 전에도 통과한다. 그래서 `getWaiterCount` 로 잠든 것을 본 뒤 맡긴다.
  */
 SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
 {
@@ -370,7 +370,8 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
         (void)pool.waitCompletions( Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 20 ) ) );
         bWoke.store( true );
     } };
-    ThreadUtil::sleep( Duration::fromMilliseconds( 200 ) );
+    SW_REQUIRE_TRUE( test::waitUntil( [&pool]()
+    { return pool.getWaiterCount() == 1; } ) ); // 잠든 뒤에 맡겨야 알림이 없을 때 진다
     PoolJobResult refused;
     pool.submit( sw::make_unique<PoolTestJob>( refused ) );
     const bool bWokeBeforeRelease = test::waitUntil( [&bWoke]()
