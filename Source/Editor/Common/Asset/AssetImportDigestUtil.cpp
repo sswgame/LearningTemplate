@@ -753,7 +753,7 @@ namespace sw::editor
                     string root = key;
                     PathRules::forEachAncestorFolder( key, [&uniqueKey, &root]( string_view parent )
                     {
-                        if ( uniqueKey.find( string( parent ) ) != uniqueKey.end() )
+                        if ( ContainerUtil::contains( uniqueKey, parent ) )
                             root = string( parent ); // 가까운 조상부터 걸으니 마지막에 찾은 것이 가장 바깥이다
                     } );
 

@@ -134,7 +134,7 @@ namespace sw
 
     string ContentHashCacheSubsystem::makeKey( string_view path )
     {
-        return PathText::normalizeSeparators( path );
+        return PathText::makeComparableDiskPath( path ).str();
     }
 
     expected<uint64> ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
@@ -228,7 +228,8 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( LoadedEntry& loaded : listLoaded )
         {
-            _mapEntry.emplace( std::move( loaded._key ), loaded._entry ); // 이 프로세스가 이미 구한 항목이 이긴다
+            // 이 프로세스가 이미 구한 항목이 이긴다. 키는 다시 접는다 — 접는 규칙이 바뀌기 전 파일의 키가 영영 맞지 않는 죽은 항목으로 남지 않게.
+            _mapEntry.emplace( makeKey( loaded._key ), loaded._entry );
         }
         return {};
     }

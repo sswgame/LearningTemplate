@@ -950,16 +950,10 @@ namespace sw::editor
             /** @brief 결과 파일 @p path 가 @p uniqueFootprint 가운데 한 원본의 것(`.mesh` · `.fracture` · 옆 폴더 안)인지 봅니다. */
             static bool isInFootprint( const string& path, const unordered_set<string>& uniqueFootprint )
             {
-                const bool bMeshFile = MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
-                if ( bMeshFile && ContainerUtil::contains( uniqueFootprint, EditorFileTransaction::makeFootprint( path ) ) )
-                    return true;
-                bool bInside = false;
-                PathRules::forEachAncestorFolder( PathText::normalizePath( path ).view(), [&uniqueFootprint, &bInside]( string_view folder )
-                {
-                    bInside = ContainerUtil::contains( uniqueFootprint, string( folder ) );
-                    return bInside == false;
-                } );
-                return bInside;
+                const EditorFileTransaction::FootprintHit hit = EditorFileTransaction::findFootprintHit( path, uniqueFootprint );
+                if ( hit == EditorFileTransaction::FootprintHit::File )
+                    return MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
+                return hit == EditorFileTransaction::FootprintHit::Folder;
             }
 
             /** @brief 부착 메시를 옆 폴더에 쓰고 부착 표를 만듭니다(모델마다 다르므로 공용 스켈레톤이 아니라 모델 옆 파일에 든다). 쓰기에 실패하면 오류를 남기고 false 입니다. */

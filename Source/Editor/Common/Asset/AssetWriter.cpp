@@ -88,9 +88,10 @@ namespace sw::editor
 
     const AssetWriter::Entry* AssetWriter::find( string_view path ) const
     {
+        const ComparableDiskPath key = PathText::makeComparableDiskPath( path );
         for ( const Entry& entry : _listEntry )
         {
-            if ( PathText::isSameDiskPath( entry._path, path ) )
+            if ( entry._key == key.view() )
                 return &entry;
         }
         return nullptr;
@@ -112,7 +113,7 @@ namespace sw::editor
         }
         if ( pEntry == nullptr )
         {
-            _listEntry.push_back( Entry{ path.str(), 0, 0 } );
+            _listEntry.push_back( Entry{ PathText::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
             pEntry = &_listEntry.back();
         }
         pEntry->_hash        = hash;
@@ -134,13 +135,20 @@ namespace sw::editor
         return true;
     }
 
-    bool AssetWriter::isChangedOnDisk( const DiskPath& path ) const
+    optional<AssetWriter::DiskChange> AssetWriter::findDiskChange( const DiskPath& path ) const
     {
         const Entry* const pEntry = find( path.str() );
         if ( pEntry == nullptr || FileUtil::isRegularFile( path ) == false )
-            return false;
-        const expected<uint64> hash = ContentHash::computeFile( path );
-        return hash.has_value() == false || *hash != pEntry->_hash; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
+            return nullopt; // 기준이 없거나(새 자리) 지워졌다(다시 만든다)
+        expected<uint64> hash = ContentHash::computeFile( path );
+        if ( hash.has_value() && *hash == pEntry->_hash )
+            return nullopt;
+        return DiskChange{ static_cast<size_t>( pEntry - _listEntry.data() ), std::move( hash ) }; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
+    }
+
+    bool AssetWriter::isChangedOnDisk( const DiskPath& path ) const
+    {
+        return findDiskChange( path ).has_value();
     }
 
     AssetWriteResult AssetWriter::replaceText( const DiskPath& path, const AssetFileExpectation& expected, string_view text )
@@ -161,13 +169,15 @@ namespace sw::editor
 
     bool AssetWriter::validateUnchanged( const DiskPath& path )
     {
-        if ( isChangedOnDisk( path ) == false )
-            return true; // 기준이 없거나(새 자리) 지워졌거나(다시 만든다) 그대로다
-        Entry* const           pEntry = find( path.str() );
-        const expected<uint64> hash   = ContentHash::computeFile( path );
-        if ( hash.has_value() && *hash == pEntry->_refusedHash )
+        // 바뀜 판정이 낸 해시를 그대로 쓴다. 거절한 내용을 다시 저장할 때 찾기 · 파일 해시를 두 번 하지 않는다.
+        const optional<DiskChange> change = findDiskChange( path );
+        if ( change.has_value() == false )
+            return true;
+        Entry&                  entry = _listEntry[change->_entryIndex];
+        const expected<uint64>& hash  = change->_hash;
+        if ( hash.has_value() && *hash == entry._refusedHash )
             return true; // 이미 알린 내용이다 — 알고 다시 저장한다. 읽지 못한 파일은 알린 내용과 같다고 볼 수 없어 매번 막는다
-        pEntry->_refusedHash = hash.has_value() ? *hash : 0;
+        entry._refusedHash = hash.has_value() ? *hash : 0;
         SW_LOG_WARNING_ID( "AssetWriter.ChangedOnDisk", "Not saved - '%#' changed on disk after it was opened, save again to overwrite it", path.str() );
         AssetWriterInternal::notifyRefused( SW_LOCKEY( "EdCommon", "SaveRefusedTitle" ),
                                             SW_LOCKEYFORMAT( "EdCommon", "ContentChangedOnDisk", TextArgumentList().addText( "path", path.str() ) ) );
@@ -203,15 +213,25 @@ namespace sw::editor
         return FileUtil::ensureParentFolderExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 
+    // 글 · 바이트를 쓰는 둘은 기준을 쓴 바이트의 해시로 적는다. 디스크 내용과 같은 값이고(`ContentHash::computeFile` 은 같은 FNV 걸음),
+    // 자기 쓰기는 해시 캐시에 남지 않아(`recordOwnWrite`) `capture` 가 방금 쓴 파일 전체를 다시 읽던 자리다.
     AssetWriteResult AssetWriter::writeText( const DiskPath& path, string_view text )
     {
-        return save( path, [text]( const AbsolutePath& writable )
-        { return FileUtil::writeFile( writable, text ).has_value(); } );
+        const auto writeTo = [text]( const AbsolutePath& writable )
+        { return FileUtil::writeFile( writable, text ).has_value(); };
+        const AssetWriteResult written = writeThrough( path, writeTo );
+        if ( written == AssetWriteResult::Written )
+            setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() ) );
+        return written;
     }
 
     AssetWriteResult AssetWriter::writeBytes( const DiskPath& path, span<const uint8> bytes )
     {
-        return save( path, [bytes]( const AbsolutePath& writable )
-        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); } );
+        const auto writeTo = [bytes]( const AbsolutePath& writable )
+        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); };
+        const AssetWriteResult written = writeThrough( path, writeTo );
+        if ( written == AssetWriteResult::Written )
+            setBaseline( path, ContentHash::computeBytes( bytes.data(), bytes.size() ) );
+        return written;
     }
 } // namespace sw::editor

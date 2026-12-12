@@ -8,6 +8,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/EditorFileTransaction.h"
@@ -242,6 +243,39 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
     SW_REQUIRE_TRUE( FileUtil::collectFolders( journalRoot, listLeftFolder, ScanDepth::TopOnly ) );
     SW_EXPECT_TRUE( listLeftFile.empty() );
     SW_EXPECT_TRUE( listLeftFolder.empty() );
+}
+
+/** @brief [EditorFileTransactionTest] 자취 찾기는 `makeFootprint` 와 같은 글로 견준다 — 결과 파일(구분자 · 대소문자가 달라도), 옆 폴더 아래, 이름만 겹치는 이웃을 가른다 */
+SW_TEST_CASE( EditorFileTransactionTest, FootprintHitMatchesMakeFootprint )
+{
+    using Hit                                   = EditorFileTransaction::FootprintHit;
+    const unordered_set<string> uniqueFootprint = { EditorFileTransaction::makeFootprint( "C:/Content/Models/Sword.glb" ) };
+    SW_EXPECT_TRUE( EditorFileTransaction::findFootprintHit( "C:\\Content\\models\\SWORD.mesh", uniqueFootprint ) == Hit::File );
+    SW_EXPECT_TRUE( EditorFileTransaction::findFootprintHit( "C:/content/models/sword/parts/steel.material", uniqueFootprint ) == Hit::Folder );
+    SW_EXPECT_TRUE( EditorFileTransaction::findFootprintHit( "C:/content/models/swordfish.mesh", uniqueFootprint ) == Hit::None );
+    SW_EXPECT_TRUE( EditorFileTransaction::findFootprintHit( "C:/content/models/sword", uniqueFootprint ) == Hit::File ); // 확장자 없는 같은 이름
+}
+
+/**
+ * @brief [EditorFileTransactionTest] 이 OS 가 같은 파일로 보는 두 표기(대소문자만 다름)는 한 번만 백업한다. 둘째 백업은 이미 바꾼 글을 담는다.
+ * @details 대소문자를 가리는 파일 시스템에서는 두 표기가 다른 파일이라 볼 것이 없다.
+ */
+SW_TEST_CASE( EditorFileTransactionTest, SameFileUnderTwoSpellingsIsBackedUpOnce )
+{
+    if constexpr ( PathRules::kPathsAreCaseInsensitive )
+    {
+        using Internal          = EditorFileTransactionTestInternal;
+        const AbsolutePath root = test::makeScratchPath( "files" );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "r.txt" ), "R" ).has_value() );
+        EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
+        SW_REQUIRE_TRUE( transaction.begin() );
+        SW_REQUIRE_TRUE( transaction.prepareOverwrite( root.join( "r.txt" ) ) );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "r.txt" ), "R2" ).has_value() );
+        SW_REQUIRE_TRUE( transaction.prepareOverwrite( root.join( "R.TXT" ) ) );
+        SW_EXPECT_TRUE( transaction.getSteps().size() == 1 );
+        SW_EXPECT_TRUE( transaction.rollback().empty() );
+        SW_EXPECT_TRUE( Internal::readText( root.join( "r.txt" ) ) == "R" );
+    }
 }
 
 /** @brief [EditorFileTransactionTest] 복사는 끝났고 원본 지우기 전에 멈춘 옮기기(같은 GUID 의 두 벌)는 사본을 지워 원본 하나로 되돌린다 */

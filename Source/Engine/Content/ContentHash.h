@@ -125,7 +125,7 @@ namespace sw
             uint64   _writeSerial{ 0 }; ///< 이 항목을 만든 자기 쓰기의 번호. 읽는 사이에 다른 자기 쓰기가 끼면 번호가 달라 읽은 해시를 버린다
         };
 
-        /** @brief 캐시 열쇠입니다(구분자를 맞춘 경로 — 쓰기 입구와 조회가 같은 열쇠를 쓴다). */
+        /** @brief 캐시 열쇠입니다(`PathText::makeComparableDiskPath` 글 — 쓰기 입구와 조회가 같은 열쇠를 쓰고, 한 파일의 두 표기가 두 항목이 되지 않는다). */
         static string makeKey( string_view path );
 
         mutable mutex                               _mutex;

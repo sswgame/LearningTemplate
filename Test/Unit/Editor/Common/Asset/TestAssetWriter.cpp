@@ -131,6 +131,27 @@ SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
     SW_EXPECT_TRUE( writer.validateSave( path ) ); // 지워진 파일은 다시 만든다
 }
 
+/**
+ * @brief [AssetWriterTest] 글 · 바이트 쓰기는 쓴 바이트의 해시를 기준으로 적는다. 그 값이 디스크 내용의 해시와 같아야 다음 저장이 밖에서 바뀐 것으로 거절되지 않는다
+ * @details 빈 글 · 줄바꿈 · BOM 처럼 쓰기 길이 바이트를 바꿀 수 있는 글을 함께 본다.
+ */
+SW_TEST_CASE( AssetWriterTest, WrittenBytesBecomeTheDiskBaseline )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              textPath  = domain.makeDiskPath( "doc.xml" );
+    const AbsolutePath              bytesPath = domain.makeDiskPath( "doc.bin" );
+    AssetWriter                     writer;
+    for ( const string_view text : { string_view{ "\xEF\xBB\xBFline\r\nnext\n" }, string_view{} } )
+    {
+        SW_REQUIRE_TRUE( writer.writeText( textPath, text ) == AssetWriteResult::Written );
+        SW_EXPECT_FALSE( writer.isChangedOnDisk( textPath ) );
+    }
+    const uint8 arrByte[] = { 0, 10, 13, 255 };
+    SW_REQUIRE_TRUE( writer.writeBytes( bytesPath, span<const uint8>( arrByte, sizeof( arrByte ) ) ) == AssetWriteResult::Written );
+    SW_EXPECT_FALSE( writer.isChangedOnDisk( bytesPath ) );
+    SW_EXPECT_TRUE( writer.writeBytes( bytesPath, span<const uint8>( arrByte, sizeof( arrByte ) ) ) == AssetWriteResult::Written );
+}
+
 /** @brief [AssetWriterTest] 부모 폴더가 없으면 만들고, 쓰기가 지면 Failed 이고 기준은 그대로다(다음 저장이 밖에서 바뀐 것으로 보지 않는다) */
 SW_TEST_CASE( AssetWriterTest, MissingFolderIsMadeAndAFailedSaveKeepsTheBaseline )
 {
