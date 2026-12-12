@@ -35,6 +35,7 @@ from common.stage_report import PASSED_RESULTS, read_stage_report
 from common.time_limits import read_script_time_limit
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
+from verify.sanitizer_scope import Resume, SanitizerPlan, read_sanitizer_plan
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
                                   find_resume_point, list_resume_records, read_failures, read_skip_decision, read_stages, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
@@ -219,10 +220,11 @@ class StageContext:
                             f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
 
     def run(self, command: Sequence[str], log: str, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
-            extra_environment: Mapping[str, str] | None = None) -> int:
+            extra_environment: Mapping[str, str] | None = None, timeout_seconds: float | None = None) -> int:
         """
         명령 하나 — `log` 는 출력 파일(`folder` 기준), `on_line` 은 로그 줄마다, `extra_environment` 는 자식에게 더 걸 환경 변수다.
         --dry-run 이면 찍기만 하고 통과로 친다. 이 스레드의 시한(`use_time_limit`)을 넘기면 이 호출이 띄운 자식 트리를 끝내고 진 것으로 돌려준다.
+        @p timeout_seconds 는 이 명령 하나의 시한이다(ctest 를 거치지 않고 띄우는 테스트 — 항목의 TIMEOUT). 단계 시한보다 짧을 때만 쓴다.
         시한이 없는 스레드는 자식을 띄우지 못한다 — 멈춘 자식을 끝없이 기다리는 단계를 만들 수 없게.
         """
         if self.options.dry_run:
@@ -235,7 +237,9 @@ class StageContext:
         cwd = self.root / folder
         added = {**({"PYTHONUTF8": "1"} if utf8 else {}), **(extra_environment or {})}
         cancellation = CancellationToken()
-        timer = threading.Timer(max(0.0, limit.deadline - time.monotonic()), cancellation.cancel)
+        stage_seconds = limit.deadline - time.monotonic()
+        own_limit = timeout_seconds is not None and timeout_seconds < stage_seconds
+        timer = threading.Timer(max(0.0, timeout_seconds if own_limit else stage_seconds), cancellation.cancel)
         timer.daemon = True
         timer.start()
         try:
@@ -244,13 +248,13 @@ class StageContext:
             timer.cancel()
         if not cancellation.is_cancelled:
             return code
-        reason = f"시한 {limit.seconds:g} 초({limit.key})를 넘겨 자식 프로세스 트리를 끝냈다"
+        reason = f"실행 시한 {timeout_seconds:g} 초를 넘겨 자식 프로세스 트리를 끝냈다" if own_limit else f"시한 {limit.seconds:g} 초({limit.key})를 넘겨 자식 프로세스 트리를 끝냈다"
         (cwd / log).parent.mkdir(parents=True, exist_ok=True)
         with open(cwd / log, "a", encoding="utf-8", newline="\n") as stream:
             stream.write(f"{reason}\n")
         self.write_line(f"{reason}: {' '.join(command)}")
         if self.stage_scope[0]:   # 떼어 낸 프로세스(tidy)는 단계 밖이다 — 제 로그 끝 줄에만 남기고 다음 실행의 실패 요약에 섞지 않는다
-            self.record_failure(" ".join(command[:4]), "Timeout", reason, log=f"{folder}/{log}" if folder else log, rerun=" ".join(command))
+            self.record_failure(" ".join(command[:4]), "Timeout", reason, log=(Path(folder) / log).as_posix() if folder else log, rerun=" ".join(command))
         return code or ExitCode.FAILURE
 
     def run_record_command(self, *arguments: str) -> bool:
@@ -445,6 +449,10 @@ class StageContext:
     def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
         return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
+
+    def plan_sanitizer(self, preset: str, base: str | None, resume_names: Resume | None, resume_files: Resume | None) -> SanitizerPlan:
+        """cpu 의 ASan nogpu 가 돌 것(`sanitizer_scope.read_sanitizer_plan`, @p base 가 None 이면 전부). 테스트는 이것만 갈아 끼운다."""
+        return read_sanitizer_plan(self.root, preset, self.sha, base, resume_names, resume_files)
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""

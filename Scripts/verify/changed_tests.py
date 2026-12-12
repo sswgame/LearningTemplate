@@ -237,6 +237,30 @@ def select_editor_files(list_changed: Sequence[ChangedFile], read_text: Callable
             or changed.path.startswith("Content/editor/")]
 
 
+@dataclass(frozen=True)
+class UnitScope:
+    """바뀐 파일이 닿는 단위 테스트 — changed(Release)와 cpu 의 ASan 이 같은 고르기를 쓴다."""
+
+    map_folder: dict[str, list[ChangedFile]]   # `--test-source` 항목 → 그 항목을 고른 바뀐 파일(`select_unit_tests`)
+    selection: DependentSelection
+    list_editor_file: list[ChangedFile]        # 에디터 단위 테스트를 돌게 하는 바뀐 파일(`select_editor_files` + 에디터 테스트 TU 에 닿은 것)
+
+    def is_empty(self) -> bool:
+        return not self.map_folder and not self.list_editor_file
+
+
+def select_unit_scope(project_root: Path, list_changed: Sequence[ChangedFile]) -> UnitScope:
+    """@p list_changed 가 (헤더 · 짝 .cpp 를 거쳐서라도) 닿는 단위 테스트 TU 와 에디터 단위 테스트를 돌게 하는 파일을 고른다."""
+    map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
+    map_folder, selection = select_unit_tests(list_changed, map_test_reach)
+    map_changed_file = {changed.path: changed for changed in list_changed}
+    list_editor_file = select_editor_files(list_changed, lambda path: (project_root / path).read_text(encoding="utf-8", errors="replace"))
+    # 바뀐 소스가 에디터 테스트 TU 에 닿아도 에디터 단위 테스트를 돈다(그 케이스는 `App --test` 에 없다)
+    list_editor_file += [changed for changed in dict.fromkeys(map_changed_file[reach.origin] for unit, reach in map_test_reach.items() if "/Editor/" in unit)
+                         if changed not in list_editor_file]
+    return UnitScope(map_folder, selection, list_editor_file)
+
+
 def parse_ctest_items(json_text: str) -> list[CtestItem]:
     """`ctest --show-only=json-v1` 의 항목(이름 · 명령 · 작업 폴더 · 시한 · 출력 판정). 명령이 없는 항목(꺼 둔 것)은 뺀다."""
     list_item: list[CtestItem] = []
@@ -252,10 +276,11 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
     return list_item
 
 
-def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path) -> list[ChangedRun]:
+def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path, *, record_missing: bool = True) -> list[ChangedRun]:
     """
     `--test-source` 항목(테스트 파일 · 스냅숏 폴더, `select_unit_tests`)을 그것을 싣는 단위 항목에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
     (엔진 · 활성 게임)이 돈다. 거르개 항목(`UnitTests.OtherWorkingFolder`)은 뺀다. 몫으로 나눈 항목(`UnitTests.<i>`)은 첫 몫 하나에서 몫 인자를 빼고 돈다.
+    @p record_missing 이 참이면 없는 스냅숏을 쓴다(`MissingBaseline`). 기준 파일은 changed 만 처음 쓰고, cpu 의 ASan 은 판정만 한다.
     """
     list_unit: list[CtestItem] = []
     for item in list_item:
@@ -282,7 +307,8 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
         command = without(replace_value(item.command, "test-source", ",".join(list_folder), dash), "test-shard")
         command = replace_value(command, "test-report", output / f"{name}.json", dash)
         command = replace_value(command, "log-file", output / f"{name}.log")
-        command.append(flag("record-missing-snapshots", dash))
+        if record_missing:
+            command.append(flag("record-missing-snapshots", dash))
         list_changed = [changed for folder in list_folder for changed in map_folder[folder]]
         list_run.append(ChangedRun(name, list_changed, command, item.working_directory, output / f"{name}.json", item.timeout_seconds))
     return list_run
@@ -417,8 +443,8 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
     return list_run, list_batch, list_row
 
 
-def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[ChangedFile], output: Path) -> ChangedRun | None:
-    """에디터 쪽이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다)."""
+def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[ChangedFile], output: Path, *, record_missing: bool = True) -> ChangedRun | None:
+    """에디터 쪽이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다). @p record_missing 은 `make_unit_runs` 와 같다."""
     if not list_editor_file:
         return None
     item = next((item for item in list_item if item.name == EDITOR_UNIT_TEST_ITEM), None)
@@ -427,7 +453,8 @@ def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[
     dash = read_dash(item.command, "test-editor")
     command = replace_value(item.command, "test-report", output / f"{item.name}.json", dash)
     command = replace_value(command, "log-file", output / f"{item.name}.log")
-    command.append(flag("record-missing-snapshots", dash))
+    if record_missing:
+        command.append(flag("record-missing-snapshots", dash))
     return ChangedRun(item.name, list_editor_file, command, item.working_directory, output / f"{item.name}.json", item.timeout_seconds, whole_test=item.name)
 
 
@@ -766,8 +793,8 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     write_failed_tests(project_root, CHANGED_RECORD, sha, [changed.path for changed in list_changed])
     list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
-    map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
-    map_folder, unit_selection = select_unit_tests(list_changed, map_test_reach)
+    unit_scope = select_unit_scope(project_root, list_changed)
+    map_folder, unit_selection, list_editor_file = unit_scope.map_folder, unit_scope.selection, unit_scope.list_editor_file
     map_scenario = select_scenarios(list_changed, list_scenario_file, read_scenario_names(project_root, list_scenario_file))
     # 시나리오 · 골든이 그대로여도 그 시나리오가 여는 에셋 · 쓰는 감시 값이 바뀌었으면 돈다(affected_scenarios).
     list_reach = read_reach(project_root, [changed.path for changed in list_changed], list_content_file)
@@ -781,10 +808,6 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         map_scenario[scenario] = [map_changed_file.get(path) or map_changed_file[make_source_disk_path(path)] for path in list_path]
     # 닿음 상한에 걸려 이번에 돌지 않는 시나리오도 입력은 바뀌었다 — 앞 실행의 통과 몫에서 뺀다.
     set_touched_scenario = {*map_scenario, *(scenario for reach in list_reach for scenario in reach.list_scenario)}
-    list_editor_file = select_editor_files(list_changed, lambda path: (project_root / path).read_text(encoding="utf-8", errors="replace"))
-    # 바뀐 소스가 에디터 테스트 TU 에 닿아도 에디터 단위 테스트를 돈다(그 케이스는 `App --test` 에 없다)
-    list_editor_file += [changed for changed in dict.fromkeys(map_changed_file[reach.origin] for unit, reach in map_test_reach.items() if "/Editor/" in unit)
-                         if changed not in list_editor_file]
     print(f"[Changed] {base}...HEAD: 바뀐 파일 {len(list_changed)} · 단위: {unit_selection.describe()} · 시나리오 {len(map_scenario)}(닿음 {len(map_reached)}) · "
           f"에디터 파일 {len(list_editor_file)}")
     if not map_folder and not map_scenario and not list_editor_file:

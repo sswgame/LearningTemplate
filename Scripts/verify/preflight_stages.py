@@ -10,16 +10,22 @@ from __future__ import annotations
 
 import inspect
 import re
+import shutil
+import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
 
+from verify.changed_tests import ChangedRow, ChangedRun, collect_pending_paths, read_unit_rows
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
+from verify.sanitizer_scope import SanitizerPlan
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
+from common.run_process import ProcessResult
 from common.project_constants import RELEASE_PRESET, RELEASE_SERVER_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, STD_CONTAINER_PRESET
 
 MAX_TREE_LINES = 20
@@ -144,20 +150,73 @@ class CpuFailedTestsJob(Job):
 
 
 class SanitizerCpuJob(CpuFailedTestsJob):
-    """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서. 진 ctest 이름을 `cpu.nogpu` 칸에 적고, 다음 실행은 그 이름만 -R 로 돈다."""
+    """
+    ASan nogpu. 기본은 바뀐 파일이 닿는 단위 테스트만 ASan App 으로 돌고(sanitizer_scope.py), `--full` 이면 ctest -L nogpu 전부(단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서)다.
+    진 ctest 이름은 `cpu.nogpu` 칸에, 진 좁힌 실행을 고른 바뀐 파일은 `cpu.nogpu.files` 칸에 적는다. 다음 실행은 두 칸의 것과 그 진 커밋 뒤 바뀐 것만 돈다.
+    """
 
     name = "ASan nogpu"
     record = "nogpu"
 
+    @property
+    def files_record(self) -> str:
+        return f"{self.failed_record}.files"
+
     def run(self, shell: StageContext) -> bool:
-        list_rerun = shell.find_rerun_tests(self.failed_record)
-        passed = shell.run_tests(SANITIZER.preset, "nogpu", *(("-R", make_ctest_name_regex(list_rerun)) if list_rerun else ("-L", "nogpu")))
-        shell.record_failed_ctest(self.failed_record, SANITIZER.preset, "nogpu", passed)
-        if not passed:
-            return False
+        options = shell.options
+        try:
+            base = None if options.full else shell.find_scope_base(CpuStage.record)
+            skip_resume = base is None or options.dry_run   # find_rerun_tests 와 같다 — --full · --dry-run 은 앞 실행의 진 기록을 잇지 않는다
+            plan = shell.plan_sanitizer(SANITIZER.preset, base, None if skip_resume else shell.find_resume(self.failed_record, base),
+                                        None if skip_resume else shell.find_resume(self.files_record, base))
+        except (RuntimeError, OSError, ValueError, KeyError) as error:
+            if not options.dry_run:
+                shell.record_failure(self.name, "Scope", f"ASan 범위를 정하지 못했다: {error}")
+                return False
+            plan = SanitizerPlan(None, (), f"[dry] 범위를 정하지 못해 전부로 찍는다({error})")
+        shell.write_line(f"[범위] {plan.reason}")
+        passed = True
+        if plan.list_ctest == ():
+            shell.record_failed_tests(self.failed_record, [])
+        else:
+            passed = shell.run_tests(SANITIZER.preset, "nogpu", *(("-L", "nogpu") if plan.list_ctest is None else ("-R", make_ctest_name_regex(plan.list_ctest))))
+            shell.record_failed_ctest(self.failed_record, SANITIZER.preset, "nogpu", passed)
+            if passed and not options.dry_run:
+                self._report_case_counts(shell)
+        units_passed, list_pending = self._run_units(shell, plan.list_run)
+        shell.record_failed_tests(self.files_record, list_pending)
+        return passed and units_passed
+
+    @staticmethod
+    def _run_units(shell: StageContext, list_run: Sequence[ChangedRun]) -> tuple[bool, list[str]]:
+        """
+        좁힌 단위 실행을 하나씩 돈다(ASan 은 프로세스마다 메모리가 커서 겹치지 않는다). 진 케이스는 실패 요약에 한 줄씩 적는다.
+        (모두 통과했나, 진 실행을 고른 바뀐 파일 경로)를 돌려준다.
+        """
+        if not list_run:
+            return True, []
         if not shell.options.dry_run:
-            self._report_case_counts(shell)
-        return True
+            for output in {run.output.parent for run in list_run}:
+                shutil.rmtree(output, ignore_errors=True)   # 크래시로 보고를 못 쓴 실행이 앞 실행의 보고를 읽지 않게
+                output.mkdir(parents=True)
+        map_changed = {changed.path: changed for run in list_run for changed in run.files}
+        map_run_row: dict[int, list[ChangedRow]] = {}
+        for run in list_run:
+            log = run.output.with_suffix(".stdout.log")
+            shell.announce(f"ASan {run.item}")
+            code = shell.run(run.command, log.as_posix(), folder=run.working_directory, timeout_seconds=run.timeout_seconds)   # ctest 를 거치지 않아 항목의 TIMEOUT 을 직접 건다
+            if shell.options.dry_run:
+                continue
+            run.result = ProcessResult(return_code=code, stdout="\n".join(read_lines(log)))
+            map_run_row[id(run)] = read_unit_rows(run, map_changed, lambda path: "")
+            for row in map_run_row[id(run)]:
+                if row.kind:
+                    shell.record_failure(row.item, row.kind, row.reason, log=log.as_posix(), rerun=subprocess.list2cmdline([str(part) for part in run.command]))
+                else:
+                    shell.write_line(f"ASan {row.item}: {row.reason}")
+        list_ran = [run for run in list_run if id(run) in map_run_row]
+        list_pending = collect_pending_paths(list_ran, [], map_run_row)
+        return not list_pending, list_pending
 
     @staticmethod
     def _report_case_counts(shell: StageContext) -> None:
