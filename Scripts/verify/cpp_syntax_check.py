@@ -31,7 +31,7 @@ shortcut: Core 층 pch 진입 헤더(빌드가 CoreMinimal.h 의 include 로 만
 그때 파서 오류와 다시 생성한 산출물을 읽는 TU 의 오류는 새 규칙을 모르는 결과라 실패로 세지 않고 따로 낸다.
 
 configure 생성 헤더(`sw/config/*.gen.h`, `Scripts/generators` 의 `CodeGenerator`)는 워크트리면 이 트리의 원본(JSON)으로 임시 폴더에 다시 써 include 자리 앞에 둔다.
-본 트리 빌드에 없는 새 생성 헤더와 이 트리가 바꾼 표가 그 자리에서 보인다.
+본 트리 빌드에 없는 새 생성 헤더와 이 트리가 바꾼 표가 그 자리에서 보인다. CMake 가 틀로 채우는 `ConfigConstants.h` 도 이 트리의 틀 · project_constants.py 로 다시 쓴다(`render_config_constants`).
 
 워크트리에서는 층 가드(`generated/sw/<X>Guards`)와 타깃 가드(`guards/`)를 이 트리의 표(`Config/Rules/Layers`)로 다시 만들어 본 트리 것 대신 쓴다(configure 생성기와 같은 함수,
 트리마다 임시 폴더 하나). 바뀐 리플렉션 .cpp 는 `<이름>.cpp.gen.inl` include 를 보고, 산출물 자리에 생성 코드 머리의 include 만 담은 대역을 둔다(그 include 가 층 가드에 걸리면 층이 낮다).
@@ -70,6 +70,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from common import project_constants
 from common.script_command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
 from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, PCH_HEADER_NAME, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex,
@@ -85,7 +86,7 @@ from common.run_process import run_process
 from common.parallel import map_in_threads
 from common.verify_config import MemoryAdmission
 from generators.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
-from generators.generator_output import GeneratorError, find_generators
+from generators.generator_output import GeneratorError, find_generators, write_generated_file
 from generators.module_layer_guards import collect_all_module_layer_guards
 from generators.target_guards import CLIENT_GUARD_NAME, DEV_ALLOW_FOLDER_NAME, GUARD_FOLDER_NAME, MODULE_KINDS, RULE_FILE as TARGET_RULE_FILE, SERVER_GUARD_NAME, get_guard_name, write_guard_set, write_target_guard_folders
 from common.config_file import require_config, require_value
@@ -154,6 +155,10 @@ WINDOWS_TIME_EPOCH_OFFSET = 116444736000000000
 CONFIG_HEADER_FOLDER_NAME = "config"
 #: configure 생성기 가운데 가드를 쓰는 것 — `write_tree_guards` 가 이미 쓴다(타깃 가드는 처음 9 분쯤 걸려 표가 같으면 건너뛴다).
 GUARD_GENERATOR_MODULES = {"generators.module_layer_guards", "generators.editor_layer_guards", "generators.target_guards"}
+#: configure 가 `configure_file` 로 채우는 상수 헤더의 틀과 결과 이름(`GenerateConfigConstants.cmake` 4). `@SW_<상수>@` 자리는 project_constants.py 의 같은 이름 상수다.
+CONFIG_CONSTANTS_TEMPLATE = "cmake/Templates/ConfigConstants.h.in"
+CONFIG_CONSTANTS_HEADER = "ConfigConstants.h"
+CMAKE_PLACEHOLDER_PATTERN = re.compile(r"@(SW_\w+)@")
 #: DLL 경계 검사(`find_export_problems`). 링크 줄(`build Bin\X.dll: CXX_SHARED_LIBRARY_LINKER__X_Release <입력> | <암묵 입력> || <순서>`)과 클래스 머리 · 선언 꼴.
 NINJA_LINK_PATTERN = re.compile(r"^build (\S+?)(?: [^:\n]*)?: (\w*_LINKER__\w+)(.*)$", re.MULTILINE)
 EXPORT_MACRO_PATTERN = re.compile(r"\b\w+_API\b")
@@ -232,9 +237,27 @@ def write_tree_guards(tree_guard_dir: Path, rebuild_target_guards: bool) -> None
         write_target_guard_folders(tree_guard_dir / GUARD_FOLDER_NAME)
 
 
-def write_tree_config_headers(output_root: Path) -> list[str]:
-    """이 트리의 configure 생성기(가드 생성기 뺌)로 `<output_root>/sw/config` 를 쓴다 — configure 와 같은 함수다. 진 생성기의 글(`GeneratorError`)을 돌려준다.
-    같은 내용이면 다시 쓰지 않는다(`write_generated_file`)."""
+def render_config_constants(template_text: str, main_header_text: str) -> str:
+    """상수 헤더 틀 @p template_text 를 채운다. 자리가 모두 project_constants.py 의 글 상수인 줄은 이 트리 값으로 채운다.
+    그 밖의 자리(configure 가 셈하는 `SW_SHIPPING_GAME_NAME` 류)가 든 줄은 본 트리 configure 가 쓴 헤더 @p main_header_text 의 같은 꼴 줄을 그대로 쓴다.
+    그런 줄이 없으면 GeneratorError 다(짐작해 채우지 않는다)."""
+    list_line: list[str] = []
+    for line in template_text.splitlines():
+        list_unknown = [name for name in CMAKE_PLACEHOLDER_PATTERN.findall(line) if isinstance(getattr(project_constants, name.removeprefix("SW_"), None), str) is False]
+        if list_unknown:
+            pattern = CMAKE_PLACEHOLDER_PATTERN.sub(lambda _: "(.*?)", re.escape(line))
+            matched = re.search("^" + pattern + r"\r?$", main_header_text, re.MULTILINE)
+            if matched is None:
+                raise GeneratorError(CONFIG_CONSTANTS_TEMPLATE, f"{', '.join(list_unknown)} 는 configure 가 셈하는 값인데 본 트리 {CONFIG_CONSTANTS_HEADER} 에 같은 꼴 줄이 없다 — 본 트리를 다시 configure 한다")
+            list_line.append(matched.group(0).rstrip("\r"))
+            continue
+        list_line.append(CMAKE_PLACEHOLDER_PATTERN.sub(lambda match: getattr(project_constants, match.group(1).removeprefix("SW_")), line))
+    return "\n".join(list_line) + "\n"
+
+
+def write_tree_config_headers(output_root: Path, main_config_dir: Path) -> list[str]:
+    """이 트리의 configure 생성기(가드 생성기 뺌)와 상수 헤더 틀(`render_config_constants`, 본 트리 헤더는 @p main_config_dir)로 `<output_root>/sw/config` 를 쓴다 —
+    configure 와 같은 함수 · 틀이다. 진 생성기의 글(`GeneratorError`)을 돌려준다. 같은 내용이면 다시 쓰지 않는다(`write_generated_file`)."""
     list_error: list[str] = []
     for generator in find_generators():
         if type(generator).__module__ in GUARD_GENERATOR_MODULES:
@@ -244,6 +267,13 @@ def write_tree_config_headers(output_root: Path) -> list[str]:
                 generator.generate(output_root / "sw" / "config")
         except GeneratorError as exception:
             list_error.append(str(exception))
+    main_header = main_config_dir / CONFIG_CONSTANTS_HEADER
+    try:
+        text = render_config_constants((get_project_root() / CONFIG_CONSTANTS_TEMPLATE).read_text(encoding="utf-8"),
+                                       main_header.read_text(encoding="utf-8") if main_header.is_file() else "")
+        write_generated_file(output_root / "sw" / "config" / CONFIG_CONSTANTS_HEADER, text, tag="syntax", quiet=True)
+    except GeneratorError as exception:
+        list_error.append(str(exception))
     return list_error
 
 
@@ -1033,7 +1063,7 @@ class SyntaxCommand(Command):
             write_tree_guards(tree_guard_dir, rebuild_target_guards)
             what = "층 · 타깃 표" if rebuild_target_guards else "층 표(타깃 표는 main 과 같아 본 트리 가드)"
             print(f"[syntax] 이 트리의 {what}로 가드를 다시 만들었다: {tree_guard_dir} ({time.monotonic() - started:.0f} s)", flush=True)
-            list_config_error = write_tree_config_headers(config_dir)
+            list_config_error = write_tree_config_headers(config_dir, main_root / "build" / args.preset / "generated" / "sw" / "config")
             for line in list_config_error:
                 print(f"  configure 생성기: {line}")
             if list_config_error:

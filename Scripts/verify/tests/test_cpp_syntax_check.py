@@ -23,7 +23,7 @@ from verify.cpp_syntax_check import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFL
                            find_parser_problem, find_reflection_problems, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_unity_units, make_generated_units,
                            make_header_units, make_parser_arguments, make_units, prepend_include, read_include_dropping_headers, read_link_binaries, read_other_platform_folders,
-                           read_reflection_folders,
+                           read_reflection_folders, render_config_constants,
                            retarget_layer_guard, retarget_target_guard, rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
                            write_tree_config_headers)
 from common.compile_database import BUILT_CXX_FOLDERS, added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
@@ -31,6 +31,7 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, run_git_or_raise  # noqa: E402
 from common.layer_table import MODULE_ROOT_FOLDER, read_layer_table  # noqa: E402
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES  # noqa: E402
+from generators.generator_output import GeneratorError  # noqa: E402
 from generators.module_layer_guards import collect_module_layer_guards, get_layer_guard_name  # noqa: E402
 
 SOURCE_ROOT = Path(__file__).resolve().parents[3] / "Source"
@@ -438,11 +439,20 @@ class ConfigHeaderTest(unittest.TestCase):
     def test_tree_generators_write_config_headers_without_guards(self) -> None:
         """본 트리 빌드에 없는 생성 헤더(AutomationReportKeys.gen.h 류)를 이 트리 원본으로 쓴다. 가드 생성기는 `write_tree_guards` 몫이라 돌지 않는다."""
         with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary).resolve()
-            self.assertEqual(write_tree_config_headers(output), [])
+            output = Path(temporary).resolve() / "tree"
+            main_config = write(Path(temporary).resolve() / "main/ConfigConstants.h", '    inline constexpr const utf8* kShippingGameName = "";\n').parent
+            self.assertEqual(write_tree_config_headers(output, main_config), [])
             self.assertTrue((output / "sw/config/AutomationReportKeys.gen.h").is_file())
+            self.assertIn('kFileActiveGame = "ActiveGame.txt"', (output / "sw/config/ConfigConstants.h").read_text(encoding="utf-8"))
             self.assertEqual(sorted(path.name for path in output.iterdir()), ["sw"])
             self.assertEqual(sorted(path.name for path in (output / "sw").iterdir()), ["config"])
+
+    def test_constants_come_from_this_tree_and_configure_values_from_the_main_header(self) -> None:
+        """틀이 새 상수를 더하면 본 트리 헤더에 없어도 이 트리 값으로 채운다. configure 가 셈하는 값은 본 트리 헤더의 같은 꼴 줄이고, 없으면 짐작하지 않고 멈춘다."""
+        template = 'a = "@SW_FILE_ACTIVE_GAME@/@SW_DIR_CONFIG@";\nb = "@SW_SHIPPING_GAME_NAME@";\n'
+        self.assertEqual(render_config_constants(template, 'x\r\nb = "Hub";\r\n'), 'a = "ActiveGame.txt/Config";\nb = "Hub";\n')
+        with self.assertRaises(GeneratorError):
+            render_config_constants(template, 'a = "old";\n')
 
 
 class ChangedBaseTest(unittest.TestCase):
