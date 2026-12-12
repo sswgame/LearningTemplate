@@ -203,7 +203,7 @@ namespace sw
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataCould", "Light probe data '%#' could not be loaded (%#) - the volume gives no indirect light until it is baked again", _probeDataPath.c_str(),
-                             loaded.error().message() );
+                             loaded.error() );
             return;
         }
         if ( _probeData._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )

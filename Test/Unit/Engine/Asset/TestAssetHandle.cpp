@@ -86,7 +86,7 @@ namespace
                 ThreadUtil::yield();
             }
             if ( _loadError.empty() == false )
-                return sw::unexpected( Error{ ErrorKind::ExternalFailure, "fake load failed", _loadError } ); // 글은 "fake load failed (<이유>)"
+                return sw::unexpected( Error{ ErrorKind::ExternalFailure, "fake load failed", _loadError } ); // 글은 "fake load failed: <이유>"
             return {};
         }
         bool                          hasCompletion() const override { return _bHasCompletion != SW_FALSE; }
@@ -203,7 +203,7 @@ SW_TEST_CASE( AssetHandleTest, LoadFailureCarriesTheReason )
     SW_EXPECT_NULL( handle.wait() );
     SW_EXPECT_TRUE( handle.hasFailed() );
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, handle.getState() );
-    SW_EXPECT_TRUE( handle.getError() == "fake load failed (disk read failed)" );
+    SW_EXPECT_TRUE( handle.getError() == "fake load failed: disk read failed" );
     SW_EXPECT_NULL( handle.get() );
     SW_EXPECT_EQUAL( 0u, pOperation->_beginCount );
     SW_EXPECT_EQUAL( 0u, pOperation->_awaitingCount );

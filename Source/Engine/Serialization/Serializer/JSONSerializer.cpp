@@ -89,8 +89,7 @@ namespace sw
                 expected<string> text = field.dump();
                 if ( text.has_value() == false )
                 {
-                    SW_LOG_WARNING_ID( "Serialization.OrphanNotWritable", "'%#' could not be kept as JSON text: %# (%#) - value dropped", name, text.error().message(),
-                                       text.error().detail() );
+                    SW_LOG_WARNING_ID( "Serialization.OrphanNotWritable", "'%#' could not be kept as JSON text: %# - value dropped", name, text.error() );
                     return nullopt;
                 }
                 return std::move( *text );
@@ -679,7 +678,7 @@ namespace sw
         const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, params, context );
         if ( built.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "JSONSerializer.NotWritten", "%# was not written: %# (%#)", absPath.c_str(), built.error().message(), built.error().detail() );
+            SW_LOG_ERROR_ID( "JSONSerializer.NotWritten", "%# was not written: %#", absPath.c_str(), built.error() );
             return false;
         }
         return doc.saveToFile( absPath, JSONSerializerInternal::toDumpIndent( params ) );
@@ -788,8 +787,8 @@ namespace sw
             return std::move( text ).value();
         // 이 글은 다른 글 값(XML 속성 · 맵 키 · 표시 글) 안에 들어간다 — 그 쓰기 창구(`ValueSerializer::valueToText`)는 실패를 올릴 길이 없다.
         // 잘못된 UTF-8 은 U+FFFD 로 바꿔 쓰고(JSONWriter 와 같은 규칙) 오류로 알린다 — 빈 글로 값을 지우지 않고, 조용히 넘기지도 않는다.
-        SW_LOG_ERROR_ID( "JSONSerializer.NestedObjectInvalidUTF8", "Nested %# written into a text value has invalid UTF-8 - replaced with U+FFFD: %# (%#)", typeInfo._name.c_str(),
-                         text.error().message(), text.error().detail() );
+        SW_LOG_ERROR_ID( "JSONSerializer.NestedObjectInvalidUTF8", "Nested %# written into a text value has invalid UTF-8 - replaced with U+FFFD: %#", typeInfo._name.c_str(),
+                         text.error() );
         return doc.getRoot().describe();
     }
 

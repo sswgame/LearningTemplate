@@ -186,7 +186,7 @@ namespace sw
             return false;
         const expected<VoxelBlockIndex> added = addBlock( block );
         if ( added.has_value() == false )
-            context.addError( "VoxelBlockCatalog.BlockNotAdded", "block '%#' was not added: %# (%#)", block._id.c_str(), added.error().message(), added.error().detail() );
+            context.addError( "VoxelBlockCatalog.BlockNotAdded", "block '%#' was not added: %#", block._id.c_str(), added.error() );
         return added.has_value();
     }
 } // namespace sw

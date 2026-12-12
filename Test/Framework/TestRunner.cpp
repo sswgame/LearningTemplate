@@ -808,7 +808,7 @@ namespace sw::test
         else
         {
             StringBuilder<constant::buffer::kMax512> waitError;
-            waitError.appendFormat( "[test runner] could not wait for the child: %# %#\n", waited.error().message(), waited.error().detail() );
+            waitError.appendFormat( "[test runner] could not wait for the child: %#\n", waited.error() );
             result._output += waitError.view();
         }
         watchThread       = thread{};                                    // 정지를 요청하고 합류한다

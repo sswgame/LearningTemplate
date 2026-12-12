@@ -175,7 +175,7 @@ namespace sw::editor
                 if ( roundTrip.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "%#: %# (%#)", listArgument[0], roundTrip.error().message(), roundTrip.error().detail() );
+                    replyBuilder.appendFormat( "%#: %#", listArgument[0], roundTrip.error() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -204,7 +204,7 @@ namespace sw::editor
                 }
                 const expected<void> locked = EditorSaveFileLock::lock( listPath );
                 if ( locked.has_value() == false )
-                    return DevCommandFailure::make( AutomationStep::describeReason( locked.error() ) );
+                    return DevCommandFailure::make( toString( locked.error() ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "locked %# file(s) of %#", listPath.size(), listArgument[0] );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );

@@ -103,8 +103,8 @@ namespace sw
                     const expected<void> sections = mesh != nullptr ? FoliageComponent::validateMeshSections( foliageMesh, *mesh ) : expected<void>{};
                     if ( sections.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "FoliageComponent.FoliageMeshSections", "Foliage layer '%#': mesh '%#' is not drawn - %# (%#)", layer._name.c_str(), foliageMesh._meshID.c_str(),
-                                         sections.error().message(), sections.error().detail() );
+                        SW_LOG_ERROR_ID( "FoliageComponent.FoliageMeshSections", "Foliage layer '%#': mesh '%#' is not drawn - %#", layer._name.c_str(), foliageMesh._meshID.c_str(),
+                                         sections.error() );
                         mesh = nullptr;
                     }
                     outListRadius.push_back( mesh != nullptr ? computeOriginRadius( *mesh ) : 0.0f );
@@ -794,7 +794,7 @@ namespace sw
         const expected<map<FoliageCellKey, vector<uint32>>> cells = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, 4.0f ) );
         if ( cells.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), cells.error().message() );
+            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), cells.error() );
             return;
         }
         const map<FoliageCellKey, vector<uint32>>& mapCellToInstance = *cells;

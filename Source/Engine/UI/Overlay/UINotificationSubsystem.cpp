@@ -250,7 +250,7 @@ namespace sw
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, pStack->computeTreeDepth() ) : unexpected( document.error() );
         if ( built.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationEntryFailed", "[UI] Notification entry failed: %# (%#)", built.error().message(), built.error().detail() );
+            SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationEntryFailed", "[UI] Notification entry failed: %#", built.error() );
             return;
         }
         unique_ptr<Widget> widget = std::move( *built );

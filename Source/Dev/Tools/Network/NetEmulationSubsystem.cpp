@@ -50,7 +50,7 @@ namespace sw
                 const expected<NetEmulationConditions> conditions = NetEmulationConditions::parseOverrides( overrideText.c_str(), NetEmulationConditions{} );
                 if ( conditions.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationInvalid", "gv_netEmulation* values are invalid (%#: %#) - no emulation", conditions.error().message(), conditions.error().detail() );
+                    SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationInvalid", "gv_netEmulation* values are invalid (%#) - no emulation", conditions.error() );
                     return NetEmulationConditions{};
                 }
                 return *conditions;
@@ -153,7 +153,7 @@ namespace sw
                 {
                     const Error&                             error = upConditions.has_value() ? downConditions.error() : upConditions.error();
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "net.emulation: %# '%#'", error.message(), error.detail() );
+                    replyBuilder.appendFormat( "net.emulation: %#", error );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )

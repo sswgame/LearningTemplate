@@ -54,16 +54,6 @@ namespace sw::editor
                 return {};
             }
 
-            /** @brief 개발 명령 답 글로 씁니다(`<문장>: <대상>`). */
-            static string makeReply( const Error& error )
-            {
-                StringBuilder<constant::buffer::kMax512> textBuilder;
-                textBuilder.append( error.message() );
-                if ( error.detail().empty() == false )
-                    textBuilder.appendFormat( ": %#", error.detail() );
-                return string( textBuilder.view() );
-            }
-
             /** @brief 비교 결과 한 줄입니다(탭 · 명령 답). */
             static string describeComparison( const EditorStateHashComparison& comparison )
             {
@@ -123,12 +113,12 @@ namespace sw::editor
                 bool                    bDone                   = false;
                 const expected<void>    loadSessionServerResult = loadSessionServer( 0 );
                 if ( loadSessionServerResult.has_value() == false )
-                    return DevCommandFailure::make( makeReply( loadSessionServerResult.error() ) );
+                    return DevCommandFailure::make( toString( loadSessionServerResult.error() ) );
                 if ( bServer )
                 {
                     const expected<void> loaded = loadSessionServer( 1 );
                     if ( loaded.has_value() == false )
-                        return DevCommandFailure::make( makeReply( loaded.error() ) );
+                        return DevCommandFailure::make( toString( loaded.error() ) );
                     bDone = compare.compareObjectsFromChannels();
                 }
                 else
@@ -188,7 +178,7 @@ namespace sw::editor
                 EditorStateHashCompare& compare  = getCompare();
                 const expected<void>    loaded   = loadSessionServer( 0 );
                 if ( loaded.has_value() == false )
-                    return DevCommandFailure::make( makeReply( loaded.error() ) );
+                    return DevCommandFailure::make( toString( loaded.error() ) );
                 if ( bSave )
                 {
                     StringBuilder<constant::buffer::kMax512> replyBuilder;
@@ -288,7 +278,7 @@ namespace sw::editor
     {
         const expected<void> loaded = MultiplayerSyncViewModelInternal::loadSessionServer( sourceIndex );
         if ( loaded.has_value() == false )
-            SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotRead", "Sync could not read the session server's history: %#: %#", loaded.error().message(), loaded.error().detail() );
+            SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotRead", "Sync could not read the session server's history: %#", loaded.error() );
     }
 
     void MultiplayerSyncViewModel::requestClientHistory( int32 sourceIndex, int32 processIndex )

@@ -344,7 +344,7 @@ namespace sw::editor
         {
             const expected<void> picked = session.setTargetFromSelection(); // 메인 씬의 선택(위 `UseSelectionForParam` 과 같다)
             if ( picked.has_value() == false )
-                SW_LOG_WARNING_ID( "MeshModifiersPanel.MeshModifiersNeedObject", "Mesh modifiers could not take the selection: %# (%#)", picked.error().message(), picked.error().detail() );
+                SW_LOG_WARNING_ID( "MeshModifiersPanel.MeshModifiersNeedObject", "Mesh modifiers could not take the selection: %#", picked.error() );
         }
         ImGui::SameLine();
         if ( session.hasTarget() )

@@ -179,7 +179,7 @@ namespace sw
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _gamePack._packRoot.get() );
         if ( packs.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %# (%#)", _gamePack._packRoot.c_str(), packs.error().message(), packs.error().detail() );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %#", _gamePack._packRoot.c_str(), packs.error() );
             return;
         }
         ( *packs )->collectOwners( kManifestKind, outListName );
@@ -233,7 +233,7 @@ namespace sw
         const expected<string> found = makeAssetPath( packConfig, name );
         if ( found.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.NotDeclared", "Minigame '%#' is not in the pack manifest: %# (%#)", name, found.error().message(), found.error().detail() );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.NotDeclared", "Minigame '%#' is not in the pack manifest: %#", name, found.error() );
             return false;
         }
         const string& assetPath = *found;
@@ -904,7 +904,7 @@ namespace sw
         const expected<shared_ptr<const ContentPackList>> packs   = ContentPackList::loadCached( _gamePack._packRoot.get() ); // 이름마다 목록을 다시 읽지 않는다
         if ( packs.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %# (%#)", _gamePack._packRoot.c_str(), packs.error().message(), packs.error().detail() );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %#", _gamePack._packRoot.c_str(), packs.error() );
             return;
         }
         string         found;

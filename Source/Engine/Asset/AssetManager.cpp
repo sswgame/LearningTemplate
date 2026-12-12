@@ -226,8 +226,7 @@ namespace sw
             } );
             if ( packs.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetManager.GamePackListNotMounted", "Cooked content: the packs of game '%#' are not all mounted - %# '%#'", pGameConfig->_packRoot.c_str(), packs.error().message(),
-                                 packs.error().detail() );
+                SW_LOG_ERROR_ID( "AssetManager.GamePackListNotMounted", "Cooked content: the packs of game '%#' are not all mounted - %#", pGameConfig->_packRoot.c_str(), packs.error() );
                 return false;
             }
         }
@@ -532,7 +531,7 @@ namespace sw
                 const expected<AssetPackIndex> index = AssetPackIndex::parseText( text, indexID );
                 if ( index.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "AssetManager.PackIndexInvalid", "Cooked content: %# - %# '%#'", indexID, index.error().message(), index.error().detail() );
+                    SW_LOG_ERROR_ID( "AssetManager.PackIndexInvalid", "Cooked content: %# - %#", indexID, index.error() );
                     return false;
                 }
                 AssetIndexLayer layer{ indexID, {} };
@@ -557,12 +556,12 @@ namespace sw
             const AbsolutePath   cachePath = AssetScanCache::makeLocalPath( "AssetIdentityScan.bin" );
             const expected<void> loaded    = cache.load( cachePath );
             if ( loaded.has_value() == false )
-                SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheDropped", "%# '%#' - scanning every source asset", loaded.error().message(), loaded.error().detail() );
+                SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheDropped", "%# - scanning every source asset", loaded.error() );
             vector<AssetIdentityIssue> listIssue;
             const AssetDatabase        database = AssetDatabase::scan( roots._content, rules, listIssue, &cache );
             const expected<void>       saved    = cache.save( cachePath );
             if ( saved.has_value() == false )
-                SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheNotSaved", "%# '%#' - the next run scans again", saved.error().message(), saved.error().detail() );
+                SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheNotSaved", "%# - the next run scans again", saved.error() );
             if ( listIssue.empty() == false )
             {
                 SW_LOG_WARNING_ID( "AssetManager.SourceIndexIssues", "Source content: %# asset identity issues (first: %#) - their GUID references will not resolve; run py -3 -m Scripts asset-ids --fix",
@@ -600,7 +599,7 @@ namespace sw
             const expected<AssetPackIndex> index = AssetPackIndex::parseText( listPatchText[patchIndex], listPatchSource[patchIndex] );
             if ( index.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %# '%#'", AssetPackIndex::kFileName, listPatchSource[patchIndex], index.error().message(), index.error().detail() );
+                SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %#", AssetPackIndex::kFileName, listPatchSource[patchIndex], index.error() );
                 return false;
             }
             AssetIndexLayer layer{ listPatchSource[patchIndex], {}, index->_listRedirect };
@@ -613,7 +612,7 @@ namespace sw
         expected<AssetIndex> registry = AssetIndex::merge( listLayer );
         if ( registry.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %# '%#'", registry.error().message(), registry.error().detail() );
+            SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %#", registry.error() );
             return false;
         }
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );

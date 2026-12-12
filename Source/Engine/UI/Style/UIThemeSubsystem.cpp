@@ -58,7 +58,7 @@ namespace sw
                 const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheetCache.acquire( path, tagOverride );
                 if ( sheet.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "UIThemeSubsystem.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %# (%#)", sheet.error().message(), sheet.error().detail() );
+                    SW_LOG_ERROR_ID( "UIThemeSubsystem.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %#", sheet.error() );
                     continue;
                 }
                 inoutListSheet.push_back( *sheet );

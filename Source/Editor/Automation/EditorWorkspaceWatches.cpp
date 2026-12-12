@@ -377,7 +377,7 @@ namespace sw::editor
             if ( state.has_value() == false )
             {
                 // 저장하지 못한 오브젝트는 0 으로 접는다 — 해시가 같아 보이지 않게 오류를 남긴다.
-                SW_LOG_ERROR_ID( "EditorWorkspaceWatches.StateNotSaved", "Scene hash: '%#' could not be saved: %# (%#)", pObject->getName().c_str(), state.error().message(), state.error().detail() );
+                SW_LOG_ERROR_ID( "EditorWorkspaceWatches.StateNotSaved", "Scene hash: '%#' could not be saved: %#", pObject->getName().c_str(), state.error() );
                 listEntry.emplace_back( std::move( key ), uint64{ 0 } );
                 return;
             }

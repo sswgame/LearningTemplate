@@ -93,7 +93,7 @@ namespace sw
             const expected<int32> added = outRace.addRacer( *_pVehicle, racer != kPlayerRacer || bAutoPlay );
             if ( added.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "KartRacing.RacerRefused", "Kart race game mode: kart %# could not enter the race (%#)", racer, added.error().message() );
+                SW_LOG_ERROR_ID( "KartRacing.RacerRefused", "Kart race game mode: kart %# could not enter the race - %#", racer, added.error() );
                 return false;
             }
         }

@@ -104,7 +104,7 @@ namespace sw::editor
         expected<EditorThemeConfig> config = loadThemeFile( *themeFile );
         if ( config.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "EditorThemeTokens.ThemeTokensNotLoaded", "Theme tokens were not loaded: %# (%#)", config.error().message(), config.error().detail() );
+            SW_LOG_ERROR_ID( "EditorThemeTokens.ThemeTokensNotLoaded", "Theme tokens were not loaded: %#", config.error() );
             return false;
         }
         outConfig = std::move( *config );

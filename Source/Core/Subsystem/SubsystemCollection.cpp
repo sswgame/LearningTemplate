@@ -110,7 +110,7 @@ namespace sw
         if ( result.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
-            errorBuilder.appendFormat( "%#: %#", result.error().message(), result.error().detail() );
+            errorBuilder.appendFormat( "%#", result.error() );
             _error = string( errorBuilder.view() );
             return false;
         }

@@ -211,7 +211,7 @@ namespace sw::editor
                 const expected<void> packed = OutfitAtlasLayout::pack( listSource, atlasSize, padding, outListRect );
                 if ( packed.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasLayout", "Outfit atlas layout: %# '%#'", packed.error().message(), packed.error().detail() );
+                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasLayout", "Outfit atlas layout: %#", packed.error() );
                     return false;
                 }
                 return true;
@@ -230,7 +230,7 @@ namespace sw::editor
                 expected<MeshMergeResult> merged = CharacterMeshUtil::mergeMeshes( listMergePart, &hooks );
                 if ( merged.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMerge", "Outfit atlas merge: %# '%#'", merged.error().message(), merged.error().detail() );
+                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMerge", "Outfit atlas merge: %#", merged.error() );
                     return false;
                 }
                 outMerged = std::move( *merged );
@@ -258,7 +258,7 @@ namespace sw::editor
                                                                                   static_cast<uint32>( image._height ), outListAtlas[mapIndex] );
                         if ( blitted.has_value() == false )
                         {
-                            SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasCompose", "Outfit atlas compose: %# '%#'", blitted.error().message(), blitted.error().detail() );
+                            SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasCompose", "Outfit atlas compose: %#", blitted.error() );
                             return false;
                         }
                     }
@@ -524,7 +524,7 @@ namespace sw::editor
         if ( derivedDataCache.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
+            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
         return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, nullptr, *derivedDataCache );

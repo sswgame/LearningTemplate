@@ -346,8 +346,7 @@ namespace sw
             expected<string> text = LiveOpsProtocol::writeEventJSON( definition );
             if ( text.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "LiveOpsLogic.EventNotWritable", "Live event '%#' could not be written as JSON: %# (%#) - left out of the list", definition._eventID, text.error().message(),
-                                 text.error().detail() );
+                SW_LOG_ERROR_ID( "LiveOpsLogic.EventNotWritable", "Live event '%#' could not be written as JSON: %# - left out of the list", definition._eventID, text.error() );
                 continue;
             }
             outListJSON.push_back( std::move( *text ) );

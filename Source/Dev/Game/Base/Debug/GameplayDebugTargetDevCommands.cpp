@@ -34,7 +34,7 @@ namespace sw
                     if ( target.has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax512> replyBuilder;
-                        replyBuilder.appendFormat( "debug.target: %# %#", target.error().message(), target.error().detail() );
+                        replyBuilder.appendFormat( "debug.target: %#", target.error() );
                         return DevCommandFailure::make( replyBuilder.view() );
                     }
                     GameplayDebugTarget::setTarget( *target );

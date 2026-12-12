@@ -519,7 +519,7 @@ namespace sw
                     if ( manifest.has_value() == false )
                     {
                         if ( manifest.error().kind() != ErrorKind::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(원본 도메인)
-                            SW_LOG_ERROR_ID( "ContentPackKindSource.ManifestInvalid", "%# '%#'", manifest.error().message(), manifest.error().detail() );
+                            SW_LOG_ERROR_ID( "ContentPackKindSource.ManifestInvalid", "%#", manifest.error() );
                         continue;
                     }
                     for ( const ContentPackEntry& entry : manifest->getEntries() )

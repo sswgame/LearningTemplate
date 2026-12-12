@@ -11,7 +11,6 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
-#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationSet.h"
@@ -137,7 +136,7 @@ namespace sw::editor
         {
             _packDataState = PackDataState::Invalid;
             StringBuilder<constant::buffer::kMax512> message;
-            message.appendFormat( "Character editor data has no path: %# (%#)", path.error().message(), path.error().detail() );
+            message.appendFormat( "Character editor data has no path: %#", path.error() );
             _packDataMessage = string( message.view() );
             return;
         }
@@ -457,7 +456,7 @@ namespace sw::editor
         const expected<hashed_string> mirrored = _pose.mirrorBone( _selectedBone, _sockets.getMirrorRules() );
         if ( mirrored.has_value() == false )
         {
-            _status = EditorDisplayNameUtil::makeStatusText( mirrored.error() );
+            _status = toString( mirrored.error() );
             return;
         }
         _selectedBone = *mirrored;
@@ -603,7 +602,7 @@ namespace sw::editor
         if ( loaded.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Preset '%#' could not be opened - %#", name, loaded.error().message() );
+            status.appendFormat( "Preset '%#' could not be opened - %#", name, loaded.error() );
             _status = string( status.view() );
             return;
         }
@@ -664,9 +663,7 @@ namespace sw::editor
         if ( made.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Data preset could not be made - %#", made.error().message() );
-            if ( made.error().detail().empty() == false )
-                status.appendFormat( " (%#)", made.error().detail() );
+            status.appendFormat( "Data preset could not be made - %#", made.error() );
             _status = string( status.view() );
             return false;
         }
@@ -815,12 +812,12 @@ namespace sw::editor
 
     void CharacterEditorViewModel::reportEdit( const expected<void>& result )
     {
-        _status = result.has_value() ? string{} : EditorDisplayNameUtil::makeStatusText( result.error() );
+        _status = result.has_value() ? string{} : toString( result.error() );
     }
 
     void CharacterEditorViewModel::reportEdit( const expected<bool>& result )
     {
-        _status = result.has_value() ? string{} : EditorDisplayNameUtil::makeStatusText( result.error() );
+        _status = result.has_value() ? string{} : toString( result.error() );
     }
 } // namespace sw::editor
 

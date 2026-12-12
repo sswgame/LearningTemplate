@@ -25,7 +25,7 @@ namespace sw
             const expected<void> read = project.loadFromFile( normalized );
             if ( read.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotRead", "Localization cook could not read project '%#': %# (%#)", normalized.str(), read.error().message(), read.error().detail() );
+                SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotRead", "Localization cook could not read project '%#': %#", normalized.str(), read.error() );
                 inoutPass.addFailure();
                 return;
             }

@@ -65,9 +65,7 @@ namespace
             SW_REQUIRE_FALSE( result.has_value() );
             SW_EXPECT_FALSE( parsed.isParsed() );
             SW_EXPECT_TRUE( parsed.getElements().empty() );
-            StringBuilder<constant::buffer::kMax256> reasonBuilder;
-            reasonBuilder.appendFormat( "%#: %#", result.error().detail(), result.error().message() );
-            const string reason( reasonBuilder.view() );
+            const string reason = toString( result.error() );
             SW_EXPECT_TRUE_MSG( reason.find( pExpectedError ) != string::npos, reason.c_str() );
         }
 
@@ -696,7 +694,7 @@ SW_TEST_CASE( CatalogTableEditModelTest, DescribesWhatChangedOrWhyItWasRefused )
 
     const expected<string, string> refused = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, document.getGroups()[0]._listRow[0], "nope", "" }.apply( document );
     SW_REQUIRE_FALSE( refused.has_value() );
-    SW_EXPECT_TRUE( refused.error() == "nope: the element has no such attribute" ); // 거절의 이유가 대상(속성 이름)과 함께 나온다
+    SW_EXPECT_TRUE( refused.error() == "the element has no such attribute: nope" ); // 거절의 이유가 대상(속성 이름)과 함께 나온다(`문장: 대상`)
 }
 
 // ---------------------------------------------------------------------- 파일 목록

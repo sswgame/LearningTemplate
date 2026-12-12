@@ -265,7 +265,7 @@ namespace sw
 
     SubsystemInitResult AutomationUserDataSubsystem::reject( const Error& error )
     {
-        SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#: %#", error.message(), error.detail() );
+        SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#", error );
         // 시작할 수 없는 자동화 실행 — 초기화 실패(17)가 아니라 로드 오류(11)로 끝낸다(`App::getInitFailureExitCode`)
         engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::LoadError );
         return SubsystemInitResult::Failed;

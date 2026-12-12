@@ -599,8 +599,7 @@ namespace sw
             expected<string> manifestText = manifest.dump( -1 );
             if ( manifestText.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "CrashReportSubsystem.ManifestNotWritable", "Crash report manifest in %# could not be written as JSON: %# (%#) - not sent", folder.str(), manifestText.error().message(),
-                                 manifestText.error().detail() );
+                SW_LOG_ERROR_ID( "CrashReportSubsystem.ManifestNotWritable", "Crash report manifest in %# could not be written as JSON: %# - not sent", folder.str(), manifestText.error() );
                 continue;
             }
             report._manifest = std::move( *manifestText );

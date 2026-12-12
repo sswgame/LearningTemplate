@@ -664,13 +664,13 @@ namespace sw::editor
         const AbsolutePath   cachePath = AssetScanCache::makeLocalPath( "EditorAssetIndex.bin" );
         const expected<void> loaded    = cache.load( cachePath );
         if ( loaded.has_value() == false )
-            SW_LOG_INFO_ID( "EditorAssetIndex.ScanCacheDropped", "%# '%#' - reading every asset", loaded.error().message(), loaded.error().detail() );
+            SW_LOG_INFO_ID( "EditorAssetIndex.ScanCacheDropped", "%# - reading every asset", loaded.error() );
         EditorAssetIndex::scan( contentRoot, AssetPaths::getScratchFolderPath(), data, pTasks, stopToken, &cache );
         if ( stopToken.isStopRequested() )
             return; // 종료가 시작돼 스캔이 중간에 멈췄다 — 불완전한 색인 · 캐시를 싣지 않는다
         const expected<void> saved = cache.save( cachePath );
         if ( saved.has_value() == false )
-            SW_LOG_INFO_ID( "EditorAssetIndex.ScanCacheNotSaved", "%# '%#' - the next start reads again", saved.error().message(), saved.error().detail() );
+            SW_LOG_INFO_ID( "EditorAssetIndex.ScanCacheNotSaved", "%# - the next start reads again", saved.error() );
 
         publish( pState, generation, std::move( data ) );
     }

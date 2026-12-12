@@ -180,7 +180,7 @@ namespace sw
         expected<void> size = ReflectionProbeAssetInternal::validateSizeInRange( _resolution, _levelCount );
         if ( size.has_value() == false )
         {
-            context.addError( "ReflectionProbeAsset.Invalid", "%#", size.error().message() );
+            context.addError( "ReflectionProbeAsset.Invalid", "%#", size.error() );
             return;
         }
         if ( _listTexel.size() != static_cast<size_t>( _resolution ) * _resolution * _levelCount )

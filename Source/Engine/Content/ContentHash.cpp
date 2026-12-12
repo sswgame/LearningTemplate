@@ -47,7 +47,7 @@ namespace sw
             {
                 const expected<void> loaded = engine::getSubsystem<ContentHashCacheSubsystem>().load( ContentHashCacheSubsystem::makeLocalCachePath() );
                 if ( loaded.has_value() == false )
-                    SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheDropped", "Content hash cache dropped - every file is hashed again: %# (%#)", loaded.error().message(), loaded.error().detail() );
+                    SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheDropped", "Content hash cache dropped - every file is hashed again: %#", loaded.error() );
             }
         };
     } // namespace
@@ -288,7 +288,7 @@ namespace sw
         ContentHashInternal::loadLocalCache();
         const expected<void> saved = engine::getSubsystem<ContentHashCacheSubsystem>().save();
         if ( saved.has_value() == false )
-            SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %# (%#)", saved.error().message(), saved.error().detail() );
+            SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %#", saved.error() );
     }
 
 } // namespace sw

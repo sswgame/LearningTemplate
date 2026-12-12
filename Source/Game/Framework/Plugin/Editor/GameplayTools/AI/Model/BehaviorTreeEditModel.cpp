@@ -6,7 +6,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
@@ -453,8 +452,8 @@ namespace sw::editor
         if ( parsed.has_value() == false )
         {
             // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
-            outStatus = EditorDisplayNameUtil::makeStatusText( parsed.error() );
-            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %# (%#)", path, parsed.error().message(), parsed.error().detail() );
+            outStatus = toString( parsed.error() );
+            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %#", path, parsed.error() );
             return ToolAssetLoadResult::Malformed;
         }
         outStatus = "Loaded";
@@ -477,7 +476,7 @@ namespace sw::editor
             return reread.parse( text ).has_value() ? reread.write() : string{};
         }, deltaText );
         if ( delta.has_value() == false )
-            return unexpected( Error{ ErrorKind::Unsupported, "Not saved: the edit cannot be written as a difference from the base (or a node without an id changed)", delta.error().detail() } );
+            return unexpected( Error{ ErrorKind::Unsupported, "Not saved: the edit cannot be written as a difference from the base (or a node without an id changed)", delta.error() } );
         return deltaText;
     }
 

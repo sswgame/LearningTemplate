@@ -126,7 +126,7 @@ namespace sw
         const expected<ContentPackList> packs = ContentPackList::load( gamePackRoot.get() );
         if ( packs.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "CookCache.PackListUnreadable", "Cook: the packs of game '%#' could not be listed - %# (%#)", gamePackRoot.c_str(), packs.error().message(), packs.error().detail() );
+            SW_LOG_ERROR_ID( "CookCache.PackListUnreadable", "Cook: the packs of game '%#' could not be listed - %#", gamePackRoot.c_str(), packs.error() );
             return false;
         }
         outListPackRoot = packs->collectPackRoots();

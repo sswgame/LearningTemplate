@@ -915,7 +915,7 @@ namespace sw::editor
         if ( derivedDataCache.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
+            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
         return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
@@ -1043,7 +1043,7 @@ namespace sw::editor
         if ( derivedDataCache.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
+            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
         AssetImportSummary summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );

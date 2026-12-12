@@ -127,7 +127,7 @@ namespace sw::editor
                                                         : VrmAvatarDef::readVrm0Avatar( vrm0, names, &inoutResult._listIgnoredAvatarKey );
         if ( avatar.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModelImporter.VRM", "VRM '%#': %# (%#)", sourcePath, avatar.error().message(), avatar.error().detail() );
+            SW_LOG_ERROR_ID( "ModelImporter.VRM", "VRM '%#': %#", sourcePath, avatar.error() );
             return false;
         }
         inoutResult._avatar = std::move( *avatar );

@@ -728,7 +728,7 @@ namespace sw
             expected<string> baseState = ObjectStateSerializer::save( scratch.findGameObjectByID( scratchPartID ), SerializeFormat::XML, params );
             if ( baseState.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "PrefabAsset.NestedPartBaseNotSaved", "Nested part '%#' base state could not be saved: %# (%#)", partPath.c_str(), baseState.error().message(), baseState.error().detail() );
+                SW_LOG_WARNING_ID( "PrefabAsset.NestedPartBaseNotSaved", "Nested part '%#' base state could not be saved: %#", partPath.c_str(), baseState.error() );
                 return false;
             }
             mapBaseState[partPath] = std::move( *baseState );
@@ -754,7 +754,7 @@ namespace sw
             const expected<void>   overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseIt->second, part._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
             if ( overrides.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "PrefabAsset.NestedPartOverridesCould", "Nested part '%#' overrides could not be computed: %# (%#)", partPath.c_str(), overrides.error().message(), overrides.error().detail() );
+                SW_LOG_WARNING_ID( "PrefabAsset.NestedPartOverridesCould", "Nested part '%#' overrides could not be computed: %#", partPath.c_str(), overrides.error() );
                 return false;
             }
             if ( part._overrideXML.empty() == false )

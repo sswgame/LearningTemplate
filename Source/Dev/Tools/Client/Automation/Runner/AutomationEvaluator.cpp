@@ -258,7 +258,7 @@ namespace sw
             const expected<bool> increaseMatch = Internal::matchesIncrease( step, value._number, pStored );
             if ( increaseMatch.has_value() == false )
             {
-                text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, AutomationStep::describeReason( increaseMatch.error() ) );
+                text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
                 outMessage = string( text.view() );
                 return false;
             }
@@ -287,7 +287,7 @@ namespace sw
             { return params._isAsset.get(); } );
             if ( asset.has_value() == false )
             {
-                outMessage = AutomationStep::describeReason( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                outMessage = toString( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                 return false;
             }
             bOk = valueText == *asset;
@@ -315,7 +315,7 @@ namespace sw
                 const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
                 if ( comparison.has_value() == false )
                 {
-                    outMessage = AutomationStep::describeReason( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return false;
                 }
                 bOk = Internal::matchesNumber( *comparison, value._number, rule );
@@ -508,7 +508,7 @@ namespace sw
         const expected<AutomationStepArgsUtil::ExpectImageArgs> args = AutomationStepArgsUtil::parseExpectImage( step );
         if ( args.has_value() == false )
         {
-            context.recordFailure( step, AutomationStep::describeReason( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+            context.recordFailure( step, toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
             return;
         }
         // 골든은 백엔드마다 따로다(래스터 · 정밀도 차가 백엔드마다 다르다). 시나리오 안에서 백엔드를 바꿀 수 있어 단언하는 때의 백엔드를 쓴다.
@@ -545,7 +545,7 @@ namespace sw
         if ( _goldenPolicy.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not compare the images: %#", AutomationStep::describeReason( _goldenPolicy.error() ) );
+            text.appendFormat( "could not compare the images: %#", toString( _goldenPolicy.error() ) );
             context.recordFailure( step, text.view() );
             return;
         }
@@ -572,7 +572,7 @@ namespace sw
         if ( compared.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not compare the images: %#", AutomationStep::describeReason( compared.error() ) );
+            text.appendFormat( "could not compare the images: %#", toString( compared.error() ) );
             context.recordFailure( step, text.view() );
             return;
         }
@@ -639,20 +639,20 @@ namespace sw
         const expected<AutomationStepArgsUtil::ExpectImageArgs> parsedArgs = AutomationStepArgsUtil::parseExpectImage( step );
         if ( parsedArgs.has_value() == false )
         {
-            context.recordFailure( step, AutomationStep::describeReason( parsedArgs.error() ) ); // 미룰 때 읽혔다 — 그 뒤 단계가 바뀌었다(핫 리로드)
+            context.recordFailure( step, toString( parsedArgs.error() ) ); // 미룰 때 읽혔다 — 그 뒤 단계가 바뀌었다(핫 리로드)
             return;
         }
         if ( _goldenPolicy.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not judge the image: %#", AutomationStep::describeReason( _goldenPolicy.error() ) );
+            text.appendFormat( "could not judge the image: %#", toString( _goldenPolicy.error() ) );
             context.recordFailure( step, text.view() );
             return;
         }
         if ( _goldenWriteMode.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not judge the image: %#", AutomationStep::describeReason( _goldenWriteMode.error() ) );
+            text.appendFormat( "could not judge the image: %#", toString( _goldenWriteMode.error() ) );
             context.recordFailure( step, text.view() );
             return;
         }
@@ -666,7 +666,7 @@ namespace sw
         if ( loaded.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not read the image: %#", AutomationStep::describeReason( loaded.error() ) );
+            text.appendFormat( "could not read the image: %#", toString( loaded.error() ) );
             context.recordFailure( step, text.view() );
             return;
         }
@@ -784,7 +784,7 @@ namespace sw
             }
             case GoldenAction::FailUnreadable:
             {
-                context.recordFailure( step, AutomationStep::describeReason( compared.error() ) );
+                context.recordFailure( step, toString( compared.error() ) );
                 return;
             }
             case GoldenAction::Fail:
@@ -810,7 +810,7 @@ namespace sw
             if ( commit.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "could not write the golden %#: %#", goldenID, AutomationStep::describeReason( commit.error() ) );
+                text.appendFormat( "could not write the golden %#: %#", goldenID, toString( commit.error() ) );
                 context.recordFailure( step, text.view() );
                 return;
             }

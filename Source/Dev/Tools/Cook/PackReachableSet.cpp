@@ -438,7 +438,7 @@ namespace sw
                     expected<ContentPackManifest> manifest = readManifest( packRoot );
                     if ( manifest.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "PackReachability.ManifestInvalid", "Pack cook: pack %# - %# '%#'", packRoot, manifest.error().message(), manifest.error().detail() );
+                        SW_LOG_ERROR_ID( "PackReachability.ManifestInvalid", "Pack cook: pack %# - %#", packRoot, manifest.error() );
                         _bFailed = true;
                         return nullopt;
                     }
@@ -458,7 +458,7 @@ namespace sw
                     { return readManifest( listedRoot ); } );
                     if ( list.has_value() )
                         return std::move( *list );
-                    SW_LOG_ERROR_ID( "PackReachability.PackListUnreadable", "Pack cook: the packs of %# could not be listed - %# '%#'", packRoot, list.error().message(), list.error().detail() );
+                    SW_LOG_ERROR_ID( "PackReachability.PackListUnreadable", "Pack cook: the packs of %# could not be listed - %#", packRoot, list.error() );
                     return nullopt;
                 }
 
@@ -473,7 +473,7 @@ namespace sw
                     expected<string> assetID = ContentPackManifest::makeEntryID( packRoot, entry, bFound ? optional<string>{ std::move( guidAssetID ) } : nullopt );
                     if ( assetID.has_value() )
                         return PathText::normalizePath( PathText::trimTrailingSlashes( *assetID ) ).str();
-                    SW_LOG_ERROR_ID( "PackReachability.ManifestEntryUnresolved", "Pack cook: %# - %# '%#'", ContentPackManifest::makeAssetID( packRoot ), assetID.error().message(), assetID.error().detail() );
+                    SW_LOG_ERROR_ID( "PackReachability.ManifestEntryUnresolved", "Pack cook: %# - %#", ContentPackManifest::makeAssetID( packRoot ), assetID.error() );
                     _bFailed = true;
                     return {};
                 }
@@ -513,7 +513,7 @@ namespace sw
                         const expected<ContentPackKindMatch> settingsEntry = packs->findKind( constant::path::kGameSettingsKind, {} );
                         if ( settingsEntry.has_value() == false )
                         {
-                            SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings - %# '%#'", gameDomain, settingsEntry.error().message(), settingsEntry.error().detail() );
+                            SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings - %#", gameDomain, settingsEntry.error() );
                             _bFailed = true;
                             continue;
                         }
@@ -566,7 +566,7 @@ namespace sw
                     const expected<ContentPackKindMatch> entry = packs->findKind( kind, {} );
                     if ( entry.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataKindUnknown", "Pack cook: %#: <RequiredData kind=\"%#\"> - %# '%#'", settingsID, kind, entry.error().message(), entry.error().detail() );
+                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataKindUnknown", "Pack cook: %#: <RequiredData kind=\"%#\"> - %#", settingsID, kind, entry.error() );
                         _bFailed = true;
                         return 0;
                     }

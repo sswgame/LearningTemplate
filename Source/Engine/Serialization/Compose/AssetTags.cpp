@@ -115,7 +115,7 @@ namespace sw
             {
                 vector<string> listAxis;
                 AssetTags::collectAxisNames( listAxis );
-                SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# '%#' (축: %#)", text, tag.error().message(), tag.error().detail(), StringUtil::join( listAxis, ", " ).c_str() );
+                SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# (축: %#)", text, tag.error(), StringUtil::join( listAxis, ", " ).c_str() );
                 return false;
             }
             *static_cast<AssetTagName*>( pPointer ) = std::move( *tag );
@@ -221,7 +221,7 @@ namespace sw
         const expected<void> valid = value.empty() ? expected<void>{} : AssetTagsInternal::isValidValue( *pAxis, value );
         if ( valid.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetTags.InvalidValue", "Asset tag not set: %# '%#'", valid.error().message(), valid.error().detail() );
+            SW_LOG_ERROR_ID( "AssetTags.InvalidValue", "Asset tag not set: %#", valid.error() );
             return false;
         }
         const string tag = value.empty() ? string{} : AssetTagsInternal::makeTag( axisName, value );
@@ -245,7 +245,7 @@ namespace sw
             const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
             if ( valid.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetTags.InvalidValue2", "Asset tags not set: %# '%#'", valid.error().message(), valid.error().detail() );
+                SW_LOG_ERROR_ID( "AssetTags.InvalidValue2", "Asset tags not set: %#", valid.error() );
                 return false;
             }
             listTag.push_back( AssetTagsInternal::makeTag( axisName, value ) );
@@ -269,7 +269,7 @@ namespace sw
         const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
         if ( valid.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetTags.InvalidValue3", "Asset tag not set: %# '%#'", valid.error().message(), valid.error().detail() );
+            SW_LOG_ERROR_ID( "AssetTags.InvalidValue3", "Asset tag not set: %#", valid.error() );
             return false;
         }
         const string tag = AssetTagsInternal::makeTag( axisName, value );
@@ -312,7 +312,7 @@ namespace sw
             const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, string_view( tag ).substr( separator + 1 ) );
             if ( valid.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetTags.InvalidValue4", "Asset tags not set: %# '%#'", valid.error().message(), valid.error().detail() );
+                SW_LOG_ERROR_ID( "AssetTags.InvalidValue4", "Asset tags not set: %#", valid.error() );
                 return false;
             }
         }
@@ -394,7 +394,7 @@ namespace sw
             const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
             if ( valid.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetTags.InvalidValue5", "Asset tags not added: %# '%#'", valid.error().message(), valid.error().detail() );
+                SW_LOG_ERROR_ID( "AssetTags.InvalidValue5", "Asset tags not added: %#", valid.error() );
                 return {};
             }
             contribution._listTag.push_back( AssetTagsInternal::makeTag( axisName, value ) );

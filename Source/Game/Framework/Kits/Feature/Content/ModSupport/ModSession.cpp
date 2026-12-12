@@ -66,7 +66,7 @@ namespace sw
                 const expected<AssetPackIndex> index = AssetPackIndex::parseText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), packPath );
                 if ( index.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ModSession.IndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, AssetPackIndex::kFileName, index.error().message() );
+                    SW_LOG_ERROR_ID( "ModSession.IndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, AssetPackIndex::kFileName, index.error() );
                     return false;
                 }
                 for ( const AssetPackIndexEntry& entry : index->_listEntry )
@@ -103,7 +103,7 @@ namespace sw
                 const expected<MaterialTagIndex> index = MaterialTagIndex::parseText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), packPath );
                 if ( index.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ModSession.MaterialIndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, MaterialTagIndex::kFileName, index.error().message() );
+                    SW_LOG_ERROR_ID( "ModSession.MaterialIndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, MaterialTagIndex::kFileName, index.error() );
                     return false;
                 }
                 // 이 팩의 자기 에셋 GUID(참조 글) — 에셋 색인은 위 `isModIndexOwnContent` 가 따로 본다.
@@ -207,7 +207,7 @@ namespace sw
         const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
         if ( path.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModSession.ExportNoSettings", "mod.pack: the game has no mod support settings path: %# (%#)", path.error().message(), path.error().detail() );
+            SW_LOG_ERROR_ID( "ModSession.ExportNoSettings", "mod.pack: the game has no mod support settings path: %#", path.error() );
             return false;
         }
         ModSupportSettings settings;
@@ -255,7 +255,7 @@ namespace sw
         const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
         if ( path.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModSession.NoSettingsPath", "Mods were requested (%#) but the game has no mod support settings path: %# (%#)", gv_modList.get(), path.error().message(), path.error().detail() );
+            SW_LOG_ERROR_ID( "ModSession.NoSettingsPath", "Mods were requested (%#) but the game has no mod support settings path: %#", gv_modList.get(), path.error() );
             return false;
         }
         ModSupportSettings settings;

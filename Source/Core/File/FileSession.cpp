@@ -105,9 +105,9 @@ namespace sw
                     // 소스 트리는 세션 폴더에 파일 트랜잭션 저널 · 저장 잠금 장부 · 자동 저장 넘겨받기를 둔다(에디터 데이터를 지키는 기록이라 멈춘다).
                     // 배포본에서 잃는 것은 크래시 뒤 `.tmp` 회수뿐이라 기동을 막지 않는다.
                     if ( ProcessRoots::get()._bSourceTree == 1 )
-                        reportFatalError( "FileSession: could not open the process file session under '%#': %# (%#)", root.str(), opened.error().message(), opened.error().detail() );
-                    SW_LOG_ERROR_ID( "FileSession.NotRecorded", "Could not open the process file session under '%#': %# (%#) - atomic writes go on unrecorded, so a crash can leave their temp files",
-                                     root.str(), opened.error().message(), opened.error().detail() );
+                        reportFatalError( "FileSession: could not open the process file session under '%#': %#", root.str(), opened.error() );
+                    SW_LOG_ERROR_ID( "FileSession.NotRecorded", "Could not open the process file session under '%#': %# - atomic writes go on unrecorded, so a crash can leave their temp files",
+                                     root.str(), opened.error() );
                 }
                 return *pSession; // 주인이 끝났는지 가릴 수 없는 플랫폼은 기록해도 거둘 수 없다
             }

@@ -1484,7 +1484,7 @@ namespace sw::editor
         cut.fillPieces( pieces, listLeafOrder, fractureSettings, bProxy, asset );
         const expected<void> valid = ValidationContext::validateToExpected( asset, {} );
         if ( valid.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "fracture produced an invalid asset", valid.error().message() } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "fracture produced an invalid asset", valid.error() } );
         return asset;
     }
 } // namespace sw::editor

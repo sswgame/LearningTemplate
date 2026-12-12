@@ -151,14 +151,9 @@ namespace sw
         else
             written = unexpected( finished.error() ); // 기록이 중간에 끊겼다(씬이 바뀌거나 내려감) — 그 까닭은 앞서 남겼다
         if ( written.has_value() )
-        {
             SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordWritten", "Replay recording written to '%#' (%# chunks)", _launchRecordPath.c_str(), finished->getChunks().size() );
-        }
         else
-        {
-            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotWritten", "Replay recording requested by -replayRecord was not written to '%#': %# (%#)", _launchRecordPath.c_str(), written.error().message(),
-                             written.error().detail() );
-        }
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotWritten", "Replay recording requested by -replayRecord was not written to '%#': %#", _launchRecordPath.c_str(), written.error() );
         _launchRecordPath      = AbsolutePath{};
         _launchRecordTickLimit = 0;
         return written.has_value();
@@ -186,7 +181,7 @@ namespace sw
             const expected<void> started = startRecording( ReplaySubsystemInternal::kLaunchKeyIntervalTicks );
             if ( started.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotStarted", "-replayRecord could not start recording: %# (%#)", started.error().message(), started.error().detail() );
+                SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotStarted", "-replayRecord could not start recording: %#", started.error() );
                 ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
                 return;
             }
@@ -200,15 +195,14 @@ namespace sw
         expected<ReplayFile> read = readFile( pLaunch->getPlayPath() );
         if ( read.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayRefused", "-replay could not read '%#': %# - the game quits", pLaunch->getPlayPath().c_str(), read.error().message() );
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayRefused", "-replay could not read '%#': %# - the game quits", pLaunch->getPlayPath().c_str(), read.error() );
             ReplaySubsystemInternal::requestQuit( ProcessExitCode::LoadError );
             return;
         }
         const expected<void> started = startPlayback( std::move( *read ) );
         if ( started.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayNotStarted", "-replay could not start playing '%#': %# (%#) - the game quits", pLaunch->getPlayPath().c_str(), started.error().message(),
-                             started.error().detail() );
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayNotStarted", "-replay could not start playing '%#': %# - the game quits", pLaunch->getPlayPath().c_str(), started.error() );
             ReplaySubsystemInternal::requestQuit( ProcessExitCode::LoadError );
             return;
         }

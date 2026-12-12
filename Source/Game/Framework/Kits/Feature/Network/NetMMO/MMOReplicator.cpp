@@ -159,7 +159,7 @@ namespace sw
         const expected<void> interest = _interest.initialize( cellGrid.getCellSize(), settings._enterRadius, settings._leaveRadius );
         if ( interest.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorRefusedStartEnter", "MMOReplicator: refused to start - %# (enter %#, leave %#)", interest.error().message(), settings._enterRadius, settings._leaveRadius );
+            SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorRefusedStartEnter", "MMOReplicator: refused to start - %# (enter %#, leave %#)", interest.error(), settings._enterRadius, settings._leaveRadius );
             return false;
         }
         _pHost             = pHost;

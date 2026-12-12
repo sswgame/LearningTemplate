@@ -220,7 +220,7 @@ namespace sw::test
             return string{};
         // 문장은 짧은 리터럴이고 대상은 `Error::kDetailCapacity`(383) 바이트 이하라 512 에 다 들어간다.
         utf8 arrBuffer[constant::buffer::kMax512];
-        formatTruncated( arrBuffer, constant::buffer::kMax512, "%# %#", result.error().message(), result.error().detail() );
+        formatTruncated( arrBuffer, constant::buffer::kMax512, "%#", result.error() );
         return string( arrBuffer );
     }
 

@@ -38,6 +38,6 @@ namespace sw
         // 검사 몸통은 Core(NetSendThrottle)에 있어 Engine 의 ValidationContext 를 못 본다. 그 오류 값을 여기서 문맥으로 옮긴다.
         const expected<void> valid = NetSendThrottle::validate( makeThrottleConfig(), _maxBytesPerSecond );
         if ( valid.has_value() == false )
-            context.addError( "NetSendThrottleSettings.Invalid", "_netSendThrottle: %# (%#)", valid.error().message(), valid.error().detail() );
+            context.addError( "NetSendThrottleSettings.Invalid", "_netSendThrottle: %#", valid.error() );
     }
 } // namespace sw

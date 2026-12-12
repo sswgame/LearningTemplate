@@ -146,7 +146,7 @@ namespace sw
                 if ( result.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "AppearanceSelection.ValuesNotWritten", "Customization values of schema '%#' (version %#) cannot be written: %# - written as defaults", pSchema->_id.c_str(), values.getSchemaVersion().value_or( 0 ),
-                                       result.error().message() );
+                                       result.error() );
                     return CustomizationValueSet{};
                 }
                 return upgraded;
@@ -328,7 +328,7 @@ namespace sw
                 if ( result.has_value() )
                     return;
                 SW_LOG_WARNING_ID( "AppearanceSelection.ValuesNotMigrated", "Customization values of schema '%#' (version %#) cannot be upgraded: %# - dropped", pSchema->_id.c_str(), inoutValues.getSchemaVersion().value_or( 0 ),
-                                   result.error().message() );
+                                   result.error() );
                 for ( const CustomizationValue& value : inoutValues.getValues() )
                 {
                     addDropped( outReport, value._parameter );

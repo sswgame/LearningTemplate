@@ -224,8 +224,7 @@ namespace sw
             const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( vsResult._bytecode, targetFormat );
             if ( reflected.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#': %# (%#)", desc._vertexShaderPath, reflected.error().message(),
-                                 reflected.error().detail() );
+                SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#': %#", desc._vertexShaderPath, reflected.error() );
                 return false;
             }
             outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( *reflected );

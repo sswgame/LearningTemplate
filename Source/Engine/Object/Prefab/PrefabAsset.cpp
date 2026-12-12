@@ -727,7 +727,7 @@ namespace sw
         const expected<string> stateText = root.has( PrefabAssetInternal::kNestedList ) ? stateDoc.dump( 0 ) : doc.dump( 0 );
         if ( stateText.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateNotWritable", "Prefab state could not be written as JSON: %# (%#) - %#", stateText.error().message(), stateText.error().detail(), sourceName );
+            SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateNotWritable", "Prefab state could not be written as JSON: %# - %#", stateText.error(), sourceName );
             return false;
         }
         _stateData = *stateText;
@@ -1053,8 +1053,7 @@ namespace sw
             const expected<string> variantText = variantDoc.dump( 0 );
             if ( variantText.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.PrefabVariantNotWritable", "Prefab variant '%#' could not be written as JSON: %# (%#); nothing written: %#", _name, variantText.error().message(),
-                                 variantText.error().detail(), absPath.str() );
+                SW_LOG_ERROR_ID( "PrefabAsset.PrefabVariantNotWritable", "Prefab variant '%#' could not be written as JSON: %#; nothing written: %#", _name, variantText.error(), absPath.str() );
                 return false;
             }
             if ( FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( variantText->data() ), variantText->size() ).has_value() == false )
@@ -1085,8 +1084,7 @@ namespace sw
             const expected<string> nestedText = doc.dump( 0 );
             if ( nestedText.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.PrefabNestedNotWritable", "Prefab '%#' could not be written as JSON: %# (%#); nothing written: %#", _name, nestedText.error().message(),
-                                 nestedText.error().detail(), absPath.str() );
+                SW_LOG_ERROR_ID( "PrefabAsset.PrefabNestedNotWritable", "Prefab '%#' could not be written as JSON: %#; nothing written: %#", _name, nestedText.error(), absPath.str() );
                 return false;
             }
             jsonString = *nestedText;
@@ -1166,7 +1164,7 @@ namespace sw
         _name                           = pGameObject->getName().c_str();
         expected<string> state          = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, saveParams );
         if ( state.has_value() == false )
-            SW_LOG_ERROR_ID( "PrefabAsset.StateNotCaptured", "Prefab '%#' could not capture its object state: %# (%#)", _name, state.error().message(), state.error().detail() );
+            SW_LOG_ERROR_ID( "PrefabAsset.StateNotCaptured", "Prefab '%#' could not capture its object state: %#", _name, state.error() );
         _stateData   = state.has_value() ? std::move( *state ) : string{};
         _stateFormat = SerializeFormat::XML;
         _bValid      = state.has_value() ? SW_TRUE : SW_FALSE;
@@ -1198,7 +1196,7 @@ namespace sw
         expected<string> state          = ObjectStateSerializer::save( pBase, SerializeFormat::XML, saveParams );
         if ( state.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PrefabOverrides.BaseStateNotSaved", "Prefab base state could not be saved: %# (%#)", state.error().message(), state.error().detail() );
+            SW_LOG_ERROR_ID( "PrefabOverrides.BaseStateNotSaved", "Prefab base state could not be saved: %#", state.error() );
             outStateXML.clear();
             return false;
         }
@@ -1281,7 +1279,7 @@ namespace sw
         expected<string>       text = ObjectStateSerializer::save( pTemp, targetFormat, saveParams );
         if ( text.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.StateNotConverted", "Prefab '%#' state could not be written in the other format: %# (%#)", _name, text.error().message(), text.error().detail() );
+            SW_LOG_ERROR_ID( "PrefabAsset.StateNotConverted", "Prefab '%#' state could not be written in the other format: %#", _name, text.error() );
             return {};
         }
         return std::move( *text );

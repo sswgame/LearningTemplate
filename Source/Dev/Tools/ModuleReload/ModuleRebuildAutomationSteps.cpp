@@ -67,7 +67,7 @@ namespace sw
                     if ( applied.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax1024> message;
-                        message.assignFormatTruncated( "%#: %#", applied.error().message(), applied.error().detail() );
+                        message.assignFormatTruncated( "%#", applied.error() );
                         context.recordFailure( step, message.view() );
                         return true;
                     }

@@ -97,7 +97,7 @@ namespace sw
         const expected<void> read = _history.readChunks( file, "replay" );
         if ( read.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "ControlSceneRewindWorld.IntentsNotRead", "Replay: the intent track could not be read: %# (%#)", read.error().message(), read.error().detail() );
+        SW_LOG_ERROR_ID( "ControlSceneRewindWorld.IntentsNotRead", "Replay: the intent track could not be read: %#", read.error() );
         return false;
     }
 

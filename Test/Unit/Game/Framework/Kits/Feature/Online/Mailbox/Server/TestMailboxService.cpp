@@ -544,7 +544,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( unnamedJSON.view() ), kNow );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
-    error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
+    error1Builder.appendFormat( "%#", failed1.error() );
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.find( "_storeName" ) != string::npos );
 }

@@ -303,7 +303,7 @@ namespace sw
         const expected<ShaderRequestLog> requestLog = readFolder( folder );
         if ( requestLog.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ShaderRequestLog.ReadFailed", "%#: %#", requestLog.error().message(), requestLog.error().detail() );
+            SW_LOG_ERROR_ID( "ShaderRequestLog.ReadFailed", "%#", requestLog.error() );
             return false;
         }
         if ( requestLog->size() == 0 )

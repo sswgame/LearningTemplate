@@ -214,7 +214,7 @@ namespace sw::editor
             const expected<ProfilerTraceMerged> merged = ProfilerTraceExport::mergeTraceJSON( listInput );
             if ( merged.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "NetPlay.TracesCouldNotMerged", "Traces could not be merged: %# %#", merged.error().message(), merged.error().detail() );
+                SW_LOG_WARNING_ID( "NetPlay.TracesCouldNotMerged", "Traces could not be merged: %#", merged.error() );
                 return mergedPath;
             }
             mergedPath = input._traceFolder.join( EditorNetPlaySessionSubsystem::kMergedTraceFileName );
@@ -349,7 +349,7 @@ namespace sw::editor
         {
             ScopedLock<mutex>                        lock{ pChild->_mutex };
             StringBuilder<constant::buffer::kMax512> lineBuilder;
-            lineBuilder.appendFormat( "[net play] could not wait for the process: %# %#", waited.error().message(), waited.error().detail() );
+            lineBuilder.appendFormat( "[net play] could not wait for the process: %#", waited.error() );
             pChild->_listPendingLine.push_back( string( lineBuilder.view() ) );
         }
         pChild->_exited.store( 2 );

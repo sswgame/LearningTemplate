@@ -106,7 +106,7 @@ namespace sw::editor
         {
             outPlan = EditorAssetMovePlan{};
             StringBuilder<constant::buffer::kMax256> failureBuilder;
-            failureBuilder.appendFormat( "%# '%#'", listMove.error().message(), listMove.error().detail() );
+            failureBuilder.appendFormat( "%#", listMove.error() );
             outPlan._failure = string( failureBuilder.view() );
             return false;
         }
@@ -118,7 +118,7 @@ namespace sw::editor
         const expected<vector<EditorAssetMove>> collected = collectMovesToFolder( sourceAbs, folderAbs );
         if ( collected.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "ContentBrowserFileActions.NothingMoved", "Nothing was moved - %# '%#'", collected.error().message(), collected.error().detail() );
+            SW_LOG_WARNING_ID( "ContentBrowserFileActions.NothingMoved", "Nothing was moved - %#", collected.error() );
             return false;
         }
         const vector<EditorAssetMove>& listMove = *collected;

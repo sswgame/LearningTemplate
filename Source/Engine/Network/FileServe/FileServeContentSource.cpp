@@ -86,7 +86,7 @@ namespace sw
         expected<SecureURL> sameOrigin = _baseURL.parseSameOrigin( url );
         if ( sameOrigin.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "FileServe.RequestLeavesBaseURL", "Fileserve request '%#' was not sent: %# (%#)", url, sameOrigin.error().message(), sameOrigin.error().detail() );
+            SW_LOG_WARNING_ID( "FileServe.RequestLeavesBaseURL", "Fileserve request '%#' was not sent: %#", url, sameOrigin.error() );
             return false;
         }
         HTTPRequest request;

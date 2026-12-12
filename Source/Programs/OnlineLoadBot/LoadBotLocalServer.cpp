@@ -159,7 +159,7 @@ namespace sw
         const UnixMilliseconds startMs = settings._startMs != UnixMilliseconds{ 0 } ? settings._startMs : WallClock::nowUnixMilliseconds();
         const expected<void>   started = _runtime->initialize( std::move( runtimeSettings ), startMs );
         if ( started.has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the online server runtime did not start", started.error().message() }.appendDetail( started.error().detail() ) );
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the online server runtime did not start", started.error() } );
         // 우편함이 첫 틱에 캠페인을 읽는다 — 그 전에 넣는다
         return Internal::seedCampaign( *_runtime->getContext()._pStore, startMs );
     }

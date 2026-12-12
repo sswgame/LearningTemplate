@@ -210,11 +210,7 @@ namespace sw::editor
 
     void CatalogDocument::setError( const Error& error )
     {
-        StringBuilder<constant::buffer::kMax512> errorBuilder;
-        if ( error.detail().empty() == false )
-            errorBuilder.appendFormat( "%#: ", error.detail() );
-        errorBuilder.append( error.message() );
-        _error = string( errorBuilder.view() );
+        _error = toString( error );
     }
 
     void CatalogDocument::rebuildFromText()

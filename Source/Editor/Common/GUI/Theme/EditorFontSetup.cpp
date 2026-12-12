@@ -31,7 +31,7 @@ namespace sw::editor
                 const expected<EditorThemeConfig> loaded    = EditorThemeTokens::loadTheme( themeName );
                 if ( loaded.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "EditorFontSetup.EditorFontSizeNeeds", "Editor font size needs the theme '%#' tokens: %# (%#)", themeName.c_str(), loaded.error().message(), loaded.error().detail() );
+                    SW_LOG_ERROR_ID( "EditorFontSetup.EditorFontSizeNeeds", "Editor font size needs the theme '%#' tokens: %#", themeName.c_str(), loaded.error() );
                     return false;
                 }
                 const EditorThemeConfig& theme = *loaded;

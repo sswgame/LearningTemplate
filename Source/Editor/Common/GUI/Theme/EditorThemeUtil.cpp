@@ -63,7 +63,7 @@ namespace sw::editor
                     string                      mismatchKey;
                     if ( loaded.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "EditorThemeUtil.ThemeTokensNotLoaded", "Theme tokens '%#' were not loaded: %# (%#)", name.c_str(), loaded.error().message(), loaded.error().detail() );
+                        SW_LOG_ERROR_ID( "EditorThemeUtil.ThemeTokensNotLoaded", "Theme tokens '%#' were not loaded: %#", name.c_str(), loaded.error() );
                     }
                     else if ( outListTheme.empty() == false && EditorThemeTokens::findKeyMismatch( outListTheme.front(), *loaded, mismatchKey ) )
                     {

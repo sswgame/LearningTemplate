@@ -49,7 +49,7 @@ namespace sw
             }
             const expected<PackWriteResult> closed = step.has_value() ? writer.close() : expected<PackWriteResult>( unexpected( step.error() ) );
             if ( closed.has_value() == false )
-                SW_LOG_WARNING_ID( "PackTestUtil.WriteFailed", "Test pack '%#' was not written: %# '%#'", packPath.str(), closed.error().message(), closed.error().detail() );
+                SW_LOG_WARNING_ID( "PackTestUtil.WriteFailed", "Test pack '%#' was not written: %#", packPath.str(), closed.error() );
             return closed.has_value();
         }
 

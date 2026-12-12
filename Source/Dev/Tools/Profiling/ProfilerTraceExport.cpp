@@ -1128,7 +1128,7 @@ namespace sw
         const expected<ProfilerTraceMerged> merged = mergeTraceJSON( listInput );
         if ( merged.has_value() == false )
         {
-            reply.appendFormat( "%#: %#", merged.error().message(), merged.error().detail() );
+            reply.appendFormat( "%#", merged.error() );
             return DevCommandFailure::make( reply.view() );
         }
         if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )

@@ -407,7 +407,7 @@ namespace sw
                         if ( loaded.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "fragment '%#' is not loaded: %#: %#", node._fragment, loaded.error().message(), loaded.error().detail() );
+                            message.assignFormatTruncated( "fragment '%#' is not loaded: %#", node._fragment, loaded.error() );
                             widget = failInstantiate( document, node, message );
                             return widget;
                         }

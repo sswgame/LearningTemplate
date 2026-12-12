@@ -121,7 +121,7 @@ namespace sw
         const expected<void> compiled = tryCompileText( text, outCall );
         if ( compiled.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "GameAction.Invalid", "%#: invalid action '%#': %# (%#)", sourceName, text, compiled.error().message(), compiled.error().detail() );
+        SW_LOG_ERROR_ID( "GameAction.Invalid", "%#: invalid action '%#': %#", sourceName, text, compiled.error() );
         return false;
     }
 

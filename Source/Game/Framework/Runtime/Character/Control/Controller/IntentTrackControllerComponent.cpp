@@ -32,7 +32,7 @@ namespace sw
         const expected<void> loaded = history.loadFromAsset( AssetID{ _trackFile.get() } );
         if ( loaded.has_value() == false ) // 씬 데이터의 칸은 에셋이다(작업 폴더 기준 디스크 경로가 아니다)
         {
-            SW_LOG_ERROR_ID( "IntentTrackControllerComponent.IntentTrackControllerCould", "Intent track controller could not load %# (%#)", loaded.error().message(), loaded.error().detail() );
+            SW_LOG_ERROR_ID( "IntentTrackControllerComponent.IntentTrackControllerCould", "Intent track controller could not load %#", loaded.error() );
             return;
         }
         if ( loadTrack( history, trackName ) == false )

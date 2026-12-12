@@ -58,7 +58,7 @@ namespace sw
         if ( sendURL.has_value() )
             _sendURL = std::move( *sendURL );
         else
-            SW_LOG_ERROR_ID( "FcmPushProvider.SendURLLeavesBaseURL", "FCM deliveries will be rejected: %# (%#)", sendURL.error().message(), sendURL.error().detail() );
+            SW_LOG_ERROR_ID( "FcmPushProvider.SendURLLeavesBaseURL", "FCM deliveries will be rejected: %#", sendURL.error() );
     }
 
     FCMPushProvider::~FCMPushProvider() = default;

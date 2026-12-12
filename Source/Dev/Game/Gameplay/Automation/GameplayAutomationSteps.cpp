@@ -121,7 +121,7 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::find( runner.findActiveObjectManager(), objectName );
                 if ( found.has_value() == false )
                 {
-                    runner.recordFailure( step, AutomationTarget::describe( found.error() ) );
+                    runner.recordFailure( step, toString( found.error() ) );
                     return nullptr;
                 }
                 return *found;

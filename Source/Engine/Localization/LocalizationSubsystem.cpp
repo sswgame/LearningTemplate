@@ -144,7 +144,7 @@ namespace sw
         const expected<void> read = loaded.loadFromDetachedText( xmlText, "<cultures>" );
         if ( read.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LocalizationSubsystem.CultureTableNotLoaded", "Culture table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
+            SW_LOG_ERROR_ID( "LocalizationSubsystem.CultureTableNotLoaded", "Culture table is not loaded: %#", read.error() );
             return false;
         }
         applyCultureTable( std::move( loaded ) );
@@ -203,7 +203,7 @@ namespace sw
         const expected<void> loadFromDetachedTextResult = outProject._project.loadFromDetachedText( text, projectPath );
         if ( loadFromDetachedTextResult.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", loadFromDetachedTextResult.error().message(), loadFromDetachedTextResult.error().detail() );
+            SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectNotLoaded", "Localization project is not loaded: %#", loadFromDetachedTextResult.error() );
             return false;
         }
         outProject._projectPath = string( projectPath );
@@ -223,7 +223,7 @@ namespace sw
                                           : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
             if ( read.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableNotLoaded", "String table '%#' is not loaded: %# (%#)", tablePath.c_str(), read.error().message(), read.error().detail() );
+                SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableNotLoaded", "String table '%#' is not loaded: %#", tablePath.c_str(), read.error() );
                 bAllRead = false;
                 continue;
             }
@@ -255,7 +255,7 @@ namespace sw
             const expected<void> read = translation.loadFromDetachedText( text, translationPath );
             if ( read.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "Localization.TranslationNotLoaded", "Translation table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
+                SW_LOG_ERROR_ID( "Localization.TranslationNotLoaded", "Translation table is not loaded: %#", read.error() );
                 bAllRead = false;
                 continue;
             }
@@ -283,7 +283,7 @@ namespace sw
         const expected<void> read = outProject._project.loadFromDetachedText( text, projectPath );
         if ( read.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", read.error().message(), read.error().detail() );
+            SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectNotLoaded", "Localization project is not loaded: %#", read.error() );
             return false;
         }
         outProject._projectPath = string( projectPath );
@@ -317,7 +317,7 @@ namespace sw
                 const expected<void> checked = validateKeyHashesLocked( &mounted, nullptr );
                 if ( checked.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %# (%#)", projectPath, checked.error().message(), checked.error().detail() );
+                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %#", projectPath, checked.error() );
                     return false;
                 }
             }
@@ -502,7 +502,7 @@ namespace sw
         const expected<void> read = languageCode.empty() ? expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the language code is empty" } ) } : table.loadFromDetachedText( xmlText, "<memory>" );
         if ( read.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "LocalizationSubsystem.TranslationXMLNotLoaded", "Translation XML for '%#' is not loaded: %# (%#)", languageCode, read.error().message(), read.error().detail() );
+            SW_LOG_WARNING_ID( "LocalizationSubsystem.TranslationXMLNotLoaded", "Translation XML for '%#' is not loaded: %#", languageCode, read.error() );
             return false;
         }
         string oldLanguage;
@@ -514,7 +514,7 @@ namespace sw
                 const expected<void> checked = validateKeyHashesLocked( nullptr, &table );
                 if ( checked.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Translation XML for '%#' is not loaded: %# (%#)", languageCode, checked.error().message(), checked.error().detail() );
+                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Translation XML for '%#' is not loaded: %#", languageCode, checked.error() );
                     return false;
                 }
             }
@@ -549,7 +549,7 @@ namespace sw
                 const expected<void> checked = validateKeyHashesLocked( nullptr, &incoming );
                 if ( checked.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localized string '%#' is not set: %# (%#)", key.c_str(), checked.error().message(), checked.error().detail() );
+                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localized string '%#' is not set: %#", key.c_str(), checked.error() );
                     return;
                 }
             }
@@ -593,7 +593,7 @@ namespace sw
         const expected<void>    parsed = table.parse( pData, size );
         if ( parsed.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "Localization.BinaryTableRejected", "Binary localization table is not loaded: %#", parsed.error().message() );
+            SW_LOG_WARNING_ID( "Localization.BinaryTableRejected", "Binary localization table is not loaded: %#", parsed.error() );
             return false;
         }
         // 문화권 검사와 경고는 잠금 밖에서 한다(잠금은 잎 잠금, 결정 5-3).
@@ -647,7 +647,7 @@ namespace sw
                     const expected<void> added = table.setText( key, entry._source );
                     if ( added.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "LocalizationSubsystem.CookKeyHashCollision", "Binary localization table '%#' is not cooked: %# (%#)", code.c_str(), added.error().message(), added.error().detail() );
+                        SW_LOG_ERROR_ID( "LocalizationSubsystem.CookKeyHashCollision", "Binary localization table '%#' is not cooked: %#", code.c_str(), added.error() );
                         return false;
                     }
                 }
@@ -665,7 +665,7 @@ namespace sw
                     const expected<void> added = table.setText( key, entry._text );
                     if ( added.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "LocalizationSubsystem.CookKeyHashCollision", "Binary localization table '%#' is not cooked: %# (%#)", code.c_str(), added.error().message(), added.error().detail() );
+                        SW_LOG_ERROR_ID( "LocalizationSubsystem.CookKeyHashCollision", "Binary localization table '%#' is not cooked: %#", code.c_str(), added.error() );
                         return false;
                     }
                 }
@@ -937,7 +937,7 @@ namespace sw
             const expected<void> parsed = read._table.parse( bytes.data(), bytes.size() );
             if ( parsed.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.CookedTableRejected", "Cooked localization table '%#' is not loaded: %#", read._tablePath, parsed.error().message() );
+                SW_LOG_ERROR_ID( "LocalizationSubsystem.CookedTableRejected", "Cooked localization table '%#' is not loaded: %#", read._tablePath, parsed.error() );
                 continue;
             }
             if ( normalizeLanguageCode( read._table.getCulture() ) != read._culture )
@@ -1341,8 +1341,7 @@ namespace sw
                 const expected<void> checked = validateKeyHashesLocked( &reloaded, nullptr );
                 if ( checked.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not reloaded - keeping the previous text: %# (%#)", projectPath.c_str(), checked.error().message(),
-                                     checked.error().detail() );
+                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not reloaded - keeping the previous text: %#", projectPath.c_str(), checked.error() );
                     return ReloadResult::Failed;
                 }
             }

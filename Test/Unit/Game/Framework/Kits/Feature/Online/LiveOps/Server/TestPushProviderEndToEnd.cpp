@@ -511,7 +511,7 @@ SW_TEST_CASE_F( PushEndToEndTest, BadSettingsStopAssembly )
     const auto failed1 = assemble();
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
-    error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
+    error1Builder.appendFormat( "%#", failed1.error() );
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.find( kAPNSEnv ) != string::npos );
     SW_EXPECT_EQUAL( 0, _providers.getProviderCount() );
@@ -569,7 +569,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
         const auto                 failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), now );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
-        error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
+        error1Builder.appendFormat( "%#", failed1.error() );
         const sw::string error1( error1Builder.view() );
         SW_EXPECT_TRUE( error1.find( "pushTrustFile" ) != string::npos );
     }

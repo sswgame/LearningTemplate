@@ -50,8 +50,7 @@ namespace sw
             const expected<void> linked = linkTelemetry( telemetryAddress );
             if ( linked.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "TelemetryUploadSubsystem.TelemetryNotLinked", "[TelemetryUpload] telemetry uploads to '%#' could not be set up - %# (%#)", telemetryAddress.c_str(), linked.error().message(),
-                                 linked.error().detail() );
+                SW_LOG_ERROR_ID( "TelemetryUploadSubsystem.TelemetryNotLinked", "[TelemetryUpload] telemetry uploads to '%#' could not be set up - %#", telemetryAddress.c_str(), linked.error() );
                 return SubsystemInitResult::Failed;
             }
         }
@@ -60,8 +59,7 @@ namespace sw
             const expected<void> linked = linkCrashReports( crashAddress );
             if ( linked.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "TelemetryUploadSubsystem.CrashNotLinked", "[TelemetryUpload] crash report uploads to '%#' could not be set up - %# (%#)", crashAddress.c_str(), linked.error().message(),
-                                 linked.error().detail() );
+                SW_LOG_ERROR_ID( "TelemetryUploadSubsystem.CrashNotLinked", "[TelemetryUpload] crash report uploads to '%#' could not be set up - %#", crashAddress.c_str(), linked.error() );
                 return SubsystemInitResult::Failed;
             }
         }

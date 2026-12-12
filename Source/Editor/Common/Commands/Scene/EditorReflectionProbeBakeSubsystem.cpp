@@ -91,7 +91,7 @@ namespace sw::editor
             const expected<void> made = ReflectionProbeBaker::makeProbeData( *input._pCapture, result._data );
             result._bSucceeded        = made.has_value();
             if ( made.has_value() == false )
-                result._error = string( made.error().message() );
+                result._error = toString( made.error() );
             if ( result._bSucceeded && result._data._listTexel.empty() )
             {
                 result._bSucceeded = false;
@@ -241,7 +241,7 @@ namespace sw::editor
         const expected<void>           captured = ReflectionProbeBaker::captureProbes( *pRenderThread, scene, listProbe, listCapture );
         if ( captured.has_value() == false || listCapture.empty() )
         {
-            reportFailure( captured.has_value() ? string( "the baker captured nothing" ) : string( captured.error().message() ) );
+            reportFailure( captured.has_value() ? string( "the baker captured nothing" ) : toString( captured.error() ) );
             return;
         }
         EditorReflectionProbeFilterInput input;

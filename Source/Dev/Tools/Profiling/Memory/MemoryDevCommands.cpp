@@ -36,7 +36,7 @@ namespace sw
                 if ( policy.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> reason;
-                    reason.appendFormat( "memory: %# - %#", policy.error().message(), policy.error().detail() );
+                    reason.appendFormat( "memory: %#", policy.error() );
                     return DevCommandFailure::make( reason.view() );
                 }
                 return std::move( *policy );

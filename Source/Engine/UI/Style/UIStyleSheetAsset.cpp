@@ -179,7 +179,7 @@ namespace sw
                         if ( transition.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "Rule _transition: %# '%#'", transition.error().message(), transition.error().detail() );
+                            message.assignFormatTruncated( "Rule _transition: %#", transition.error() );
                             return fail( context, node, message );
                         }
                     }
@@ -210,7 +210,7 @@ namespace sw
                     if ( selector.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "%# '%#'", selector.error().message(), selector.error().detail() );
+                        message.assignFormatTruncated( "%#", selector.error() );
                         return fail( context, element, message );
                     }
 

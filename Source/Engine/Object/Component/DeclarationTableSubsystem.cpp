@@ -40,7 +40,7 @@ namespace sw
                 const expected<ContentPackList> packs = ContentPackList::load( pGameConfig->_packRoot.get() );
                 if ( packs.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "DeclarationTable.PackListUnreadable", "the packs of game '%#' could not be listed: %# (%#)", pGameConfig->_packRoot.c_str(), packs.error().message(), packs.error().detail() );
+                    SW_LOG_ERROR_ID( "DeclarationTable.PackListUnreadable", "the packs of game '%#' could not be listed: %#", pGameConfig->_packRoot.c_str(), packs.error() );
                     return false;
                 }
                 for ( const ContentPackListEntry& pack : packs->getPacks() )
@@ -66,7 +66,7 @@ namespace sw
                 const expected<string> path = ContentPackManifest::makeEntryID( pack, *pEntry, pEntry->_guid.has_value() ? AssetIndex::resolve( *pEntry->_guid ) : nullopt );
                 if ( path.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %# (%#)", pack, file._pKind, path.error().message(), path.error().detail() );
+                    SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %#", pack, file._pKind, path.error() );
                     return false;
                 }
                 TTable table;
@@ -80,7 +80,7 @@ namespace sw
                 const expected<ContentPackManifest> manifest = ContentPackManifest::load( pack );
                 if ( manifest.has_value() == false && manifest.error().kind() != ErrorKind::NotFound )
                 {
-                    SW_LOG_ERROR_ID( "DeclarationTable.ManifestInvalid", "pack '%#': %# (%#)", pack, manifest.error().message(), manifest.error().detail() );
+                    SW_LOG_ERROR_ID( "DeclarationTable.ManifestInvalid", "pack '%#': %#", pack, manifest.error() );
                     return false;
                 }
                 const ContentPackManifest* const pManifest = manifest.has_value() ? &*manifest : nullptr;

@@ -104,7 +104,7 @@ namespace sw
             static void recordError( IAutomationStepContext& context, const AutomationStep& step, const utf8* pVerb, const Error& error )
             {
                 StringBuilder<constant::buffer::kMax1024> message;
-                message.appendFormat( "could not %#: %# (%#)", pVerb, error.message(), error.detail() );
+                message.appendFormat( "could not %#: %#", pVerb, error );
                 context.recordFailure( step, message.view() );
             }
 

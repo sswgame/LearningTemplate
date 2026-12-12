@@ -34,7 +34,7 @@ namespace sw
             static unexpected<DevCommandFailure> fail( const utf8* pVerb, const Error& error )
             {
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: could not %#: %# (%#)", pVerb, error.message(), error.detail() );
+                replyBuilder.appendFormat( "replay: could not %#: %#", pVerb, error );
                 return DevCommandFailure::make( replyBuilder.view() );
             }
 

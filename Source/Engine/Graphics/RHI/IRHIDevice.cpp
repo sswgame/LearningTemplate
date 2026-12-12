@@ -787,7 +787,7 @@ namespace sw
             const expected<RHIDiagnosticSwitches> switches     = resolveRHIDiagnosticSwitches( rhiConfig, pCommandLine, kCurrentRHIDiagnosticBuild );
             if ( switches.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "RHI.DiagnosticSwitchNotSet", "%# (-%#) - add it to Config/Engine/EngineConfig.json", switches.error().message(), switches.error().detail() );
+                SW_LOG_ERROR_ID( "RHI.DiagnosticSwitchNotSet", "%# - add it to Config/Engine/EngineConfig.json", switches.error() );
                 return false;
             }
             deviceDesc._bValidationLayer = switches->_bValidationLayer;

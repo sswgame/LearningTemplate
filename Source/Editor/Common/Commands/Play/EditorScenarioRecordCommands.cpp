@@ -38,14 +38,6 @@ namespace sw::editor
             /** @brief 확장 서브시스템 등록 순서입니다(베이크 서브시스템 9100 · 9110 뒤). */
             static constexpr uint32 kSubsystemOrder = 9120;
 
-            /** @brief 녹화 결과의 이유 글 `<이유> (<대상>)` 입니다. */
-            static string describe( const Error& error )
-            {
-                StringBuilder<constant::buffer::kMax256> reasonBuilder;
-                reasonBuilder.appendFormat( "%# (%#)", error.message(), error.detail() );
-                return string( reasonBuilder.view() );
-            }
-
             /** @brief 녹화를 시작하고 결과 글을 만듭니다. */
             static expected<string> start( EditorScenarioRecordSubsystem& recorder, string_view path )
             {
@@ -61,7 +53,7 @@ namespace sw::editor
             {
                 if ( result.has_value() )
                     return DevCommandReply::ok( *result );
-                return DevCommandFailure::make( describe( result.error() ) );
+                return DevCommandFailure::make( toString( result.error() ) );
             }
 
             static DevCommandResult runRecord( const vector<string>& listArgument )
@@ -82,7 +74,7 @@ namespace sw::editor
                 if ( result.has_value() )
                     SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", *result );
                 else
-                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", describe( result.error() ) );
+                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", result.error() );
             }
 
             /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 엔진 프레임의 실제 경과(재생과 같은 시계)와 함께 넘깁니다. */
@@ -161,7 +153,7 @@ namespace sw::editor
         if ( written.has_value() )
             SW_LOG_INFO_ID( "EditorScenarioRecord.SavedOnExit", "Recording ended with the editor - %#", *written );
         else
-            SW_LOG_WARNING_ID( "EditorScenarioRecord.LostOnExit", "Recording ended with the editor and could not be written: %#", EditorScenarioRecordCommandsInternal::describe( written.error() ) );
+            SW_LOG_WARNING_ID( "EditorScenarioRecord.LostOnExit", "Recording ended with the editor and could not be written: %#", written.error() );
     }
 
     string EditorScenarioRecordSubsystem::makeDefaultOutputPath()

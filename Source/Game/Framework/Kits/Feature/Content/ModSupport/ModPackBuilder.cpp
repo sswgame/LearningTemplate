@@ -130,7 +130,7 @@ namespace sw
             const expected<string> indexText = identityIndex.makeText();
             if ( indexText.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "ModPackBuilder.IndexInvalid", "Mod '%#' asset index - %# '%#'", contentFolder.str(), indexText.error().message(), indexText.error().detail() );
+                SW_LOG_ERROR_ID( "ModPackBuilder.IndexInvalid", "Mod '%#' asset index - %#", contentFolder.str(), indexText.error() );
                 return false;
             }
             listGenerated.emplace_back( AssetPackIndex::kFileName, vector<uint8>( indexText->begin(), indexText->end() ) );
@@ -140,7 +140,7 @@ namespace sw
             const expected<string> indexText = materialIndex.makeText();
             if ( indexText.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "ModPackBuilder.MaterialIndexInvalid", "Mod '%#' material index - %# '%#'", contentFolder.str(), indexText.error().message(), indexText.error().detail() );
+                SW_LOG_ERROR_ID( "ModPackBuilder.MaterialIndexInvalid", "Mod '%#' material index - %#", contentFolder.str(), indexText.error() );
                 return false;
             }
             listGenerated.emplace_back( MaterialTagIndex::kFileName, vector<uint8>( indexText->begin(), indexText->end() ) );
@@ -187,7 +187,7 @@ namespace sw
         const expected<PackWriteResult> closed = step.has_value() ? writer.close() : expected<PackWriteResult>( unexpected( step.error() ) );
         if ( closed.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModPackBuilder.CannotWrite", "Mod pack '%#' could not be written: %# '%#'", packPath.str(), closed.error().message(), closed.error().detail() );
+            SW_LOG_ERROR_ID( "ModPackBuilder.CannotWrite", "Mod pack '%#' could not be written: %#", packPath.str(), closed.error() );
             return false;
         }
         return true;

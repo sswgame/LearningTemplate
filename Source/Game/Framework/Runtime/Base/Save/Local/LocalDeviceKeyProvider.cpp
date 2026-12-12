@@ -106,7 +106,7 @@ namespace sw
         }
         if ( failure.has_value() == false )
             return true;
-        SW_LOG_ERROR_ID( "LocalDeviceKeyProvider.KeyUnavailable", "%# (%#)", failure->message(), failure->detail() );
+        SW_LOG_ERROR_ID( "LocalDeviceKeyProvider.KeyUnavailable", "%#", *failure );
         return false;
     }
 

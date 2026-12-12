@@ -903,8 +903,8 @@ namespace sw
         const expected<string> text = dump( indent );
         if ( text.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "JSONDocument.DumpFailed", "JSON document could not be written - %# was not written: %# (%#)", absPath.c_str(),
-                             text.error().message(), text.error().detail() );
+            SW_LOG_ERROR_ID( "JSONDocument.DumpFailed", "JSON document could not be written - %# was not written: %#", absPath.c_str(),
+                             text.error() );
             return false;
         }
         return FileUtil::writeFile( absPath, *text ).has_value();

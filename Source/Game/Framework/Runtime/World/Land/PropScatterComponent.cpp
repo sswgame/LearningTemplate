@@ -256,7 +256,7 @@ namespace sw
         const expected<void> models = PropScatterPlacement::validateModels( _listModel, _materialPath );
         if ( models.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PropScatter.InvalidModels", "Prop scatter '%#' is not spawned: %# (%#)", _propName.c_str(), models.error().message(), models.error().detail() );
+            SW_LOG_ERROR_ID( "PropScatter.InvalidModels", "Prop scatter '%#' is not spawned: %#", _propName.c_str(), models.error() );
             return;
         }
         vector<PropScatterPlacement> listPlacement;

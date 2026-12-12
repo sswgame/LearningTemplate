@@ -46,7 +46,7 @@ namespace sw
                 if ( index.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "material index: %# '%#'", index.error().message(), index.error().detail() );
+                    builder.appendFormat( "material index: %#", index.error() );
                     return DevCommandFailure::make( builder.view() );
                 }
                 const vector<string>                      listFound = bKeyword ? index->findByKeyword( listArgument[1] ) : index->findByShaderPath( listArgument[1] );

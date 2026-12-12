@@ -84,7 +84,7 @@ namespace
         if ( result.has_value() )
             return sw::string{};
         sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
+        text.appendFormat( "%#", result.error() );
         return sw::string( text.view() );
     }
 

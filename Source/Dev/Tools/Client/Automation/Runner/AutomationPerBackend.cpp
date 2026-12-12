@@ -271,7 +271,7 @@ namespace sw
                             if ( child._exitCode == 0 )
                             {
                                 StringBuilder<constant::buffer::kMax512> textBuilder;
-                                textBuilder.appendFormat( "%#: %# report unreadable - %#: %#", listPath[stage], child._backend, stageReport.error().message(), stageReport.error().detail() );
+                                textBuilder.appendFormat( "%#: %# report unreadable - %#", listPath[stage], child._backend, stageReport.error() );
                                 listProblem.push_back( string( textBuilder.view() ) );
                             }
                             continue;
@@ -746,7 +746,7 @@ namespace sw
                     else
                     {
                         StringBuilder<constant::buffer::kMax1024> text;
-                        text.appendFormat( "%#: %#", dump.error().message(), dump.error().detail() );
+                        text.appendFormat( "%#", dump.error() );
                         where = string( text.view() );
                     }
                 }
@@ -764,8 +764,7 @@ namespace sw
             else
             {
                 // 기다리지 못한 자식은 결과를 모른다 — 통과로 세지 않고 실패로 적는다(까닭은 이 줄).
-                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendWaitFailed", "[Scenario] per-backend: %# could not be waited for: %# %#", child._backend.c_str(), string( waited.error().message() ),
-                                 string( waited.error().detail() ) );
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendWaitFailed", "[Scenario] per-backend: %# could not be waited for: %#", child._backend.c_str(), waited.error() );
                 child._exitCode = getAutomationExitStatus( AutomationResult::Failed );
             }
             if ( bOverdue )

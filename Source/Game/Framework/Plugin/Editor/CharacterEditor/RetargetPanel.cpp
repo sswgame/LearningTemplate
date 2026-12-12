@@ -19,7 +19,6 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
 
@@ -259,7 +258,7 @@ namespace sw::editor
     {
         // 묶이지 않는 프로필은 런타임이 쓸 수 없다 — 저장하지 않는다.
         const expected<void> inspected = RetargetProfileInspection::inspect( _model.getProfile(), _inspection );
-        _inspectionError               = inspected.has_value() ? string{} : EditorDisplayNameUtil::makeStatusText( inspected.error() );
+        _inspectionError               = inspected.has_value() ? string{} : toString( inspected.error() );
         if ( inspected.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> status;
@@ -335,7 +334,7 @@ namespace sw::editor
             _preview.rebuildPoses( _model.getProfile() );
         // 실패는 점검 칸이 보인다
         const expected<void> inspected = RetargetProfileInspection::inspect( _model.getProfile(), _preview.isSourceReady() ? &_preview.getSourceSkeleton() : nullptr, _preview.isTargetReady() ? &_preview.getTargetSkeleton() : nullptr, _inspection );
-        _inspectionError               = inspected.has_value() ? string{} : EditorDisplayNameUtil::makeStatusText( inspected.error() );
+        _inspectionError               = inspected.has_value() ? string{} : toString( inspected.error() );
     }
 
     void RetargetPanel::refreshAfterEdit()

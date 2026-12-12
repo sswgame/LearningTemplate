@@ -188,7 +188,7 @@ namespace sw
                 {
                     if ( pDone->has_value() )
                         return DevCommandReply::ok( entry._name );
-                    reply.appendFormat( "%#: %# (%#)", entry._name, pDone->error().message(), pDone->error().detail() );
+                    reply.appendFormat( "%#: %#", entry._name, pDone->error() );
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "%# %#", entry._name, returned.toText() );

@@ -660,7 +660,7 @@ namespace sw::editor
             if ( read.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "%#: %#", read.error().message(), read.error().detail() );
+                errorBuilder.appendFormat( "%#", read.error() );
                 _actionError  = string( errorBuilder.view() );
                 _pActionEntry = nullptr;
             }

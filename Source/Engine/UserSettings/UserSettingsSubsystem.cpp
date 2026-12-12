@@ -309,7 +309,7 @@ namespace sw
         const expected<string> text = makeUserJSON();
         if ( text.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "UserSettings.UserSettingsNotWritable", "User settings '%#' were not written: %# (%#)", filePath.str(), text.error().message(), text.error().detail() );
+            SW_LOG_WARNING_ID( "UserSettings.UserSettingsNotWritable", "User settings '%#' were not written: %#", filePath.str(), text.error() );
             return false;
         }
         // 로컬 저장 슬롯(GameFramework)이 아니라 FileUtil 의 원자 쓰기다. Engine 이 GameFramework 를 볼 수 없고, 사람이 고치는 평문 JSON 이다(언리얼 GameUserSettings.ini 자리).

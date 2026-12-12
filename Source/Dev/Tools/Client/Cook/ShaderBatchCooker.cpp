@@ -200,7 +200,7 @@ namespace sw
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "ShaderCooker.ReflectionFailed", "Shader reflection failed for %#: %# (%#)", binaryPath, reflected.error().message(), reflected.error().detail() );
+                        SW_LOG_ERROR_ID( "ShaderCooker.ReflectionFailed", "Shader reflection failed for %#: %#", binaryPath, reflected.error() );
                     }
                     ScopedLock<mutex> lock{ _mutex };
                     return _mapEntry.emplace( key, std::move( entry ) ).first->second;
@@ -380,7 +380,7 @@ namespace sw
                 if ( input.has_value() == false )
                 {
                     ++ioState._summary._failedCount;
-                    SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestCannot", "Shader cook request cannot be resolved (%#): %# (%#)", request._entryPoint, input.error().message(), input.error().detail() );
+                    SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestCannot", "Shader cook request cannot be resolved (%#): %#", request._entryPoint, input.error() );
                     return;
                 }
                 for ( RHIBackend backend : listTargetFormat )
@@ -711,7 +711,7 @@ namespace sw
             if ( bFreshFolderWithRule == false )
             {
                 if ( rule.has_value() == false )
-                    SW_LOG_ERROR_ID( "ShaderCooker.SampleRuleInvalid", "%#: %#", rule.error().message(), rule.error().detail() );
+                    SW_LOG_ERROR_ID( "ShaderCooker.SampleRuleInvalid", "%#", rule.error() );
                 else
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleNeedsEmptyStaging", "A sample cook needs an empty cooked folder (it would remove the binaries it does not cook): '%#'", cookedDir.str() );
                 ShaderCookSummary nothingCooked{};

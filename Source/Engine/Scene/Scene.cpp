@@ -417,7 +417,7 @@ namespace sw
                 const expected<string> savedState = ObjectStateSerializer::save( pGo, SerializeFormat::XML, saveParams );
                 if ( savedState.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "Scene.EntityStateNotSaved", "Scene entity '%#' could not be saved and is left out: %# (%#)", outNode._name, savedState.error().message(), savedState.error().detail() );
+                    SW_LOG_ERROR_ID( "Scene.EntityStateNotSaved", "Scene entity '%#' could not be saved and is left out: %#", outNode._name, savedState.error() );
                     return false;
                 }
                 const string& state = *savedState;
@@ -430,8 +430,8 @@ namespace sw
                 {
                     if ( overrides.has_value() == false )
                     {
-                        SW_LOG_WARNING_ID( "Scene.PrefabInstanceSavedFull", "Prefab instance '%#' is saved with its full state because its overrides could not be computed: %# (%#)", outNode._name,
-                                           overrides.error().message(), overrides.error().detail() );
+                        SW_LOG_WARNING_ID( "Scene.PrefabInstanceSavedFull", "Prefab instance '%#' is saved with its full state because its overrides could not be computed: %#", outNode._name,
+                                           overrides.error() );
                     }
                     outNode._prefabOverrideXML.clear();
                     outNode._embeddedXML = state;
@@ -1273,8 +1273,8 @@ namespace sw
                                                                                   : PrefabOverrides::computeOverrides( *memberState, *innerState, overrideXML );
             if ( overrides.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "Scene.InstanceMemberNotDiffed", "Scene instance member '%#' could not be compared with its scene - its changes are not saved: %# (%#)", pMember->getName().c_str(),
-                                   overrides.error().message(), overrides.error().detail() );
+                SW_LOG_WARNING_ID( "Scene.InstanceMemberNotDiffed", "Scene instance member '%#' could not be compared with its scene - its changes are not saved: %#", pMember->getName().c_str(),
+                                   overrides.error() );
                 continue;
             }
             const auto nestedIt = mapNestedPart.find( objectID );

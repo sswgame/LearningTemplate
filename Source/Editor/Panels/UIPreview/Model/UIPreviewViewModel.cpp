@@ -381,8 +381,7 @@ namespace sw::editor
         const expected<string> completeText = UIPreviewLogic::makeDocumentText( *pDocuments, *pScreen, _openedDocument, AssetFieldWrite::WriteAll );
         if ( text.has_value() == false || completeText.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "UIPreviewViewModel.UIPreviewCannotSaved", "UI Preview: '%#' cannot be saved - %#: %#", _openedDocument.c_str(), ( text.has_value() ? completeText : text ).error().message(),
-                             ( text.has_value() ? completeText : text ).error().detail() );
+            SW_LOG_ERROR_ID( "UIPreviewViewModel.UIPreviewCannotSaved", "UI Preview: '%#' cannot be saved - %#", _openedDocument.c_str(), ( text.has_value() ? completeText : text ).error() );
             return false;
         }
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _openedDocument );

@@ -195,7 +195,7 @@ namespace sw
         const expected<void> found = makeSettingsPath( path );
         if ( found.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "GamePack.GameSettingsNotDeclared", "Game pack '%#' has no game settings: %# (%#)", _packRoot.c_str(), found.error().message(), found.error().detail() );
+            SW_LOG_ERROR_ID( "GamePack.GameSettingsNotDeclared", "Game pack '%#' has no game settings: %#", _packRoot.c_str(), found.error() );
             return false;
         }
         return _data.loadFromAsset( AssetID{ path } );

@@ -27,7 +27,7 @@ namespace sw
         const expected<void> result = _interest.initialize( cellSize, enterRadius, leaveRadius );
         if ( result.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "InterestReplicationPolicy.InterestReplicationPolicyRefusedCellEnter", "InterestReplicationPolicy: refused - %# (cell %#, enter %#, leave %#)", result.error().message(), cellSize, enterRadius, leaveRadius );
+            SW_LOG_ERROR_ID( "InterestReplicationPolicy.InterestReplicationPolicyRefusedCellEnter", "InterestReplicationPolicy: refused - %# (cell %#, enter %#, leave %#)", result.error(), cellSize, enterRadius, leaveRadius );
             return false;
         }
         _mapPosition.clear();

@@ -368,7 +368,7 @@ namespace sw::editor
         if ( derivedDataCache.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
+            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
         return AssetImportDigestUtil::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskSubsystem>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)

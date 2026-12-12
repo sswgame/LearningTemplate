@@ -40,7 +40,7 @@ namespace
             const auto             failed1 = connector.acquire( std::move( request ), credentials );
             SW_REQUIRE_FALSE( failed1.has_value() );
             StringBuilder<constant::buffer::kMax512> error1Builder;
-            error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
+            error1Builder.appendFormat( "%#", failed1.error() );
             const sw::string error1( error1Builder.view() );
             SW_EXPECT_TRUE( error1.find( pExpectedPart ) != string::npos );
         }

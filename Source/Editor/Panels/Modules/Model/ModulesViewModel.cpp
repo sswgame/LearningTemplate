@@ -64,7 +64,7 @@ namespace sw::editor
                     return snapshot;
                 snapshot._resolution = ModuleResolution{};
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "%# (%#)", loaded.error().message(), loaded.error().detail() );
+                errorBuilder.appendFormat( "%#", loaded.error() );
                 snapshot._loadError = string( errorBuilder.view() );
                 SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the catalog in %# could not be resolved - %#", string( folder.str() ).c_str(), snapshot._loadError.c_str() );
                 return snapshot;
@@ -175,8 +175,7 @@ namespace sw::editor
         const expected<void> preview = EditorModuleDetail::previewToggle( _catalog, ModulesViewModelInternal::makeResolveContext(), moduleName, bEnabled, _listNewlyInactive, _listNewlyActive );
         if ( preview.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "ModulesPanel.ModulesTurningBreaksModule", "Modules: turning %# %# breaks the module graph - %#: %#", moduleName.c_str(), bEnabled ? "on" : "off", preview.error().message(),
-                               preview.error().detail() );
+            SW_LOG_WARNING_ID( "ModulesPanel.ModulesTurningBreaksModule", "Modules: turning %# %# breaks the module graph - %#", moduleName.c_str(), bEnabled ? "on" : "off", preview.error() );
             _pendingModule.clear();
             return false;
         }

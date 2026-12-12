@@ -199,8 +199,8 @@ namespace sw
                                                                                                                             : nullptr;
             if ( pError != nullptr )
             {
-                SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanStepBlock", "[Nile] auto plan '%#': step from '%#' to '%#' (block %#) does not resolve on this layout: %# (%#)", planPath, def._from, def._to,
-                                 def._block, pError->message(), pError->detail() );
+                SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanStepBlock", "[Nile] auto plan '%#': step from '%#' to '%#' (block %#) does not resolve on this layout: %#", planPath, def._from, def._to,
+                                 def._block, *pError );
                 _listStep.clear();
                 return false;
             }

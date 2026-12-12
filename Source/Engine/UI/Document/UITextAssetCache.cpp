@@ -142,7 +142,7 @@ namespace sw
             const expected<shared_ptr<const void>> asset = parseText( text, relativePath, tagOverride );
             if ( asset.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "UITextAssetCache.ReloadFailedKeepingOld", "[UI] %# reload failed, keeping the old one: %# (%#)", _pAssetLabel, asset.error().message(), asset.error().detail() );
+                SW_LOG_ERROR_ID( "UITextAssetCache.ReloadFailedKeepingOld", "[UI] %# reload failed, keeping the old one: %#", _pAssetLabel, asset.error() );
                 continue;
             }
             // 강한 표는 칸을 떼고 새로 넣어 바꾼다(`AssetLoadTable::reloadShared` 는 약한 표의 판 사슬이다). 옛 에셋을 쥔 화면은 알림을 받고 다시 짓는다.

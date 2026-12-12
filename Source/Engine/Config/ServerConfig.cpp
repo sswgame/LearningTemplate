@@ -51,6 +51,6 @@ namespace sw
 
         const expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( _listGameStreamTrustedProxy );
         if ( listTrustedProxy.has_value() == false )
-            context.addError( "ServerConfig.TrustedProxyInvalid", "_listGameStreamTrustedProxy: %# ('%#')", listTrustedProxy.error().message(), listTrustedProxy.error().detail() );
+            context.addError( "ServerConfig.TrustedProxyInvalid", "_listGameStreamTrustedProxy: %#", listTrustedProxy.error() );
     }
 } // namespace sw

@@ -138,7 +138,7 @@ namespace sw
                     if ( encoded.has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax512> lastError;
-                        lastError.appendFormat( "%#: %#", encoded.error().message(), encoded.error().detail() );
+                        lastError.appendFormat( "%#", encoded.error() );
                         _state.setError( lastError.view() );
                         return SQLResult::Error;
                     }
@@ -153,7 +153,7 @@ namespace sw
                         if ( read.has_value() == false )
                         {
                             StringBuilder<constant::buffer::kMax512> lastError;
-                            lastError.appendFormat( "%#: %#", read.error().message(), read.error().detail() );
+                            lastError.appendFormat( "%#", read.error() );
                             _state.setError( lastError.view() );
                             pOutRowSet->clear();
                             return SQLResult::Error;

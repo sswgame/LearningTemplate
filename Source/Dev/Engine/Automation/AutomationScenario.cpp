@@ -188,17 +188,8 @@ namespace sw
     string AutomationStep::describeError( const Error& error ) const
     {
         StringBuilder<constant::buffer::kMax512> resultBuilder;
-        resultBuilder.appendFormat( "%#: %#", describe(), describeReason( error ) );
+        resultBuilder.appendFormat( "%#: %#", describe(), error );
         return string( resultBuilder.view() );
-    }
-
-    string AutomationStep::describeReason( const Error& error )
-    {
-        StringBuilder<constant::buffer::kMax512> textBuilder;
-        textBuilder.append( error.message() );
-        if ( error.detail().empty() == false )
-            textBuilder.appendFormat( ": %#", error.detail() );
-        return string( textBuilder.view() );
     }
 
     expected<void> AutomationStep::readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead ) const

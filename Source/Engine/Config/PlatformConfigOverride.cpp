@@ -70,8 +70,7 @@ namespace sw
         expected<string> merged = baseDocument.dump();
         if ( merged.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Config.OverrideNotWritable", "Config override %#: the merged config could not be written: %# (%#)", pOverrideLabel, merged.error().message(),
-                             merged.error().detail() );
+            SW_LOG_ERROR_ID( "Config.OverrideNotWritable", "Config override %#: the merged config could not be written: %#", pOverrideLabel, merged.error() );
             return false;
         }
         outJSON = std::move( *merged );
@@ -135,7 +134,7 @@ namespace sw
         expected<string> merged = listLayer.back().dump();
         if ( merged.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Config.BaseNotWritable", "Config %#: the merged config could not be written: %# (%#)", layerPath.c_str(), merged.error().message(), merged.error().detail() );
+            SW_LOG_ERROR_ID( "Config.BaseNotWritable", "Config %#: the merged config could not be written: %#", layerPath.c_str(), merged.error() );
             return false;
         }
         outJSON = std::move( *merged );
@@ -186,8 +185,7 @@ namespace sw
         const expected<string> tierText = tier.dump();
         if ( tierText.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Config.RenderQualityNotWritable", "Render quality %#: tier '%#' could not be written: %# (%#)", pLabel, tierName, tierText.error().message(),
-                             tierText.error().detail() );
+            SW_LOG_ERROR_ID( "Config.RenderQualityNotWritable", "Render quality %#: tier '%#' could not be written: %#", pLabel, tierName, tierText.error() );
             return false;
         }
         outOverrideJSON = "{\"_render\":";

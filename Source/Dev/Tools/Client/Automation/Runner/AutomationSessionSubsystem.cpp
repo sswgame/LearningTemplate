@@ -197,7 +197,7 @@ namespace sw
             if ( checkpoint.has_value() )
                 settings._listCheckpoint.push_back( std::move( *checkpoint ) );
             else
-                SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#: %#", checkpointText.c_str(), checkpoint.error().message(), checkpoint.error().detail() );
+                SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#", checkpointText.c_str(), checkpoint.error() );
         }
         const ScenarioRecordOutput output   = _recorder.stop( settings );
         const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( _recordPath );
@@ -273,9 +273,9 @@ namespace sw
         // 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)의 반복 실패 한도. 읽지 못하면 단계마다 읽기 오류로 끝낸다(`startStage`) — 그때 한도는 쓰이지 않는다
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
-        _runPolicyError                               = runPolicy.has_value() ? string() : AutomationStep::describeReason( runPolicy.error() );
+        _runPolicyError                               = runPolicy.has_value() ? string() : toString( runPolicy.error() );
         if ( scenarioList.has_value() == false && _runPolicyError.empty() )
-            _runPolicyError = AutomationStep::describeReason( scenarioList.error() );
+            _runPolicyError = toString( scenarioList.error() );
         _pChain = make_unique<AutomationScenarioChain>();
         _pChain->begin( AutomationScenarioChain::splitList( scenarioArgument ), failurePolicy, runPolicy.has_value() ? runPolicy->_repeatedFailureLimit : 1u );
         if ( _pChain->isActive() == false )
@@ -748,9 +748,9 @@ namespace sw
             if ( params._scenarioPath.empty() )
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", "-scenario-backends needs -scenario=<path>" );
             else if ( listBackend.has_value() == false )
-                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#: %#", listBackend.error().message(), listBackend.error().detail() );
+                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", listBackend.error() );
             else
-                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#: %#", split.error().message(), split.error().detail() );
+                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", split.error() );
             inoutState._bFailed         = SW_TRUE;
             inoutState._failureExitCode = getAutomationExitStatus( AutomationResult::LoadError );
             return;
@@ -759,7 +759,7 @@ namespace sw
         expected<string> userDataRoot = AutomationUserDataRoot::resolve( AutomationUserDataRoot::isOutsideAllowed() );
         if ( userDataRoot.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#: %#", userDataRoot.error().message(), userDataRoot.error().detail() );
+            SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#", userDataRoot.error() );
             inoutState._bFailed         = SW_TRUE;
             inoutState._failureExitCode = getAutomationExitStatus( AutomationResult::LoadError );
             return;
@@ -778,7 +778,7 @@ namespace sw
         const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( params._scenarioPath );
         if ( scenarioList.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.SkipFileUnreadable", "[Scenario] %#: %#", scenarioList.error().message(), scenarioList.error().detail() );
+            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.SkipFileUnreadable", "[Scenario] %#", scenarioList.error() );
             inoutState._bFailed         = SW_TRUE;
             inoutState._failureExitCode = getAutomationExitStatus( AutomationResult::LoadError );
             return;

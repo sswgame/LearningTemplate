@@ -507,7 +507,7 @@ namespace sw::editor
         const expected<string> text = makeJSONText( 2 );
         if ( text.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "MeshModifierStack.NotWritable", "Mesh modifier stack could not be written as JSON: %# (%#) - %# was not written", text.error().message(), text.error().detail(),
+            SW_LOG_ERROR_ID( "MeshModifierStack.NotWritable", "Mesh modifier stack could not be written as JSON: %# - %# was not written", text.error(),
                              absPath.str() );
             return false;
         }

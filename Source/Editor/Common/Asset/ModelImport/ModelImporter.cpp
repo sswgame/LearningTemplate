@@ -238,7 +238,7 @@ namespace sw::editor
                         const expected<int32> boneIndex = outSkeleton.addBone( hashed_string( ModelImportUtil::makeNodeName( data, *pNode ) ), parentBone, local );
                         if ( boneIndex.has_value() == false )
                         {
-                            SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinBoneRejected", "glTF '%#': %# (%#)", sourcePath, boneIndex.error().message(), boneIndex.error().detail() );
+                            SW_LOG_ERROR_ID( "ModelImporter.GlTFSkinBoneRejected", "glTF '%#': %#", sourcePath, boneIndex.error() );
                             return false;
                         }
                         outListBoneInverseBind.push_back( listInverseBind[itSlot->second] );
@@ -740,7 +740,7 @@ namespace sw::editor
                 const expected<FractureAsset> fractured = MeshFractureUtil::fracture( mixBakeStages( rule, 0 ).makeKey<MeshFractureUtil>(), result._mesh._listVertex, result._mesh._listIndex, rule._fracture );
                 if ( fractured.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ModelImporter.FractureFailed", "Fracture of %# failed: %# (%#)", sourcePath, fractured.error().message(), fractured.error().detail() );
+                    SW_LOG_ERROR_ID( "ModelImporter.FractureFailed", "Fracture of %# failed: %#", sourcePath, fractured.error() );
                     return false;
                 }
                 const FractureAsset& fracture = *fractured;
@@ -1289,7 +1289,7 @@ namespace sw::editor
         expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect( textureConfig );
         if ( hashInput.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModelImporter.HashInputUnreadable", "Model import skipped: %# (%#)", hashInput.error().message(), hashInput.error().detail() );
+            SW_LOG_ERROR_ID( "ModelImporter.HashInputUnreadable", "Model import skipped: %#", hashInput.error() );
             return;
         }
         const ModelRawImporter importer{ batch._assetPaths, config, std::move( *hashInput ), batch._pTaskManager };
@@ -1321,7 +1321,7 @@ namespace sw::editor
         if ( hashInput.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "ModelImporter: %# (%#)", hashInput.error().message(), hashInput.error().detail() );
+            problemBuilder.appendFormat( "ModelImporter: %#", hashInput.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
         TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
@@ -1330,7 +1330,7 @@ namespace sw::editor
         if ( derivedDataCache.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
+            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
         AssetImportSummary    summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );

@@ -93,7 +93,7 @@ namespace sw
         expected<unique_ptr<Widget>> built              = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, kMarkerParentDepth ) : unexpected( document.error() );
         if ( built.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "UIWidgetComponents.DocumentFailed", "[UI] Widget component document failed: %# (%#)", built.error().message(), built.error().detail() );
+            SW_LOG_ERROR_ID( "UIWidgetComponents.DocumentFailed", "[UI] Widget component document failed: %#", built.error() );
             return {};
         }
         if ( listBinding.empty() == false || ( *document )->_listStyleSheet.empty() == false )

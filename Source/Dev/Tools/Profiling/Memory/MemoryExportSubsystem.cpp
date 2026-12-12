@@ -84,7 +84,7 @@ namespace sw
         {
             const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *pSnapshot, folder );
             if ( result.has_value() == false )
-                SW_LOG_WARNING_ID( "MemoryExport.Failed", "memory export: %# (%#)", result.error().message(), result.error().detail() );
+                SW_LOG_WARNING_ID( "MemoryExport.Failed", "memory export: %#", result.error() );
         };
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
         TaskHandle     handle      = taskManager.emplaceTask( "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
@@ -102,7 +102,7 @@ namespace sw
         const expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "MemoryExport.NoPolicy", "-memory-export: %# (%#)", policy.error().message(), policy.error().detail() );
+            SW_LOG_ERROR_ID( "MemoryExport.NoPolicy", "-memory-export: %#", policy.error() );
             return;
         }
         const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
@@ -111,6 +111,6 @@ namespace sw
         const MemorySnapshot               snapshot = MemorySnapshotSources::makeEngine( policy->_allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
         const expected<MemoryExportResult> result   = MemorySnapshotExport::writeSnapshot( snapshot, folder );
         if ( result.has_value() == false )
-            SW_LOG_ERROR_ID( "MemoryExport.LoopEndFailed", "-memory-export: %# (%#)", result.error().message(), result.error().detail() );
+            SW_LOG_ERROR_ID( "MemoryExport.LoopEndFailed", "-memory-export: %#", result.error() );
     }
 } // namespace sw

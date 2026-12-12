@@ -346,7 +346,7 @@ namespace sw
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, rows.computeTreeDepth() ) : unexpected( document.error() );
         if ( built.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowFailed", "[UI] Options row for '%#' failed: %# (%#)", setting._id.c_str(), built.error().message(), built.error().detail() );
+            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowFailed", "[UI] Options row for '%#' failed: %#", setting._id.c_str(), built.error() );
             return false;
         }
         unique_ptr<Widget> row = std::move( *built );

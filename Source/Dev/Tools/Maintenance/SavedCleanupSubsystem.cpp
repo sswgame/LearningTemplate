@@ -152,7 +152,7 @@ namespace sw
         const expected<RetentionSettings> loaded = ConfigSubsystem::readConfig( RetentionSettings::kConfigFile );
         if ( loaded.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "SavedCleanup.ConfigInvalid", "Saved retention rules: %# (%#) - nothing is removed", loaded.error().message(), loaded.error().detail() );
+            SW_LOG_ERROR_ID( "SavedCleanup.ConfigInvalid", "Saved retention rules: %# - nothing is removed", loaded.error() );
             return;
         }
         const RetentionSettings& settings = *loaded;

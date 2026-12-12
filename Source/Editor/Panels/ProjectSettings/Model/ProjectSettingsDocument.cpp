@@ -551,7 +551,7 @@ namespace sw::editor
         const expected<string> difference = tryMakeDifferenceText();
         if ( difference.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ProjectSettings.ProjectSettingsNotSaved", "Project settings were not saved to %#: %#", _path.c_str(), difference.error().message() );
+            SW_LOG_ERROR_ID( "ProjectSettings.ProjectSettingsNotSaved", "Project settings were not saved to %#: %#", _path.c_str(), difference.error() );
             return false;
         }
         const string&          text  = *difference;

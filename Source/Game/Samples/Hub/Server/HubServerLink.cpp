@@ -427,7 +427,7 @@ namespace sw
             const expected<void> verified = HubServerKits::verify( game::findSubsystem<IServerKitLocator>() );
             if ( verified.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "Hub.ServerKitMissing", "[Hub] the server was not started: %# (%#)", verified.error().message(), verified.error().detail() );
+                SW_LOG_ERROR_ID( "Hub.ServerKitMissing", "[Hub] the server was not started: %#", verified.error() );
                 return {};
             }
             unique_ptr<HubServerLink>   pServer = make_unique<HubServerLink>();

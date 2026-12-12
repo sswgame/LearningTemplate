@@ -253,7 +253,7 @@ namespace sw
                 const expected<PackConfig> packConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
                 if ( packConfig.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %# (%#)", packConfig.error().message(), packConfig.error().detail() );
+                    SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %#", packConfig.error() );
                     return false;
                 }
                 params._writerDesc._compression      = packConfig->_compression._codec;
@@ -363,7 +363,7 @@ namespace sw
                 expected<CookCache>    localCookCache       = CookCache::makeLocal();
                 if ( localCookCache.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "Headless.CookCacheUnavailable", "Cooking stopped: %# (%#)", localCookCache.error().message(), localCookCache.error().detail() );
+                    SW_LOG_ERROR_ID( "Headless.CookCacheUnavailable", "Cooking stopped: %#", localCookCache.error() );
                     return false;
                 }
                 const CookCache& cookStore = *localCookCache;
@@ -389,7 +389,7 @@ namespace sw
                     expected<PackConfig> readConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
                     if ( readConfig.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %# (%#)", readConfig.error().message(), readConfig.error().detail() );
+                        SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %#", readConfig.error() );
                         return false;
                     }
                     packConfig          = std::move( *readConfig );

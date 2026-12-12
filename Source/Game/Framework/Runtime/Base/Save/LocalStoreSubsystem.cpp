@@ -38,7 +38,7 @@ namespace sw
         const expected<void> opened = _channel.open( GameSelection::getName(), *LocalStoreLocation::tryUnderUserData( kSaveFolder ), pSecurityProvider );
         if ( opened.has_value() == false ) // 자리는 상수라 늘 풀린다
         {
-            SW_LOG_ERROR_ID( "LocalStoreSubsystem.GameLocalStoreCouldNotOpen", "LocalStoreSubsystem could not open the local store: %# (%#) - the game does not start", opened.error().message(), opened.error().detail() );
+            SW_LOG_ERROR_ID( "LocalStoreSubsystem.GameLocalStoreCouldNotOpen", "LocalStoreSubsystem could not open the local store: %# - the game does not start", opened.error() );
             return SubsystemInitResult::Failed;
         }
         return SubsystemInitResult::Succeeded;

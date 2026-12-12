@@ -315,7 +315,7 @@ namespace sw::engine
         vector<const EngineSubsystemRegistration*> listOrder;
         const expected<void>                       ordered = orderSubsystems( stage, listOrder );
         if ( ordered.has_value() == false )
-            reportFatalError( "Engine subsystem build order: %# (%#)", ordered.error().message(), ordered.error().detail() );
+            reportFatalError( "Engine subsystem build order: %#", ordered.error() );
         // 공장마다 그 공장이 더한 서브시스템 번호 — 수명 의존 대조(`findLifetimeMismatch`)가 쓴다.
         vector<vector<uint32>> listBuilt( listOrder.size() );
         for ( size_t recordIndex = 0; recordIndex < listOrder.size(); ++recordIndex )
@@ -334,6 +334,6 @@ namespace sw::engine
         }
         const expected<void> lifetime = findLifetimeMismatch( listOrder, listBuilt, scope );
         if ( lifetime.has_value() == false )
-            reportFatalError( "Engine subsystem lifetime: %# (%#)", lifetime.error().message(), lifetime.error().detail() );
+            reportFatalError( "Engine subsystem lifetime: %#", lifetime.error() );
     }
 } // namespace sw::engine

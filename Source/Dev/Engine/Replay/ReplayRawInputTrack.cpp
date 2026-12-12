@@ -199,7 +199,7 @@ namespace sw
         writeChunks( file );
         const expected<void> written = file.writeFile( absPath );
         if ( written.has_value() == false )
-            SW_LOG_ERROR_ID( "Replay.RawInputNotWritten", "Replay '%#' is not written: %#", absPath.str(), written.error().message() );
+            SW_LOG_ERROR_ID( "Replay.RawInputNotWritten", "Replay '%#' is not written: %#", absPath.str(), written.error() );
         return written.has_value();
     }
 

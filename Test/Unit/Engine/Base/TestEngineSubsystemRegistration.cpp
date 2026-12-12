@@ -169,7 +169,7 @@ namespace
         static string describe( const Error& error )
         {
             StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "%# (%#)", error.message(), error.detail() );
+            text.appendFormat( "%#", error );
             return string( text.view() );
         }
 

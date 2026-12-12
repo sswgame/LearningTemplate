@@ -722,7 +722,7 @@ namespace sw
                     if ( read.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
-                        issueText.assignFormatTruncated( "action '%#' cannot be read for text gathering: %# (%#)", callText, read.error().message(), read.error().detail() );
+                        issueText.assignFormatTruncated( "action '%#' cannot be read for text gathering: %#", callText, read.error() );
                         gatherer.addIssue( originName, issueText, LogLevel::Warning );
                         continue;
                     }

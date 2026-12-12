@@ -984,7 +984,7 @@ namespace sw
         const expected<void> delta = makeCheckedDelta( fullText, parentFullText, schema, baseID, reread, deltaText );
         if ( delta.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetSave.DeltaNotSaved", "'%#': %# '%#' - not saved", string{ absPath.str() }.c_str(), delta.error().message(), delta.error().detail() );
+            SW_LOG_ERROR_ID( "AssetSave.DeltaNotSaved", "'%#': %# - not saved", string{ absPath.str() }.c_str(), delta.error() );
             return false;
         }
         if ( saveText( absPath, AssetSaveText::makeWithComplete( deltaText, fullText ) ) ) // 차이는 부모와 같은 칸을 뺐다 — 펼친 글이 빼지 않은 짝이다

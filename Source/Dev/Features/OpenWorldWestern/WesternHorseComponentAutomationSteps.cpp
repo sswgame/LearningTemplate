@@ -36,7 +36,7 @@ namespace sw
                 WesternHorseComponent*      pHorse    = found.has_value() ? ( *found )->getComponent<WesternHorseComponent>() : nullptr;
                 if ( found.has_value() == false )
                 {
-                    context.recordFailure( step, AutomationTarget::describe( found.error() ) );
+                    context.recordFailure( step, toString( found.error() ) );
                 }
                 else if ( pHorse == nullptr )
                 {

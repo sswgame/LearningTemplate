@@ -71,7 +71,7 @@ namespace sw
             const expected<void> evaluation = filter( target );
             if ( evaluation.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "File.WriteRefused", "Changing %# was refused: %# (%#)", path.str(), evaluation.error().message(), evaluation.error().detail() );
+                SW_LOG_ERROR_ID( "File.WriteRefused", "Changing %# was refused: %#", path.str(), evaluation.error() );
                 return unexpected( Error{ ErrorKind::AccessDenied, "the write filter refused the change", path.str() } );
             }
         }
@@ -89,7 +89,7 @@ namespace sw
         const expected<void> evaluation = rule( path.str() );
         if ( evaluation.has_value() )
             return {};
-        SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %# (%#)", path.str(), evaluation.error().message(), evaluation.error().detail() );
+        SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %#", path.str(), evaluation.error() );
         return unexpected( Error{ ErrorKind::AccessDenied, "the name rule refused the new path", path.str() } );
     }
 

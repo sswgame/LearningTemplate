@@ -80,7 +80,7 @@ namespace sw
             if ( sameOrigin.has_value() == false )
             {
                 // 설정한 인자 이름 · 값이 주소의 출처를 바꾼다. 비밀 키를 다른 출처로 보내지 않고, 티켓 탓이 아니므로 닿지 못함으로 끝낸다.
-                SW_LOG_ERROR_ID( "ProfileAPILoginProvider.RequestLeavesProfileURL", "The ticket query was not sent: %# (%#)", sameOrigin.error().message(), sameOrigin.error().detail() );
+                SW_LOG_ERROR_ID( "ProfileAPILoginProvider.RequestLeavesProfileURL", "The ticket query was not sent: %#", sameOrigin.error() );
                 _verificationBuffer.push( PlatformLoginVerification{} );
                 PlatformLoginVerification& verification = _verificationBuffer.getLast();
                 verification._verificationID            = verificationID;

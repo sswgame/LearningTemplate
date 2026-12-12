@@ -34,8 +34,8 @@ namespace sw::editor
                     const expected<void> read  = table.loadFromFile( tablePath );
                     if ( read.has_value() == false )
                     {
-                        SW_LOG_WARNING_ID( "EditorDataTableCommands.StringTableCannotRead", "String table '%#' cannot be read - it is not shown and saving will not overwrite it: %# (%#)", tablePath.c_str(),
-                                           read.error().message(), read.error().detail() );
+                        SW_LOG_WARNING_ID( "EditorDataTableCommands.StringTableCannotRead", "String table '%#' cannot be read - it is not shown and saving will not overwrite it: %#", tablePath.c_str(),
+                                           read.error() );
                         bAllRead = false;
                     }
                 }
@@ -52,8 +52,8 @@ namespace sw::editor
                 const expected<void> read = outTable.loadFromFile( path );
                 if ( read.has_value() )
                     return true;
-                SW_LOG_WARNING_ID( "EditorDataTableCommands.TranslationTableCannotRead", "Translation table '%#' cannot be read - its strings are not shown and saving will not overwrite it: %# (%#)", path.c_str(),
-                                   read.error().message(), read.error().detail() );
+                SW_LOG_WARNING_ID( "EditorDataTableCommands.TranslationTableCannotRead", "Translation table '%#' cannot be read - its strings are not shown and saving will not overwrite it: %#", path.c_str(),
+                                   read.error() );
                 return false;
             }
 
@@ -203,7 +203,7 @@ namespace sw::editor
         const expected<void> read = project.loadFromFile( projectPath );
         if ( read.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "EditorDataTableCommands.LocalizationProjectCannotRead", "Localization project cannot be read: %# (%#)", read.error().message(), read.error().detail() );
+            SW_LOG_WARNING_ID( "EditorDataTableCommands.LocalizationProjectCannotRead", "Localization project cannot be read: %#", read.error() );
             return false;
         }
         outSheet._projectPath   = projectPath;

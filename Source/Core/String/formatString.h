@@ -880,6 +880,18 @@ namespace sw
                 else
                     write( sink, text );
             }
+            else if constexpr ( std::is_same_v<std::decay_t<T>, Error> )
+            {
+                // 오류는 `문장: 대상` 한 꼴이다(대상이 비면 문장만). 부르는 쪽마다 사이 글을 고르면 빈 대상이 `문장 ()` 로 찍히고 같은 오류가 자리마다 다르게 보인다.
+                // 너비 · 정렬 서식은 받지 않는다(오류 글을 칸에 맞춰 찍는 자리가 없다).
+                (void)pSpecifier;
+                write( sink, value.message() );
+                if ( value.detail().empty() == false )
+                {
+                    write( sink, ": " );
+                    write( sink, value.detail() );
+                }
+            }
             else if constexpr ( is_formatted_value_v<T> )
             {
                 const Format& padFormat = pSpecifier != nullptr ? *pSpecifier : value.getFormat();
@@ -1208,5 +1220,17 @@ namespace sw
     {
         const FormatResult result = FormatString::formatInto( pBuffer, capacity, format, std::forward<Args>( args )... );
         return result.isTruncated() ? FormatString::writeEllipsis( pBuffer, capacity, result.getLength() ) : result.getLength();
+    }
+
+    /**
+     * @brief 오류 글을 `string` 으로 줍니다. 꼴은 `%#` 와 같다(`문장: 대상`, 대상이 비면 문장만). 글을 들고 가야 하는 자리(보고 줄 · 개발 명령 실패 · UI 오류 줄)가 쓴다.
+     * @details 주인 `Error` 의 머리(`expected.h`)는 `string` 보다 아래 층이라 멤버로 두지 못한다.
+     */
+    [[nodiscard]] inline string toString( const Error& error )
+    {
+        string text( error.message() );
+        if ( error.detail().empty() == false )
+            text.append( ": " ).append( error.detail() );
+        return text;
     }
 } // namespace sw

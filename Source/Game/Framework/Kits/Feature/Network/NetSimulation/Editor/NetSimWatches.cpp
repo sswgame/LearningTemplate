@@ -159,7 +159,7 @@ namespace sw::editor
                 if ( started.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
-                    errorBuilder.appendFormat( "netsim.start: %# (%#)", started.error().message(), started.error().detail() );
+                    errorBuilder.appendFormat( "netsim.start: %#", started.error() );
                     return DevCommandFailure::make( errorBuilder.view() );
                 }
                 (void)session.setInputFocus( 1 );
@@ -178,7 +178,7 @@ namespace sw::editor
                 if ( client.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
-                    errorBuilder.appendFormat( "netsim.addclient: %# (%#)", client.error().message(), client.error().detail() );
+                    errorBuilder.appendFormat( "netsim.addclient: %#", client.error() );
                     return DevCommandFailure::make( errorBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

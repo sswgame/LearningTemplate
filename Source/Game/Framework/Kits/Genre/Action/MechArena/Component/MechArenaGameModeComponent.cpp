@@ -63,7 +63,7 @@ namespace sw
         if ( added.has_value() )
             return true;
         SW_LOG_ERROR_ID( "MechArena.PilotRefused", "Mech arena game mode: a pilot of team %# with mech '%#' was refused (%#) - the match does not open", config._team,
-                         config._listMechID.empty() ? "" : config._listMechID.front().c_str(), added.error().message() );
+                         config._listMechID.empty() ? "" : config._listMechID.front().c_str(), added.error() );
         return false;
     }
 

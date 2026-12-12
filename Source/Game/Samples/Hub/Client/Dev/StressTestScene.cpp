@@ -2200,7 +2200,7 @@ namespace sw
         const expected<void> found = GamePackDataUtil::tryMakeKindPath( game::getSubsystem<const GameConfig>()._packRoot.get(), kDataKind, path );
         if ( found.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "StressTestScene.NoSettingsPath", "[Bench] the game has no bench settings path: %# (%#)", found.error().message(), found.error().detail() );
+            SW_LOG_ERROR_ID( "StressTestScene.NoSettingsPath", "[Bench] the game has no bench settings path: %#", found.error() );
             return false;
         }
         const bool bRead = ReflectedXMLFile::loadDesc( AssetID{ path }, outSettings );

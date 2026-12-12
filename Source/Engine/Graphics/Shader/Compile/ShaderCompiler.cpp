@@ -169,7 +169,7 @@ namespace sw
                 {
                     const Error error{ ErrorKind::InvalidArgument, "The shader compile request carries no engine policy (ShaderCompileDesc::_enginePolicy) - the requester captures it",
                                        requestDesc._source.str() };
-                    SW_LOG_ERROR_ID( "ShaderCompiler.EnginePolicyMissing", "%# ('%#')", error.message(), error.detail() );
+                    SW_LOG_ERROR_ID( "ShaderCompiler.EnginePolicyMissing", "%#", error );
                     return unexpected( error );
                 }
                 // 소스는 에셋 경로 하나로 푼다(`ShaderSourceResolver`) - 절대 경로 · 작업 폴더로 추측하지 않는다.
@@ -182,19 +182,19 @@ namespace sw
                 const expected<ShaderCompileInput>&                  input  = *pInput;
                 if ( input.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnresolved", "%#: %#", input.error().message(), input.error().detail() );
+                    SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnresolved", "%#", input.error() );
                     return unexpected( input.error() );
                 }
                 const expected<DerivedDataCache>& cache = getDerivedDataCache();
                 if ( cache.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %# (%#)", cache.error().message(), cache.error().detail() );
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error().detail() } );
+                    SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %#", cache.error() );
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error() } );
                 }
                 const expected<uint64> sourceHash = ContentHash::computeFile( input->_source );
                 if ( sourceHash.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnreadable", "%#: %#", sourceHash.error().message(), sourceHash.error().detail() );
+                    SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnreadable", "%#", sourceHash.error() );
                     return unexpected( sourceHash.error() );
                 }
                 CompileAction action  = makeCompileAction( desc, *sourceHash );
@@ -303,7 +303,7 @@ namespace sw
             static void setError( const Error& error, ShaderCompileResult& outResult )
             {
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "%#: %#", error.message(), error.detail() );
+                errorBuilder.appendFormat( "%#", error );
                 outResult._errorMessage = string( errorBuilder.view() );
             }
 

@@ -586,7 +586,7 @@ namespace sw
             if ( decoded.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "CharacterAppearance.SavedSelectionUnreadable", "Saved appearance of '%#' is not a readable share code: %#", getOwner() != nullptr ? getOwner()->getName().c_str() : "?",
-                                   decoded.error().message() );
+                                   decoded.error() );
                 io.fail();
                 return;
             }
@@ -1998,7 +1998,7 @@ namespace sw
         expected<shared_ptr<Mesh>> merged = AppearanceMeshPart::mergeParts( _listMergePart, *_pLODSettings, listLODRule );
         if ( merged.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartsDrawnUnmerged", "Appearance '%#' parts are drawn unmerged: %# '%#'", _presetID.c_str(), merged.error().message(), merged.error().detail() );
+            SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartsDrawnUnmerged", "Appearance '%#' parts are drawn unmerged: %#", _presetID.c_str(), merged.error() );
             _listMergePart.clear();
             return;
         }

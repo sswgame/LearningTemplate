@@ -79,7 +79,7 @@ namespace sw
             {
                 const expected<void> loaded = _hdriRadiance.loadFromAsset( AssetID{ _hdriRadiancePath.view() } );
                 if ( loaded.has_value() == false )
-                    SW_LOG_ERROR_ID( "SkyLight.HdriRadianceMapLoad", "HDRI radiance map '%#' could not be loaded (%#) - the sky gives no sky light", _hdriRadiancePath.c_str(), loaded.error().message() );
+                    SW_LOG_ERROR_ID( "SkyLight.HdriRadianceMapLoad", "HDRI radiance map '%#' could not be loaded (%#) - the sky gives no sky light", _hdriRadiancePath.c_str(), loaded.error() );
             }
         }
         return _hdriRadiance.getMipCount() > 0 ? &_hdriRadiance : nullptr;
@@ -114,7 +114,7 @@ namespace sw
             const expected<void> made = SkyLightData::make( *pSky, findHdriRadiance( *pSky ), config, _data );
             if ( made.has_value() == false )
             {
-                SW_LOG_ERROR_ONCE_ID( "SkyLight.FilterFailed", "Sky light could not be filtered (%#) - the scene gets no sky light. Check EngineConfig _render._skyLight", made.error().message() );
+                SW_LOG_ERROR_ONCE_ID( "SkyLight.FilterFailed", "Sky light could not be filtered (%#) - the scene gets no sky light. Check EngineConfig _render._skyLight", made.error() );
                 _bCaptured = SW_FALSE;
                 return nullptr;
             }

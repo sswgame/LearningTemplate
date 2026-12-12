@@ -161,15 +161,6 @@ namespace sw
         return error.kind() == ErrorKind::NotFound ? AutomationTargetLookup::Missing : AutomationTargetLookup::Rejected;
     }
 
-    string AutomationTarget::describe( const Error& error )
-    {
-        if ( error.detail().empty() )
-            return string( error.message() );
-        StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "%#: %#", error.message(), error.detail() );
-        return string( text.view() );
-    }
-
     string AutomationWatchQuery::describeMissing( const utf8* pWhat ) const
     {
         if ( _pTargetObject == nullptr )
@@ -196,7 +187,7 @@ namespace sw
         else
         {
             query._targetLookup  = AutomationTarget::classifyLookupError( found.error() );
-            query._targetProblem = AutomationTarget::describe( found.error() );
+            query._targetProblem = toString( found.error() );
         }
         return query;
     }
