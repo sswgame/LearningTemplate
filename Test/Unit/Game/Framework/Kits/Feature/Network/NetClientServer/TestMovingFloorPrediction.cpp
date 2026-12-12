@@ -82,7 +82,7 @@ namespace
             pWalker->addComponent<PawnComponent>()->setAutoPossess( PawnAutoPossess::None );
             _pMovement = pWalker->addComponent<CharacterMovementComponent>();
             _manager.beginPlay();
-            _manager.update( 1.0f / 60.0f ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
+            _manager.update( GameSeconds{ 1.0f / 60.0f } ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
             _pMovement->setNetDriven( true );
             _state = _pMovement->getState();
             // 바닥의 첫 틱 자세 위에 세운다 — 시작 자리는 시험의 틱(입력 0 + 차이)에서 잰다.
@@ -235,7 +235,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, BodiesReturnAfterTheNetStep )
         floorStep.beginTick( 4, 5 );
         floorStep.endTick( 5 );
     }
-    world._manager.update( 1.0f / 60.0f );
+    world._manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( float3::getDistance( before, pBody->getWorldPosition() ) < 0.1f );
 }
 

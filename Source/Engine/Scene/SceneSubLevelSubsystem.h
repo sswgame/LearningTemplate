@@ -93,7 +93,7 @@ namespace sw
         void endScene();
 
         /** @brief 빼기 · 짓기를 처리합니다(파일 머리말의 갱신). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 매니저가 오브젝트를 비웠습니다(세이브 복원) — 하위 레벨을 모두 버립니다. 복원은 이어서 세이브에 실린 하위 레벨을 다시 세운다(`applySaveState`). */
         void onSceneCleared() override;
         /** @brief 짓던 하위 레벨을 버리고 짓기 대기로 되돌립니다 — 숨긴 오브젝트 · 배치가 내려가는 모듈 형식을 들 수 있다. 다음 갱신이 다시 짓는다. */

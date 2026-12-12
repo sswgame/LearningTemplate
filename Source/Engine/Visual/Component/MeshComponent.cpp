@@ -153,7 +153,7 @@ namespace sw
             _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateArrival );
     }
 
-    bool MeshComponent::updateArrival( Component& component, float32 deltaSeconds )
+    bool MeshComponent::updateArrival( Component& component, GameSeconds deltaTime )
     {
         // 이 함수를 거는 것은 메시 컴포넌트 자신뿐이다(`addAssetWaiter( this, &MeshComponent::updateArrival )`).
         MeshComponent& self = static_cast<MeshComponent&>( component );
@@ -175,7 +175,7 @@ namespace sw
             if ( self._meshLoad.isLoading() )
                 return true;
         }
-        return self.advanceAppearance( deltaSeconds );
+        return self.advanceAppearance( deltaTime );
     }
 
     uint64 MeshComponent::getMotionHistoryKey() const
@@ -241,7 +241,7 @@ namespace sw
             _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateArrival );
     }
 
-    bool MeshComponent::advanceAppearance( float32 deltaSeconds )
+    bool MeshComponent::advanceAppearance( GameSeconds deltaTime )
     {
         if ( _bAwaitingAppearance == SW_TRUE )
         {
@@ -252,7 +252,7 @@ namespace sw
         if ( _appearanceRate == 0.0f )
             return false;
         markRenderStateDirty();
-        return stepAppearanceRamp( _appearance, _appearanceRate, deltaSeconds );
+        return stepAppearanceRamp( _appearance, _appearanceRate, deltaTime.count() );
     }
 
     bool MeshComponent::stepAppearanceRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds )

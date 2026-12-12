@@ -128,7 +128,7 @@ SW_TEST_CASE( GrabberTest, HeldObjectHasOneHolderAndOutlivesIt )
     RigidBodyComponent* pBody    = pCrate->addComponent<RigidBodyComponent>();
     pBody->setWorldPosition( float3{ 0.5f, 0.0f, 0.0f } );
     manager.beginPlay();
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
     SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
     SW_EXPECT_FALSE( pSecond->grab( *pCrate ) );
@@ -137,8 +137,8 @@ SW_TEST_CASE( GrabberTest, HeldObjectHasOneHolderAndOutlivesIt )
     const GameObjectHandle crate = pCrate->getHandle();
     pHolder->getPrimarySceneComponent()->setWorldPosition( float3{ 5.0f, 0.0f, 0.0f } );
     manager.destroyGameObject( pHolder );
-    manager.update( Util::kFrame );
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_REQUIRE_TRUE( manager.resolveGameObject( crate ) == pCrate );
     SW_EXPECT_TRUE( pCrate->getPrimarySceneComponent()->getParent() == nullptr );
     SW_EXPECT_FALSE( pCrate->isKeptWhenParentDestroyed() );
@@ -156,13 +156,13 @@ SW_TEST_CASE( GrabberTest, RigidBodyIsKinematicInTheHandAndThrown )
     RigidBodyComponent* pBody    = pCrate->addComponent<RigidBodyComponent>();
     pBody->setWorldPosition( float3{ 1.0f, 10.0f, 0.0f } );
     manager.beginPlay();
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
 
     SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
     SW_EXPECT_TRUE( pBody->getBodyType() == PhysicsBodyType::Kinematic );
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
-        manager.update( Util::kFrame );
+        manager.update( GameSeconds{ Util::kFrame } );
     }
     Util::expectPosition( float3{ 0.0f, 11.0f, 0.6f }, *pCrate ); // 기본 손 자리 — 중력에 떨어지지 않는다
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( GrabberTest, RigidBodyIsKinematicInTheHandAndThrown )
     const float32 thrownFrom = pBody->getWorldPosition()._x;
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Util::kFrame );
+        manager.update( GameSeconds{ Util::kFrame } );
     }
     SW_EXPECT_TRUE( pBody->getLinearVelocity()._x > 4.0f );
     SW_EXPECT_TRUE( pBody->getWorldPosition()._x > thrownFrom + 1.5f ); // 6 m/s 로 반 초
@@ -188,14 +188,14 @@ SW_TEST_CASE( GrabberTest, KinematicBodyStaysKinematicAfterTheHand )
     pBody->setBodyType( PhysicsBodyType::Kinematic );
     pBody->setWorldPosition( float3{ 1.0f, 10.0f, 0.0f } );
     manager.beginPlay();
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_REQUIRE_TRUE( pGrabber->grab( *pKey ) );
     SW_REQUIRE_TRUE( pGrabber->dropHeld() );
     SW_EXPECT_TRUE( pBody->getBodyType() == PhysicsBodyType::Kinematic );
     const float32 droppedAt = pBody->getWorldPosition()._y;
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Util::kFrame );
+        manager.update( GameSeconds{ Util::kFrame } );
     }
     SW_EXPECT_NEAR( droppedAt, pBody->getWorldPosition()._y, 1.0e-3f );
 }
@@ -224,7 +224,7 @@ SW_TEST_CASE( GrabberTest, BoundBackendReceivesTheCalls )
 
     SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
     manager.destroyGameObject( pCrate );
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_EXPECT_FALSE( pGrabber->dropHeld() );
     SW_EXPECT_FALSE( pGrabber->isHolding() );
     SW_EXPECT_EQUAL( 1u, backend._releaseCount );
@@ -283,16 +283,16 @@ SW_TEST_CASE( GrabberTest, PawnButtonPicksUpAndPutsDown )
     press.setButton( 0, true );
     press.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
     pRemote->receiveIntent( 0, press );
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_EXPECT_TRUE( pGrabber->isHolding() );
-    manager.update( Util::kFrame ); // 누르고 있다 — 발동은 지났다
+    manager.update( GameSeconds{ Util::kFrame } ); // 누르고 있다 — 발동은 지났다
     SW_EXPECT_TRUE( pGrabber->isHolding() );
 
     pRemote->receiveIntent( 1, ControlIntent{} );
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_EXPECT_TRUE( pGrabber->isHolding() );
     pRemote->receiveIntent( 2, press );
-    manager.update( Util::kFrame );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_EXPECT_FALSE( pGrabber->isHolding() );
     SW_EXPECT_EQUAL( 1u, backend._releaseCount );
 }

@@ -48,21 +48,21 @@ namespace sw
         _previousTime = _pClock->now();
     }
 
-    FrameTime FrameClock::advance( float32 timeScale, float32 overrideFrameSeconds )
+    FrameTime FrameClock::advance( float32 timeScale, RealSeconds overrideFrameTime )
     {
         const MonotonicNanoseconds now         = _pClock->now();
         const Duration             elapsed     = now - _previousTime;
         const float32              realSeconds = elapsed > Duration::zero() ? elapsed.toSecondsFloat32() : 0.0f;
         _previousTime                          = now;
-        const float32 elapsedSeconds           = overrideFrameSeconds > 0.0f ? overrideFrameSeconds : realSeconds;
+        const float32 elapsedSeconds           = overrideFrameTime > RealSeconds{} ? overrideFrameTime.count() : realSeconds;
 
         FrameTime frameTime{};
-        frameTime._unscaledDeltaTime = MathUtil::min( elapsedSeconds, _params._maxFrameDeltaTime );
-        frameTime._deltaTime         = frameTime._unscaledDeltaTime * MathUtil::max( timeScale, 0.0f );
-        frameTime._fixedDeltaTime    = _params._fixedDeltaTime;
+        frameTime._unscaledDeltaTime = RealSeconds{ MathUtil::min( elapsedSeconds, _params._maxFrameDeltaTime ) };
+        frameTime._deltaTime         = GameSeconds{ frameTime._unscaledDeltaTime.count() * MathUtil::max( timeScale, 0.0f ) }; // 실제 경과가 게임 시간으로 바뀌는 자리는 여기 하나다
+        frameTime._fixedDeltaTime    = StepSeconds{ _params._fixedDeltaTime };
 
         // 상한을 넘긴 시간은 누적기가 버린다 — 시뮬레이션이 실시간보다 느려지는 쪽을 택한다.
-        frameTime._fixedStepCount = static_cast<uint32>( _stepTimer.consume( GameSeconds{ frameTime._deltaTime } ) );
+        frameTime._fixedStepCount = static_cast<uint32>( _stepTimer.consume( frameTime._deltaTime ) );
         return frameTime;
     }
 } // namespace sw

@@ -912,7 +912,7 @@ namespace sw
         return count + _tileRebaker.getPendingAreaCount();
     }
 
-    void SceneNavigationSubsystem::update( float32 deltaTime )
+    void SceneNavigationSubsystem::update( GameSeconds deltaTime )
     {
         const bool bAnything = _listAgent.empty() == false || _listObstacle.empty() == false || _listSurface.empty() == false || _listRuntime.empty() == false ||
                                _listLink.empty() == false;
@@ -948,7 +948,7 @@ namespace sw
         else
         {
             _tileRebaker.applyFinishedBakes( _listRuntime, access );
-            NavTileRebaker::updateObstacleCaches( _listRuntime, deltaTime, access ); // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리)
+            NavTileRebaker::updateObstacleCaches( _listRuntime, deltaTime.count(), access ); // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리)
         }
         applyLinkStates( access );
         NavTileRebaker::launchTileBakes( _listRuntime, _settings._maxConcurrentTileBakeCount );
@@ -1220,12 +1220,12 @@ namespace sw
         }
     }
 
-    void SceneNavigationSubsystem::launchCrowdUpdates( float32 deltaTime )
+    void SceneNavigationSubsystem::launchCrowdUpdates( GameSeconds deltaTime )
     {
         if ( _listAgent.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.launchCrowd" );
-        _crowdDeltaTime       = deltaTime;
+        _crowdDeltaTime       = deltaTime.count();
         _bCrowdUpdateLaunched = SW_TRUE;
         const bool bWorkers   = engine::isEveryEngineSubsystemBound();
         // 종류 하나의 군중은 일 하나가 통째로 진행한다(Detour 군중은 안에서 나누지 않는다) — 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
@@ -1233,7 +1233,7 @@ namespace sw
         {
             if ( pRuntime->_pCrowd == nullptr || pRuntime->_pCrowd->getActiveAgentCount() == 0 )
                 continue;
-            pRuntime->_crowdDeltaTime = deltaTime;
+            pRuntime->_crowdDeltaTime = deltaTime.count();
             if ( bWorkers == false )
             {
                 pRuntime->updateCrowd(); // 워커가 없으면(테스트 · 도구) 지금 진행한다 — 쓰기는 그래도 ⑥ 이다

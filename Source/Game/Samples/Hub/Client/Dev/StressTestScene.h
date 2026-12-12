@@ -12,6 +12,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 
@@ -116,7 +117,7 @@ namespace sw
         void despawn();
 
         /** @brief 벤치 큐브를 움직입니다. 비어 있으면 아무것도 하지 않습니다. */
-        void update( float32 deltaTime );
+        void update( GameSeconds deltaTime );
 
         /** @brief 벤치가 씬을 만들어 두었으면 true 를 반환합니다. */
         bool isActive() const
@@ -202,7 +203,7 @@ namespace sw
          */
         void spawnRigCharacters( uint32 characterCount );
         /** @brief 리그 데모의 프레임 갱신입니다. 시선 목표를 돌리고, 몸을 좌우로 돌려 망토가 흔들리게 하며, 거리 LOD 기준점(카메라)을 넘깁니다. */
-        void updateRigCharacters( float32 deltaTime );
+        void updateRigCharacters( GameSeconds deltaTime );
         /** @brief 리그 데모 카메라를 맞춥니다. 기사 한 명이면 상반신 가까이, 여럿이면 줄 전체를 봅니다. */
         void frameRigCameras( Scene* pScene );
         /** @brief `-gv_stressTestRig` 값입니다(스위치는 StressTestScene.cpp 가 선언합니다). */

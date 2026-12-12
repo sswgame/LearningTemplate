@@ -107,14 +107,14 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DFollowsScale )
     pBody->setShape( box );
     pBody->setBodyType( PhysicsBodyType::Static );
     manager.beginPlay();
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_FALSE( Internal::isOverlapping3D( *pScene, float3{ 0.8f, 0.0f, 0.0f }, pBody->getBodyHandle() ) );
 
     pBody->setLocalScale( float3{ 2.0f, 2.0f, 2.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_TRUE( Internal::isOverlapping3D( *pScene, float3{ 0.8f, 0.0f, 0.0f }, pBody->getBodyHandle() ) );
     SW_EXPECT_FALSE( Internal::isOverlapping3D( *pScene, float3{ 1.2f, 0.0f, 0.0f }, pBody->getBodyHandle() ) );
@@ -123,9 +123,9 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DFollowsScale )
     box._halfExtents   = float3{ 0.25f, 0.25f, 0.25f };
     box._localPosition = float3{ 1.0f, 0.0f, 0.0f };
     pBody->setShape( box ); // 속성 변경은 다음 프레임에 다시 짓는다 — 배율 비교 경로만 보려고 한 프레임 먼저 돈다
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     pBody->setLocalScale( float3{ -1.0f, 1.0f, 1.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_TRUE( Internal::isOverlapping3D( *pScene, float3{ -1.0f, 0.0f, 0.0f }, pBody->getBodyHandle() ) );
     SW_EXPECT_FALSE( Internal::isOverlapping3D( *pScene, float3{ 1.0f, 0.0f, 0.0f }, pBody->getBodyHandle() ) );
@@ -180,20 +180,20 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsVelocity )
     pBody->setShape( sphere );
     pBody->setGravityFactor( 0.0f );
     manager.beginPlay();
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     pBody->setLinearVelocity( float3{ 3.0f, 0.0f, 0.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     const PhysicsBodyHandle unscaled = pBody->getBodyHandle();
 
     pBody->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } ); // 옮기기만 — 배율이 같으면 다시 짓지 않는다
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_TRUE( unscaled == pBody->getBodyHandle() );
     const float32 speedBefore = pBody->getLinearVelocity()._x;
     SW_REQUIRE_TRUE( speedBefore > 2.5f );
 
     pBody->setLocalScale( float3{ 2.0f, 2.0f, 2.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_TRUE( unscaled == pBody->getBodyHandle() );                // 바디를 다시 짓지 않고 셰이프만 갈았다
     SW_EXPECT_NEAR( speedBefore, pBody->getLinearVelocity()._x, 0.05f ); // 감쇠 한 프레임 몫만 다르다
@@ -216,14 +216,14 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DFollowsScale )
     pBody->setShape( box );
     pBody->setBodyType( PhysicsBodyType::Static );
     manager.beginPlay();
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     const IPhysicsScene2D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene2D();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_FALSE( Internal::isOverlapping2D( *pScene, float2{ 0.8f, 0.0f }, pBody->getBodyHandle() ) );
 
     pBody->setLocalScale( float3{ 2.0f, 2.0f, 1.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_REQUIRE_TRUE( pBody->getBodyHandle().isValid() );
     SW_EXPECT_TRUE( Internal::isOverlapping2D( *pScene, float2{ 0.8f, 0.0f }, pBody->getBodyHandle() ) );
     SW_EXPECT_FALSE( Internal::isOverlapping2D( *pScene, float2{ 1.2f, 0.0f }, pBody->getBodyHandle() ) );
@@ -250,7 +250,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
     uint32 begin = 0;
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         begin += Internal::countPhase( physics.getFrameEvents3D(), pCrate->getBodyHandle(), PhysicsContactPhase::Begin );
     }
     SW_REQUIRE_EQUAL( 1u, begin ); // 바닥에 닿았다
@@ -260,7 +260,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
     uint32 restart = 0;
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         restart += Internal::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::Begin );
         restart += Internal::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::End );
     }
@@ -271,7 +271,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
     SW_EXPECT_TRUE( Internal::isOverlapping3D( *pScene, float3{ 0.65f, 0.99f, 0.0f }, crate ) ); // 셰이프는 새 배율이다
 
     pCrate->setLocalScale( float3{ 1.5f, 0.5f, 1.5f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_EQUAL( 1u, Internal::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::End ) );
 }
 
@@ -295,7 +295,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
     uint32 begin = 0;
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         begin += Internal::countPhase( physics.getFrameEvents2D(), pCrate->getBodyHandle(), PhysicsContactPhase::Begin );
     }
     SW_REQUIRE_EQUAL( 1u, begin );
@@ -305,7 +305,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
     uint32 restart = 0;
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         restart += Internal::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::Begin );
         restart += Internal::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::End );
     }
@@ -316,7 +316,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
     SW_EXPECT_TRUE( Internal::isOverlapping2D( *pScene, float2{ 0.65f, 0.99f }, crate ) );
 
     pCrate->setLocalScale( float3{ 1.5f, 0.5f, 1.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_EQUAL( 1u, Internal::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::End ) );
 }
 
@@ -336,15 +336,15 @@ SW_TEST_CASE( PhysicsShapeScaleTest, ZeroScaleSkipsBody )
     SW_REQUIRE_NOT_NULL( pCrate );
     pCrate->setLocalScale( float3{ 1.0f, 0.0f, 1.0f } );
     manager.beginPlay();
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_FALSE( pCrate->getBodyHandle().isValid() );
 
     pCrate->setLocalScale( float3{ 1.0f, 1.0f, 1.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_TRUE( pCrate->getBodyHandle().isValid() );
 
     pCrate->setLocalScale( float3{ 0.0f, 1.0f, 1.0f } ); // 시뮬레이션 중에 0 — 바디를 놓는다
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_FALSE( pCrate->getBodyHandle().isValid() );
 }
 
@@ -365,7 +365,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, CharacterRescaleKeepsCharacter )
     SW_REQUIRE_NOT_NULL( pCharacter );
     SW_REQUIRE_NOT_NULL( pCharacter2D );
     manager.beginPlay();
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     const PhysicsCharacterHandle character   = pCharacter->getCharacterHandle();
     const PhysicsCharacterHandle character2D = pCharacter2D->getCharacterHandle();
     SW_REQUIRE_TRUE( character.isValid() );
@@ -373,7 +373,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, CharacterRescaleKeepsCharacter )
 
     pCharacter->setLocalScale( float3{ 2.0f, 2.0f, 2.0f } );
     pCharacter2D->setLocalScale( float3{ 2.0f, 2.0f, 1.0f } );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_TRUE( character == pCharacter->getCharacterHandle() );
     SW_EXPECT_TRUE( character2D == pCharacter2D->getCharacterHandle() );
 }

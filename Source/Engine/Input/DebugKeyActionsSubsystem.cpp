@@ -45,7 +45,7 @@ namespace sw
 
     DebugKeyActionsSubsystem::~DebugKeyActionsSubsystem() = default;
 
-    void DebugKeyActionsSubsystem::update( InputSubsystem& inputManager, float32 deltaTime )
+    void DebugKeyActionsSubsystem::update( InputSubsystem& inputManager, RealSeconds deltaTime )
     {
         if ( _bBound == false )
         {
@@ -67,7 +67,7 @@ namespace sw
         if ( _mapDebugAction->hasLayer( _titleLayerName ) )
             _mapDebugAction->setLayerEnabled( _titleLayerName, false );
         _mapDebugAction->setInputManager( &inputManager );
-        _mapDebugAction->update( deltaTime );
+        _mapDebugAction->update( deltaTime.count() );
     }
 
     void DebugKeyActionsSubsystem::reset()

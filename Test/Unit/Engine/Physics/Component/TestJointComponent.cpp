@@ -52,16 +52,16 @@ SW_TEST_CASE( JointComponentTest, ConeNormalAxisIsOrthogonalized )
     pJoint->setSwingLimits( 0.5f, 0.5f );
     JointComponentTestAccess::setAxes( *pJoint, float3{ 1.0f, 0.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f } );
     manager.beginPlay();
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pJoint->getJointHandle().isValid() );
 
     // 비틀림 축과 평행하면 남는 수직 성분이 없다 — 0 축을 넘겨 백엔드가 거절한다.
     SW_EXPECT_LOG( "PhysicsScene.JointConeAxesInvalid" );
     JointComponentTestAccess::setAxes( *pJoint, float3{ 1.0f, 0.0f, 0.0f }, float3{ 2.0f, 0.0f, 0.0f } );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_FALSE( pJoint->getJointHandle().isValid() );
 
     JointComponentTestAccess::setAxes( *pJoint, float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.3f, 0.0f, 1.0f } );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pJoint->getJointHandle().isValid() );
 }

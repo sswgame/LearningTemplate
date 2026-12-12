@@ -235,13 +235,13 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
     SW_REQUIRE_TRUE( sliced.instantiate( Util::makeDocument( 1u, 1, kSceneObjectCount ) ) ); // 씬 오브젝트 하나가 1 us 보다 오래 걸린다 — 프레임마다 하나씩 짓는다
     SceneStreamingSubsystem& slicedStreaming = sliced.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( slicedStreaming, source );
-    slicedStreaming.update( 0.0f );
+    slicedStreaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_FALSE( slicedStreaming.isCellLoaded( cell ) );
     SW_EXPECT_TRUE( Util::findByFileID( sliced, 1 ) == nullptr ); // 지었지만 드러나지 않았다(순회 밖)
     uint32 frameCount = 1;
     while ( slicedStreaming.isCellLoaded( cell ) == false && frameCount < kSceneObjectCount + 2 )
     {
-        slicedStreaming.update( 0.0f );
+        slicedStreaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
     SW_REQUIRE_TRUE( slicedStreaming.isCellLoaded( cell ) );
@@ -251,7 +251,7 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
     SW_REQUIRE_TRUE( whole.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds, 1, kSceneObjectCount ) ) );
     SceneStreamingSubsystem& wholeStreaming = whole.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( wholeStreaming, source );
-    wholeStreaming.update( 0.0f );
+    wholeStreaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( wholeStreaming.isCellLoaded( cell ) );
 
     for ( uint64 fileID = 1; fileID <= kSceneObjectCount; ++fileID )
@@ -281,8 +281,8 @@ SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_FALSE( streaming.isCellLoaded( cell ) ); // 짓는 중이다
 
     (void)objects.destroyComponentsOfModule( "SceneStreamingTestModule" ); // 형식이 없는 이름이어도 짓던 셀은 버린다
@@ -292,7 +292,7 @@ SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
     uint32 frameCount = 0;
     while ( streaming.isCellLoaded( cell ) == false && frameCount < kSceneObjectCount * 4 )
     {
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
     SW_REQUIRE_TRUE( streaming.isCellLoaded( cell ) );
@@ -312,7 +312,7 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
 
     GameObject* pMoved = Util::findByFileID( scene, 1 );
@@ -322,13 +322,13 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
     objects.destroyGameObject( pGone );
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
     SW_EXPECT_TRUE( Util::findByFileID( scene, 1 ) == nullptr );
     objects.processDeferredDestruction(); // 내린 오브젝트의 이름을 비운다 — 다시 지은 오브젝트가 같은 이름을 받는다
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     const float3 position = Util::findPosition( scene, 1 );
     SW_EXPECT_EQUAL( 1.0f, position._x );
@@ -421,18 +421,18 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } ); // (0,0) · (1,0) 이 반경 안이다
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 2u, streaming.getLoadingCellCount() ); // 완료를 문이 붙들고 있다
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadingCellCount() );
     latched.release();
     engine::getSubsystem<AsyncFileIOSubsystem>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
     }
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
     SW_EXPECT_TRUE( Util::findByFileID( scene, 1 ) == nullptr ); // 늦게 온 결과로 짓지 않았다
@@ -440,7 +440,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     SW_REQUIRE_TRUE( test::waitUntil( [&streaming]()
     {
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
         return streaming.getLoadedCellCount() == 2u;
     } ) );
     const float3 position = Util::findPosition( scene, 1 );
@@ -460,7 +460,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } ); // (0,0) · (1,0)
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_EQUAL( 2u, streaming.getLoadedCellCount() );
 
     // (0,0) 의 Crate1 이 올라 있는 (1,0) 자리로 걷는다 — (0,0) 을 내려도 같은 오브젝트가 (1,0) 에 들어 산다.
@@ -469,7 +469,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
     const uint64 moverID = pMover->getObjectID();
     pMover->getPrimarySceneComponent()->setLocalPosition( float3{ 15.0f, 0.0f, 5.0f } );
     Util::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f } ); // (0,0) 은 15 m 밖 — 내린다. (1,0) · (2,0) 은 반경 안
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     const GameObject* pAfter = Util::findByFileID( scene, 1 );
     SW_REQUIRE_TRUE( pAfter != nullptr );
@@ -482,7 +482,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
     SW_REQUIRE_TRUE( pCrate3 != nullptr && pCrate3->getPrimarySceneComponent() != nullptr );
     pCrate3->getPrimarySceneComponent()->setLocalPosition( float3{ 4.0f, 0.0f, 6.0f } );
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate1" ) );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate3" ) );
@@ -493,7 +493,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
         StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) && streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate1" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate3" ) );
@@ -513,7 +513,7 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_EQUAL( 2u, streaming.getLoadedCellCount() );
 
     GameObject* pSpawned  = objects.createGameObject( hashed_string( "Spawned" ) );
@@ -535,13 +535,13 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
     SW_EXPECT_FALSE( streaming.isCellObject( pSpawned->getObjectID() ) );                                    // 반경 안에서는 셀 밖이다
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Spawned" ) );    // (1,0) 에 들어 함께 내렸다
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Resident" ) );   // 늘 올라 있음 표시는 셀에 들지 않는다
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Replicated" ) ); // 복제 스폰은 셀에 들지 않는다 — 번호가 클라이언트와 이어져 있다
 
     Util::setSource( streaming, float3{ 15.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_EQUAL( 1u, Util::countNamed( objects, "Spawned" ) );
     const GameObject* pBack = objects.findGameObjectByName( hashed_string( "Spawned" ) );
     SW_REQUIRE_TRUE( pBack != nullptr && pBack->getPrimarySceneComponent() != nullptr );
@@ -593,7 +593,7 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsRuntimeState )
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
 
     GameObject* pCrate = Util::findByFileID( scene, 1 );
     SW_REQUIRE_TRUE( pCrate != nullptr );
@@ -603,10 +603,10 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsRuntimeState )
     pState->_phase = "opened";
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     objects.processDeferredDestruction();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
 
     const GameObject* pBack = Util::findByFileID( scene, 1 );
     SW_REQUIRE_TRUE( pBack != nullptr );
@@ -628,7 +628,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
 
     GameObject* pCrate1 = Util::findByFileID( scene, 1 );
     GameObject* pCrate3 = Util::findByFileID( scene, 3 );
@@ -636,7 +636,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     pCrate1->getPrimarySceneComponent()->setLocalPosition( float3{ 3.0f, 0.0f, 7.0f } );
     pCrate3->getPrimarySceneComponent()->setLocalPosition( float3{ 13.0f, 0.0f, 7.0f } );
     Util::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f } ); // (0,0) 은 떠 두고 내린다 · (1,0) 은 올라 있다
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
 
@@ -662,7 +662,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
         StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) && streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
     SW_EXPECT_EQUAL( 3.0f, Util::findPosition( scene, 1 )._x ); // 내려가 있던 셀의 떠 둔 상태
     SW_EXPECT_EQUAL( 7.0f, Util::findPosition( scene, 1 )._z );
@@ -683,9 +683,9 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     Util::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f } ); // (0,0) 은 떠 두고 내린다 · (1,0) 은 올라 있다
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
 
@@ -726,11 +726,11 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     uint32 frameCount = 0;
     while ( streaming.isCellLoaded( startCell ) == false && frameCount < kSceneObjectsPerCell * 4 )
     {
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
     SW_REQUIRE_TRUE( streaming.isCellLoaded( startCell ) );
-    streaming.update( 0.0f ); // (2,0) 이 짓기를 시작한다 — 씬 오브젝트 하나만 지었다
+    streaming.update( GameSeconds{ 0.0f } ); // (2,0) 이 짓기를 시작한다 — 씬 오브젝트 하나만 지었다
     SW_REQUIRE_FALSE( streaming.isCellLoaded( buildingCell ) );
 
     // (0,0) 의 Crate1 이 짓는 중인 (2,0) 자리로 가고 (0,0) 이 내려간다. Crate1 을 떠서 (2,0) 에 넘긴다.
@@ -741,7 +741,7 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     frameCount = 0;
     while ( streaming.isCellLoaded( buildingCell ) == false && frameCount < kSceneObjectsPerCell * 4 )
     {
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
     SW_REQUIRE_TRUE( streaming.isCellLoaded( buildingCell ) );
@@ -770,14 +770,14 @@ SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneSubLevelSubsystem&  subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
 
     SceneSubLevelSubsystem::Placement placement;
     placement._position = float3{ 15.0f, 0.0f, 5.0f }; // 셀 (1,0) 자리
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", test::ScopedScratchDomain::makeID( "streamshop.scene.xml" ).str(), placement ) );
     SW_REQUIRE_TRUE( test::waitUntil( [&subLevels]()
     {
-        subLevels.update( 0.0f );
+        subLevels.update( GameSeconds{ 0.0f } );
         return subLevels.getLoadedSubLevelCount() == 1u;
     } ) );
     objects.mergePendingAdds();
@@ -787,7 +787,7 @@ SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
     const uint64 boxID = pBox->getObjectID();
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } ); // (1,0) 을 내린다
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
     SW_EXPECT_FALSE( streaming.isCellObject( boxID ) );
     SW_EXPECT_TRUE( subLevels.isSubLevelObject( boxID ) );

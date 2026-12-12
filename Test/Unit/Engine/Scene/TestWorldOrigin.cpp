@@ -138,19 +138,19 @@ SW_TEST_CASE( WorldOriginTest, HeldStateRebuildsAtItsAbsolutePosition )
     SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
-    layers.update( 0.0f ); // 원점 0 에서 떠 둔다
+    layers.update( GameSeconds{ 0.0f } ); // 원점 0 에서 떠 둔다
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 100.0, 0.0, 0.0 } ) );
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     const SceneComponent* pSnow = Util::findScene( objects, "Snow" );
     SW_REQUIRE_NOT_NULL( pSnow );
     SW_EXPECT_EQUAL( -95.0f, pSnow->getWorldPosition()._x ); // 절대 5
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
-    layers.update( 0.0f ); // 원점 100 에서 떠 둔다
+    layers.update( GameSeconds{ 0.0f } ); // 원점 100 에서 떠 둔다
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{} ) );
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     pSnow = Util::findScene( objects, "Snow" );
     SW_REQUIRE_NOT_NULL( pSnow );
     SW_EXPECT_EQUAL( 5.0f, pSnow->getWorldPosition()._x );
@@ -218,7 +218,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
     DeterministicRunPolicy       finish   = previous;
     finish.setFinishAssetJobsEachFrame( true ); // 갱신이 걸린 문서 읽기를 기다린다
     engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( finish );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( previous );
     objects.mergePendingAdds();
     const SceneComponent* pBox = Util::findScene( objects, "Shop/Box" );

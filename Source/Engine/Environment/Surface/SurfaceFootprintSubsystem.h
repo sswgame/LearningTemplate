@@ -79,7 +79,7 @@ namespace sw
         SurfaceFootprintSubsystem& operator=( const SurfaceFootprintSubsystem& ) = delete;
 
         /** @brief 할 일이 없다 — 자국의 나이는 변형 층이 메운다. */
-        void update( float32 deltaTime ) override { (void)deltaTime; }
+        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 씬을 비울 때 센 수 · 젖은 발을 버립니다. */
         void onSceneCleared() override;
 

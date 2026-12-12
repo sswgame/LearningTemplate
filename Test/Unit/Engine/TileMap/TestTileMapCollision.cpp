@@ -97,7 +97,7 @@ namespace
             {
                 for ( uint32 frame = 0; frame < frameCount; ++frame )
                 {
-                    _manager.update( kFrame );
+                    _manager.update( GameSeconds{ kFrame } );
                 }
             }
         };

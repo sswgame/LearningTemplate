@@ -134,7 +134,7 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
     lever._bLeverTriggered = SW_TRUE;
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) );
     SW_EXPECT_FALSE( pDirector->submitCrewCommand( 1, lever ) ); // 승무원은 하나다
-    manager.update( kScavengerGameModeStep );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
     SW_EXPECT_EQUAL( ScavengerPhase::Landed, pDirector->getPhase() );
     SW_EXPECT_EQUAL( 3, pDirector->getGroundScrapCount() );
     SW_EXPECT_TRUE( pDirector->isPlayerInShip() );
@@ -143,7 +143,7 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
     walk._moveTo = pDirector->findNeighborToward( 0, float2{ 1.0f, 0.0f } );
     SW_EXPECT_TRUE( walk._moveTo == ScavengerExpedition::getOutsideAreaID() );
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, walk ) );
-    manager.update( kScavengerGameModeStep );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
     SW_EXPECT_FALSE( pDirector->isPlayerInShip() );
     manager.endPlay();
 }
@@ -162,7 +162,7 @@ SW_TEST_CASE( ScavengerGameModeTest, BotFillsTheQuota )
     constexpr int32 kMaxSteps = 3000;
     for ( int32 step = 0; step < kMaxSteps && pDirector->getMatchResult() == MatchResult::Ongoing; ++step )
     {
-        manager.update( kScavengerGameModeStep );
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
     }
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     vector<MinigameResultValue> listValue;
@@ -187,7 +187,7 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
     constexpr int32 kMidSteps = 40;
     for ( int32 step = 0; step < kMidSteps; ++step )
     {
-        manager.update( kScavengerGameModeStep );
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
     }
     Archive written;
     pDirector->writeState( written );
@@ -202,7 +202,7 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
     constexpr int32 kMaxSteps = 3000;
     for ( int32 step = 0; step < kMaxSteps && pRestored->getMatchResult() == MatchResult::Ongoing; ++step )
     {
-        restoredManager.update( kScavengerGameModeStep );
+        restoredManager.update( GameSeconds{ kScavengerGameModeStep } );
     }
     SW_EXPECT_EQUAL( MatchResult::Win, pRestored->getMatchResult() );
     restoredManager.endPlay();
@@ -224,13 +224,13 @@ SW_TEST_CASE( ScavengerGameModeTest, TerminalSellsInOrbit )
     ScavengerCommand buy;
     buy._buyItemID = hashed_string( "boots" ); // 100 — 시작 크레딧 60 으로 모자란다
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, buy ) );
-    manager.update( kScavengerGameModeStep );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
     SW_EXPECT_EQUAL( 60, pDirector->getCredits() );
     for ( int32 press = 0; press < 2; ++press )
     {
         buy._buyItemID = hashed_string( "lockpick" ); // 하나뿐이라 두 번째는 거절한다
         SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, buy ) );
-        manager.update( kScavengerGameModeStep );
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
         SW_EXPECT_EQUAL( 45, pDirector->getCredits() );
     }
     SW_EXPECT_TRUE( pDirector->canUnlockDoor() );
@@ -253,24 +253,24 @@ SW_TEST_CASE( ScavengerGameModeTest, ClockRunsOnlyOnTheMoonAndWeatherScalesTheSc
     constexpr int32 kSteps = 30;
     for ( int32 step = 0; step < kSteps; ++step )
     {
-        manager.update( kScavengerGameModeStep );
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
     }
     SW_EXPECT_NEAR( 6.0f, pState->getClock().getHour(), 1.0e-3f );
     ScavengerCommand lever;
     lever._bLeverTriggered = SW_TRUE;
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) );
-    manager.update( kScavengerGameModeStep );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
     SW_EXPECT_TRUE( pState->getWeather().getCurrent() == hashed_string( "eclipse" ) );
     SW_EXPECT_EQUAL( 200, pDirector->computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ) );
     SW_EXPECT_EQUAL( 300, pDirector->computeWeatherPercent( ScavengerExpedition::getThreatWeatherName() ) );
     SW_EXPECT_EQUAL( 60, pDirector->getExpedition().getFacility().computeGroundValue() ); // 볼트 셋 × 10 × 2
     for ( int32 step = 0; step < kSteps; ++step )
     {
-        manager.update( kScavengerGameModeStep );
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
     }
     SW_EXPECT_TRUE( pState->getClock().getHour() > 6.0f );
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) ); // 우주선을 떠나지 않았다
-    manager.update( kScavengerGameModeStep );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
     SW_EXPECT_EQUAL( ScavengerPhase::InOrbit, pDirector->getPhase() );
     SW_EXPECT_EQUAL( 1, pState->getClock().getDay() );
     SW_EXPECT_NEAR( 6.0f, pState->getClock().getHour(), 1.0e-2f );

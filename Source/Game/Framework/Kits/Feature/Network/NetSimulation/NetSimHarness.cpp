@@ -169,7 +169,7 @@ namespace sw
             _pSession->onTickBegin( *this, deltaTime );
         }
         // 씬의 `tick` 이 아니라 매니저를 직접 틱한다. 씬은 오디오 리스너와 에미터를 프로세스에 하나뿐인 오디오 엔진에 넣으므로, 월드가 여럿이면 서로 덮어쓴다.
-        getObjectManager().update( deltaTime );
+        getObjectManager().update( GameSeconds{ deltaTime } );
         if ( _pSession != nullptr )
             _pSession->onTickEnd( *this, deltaTime );
         ++_localTick;
@@ -185,7 +185,7 @@ namespace sw
         if ( manager.hasBegunPlay() )
         {
             manager.endPlay();
-            manager.update( 0.0f ); // 끝난 플레이의 물리 바디를 해제한다
+            manager.update( GameSeconds{} ); // 끝난 플레이의 물리 바디를 해제한다
         }
         _pSession.reset();
         manager.getSubsystem<SceneNetLinkSubsystem>().unlink();

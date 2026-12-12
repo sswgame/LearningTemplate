@@ -69,7 +69,7 @@ namespace
             _manager.beginPlay();
         }
 
-        void tick() { _manager.update( 1.0f / 60.0f ); }
+        void tick() { _manager.update( GameSeconds{ 1.0f / 60.0f } ); }
     };
 } // namespace
 

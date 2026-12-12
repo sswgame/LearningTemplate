@@ -65,7 +65,7 @@ namespace
             ClothRun run{};
             while ( run._frameCount < maxFrameCount && run._bottomZ <= stopZ )
             {
-                manager.update( kFrame );
+                manager.update( GameSeconds{ kFrame } );
                 ++run._frameCount;
                 run._bottomZ = computeBottomZ( *pCloth );
             }

@@ -8,6 +8,7 @@
 #include "Foundation/File/IAsyncFileIOBackend.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/Windows/ScopedWindowsHandle.h"
     #include "Core/Concurrency/ThreadName.h"
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
@@ -59,7 +60,7 @@ namespace sw
         explicit IocpAsyncFileIOBackend( AsyncFileIOQueue& queue )
             : _thread{}
             , _pQueue{ &queue }
-            , _hPort{ nullptr }
+            , _port{}
             , _listOperation{ queue }
         {
         }
@@ -67,14 +68,13 @@ namespace sw
         ~IocpAsyncFileIOBackend() override
         {
             stop();
-            if ( _hPort != nullptr )
-                CloseHandle( _hPort );
+            _port.reset(); // IO 스레드를 합류한 뒤, 걸린 읽기 목록(`_listOperation`)이 사라지기 전에 닫는다
         }
 
         bool start() override
         {
-            _hPort = CreateIoCompletionPort( INVALID_HANDLE_VALUE, nullptr, 0, 1 );
-            if ( _hPort == nullptr )
+            _port.reset( CreateIoCompletionPort( INVALID_HANDLE_VALUE, nullptr, 0, 1 ) );
+            if ( _port.isValid() == false )
             {
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.CreateIoCompletionPortFailedError", "CreateIoCompletionPort failed (error %#)", static_cast<uint32>( GetLastError() ) );
                 return false;
@@ -94,8 +94,8 @@ namespace sw
 
         void wake() override
         {
-            if ( _hPort != nullptr )
-                PostQueuedCompletionStatus( _hPort, 0, WindowsAsyncFileIOBackendInternal::kWakeKey, nullptr );
+            if ( _port.isValid() )
+                PostQueuedCompletionStatus( _port.get(), 0, WindowsAsyncFileIOBackendInternal::kWakeKey, nullptr );
         }
 
         AsyncIOBackendKind getKind() const override { return AsyncIOBackendKind::Iocp; }
@@ -116,7 +116,7 @@ namespace sw
                 DWORD       transferredBytes{ 0 };
                 ULONG_PTR   completionKey{ 0 };
                 OVERLAPPED* pOverlapped{ nullptr };
-                const BOOL  bDequeued = GetQueuedCompletionStatus( _hPort, &transferredBytes, &completionKey, &pOverlapped, INFINITE );
+                const BOOL  bDequeued = GetQueuedCompletionStatus( _port.get(), &transferredBytes, &completionKey, &pOverlapped, INFINITE );
                 if ( pOverlapped == nullptr )
                 {
                     // 깨우기 패킷이거나 포트 자체의 실패다. 실패면 맡은 요청을 모두 끝낸 뒤에야 나간다.
@@ -259,10 +259,10 @@ namespace sw
         bool associateWithPort( AsyncOpenFile& file ) const
         {
             void* pExpected{ nullptr };
-            if ( file._pBoundPort.compare_exchange_strong( pExpected, _hPort, std::memory_order_acq_rel ) )
+            if ( file._pBoundPort.compare_exchange_strong( pExpected, _port.get(), std::memory_order_acq_rel ) )
             {
                 const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( file._handle ) );
-                if ( CreateIoCompletionPort( hFile, _hPort, WindowsAsyncFileIOBackendInternal::kReadKey, 0 ) == nullptr )
+                if ( CreateIoCompletionPort( hFile, _port.get(), WindowsAsyncFileIOBackendInternal::kReadKey, 0 ) == nullptr )
                 {
                     SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.CannotBindIOCompletion", "Cannot bind '%#' to the IO completion port (error %#) — reading it synchronously",
                                        file._path, static_cast<uint32>( GetLastError() ) );
@@ -271,13 +271,13 @@ namespace sw
                 }
                 return true;
             }
-            return pExpected == _hPort;
+            return pExpected == _port.get();
         }
 
     private:
         sw::thread                                _thread;
         AsyncFileIOQueue*                         _pQueue;
-        HANDLE                                    _hPort;
+        ScopedWindowsHandle                       _port;
         AsyncReadOperationList<IocpReadOperation> _listOperation; ///< OS 에 걸린 읽기(IO 스레드만 만진다). 포트가 실패하면 `failPort` 가 모두 끝낸다
     };
 } // namespace sw

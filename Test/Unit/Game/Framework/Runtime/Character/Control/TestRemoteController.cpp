@@ -32,7 +32,7 @@ namespace
             _manager.beginPlay();
         }
 
-        void update() { _manager.update( 1.0f / 60.0f ); }
+        void update() { _manager.update( GameSeconds{ 1.0f / 60.0f } ); }
 
         static ControlIntent makeIntent( float32 forward, int32 buttonIndex, bool bTriggered )
         {

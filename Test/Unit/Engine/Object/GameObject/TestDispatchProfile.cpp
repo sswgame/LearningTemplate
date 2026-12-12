@@ -20,7 +20,7 @@ namespace
     public:
         uint32 _runCount{ 0 };
 
-        void             runMain( GameObjectManager& /*manager*/, float32 /*deltaTime*/ ) override { ++_runCount; }
+        void             runMain( GameObjectManager& /*manager*/, GameSeconds /*deltaTime*/ ) override { ++_runCount; }
         SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
     };
 
@@ -62,7 +62,7 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
     SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "DispatchProfileProbe" ), std::move( pProbe ) ) );
 
     profiler.beginFrame();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     profiler.endFrame();
     request.set( profiler, false );
 

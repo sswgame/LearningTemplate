@@ -144,11 +144,11 @@ SW_TEST_CASE( FightingGameModeTest, PlayerLowWinsTheMatchAndReportsTheMoney )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     SW_EXPECT_FALSE( test._pGameMode->submitPlayerInput( 0, kFightingGameModeLowButton ) ); // 넘패드에 없는 방향
-    test._manager.update( kFightingGameModeFrame );
+    test._manager.update( GameSeconds{ kFightingGameModeFrame } );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( kFightingGameModeNeutral, kFightingGameModeLowButton ) );
     for ( int32 frame = 0; frame < kFightingGameModeFrameLimit && test._pGameMode->getMatchWinner() < 0; ++frame )
     {
-        test._manager.update( kFightingGameModeFrame );
+        test._manager.update( GameSeconds{ kFightingGameModeFrame } );
     }
     SW_EXPECT_EQUAL( FightingGameModeComponent::kPlayer, test._pGameMode->getMatchWinner() );
     // 기술 표의 소리가 난다 — 낸 기술의 시작 하나, 맞음 하나.

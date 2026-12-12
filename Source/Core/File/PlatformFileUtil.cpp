@@ -226,7 +226,7 @@ namespace sw
             static HANDLE getThreadReadEvent()
             {
                 thread_local ScopedWindowsHandle t_readEvent{};
-                if ( t_readEvent.get() == nullptr )
+                if ( t_readEvent.isValid() == false )
                     t_readEvent.reset( CreateEventW( nullptr, TRUE, FALSE, nullptr ) );
                 return t_readEvent.get();
             }
@@ -588,7 +588,8 @@ namespace sw
         if ( handle == kInvalidNativeFileHandle )
             return;
 #if defined( SW_PLATFORM_WINDOWS )
-        CloseHandle( reinterpret_cast<HANDLE>( static_cast<intptr_t>( handle ) ) );
+        // `NativeFileHandle` 은 크로스 플랫폼 정수 칸이다. 닫을 때만 소유 형식에 넘긴다(POSIX 갈래의 `close` 자리).
+        ScopedWindowsHandle{ reinterpret_cast<HANDLE>( static_cast<intptr_t>( handle ) ) };
 #elif defined( SW_PLATFORM_POSIX )
         ::close( static_cast<int32>( handle ) );
 #else

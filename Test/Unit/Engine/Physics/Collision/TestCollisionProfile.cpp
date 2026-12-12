@@ -339,7 +339,7 @@ SW_TEST_CASE( CollisionProfileTest, TraceChannelFiltersRaycast )
     (void)addBox( "Hero", float3{ 0.0f, 0.0f, 0.0f }, "Character" );
     (void)addBox( "Wall", float3{ 5.0f, 0.0f, 0.0f }, "Static" );
     manager.beginPlay();
-    manager.update( TestCollisionProfileInternal::kStep );
+    manager.update( GameSeconds{ TestCollisionProfileInternal::kStep } );
     ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     const IPhysicsScene3D* pScene  = physics.findScene3D();
     SW_REQUIRE_NOT_NULL( pScene );
@@ -380,7 +380,7 @@ SW_TEST_CASE( CollisionProfileTest, EmptyOrUnknownProfileMakesNoBody )
     pUnknown->setLayer( hashed_string( "Nowhere" ) );
     manager.beginPlay();
     SW_EXPECT_LOG( "ScenePhysicsSubsystem.UnknownPhysicsLayer" );
-    manager.update( TestCollisionProfileInternal::kStep );
+    manager.update( GameSeconds{ TestCollisionProfileInternal::kStep } );
     SW_EXPECT_TRUE( pKnown->getBodyHandle().isValid() );
     SW_EXPECT_FALSE( pUnknown->getBodyHandle().isValid() );
 

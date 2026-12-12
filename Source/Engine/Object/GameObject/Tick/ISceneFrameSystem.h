@@ -75,7 +75,7 @@ namespace sw
         /** @brief 워커 스레드 시스템이면 그 형식입니다. 게임 스레드 시스템이면 nullptr 입니다(매니저가 디스패치를 가른다). */
         virtual ISceneParallelFrameSystem* findParallelSystem() = 0;
         /** @brief 게임 스레드에서 돕니다. 병렬 시스템은 매니저가 이것을 부르지 않는다. */
-        virtual void runMain( GameObjectManager& manager, float32 deltaTime ) = 0;
+        virtual void runMain( GameObjectManager& manager, GameSeconds deltaTime ) = 0;
 
     protected:
         ISceneFrameSystem()                                      = default;
@@ -99,6 +99,6 @@ namespace sw
 
         ISceneParallelFrameSystem* findParallelSystem() final { return this; }
         /** @brief 병렬 시스템도 게임 스레드에서 돌 때는 같은 컨텍스트로 돈다(같은 형식 제약). */
-        void runMain( GameObjectManager& manager, float32 deltaTime ) final;
+        void runMain( GameObjectManager& manager, GameSeconds deltaTime ) final;
     };
 } // namespace sw

@@ -107,9 +107,9 @@ namespace sw
         void clear();
         /**
          * @brief 이번 프레임에 넣은 것과 아직 남은 것을 보이는 목록으로 확정하고, 시간을 흘려 끝난 것을 뺍니다. 프레임마다 한 번 부릅니다.
-         * @param deltaSeconds 흐른 시간(초). 0 이면(일시정지) 아무것도 빼지 않습니다.
+         * @param deltaTime 씬이 흘린 게임 시간. 0 이면(일시정지) 아무것도 빼지 않습니다.
          */
-        void endFrame( float32 deltaSeconds );
+        void endFrame( GameSeconds deltaTime );
 
         /** @brief 선을 예약합니다. */
         void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
@@ -196,7 +196,7 @@ namespace sw
             {
                 _owner.drawText( position, text, color, durationSeconds, category );
             }
-            void endFrameInternal( float32 deltaSeconds ) override { _owner.endFrame( deltaSeconds ); }
+            void endFrameInternal( GameSeconds deltaTime ) override { _owner.endFrame( deltaTime ); }
             void shiftOriginInternal( const float3& delta ) override { _owner.shiftOrigin( delta ); }
 
         private:

@@ -25,13 +25,13 @@ SW_TEST_CASE( ComponentTickTimeTest, BothPhasesAccumulateIntoTheComponentTickSco
         SW_REQUIRE_NOT_NULL( pObject );
         SW_REQUIRE_NOT_NULL( pObject->addComponent<TickModeMoverTestComponent>() );
     }
-    manager.update( 1.0f / 60.0f ); // 만든 오브젝트가 합쳐지는 프레임(계측 밖) — 재는 프레임은 두 단계가 모두 돈다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 만든 오브젝트가 합쳐지는 프레임(계측 밖) — 재는 프레임은 두 단계가 모두 돈다
 
     FrameProfilerSubsystem&    profiler = engine::getSubsystem<FrameProfilerSubsystem>();
     FrameProfilerEnableRequest request;
     request.set( profiler, true );
     profiler.beginFrame();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     profiler.endFrame();
     request.set( profiler, false );
 

@@ -160,14 +160,14 @@ namespace sw
         return true;
     }
 
-    void AutosaveController::update( float32 deltaTime )
+    void AutosaveController::update( GameSeconds deltaTime )
     {
         if ( isScanning() && _listScanRequest.empty() )
             scanSlots();
-        if ( deltaTime > 0.0f )
+        if ( deltaTime > GameSeconds{} )
         {
-            _clock += static_cast<float64>( deltaTime );
-            if ( _settings._intervalSeconds > Duration::zero() && _intervalTimer.updateRepeat( GameSeconds{ deltaTime }, _settings._intervalSeconds, true ) )
+            _clock += static_cast<float64>( deltaTime.count() );
+            if ( _settings._intervalSeconds > Duration::zero() && _intervalTimer.updateRepeat( deltaTime, _settings._intervalSeconds, true ) )
                 requestSave( AutosaveTrigger::Interval );
         }
         // 슬롯 기록을 읽는 중이면 다음 슬롯을 모르고, 맡긴 저장이 끝나기 전이면 가장 새 슬롯이 아직 바뀌지 않았다 - 기다린다.

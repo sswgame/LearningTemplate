@@ -91,8 +91,8 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
     manager.beginPlay();
     SW_REQUIRE_TRUE( pComponent->getSession().isActive() );
 
-    const float32 deltaTime = constant::time::kDefaultFixedStepSeconds; // 컴포넌트의 기본 틱 간격과 같다 — 첫 틱 빈도 검사를 지난다
-    manager.update( deltaTime );                                        // 첫 프레임은 틱 그룹 바꿈 · 읽는 쪽의 선행 조건 걸기가 든다
+    const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds }; // 컴포넌트의 기본 틱 간격과 같다 — 첫 틱 빈도 검사를 지난다
+    manager.update( deltaTime );                                             // 첫 프레임은 틱 그룹 바꿈 · 읽는 쪽의 선행 조건 걸기가 든다
     manager.update( deltaTime );
     const uint32 startTick = pComponent->getSession().getServerTick();
     for ( uint32 frame = 1; frame <= 3; ++frame )
@@ -240,7 +240,7 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
     SW_REQUIRE_NOT_NULL( pFracture );
     pFracture->setProfilePath( "engine/destruction/wood.destruction.xml" );
     manager.beginPlay();
-    const float32 deltaTime = constant::time::kDefaultFixedStepSeconds;
+    const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
     for ( uint32 frame = 0; frame < 4 && pFracture->isStateReady() == false; ++frame )
     {
         manager.update( deltaTime );

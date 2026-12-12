@@ -71,7 +71,7 @@ namespace
                 TickContext context{ *player.getOwner(), GameSeconds{ deltaSeconds } };
                 player.onTick( context );
             }
-            manager.update( 0.0f ); // 틱 뒤 큐를 비운다(시간은 흐르지 않는다)
+            manager.update( GameSeconds{ 0.0f } ); // 틱 뒤 큐를 비운다(시간은 흐르지 않는다)
         }
 
         static float32 readX( const GameObject& object )

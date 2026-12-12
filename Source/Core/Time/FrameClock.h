@@ -13,25 +13,26 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
     /** @brief 한 프레임의 시간 분해 결과입니다. */
     struct FrameTime
     {
-        /** @brief 최대 델타로 자른 이번 프레임의 가변 델타(초)입니다. */
-        float32 _deltaTime;
-        /** @brief 고정 스텝 하나의 길이(초)입니다. */
-        float32 _fixedDeltaTime;
-        /** @brief 최대 델타로 자른 이번 프레임의 실제 경과(초) — 시간 배율 · 정지를 곱하지 않은 값입니다(UI · 화면 전환). */
-        float32 _unscaledDeltaTime;
+        /** @brief 최대 델타로 자른 이번 프레임의 가변 델타입니다(시간 배율을 곱했다). */
+        GameSeconds _deltaTime;
+        /** @brief 고정 스텝 하나의 길이입니다. */
+        StepSeconds _fixedDeltaTime;
+        /** @brief 최대 델타로 자른 이번 프레임의 실제 경과 — 시간 배율 · 정지를 곱하지 않은 값입니다(UI · 화면 전환). */
+        RealSeconds _unscaledDeltaTime;
         /** @brief 이번 프레임에 돌려야 하는 고정 스텝 수입니다. 상한에서 잘립니다. */
         uint32 _fixedStepCount;
 
         FrameTime()
-            : _deltaTime{ 0.0f }
-            , _fixedDeltaTime{ 0.0f }
-            , _unscaledDeltaTime{ 0.0f }
+            : _deltaTime{}
+            , _fixedDeltaTime{}
+            , _unscaledDeltaTime{}
             , _fixedStepCount{ 0 }
         {
         }
@@ -76,9 +77,9 @@ namespace sw
          * @brief 한 프레임을 진행하고 그 시간 분해 결과를 반환합니다.
          * @param timeScale            게임 시간 배율(`GameTimeScaleSubsystem`). 최대 델타로 자른 뒤에 곱하므로 빨리 감기는 한 프레임에 상한보다 긴
          *                             시간을 흘리고, 고정 스텝 수도 그만큼 늘어납니다(스텝 상한은 그대로). 0 이면 시간이 멈춥니다.
-         * @param overrideFrameSeconds 0 보다 크면 벽시계 대신 이 시간을 이번 프레임의 경과로 씁니다(`-gv_fixedFrameDelta` — 결정적 실행).
+         * @param overrideFrameTime 0 보다 크면 벽시계 대신 이 시간을 이번 프레임의 경과로 씁니다(`-gv_fixedFrameDelta` — 결정적 실행).
          */
-        FrameTime advance( float32 timeScale = 1.0f, float32 overrideFrameSeconds = 0.0f );
+        FrameTime advance( float32 timeScale = 1.0f, RealSeconds overrideFrameTime = RealSeconds{} );
 
     private:
         const IClock*        _pClock;       ///< 실제 시간을 읽는 시계(빌려 쓴다)

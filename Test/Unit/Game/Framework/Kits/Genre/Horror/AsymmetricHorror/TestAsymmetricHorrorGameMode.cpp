@@ -80,7 +80,7 @@ namespace
             const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kAsymmetricGameModeStep );
             for ( int32 step = 0; step < stepCount; ++step )
             {
-                manager.update( kAsymmetricGameModeStep );
+                manager.update( GameSeconds{ kAsymmetricGameModeStep } );
             }
         }
 
@@ -90,7 +90,7 @@ namespace
             AsymmetricHorrorCommand command;
             command._bUseTriggered = SW_TRUE;
             const bool bAccepted   = director.submitSurvivorInput( 0, command );
-            manager.update( kAsymmetricGameModeStep );
+            manager.update( GameSeconds{ kAsymmetricGameModeStep } );
             return bAccepted;
         }
     };
@@ -258,8 +258,8 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNe
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
-    manager.update( kAsymmetricGameModeStep );
-    restoredManager.update( kAsymmetricGameModeStep );
+    manager.update( GameSeconds{ kAsymmetricGameModeStep } );
+    restoredManager.update( GameSeconds{ kAsymmetricGameModeStep } );
     SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pRestored->getPlayerActivity() );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();

@@ -53,7 +53,7 @@ namespace sw
         TextureStreamingSubsystem& operator=( const TextureStreamingSubsystem& ) = delete;
 
         /** @brief 프레임 단계 `FlushEnd` 에서 위쪽 밉을 기다리는 텍스처가 있으면 메시의 화면 크기를 `TextureCache` 에 알립니다. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비울 때 놓을 것이 없습니다. */
         void onSceneCleared() override {}
 
@@ -74,7 +74,7 @@ namespace sw
     {
     }
 
-    void TextureStreamingSubsystem::update( float32 deltaTime )
+    void TextureStreamingSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         AssetManager* pAssets = _manager.findAssetManager();

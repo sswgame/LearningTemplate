@@ -52,13 +52,13 @@ SW_TEST_CASE( InteractorEffectTest, StartEffectEndsWhenTheTargetIsDestroyed )
 
     constexpr float32 kFrame = 1.0f / 60.0f;
     pInteractor->setInput( true );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_REQUIRE_TRUE( pInteractor->isInteracting() );
     SW_EXPECT_EQUAL( 1u, pAbility->getActiveEffectCount() );
 
     manager.destroyGameObject( pChest );
-    manager.update( kFrame );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_FALSE( pInteractor->isInteracting() );
     SW_EXPECT_EQUAL( 0u, pAbility->getActiveEffectCount() );
 }
@@ -85,14 +85,14 @@ SW_TEST_CASE( InteractorEffectTest, DeathEndsTheInteraction )
 
     constexpr float32 kFrame = 1.0f / 60.0f;
     pInteractor->setInput( true );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_REQUIRE_TRUE( pInteractor->isInteracting() );
     hero.addTag( TargetFilter::getDeadTag() );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_FALSE( pInteractor->isInteracting() );
     pInteractor->setInput( false );
     pInteractor->setInput( true );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_FALSE( pInteractor->isInteracting() );
 }
 
@@ -120,7 +120,7 @@ SW_TEST_CASE( InteractorEffectTest, PressBeforeRestoreDoesNotStartInTheRestoredS
     manager.beginPlay();
 
     constexpr float32 kFrame = 1.0f / 60.0f;
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     Archive archive;
     StateIO::writeObject( *pInteractor, archive );
     vector<uint8> bytes;
@@ -128,11 +128,11 @@ SW_TEST_CASE( InteractorEffectTest, PressBeforeRestoreDoesNotStartInTheRestoredS
 
     pInteractor->setInput( true );
     ComponentStateCodec::restoreComponent( *pInteractor, std::move( bytes ) );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_FALSE( pInteractor->isInteracting() );
 
     pInteractor->setInput( false );
     pInteractor->setInput( true );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pInteractor->isInteracting() );
 }

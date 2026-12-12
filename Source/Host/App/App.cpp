@@ -623,21 +623,21 @@ namespace sw
         // 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
         engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
         const FrameTime frameTime =
-            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), FrameTimeMode::current().getFixedFrameDelta().toSecondsFloat32() );
+            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ FrameTimeMode::current().getFixedFrameDelta().toSecondsFloat32() } );
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
-        _userSettingsHost.update( frameTime._deltaTime );
+        _userSettingsHost.update( frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
         // 메시지 처리 · 화면 설정이 모은 크기 변경을 여기서 마지막 크기로 한 번 적용한다(스왑체인 resize — 감사 P-2). 멈춘 틱은 이 함수에 오지 않아 표면이 없는 동안은 미룬 채 둔다.
         _pWindow->applyPendingResize();
 
-        _launch.getEngine().beginFrame( GameSeconds{ frameTime._deltaTime }, RealSeconds{ frameTime._unscaledDeltaTime } ); // 정지 메뉴와 페이드는 게임이 멈춰도 돈다.
+        _launch.getEngine().beginFrame( frameTime._deltaTime, frameTime._unscaledDeltaTime ); // 정지 메뉴와 페이드는 게임이 멈춰도 돈다.
         // 에디터 Play/Pause 상태를 여기서 한 번 고정한다. 아래 고정 스텝이 여러 번 돌아도 DLL 경계를 넘어 다시 묻지 않고,
         // 모든 단계가 같은 답을 본다.
         getHostLoop()->beginFrame();
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( _launch.getDevLayer() != nullptr )
-            _launch.getDevLayer()->pollShellActions( frameTime._deltaTime, _hostKind );
+            _launch.getDevLayer()->pollShellActions( frameTime._unscaledDeltaTime, _hostKind ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 

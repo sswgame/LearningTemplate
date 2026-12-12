@@ -180,7 +180,7 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
   <Quest id="extra"><Stage id="enter" next="end"><Objective kind="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)" ) );
     SW_REQUIRE_TRUE( SharedAssetCache<QuestCatalog>::reloadShared( id ) );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pQuests->getQuestLog().getStatus( hashed_string( "hunt" ) ) == QuestStatus::Active );
     SW_EXPECT_TRUE( pQuests->getQuestLog().start( hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
     manager.endPlay();

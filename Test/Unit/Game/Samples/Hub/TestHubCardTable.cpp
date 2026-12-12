@@ -162,7 +162,7 @@ namespace
             SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
             _pTable = _manager.createGameObject( hashed_string( "CardTable" ) )->addComponent<HubCardTableComponent>();
             _manager.beginPlay();
-            _manager.update( 1.0f / 60.0f );
+            _manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
 
         void receive( int32 connectionID, const vector<uint8>& bytes )
@@ -206,7 +206,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
                     server.receive( index, sent._bytes );
                 }
             }
-            server._manager.update( 1.0f / 60.0f );
+            server._manager.update( GameSeconds{ 1.0f / 60.0f } );
             const vector<FakeNetPeers::Sent> listOut = server._peers.takeSent();
             for ( const FakeNetPeers::Sent& sent : listOut )
             {
@@ -214,7 +214,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
             }
             for ( HubCardTestWorld& client : arrClient )
             {
-                client._manager.update( 1.0f / 60.0f );
+                client._manager.update( GameSeconds{ 1.0f / 60.0f } );
             }
         }
     };

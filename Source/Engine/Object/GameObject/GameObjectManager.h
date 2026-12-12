@@ -15,6 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Tick/SceneFrameAccess.h"
@@ -284,7 +285,7 @@ namespace sw
          * @brief 씬 한 프레임을 진행합니다. `SceneFrameStep` 의 단계를 열거자 순서대로 돕니다.
          * @details 순서와 각 단계가 하는 일은 그 표 하나에 있습니다. 단계마다 `GT.Scene.tick.*` 프로파일 스코프가 있습니다.
          */
-        void update( float32 deltaTime );
+        void update( GameSeconds deltaTime );
 
         /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
         ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
@@ -722,7 +723,7 @@ namespace sw
         void registerTypedComponent( Component* pComp );
 
         /** @brief 등록 줄의 단계가 @p step 인 서비스를 씬 범위의 초기화 순서(의존 순서)로 갱신합니다. `update` 가 모든 단계 끝에 부른다 — 본문은 부르지 않는다. */
-        void updateSceneSubsystems( SceneFrameStep step, float32 deltaTime );
+        void updateSceneSubsystems( SceneFrameStep step, GameSeconds deltaTime );
         /** @brief 등록 줄의 마치는 단계가 @p step 인 서비스의 프레임 일을 마칩니다(`completeFrameJob`). `update` 가 모든 단계 본문 앞에 부른다. */
         void completeSceneSubsystemJobs( SceneFrameStep step );
         /**
@@ -749,24 +750,24 @@ namespace sw
         }
 
         // 프레임 단계 본문. `SceneFrameStep` 의 열거자마다 하나이고, `update` 의 단계 표가 열거자 순서대로 부른다.
-        void runFrameStepMainThreadTasks( float32 deltaTime );
-        void runFrameStepDestroy( float32 deltaTime );
-        void runFrameStepMerge( float32 deltaTime );
-        void runFrameStepBeginPlay( float32 deltaTime );
-        void runFrameStepAssetArrival( float32 deltaTime );
-        void runFrameStepFrameSystems( float32 deltaTime );
-        void runFrameStepTickPrePhysics( float32 deltaTime );
-        void runFrameStepApplyPrePhysics( float32 deltaTime );
-        void runFrameStepNavigation( float32 deltaTime );
-        void runFrameStepAnimation( float32 deltaTime );
-        void runFrameStepFlushPostAnimation( float32 deltaTime );
-        void runFrameStepPhysics( float32 deltaTime );
-        void runFrameStepFlushPostPhysics( float32 deltaTime );
-        void runFrameStepSpatialIndex( float32 deltaTime );
-        void runFrameStepTickPostPhysics( float32 deltaTime );
-        void runFrameStepApplyPostPhysics( float32 deltaTime );
-        void runFrameStepFlushEnd( float32 deltaTime );
-        void runFrameStepDestroyPost( float32 deltaTime );
+        void runFrameStepMainThreadTasks( GameSeconds deltaTime );
+        void runFrameStepDestroy( GameSeconds deltaTime );
+        void runFrameStepMerge( GameSeconds deltaTime );
+        void runFrameStepBeginPlay( GameSeconds deltaTime );
+        void runFrameStepAssetArrival( GameSeconds deltaTime );
+        void runFrameStepFrameSystems( GameSeconds deltaTime );
+        void runFrameStepTickPrePhysics( GameSeconds deltaTime );
+        void runFrameStepApplyPrePhysics( GameSeconds deltaTime );
+        void runFrameStepNavigation( GameSeconds deltaTime );
+        void runFrameStepAnimation( GameSeconds deltaTime );
+        void runFrameStepFlushPostAnimation( GameSeconds deltaTime );
+        void runFrameStepPhysics( GameSeconds deltaTime );
+        void runFrameStepFlushPostPhysics( GameSeconds deltaTime );
+        void runFrameStepSpatialIndex( GameSeconds deltaTime );
+        void runFrameStepTickPostPhysics( GameSeconds deltaTime );
+        void runFrameStepApplyPostPhysics( GameSeconds deltaTime );
+        void runFrameStepFlushEnd( GameSeconds deltaTime );
+        void runFrameStepDestroyPost( GameSeconds deltaTime );
 
     private:
         /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */

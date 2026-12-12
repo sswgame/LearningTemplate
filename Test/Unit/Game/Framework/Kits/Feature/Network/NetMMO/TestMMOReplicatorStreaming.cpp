@@ -526,7 +526,7 @@ namespace
                 }
                 syncStaticNetObjects();
                 _server.updateAndFeedStreaming( NetMMOStreamingTestInternal::kTickStep, getStreaming( _serverScene ) );
-                getStreaming( _serverScene ).update( 0.0f );
+                getStreaming( _serverScene ).update( GameSeconds{ 0.0f } );
                 _cluster.step( NetMMOStreamingTestInternal::kTickStep );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
@@ -540,7 +540,7 @@ namespace
                         SceneStreamingSubsystem& clientStreaming = getStreaming( *_arrClientScene[index] );
                         const StreamingSource    clientSource{ _arrAvatar[index], clientStreaming.getLoadingRadius(), Priority::Normal };
                         SW_EXPECT_TRUE( clientStreaming.setExternalSources( span<const StreamingSource>( &clientSource, 1 ) ) );
-                        clientStreaming.update( 0.0f );
+                        clientStreaming.update( GameSeconds{ 0.0f } );
                     }
                     _arrView[index].update( NetMMOStreamingTestInternal::kTickStep );
                     _arrView[index].pollEvents( _arrListEvent[index] );

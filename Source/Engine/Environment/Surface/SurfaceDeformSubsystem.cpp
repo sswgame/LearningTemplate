@@ -46,7 +46,7 @@ namespace sw
         releaseTexture();
     }
 
-    void SurfaceDeformSubsystem::update( float32 deltaTime )
+    void SurfaceDeformSubsystem::update( GameSeconds deltaTime )
     {
         if ( _grid.isReady() == false )
             return;
@@ -60,10 +60,10 @@ namespace sw
             if ( bAway )
                 (void)_grid.recenter( focus._x, focus._y ); // 창 값은 패킷이 프레임마다 makeShaderParams 로 읽는다
         }
-        _grid.fill( deltaTime );
+        _grid.fill( deltaTime.count() );
         _persistentStampTable.forEach( [this, deltaTime]( PersistentStamp& held )
         {
-            held._age += MathUtil::max( deltaTime, 0.0f );
+            held._age += MathUtil::max( deltaTime.count(), 0.0f );
             _grid.applyStamp( held._def, held._point._x, held._point._z, held._yaw, 0.0f, held._def._spinSpeed * held._age );
         } );
         uploadTexture();

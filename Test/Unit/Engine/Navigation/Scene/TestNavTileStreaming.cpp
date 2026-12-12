@@ -197,7 +197,7 @@ namespace
         /** @brief 내비게이션 갱신 한 번(갱신 → 결과 쓰기 — 매니저의 `Navigation` · `FlushPostAnimation` 단계 차례)입니다. */
         static void step( SceneNavigationSubsystem& navigation )
         {
-            navigation.update( kDeltaTime );
+            navigation.update( GameSeconds{ kDeltaTime } );
             navigation.completeFrameJob();
         }
     };
@@ -233,20 +233,20 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     const float3 start{ -5.0f, 0.5f, -5.0f };
     const float3 end{ 5.0f, 0.5f, 5.0f };
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
-    navigation.update( 0.0f );
+    navigation.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( tileCount, pNavMesh->getLoadedTileCount() );
     SW_EXPECT_EQUAL( 0u, navigation.getPendingTileCount() ); // 입력이 쿠킹 때와 같다 — 다시 굽지 않는다
     NavPath original;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, original ) != NavPathStatus::Failed );
 
     Util::setSource( streaming, float3{ -500.0f, 0.0f, -500.0f } );
-    navigation.update( 0.0f );
+    navigation.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, pNavMesh->getLoadedTileCount() );
     NavPath gone;
     SW_EXPECT_TRUE( navigation.findPath( agentName, start, end, gone ) == NavPathStatus::Failed ); // 내린 구역은 "경로 없음" 이다
 
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
-    navigation.update( 0.0f );
+    navigation.update( GameSeconds{ 0.0f } );
     NavPath restored;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, restored ) == original._status );
     SW_EXPECT_EQUAL( original._listPoint.size(), restored._listPoint.size() );
@@ -291,13 +291,13 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
 
     vector<NavStreamStats> listStats;
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
-    navigation.update( 0.0f );
+    navigation.update( GameSeconds{ 0.0f } );
     navigation.collectStreamStats( listStats );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
     SW_EXPECT_EQUAL( 1u, listStats[0]._failedTileCount );
 
     Util::setSource( streaming, float3{ -500.0f, 0.0f, -500.0f } );
-    navigation.update( 0.0f );
+    navigation.update( GameSeconds{ 0.0f } );
     navigation.collectStreamStats( listStats );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
     SW_EXPECT_EQUAL( 0u, listStats[0]._failedTileCount ); // 다시 들어오면 `Idle && bInLoad` 로 다시 읽는다
@@ -334,7 +334,7 @@ SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
     SW_REQUIRE_NOT_NULL( pNavMesh );
 
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
-    navigation.update( 0.0f );
+    navigation.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 3u, pNavMesh->getLoadedTileCount() );   // 셋은 쿠킹본 타일이다
     SW_EXPECT_EQUAL( 1u, navigation.getPendingTileCount() ); // 하나만 다시 굽는다
     navigation.flushTileBakes();
@@ -366,17 +366,17 @@ SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
     const float3 start{ 32.0f, 0.5f, 2.0f };
     const float3 end{ 38.0f, 0.5f, 8.0f };
     Util::setSource( streaming, float3{ 35.0f, 0.0f, 5.0f } );
-    navigation.update( 0.0f ); // 셀이 아직 오르지 않았다 — 지금 기하에는 먼 땅이 없다
+    navigation.update( GameSeconds{ 0.0f } ); // 셀이 아직 오르지 않았다 — 지금 기하에는 먼 땅이 없다
     navigation.flushTileBakes();
     NavPath before;
     SW_EXPECT_TRUE( navigation.findPath( agentName, start, end, before ) == NavPathStatus::Failed );
 
-    streaming.update( 0.0f ); // 셀 (3,0) 이 오른다
+    streaming.update( GameSeconds{ 0.0f } ); // 셀 (3,0) 이 오른다
     GameObject* pFarGround = objects.findGameObjectByName( hashed_string{ "FarGround" } );
     SW_REQUIRE_NOT_NULL( pFarGround );
     BoxGeometrySource  farSource{ pFarGround, listFar };
     const Subscription farSubscription = navigation.registerGeometrySource( &farSource );
-    navigation.update( 0.0f ); // 셀이 오른 것을 보고 기하를 다시 모아 그 구역 타일을 다시 정한다
+    navigation.update( GameSeconds{ 0.0f } ); // 셀이 오른 것을 보고 기하를 다시 모아 그 구역 타일을 다시 정한다
     SW_EXPECT_TRUE( navigation.getPendingTileCount() > 0u );
     navigation.flushTileBakes();
     NavPath after;

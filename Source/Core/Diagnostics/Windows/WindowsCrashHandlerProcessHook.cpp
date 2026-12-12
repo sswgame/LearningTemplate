@@ -14,6 +14,7 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
+    #include "Core/Base/Windows/ScopedWindowsHandle.h"
 
     #include <DbgHelp.h>
     #include <ProcessSnapshot.h>
@@ -38,6 +39,8 @@ namespace sw
          *          멀쩡한 스택을 가지고 있다.
          *          폴트 스레드는 진척이 멈출 때까지만(`CrashHandler::setReportDeadline`) 기다린다. 보고가 어디서 멈추든(힙이나 stdio 락)
          *          프로세스는 끝난다. 크래시가 난 게임이 창을 띄운 채 서 있는 것보다 보고 없이 끝나는 편이 낫다.
+         *          세 핸들은 맨 `HANDLE` 로 둔다. 소유 형식의 정적 변수면 프로세스가 끝날 때 소멸자가 핸들을 닫는데, 그때도 보고 스레드는 이 이벤트를 기다리고
+         *          정적 소멸 중의 크래시도 이 이벤트로 보고를 맡긴다. `uninstall` 만 닫는다(`ScopedWindowsHandle::closeAndClear`).
          */
         HANDLE       s_hReportThread{ nullptr };
         HANDLE       s_hReportRequested{ nullptr };
@@ -222,10 +225,9 @@ namespace sw
                     if ( s_bStopReportThread.load() )
                         return 0;
 
-                    const HANDLE hFaultThread = OpenThread( THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION | THREAD_SUSPEND_RESUME, FALSE, s_pendingCrash._faultThreadID );
-                    writeReport( s_pendingCrash, hFaultThread );
-                    if ( hFaultThread != nullptr )
-                        CloseHandle( hFaultThread );
+                    ScopedWindowsHandle faultThread{ OpenThread( THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION | THREAD_SUSPEND_RESUME, FALSE, s_pendingCrash._faultThreadID ) };
+                    writeReport( s_pendingCrash, faultThread.get() );
+                    faultThread.reset(); // 끝났다고 알리기 전에 닫는다. 알린 뒤에는 폴트 스레드가 프로세스를 끝낸다
                     SetEvent( s_hReportFinished );
                 }
             }
@@ -459,18 +461,12 @@ namespace sw
             s_bStopReportThread.store( true );
             SetEvent( s_hReportRequested );
             WaitForSingleObject( s_hReportThread, 2000 );
-            CloseHandle( s_hReportThread );
-            s_hReportThread  = nullptr;
+            ScopedWindowsHandle::closeAndClear( s_hReportThread );
             s_reportThreadID = 0;
         }
-        for ( HANDLE* pEvent : { &s_hReportRequested, &s_hReportFinished } )
-        {
-            if ( *pEvent != nullptr )
-            {
-                CloseHandle( *pEvent );
-                *pEvent = nullptr;
-            }
-        }
+        // 보고 스레드를 거둔 뒤에 그 스레드가 기다리던 이벤트를 닫는다
+        ScopedWindowsHandle::closeAndClear( s_hReportRequested );
+        ScopedWindowsHandle::closeAndClear( s_hReportFinished );
 
         s_pfnMiniDumpWriteDump = nullptr;
         s_dumpModule.reset();

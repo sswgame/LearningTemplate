@@ -60,12 +60,12 @@ SW_TEST_CASE( AnimationLODViewsTest, EmptyViewListKeepsLastGrade )
     const Subscription  registration = animation.registerLODClient( &client );
 
     animation.setLODViews( vector<LODView>{ makeView() } );
-    animation.update( 1.0f / 60.0f );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_EQUAL( 1u, client._applyCount );
     SW_REQUIRE_TRUE( client._lastState._bVisible == SW_TRUE );
 
     animation.setLODViews( vector<LODView>{} );
-    animation.update( 1.0f / 60.0f );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, client._applyCount ); // 이 프레임은 판정을 내지 않았다
     SW_EXPECT_TRUE( client._lastState._bVisible == SW_TRUE );
 }

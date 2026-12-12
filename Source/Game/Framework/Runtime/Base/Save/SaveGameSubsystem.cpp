@@ -183,11 +183,11 @@ namespace sw
         GameEventUtil::send( event );
     }
 
-    void SaveGameSubsystem::updatePlayTime( float32 deltaTime )
+    void SaveGameSubsystem::updatePlayTime( GameSeconds deltaTime )
     {
         const GameSceneSubsystem& sceneFlow = _gameScope.get<GameSceneSubsystem>();
         if ( sceneFlow.isOnTitleScene() == false && sceneFlow.hasPendingSceneLoad() == false )
-            _playTime += static_cast<float64>( deltaTime );
+            _playTime += static_cast<float64>( deltaTime.count() );
     }
 
     bool SaveGameSubsystem::load( string_view slot, const AppliedFunction& onApplied )

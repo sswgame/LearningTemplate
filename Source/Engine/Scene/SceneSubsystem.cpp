@@ -856,7 +856,7 @@ namespace sw
     /**
      * @brief 활성 씬을 매 프레임 갱신합니다.
      */
-    void SceneSubsystem::update( float32 deltaTime )
+    void SceneSubsystem::update( GameSeconds deltaTime )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _leakCheck.isRunning() )
@@ -1019,7 +1019,7 @@ namespace sw
             const bool bManagerTicks = entry._policy._tick == ScenePreviewTick::WhenDrawn;
             if ( bManagerTicks == false || VectorUtil::contains( listDrawnSceneKey, SceneKey::makePreview( entry._key ) ) == false )
                 continue;
-            entry._scene->update( unscaledDeltaTime.count() * entry._policy._timeScale ); // 미리보기 씬의 게임 시간 = 실제 시간 × 정책 배율
+            entry._scene->update( GameSeconds{ unscaledDeltaTime.count() * entry._policy._timeScale } ); // 미리보기 씬의 게임 시간 = 실제 시간 × 정책 배율
             ++entry._tickCount;
         }
     }

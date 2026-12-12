@@ -213,16 +213,16 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[0], kCap );
     SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[1], kCap );
     SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[0] ) == nullptr );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
 
     // 2 가 스스로 사라졌다 — 3 을 넣으면 빈자리가 생겨 1 은 남는다.
     manager.destroyGameObject( manager.resolveGameObject( listHandle[2] ) );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SurfaceReactionSubsystem::keepDecal( manager, listDecal, listHandle[3], kCap );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
     SW_EXPECT_TRUE( listDecal.front() == listHandle[1] );

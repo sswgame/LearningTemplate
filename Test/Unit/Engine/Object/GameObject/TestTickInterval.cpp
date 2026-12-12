@@ -76,7 +76,7 @@ namespace
         {
             for ( uint32 index = 0; index < frameCount; ++index )
             {
-                _manager.update( deltaTime );
+                _manager.update( GameSeconds{ deltaTime } );
                 ++_frame;
             }
         }
@@ -91,7 +91,7 @@ namespace
         {
             time._startSeconds = time._endSeconds;
             time._endSeconds += static_cast<float64>( kFrameSeconds );
-            time._deltaTime     = kFrameSeconds;
+            time._deltaTime     = GameSeconds{ kFrameSeconds };
             const TickTurn turn = TickTurn::compute( TickIntervalTestComponent::kTickInterval, component.getComponentID(), time );
             for ( uint32 index = 0; index < turn._intervalCount; ++index )
             {
@@ -174,7 +174,7 @@ SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
         {
             time._startSeconds = time._endSeconds;
             time._endSeconds += static_cast<float64>( kStep );
-            time._deltaTime = kStep;
+            time._deltaTime = GameSeconds{ kStep };
             bOncePerFrame   = bOncePerFrame && TickTurn::compute( Duration::fromSeconds( kStep ), tickKey, time )._intervalCount == 1u;
         }
         SW_EXPECT_TRUE( bOncePerFrame );

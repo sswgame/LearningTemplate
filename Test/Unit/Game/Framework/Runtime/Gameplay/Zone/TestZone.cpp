@@ -595,7 +595,7 @@ SW_TEST_CASE( ZoneTest, OccupantIndexReadsSceneSpatialGrid )
 
     manager.destroyGameObject( pSwamp );
     manager.destroyGameObject( pGas );
-    manager.update( 1.0f / 60.0f ); // 지운 볼륨이 해제되며 사용자를 뺀다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 지운 볼륨이 해제되며 사용자를 뺀다
     SW_EXPECT_FALSE( grid.isActive( PhysicsComponent::getCharacterSpatialLayer() ) );
 }
 
@@ -610,7 +610,7 @@ SW_TEST_CASE( ZoneTest, ZoneSystemRunsRegisteredZoneComponents )
     SW_EXPECT_FALSE( pEscape->canEverTick() ); // 프레임 일은 시스템이 한다
     ZoneSystem* pSystem = ZoneSystem::find( manager );
     SW_REQUIRE_TRUE( pSystem != nullptr );          // 첫 지역 컴포넌트가 등록될 때 붙는다
-    pSystem->runFramePass( manager, 1.0f / 60.0f ); // 컨트롤러 · 어빌리티가 없는 몸 — 할 일 없이 지난다
+    pSystem->runFramePass( manager, GameSeconds{ 1.0f / 60.0f } ); // 컨트롤러 · 어빌리티가 없는 몸 — 할 일 없이 지난다
     SW_EXPECT_EQUAL( 0u, pEscape->getEscapeCount() );
 }
 
@@ -624,7 +624,7 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
     pScreen->setTag( "State.Poisoned"_tag ); // 태그는 데이터가 적는 칸이다(기본값 없음)
     ZoneSystem* pSystem = ZoneSystem::find( fixture._manager );
     SW_REQUIRE_TRUE( pSystem != nullptr ); // 화면 반응도 지역 프레임 시스템을 붙인다
-    const float32 step = 0.1f;
+    const GameSeconds step{ 0.1f };
 
     pSystem->runFramePass( fixture._manager, step );
     SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f ); // 태그 없음
@@ -632,7 +632,7 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
     fixture._pHero->getOwnedTagCounts().updateCount( "State.Poisoned"_tag, 1 );
     pSystem->runFramePass( fixture._manager, step );
     SW_EXPECT_NEAR( 0.2f, pScreen->getWeight(), 1.0e-5f ); // 0.1 / 0.5
-    pSystem->runFramePass( fixture._manager, 0.0f );
+    pSystem->runFramePass( fixture._manager, GameSeconds{ 0.0f } );
     SW_EXPECT_NEAR( 0.2f, pScreen->getWeight(), 1.0e-5f ); // 일시정지 — 옮기지 않는다
     for ( int32 index = 0; index < 10; ++index )
     {
@@ -783,7 +783,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     for ( uint32 frame = 0; frame < 2 * static_cast<uint32>( TriggerSpawnWindow::kFrames ); ++frame )
     {
         fixture.runInside( tracker, compiled, "volume:Arrival", 1.0f, 1.0f / 60.0f );
-        fixture._manager.update( 1.0f / 60.0f );
+        fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_TRUE( tracker.findOccupancy( fixture.hero().getHandle() ) == nullptr );
     SW_EXPECT_EQUAL( 0u, fixture._pHero->getActiveEffectCount() );
@@ -810,7 +810,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreSkipsABodyBornInside )
     activateTracker.markAppeared( fixture._manager );
     for ( uint32 frame = 0; frame <= static_cast<uint32>( TriggerSpawnWindow::kFrames ) + 1; ++frame )
     {
-        fixture._manager.update( 1.0f / 60.0f );
+        fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
         fixture.leave( ignoreTracker, compiled, "volume:Arrival" ); // 밖에 있는 동안 창이 지난다
     }
     GameObject* pBorn = fixture._manager.createGameObject( hashed_string( "Born" ) );
@@ -918,7 +918,7 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
     objects.beginPlay();
     for ( uint32 frame = 0; frame < 60; ++frame )
     {
-        objects.update( 1.0f / 60.0f );
+        objects.update( GameSeconds{ 1.0f / 60.0f } );
     }
 
     vector<Component*>            listKey;
@@ -930,7 +930,7 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
     setSource( float3{ 5.0f, 0.0f, 5.0f } ); // 셀이 올라 풀린다
     for ( uint32 frame = 0; frame < 60; ++frame )
     {
-        objects.update( 1.0f / 60.0f );
+        objects.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_REQUIRE_FALSE( pCrate->isStreamingHeld() );
     ZoneOccupantIndex::queryCandidates( objects, 4.0f, 4.0f, 4.0f, 6.0f, 6.0f, listKey, listCandidate );

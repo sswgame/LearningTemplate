@@ -21,6 +21,8 @@
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/Windows/ScopedWindowsHandle.h"
+
     #include "Engine/Base/EnginePlatformHeaders.h"
     #include "Engine/Base/EngineSubsystems.h"
     #include "Engine/Config/EngineDefaultAssets.h"
@@ -1891,17 +1893,15 @@ namespace sw
             return true;
         // 이벤트는 기다리는 호출마다 만든다. 렌더 스레드(링 슬롯 · 이전 프레임)와 다른 스레드(업로드 슬롯의 얼로케이터)가 동시에 기다리는데, 장치의
         // 자동 리셋 이벤트 하나를 나눠 쓰면 먼저 끝난 쪽의 신호를 다른 쪽이 가져가 아직 오지 않은 펜스를 지났다고 믿고 쓰는 중인 얼로케이터를 Reset 한다.
-        const HANDLE fenceEvent = CreateEventW( nullptr, FALSE, FALSE, nullptr );
+        const ScopedWindowsHandle ownedFenceEvent{ CreateEventW( nullptr, FALSE, FALSE, nullptr ) };
+        const HANDLE              fenceEvent = ownedFenceEvent.get();
         if ( fenceEvent == nullptr )
         {
             SW_LOG_ERROR_ID( "D3D12.FenceWaitFailedCreateEventW", "Fence %# wait failed: CreateEventW returned null (GetLastError=%#)", fenceValue, static_cast<uint32>( GetLastError() ) );
             return false;
         }
         if ( FAILED( fence.SetEventOnCompletion( fenceValue, fenceEvent ) ) )
-        {
-            CloseHandle( fenceEvent );
             return pollDeviceRemoved() == false && fence.GetCompletedValue() >= fenceValue;
-        }
         // 장치가 제거되면 모든 펜스가 UINT64_MAX 로 신호돼 이벤트도 깨어난다(ID3D12Device::GetDeviceRemovedReason 문서). 그래서 깨어난 뒤에도 제거 사유를 묻는다 —
         // 제거된 장치의 펜스 값은 GPU 가 그 지점을 지났다는 뜻이 아니다.
         const bool bReached = waitForGPU( pWhat, [this, &fence, fenceValue, fenceEvent]( Duration slice )
@@ -1911,7 +1911,6 @@ namespace sw
                 return RHIFenceWaitStep::DeviceLost;
             return bDone ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
         } );
-        CloseHandle( fenceEvent );
         return bReached;
     }
 

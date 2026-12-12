@@ -164,7 +164,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                manager.update( kFrame );
+                manager.update( GameSeconds{ kFrame } );
             }
         }
     };
@@ -215,7 +215,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnedInsideMarkSurvivesFramesWithout
     // 프레임이 고정 스텝보다 훨씬 짧다 — 첫 스텝까지 수십 프레임이 지난다(예전 8 프레임 창은 여기서 걸어 든 것으로 쳤다).
     while ( physics.getStepCount() == stepStart && frameCount < 1000 )
     {
-        manager.update( Internal::kFrame / 64.0f );
+        manager.update( GameSeconds{ Internal::kFrame / 64.0f } );
         ++frameCount;
     }
     SW_REQUIRE_TRUE( frameCount > 8 );
@@ -341,7 +341,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, ExitBeforeEnterInOneFrame3D )
     SW_REQUIRE_EQUAL( 1u, pRecorder->_beginCount );
     pHero->getComponent<RigidBodyComponent>()->setLocalPosition( float3{ -10.0f, 0.0f, 0.0f } );
     pCrate->getComponent<RigidBodyComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 0.0f } );
-    manager.update( Internal::kFrame ); // 한 프레임 — 둘이 같은 스텝에 바뀐다
+    manager.update( GameSeconds{ Internal::kFrame } ); // 한 프레임 — 둘이 같은 스텝에 바뀐다
     Internal::run( manager, 2 );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( pRecorder->_listOrder.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 'E' ), pRecorder->_listOrder[2] );

@@ -144,7 +144,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
         manager.beginPlay();
     for ( uint32 step = 0; step < 20; ++step )
     {
-        manager.update( kStep ); // 키는 부품이 떨어지는 중에 찍는다
+        manager.update( GameSeconds{ kStep } ); // 키는 부품이 떨어지는 중에 찍는다
     }
     const GameObjectHandle capturedSword  = pAppearance->findPartObject( hashed_string( "Blade" ) );
     const GameObjectHandle capturedShield = pAppearance->findPartObject( hashed_string( "Board" ) );
@@ -233,7 +233,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     pAppearance->setPreset( hashed_string( "Knight" ) );
     if ( manager.hasBegunPlay() == false )
         manager.beginPlay();
-    manager.update( kStep );
+    manager.update( GameSeconds{ kStep } );
     GameObject* const       pSword        = manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) );
     SocketBindingComponent* pSwordBinding = pSword != nullptr ? pSword->getComponent<SocketBindingComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pSwordBinding );
@@ -251,7 +251,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     pAppearance->applySelection( selection );
     for ( uint32 step = 0; step < 20; ++step )
     {
-        manager.update( kStep ); // 키는 칼이 떨어지는 중에 찍는다
+        manager.update( GameSeconds{ kStep } ); // 키는 칼이 떨어지는 중에 찍는다
     }
     SW_REQUIRE_TRUE( pAppearance->findPartObject( hashed_string( "Blade" ) ).isValid() == false ); // 해석 부품이 아니다
     SW_REQUIRE_TRUE( pSwordBinding->getState() == SocketBindingState::ReleasedPhysics );

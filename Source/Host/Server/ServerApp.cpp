@@ -163,7 +163,7 @@ namespace sw
         [[nodiscard]] int32 countDrainBlockers() const;
         /** @brief 드레인이 끝났는지입니다 — 기다릴 이유가 없거나(접속 0 · 기다림 0 초) 기한이 지났으면 true. */
         [[nodiscard]] bool isDrainFinished( MonotonicNanoseconds now ) const;
-        void               updateOnce( float32 deltaSeconds );
+        void               updateOnce( StepSeconds tickStep );
         /** @brief 콘솔 명령 한 줄(종료 낱말은 `StandardInputCommands` 가 먼저 거른다)을 이 스레드(게임 스레드)에서 처리합니다. */
         void executeCommand( string_view command );
         void logStatus() const;
@@ -718,9 +718,9 @@ namespace sw
     {
         if ( _bReady == SW_FALSE )
             return;
-        const float32        deltaSeconds = 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz );
-        const int64          maxBehind    = _tickNanoseconds * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
-        MonotonicNanoseconds deadline     = MonotonicClock::now();
+        const StepSeconds    tickStep{ 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz ) };
+        const int64          maxBehind = _tickNanoseconds * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
+        MonotonicNanoseconds deadline  = MonotonicClock::now();
         while ( true )
         {
             if ( _console.poll( SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
@@ -759,7 +759,7 @@ namespace sw
 
             const Scene* const         pSceneBefore = engine::getSubsystem<SceneSubsystem>().getActiveScene();
             const MonotonicNanoseconds tickStart    = MonotonicClock::now();
-            updateOnce( deltaSeconds );
+            updateOnce( tickStep );
             const int64 tickTime     = ( MonotonicClock::now() - tickStart ).toNanoseconds();
             const bool  bSceneOpened = engine::getSubsystem<SceneSubsystem>().getActiveScene() != pSceneBefore;
             _statusTickSumNanoseconds += tickTime;
@@ -799,15 +799,16 @@ namespace sw
         }
     }
 
-    void ServerApp::updateOnce( float32 deltaSeconds )
+    void ServerApp::updateOnce( StepSeconds tickStep )
     {
         // App::run 의 한 프레임에서 창, 에디터, 사용자 설정, 백엔드 교체를 뺀 것이다. 한 틱은 고정 스텝 하나다.
-        _launch.getEngine().beginFrame( GameSeconds{ deltaSeconds }, RealSeconds{ deltaSeconds } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
+        const GameSeconds gameDeltaTime = tickStep;
+        _launch.getEngine().beginFrame( gameDeltaTime, RealSeconds{ tickStep.count() } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
         _launch.getHostLoop()->beginFrame();
-        _launch.getHostLoop()->updateGameFrame( deltaSeconds, 1, deltaSeconds ); // 한 틱은 고정 스텝 하나다
+        _launch.getHostLoop()->updateGameFrame( tickStep, 1, gameDeltaTime ); // 한 틱은 고정 스텝 하나다
         _launch.updateModuleReload();
         const ModuleFrameState& frameState = _launch.getHostLoop()->getFrameState();
-        _launch.getEngine().update( deltaSeconds, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
+        _launch.getEngine().update( gameDeltaTime, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
         _launch.getEngine().endFrame();
     }
 

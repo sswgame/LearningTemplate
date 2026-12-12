@@ -365,7 +365,7 @@ namespace sw
         }
     }
 
-    bool InstancedMeshComponent::updateMeshArrival( Component& component, float32 /*deltaSeconds*/ )
+    bool InstancedMeshComponent::updateMeshArrival( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 이 컴포넌트 자신뿐이다(`rebuildBatch`).
         InstancedMeshComponent& self = static_cast<InstancedMeshComponent&>( component );

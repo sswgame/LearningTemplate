@@ -284,7 +284,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     SW_EXPECT_NOT_NULL( pBefore->getComponent<TagComponent>() );
     SW_EXPECT_NULL( pOther->getComponent<TagComponent>() );
     GameObject* pAfter = makeReceiver( "After", "Combatant" );
-    manager.update( 1.0f / 60.0f ); // 새 오브젝트는 다음 틱 단계에서 시작한다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 새 오브젝트는 다음 틱 단계에서 시작한다
     SW_EXPECT_NOT_NULL( pAfter->getComponent<TagComponent>() );
     SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );
     SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
@@ -294,7 +294,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     vector<uint8> savedBytes;
     SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBefore, savedBytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pBefore, savedBytes.data(), savedBytes.size(), ObjectLoadContext{ SerializePurpose::Snapshot } ) != 0 );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_NOT_NULL( pBefore->getComponent<TagComponent>() );
     SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
     SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );

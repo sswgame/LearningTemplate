@@ -51,7 +51,7 @@ namespace
             _pController->possess( *_pRiderPawn );
         }
 
-        void update() { _manager.update( 1.0f / 60.0f ); }
+        void update() { _manager.update( GameSeconds{ 1.0f / 60.0f } ); }
     };
 } // namespace
 
@@ -435,7 +435,7 @@ SW_TEST_CASE( VehicleSeatTest, OnlyTheAuthorityMounts )
         press.setButton( 0, true );
         press.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
         pRemote->receiveIntent( 0, press );
-        manager.update( 1.0f / 60.0f );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
         SW_EXPECT_EQUAL( role == NetPeerRole::Client, pSeat->isFree() );
         manager.endPlay();
     }

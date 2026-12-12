@@ -35,7 +35,7 @@ namespace
             pTrack->play( *_pWalker->getComponent<PawnComponent>(), vector<ControlIntent>( frameCount, intent ), false );
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kFrame );
+                _manager.update( GameSeconds{ kFrame } );
             }
         }
     };
@@ -51,7 +51,7 @@ SW_TEST_CASE( MovementSnapshotTest, RestoredCharacterContinuesTheSameMotion )
     original._pWalker->addComponent<PawnComponent>()->setAutoPossess( PawnAutoPossess::None );
     (void)original._pWalker->addComponent<CharacterMovementComponent>();
     original._manager.beginPlay();
-    original._manager.update( TestMovementSnapshotWorld::kFrame ); // 첫 물리 프레임이 캐릭터를 짓는다
+    original._manager.update( GameSeconds{ TestMovementSnapshotWorld::kFrame } ); // 첫 물리 프레임이 캐릭터를 짓는다
     pController->launch( float3{ 2.0f, 6.0f, 0.0f } );
     original.drive( 4 ); // 걷는 속도(4 m/s)에 닿기 전 — 가속 중이다
     const CharacterMovementComponent* pMovement = original._pWalker->getComponent<CharacterMovementComponent>();

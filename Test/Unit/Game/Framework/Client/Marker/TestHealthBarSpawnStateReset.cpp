@@ -27,12 +27,12 @@ SW_TEST_CASE( HealthBarSpawnStateResetTest, DeadBarReturnsToItsBeginPlayState )
     SW_EXPECT_NEAR( 1.0f, pBar->getTargetRatio(), 1.0e-6f );
 
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_TRUE( pBar->hasBegunPlay() );
     const bool bSpawnVisible = pBar->isVisible();
     pBar->setVisible( bSpawnVisible == false ); // 맞아서 보였다(또는 쓰러져 숨었다)
     pBar->setTargetRatio( 0.0f );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_TRUE( pBar->getHPRatio() < 0.5f );
 
     SW_EXPECT_TRUE( pBar->resetToSpawnState() == SpawnStateReset::Reset );
@@ -54,16 +54,16 @@ SW_TEST_CASE( HealthBarSpawnStateResetTest, ReacquiredBodyShowsItsCurrentHealth 
     AbilitySystemComponent* pAbility = pObject->getComponent<AbilitySystemComponent>();
     HealthBarComponent*     pBar     = pObject->getComponent<HealthBarComponent>();
     SW_REQUIRE_TRUE( pAbility != nullptr && pBar != nullptr );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_TRUE( pBar->hasBegunPlay() );
 
     // 가득 찬 채 싸우다 쓰러졌다.
     SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::maxHealth(), 100.0f ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::health(), 100.0f ) );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::health(), 0.0f ) );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     pool.release( manager, pObject->getHandle() );
     SW_REQUIRE_TRUE( pool.acquire( manager, "Grunt" ) == pObject );
@@ -71,7 +71,7 @@ SW_TEST_CASE( HealthBarSpawnStateResetTest, ReacquiredBodyShowsItsCurrentHealth 
     SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::maxHealth(), 100.0f ) );
     SW_REQUIRE_TRUE( pAbility->setAttributeBaseValue( CombatAttributes::health(), 30.0f ) );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_NEAR( 0.3f, pBar->getTargetRatio(), 1.0e-4f );
     SW_EXPECT_NEAR( 0.3f, pBar->getHPRatio(), 1.0e-4f );

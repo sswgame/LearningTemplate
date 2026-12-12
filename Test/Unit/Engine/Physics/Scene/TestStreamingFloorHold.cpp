@@ -103,7 +103,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                objects.update( kFrame );
+                objects.update( GameSeconds{ kFrame } );
             }
         }
     };

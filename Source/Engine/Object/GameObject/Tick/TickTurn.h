@@ -12,22 +12,23 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
     /** @struct TickFrameTime @brief 틱 한 프레임의 시간입니다 — 프레임 델타와 씬이 지나온 시간의 이번 프레임 구간(`_startSeconds`, `_endSeconds`]. */
     struct TickFrameTime
     {
-        float64 _startSeconds{ 0.0 };
-        float64 _endSeconds{ 0.0 };
-        float32 _deltaTime{ 0.0f };
+        float64     _startSeconds{ 0.0 };
+        float64     _endSeconds{ 0.0 };
+        GameSeconds _deltaTime{};
     };
 
     /** @struct TickTurn @brief 틱 하나가 이번 프레임에 돌 차례입니다. `_intervalCount` 가 0 이면 차례가 아니다(돌지 않는다). */
     struct TickTurn
     {
-        float32 _deltaTime{ 0.0f };  ///< 틱에 넘길 시간 — 주기가 있으면 찬 주기 수만큼의 시간이다
-        uint32  _intervalCount{ 0 }; ///< 이번 프레임에 찬 주기 수(주기가 없으면 1)
+        GameSeconds _deltaTime{};        ///< 틱에 넘길 시간 — 주기가 있으면 찬 주기 수만큼의 시간이다
+        uint32      _intervalCount{ 0 }; ///< 이번 프레임에 찬 주기 수(주기가 없으면 1)
 
         // 틱 주기의 셈(파일 머리말)
         static constexpr uint32  kPhaseBitCount = 6;                    ///< 위상 칸 번호의 비트 수
@@ -57,7 +58,7 @@ namespace sw
             const float64 startIndex      = MathUtil::floor( time._startSeconds / period + phase );
             const float64 endIndex        = MathUtil::floor( time._endSeconds / period + phase );
             const uint32  filledCount     = endIndex > startIndex ? static_cast<uint32>( endIndex - startIndex ) : 0u;
-            return TickTurn{ intervalSeconds * static_cast<float32>( filledCount ), filledCount };
+            return TickTurn{ GameSeconds{ intervalSeconds * static_cast<float32>( filledCount ) }, filledCount };
         }
 
         /**

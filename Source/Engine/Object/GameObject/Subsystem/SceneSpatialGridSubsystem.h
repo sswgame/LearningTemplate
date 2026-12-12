@@ -154,7 +154,7 @@ namespace sw
         static void projectToPlane( WorldPlane plane, const float3& position, float32& outPlaneX, float32& outPlaneY );
 
         /** @brief 뒤 버퍼의 바뀐 항목을 모아 워커에 넘깁니다(`SpatialIndex` 단계 끝). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 넘긴 일을 기다리고 앞뒤 버퍼를 바꿉니다(`ApplyPostPhysics` 본문 앞). */
         void completeFrameJob() override;
         /** @brief 넘긴 일을 기다립니다. 항목은 컴포넌트의 해제가 뺀다. */

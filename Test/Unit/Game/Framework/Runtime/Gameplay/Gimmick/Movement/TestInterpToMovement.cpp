@@ -100,10 +100,10 @@ SW_TEST_CASE( InterpToMovementTest, ReadsServerTickPublishedThisFrame )
 {
     TickedMoverOrderRig rig;
     // 첫 프레임에 바닥이 선행 조건을 건다(틱 중 등록은 틱 뒤에 든다). 그 뒤 프레임부터 순서가 맞아야 한다.
-    rig._manager.update( 1.0f / 60.0f );
+    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
     for ( uint32 frame = 0; frame < 4; ++frame )
     {
-        rig._manager.update( 1.0f / 60.0f );
+        rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
         const float32 expectedX = TickedMoverOrderRig::computeExpectedX( rig._pSource->_lastServerTick );
         for ( const SceneComponent* pRoot : rig._arrMoverRoot )
         {
@@ -124,8 +124,8 @@ SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
     },
                                                                 sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( control.getServerTick() == control.getTick() );
     SW_EXPECT_NEAR( TickedMoverOrderRig::computeExpectedX( control.getTick() ), pRoot->getWorldPosition()._x, 1.0e-4f );
 }

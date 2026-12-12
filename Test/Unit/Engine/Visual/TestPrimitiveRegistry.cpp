@@ -312,7 +312,7 @@ namespace
     }
 
     /** @brief 자기를 빼고 다 받았다고 답합니다(함수 안에서 자기 컴포넌트를 내리는 경우). */
-    bool removeSelfAndFinish( Component& component, float32 /*deltaSeconds*/ )
+    bool removeSelfAndFinish( Component& component, GameSeconds /*deltaTime*/ )
     {
         WaiterProbe& probe = reinterpret_cast<WaiterProbe&>( component );
         ++probe._callCount;
@@ -321,7 +321,7 @@ namespace
     }
 
     /** @brief 부른 수만 세고 계속 기다립니다. */
-    bool countAndKeepWaiting( Component& component, float32 /*deltaSeconds*/ )
+    bool countAndKeepWaiting( Component& component, GameSeconds /*deltaTime*/ )
     {
         ++reinterpret_cast<WaiterProbe&>( component )._callCount;
         return true;
@@ -334,10 +334,10 @@ namespace
         float32 _rate{ 0.0f };
     };
 
-    bool stepRamp( Component& component, float32 deltaSeconds )
+    bool stepRamp( Component& component, GameSeconds deltaTime )
     {
         RampProbe& probe = reinterpret_cast<RampProbe&>( component );
-        return MeshComponent::stepAppearanceRamp( probe._appearance, probe._rate, deltaSeconds );
+        return MeshComponent::stepAppearanceRamp( probe._appearance, probe._rate, deltaTime.count() );
     }
 } // namespace
 
@@ -353,7 +353,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, FinishTimedAssetWaitsEndsRampThatZeroDeltaK
     registry.addAssetWaiter( reinterpret_cast<Component*>( &ditherAppear ), &stepRamp );
     registry.addAssetWaiter( reinterpret_cast<Component*>( &slowFade ), &stepRamp );
 
-    registry.updateAssetWaiters( 0.0f );
+    registry.updateAssetWaiters( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( size_t( 2 ), registry.countAssetWaiters() );
 
     registry.finishTimedAssetWaits();
@@ -376,7 +376,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, WaiterRemovedDuringWalkDoesNotDropAnother )
     registry.addAssetWaiter( asComponent( middle ), &countAndKeepWaiting );
     registry.addAssetWaiter( asComponent( last ), &countAndKeepWaiting );
 
-    registry.updateAssetWaiters( 0.0f );
+    registry.updateAssetWaiters( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u, first._callCount );
     SW_EXPECT_EQUAL( 1u, middle._callCount );
     SW_EXPECT_EQUAL( 1u, last._callCount ); // 끝 대기자도 이 프레임에 불렸다

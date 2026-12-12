@@ -26,6 +26,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Replay/ReplayFile.h"
 
@@ -78,14 +79,14 @@ namespace sw
          *        그 틱이 실제로 도는 첫 프레임(dt > 0)에서 다시 찍는다. dt 0 프레임(정지 · 시나리오 시작 전 붙잡기)에 바뀐 상태가 키에 들어야 재생이 같은 자리에서 시작한다.
          * @return 찍어야 했는데 찍지 못하면 오류를 남기고 false 입니다. 기록은 이어지지만 그 틱으로는 탐색하지 못합니다.
          */
-        [[nodiscard]] bool captureKeyIfDue( float32 frameDeltaSeconds );
+        [[nodiscard]] bool captureKeyIfDue( GameSeconds frameDeltaTime );
         /**
          * @brief @p history 에서 지금 틱의 의도를 트랙마다 찾아(`findIntent`) `Intent` 덩이 하나로 더합니다. 처음 보는 트랙의 이름도 함께 싣습니다.
          * @return 의도 하나라도 쓰지 못하면(`ControlIntent::write`) 덩이를 더하지 않고 false 입니다. 그 틱에 의도도 새 폰도 없으면 덩이 없이 true 입니다.
          */
         [[nodiscard]] bool recordIntents( const ControlIntentHistory& history );
         /** @brief 지금 틱을 돌 dt 입니다. 조종 시스템이 틱 번호를 올리기 전에 부른다. */
-        void recordFrameDelta( float32 deltaSeconds );
+        void recordFrameDelta( GameSeconds deltaTime );
         /**
          * @brief 기록 안에서 새로 뽑힌 씨앗입니다. 원천은 `WorldSeed::makeForWorld` 의 운영체제 난수 갈래(서버 권위 월드) 하나이고 기록 세션의 받는 칸(`WorldSeedSink`)을 거쳐 온다.
          *        정해진 씨앗(`makeFixed` · 혼자 하는 판)은 같은 빌드에서 같은 값이라 싣지 않는다. 재생은 같은 틱에 그 값을 돌려줘야 한다(언리얼 데모도 서버 난수를 패킷으로 받아 다시 뽑지 않는다).

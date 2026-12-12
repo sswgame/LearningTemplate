@@ -30,7 +30,7 @@ namespace
 
         explicit StateProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
         const utf8* getSubsystemName() const override { return "StateProbeSubsystem"; }
-        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void        onSceneCleared() override {}
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override
@@ -68,7 +68,7 @@ namespace
 
         explicit QuietProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
         const utf8* getSubsystemName() const override { return "QuietProbeSubsystem"; }
-        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void        onSceneCleared() override {}
     };
 
@@ -78,7 +78,7 @@ namespace
     public:
         explicit UndeclaredProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
         const utf8* getSubsystemName() const override { return "UndeclaredProbeSubsystem"; }
-        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void        onSceneCleared() override {}
     };
 
@@ -90,7 +90,7 @@ namespace
 
         explicit MismatchedProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
         const utf8* getSubsystemName() const override { return "MismatchedProbeSubsystem"; }
-        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void        onSceneCleared() override {}
         bool        writeSimulationState( vector<uint8>& outBytes ) const override
         {

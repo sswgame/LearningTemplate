@@ -46,8 +46,8 @@ namespace sw
     }
 
     WindowsFileWatcher::WindowsFileWatcher( const FileWatcherKey& /*key*/ )
-        : _hFolder{ nullptr }
-        , _hCompletionPort{ nullptr }
+        : _folder{}
+        , _completionPort{}
         , _workerThread{}
         , _bIsWatching{ false }
         , _depth{ ScanDepth::Recursive }
@@ -70,27 +70,25 @@ namespace sw
 
         const string dirNt( folderPath.str() );
         wstring      wDir = StringUtil::utf8ToUTF16( dirNt.c_str() );
-        _hFolder          = CreateFileW(
+        _folder.reset( CreateFileW(
             wDir.c_str(),
             FILE_LIST_DIRECTORY,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             nullptr,
             OPEN_EXISTING,
             FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED,
-            nullptr );
+            nullptr ) );
 
-        if ( _hFolder == INVALID_HANDLE_VALUE )
+        if ( _folder.isValid() == false )
         {
-            _hFolder = nullptr; // stopWatching 은 nullptr 로 "연 핸들 없음" 을 본다
             SW_LOG_ERROR_ID( "WindowsFileWatcher.FailedOpenDirectoryWatching", "Failed to open directory for watching (error %#): %#", static_cast<uint32>( GetLastError() ), folderPath.str() );
             return false;
         }
 
-        _hCompletionPort = CreateIoCompletionPort( _hFolder, nullptr, 0, 1 );
-        if ( _hCompletionPort == nullptr )
+        _completionPort.reset( CreateIoCompletionPort( _folder.get(), nullptr, 0, 1 ) );
+        if ( _completionPort.isValid() == false )
         {
-            CloseHandle( _hFolder );
-            _hFolder = nullptr;
+            _folder.reset();
             SW_LOG_ERROR_ID( "WindowsFileWatcher.FailedCreateIOCompletion", "Failed to create IO completion port for directory watching: %#", folderPath.str() );
             return false;
         }
@@ -108,32 +106,25 @@ namespace sw
     void WindowsFileWatcher::stopWatching()
     {
         // 워커가 오류로 먼저 끝났으면(`reportWatchLost`) `_bIsWatching` 은 이미 false 지만 핸들과 스레드는 남아 있다 — 그것까지 본다.
-        const bool bAlreadyStopped = _bIsWatching == false && _workerThread.joinable() == false && _hFolder == nullptr && _hCompletionPort == nullptr;
+        const bool bHandlesClosed  = _folder.isValid() == false && _completionPort.isValid() == false;
+        const bool bAlreadyStopped = _bIsWatching == false && _workerThread.joinable() == false && bHandlesClosed;
         if ( bAlreadyStopped )
             return;
 
         _bIsWatching = false;
 
-        if ( _hFolder && _hFolder != INVALID_HANDLE_VALUE )
-            CancelIoEx( _hFolder, nullptr );
+        if ( _folder.isValid() )
+            CancelIoEx( _folder.get(), nullptr );
 
-        if ( _hCompletionPort )
-            PostQueuedCompletionStatus( _hCompletionPort, 0, 0, nullptr );
+        if ( _completionPort.isValid() )
+            PostQueuedCompletionStatus( _completionPort.get(), 0, 0, nullptr );
 
         if ( _workerThread.joinable() )
             _workerThread.join();
 
-        if ( _hFolder && _hFolder != INVALID_HANDLE_VALUE )
-        {
-            CloseHandle( _hFolder );
-            _hFolder = nullptr;
-        }
-
-        if ( _hCompletionPort )
-        {
-            CloseHandle( _hCompletionPort );
-            _hCompletionPort = nullptr;
-        }
+        // 워커를 합류한 뒤에 닫는다(워커가 두 핸들로 읽기를 걸고 완료를 기다린다). 폴더 → 완료 포트 차례다.
+        _folder.reset();
+        _completionPort.reset();
     }
 
     void WindowsFileWatcher::workerThreadMain( MemoryTag memoryTag )
@@ -160,7 +151,7 @@ namespace sw
             DWORD bytesReturned{ 0 };
 
             BOOL bResult = ReadDirectoryChangesW(
-                _hFolder,
+                _folder.get(),
                 buffer.data(),
                 bufferSize,
                 _depth == ScanDepth::Recursive ? TRUE : FALSE,
@@ -192,7 +183,7 @@ namespace sw
             LPOVERLAPPED pOverlapped{ nullptr };
 
             BOOL bWait = GetQueuedCompletionStatus(
-                _hCompletionPort,
+                _completionPort.get(),
                 &bytesTransferred,
                 &completionKey,
                 &pOverlapped,

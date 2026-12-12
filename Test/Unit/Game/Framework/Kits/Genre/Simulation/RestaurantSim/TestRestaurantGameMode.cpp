@@ -78,7 +78,7 @@ namespace
         void beginPlay()
         {
             _manager.beginPlay();
-            _manager.update( kRestaurantFrame );
+            _manager.update( GameSeconds{ kRestaurantFrame } );
         }
 
         /** @brief 문을 닫을 때까지(많아도 @p maxFrameCount 프레임) 시간을 흘립니다. */
@@ -86,7 +86,7 @@ namespace
         {
             for ( int32 frame = 0; frame < maxFrameCount && _pGameMode->getGamePhase() == RestaurantPhase::Open; ++frame )
             {
-                _manager.update( kRestaurantFrame );
+                _manager.update( GameSeconds{ kRestaurantFrame } );
             }
         }
     };
@@ -195,7 +195,7 @@ SW_TEST_CASE( RestaurantGameModeTest, OpenDaySurvivesARoundTrip )
     SW_REQUIRE_TRUE( source._pGameMode->submitOpen() );
     for ( int32 frame = 0; frame < 10; ++frame )
     {
-        source._manager.update( kRestaurantFrame );
+        source._manager.update( GameSeconds{ kRestaurantFrame } );
     }
     SW_REQUIRE_EQUAL( RestaurantPhase::Open, source._pGameMode->getPhase() );
     Archive state;

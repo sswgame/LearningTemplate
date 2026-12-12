@@ -147,7 +147,7 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     uint32 quietStay = 0;
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         heardStay += Internal::countStay( physics, pHeard->getBodyHandle() );
         quietStay += Internal::countStay( physics, pQuiet->getBodyHandle() );
     }
@@ -162,7 +162,7 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     uint32       staleStay      = 0;
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         staleStay += Internal::countStay( physics, pHeard->getBodyHandle() );
     }
     SW_EXPECT_EQUAL( 0u, staleStay );
@@ -187,7 +187,7 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
     uint32 end   = 0;
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
         {
             const bool bCrate = event._bodyA == pCrate->getBodyHandle() || event._bodyB == pCrate->getBodyHandle();
@@ -203,7 +203,7 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
     pCrate->wake();
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
         {
             const bool bCrate = event._bodyA == pCrate->getBodyHandle() || event._bodyB == pCrate->getBodyHandle();
@@ -242,7 +242,7 @@ SW_TEST_CASE( ContactStayListenerTest, RemovingListenerDuringStayIsDeferred )
 
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_EQUAL( 1u, firstStay );                                                                // 처음 받고 자기를 지웠다
     SW_EXPECT_EQUAL( 0u, secondStay );                                                               // 같은 사본의 뒤 항목은 삭제 대기라 받지 않았다

@@ -258,11 +258,11 @@ namespace sw
         return count;
     }
 
-    void SurfaceReactionSubsystem::update( float32 deltaTime )
+    void SurfaceReactionSubsystem::update( GameSeconds deltaTime )
     {
         if ( build::kWithClientCode == false )
             return; // 보이고 들리는 것뿐이다
-        _now += static_cast<float64>( deltaTime );
+        _now += static_cast<float64>( deltaTime.count() );
         const ScenePhysicsSubsystem&         physics    = _manager.getSubsystem<ScenePhysicsSubsystem>();
         const vector<PhysicsContactEvent3D>& listEvent3 = physics.getFrameEvents3D();
         const vector<PhysicsContactEvent2D>& listEvent2 = physics.getFrameEvents2D();

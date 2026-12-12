@@ -204,14 +204,14 @@ namespace sw
         onSceneCleared();
     }
 
-    void ScenePhysicsSubsystem::update( float32 deltaTime )
+    void ScenePhysicsSubsystem::update( GameSeconds deltaTime )
     {
         // 틱만 도는 미리보기 씬은 물리를 끈다(`ScenePreviewPolicy::_bPhysics`).
         if ( _manager.isPhysicsStepEnabled() == false )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics" );
         updateStreamingHolds();
-        step( GameSeconds{ deltaTime } ); // 씬 갱신의 시간은 씬의 게임 시간이다
+        step( deltaTime );
     }
 
     void ScenePhysicsSubsystem::updateStreamingHolds()
@@ -957,7 +957,7 @@ namespace sw
         return kArrDependency;
     }
 
-    void ScenePhysicsEventsSubsystem::update( float32 deltaTime )
+    void ScenePhysicsEventsSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         _manager.getSubsystem<ScenePhysicsSubsystem>().deliverFrameEvents();

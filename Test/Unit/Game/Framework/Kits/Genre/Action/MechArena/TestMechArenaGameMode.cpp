@@ -174,13 +174,13 @@ SW_TEST_CASE( MechArenaGameModeTest, PlayerFireEmptiesTheEnemyGaugeAndReportsThe
     SW_EXPECT_EQUAL( 100, test._pGameMode->getEnemyGauge() );
     SW_EXPECT_EQUAL( 3, test._pGameMode->getPlayerAmmo() );
     SW_EXPECT_FALSE( test._pGameMode->requestNextMech() ); // 격추되지 않았고 덱도 하나다
-    test._manager.update( kMechArenaGameModeFrame );
+    test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     MechInput fire;
     fire._bFire = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( fire ) );
     for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && test._pGameMode->getEnded() == 0; ++frame )
     {
-        test._manager.update( kMechArenaGameModeFrame );
+        test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     }
     SW_REQUIRE_EQUAL( 1, test._pGameMode->getEnded() );
     SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Win );
@@ -213,13 +213,13 @@ SW_TEST_CASE( MechArenaGameModeTest, MeleeSoundsComeFromTheMoveTable )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
-    test._manager.update( kMechArenaGameModeFrame );
+    test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     MechInput melee;
     melee._bMelee = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( melee ) );
     for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && test._pGameMode->getEnded() == 0; ++frame )
     {
-        test._manager.update( kMechArenaGameModeFrame );
+        test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     }
     SW_REQUIRE_EQUAL( 1, test._pGameMode->getEnded() );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MechArenaSlash" ) );

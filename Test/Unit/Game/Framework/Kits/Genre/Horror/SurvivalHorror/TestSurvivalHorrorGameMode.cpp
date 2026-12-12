@@ -115,7 +115,7 @@ namespace
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다
-                manager.update( kSurvivalGameModeStep );
+                manager.update( GameSeconds{ kSurvivalGameModeStep } );
             }
         }
 
@@ -124,7 +124,7 @@ namespace
             SurvivalHorrorCommand command;
             command._bUseTriggered = SW_TRUE;
             (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다
-            manager.update( kSurvivalGameModeStep );
+            manager.update( GameSeconds{ kSurvivalGameModeStep } );
         }
     };
 } // namespace
@@ -196,7 +196,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
     constexpr int32 kMaxSteps = 1800;
     for ( int32 step = 0; step < kMaxSteps && pDirector->isFighting(); ++step )
     {
-        manager.update( kSurvivalGameModeStep );
+        manager.update( GameSeconds{ kSurvivalGameModeStep } );
     }
     SW_EXPECT_EQUAL( 0, pDirector->countMonsters() );
     SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );

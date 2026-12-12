@@ -24,7 +24,7 @@ namespace sw
     {
     }
 
-    void PrefabInstanceRegistrySubsystem::update( float32 deltaTime )
+    void PrefabInstanceRegistrySubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         if ( _lastPruneStructureGeneration == _pManager->getStructureGeneration() )

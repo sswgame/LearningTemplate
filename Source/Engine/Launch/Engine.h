@@ -109,14 +109,14 @@ namespace sw
         void beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime );
         /**
          * @brief 씬 업데이트, RHI 제출 등을 수행합니다.
-         * @param deltaTime 델타 타임
+         * @param deltaTime 이번 프레임의 게임 시간(`beginFrame` 에 준 것과 같은 값)
          * @param views 호스트가 요청한 오프스크린 출력(에디터 게임 뷰 · 씬 뷰). 둘 다 비면 백버퍼에 게임 카메라로 그립니다.
          * @param sceneViewCameraProvider 씬 뷰를 그리는 호스트 카메라(에디터 카메라)를 돌려주는 델리게이트. 씬 뷰가 없으면 부르지 않습니다.
          * @param sceneTick `Pause` 면 씬 GameObject 틱을 건너뜁니다(에디터 일시정지).
          */
-        void update( float32 deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick );
+        void update( GameSeconds deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick );
         /** @brief 오프스크린 출력을 요청하지 않는 호스트(전용 서버)의 `update` 입니다 — 뷰 요청 형식(RHI 핸들)을 읽지 않는다. */
-        void update( float32 deltaTime, SceneTick sceneTick );
+        void update( GameSeconds deltaTime, SceneTick sceneTick );
         /** @brief 입력 종료 등 프레임의 마지막 단계입니다. */
         void endFrame();
 
@@ -184,7 +184,7 @@ namespace sw
          * @brief 활성 씬을 틱합니다. 게임 카메라와 입력이 쓰는 게임 화면 크기를 틱 전에 적고(@p vpWidth · @p vpHeight), 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 돌립니다.
          * @details 미리보기 씬은 @p views 가 이번 프레임에 그려 달라고 한 씬만 틱합니다(`ScenePreviewTick::WhenDrawn`).
          */
-        void updateScenes( float32 deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick );
+        void updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick );
         /** @brief 런타임 UI 를 이번 프레임의 게임 상태로 돌립니다(게임 틱 뒤 · 렌더 패킷 앞). 디버그 HUD 와 음성 자막을 먼저 넘기고, 뷰포트는 게임이 그려지는 화면으로 정합니다. */
         void updateRuntimeUI( const ViewportTarget& mainOutput, uint32 vpWidth, uint32 vpHeight );
 
@@ -225,8 +225,8 @@ namespace sw
         /** @brief RHI 기동 단계의 결과입니다(getRHIInitResult 참고). */
         RHIInitResult _rhiInitResult;
         /** @brief 이번 프레임 씬이 흘린 시간(초)입니다. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐릅니다. */
-        float32 _sceneDeltaSeconds;
-        uint8   _bGamePaused; ///< 이번 프레임에 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
+        GameSeconds _sceneDeltaSeconds;
+        uint8       _bGamePaused; ///< 이번 프레임에 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
         /** @brief 이번 프레임의 게임 시간입니다(`beginFrame` · `update` 가 받은 값). 프레임 관찰자 문맥의 `_deltaTime` 입니다. */
         GameSeconds _frameDeltaTime;
         /** @brief 이번 프레임의 실제 경과입니다(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime` 입니다. */

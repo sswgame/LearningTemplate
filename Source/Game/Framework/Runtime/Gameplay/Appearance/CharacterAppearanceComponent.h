@@ -13,6 +13,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
@@ -464,7 +465,7 @@ namespace sw
          *        다 지었으면 걸기를 틱 뒤 큐에 넣고 false 입니다.
          * @details 대기 목록에 있는 동안 자동화의 "에셋 일 0" 이 이 조립을 센다 — 틱이 따로 기다리면 그 프레임이 캡처 판정에 보이지 않았다.
          */
-        static bool waitMeshAssembly( Component& component, float32 deltaSeconds );
+        static bool waitMeshAssembly( Component& component, GameSeconds deltaTime );
         /** @brief 요청한 것 가운데 아직 읽는 것이 있으면 true 입니다. */
         bool isMeshAssemblyLoading() const;
         /** @brief 읽은 것으로 짓기 입력을 채워(캐시 찾기 포함) 워커 태스크로 냅니다(`CharacterAppearanceMeshBuild`). 게임 스레드입니다. */

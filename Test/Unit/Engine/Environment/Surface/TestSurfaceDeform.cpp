@@ -205,7 +205,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, HeldStampStaysUntilReleased )
     SW_EXPECT_EQUAL( 1u, deform.getPersistentStampCount() );
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
-        deform.update( 1.0f / 60.0f );
+        deform.update( GameSeconds{ 1.0f / 60.0f } );
     }
     // 2 초 지나도(메움 0.5 m/s 면 0.6 초에 평평) 붙잡은 깔때기는 깊다 — 가운데 칸은 홈 사이 둔덕이어도 0.3 × 0.95 × 0.7 m 보다 깊다.
     SW_EXPECT_TRUE( deform.getHeightAt( 3.0f, -2.0f ) < -0.19f );
@@ -216,7 +216,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, HeldStampStaysUntilReleased )
     SW_EXPECT_FALSE( deform.movePersistentStamp( handle, float3{ 3.0f, 0.0f, -2.0f }, 0.0f ) );
     for ( uint32 frame = 0; frame < 60; ++frame )
     {
-        deform.update( 1.0f / 60.0f );
+        deform.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_EQUAL( 0u, deform.getGrid().countActiveTexels() ); // 0.3 m · 0.5 m/s → 0.6 초
 
@@ -310,7 +310,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
     const uint32 frames = static_cast<uint32>( 60.0f / pTable->_wetPrintDrySpeed ) + 2;
     for ( uint32 frame = 0; frame < frames; ++frame )
     {
-        deform.update( 1.0f / 60.0f );
+        deform.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_EQUAL( 0u, deform.getGrid().countWetTexels() );
 }

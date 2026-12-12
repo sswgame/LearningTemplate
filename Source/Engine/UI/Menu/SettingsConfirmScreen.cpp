@@ -87,7 +87,7 @@ namespace sw
     void SettingsConfirmScreen::revertNow()
     {
         if ( _pSettings != nullptr && _pSettings->isAwaitingConfirm() )
-            _pSettings->update( _pSettings->getConfirmSecondsLeft() );
+            _pSettings->update( RealSeconds{ _pSettings->getConfirmSecondsLeft() } );
         close();
     }
 } // namespace sw

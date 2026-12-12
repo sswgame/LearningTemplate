@@ -174,7 +174,7 @@ namespace sw
         return string( text.view() );
     }
 
-    void MeshLODSubsystem::update( float32 deltaTime )
+    void MeshLODSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         SW_PROFILE_SCOPE( "GT.MeshLOD.select" );

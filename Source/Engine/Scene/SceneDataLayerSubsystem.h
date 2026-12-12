@@ -77,7 +77,7 @@ namespace sw
         void endScene();
 
         /** @brief 켜고 끄기를 처리합니다(바뀐 것이 있을 때만). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 매니저가 오브젝트를 비웠습니다(세이브 복원). 묶음 · 켜진 레이어는 지키고 지은 표시만 지웁니다 — 다음 갱신이 켜진 묶음을 다시 짓는다(복원은 그 전에 `applySaveState`). */
         void onSceneCleared() override;
 

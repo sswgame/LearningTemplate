@@ -90,7 +90,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                manager.update( kFrame );
+                manager.update( GameSeconds{ kFrame } );
             }
         }
 
@@ -149,7 +149,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
     for ( uint32 frame = 0; frame < 600; ++frame )
     {
         pBoat->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     const float32 straightSpeed = pBoat->getState()._forwardSpeed;
     SW_EXPECT_TRUE( straightSpeed > 2.0f );
@@ -161,7 +161,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
         pBoat->setHelmInput( BoatHelmInput{ 1.0f, 1.0f } );
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     const BoatState& state = pBoat->getState();
     SW_EXPECT_TRUE( state._yawRate > 0.05f );
@@ -217,7 +217,7 @@ SW_TEST_CASE( BoatTest, SailRunsBeforeTheWindButNotIntoIt )
     {
         pDownwind->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
         pUpwind->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_TRUE( pDownwind->getState()._sailForce > 100.0f );
     SW_EXPECT_TRUE( pDownwind->getState()._forwardSpeed > 1.5f );

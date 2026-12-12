@@ -56,10 +56,10 @@ SW_TEST_CASE( HidingSpotTest, WalkingAwayLeavesTheSpot )
 {
     HidingSpotFixture rig;
     SW_REQUIRE_TRUE( rig._pSpot->enter( *rig._pPlayer ) );
-    rig._manager.update( rig.kFrame );
+    rig._manager.update( GameSeconds{ rig.kFrame } );
     SW_EXPECT_TRUE( HidingSpotComponent::isHidden( *rig._pPlayer ) ); // 자리에 있으면 그대로다
     rig._pPlayer->getPrimarySceneComponent()->setWorldPosition( float3{ 10.0f, 0.0f, 0.0f } );
-    rig._manager.update( rig.kFrame );
+    rig._manager.update( GameSeconds{ rig.kFrame } );
     SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *rig._pPlayer ) );
     SW_EXPECT_EQUAL( 1, rig._pLocker->getComponent<SmartObjectComponent>()->countFreeSlots() );
     SW_EXPECT_FALSE( rig._pSpot->exit( *rig._pPlayer ) );
@@ -72,7 +72,7 @@ SW_TEST_CASE( HidingSpotTest, DestroyedSpotRevealsItsOccupant )
     HidingSpotFixture rig;
     SW_REQUIRE_TRUE( rig._pSpot->enter( *rig._pPlayer ) );
     rig._manager.destroyGameObject( rig._pLocker );
-    rig._manager.update( rig.kFrame );
-    rig._manager.update( rig.kFrame );
+    rig._manager.update( GameSeconds{ rig.kFrame } );
+    rig._manager.update( GameSeconds{ rig.kFrame } );
     SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *rig._pPlayer ) );
 }

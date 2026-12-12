@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 
@@ -67,7 +68,7 @@ namespace sw
         /** @brief 개발 도구를 호스트 범위에 더하고 엔진 기동 확장을 겁니다. 엔진을 세우기 전에 부릅니다. */
         virtual void addToHostScope( SubsystemCollection& host, Engine& engine ) = 0;
         /** @brief 셸 액션(디버그 키: 개발 콘솔 키, 동적 모듈 구성이면 리로드 단축키도)을 이번 프레임 것으로 갱신하고 리로드 단축키를 요청으로 바꿉니다. App 이 프레임마다 부르고, Ctrl+F6 에디터는 @p hostKind 가 Editor 일 때만 받는다. */
-        virtual void pollShellActions( float32 deltaTime, HostKind hostKind ) = 0;
+        virtual void pollShellActions( RealSeconds deltaTime, HostKind hostKind ) = 0;
         // ---- 핫 리로드 — 정적 모듈 구성(웹 · Android 개발)의 구현은 리로드가 없다고 답한다(요청 · 갱신은 하지 않는다) ----
         /**
          * @brief 모듈 매니페스트를 읽어 @p outCatalog · @p outResolution 을 채우고 핫 리로드 매니저를 세웁니다(호스트 범위에 겁니다).

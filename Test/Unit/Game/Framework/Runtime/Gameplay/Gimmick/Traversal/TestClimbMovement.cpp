@@ -70,7 +70,7 @@ namespace
             _pMovement = pWalker->addComponent<CharacterMovementComponent>();
             _pTrack    = _manager.createGameObject( hashed_string( "Track" ) )->addComponent<IntentTrackControllerComponent>();
             _manager.beginPlay();
-            _manager.update( kFrame ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
+            _manager.update( GameSeconds{ kFrame } ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
         }
 
         /** @brief 의도 (@p moveForward, @p moveUp)를 @p frameCount 프레임 동안 냅니다(조종 요 0 — 앞은 +Z). */
@@ -82,7 +82,7 @@ namespace
             _pTrack->play( *_pPawn, vector<ControlIntent>( frameCount, intent ), false );
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kFrame );
+                _manager.update( GameSeconds{ kFrame } );
             }
         }
     };
@@ -141,7 +141,7 @@ namespace
             _pTrack->play( *_pPawn, vector<ControlIntent>( frameCount, intent ), false );
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kFrame );
+                _manager.update( GameSeconds{ kFrame } );
             }
         }
     };

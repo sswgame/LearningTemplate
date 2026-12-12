@@ -68,7 +68,7 @@ namespace
             const bool bPlace = input.wasActionTriggered( hashed_string( "Place" ) );
             if ( input.findCursorPoint( nullptr, point ) && bPlace )
                 _pGameMode->_listScore.push_back( static_cast<int32>( MathUtil::floor( point._x ) ) * 1000 + static_cast<int32>( MathUtil::floor( point._z ) ) );
-            _manager.update( 1.0f / 60.0f );
+            _manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
     };
 } // namespace
@@ -82,11 +82,11 @@ SW_TEST_CASE( GameModeViewTest, UpdatesOnlyWhileTheGameIsOpen )
     const GameModeViewTestComponent* pView   = pObject->addComponent<GameModeViewTestComponent>();
     SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pView->_updateCount );
     SW_EXPECT_EQUAL( pGame->_roundCount, pView->_seenRound );
     manager.endPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pView->_updateCount );
 }
 
@@ -98,7 +98,7 @@ SW_TEST_CASE( GameModeViewTest, MissingGameModeIsAnErrorAtBeginPlay )
     SW_REQUIRE_NOT_NULL( pView );
     SW_EXPECT_LOG( "GameMode.ViewWithoutGameMode" );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 0u, pView->_updateCount );
     manager.endPlay();
 }

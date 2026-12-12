@@ -24,11 +24,11 @@ namespace sw
             const GameObjectManager*        _pManager;
             StructuralChangeBuffer*         _pCommandBuffer;
             const FrameSystemParallelEntry* _arrEntry;
-            float32                         _deltaTime;
+            GameSeconds                     _deltaTime;
 
             void runRange( uint32 start, uint32 end ) const
             {
-                SceneJobContext context{ *_pManager, *_pCommandBuffer, GameSeconds{ _deltaTime } };
+                SceneJobContext context{ *_pManager, *_pCommandBuffer, _deltaTime };
                 for ( uint32 jobIndex = start; jobIndex < end; ++jobIndex )
                 {
                     const ScopedFrameProfile systemScope{ _arrEntry[jobIndex]._scopeID };
@@ -149,7 +149,7 @@ namespace sw
         _listRetired.clear();
     }
 
-    void SceneFrameSystemList::run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, float32 deltaTime )
+    void SceneFrameSystemList::run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, GameSeconds deltaTime )
     {
         _bRunning          = SW_TRUE;
         const size_t count = _listEntry.size();

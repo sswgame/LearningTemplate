@@ -22,7 +22,7 @@ namespace sw
     {
     }
 
-    void SocketPartPoolSubsystem::update( float32 deltaTime )
+    void SocketPartPoolSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
     }

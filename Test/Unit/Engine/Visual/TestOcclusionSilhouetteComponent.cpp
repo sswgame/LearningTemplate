@@ -83,7 +83,7 @@ SW_TEST_CASE( OcclusionSilhouetteComponentTest, LateMeshAndReleasedHighlightKeep
 
     MeshComponent* const pLate = pBody->addComponent<MeshComponent>();
     SW_REQUIRE_NOT_NULL( pLate );
-    manager.update( 1.0f / 60.0f ); // 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 시작한다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 시작한다
     SW_EXPECT_TRUE( pLate->getHighlight() == silhouette );
 
     pLate->setHighlight( InstanceHighlightStyle::Outline, float3{ 1.0f, 1.0f, 0.0f } );

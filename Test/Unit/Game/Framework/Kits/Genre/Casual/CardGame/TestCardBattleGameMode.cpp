@@ -66,7 +66,7 @@ namespace
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kCardFrame );
+                _manager.update( GameSeconds{ kCardFrame } );
             }
         }
 

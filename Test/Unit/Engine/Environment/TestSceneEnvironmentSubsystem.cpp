@@ -60,8 +60,8 @@ SW_TEST_CASE( SceneEnvironmentTest, EnvironmentTimeFlowsWithTheScene )
     GameObjectManager          manager;
     SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
     SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );
-    environment.update( 0.25f );
-    environment.update( 0.5f );
+    environment.update( GameSeconds{ 0.25f } );
+    environment.update( GameSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 0.75f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );
     manager.clear();
     SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );

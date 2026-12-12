@@ -41,7 +41,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                manager.update( kFrame );
+                manager.update( GameSeconds{ kFrame } );
             }
         }
     };

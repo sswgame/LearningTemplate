@@ -329,7 +329,7 @@ namespace sw
             static void buildHeld( Scene& scene, const vector<Scene::SavedFileID>& listSavedFileID, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
                 GameObjectManager& manager = *scene.getObjectManager();
-                manager.getSubsystem<SceneDataLayerSubsystem>().update( 0.0f ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
+                manager.getSubsystem<SceneDataLayerSubsystem>().update( GameSeconds{ 0.0f } ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
                 manager.getSubsystem<SceneStreamingSubsystem>().buildRestoredCells();
                 manager.getSubsystem<SceneSubLevelSubsystem>().buildRestoredSubLevels();
                 for ( const Scene::SavedFileID& entry : listSavedFileID )

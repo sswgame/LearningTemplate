@@ -64,11 +64,11 @@ namespace
             pBody->setWorldPosition( float3{ 0.0f, 500.0f, 0.0f } );
             pCharacter->setWorldPosition( float3{ 50.0f, 500.0f, 0.0f } );
             manager.beginPlay();
-            manager.update( kOddFrame );
+            manager.update( GameSeconds{ kOddFrame } );
             pBody->setLinearVelocity( float3{ 60.0f, 0.0f, 0.0f } );
             for ( int32 frame = 0; frame < 40; ++frame )
             {
-                manager.update( kOddFrame );
+                manager.update( GameSeconds{ kOddFrame } );
                 if ( frame == 20 || frame == 25 )
                     SW_EXPECT_TRUE( scene.shiftWorldOrigin( frame == 20 ? newOrigin : double3{} ) );
             }
@@ -96,11 +96,11 @@ namespace
             pBody->setWorldPosition( float3{ 0.0f, 500.0f, 2.0f } );
             pCharacter->setWorldPosition( float3{ 50.0f, 500.0f, 2.0f } );
             manager.beginPlay();
-            manager.update( kOddFrame );
+            manager.update( GameSeconds{ kOddFrame } );
             pBody->setLinearVelocity( float2{ 60.0f, 0.0f } );
             for ( int32 frame = 0; frame < 40; ++frame )
             {
-                manager.update( kOddFrame );
+                manager.update( GameSeconds{ kOddFrame } );
                 if ( frame == 20 || frame == 25 )
                     SW_EXPECT_TRUE( scene.shiftWorldOrigin( frame == 20 ? newOrigin : double3{} ) );
                 if ( frame == 23 )

@@ -113,7 +113,7 @@ SW_TEST_CASE( ShooterNetPawnTest, ClosedSessionReturnsTheBodyToLocalMovement )
     SW_EXPECT_TRUE( pMovement->isNetDriven() );
 
     link.closeSession();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_FALSE( pNetPawn->isActive() );
     SW_EXPECT_FALSE( pMovement->isNetDriven() );
     manager.endPlay();

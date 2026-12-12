@@ -251,7 +251,7 @@ namespace
                     continue;
                 if ( side._pRemoteController != nullptr )
                     side._pRemoteController->receiveIntent( side._intentTick++, side._intent );
-                side._manager.update( kFrame );
+                side._manager.update( GameSeconds{ kFrame } );
             }
         }
 

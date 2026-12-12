@@ -194,7 +194,7 @@ namespace sw
         const NavMeshSettings& getSettings();
 
         /** @brief 갱신 한 번 — 파일 머리말의 순서(⓪ ~ ⑤)입니다. 게임 스레드에서 매니저가 부릅니다. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 워커에 넘긴 군중 진행을 기다리고 결과(⑥)를 오브젝트 · 컨트롤러에 씁니다(`FlushPostAnimation` 단계 본문 앞, 게임 스레드). 넘긴 것이 없으면 할 일이 없습니다. */
         void completeFrameJob() override;
         /**
@@ -399,7 +399,7 @@ namespace sw
         /** @brief ④ — 경로 요청을 설정의 상한(`_maxPathRequestsPerUpdate`)까지 워커에 넘깁니다(게임 스레드). */
         void launchPathRequests();
         /** @brief ⑤ — 에이전트가 있는 군중마다 진행을 워커 일로 넘깁니다(워커가 없으면 이 자리에서 진행한다). */
-        void launchCrowdUpdates( float32 deltaTime );
+        void launchCrowdUpdates( GameSeconds deltaTime );
         /** @brief 넘긴 군중 진행이 끝날 때까지 기다립니다(군중을 만지는 모든 게임 스레드 일의 앞 — 수확 · 놓기 · 거름 바꾸기). */
         void waitCrowdUpdates();
         /** @brief 막기 · 풀기가 바뀐 링크를 모든 내비메시에 넣습니다(타일 교체와 같은 시점 — 질의가 없는 동안). */

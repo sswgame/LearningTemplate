@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
@@ -36,9 +37,9 @@ namespace sw
         /** @brief 게임 리소스를 해제합니다. */
         virtual void shutdown() = 0;
         /** @brief 한 프레임 게임 로직을 갱신합니다. */
-        virtual void update( float32 deltaTime ) = 0;
+        virtual void update( GameSeconds deltaTime ) = 0;
         /** @brief 물리 등 고정 주기 게임 로직을 갱신합니다. */
-        virtual void fixedUpdate( float32 /*fixedDeltaTime*/ ) {}
+        virtual void fixedUpdate( StepSeconds /*fixedDeltaTime*/ ) {}
 
         /**
          * @brief 게임의 상태를 한 번 직렬화해 @p outBytes 에 담습니다. C-ABI 는 이 결과를 호스트 싱크(`StateBufferSink`)로 옮긴다.
@@ -78,7 +79,7 @@ namespace sw
         /** @brief 게임 초기화 끝(`GameInstance::startFirstScene`)에서 한 번 부릅니다. 이 부분이 첫 씬 대신 자기 장면을 띄웠으면 true 입니다(게임은 첫 씬을 요청하지 않는다). */
         [[nodiscard]] virtual bool initialize() = 0;
         /** @brief 게임 갱신(`onUpdate`)마다 부릅니다. */
-        virtual void update( float32 deltaTime ) = 0;
+        virtual void update( GameSeconds deltaTime ) = 0;
         /** @brief 상태 스냅샷을 만들기 직전입니다(절차로 만든 오브젝트를 걷는다). */
         virtual void onBeforeStateSerialize() = 0;
         /** @brief 상태 복원이 씬을 바꾼 뒤입니다(걷은 것을 다시 만든다). */
@@ -109,7 +110,7 @@ namespace sw
         virtual ~IGameDevPart() = default;
 
         /** @brief 게임 갱신(`GameInstance::update`)마다 파생의 `onUpdate` 뒤에 부릅니다. */
-        virtual void update( float32 deltaTime ) = 0;
+        virtual void update( GameSeconds deltaTime ) = 0;
     };
 
     /** @class IGameDevPartFactory @brief 게임의 개발 전용 부분을 만드는 쪽입니다(게임 `Dev/` 의 모듈 서브시스템). */

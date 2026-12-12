@@ -731,9 +731,9 @@ namespace sw
         broadcast( {}, UserSettingEventKind::Confirmed );
     }
 
-    void UserSettingsSubsystem::update( float32 deltaSeconds )
+    void UserSettingsSubsystem::update( RealSeconds deltaTime )
     {
-        if ( _confirm.update( RealSeconds{ deltaSeconds } ) == false )
+        if ( _confirm.update( deltaTime ) == false )
             return;
 
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )

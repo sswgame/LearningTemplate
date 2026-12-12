@@ -25,15 +25,15 @@ namespace sw
              * @details 델타가 0 이면(일시정지) 아무것도 빼지 않습니다 — 멈춘 화면에서 마지막 프레임의 디버그 도형을 그대로 본다.
              */
             template <typename T>
-            static void age( vector<T>& inoutList, float32 deltaSeconds )
+            static void age( vector<T>& inoutList, GameSeconds deltaTime )
             {
-                if ( deltaSeconds <= 0.0f )
+                if ( deltaTime <= GameSeconds{} )
                     return;
                 size_t keepCount = 0;
                 for ( size_t index = 0; index < inoutList.size(); ++index )
                 {
                     T& item = inoutList[index];
-                    (void)item._lifetime.update( GameSeconds{ deltaSeconds } ); // 지속 시간 0 인 것도 빼야 하므로 끝난 스텝이 아니라 끝난 상태를 본다
+                    (void)item._lifetime.update( deltaTime ); // 지속 시간 0 인 것도 빼야 하므로 끝난 스텝이 아니라 끝난 상태를 본다
                     if ( item._lifetime.isActive() == false )
                         continue;
                     if ( keepCount != index )
@@ -108,7 +108,7 @@ namespace sw
         return _listLine.empty() && _listSphere.empty() && _listText.empty() ? nullptr : "debug shapes";
     }
 
-    void DebugDrawQueueSubsystem::endFrame( float32 deltaSeconds )
+    void DebugDrawQueueSubsystem::endFrame( GameSeconds deltaTime )
     {
         ScopedLock<mutex> lock{ _mutex };
 
@@ -131,9 +131,9 @@ namespace sw
                 _listVisibleText.push_back( text );
         }
 
-        DebugDrawQueueSubsystemInternal::age( _listLine, deltaSeconds );
-        DebugDrawQueueSubsystemInternal::age( _listSphere, deltaSeconds );
-        DebugDrawQueueSubsystemInternal::age( _listText, deltaSeconds );
+        DebugDrawQueueSubsystemInternal::age( _listLine, deltaTime );
+        DebugDrawQueueSubsystemInternal::age( _listSphere, deltaTime );
+        DebugDrawQueueSubsystemInternal::age( _listText, deltaTime );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )

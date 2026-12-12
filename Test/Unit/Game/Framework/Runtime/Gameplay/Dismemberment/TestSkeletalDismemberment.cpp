@@ -304,11 +304,11 @@ SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
     SkeletalMeshComponent*                pRestoredUnit = pRestored->getComponent<SkeletalMeshComponent>();
     const SkeletalDismembermentComponent* pRestoredCut  = pRestored->getComponent<SkeletalDismembermentComponent>();
     SW_REQUIRE_TRUE( pRestoredUnit != nullptr && pRestoredCut != nullptr );
-    manager.update( 1.0f / 60.0f ); // 시작한다(표를 읽는다) — 몸 메시는 아직 없다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 시작한다(표를 읽는다) — 몸 메시는 아직 없다
     pRestoredUnit->setSkeleton( skeleton );
     pRestoredUnit->setSkinSourceMesh( SkeletalDismembermentTestUtil::makeBodyMesh() );
-    manager.update( 1.0f / 60.0f );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( severedCount, pRestoredUnit->getMesh()->getIndexCount() );
     SW_EXPECT_EQUAL( size_t{ 1 }, pRestoredCut->getSeveredRegions().size() );
     SW_EXPECT_TRUE( pRestoredCut->getPieces().empty() );
@@ -357,11 +357,11 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
         manager.beginPlay();
     pUnit->setSkeleton( skeleton );
     pUnit->setSkinSourceMesh( SkeletalDismembermentTestUtil::makeBoxHandMesh() );
-    manager.update( kStep );
+    manager.update( GameSeconds{ kStep } );
     SW_REQUIRE_TRUE( pDismemberment->severRegion( hashed_string( "Hand" ), float3{ 1.0f, 2.0f, 0.5f } ) );
     for ( uint32 step = 0; step < 10; ++step )
     {
-        manager.update( kStep ); // 키는 조각이 날아가는 중에 찍는다
+        manager.update( GameSeconds{ kStep } ); // 키는 조각이 날아가는 중에 찍는다
     }
 
     MemoryLocalStoreBackend  database;

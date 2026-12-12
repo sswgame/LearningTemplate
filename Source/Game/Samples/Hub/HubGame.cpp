@@ -62,7 +62,7 @@ namespace sw
         bool onInitialize() override;
         /** @brief 클라이언트 부분(벤치)이 자기 장면을 띄웠으면 첫 씬을 열지 않습니다. */
         void startFirstScene() override;
-        void onUpdate( float32 deltaTime ) override;
+        void onUpdate( GameSeconds deltaTime ) override;
         /** @brief 허브 복제 객체 상태(`HubNetObjectState`)와 폰 상태 · 모습(`HubPawnState` · `HubPawnPose`), 사격장의 걸음 · 적 · 소유자 상태의 복제 스키마를 종류 번호마다 핸드셰이크에 올린다 — 칸이 다른 빌드는 접속에서 갈린다. */
         [[nodiscard]] bool onRegisterReplicatedTypes( NetMessageChannel& outChannel ) override;
         /** @brief 상태 스냅샷을 만들기 직전에 부릅니다. 벤치는 절차적으로 생성한 오브젝트라서 정리해 스냅샷에 싣지 않습니다. */
@@ -127,7 +127,7 @@ namespace sw
             GameInstance::startFirstScene();
     }
 
-    void HubGame::onUpdate( float32 deltaTime )
+    void HubGame::onUpdate( GameSeconds deltaTime )
     {
         GameInstance::onUpdate( deltaTime );
         _onlineFlow.update( *this );

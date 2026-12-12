@@ -72,10 +72,10 @@ namespace sw
         return true;
     }
 
-    bool ReplayRecorder::captureKeyIfDue( float32 frameDeltaSeconds )
+    bool ReplayRecorder::captureKeyIfDue( GameSeconds frameDeltaTime )
     {
         const uint32 tick = _pWorld->getTick();
-        if ( ( frameDeltaSeconds > 0.0f ) == false )
+        if ( ( frameDeltaTime > GameSeconds{} ) == false )
         {
             if ( tick == _lastKeyTick )
                 _bLastKeyStale = SW_TRUE;
@@ -199,10 +199,10 @@ namespace sw
         return true;
     }
 
-    void ReplayRecorder::recordFrameDelta( float32 deltaSeconds )
+    void ReplayRecorder::recordFrameDelta( GameSeconds deltaTime )
     {
         vector<uint8> bytes;
-        ByteOrderCodec::appendFloat32( bytes, deltaSeconds );
+        ByteOrderCodec::appendFloat32( bytes, deltaTime.count() );
         addChunkNow( ReplayTrack::FrameDelta, std::move( bytes ) );
     }
 

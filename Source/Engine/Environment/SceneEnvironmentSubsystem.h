@@ -47,7 +47,7 @@ namespace sw
          */
         [[nodiscard]] static bool isEnvironmentTimeFrozen();
         /** @brief 환경 시간과 기준 시점(게임 카메라)을 이번 프레임의 값으로 씁니다. 결정적 실행(`isEnvironmentTimeFrozen`)이면 시간은 멈춘다. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 표면 변형 값과 전역 머티리얼 값을 비웁니다. */
         void onSceneCleared() override;
 

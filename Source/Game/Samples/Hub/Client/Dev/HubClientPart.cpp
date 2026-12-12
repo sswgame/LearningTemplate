@@ -39,7 +39,7 @@ namespace sw
             return _benchScene != nullptr;
         }
 
-        void update( float32 deltaTime ) override
+        void update( GameSeconds deltaTime ) override
         {
             if ( _benchScene != nullptr )
                 _benchScene->update( deltaTime );

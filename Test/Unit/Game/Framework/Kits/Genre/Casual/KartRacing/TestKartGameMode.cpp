@@ -102,7 +102,7 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelaySeconds="0.8" _itemMaxHoldSe
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kKartFrame );
+                _manager.update( GameSeconds{ kKartFrame } );
             }
         }
     };

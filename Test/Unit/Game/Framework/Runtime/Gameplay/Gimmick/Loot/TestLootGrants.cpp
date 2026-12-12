@@ -182,10 +182,10 @@ SW_TEST_CASE( LootGrantTest, WorldItemIsPickedUpByUse )
     SW_EXPECT_NOT_NULL( manager.resolveGameObject( item ) );
 
     pReceiver->_room = 3;
-    manager.update( 1.0f / 60.0f ); // 한 프레임에 한 번만 끝난다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 한 프레임에 한 번만 끝난다
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 3, pReceiver->_received );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_NULL( manager.resolveGameObject( item ) );
 }
 
@@ -234,7 +234,7 @@ SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 2, pReceiver->_received );
     SW_EXPECT_EQUAL( 1, pNode->getUsesLeft() );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 4, pReceiver->_received );
     SW_EXPECT_TRUE( pNode->isDepleted() );

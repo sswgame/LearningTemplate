@@ -44,7 +44,7 @@ namespace sw
         SceneTickScheduler& operator=( const SceneTickScheduler& ) = delete;
 
         /** @brief 씬의 시간을 이번 프레임만큼 흘립니다(프레임마다 첫 틱 단계 앞에 한 번). 두 틱 단계가 이 시간을 봅니다. */
-        void advanceTime( float32 deltaTime );
+        void advanceTime( GameSeconds deltaTime );
         /**
          * @brief 컴포넌트 틱 단계 하나입니다 — 플러시 → 쓰기 큐 준비 → 동결 → 그룹 [@p firstGroup, @p endGroup) → 동결 해제.
          * @details 쌓인 구조 변경 · 쓰기는 비우지 않습니다(`StructuralChangeBuffer::drain`).

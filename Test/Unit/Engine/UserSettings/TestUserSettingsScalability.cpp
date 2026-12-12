@@ -6,6 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/UserSettings/UserSettingsHost.h"
 #include "Engine/UserSettings/UserSettingsSchema.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
@@ -28,6 +29,14 @@ namespace
                                        "<Preset name=\"high\"><Value setting=\"graphics.shadowQuality\" value=\"high\"/><Value setting=\"graphics.renderQuality\" value=\"high\"/></Preset>"
                                        "</Scalability>"
                                        "</UserSettingsSchema>";
+
+    // 확인 시한은 실제 시간으로 흐른다. 게임 시간을 넘기면 일시 정지 · 시간 배율 0 에서 시한이 멈춰 확인 창이 되돌리지 않는다.
+    static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, RealSeconds> );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, GameSeconds> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, float32> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, RealSeconds> );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, GameSeconds> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, float32> == false );
 } // namespace
 
 /**

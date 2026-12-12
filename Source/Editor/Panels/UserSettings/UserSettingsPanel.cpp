@@ -152,7 +152,7 @@ namespace sw::editor
                 userSettings.confirmChanges();
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertNow" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
-                userSettings.update( userSettings.getConfirmSecondsLeft() );
+                userSettings.update( RealSeconds{ userSettings.getConfirmSecondsLeft() } );
         }
     }
 

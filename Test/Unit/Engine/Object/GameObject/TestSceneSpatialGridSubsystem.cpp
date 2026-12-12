@@ -18,7 +18,7 @@ namespace
     uint64 runGridFrame( SceneSpatialGridSubsystem& grid )
     {
         const uint64 before = grid.getAppliedChangeCount().get();
-        grid.update( 1.0f / 60.0f );
+        grid.update( GameSeconds{ 1.0f / 60.0f } );
         grid.completeFrameJob();
         return grid.getAppliedChangeCount().get() - before;
     }
@@ -119,7 +119,7 @@ SW_TEST_CASE( SceneSpatialGridTest, EntriesOfOneSourceMoveTogether )
 
     // 소스가 항목보다 먼저 사라진다 — 칸의 주인만 견주므로 놓은 컴포넌트를 읽지 않는다.
     manager.destroyGameObject( pSource->getOwner() );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     grid.remove( second );
     (void)runGridFrame( grid );
     (void)runGridFrame( grid );
@@ -139,7 +139,7 @@ SW_TEST_CASE( SceneSpatialGridTest, QueriesReadFrontBufferUntilJobCompletes )
     (void)runGridFrame( grid );
 
     pMover->setLocalPosition( float3{ 50.0f, 0.0f, 0.0f } );
-    grid.update( 1.0f / 60.0f ); // 뒤 버퍼는 새 자리다(워커가 없으면 지금 맞춘다)
+    grid.update( GameSeconds{ 1.0f / 60.0f } ); // 뒤 버퍼는 새 자리다(워커가 없으면 지금 맞춘다)
     vector<Component*> listKey;
     grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listKey.size() ); // 틱이 읽는 앞 버퍼는 그대로다

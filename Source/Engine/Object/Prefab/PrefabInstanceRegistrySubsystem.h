@@ -65,7 +65,7 @@ namespace sw
          * @details 매니저의 구조 세대(`GameObjectManager::getStructureGeneration` — 생성 · 파괴 표시 · 놓기마다 오른다)가 지난 거두기 뒤로 그대로이고
          *          그 뒤 기록도 없으면 표를 훑지 않는다(예전에는 프레임마다 부품 수만큼 id 를 찾았다).
          */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 매니저에 더는 없는 오브젝트의 항목을 지웁니다. 삭제 대기(아직 놓지 않은) 오브젝트의 항목은 남깁니다. */
         void pruneDestroyedParts();
         /** @brief 씬을 비울 때 항목을 모두 버립니다. */

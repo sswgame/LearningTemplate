@@ -618,7 +618,7 @@ namespace sw
         AnimationSubsystem& operator=( const AnimationSubsystem& ) = delete;
 
         /** @brief 프레임 단계 `Animation` 에서 한 프레임을 평가합니다(`evaluate`). */
-        void update( float32 deltaTime ) override { evaluate( deltaTime ); }
+        void update( GameSeconds deltaTime ) override { evaluate( deltaTime.count() ); }
         /** @brief 씬을 비울 때 놓을 것이 없습니다 — 유닛과 LOD 클라이언트는 컴포넌트가 떨어질 때 스스로 해제합니다. 뷰와 테이블은 다음 씬에서도 씁니다. */
         void onSceneCleared() override {}
         /**

@@ -32,7 +32,7 @@ namespace
             .withAssetsReady<&AppearanceMergeHoldTestTask::pollAnimationAssetsReady>();
 
     /** @brief 씬 프레임의 도착 단계(등장 대기 · 진행) 한 번의 프레임 시간(초)입니다. */
-    constexpr float32 kAppearanceMergeHoldFrameSeconds = 1.0f / 60.0f;
+    constexpr GameSeconds kAppearanceMergeHoldFrameSeconds{ 1.0f / 60.0f };
 } // namespace
 
 /** @brief [AppearanceMergeHoldTest] 피팅하는 부품은 조립이 도는 동안 베이크를 받기 전까지만 숨는다 — 끝났거나(베이크하지 못해도) 피팅이 없으면 그린다 */

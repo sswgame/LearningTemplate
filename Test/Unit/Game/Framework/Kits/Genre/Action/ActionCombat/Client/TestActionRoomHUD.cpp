@@ -42,7 +42,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     ClearGateStateChangedEvent gate;
     gate._bLocked = SW_TRUE;
     GameEventUtil::send( gate );
-    manager.update( 0.1f );
+    manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( pViewModel->getGateLockedVisibility() == WidgetVisibility::HitTestInvisible );
     SW_EXPECT_TRUE( listShake.empty() );
 
@@ -52,17 +52,17 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     GameEventUtil::send( cleared );
     gate._bLocked = SW_FALSE;
     GameEventUtil::send( gate );
-    manager.update( 0.1f );
+    manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( pViewModel->getGateLockedVisibility() == WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( pViewModel->getClearedVisibility() == WidgetVisibility::HitTestInvisible );
     SW_REQUIRE_EQUAL( size_t( 2 ), listShake.size() );
     SW_EXPECT_NEAR( listShake[0] * 2.0f, listShake[1], 1.0e-4f );
 
     GameEventUtil::send( PlayerDefeatedInRoomEvent{} );
-    manager.update( 0.1f );
+    manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( pViewModel->getClearedVisibility() == WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( pViewModel->getDefeatedVisibility() == WidgetVisibility::HitTestInvisible );
-    manager.update( 10.0f );
+    manager.update( GameSeconds{ 10.0f } );
     SW_EXPECT_TRUE( pViewModel->getDefeatedVisibility() == WidgetVisibility::Collapsed );
     SW_EXPECT_EQUAL( size_t( 3 ), listShake.size() );
     manager.endPlay();

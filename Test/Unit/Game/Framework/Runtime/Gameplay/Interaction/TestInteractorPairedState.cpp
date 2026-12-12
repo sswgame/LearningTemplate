@@ -43,7 +43,7 @@ namespace
         static void stepFrame( GameObjectManager& manager, InteractorComponent& interactor, SkeletalAnimatorComponent& attacker, SkeletalAnimatorComponent& victim )
         {
             interactor.setInput( true );
-            manager.update( kDeltaSeconds );
+            manager.update( GameSeconds{ kDeltaSeconds } );
             for ( SkeletalAnimatorComponent* pAnimator : { &attacker, &victim } )
             {
                 const AnimationPlayer& player = pAnimator->getGraphPlayer().getPlayer();
@@ -173,11 +173,11 @@ SW_TEST_CASE( InteractorPairedStateTest, FinishedInteractionWithAGoneTargetResto
     manager.beginPlay();
 
     pInteractor->setInput( true );
-    manager.update( InteractorPairedStateTestUtil::kDeltaSeconds );
+    manager.update( GameSeconds{ InteractorPairedStateTestUtil::kDeltaSeconds } );
     SW_REQUIRE_TRUE( pInteractor->getSession().getState() == InteractionSessionState::Completed );
     pInteractor->setInput( false );
     manager.destroyGameObject( pPickup );
-    manager.update( InteractorPairedStateTestUtil::kDeltaSeconds );
+    manager.update( GameSeconds{ InteractorPairedStateTestUtil::kDeltaSeconds } );
     SW_REQUIRE_TRUE( manager.findGameObjectByName( hashed_string( "Pickup" ) ) == nullptr );
 
     Archive archive;

@@ -16,6 +16,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -140,7 +141,7 @@ namespace sw
         /** @brief 항목마다 월드 행렬(인스턴스 행렬 × 컴포넌트 월드)을 씁니다. */
         void writeEntryWorlds();
         /** @brief 씬 프레임의 도착 단계가 부릅니다 — 메시가 오면 배치를 짓고 기다리기를 끝냅니다. */
-        static bool updateMeshArrival( Component& component, float32 deltaSeconds );
+        static bool updateMeshArrival( Component& component, GameSeconds deltaTime );
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )

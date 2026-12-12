@@ -56,7 +56,7 @@ namespace sw
         SceneNetLinkSubsystem& operator=( const SceneNetLinkSubsystem& ) = delete;
 
         /** @brief 이 월드의 서버 시계를 흘립니다(프레임의 끝 — 다음 프레임의 받은 메시지 · 틱이 새 시각을 본다). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비워도 링크는 월드의 성질이라 남깁니다. */
         void onSceneCleared() override {}
 

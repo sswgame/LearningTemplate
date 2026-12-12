@@ -1537,7 +1537,7 @@ namespace sw
     /**
      * @brief 씬 안의 게임 오브젝트와 컴포넌트를 매 프레임 갱신합니다.
      */
-    void Scene::update( float32 deltaTime )
+    void Scene::update( GameSeconds deltaTime )
     {
         if ( _objectManager == nullptr )
             return;

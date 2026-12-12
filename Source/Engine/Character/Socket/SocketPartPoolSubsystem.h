@@ -43,7 +43,7 @@ namespace sw
         SocketPartPoolSubsystem& operator=( const SocketPartPoolSubsystem& ) = delete;
 
         /** @brief 프레임마다 할 일이 없습니다(죽은 핸들은 꺼낼 때 건너뛴다). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비울 때 목록을 버립니다. 오브젝트는 매니저가 지운다. */
         void onSceneCleared() override;
 
