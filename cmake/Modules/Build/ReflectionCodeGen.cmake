@@ -603,7 +603,7 @@ function(sw_add_content_module_check)
 	add_custom_command(
 		OUTPUT "${stamp}"
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" require-content-modules --inputs "${inputs}" --stamp "${stamp}"
-		DEPENDS ${list_type_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/verify/content_modules.py"
+		DEPENDS ${list_type_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/verify/require_content_modules.py"
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
 		VERBATIM
 	)

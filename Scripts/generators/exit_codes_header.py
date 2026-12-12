@@ -56,7 +56,7 @@ def load_rows(path: Path) -> list[tuple[str, int, str]]:
 def make_header_text(list_row: list[tuple[str, int, str]]) -> str:
     list_enumerator = "\n".join(f"        {name} = {code}," for name, code, _ in list_row)
     list_case = "\n".join(f'            case {code}:\n                return "{label}";' for _, code, label in list_row)
-    return make_generated_header("app_exit_codes", CONFIG_RELATIVE, f"""
+    return make_generated_header("exit_codes_header", CONFIG_RELATIVE, f"""
 namespace sw
 {{
     /** @brief App 이 밖으로 내는 프로세스 종료 코드입니다. 값은 {CONFIG_RELATIVE} 에만 쓴다. */
@@ -80,7 +80,7 @@ namespace sw
 
 
 def make_cmake_text(list_row: list[tuple[str, int, str]]) -> str:
-    list_line = [make_generated_cmake_banner("app_exit_codes", CONFIG_RELATIVE)]
+    list_line = [make_generated_cmake_banner("exit_codes_header", CONFIG_RELATIVE)]
     list_line += [f"set(SW_EXIT_CODE_{name} {code})" for name, code, _ in list_row]
     return "\n".join(list_line) + "\n"
 

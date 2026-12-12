@@ -50,7 +50,7 @@ def make_header_text(spec: CookContractConfig) -> str:
     list_storage_limit_row = [f"{backend.name}, {backend.stage_storage_buffer_limit}" for backend in spec.list_backend if backend.stage_storage_buffer_limit is not None]
     storage_limit_define_text = "\n".join(f"#define SW_STAGE_STORAGE_BUFFER_LIMIT_{backend.name} {backend.stage_storage_buffer_limit}"
                                        for backend in spec.list_backend if backend.stage_storage_buffer_limit is not None)
-    return make_generated_header("cook_contract", COOK_CONTRACT_CONFIG_RELATIVE, f"""//
+    return make_generated_header("cook_contract_header", COOK_CONTRACT_CONFIG_RELATIVE, f"""//
 // 쿠킹 표 둘의 C++ 쪽 표현이다. 엔진의 쿠커(PackCooker · ShaderCooker)가 이것을 읽는다.
 
 /**
@@ -106,7 +106,7 @@ def make_header_text(spec: CookContractConfig) -> str:
 
 def make_cmake_text(spec: CookContractConfig) -> str:
     """CMake 가 include 하는 백엔드 표 — `SW_RHI_BACKEND_NAMES` 와 이름마다 `SW_RHI_BACKEND_<이름>_<칸>`(cmake/Modules/Build/RhiBackends.cmake 가 쓴다)."""
-    list_line = [make_generated_cmake_banner("cook_contract", COOK_CONTRACT_CONFIG_RELATIVE),
+    list_line = [make_generated_cmake_banner("cook_contract_header", COOK_CONTRACT_CONFIG_RELATIVE),
                 f"set(SW_RHI_BACKEND_NAMES {' '.join(backend.name for backend in spec.list_backend)})"]
     for backend in spec.list_backend:
         prefix = f"SW_RHI_BACKEND_{backend.name}"

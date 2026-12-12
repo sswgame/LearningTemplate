@@ -18,7 +18,7 @@ TAG = "AutomationReportKeys"
 
 def make_header_text(list_key: list[str]) -> str:
     body = "\n".join(f'    inline constexpr const char* {to_constant_name(key)} = "{key}";' for key in list_key)
-    return make_generated_header("automation_report_keys", REPORT_KEYS_PATH.as_posix(), f"""
+    return make_generated_header("report_keys_header", REPORT_KEYS_PATH.as_posix(), f"""
 namespace sw::AutomationReportKey
 {{
 {body}

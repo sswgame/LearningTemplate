@@ -13,7 +13,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from generators.generator_output import record_read_files, write_input_list  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
+from generators.generator_output import make_generated_cmake_banner, make_generated_header, record_read_files, write_input_list  # noqa: E402
+
+
+class GeneratedBannerTest(unittest.TestCase):
+    def test_banner_requires_existing_generator_file(self) -> None:
+        self.assertIn("Scripts/generators/time_limits_header.py", make_generated_header("time_limits_header", "x", "\n"))
+        with self.assertRaises(CommandError):   # 개명 전 이름은 없는 파일을 가리킨다
+            make_generated_header("time_limits", "x", "\n")
+        with self.assertRaises(CommandError):
+            make_generated_cmake_banner("cook_contract", "x")
 
 
 class RecordReadFilesTest(unittest.TestCase):
