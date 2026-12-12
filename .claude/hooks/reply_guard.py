@@ -38,6 +38,9 @@ def find_problems(text: str, rules: dict) -> list[str]:
     hedge = next((phrase for phrase in rules["hedgePhrases"] if phrase in text), None)
     if hedge and rules["hedgeExemptMarker"] not in text:
         problems.append(f"'{hedge}' 로 끝내지 않는다 — 도구로 지금 확인해 수 · 위치를 쓴다. 외부 · 사용자 결정이 정말 필요하면 '{rules['hedgeExemptMarker']} <이유>' 를 적는다(Integration.md 19행)")
+    offer = next((phrase for phrase in rules["offerPhrases"] if phrase in text), None)
+    if offer and rules["offerExemptMarker"] not in text:
+        problems.append(f"'{offer}' 로 남은 일을 사용자에게 넘기지 않는다 — 범위 안의 빈틈 · 후속은 묻지 않고 이 턴에 한다. 법 · 비용 · 외부 공개 · 되돌리기 어려운 삭제 · 인증 변경만 '{rules['offerExemptMarker']} <무엇>' 을 적고 묻는다(CLAUDE.md 원칙 3 · 4)")
     body = STRIP.sub(" ", text)
     hangul = len(re.findall(r"[가-힣]", body))
     latin = len(re.findall(r"[A-Za-z]", body))

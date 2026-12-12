@@ -85,6 +85,7 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNotNone(self.pre("Bash", {"command": "bash Scripts/verify/preflight.sh --dry-run"}))
         self.assertIsNone(self.pre("Bash", {"command": "git status"}))
         self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "ponytail"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))
 
     def test_context_reset_clears_skill_markers(self):
@@ -179,6 +180,23 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertEqual(find("Scripts 259 개를 전수 검사했고 정의 없는 이름은 0 개입니다."), [])
         self.assertEqual(find("확인 불가 사유: 실기기가 필요하다. 다른 곳에도 있을 수 있다."), [])
         self.assertTrue(find("This is an English reply that goes on for a good while to pass the minimum letters rule."))
+        self.assertTrue(find("나머지 두 곳은 같은 방식으로 규칙을 더하면 막을 수 있습니다."))
+        self.assertTrue(find("규칙 29 로 합치는 쪽을 원하시면 그렇게 하겠습니다."))
+        self.assertEqual(find("사용자 결정 필요: AssetLibrary 3.1GB 를 지울까요, 옮길까요?"), [])
+
+    def test_skills_cover_rule_files_and_auth_code(self):
+        """ponytail 은 규칙 문서 · 훅 편집 앞에서도, security-and-hardening 은 온라인 폴더 밖의 인증 · 통신 파일 앞에서도 요구된다(2026-12-12 사용자: 남은 빈틈을 다 막아라)."""
+        for path in ("D:/P/docs/agents/CppStyle.md", "D:/P/.claude/hooks/HookRules.json", "D:/P/CLAUDE.md"):
+            self.assertIn("ponytail-before-editing-code", self.pre("Edit", {"file_path": path})["hookSpecificOutput"]["permissionDecisionReason"], path)
+        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "scenario-debug"})
+        self.read_docs("CppStyle", "NamingCpp", "Testing")
+        for path in ("D:/P/Source/Engine/Network/NetConnection.cpp", "D:/P/Source/Foundation/Network/Http/HttpClient.cpp", "D:/P/Source/Engine/UserSettings/LoginTokenStore.cpp",
+                     "D:/P/Scripts/online/receipt_check.py", "D:/P/Test/Unit/Engine/Telemetry/TestCrashUploadAuth.cpp"):
+            self.assertIn("security-before-online-server", self.pre("Edit", {"file_path": path})["hookSpecificOutput"]["permissionDecisionReason"], path)
+        self.post("Skill", {"skill": "security-and-hardening"})
+        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Engine/Network/NetConnection.cpp"}))
 
     def test_merge_doc_and_debug_skill_are_forced(self):
         """검증 · push · 병합 · 작업자 띄우기는 Integration.md 를 읽은 뒤에만, 코드 · 설정 편집은 scenario-debug 뒤에만 된다(2026-12-12 사용자 지적: 문서 · 스킬 누락)."""

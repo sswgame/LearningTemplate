@@ -56,11 +56,11 @@
         "Write",
         "NotebookEdit"
       ],
-      "path": "/(Source|Test|Mods|Scripts|cmake|Content|Config)/",
+      "path": "/(Source|Test|Mods|Scripts|cmake|Content|Config|docs|\\.claude)/|/(CLAUDE|AGENTS)\\.md$",
       "requiresAny": [
         "skill:ponytail"
       ],
-      "hint": "코드를 고치기 전에 `Skill` 로 ponytail 을 부른다(구조 개편이면 장기 이득인 구조 변경은 과감히)."
+      "hint": "코드 · 규칙 문서 · 훅을 고치기 전에 `Skill` 로 ponytail 을 부른다(구조 개편이면 장기 이득인 구조 변경은 과감히)."
     },
     {
       "name": "humanizer-before-comments-and-commits",
@@ -84,7 +84,7 @@
         "Edit",
         "Write"
       ],
-      "path": "/(Kits/Feature/Online|Runtime/Online|Source/Host/Server|Foundation/Network/Security)/",
+      "path": "(?i)/(Kits/Feature/Online|Runtime/Online|Source/Host/Server|Source/Engine/(Network|Server)|Source/Foundation/Network|Source/Programs/OnlineLoadBot)/|/(Source|Test|Mods|Scripts|Config)/.*(auth|login|token|credential|secret|password|session|receipt|purchase|crypto|cipher|tls|ssl|http|oauth|signature|ratelimit)[^/]*$",
       "requiresAny": [
         "skill:security-and-hardening"
       ],
