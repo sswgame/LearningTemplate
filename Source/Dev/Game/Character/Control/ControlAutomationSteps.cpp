@@ -48,8 +48,8 @@ namespace sw
         float32 _up{ 0.0f };
         PROPERTY()
         string _buttons{}; ///< 버튼 이름을 쉼표로 잇는다
-        PROPERTY( Min = 1 )
-        uint32 _frames{ 1 };
+        PROPERTY( Min = 1, Max = 36000 )
+        uint32 _frames{ 1 }; ///< 의도 목록을 이 수만큼 한 번에 만든다. 상한(60 Hz 로 10 분)이 없으면 오타가 수백 GB 할당으로 멈춘다
     };
 
     /** @brief `Possess` 의 인자입니다. `pawn` 을 적지 않으면 놓습니다. */

@@ -12,27 +12,9 @@
 #include "Engine/Config/ConfigSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/Automation/AutomationStepTestUtil.h"
 
 using namespace sw;
-
-namespace
-{
-    /** @brief 단계 하나뿐인 시나리오 글을 읽어 그 단계를 등록된 검사 함수에 넣습니다(실행기의 시작 검사와 같은 길). */
-    expected<void> validateSingleStep( string_view stepXML )
-    {
-        AutomationScenario                        scenario;
-        StringBuilder<constant::buffer::kMax1024> text;
-        text.appendFormat( "<Scenario name=\"test.reloadsteps\">%#<Pass/></Scenario>", stepXML );
-        const auto parsed = scenario.parse( text.view(), "test.scenario.xml" );
-        if ( parsed.has_value() == false )
-            return parsed;
-        const AutomationStep&                   step          = scenario.getSteps().front();
-        const AutomationStepRegistration* const pRegistration = AutomationStepRegistry::find( step._kind );
-        if ( pRegistration == nullptr || pRegistration->_pValidate == nullptr )
-            return sw::unexpected( Error{ ErrorKind::NotFound, "no registered step validator", step._kind } );
-        return pRegistration->_pValidate( step );
-    }
-} // namespace
 
 /** @brief [AutomationHotReloadStepsTest] 판 표에서 이름으로 판을 읽는다 — 없는 판 · 빈 글 · 빌드 트리를 벗어나는 머리 경로 · JSON 이 아닌 표는 오류다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVariants )
@@ -108,12 +90,13 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, ConfigFileMustBeARelativeJSONPath )
 /** @brief [AutomationHotReloadStepsTest] 단계 속성 검사 — OverwriteConfig 는 configFile 이 필수이고 경로 규칙을 따르며, RestoreOverwrites 는 속성이 없다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, StepAttributesAreValidatedAtLoad )
 {
-    SW_EXPECT_TRUE( validateSingleStep( "<OverwriteConfig configFile=\"Editor/editortooldefaults.json\"/>" ).has_value() );
-    SW_EXPECT_FALSE( validateSingleStep( "<OverwriteConfig/>" ).has_value() );
-    SW_EXPECT_FALSE( validateSingleStep( "<OverwriteConfig configFile=\"../Config/a.json\"/>" ).has_value() );
-    SW_EXPECT_FALSE( validateSingleStep( "<OverwriteConfig configFile=\"Editor/a.json\" form=\"typo\"/>" ).has_value() ); // 모르는 속성
-    SW_EXPECT_TRUE( validateSingleStep( "<RestoreOverwrites/>" ).has_value() );
-    SW_EXPECT_FALSE( validateSingleStep( "<RestoreOverwrites file=\"x\"/>" ).has_value() );
+    using Util = AutomationStepTestUtil;
+    SW_EXPECT_TRUE( Util::validateSingleStep( "<OverwriteConfig configFile=\"Editor/editortooldefaults.json\"/>" ).has_value() );
+    SW_EXPECT_FALSE( Util::validateSingleStep( "<OverwriteConfig/>" ).has_value() );
+    SW_EXPECT_FALSE( Util::validateSingleStep( "<OverwriteConfig configFile=\"../Config/a.json\"/>" ).has_value() );
+    SW_EXPECT_FALSE( Util::validateSingleStep( "<OverwriteConfig configFile=\"Editor/a.json\" form=\"typo\"/>" ).has_value() ); // 모르는 속성
+    SW_EXPECT_TRUE( Util::validateSingleStep( "<RestoreOverwrites/>" ).has_value() );
+    SW_EXPECT_FALSE( Util::validateSingleStep( "<RestoreOverwrites file=\"x\"/>" ).has_value() );
 }
 
 /** @brief [AutomationHotReloadStepsTest] RebuildModule 의 인자: name 은 필수, variant 는 선택이다(등록은 모듈 리로드가 있는 구성만 하지만 스키마는 어디서나 본다) */
