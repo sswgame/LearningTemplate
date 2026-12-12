@@ -638,7 +638,7 @@ namespace sw
                 uint32 letterRun{ 0 };
                 for ( const utf8 character : value )
                 {
-                    const bool bLetter = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || static_cast<uint8>( character ) >= 0x80;
+                    const bool bLetter = CharUtil::isAlpha( character ) || CharUtil::isASCII( character ) == false;
                     if ( bLetter )
                     {
                         ++letterRun;

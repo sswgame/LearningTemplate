@@ -33,7 +33,7 @@ namespace sw
             static bool isPlain( uint8 byte, bool bAttribute )
             {
                 const bool bMarkup = byte == '&' || byte == '<' || byte == '>' || ( bAttribute && byte == '"' );
-                if ( byte >= 0x80 || bMarkup )
+                if ( CharUtil::isASCII( byte ) == false || bMarkup )
                     return false;
                 if ( byte >= 0x20 )
                     return true;
@@ -231,7 +231,7 @@ namespace sw
                 ++offset;
                 continue;
             }
-            if ( byte >= 0x80 )
+            if ( CharUtil::isASCII( byte ) == false )
             {
                 // 여러 바이트 글자: 올바르면 그대로 둔 채 지나가고, 잘못된 바이트만 U+FFFD 로 바꾼다.
                 const size_t charBegin = offset;

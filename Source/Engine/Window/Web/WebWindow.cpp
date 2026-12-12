@@ -290,7 +290,7 @@ namespace sw
             // 확정 글자 — DOM key 가 한 글자(조합이 아닌 것)일 때만 글 입력이다("Enter" 같은 이름은 키다).
             const string_view key( pEvent->key );
             const bool        bWrongLength = key.empty() || key.size() > 4;
-            const bool        bKeyName     = key.size() > 1 && static_cast<uint8>( key[0] ) < 0x80;
+            const bool        bKeyName     = key.size() > 1 && CharUtil::isASCII( key[0] );
             if ( bWrongLength || bKeyName )
                 return EM_FALSE;
             pWindow->queueTextInput( WindowTextInputKind::Commit, key );

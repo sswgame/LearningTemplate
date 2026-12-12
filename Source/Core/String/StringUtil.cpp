@@ -512,7 +512,7 @@ namespace sw
         while ( position < length )
         {
             const uint8 byte0 = static_cast<uint8>( pInput[position] );
-            if ( byte0 <= 0x7F )
+            if ( CharUtil::isASCII( byte0 ) )
             {
                 result.push_back( static_cast<utf16>( byte0 ) );
                 ++position;
@@ -553,7 +553,7 @@ namespace sw
         while ( position < length )
         {
             uint32 codepoint = pInput[position];
-            if ( codepoint <= 0x7F )
+            if ( CharUtil::isASCII( codepoint ) )
             {
                 result.push_back( static_cast<utf8>( codepoint ) );
                 ++position;
@@ -582,7 +582,7 @@ namespace sw
     wstring StringUtil::toUpper( const utf16* pInput )
     {
         return StringUtilInternal::mapEachChar<wstring>( pInput, []( utf16 ch )
-        { return ( ch < 0x80 ) ? toUpperChar( ch ) : static_cast<utf16>( std::towupper( static_cast<wint_t>( ch ) ) ); } );
+        { return CharUtil::isASCII( ch ) ? toUpperChar( ch ) : static_cast<utf16>( std::towupper( static_cast<wint_t>( ch ) ) ); } );
     }
 
     string StringUtil::toLower( const utf8* pInput )
@@ -604,7 +604,7 @@ namespace sw
     wstring StringUtil::toLower( const utf16* pInput )
     {
         return StringUtilInternal::mapEachChar<wstring>( pInput, []( utf16 ch )
-        { return ( ch < 0x80 ) ? toLowerChar( ch ) : static_cast<utf16>( std::towlower( static_cast<wint_t>( ch ) ) ); } );
+        { return CharUtil::isASCII( ch ) ? toLowerChar( ch ) : static_cast<utf16>( std::towlower( static_cast<wint_t>( ch ) ) ); } );
     }
 
     string StringUtil::toSnakeCase( string_view pascalName, bool bUpper )
@@ -1408,13 +1408,13 @@ namespace sw
         while ( offset < text.size() )
         {
             const uint8 byte   = static_cast<uint8>( text[offset] );
-            const bool  bPlain = 0x20 <= byte && byte < 0x80 && byte != '"' && byte != '\\';
+            const bool  bPlain = 0x20 <= byte && CharUtil::isASCII( byte ) && byte != '"' && byte != '\\';
             if ( bPlain )
             {
                 ++offset;
                 continue;
             }
-            if ( byte >= 0x80 )
+            if ( CharUtil::isASCII( byte ) == false )
             {
                 // 여러 바이트 글자: 올바르면 그대로 둔 채 지나가고, 잘못된 바이트만 U+FFFD 로 바꾼다.
                 const size_t charBegin = offset;

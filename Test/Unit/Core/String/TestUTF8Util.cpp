@@ -127,6 +127,20 @@ SW_TEST_CASE( UTF8UtilTest, ContinuationIsOnlyTheTenBitPattern )
 }
 
 /**
+ * @brief [UTF8UtilTest] ASCII 판정은 0x7F 까지만 true 이고, 부호 있는 `utf8` 의 0x80 이상 바이트와 넓은 코드 포인트는 false 다
+ */
+SW_TEST_CASE( UTF8UtilTest, ASCIIStopsAtSevenBits )
+{
+    SW_EXPECT_TRUE( CharUtil::isASCII( '\0' ) );
+    SW_EXPECT_TRUE( CharUtil::isASCII( static_cast<utf8>( 0x7F ) ) );
+    SW_EXPECT_FALSE( CharUtil::isASCII( static_cast<utf8>( 0x80 ) ) );
+    SW_EXPECT_FALSE( CharUtil::isASCII( static_cast<utf8>( 0xFF ) ) );
+    SW_EXPECT_TRUE( CharUtil::isASCII( uint32{ 'z' } ) );
+    SW_EXPECT_FALSE( CharUtil::isASCII( uint32{ 0xAC00 } ) );
+    SW_EXPECT_FALSE( CharUtil::isASCII( static_cast<utf16>( 0x80 ) ) );
+}
+
+/**
  * @brief [UTF8UtilTest] 글자 한가운데 자르는 위치는 글자 시작으로 물러나고, 경계 · 끝 · 잘못된 연속 바이트 열에서는 멈춘다
  */
 SW_TEST_CASE( UTF8UtilTest, BackOffStopsAtCharacterStarts )
