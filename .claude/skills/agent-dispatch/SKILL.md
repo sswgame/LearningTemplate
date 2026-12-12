@@ -1,6 +1,6 @@
 ---
 name: agent-dispatch
-description: 하위 작업자(Agent)에게 일을 맡기기 전에 일의 무게에 맞는 작업 종류 · 모델 · effort 를 고른다. 토큰을 아끼려고 쓴다. 훅(agent_prompt_check)이 지시문의 `작업 종류: <키>` 와 호출의 subagent_type · model · effort 가 표에 맞는지 본다.
+description: 하위 작업자(Agent)에게 일을 맡기기 전에 일의 무게에 맞는 작업 종류 · 모델 · effort 를 고른다. 토큰을 아끼려고 쓴다. PreToolUse 훅이 지시문의 `작업 종류: <키>` 와 호출의 subagent_type · model · effort 가 표에 맞는지 본다.
 ---
 
 # agent-dispatch

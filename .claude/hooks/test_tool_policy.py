@@ -1,4 +1,4 @@
-"""ToolPolicy 판정 테스트: py -3 .claude/hooks/test_tool_policy.py"""
+"""훅 진입점(hook_policy) 판정 테스트: py -3 .claude/hooks/test_tool_policy.py"""
 import json
 import os
 import re
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import tool_policy  # noqa: E402
+import hook_policy  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Scripts"))
 from common.config_file import require_table  # noqa: E402  표 머리 확인은 Scripts 의 한 곳
@@ -19,15 +19,20 @@ from common.verify_config import read_verify_number  # noqa: E402  Verify.json �
 
 class ToolPolicyTest(unittest.TestCase):
     def setUp(self):
-        tool_policy.STATE_DIR = tempfile.mkdtemp()
+        hook_policy.STATE_DIR = tempfile.mkdtemp()
 
     @staticmethod
     def pre(tool, tool_input):
-        return tool_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_pre_tool_use()
+        return hook_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_pre_tool_use()
 
     @staticmethod
     def post(tool, tool_input):
-        tool_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_post_tool_use()
+        hook_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_post_tool_use()
+
+    def find_refusal(self, tool, tool_input):
+        """거절 글입니다. 통과면 빈 글이라 `assertIn` 이 명령과 함께 진다."""
+        decision = self.pre(tool, tool_input)
+        return decision["hookSpecificOutput"]["permissionDecisionReason"] if decision else ""
 
     def read_docs(self, *names):
         """규칙 문서를 읽은 표지(doc:<이름>). 절만 읽어도(offset · limit) 남는다."""
@@ -45,7 +50,7 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Widget.h"}))
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Widget.cpp"}))
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Other.h"}))
-        tool_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": "mcp__codegraph__codegraph_explore", "tool_input": {"query": "x"},
+        hook_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": "mcp__codegraph__codegraph_explore", "tool_input": {"query": "x"},
                                 "tool_response": {"content": [{"text": "File: Source/Engine/Other.h\n12\tint a;"}]}}).on_post_tool_use()   # 응답에 나온 파일
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Other.h"}))
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Third.h"}))
@@ -96,7 +101,7 @@ class ToolPolicyTest(unittest.TestCase):
             self.post("Skill", {"skill": "humanizer"})
             self.read_docs("NamingCpp")
             self.assertIsNone(self.pre("Edit", target))
-            policy = tool_policy.ToolPolicy({"hook_event_name": event, "session_id": "t"})
+            policy = hook_policy.ToolPolicy({"hook_event_name": event, "session_id": "t"})
             if event == "SubagentStart":
                 self.assertIn("codegraph_explore", policy.on_agent_start()["hookSpecificOutput"]["additionalContext"])
             else:
@@ -114,14 +119,14 @@ class ToolPolicyTest(unittest.TestCase):
 
     def test_hook_call_latency_is_reported(self):
         """통과하는 Bash 호출 하나의 지연(20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다. 기계 · 부하마다 달라
-        판정은 바꾸지 않는다. 넘으면 `-X importtime` 으로 판정 경로에 re · json 이 다시 들어왔는지 본다(tool_policy 머리 주석)."""
+        판정은 바꾸지 않는다. 넘으면 `-X importtime` 으로 판정 경로에 re · json 이 다시 들어왔는지 본다(hook_policy 머리 주석)."""
         here = os.path.dirname(os.path.abspath(__file__))
         budget = read_verify_number("_hookBudgetMilliseconds")
         payload = json.dumps({"hook_event_name": "PreToolUse", "session_id": "latency-test", "tool_name": "Bash", "tool_input": {"command": "git status"}}).encode()
         list_milliseconds = []
         for _ in range(20):
             started = time.perf_counter()
-            subprocess.run([sys.executable, "-I", "-S", os.path.join(here, "run_tool_policy.py")], input=payload, capture_output=True, check=True)
+            subprocess.run([sys.executable, "-I", "-S", os.path.join(here, "hook_entry.py")], input=payload, capture_output=True, check=True)
             list_milliseconds.append((time.perf_counter() - started) * 1000.0)
         p95 = sorted(list_milliseconds)[18]
         print(f"\n[tool-policy] 훅 호출 p95 {p95:.0f} ms (예산 {budget} ms){' - 경고: 예산을 넘었다' if p95 > budget else ''}")
@@ -129,20 +134,20 @@ class ToolPolicyTest(unittest.TestCase):
 
     def test_json_without_the_json_package_matches_json(self):
         value = {"a": [1, 2.5, None, True, False, "줄\n\"따옴표\"\t\\"], "b": {"c": 1.7e9, "d": ""}, "e": -3}
-        self.assertEqual(json.loads(tool_policy.dump_json(value)), value)
-        self.assertEqual(tool_policy.parse_json(" \n" + json.dumps(value, ensure_ascii=False)), value)
-        self.assertRaises(ValueError, tool_policy.parse_json, "")
+        self.assertEqual(json.loads(hook_policy.dump_json(value)), value)
+        self.assertEqual(hook_policy.parse_json(" \n" + json.dumps(value, ensure_ascii=False)), value)
+        self.assertRaises(ValueError, hook_policy.parse_json, "")
 
     def test_rule_cache_is_rebuilt_when_a_table_changes(self):
-        tool_policy.RuleTable()
-        cache_path = tool_policy.RuleTable.cache_path()
-        self.assertIsNotNone(tool_policy.RuleTable.read_cache(cache_path))
-        status = os.stat(tool_policy.RULES_PATH)
-        os.utime(tool_policy.RULES_PATH, ns=(status.st_atime_ns, status.st_mtime_ns + 1000))
+        hook_policy.RuleTable()
+        cache_path = hook_policy.RuleTable.cache_path()
+        self.assertIsNotNone(hook_policy.RuleTable.read_cache(cache_path))
+        status = os.stat(hook_policy.RULES_PATH)
+        os.utime(hook_policy.RULES_PATH, ns=(status.st_atime_ns, status.st_mtime_ns + 1000))
         try:
-            self.assertIsNone(tool_policy.RuleTable.read_cache(cache_path))
+            self.assertIsNone(hook_policy.RuleTable.read_cache(cache_path))
         finally:
-            os.utime(tool_policy.RULES_PATH, ns=(status.st_atime_ns, status.st_mtime_ns))
+            os.utime(hook_policy.RULES_PATH, ns=(status.st_atime_ns, status.st_mtime_ns))
 
     def test_tool_rules_anchor_on_the_command_position(self):
         for command in ("py -3 -m Scripts linux-verify all", "cd x && py -3 Scripts/verify/linux_verify.py chain a", "python3 Scripts/verify/linux_verify.py build"):
@@ -169,12 +174,11 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "preflight"})
         self.assertIsNone(self.pre("SendMessage", {"message": "gpu-release 를 --rerun-failed 로 이어 주세요"}))
 
-    def test_reply_guard_refuses_unchecked_endings(self):
+    def test_last_reply_refuses_unchecked_endings(self):
         """\"있을 수 있다\" · \"확인하지 못했다\" 로 끝내는 보고는 막고, 이유를 단 확인 불가는 둔다. 영어 답 · 지어낸 말 검사도 그대로다."""
-        import reply_guard
-        with open(os.path.join(tool_policy.HOOK_DIR, "HookRules.json"), encoding="utf-8") as stream:
+        with open(os.path.join(hook_policy.HOOK_DIR, "HookRules.json"), encoding="utf-8") as stream:
             rules = json.load(stream)["_reply"]
-        find = lambda text: reply_guard.find_problems(text, rules)
+        find = lambda text: hook_policy.find_reply_problems(text, rules)
         self.assertTrue(find("같은 결함이 다른 곳에도 있을 수 있습니다. 나머지 파일은 확인하지 못했습니다."))
         self.assertTrue(find("정적 검사는 확인하지 못했다."))
         self.assertEqual(find("Scripts 259 개를 전수 검사했고 정의 없는 이름은 0 개입니다."), [])
@@ -283,11 +287,11 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIsNone(self.pre("Bash", {"command": command}))
 
     def test_worker_writes_stay_out_of_the_main_tree(self):
-        main_file = {"file_path": os.path.join(tool_policy.PROJECT_ROOT, "README.md")}
+        main_file = {"file_path": os.path.join(hook_policy.PROJECT_ROOT, "README.md")}
         other_file = {"file_path": "C:/Users/u/AppData/Local/Temp/claude/x/scratchpad/a.txt"}
 
         def call(extra, tool_input):
-            return tool_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "tool_name": "Write", "tool_input": tool_input, **extra}).on_pre_tool_use()
+            return hook_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "tool_name": "Write", "tool_input": tool_input, **extra}).on_pre_tool_use()
 
         worker = {"agent_id": "a1", "agent_type": "general-purpose"}
         self.assertIn("no-subagent-write-in-main-tree", call(worker, main_file)["hookSpecificOutput"]["permissionDecisionReason"])
@@ -298,7 +302,9 @@ class ToolPolicyTest(unittest.TestCase):
     def test_python_from_standard_input_is_refused(self):
         for command in ("py -3 - <<'EOF'", "python - < a.py", "echo x | py -3 -", "cd x && py -3 -I - a b", "py -3 <<EOF"):
             self.assertIn("no-python-from-stdin", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
-        for command in ("py -3 -m Scripts lint", "py -3 .claude/hooks/test_tool_policy.py", "py -3 -c \"print(1)\"", "py -3 -I a.py -"):
+        for command in ("py -3 -X utf8 - <<'EOF'", "cd x && PYTHONUTF8=1 py -3 - <<'EOF'\nimport re\nEOF"):   # 값을 띄어 받는 옵션(-X · -W)과 앞에 둔 환경 변수 대입
+            self.assertIn("no-python-from-stdin", self.find_refusal("Bash", {"command": command}), command)
+        for command in ("py -3 -m Scripts lint", "py -3 .claude/hooks/test_tool_policy.py", "py -3 -c \"print(1)\"", "py -3 -I a.py -", "py -3 -X utf8 a.py -"):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
 
     def test_any_of_requirement(self):
@@ -338,7 +344,7 @@ class ToolPolicyTest(unittest.TestCase):
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Engine/Audio/TypeRegistry.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveOpsReload.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"}),
-                                 ("Write", {"file_path": os.path.join(tool_policy.PROJECT_ROOT, "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.h")}),  # 있는 파일은 다시 써도 된다. 경로는 move-source 가 고치게 한 글로 적는다
+                                 ("Write", {"file_path": os.path.join(hook_policy.PROJECT_ROOT, "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.h")}),  # 있는 파일은 다시 써도 된다. 경로는 move-source 가 고치게 한 글로 적는다
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"})):
             self.assertIsNone(self.pre(tool, tool_input), (tool, tool_input))
 
@@ -357,7 +363,7 @@ class ToolPolicyTest(unittest.TestCase):
         for tool, path in (("Edit", "D:/P/Scripts/lint/a.py"), ("Edit", "D:/P/Content/shaders/a.hlsl"), ("Edit", "D:/P/Test/Unit/Core/TestA.cpp"), ("Write", "D:/P/Config/New.json")):
             self.assertIsNone(self.pre(tool, {"file_path": path}), path)
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))   # 문서 표에 없는 경로
-        tool_policy.ToolPolicy({"hook_event_name": "PostCompact", "session_id": "t"}).clear_skill_markers()
+        hook_policy.ToolPolicy({"hook_event_name": "PostCompact", "session_id": "t"}).clear_skill_markers()
         self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.post("Skill", {"skill": "humanizer"})
         self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
@@ -372,19 +378,65 @@ class ToolPolicyTest(unittest.TestCase):
             for command in ("~*k", "!analyze -v", "!locks", "kb", "lm", ".reload /f", "dt sw!Foo", ".frame 3", ".ecxr"):
                 self.assertIsNone(self.pre(tool, {"session_id": "s", "command": command}), command)
 
+    def test_manual_scenario_run_is_refused_by_its_words(self):
+        """손으로 돌리는 시나리오는 App 실행의 인자로 판정한다. 글을 쪼개거나 변수 · 배열 · 안쪽 셸에 담아도 걸리고, 다른 명령의 인자에 적힌 글은 걸리지 않는다."""
+        rule = "scenario-debug-before-manual-scenario"
+        for tool, command in (("Bash", "build/Ninja-Debug/Bin/App.exe -EnableEditor -scenario=a.scenario.xml -unattended"),
+                              ("Bash", "cd build/Ninja-Debug/Bin && ./App --scenario=a,b"), ("Bash", "./app.exe scenario=a"),
+                              ("Bash", "./App.exe \"-scen\"\"ario=a\""), ("Bash", "./App.exe '-scen''ario=a'"), ("Bash", "./App.exe -scen\\ario=a"), ("Bash", "./App.exe $'-scenario=a'"),
+                              ("Bash", "S=-scenario=a; ./App.exe -unattended $S"), ("Bash", "export ARG=\"-scenario=a\"\ntimeout 60 ./App.exe ${ARG}"),
+                              ("Bash", "ARGS=(-EnableEditor -scenario=a); ./App.exe \"${ARGS[@]}\""), ("Bash", "EXE=./Ap; K=scenario; ${EXE}p.exe -$K=a"),
+                              ("Bash", "CMD=\"./App.exe -scenario=a\"; $CMD"), ("Bash", "for s in -scenario=a; do ./App.exe $s; done"),
+                              ("Bash", "bash -c './App.exe -scenario=a'"), ("Bash", "wsl -e bash -lc \"cd ~/x && xvfb-run Bin/App -vk -scenario=a\""),
+                              ("PowerShell", "& .\\build\\Bin\\App.exe -EnableEditor -scenario=a"), ("PowerShell", "$s = '-scen' + 'ario=a'; & .\\App.exe $s"),
+                              ("PowerShell", "$list = @('-unattended', '-scenario=a'); .\\App.exe @list"),
+                              ("PowerShell", "Start-Process -FilePath .\\App.exe -ArgumentList '-unattended','-scenario=a' -Wait"),
+                              ("PowerShell", "cmd /c \"build\\Bin\\App.exe -scenario=a\"")):
+            self.assertIn(rule, self.find_refusal(tool, {"command": command}), command)
+        for command in ("git log --oneline --grep \"App.exe -scenario=\"", "echo 'App -scenario=a.scenario.xml 로 돌린다'", "timeout 60 ./App.exe -unattended",
+                        "./App.exe -scenario-backends=dx12 -test-filter=a", "ls build/Ninja-Debug/Bin/App.exe; py -3 tool.py -scenario=a", "./WebApp.exe -scenario=a",
+                        "S=-scenario=a; echo $S"):
+            self.assertIsNone(self.pre("Bash", {"command": command}), command)
+        self.post("Skill", {"skill": "scenario-debug"})
+        self.assertIsNone(self.pre("Bash", {"command": "S=-scenario=a; ./App.exe $S"}))
+
+    def test_split_or_indented_commands_reach_the_rules(self):
+        """명령 글의 정규식은 낱말로 풀어 다시 적은 글에도 건다. 따옴표로 쪼갠 낱말, 변수에 담은 명령, 앞 공백 · 예약어 뒤의 명령이 지나가지 않는다."""
+        for command, rule in (("git st\"\"ash", "no-git-stash"), ("G=git; $G stash pop", "no-git-stash"), (" git stash", "no-git-stash"),
+                              ("if true; then git stash; fi", "no-git-stash"), ("cd x\n  git push origin a:main", "preflight-before-push"),
+                              ("for b in a b; do git push origin $b; done", "preflight-before-push"), ("GIT_LFS_SKIP_SMUDGE=1 git push origin a:main", "preflight-before-push"),
+                              ("cd build/Ninja-Release && time ctest -L import", "preflight-before-push"),
+                              ("py -3 -m Scripts 'scenario-bis'ect editor", "scenario-debug-before-manual-scenario"), ("c\"\"at a.h", "no-shell-code-exploration")):
+            self.assertIn(rule, self.find_refusal("Bash", {"command": command}), command)
+        for command in ("git log --grep 'git stash'", "git commit-tree abc", "echo x | cat > /dev/null", "git show HEAD:Scripts/verify/preflight.sh | head -3",
+                        "py -3 tool.py --note \"then git stash\" 2>&1 | tail -3", "NOTE='git stash 는 쓰지 않는다'; py -3 tool.py --note \"$NOTE\""):
+            self.assertIsNone(self.pre("Bash", {"command": command}), command)
+        # 변수의 값(자료)은 명령 줄에 풀어 적지 않는다: 값에 든 낱말이 한 줄에서 낱말을 찾는 규칙(one-build-in-main-tree)에 걸리면 안 된다.
+        self.assertIsNone(self.pre("PowerShell", {"command": "$names = 'ctest|cmake|ninja'\nGet-Process | Where-Object { $_.Name -match $names -and $_.Path -like '*LT-wt*' }"}))
+
+    def test_marker_command_skips_the_rules_only_for_itself(self):
+        """표지를 남기는 명령(codegraph CLI)은 그 단순 명령만 셸 규칙에서 빠진다. 같은 줄의 다른 명령은 걸리고, 인자에 적힌 `codegraph query` 는 표지를 남기지 않는다."""
+        self.assertIsNone(self.pre("Bash", {"command": "cd D:/P && codegraph query \"find grep callers\" | head -20"}))
+        self.assertIsNone(self.pre("Bash", {"command": "for s in A B; do echo \"== $s\"; codegraph callers \"$s\" 2>&1 | sed -n '3,30p'; done"}))   # 뺀 명령 뒤의 `|` 는 제자리에 남는다
+        self.assertIn("no-git-stash", self.pre("Bash", {"command": "codegraph query Foo; git stash"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("no-shell-code-exploration", self.pre("Bash", {"command": "codegraph query Foo && grep -rn Foo Source"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.post("Bash", {"command": "git log --grep \"codegraph query\""})
+        self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))   # 인자에 적힌 글은 표지를 남기지 않는다
+        self.post("Bash", {"command": "cd D:/P && codegraph callers Foo | head -5"})
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
+
 
 class RuleTableHeadTest(unittest.TestCase):
     """훅 규칙 표도 저장소 표와 같은 머리(`_comment` + `_` 접두 camelCase 칸 키)다. 훅은 표준 라이브러리만 쓰므로 머리 확인은 이 테스트가 한다."""
 
     def test_hook_tables_have_the_table_head(self):
-        for name in ("HookRules.json", "ToolPolicyRules.json"):
-            require_table(Path(__file__).with_name(name))
+        require_table(Path(__file__).with_name("HookRules.json"))
 
 
     def test_rules_point_at_existing_skills_and_scripts(self):
         """없는 스킬 · 스크립트를 가리키는 규칙은 영영 안 걸리거나(스크립트) 영영 못 푼다(스킬)."""
         root = Path(__file__).resolve().parents[2]
-        rules = json.loads(Path(__file__).with_name("ToolPolicyRules.json").read_text(encoding="utf-8"))["_rules"]
+        rules = json.loads(Path(__file__).with_name("HookRules.json").read_text(encoding="utf-8"))["_rules"]
         for rule in rules:
             for marker in rule["requiresAny"]:
                 if marker.startswith("skill:"):
@@ -395,7 +447,7 @@ class RuleTableHeadTest(unittest.TestCase):
     def test_required_documents_are_in_the_agents_index(self):
         """규칙이 요구하는 문서(doc:<이름>)는 docs/agents 에 있고 AGENTS.md 표가 가리킨다 — 둘이 어긋나면 훅이 없는 문서를 요구하거나 표가 강제를 모른다."""
         root = Path(__file__).resolve().parents[2]
-        rules = json.loads(Path(__file__).with_name("ToolPolicyRules.json").read_text(encoding="utf-8"))["_rules"]
+        rules = json.loads(Path(__file__).with_name("HookRules.json").read_text(encoding="utf-8"))["_rules"]
         index = (root / "AGENTS.md").read_text(encoding="utf-8")
         names = {marker[len("doc:"):] for rule in rules for marker in rule["requiresAny"] if marker.startswith("doc:")}
         self.assertTrue(names)
@@ -405,16 +457,15 @@ class RuleTableHeadTest(unittest.TestCase):
 
 
 class AgentDispatchTest(unittest.TestCase):
-    """agent_prompt_check: 작업 종류 표에 맞는 종류 · 모델 · effort 만 받는다."""
+    """validate_agent_prompt: 작업 종류 표에 맞는 종류 · 모델 · effort 만 받는다."""
 
     def setUp(self):
-        import agent_prompt_check
-        with open(agent_prompt_check.RULES_PATH, encoding="utf-8") as file:
+        with open(hook_policy.RULES_PATH, encoding="utf-8") as file:
             table = json.load(file)
         self.rules = table["_agentPrompt"]
         self.start = table["_subagentStart"]
         editor_types = tuple(self.start["editors"]["agentTypes"])
-        self.check = lambda call, rules: agent_prompt_check.check(call, rules, editor_types)
+        self.check = lambda call, rules: hook_policy.validate_agent_prompt(call, rules, editor_types)
 
     def test_read_only_kind_needs_only_matching_choice(self):
         call = {"subagent_type": "scout", "model": "haiku", "effort": "low", "prompt": "작업 종류: find\nX 를 찾는다"}
@@ -454,7 +505,7 @@ class AgentDispatchTest(unittest.TestCase):
 
     def test_agent_start_adds_worker_rules_by_agent_type(self):
         def start(agent_type):
-            return tool_policy.ToolPolicy({"hook_event_name": "SubagentStart", "session_id": "t", "agent_id": "a", "agent_type": agent_type}).on_agent_start()["hookSpecificOutput"]["additionalContext"]
+            return hook_policy.ToolPolicy({"hook_event_name": "SubagentStart", "session_id": "t", "agent_id": "a", "agent_type": agent_type}).on_agent_start()["hookSpecificOutput"]["additionalContext"]
 
         self.assertIn("C++17", start("implementer"))
         self.assertIn("C++17", start("integrator"))
@@ -486,6 +537,139 @@ class AgentDispatchTest(unittest.TestCase):
     def test_inherited_call_and_refused_isolation(self):
         self.assertIsNone(self.check({"subagent_type": "fork", "prompt": "이어서"}, self.rules))
         self.assertIsNotNone(self.check({"subagent_type": "fork", "isolation": "worktree", "prompt": "x"}, self.rules))
+
+
+class HookEntryTest(unittest.TestCase):
+    """진입점 하나가 사건마다 훅 계약의 꼴로 낸다(code.claude.com/docs/en/hooks "JSON output" · "Decision control"): 종료 코드 0 과 JSON 객체 하나, 낼 것이 없으면 빈 출력이다."""
+
+    environment = {**os.environ, "TMPDIR": tempfile.mkdtemp()}   # 표지 · 규칙 캐시를 이 테스트만의 폴더에 둔다
+    entry = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hook_entry.py")
+
+    def run_entry(self, payload):
+        data = payload if isinstance(payload, bytes) else json.dumps({"session_id": "entry-test", **payload}).encode()
+        return subprocess.run([sys.executable, "-I", "-S", self.entry], input=data, capture_output=True, env=self.environment)
+
+    def read_output(self, payload):
+        """종료 코드 0 으로 낸 JSON 객체입니다. 아무것도 내지 않았으면 None 입니다."""
+        result = self.run_entry(payload)
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        return json.loads(result.stdout.decode("utf-8")) if result.stdout else None
+
+    def test_pre_tool_use_refuses_inside_the_hook_output(self):
+        output = self.read_output({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git stash"}})
+        self.assertEqual(set(output), {"hookSpecificOutput"})
+        self.assertEqual(set(output["hookSpecificOutput"]), {"hookEventName", "permissionDecision", "permissionDecisionReason"})
+        self.assertEqual((output["hookSpecificOutput"]["hookEventName"], output["hookSpecificOutput"]["permissionDecision"]), ("PreToolUse", "deny"))
+        self.assertIn("no-git-stash", output["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIsNone(self.read_output({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git status"}}))
+
+    def test_agent_call_runs_the_tool_rules_and_the_prompt_rules_together(self):
+        """Agent 호출은 예전에 훅 둘(도구 정책 · 지시문 검사)이 따로 돌았다. 한 번에 둘 다 보고, 둘 다 어긋나면 사유를 함께 낸다."""
+        call = {"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_input": {"subagent_type": "scout", "model": "opus", "effort": "low", "prompt": "작업 종류: find\nX 를 찾는다"}}
+        reason = self.read_output(call)["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("agent-dispatch-before-agent", reason)
+        self.assertIn("model opus", reason)
+        self.assertIsNone(self.read_output({"hook_event_name": "PostToolUse", "tool_name": "Skill", "tool_input": {"skill": "agent-dispatch"}}))
+        self.assertIsNone(self.read_output({"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_input": {"file_path": "D:/P/docs/agents/Integration.md"}}))
+        reason = self.read_output(call)["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertNotIn("도구 정책", reason)
+        self.assertIn("model opus", reason)
+        self.assertIsNone(self.read_output({**call, "tool_input": {**call["tool_input"], "model": "haiku"}}))
+
+    def test_markers_survive_until_the_context_resets(self):
+        target = {"hook_event_name": "PreToolUse", "session_id": "entry-reset", "tool_name": "Edit", "tool_input": {"file_path": "D:/P/docs/NEXT.md"}}
+        self.assertIn("ponytail", self.read_output(target)["hookSpecificOutput"]["permissionDecisionReason"])
+        for skill in ("ponytail", "humanizer"):
+            self.assertIsNone(self.read_output({"hook_event_name": "PostToolUse", "session_id": "entry-reset", "tool_name": "Skill", "tool_input": {"skill": skill}}))
+        self.assertIsNone(self.read_output(target))
+        self.assertIsNone(self.read_output({"hook_event_name": "PostCompact", "session_id": "entry-reset", "trigger": "auto"}))
+        self.assertIn("ponytail", self.read_output(target)["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_agent_start_adds_context_within_the_length_cap(self):
+        """SubagentStart 가 넣는 글은 10,000 자를 넘으면 앞머리만 전해진다 — 작업 규칙이 잘린 채 도는 일이 없게 길이를 본다."""
+        with open(hook_policy.RULES_PATH, encoding="utf-8") as stream:
+            editors = json.load(stream)["_subagentStart"]["editors"]
+        for agent_type in editors["agentTypes"] + ["scout"]:
+            output = self.read_output({"hook_event_name": "SubagentStart", "agent_id": "a1", "agent_type": agent_type})
+            self.assertEqual(set(output), {"hookSpecificOutput"})
+            self.assertEqual(set(output["hookSpecificOutput"]), {"hookEventName", "additionalContext"})
+            self.assertEqual(output["hookSpecificOutput"]["hookEventName"], "SubagentStart")
+            context = output["hookSpecificOutput"]["additionalContext"]
+            self.assertLessEqual(len(context), 10000, agent_type)
+            self.assertEqual("C++17" in context, agent_type in editors["agentTypes"], agent_type)
+
+    def test_stop_blocks_with_a_top_level_decision(self):
+        english = "This is an English reply that goes on for a good while to pass the minimum letters rule."
+        output = self.read_output({"hook_event_name": "Stop", "stop_hook_active": False, "last_assistant_message": english})
+        self.assertEqual(set(output), {"decision", "reason"})
+        self.assertEqual(output["decision"], "block")
+        self.assertIn("한국어가 아니다", output["reason"])
+        self.assertIsNone(self.read_output({"hook_event_name": "Stop", "stop_hook_active": True, "last_assistant_message": english}))
+        self.assertIsNone(self.read_output({"hook_event_name": "Stop", "last_assistant_message": "테스트 44 개를 돌렸고 모두 통과했습니다."}))
+
+    def test_stop_reads_the_session_log_when_the_reply_is_not_in_the_input(self):
+        """`last_assistant_message` 가 없는 판에서는 기록의 마지막 어시스턴트 글을 본다(도구 호출만 있는 메시지는 건너뛴다)."""
+        transcript = os.path.join(self.environment["TMPDIR"], "transcript.jsonl")
+        lines = [{"type": "user", "message": {"content": "질문"}},
+                 {"type": "assistant", "message": {"content": [{"type": "text", "text": "나머지 파일은 확인하지 못했습니다."}]}},
+                 {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read"}]}}]
+        with open(transcript, "w", encoding="utf-8") as stream:
+            stream.write("\n".join(json.dumps(line, ensure_ascii=False) for line in lines) + "\n깨진 줄\n")
+        output = self.read_output({"hook_event_name": "Stop", "transcript_path": transcript})
+        self.assertEqual(output["decision"], "block")
+        self.assertIn("확인하지 못했", output["reason"])
+
+    def test_unknown_event_or_broken_input_is_a_visible_error(self):
+        """맡지 않는 사건 · 읽지 못한 입력을 종료 코드 0 으로 넘기면 훅이 꺼진 줄 모른다. 막지 않는 오류(종료 코드 1, 출력 없음)로 기록에 알림을 남긴다."""
+        for payload in ({"hook_event_name": "SessionStart"}, {}, b"", b"[1, 2]", b"{ broken"):
+            result = self.run_entry(payload)
+            self.assertEqual((result.returncode, result.stdout), (1, b""), payload)
+            self.assertTrue(result.stderr, payload)
+
+
+class HookRegistrationTest(unittest.TestCase):
+    """`.claude/settings.json` 의 훅 등록이 진입점 · 규칙 표와 어긋나지 않는다 — 어긋나면 그 사건 · 도구의 규칙이 알림 없이 꺼진다."""
+
+    def setUp(self):
+        folder = Path(__file__).resolve().parent
+        self.hooks = json.loads((folder.parent / "settings.json").read_text(encoding="utf-8"))["hooks"]
+        self.table = json.loads((folder / "HookRules.json").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def is_matched(matcher, tool):
+        """훅 문서 "Matcher patterns": 비었거나 `*` 면 모두, 글자 · 숫자 · `_` · `-` · 공백 · `,` · `|` 뿐이면 정확한 이름 목록, 그 밖은 앵커 없는 정규식이다."""
+        if matcher in ("", "*"):
+            return True
+        if re.fullmatch(r"[A-Za-z0-9_\- ,|]*", matcher):
+            return tool in [name.strip() for name in re.split(r"[|,]", matcher)]
+        return re.search(matcher, tool) is not None
+
+    def is_covered(self, event, tool):
+        return any(self.is_matched(entry.get("matcher", ""), tool) for entry in self.hooks[event])
+
+    def test_every_registered_event_runs_the_one_entry(self):
+        self.assertEqual(set(self.hooks), set(hook_policy.HANDLERS))
+        for event, entries in self.hooks.items():
+            for entry in entries:
+                self.assertEqual([hook["command"] for hook in entry["hooks"]], ['py -3 -I -S "$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py"'], event)
+        self.assertTrue(Path(__file__).with_name("hook_entry.py").is_file())
+
+    def test_registered_tools_cover_every_tool_the_rules_name(self):
+        """규칙이 이름 붙인 도구는 PreToolUse 매처가, 표지를 남기는 도구는 PostToolUse 매처가 덮는다. MCP 도구(`mcp__<서버>__<도구>`)도 이름으로 맞추는 보통 도구라 매처에 없으면 그 규칙은 돌지 않는다."""
+        rules = self.table["_rules"]
+        for rule in rules:
+            for tool in rule["tools"]:
+                self.assertTrue(self.is_covered("PreToolUse", tool), (rule["name"], tool))
+        self.assertIn("mcp__mcp-windbg__run_cdb_command", [tool for rule in rules for tool in rule["tools"]])   # MCP 도구에 건 규칙이 실제로 이 검사를 지난다
+        for event in ("PreToolUse", "PostToolUse"):   # `.*` 없이 서버 이름만 적은 매처는 정확한 이름으로 비교돼 아무 도구에도 맞지 않는다
+            for entry in self.hooks[event]:
+                self.assertFalse("mcp__" in entry["matcher"] and re.fullmatch(r"[A-Za-z0-9_\- ,|]*", entry["matcher"]), entry["matcher"])
+        marker_tools = ("Skill", "Read", "Bash", "PowerShell", "mcp__codegraph__codegraph_explore", "mcp__codegraph__codegraph_callers")
+        for tool in marker_tools:
+            self.assertTrue(self.is_covered("PostToolUse", tool), tool)
+        for entry in self.table["_markers"]:   # 새 표지 도구는 위 목록과 매처에 함께 올린다
+            if entry.get("tool"):
+                self.assertTrue(any(re.search(entry["tool"], tool) for tool in marker_tools), entry["marker"])
 
 
 if __name__ == "__main__":
