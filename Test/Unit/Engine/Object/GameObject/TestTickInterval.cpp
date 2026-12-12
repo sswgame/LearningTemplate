@@ -181,6 +181,8 @@ SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
     }
     SW_EXPECT_EQUAL( 90, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::fromMilliseconds( 1500 ), 1 ) );
     SW_EXPECT_EQUAL( 1, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::zero(), 1 ) );
+    // 데이터로 줄 수 있는 긴 길이(1e8 초)는 스텝 수가 int32 를 넘는다. 감겨 한 스텝이 되지 않고 int32 최댓값에서 멈춘다.
+    SW_EXPECT_EQUAL( MathUtil::kMaxInt32, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::fromSeconds( 100000000 ), 1 ) );
 }
 
 /** @brief [TickIntervalTest] 음수 주기의 서브틱은 등록하지 않는다(주기는 Duration 이라 NaN 이 없다) */
