@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/AudioStreamSource.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
