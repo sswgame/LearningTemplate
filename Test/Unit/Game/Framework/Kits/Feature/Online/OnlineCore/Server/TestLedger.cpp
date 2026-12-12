@@ -342,6 +342,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
  */
 SW_TEST_CASE( LedgerTest, BurnQueueSkipsStuckHeadEntries )
 {
+    SW_EXPECT_LOG( "Ledger.DeletionQueueKeyMalformed" );
     sw::MemoryServiceDatabase database;
     sw::LedgerTransferResult  result;
     SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 9, "test/grant.alice" ), result ) == sw::LedgerResult::Ok );

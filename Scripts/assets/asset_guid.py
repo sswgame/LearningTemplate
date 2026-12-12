@@ -471,6 +471,7 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
     set_sidecar = {asset_id.lower() for asset_id in map_text if classify(asset_id, rules) == SIDECAR}
     map_source_meta: dict[str, tuple[str, Outputs]] = {}   # 원본 에셋 id(소문자) → (원본 GUID, 산출물 표)
     list_candidate: list[Issue] = []           # 자기 정체성이 없는 파일 — 원본이 모두 오른 뒤에 산출물인지 보고, 아니면 이 결함이다
+    list_row: list[tuple[str, str]] = []       # 산출물 표의 줄(GUID, 산출물 에셋 id) — 머리 · 서술이 모두 오른 뒤에 올린다
 
     def register(guid: str, asset_id: str) -> None:
         if guid in map_guid:
@@ -509,10 +510,15 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
                 continue
             register(meta[0], source_id)
             map_source_meta[source_id.lower()] = (meta[0], meta[3])
-            for (_, output_guid), output_id in zip(meta[3], list_output_id):   # 산출물 표의 줄 — 산출물이 디스크에 없어도 정체성이다(C++ 색인도 같다)
-                register(output_guid, output_id)
+            list_row += [(output_guid, output_id) for (_, output_guid), output_id in zip(meta[3], list_output_id)]
         elif (asset_id + META_EXTENSION).lower() not in set_sidecar:
             list_candidate.append(Issue("missing-meta", asset_id))
+    # 산출물 표의 줄 — 산출물이 디스크에 없어도 정체성이다. 그 자리에 자기 정체성(머리 · 곁 .meta)을 든 파일이 있으면 그 파일이 이기고 줄은 오르지 않는다.
+    # 머리 · 서술을 모두 올린 뒤에 봐야 에셋 id 순서와 무관하다(C++ `AssetDatabase::build` 와 같다).
+    set_own_id = {own_id.lower() for own_id in map_guid.values()}
+    for output_guid, output_id in list_row:
+        if output_id.lower() not in set_own_id:
+            register(output_guid, output_id)
     for candidate in list_candidate:
         # 가까운 원본부터. .meta 가 있는 첫 원본의 표에 이름이 없으면 임포트가 그 줄에 적을 GUID(원본 GUID + 이름)다 — C++ `AssetMeta::findOutputGUID`.
         # 서술이 있는 원본이 없으면 머리 · .meta 가 빠진 손 에셋이거나 원본을 잃은 산출물이다.

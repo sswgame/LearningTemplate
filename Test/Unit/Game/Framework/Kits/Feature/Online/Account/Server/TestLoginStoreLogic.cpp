@@ -368,6 +368,8 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
  */
 SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
 {
+    SW_EXPECT_LOG( "LoginStoreLogic.AccountDeletionKeyMalformed" );
+    SW_EXPECT_LOG( "LoginStoreLogic.AfterDeleteKeyMalformed" );
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Kim_13", "correct horse" ) == LoginResult::Ok );
     LoginGrant grant;
@@ -379,9 +381,10 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
         UnixMilliseconds outDue{ 0 };
         SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNow, outDue ) == LoginResult::Ok );
     }
-    ServiceTransaction stuck; // `!` 는 16 진 키보다 앞에 놓인다
-    stuck.put( ServiceIndexTable{ "account_deletion" }, "!malformed" );
-    stuck.put( ServiceIndexTable{ "account_after_delete" }, "!malformed" );
+    // 저장소 키 글자(`ServiceTransaction::isValidKey`) 가운데 `-` 는 16 진 키보다 앞에 놓이고, 16 진으로 읽히지 않는다
+    ServiceTransaction stuck;
+    stuck.put( ServiceIndexTable{ "account_deletion" }, "-malformed" );
+    stuck.put( ServiceIndexTable{ "account_after_delete" }, "-malformed" );
     SW_REQUIRE_TRUE( fixture.database.commit( stuck ) == ServiceStoreResult::Ok );
 
     FakeAfterDeleteAccount hook;

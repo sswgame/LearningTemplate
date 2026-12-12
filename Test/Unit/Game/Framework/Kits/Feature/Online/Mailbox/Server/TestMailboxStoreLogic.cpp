@@ -175,7 +175,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepSkipsStuckHeadEntries )
     const string          mailKey = sendReward( database, "reward.stuck", "gold", 5 );
     SW_REQUIRE_TRUE( claim( database, kRecipient, mailKey, policy ) == MailboxResult::Ok );
     ServiceTransaction stuck;
-    stuck.put( ServiceMail::getExpiryTable(), "!malformed" ); // `!` 는 시각 키보다 앞에 놓인다
+    stuck.put( ServiceMail::getExpiryTable(), "-malformed" ); // 저장소 키 글자 가운데 `-` 는 시각 키보다 앞에 놓인다(`ServiceTransaction::isValidKey`)
     SW_REQUIRE_TRUE( database.commit( stuck ) == ServiceStoreResult::Ok );
 
     MailboxSweepStats stats;
