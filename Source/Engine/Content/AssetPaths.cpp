@@ -2,6 +2,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 
+#include "Core/Base/BuildTarget.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
@@ -342,17 +343,6 @@ namespace sw
              * @details `:` 는 Windows 에서 대체 데이터 스트림 · 드라이브 상대 경로로 풀리고, NUL 은 OS 호출에서 글을 자른다. id 는 모드 · 서버 글에서도 오므로 디스크에 닿기 전에 막는다.
              */
             [[nodiscard]] static bool hasForbiddenIDChar( string_view text ) { return text.find( ':' ) != string_view::npos || text.find( '\0' ) != string_view::npos; }
-
-            /** @brief @p name 이 쿠킹 표의 빌드 타깃 이름(`SW_BUILD_TARGET_TABLE`, 대소문자 그대로)이면 true 입니다. */
-            [[nodiscard]] static bool isBuildTargetName( string_view name )
-            {
-#define SW_MATCH_BUILD_TARGET( Target ) \
-    if ( name == #Target )              \
-        return true;
-                SW_BUILD_TARGET_TABLE( SW_MATCH_BUILD_TARGET )
-#undef SW_MATCH_BUILD_TARGET
-                return false;
-            }
 
             /**
              * @brief 락 없이 읽는 표(검색 목록 · 루트 · 호스트 제외 그룹)를 갈아 끼우는 API 가 병렬 단계 중에 불리지 않았는지 단언합니다.
@@ -1221,17 +1211,12 @@ namespace sw
         state._mapResolvedPath = unordered_map<string, ResolvedEntry>{};
     }
 
-    bool AssetPaths::setHostTarget( string_view buildTargetName )
+    void AssetPaths::setHostTarget( BuildTarget target )
     {
         AssetPathsInternal::assertSerialPhase( "setHostTarget" );
-        if ( buildTargetName.empty() == false && AssetPathsInternal::isBuildTargetName( buildTargetName ) == false )
-        {
-            SW_LOG_ERROR_ID( "AssetPaths.UnknownBuildTarget", "Host target '%#' is not a build target name (Game, Client or Server) - the excluded asset groups are left as they were", buildTargetName );
-            return false;
-        }
         vector<string> listHostExcludedGroup;
 #define SW_ADD_HOST_EXCLUDED_GROUP( Target, Group ) \
-    if ( buildTargetName == #Target )               \
+    if ( target == BuildTarget::Target )            \
         listHostExcludedGroup.emplace_back( #Group );
         SW_TARGET_EXCLUDED_GROUP_TABLE( SW_ADD_HOST_EXCLUDED_GROUP )
 #undef SW_ADD_HOST_EXCLUDED_GROUP
@@ -1239,8 +1224,7 @@ namespace sw
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         { table._listHostExcludedGroup = std::move( listHostExcludedGroup ); } );
         if ( excludedCount > 0 )
-            SW_LOG_INFO_ID( "AssetPaths.HostTargetDoesNot", "Host target %# does not read %# asset groups", string( buildTargetName ).c_str(), excludedCount );
-        return true;
+            SW_LOG_INFO_ID( "AssetPaths.HostTargetDoesNot", "Host target %# does not read %# asset groups", BuildTargetInfo::getName( target ), excludedCount );
     }
 
     bool AssetPaths::isExcludedForHost( string_view assetPath ) const
@@ -1259,17 +1243,13 @@ namespace sw
         return false;
     }
 
-    bool AssetPaths::isExcludedForTarget( string_view buildTargetName, string_view assetPath )
+    bool AssetPaths::isExcludedForTarget( BuildTarget target, string_view assetPath )
     {
-        if ( buildTargetName.empty() )
-            return false;
-        // 오타 난 타깃은 아무것도 빼지 않아 서버 팩에 텍스처 · 셰이더가 든다 — 단언으로 멈춘다(부르는 쪽은 코드의 글자다).
-        SW_LOG_ASSERT( AssetPathsInternal::isBuildTargetName( buildTargetName ), "AssetPaths::isExcludedForTarget got '%#', which is not a build target name", buildTargetName );
         const string_view group = AssetTypeRegistry::findExcludeGroup( assetPath );
         if ( group.empty() )
             return false;
-#define SW_MATCH_TARGET_EXCLUDED_GROUP( Target, Group )                                            \
-    if ( buildTargetName == #Target && StringUtil::equals( group, #Group, TextCase::IgnoreCase ) ) \
+#define SW_MATCH_TARGET_EXCLUDED_GROUP( Target, Group )                                               \
+    if ( target == BuildTarget::Target && StringUtil::equals( group, #Group, TextCase::IgnoreCase ) ) \
         return true;
         SW_TARGET_EXCLUDED_GROUP_TABLE( SW_MATCH_TARGET_EXCLUDED_GROUP )
 #undef SW_MATCH_TARGET_EXCLUDED_GROUP

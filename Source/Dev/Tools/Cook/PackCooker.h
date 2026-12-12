@@ -16,6 +16,7 @@
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackReachDomain`).
  */
 #pragma once
+#include "Core/Base/BuildTarget.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -55,14 +56,14 @@ namespace sw
     /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 아래 모두다. */
     struct PackCookParams
     {
-        AbsolutePath   _projectRoot;                 ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
-        AbsolutePath   _contentRoot;                 ///< `Content/` 의 절대 경로
-        AbsolutePath   _cookedDir;                   ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
-        AbsolutePath   _packOutputDir;               ///< 팩을 쓸 폴더(`--pack-dir`)
-        string         _shaderFolder;                ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
-        string         _buildTarget;                 ///< 빌드 타깃(`Game` · `Client` · `Server`) — 그 타깃이 빼는 종류를 팩에 넣지 않는다
-        vector<string> _listStoredExtension;         ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
-        bool           _bIncludeAutomation{ false }; ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
+        AbsolutePath   _projectRoot;                      ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
+        AbsolutePath   _contentRoot;                      ///< `Content/` 의 절대 경로
+        AbsolutePath   _cookedDir;                        ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
+        AbsolutePath   _packOutputDir;                    ///< 팩을 쓸 폴더(`--pack-dir`)
+        string         _shaderFolder;                     ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
+        BuildTarget    _buildTarget{ BuildTarget::Game }; ///< 빌드 타깃 — 그 타깃이 빼는 종류를 팩에 넣지 않는다(Game 은 빼지 않는다). 이름이 작업 키 · 스테이징 폴더에 든다
+        vector<string> _listStoredExtension;              ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
+        bool           _bIncludeAutomation{ false };      ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
         /**
          * @brief 청크 목록에 적을 팩 SHA-256 · 색인 요약을 세고, 미루는 청크 팩의 블록 해시 표를 쓰는 제공자입니다.
          * @details 미루는 청크가 있는데 비어 있으면 목록을 쓰지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). 기동 필수 팩은 표를 쓰지 않는다.
@@ -170,9 +171,9 @@ namespace sw
          * @details 원본(`PackItemSource::Source`)만 @p config 의 제외 규칙(폴더 · 패턴 · 임포트 원본 · 셰이더 원본 글)을 더 본다. 산출물(스테이징 · 생성)은 쿠커가 고른 결과라 다시 거르지 않는다.
          *          셰이더 쿠킹본도 스테이징에 있다(`<쿠킹 폴더>/<도메인>/shaders/bin/<백엔드>`, 쿠커는 모든 백엔드를 굽는다). 출처만 다른 판정 둘을 입구 하나에 둔다(언리얼 쿠커의 패키지 필터 하나 자리).
          * @param shaderFolder 담을 셰이더 바이너리 폴더 — 다른 백엔드의 `shaders/bin/<폴더>` 는 뺀다
-         * @param buildTarget 빌드 타깃 — 그 타깃이 빼는 에셋 종류는 뺀다(빈 값이면 빼지 않는다)
+         * @param buildTarget 빌드 타깃 — 그 타깃이 빼는 에셋 종류는 뺀다(Game 은 빼지 않는다)
          */
-        static bool shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, string_view buildTarget );
+        static bool shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, BuildTarget buildTarget );
 
         /**
          * @brief 모든 도메인의 팩을 베이크합니다.

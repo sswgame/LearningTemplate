@@ -29,6 +29,8 @@
 
 namespace sw
 {
+    enum class BuildTarget : uint8; // Core/Base/BuildTarget.h — 생성 쿠킹 표 헤더를 이 헤더의 모든 사용처에 끌어오지 않는다
+
     /** @brief 붙인 디스크 도메인을 뗐다는 알림입니다(인자는 정규화한 도메인 이름). 에셋 매니저가 받아 그 도메인 id 를 쥔 캐시 칸을 뗀다(`AssetPaths::onDiskDomainUnmounted`). */
     using DiskDomainUnmountedEvent = MulticastDelegate<void( string_view domain )>;
 
@@ -151,10 +153,10 @@ namespace sw
         [[nodiscard]] static string makePackedAssetID( string_view domain, string_view pathInPack );
 
         /**
-         * @brief @p assetPath 가 빌드 타깃 @p buildTargetName(`Game` · `Client` · `Server`)이 패키지에서 빼는 에셋 종류면 true 입니다. 빈 타깃은 아무것도 빼지 않고, 모르는 타깃 이름은 단언이다.
+         * @brief @p assetPath 가 빌드 타깃 @p target 이 패키지에서 빼는 에셋 종류면 true 입니다. Game 은 아무것도 빼지 않는다.
          * @details 팩 쿠커(`PackCooker`)가 그 타깃의 팩을 구울 때 쓴다. 호스트 상태(`setHostTarget`)를 바꾸지 않고 같은 표 · 같은 맞춤 규칙을 쓴다.
          */
-        static bool isExcludedForTarget( string_view buildTargetName, string_view assetPath );
+        static bool isExcludedForTarget( BuildTarget target, string_view assetPath );
 
         /** @brief 빈 객체입니다. `initialize` 전에는 루트가 없어 어떤 id 도 풀지 않습니다. */
         AssetPaths();
@@ -234,14 +236,13 @@ namespace sw
         static string makeAssetID( string_view domain, string_view domainRelativePath );
 
         /**
-         * @brief 이 객체를 쓰는 호스트의 빌드 타깃(`"Client"`, `"Server"`)을 정합니다. 그 타깃이 패키지에서 빼는 에셋 묶음
+         * @brief 이 객체를 쓰는 호스트의 빌드 타깃(Client · Server)을 정합니다. 그 타깃이 패키지에서 빼는 에셋 묶음
          *        (`Config/Engine/CookContract.json` 의 `target_excluded_asset_kinds` — 묶음은 종류 표 `AssetTypeDef::_excludeGroup`. 서버는 텍스처, 셰이더 바이너리, 오디오)는 이 호출 뒤부터
          *        없는 것으로 취급합니다. 읽기는 조용히 false 를 반환하고 `hasAsset` 도 false 입니다("파일 없음" 경고와 오류를 남기지 않습니다).
          * @details 팩 쿠커(`PackCooker`, `isExcludedForTarget`)가 같은 테이블로 그 파일을 팩에서 뺀다. 엔진 기동 첫머리(`Engine::initialize`)에서
-         *          한 번 부르고, 그 뒤로는 읽기만 한다. 비우면(`""`) 아무것도 빼지 않는다(테스트 하네스).
-         * @return 빌드 타깃 이름(`SW_BUILD_TARGET_TABLE` — `Game` · `Client` · `Server`, 대소문자 그대로)이 아니면 오류를 남기고 false 이며 표를 바꾸지 않는다.
+         *          한 번 부르고, 그 뒤로는 읽기만 한다. 부르지 않은 객체(테스트 하네스)와 Game 은 아무것도 빼지 않는다.
          */
-        [[nodiscard]] bool setHostTarget( string_view buildTargetName );
+        void setHostTarget( BuildTarget target );
         /** @brief @p assetPath(에셋 id, 팩 상대 키, 절대 경로)가 이 호스트가 읽지 않는 에셋 종류면 true 입니다(`setHostTarget`). */
         bool isExcludedForHost( string_view assetPath ) const;
 

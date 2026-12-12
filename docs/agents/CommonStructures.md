@@ -86,3 +86,16 @@
 | 프로파일 구간의 통계 그룹(GPU 패스 · GPU 프레임 · 씬 서비스 …)과 장치(CPU · GPU) | 그룹은 등록 표 `ProfileStatGroup`(새 그룹은 상수 선언 + `SW_DEFINE_PROFILE_STAT_GROUP` 한 줄, `registerScope` 가 받고 `findScopeGroup` 의 주소로 견준다), 장치는 그룹이 드는 `ProfileDevice`(`getScopeDevice`) | Engine/Profiling/ProfileStatGroup.h | 구간 이름 앞머리(`GPU.`)로 가르기, 그룹마다 열거 값 · switch 늘리기 |
 | 그래프 노드의 캔버스 id(지우기 · 이름 바꾸기 · 되돌리기를 넘어 같은 노드를 가리킴) | `EditorGraphNodeIDTable`(모델이 발급) | Editor/Common/Widgets/Model/EditorNodeGraphRules.h | 노드 배열 번호 + 1 을 id 로 쓰기 |
 | 컴파일 타임 형식 키(서비스 칸 조회 · 형식 지운 값의 형식 확인 · 함수 포인터 템플릿 인자로 고른 처리기 열쇠) | `Hash::computeTypeKey<T>()`(상수식, `T` 와 `const T` 는 다른 키, 같은 빌드 안에서만 같은 값) | Core/Hash/Hash.h | 쓰는 곳마다 `SW_FUNCTION_SIGNATURE` · `__FUNCSIG__` 를 해시하는 함수, 함수 정적 지역의 주소로 형식 가르기(DLL 마다 다르다), 키를 함수 정적 지역에 캐시하기 |
+| 빌드 타깃(Game · Client · Server — 호스트가 읽지 않는 에셋 묶음, 팩 쿠킹 대상, 패키징 진입점 `--target`) | `BuildTarget`(열거자는 쿠킹 표 생성 X-macro `SW_BUILD_TARGET_TABLE`), 철자는 `BuildTargetInfo::getName`(쿠킹 키 · 스테이징 폴더에 든다). 모듈이 어느 실행 파일에 드는지는 매니페스트 비트 `ModuleTarget`(Game = 두 비트)이고, 이 빌드의 이름 글 `build::kTargetName` 은 CMake 경계다 | Core/Base/BuildTarget.h | `"Server"` · `"Client"` 글자 상수, 타깃 이름 글을 받아 표 이름과 견주는 검사 · 단언, 쓰는 곳마다 둔 타깃 이름 배열 |
+| 열쇠 순 · 겹침 없는 목록 | `sw::map` · `sw::set`(정렬 벡터, `insert().second` 가 겹침을 거절, 이진 탐색) | Core/Container/map.h · set.h | `std::lower_bound` 자리에 손으로 넣고 겹침을 따로 보는 벡터 |
+| 쓰임마다 다른 정수 번호(섞어 넘기면 컴파일 오류) | `TypedID<TTag, TValue, kNone>` | Core/Base/PassKey.h | 맨 `uint32` · `uint64` 번호를 다른 번호 자리에 넘기기 |
+| 상태 바이트 쓰기 · 읽기(한 함수가 두 방향을 낸다) | `StateIO`(`value` · `list( 목록, 원소 최소 바이트, 함수 )` · `section`) | Engine/Serialization/Serializer/StateIO.h | 쓰기 · 읽기 함수를 따로 두고 항목 크기 상수를 손으로 맞추기, `readCount( sizeof … )` 손 검사 |
+
+## 만들지 않은 공용 형식
+
+표에 둘 만한지 따져 보고 만들지 않은 것이다. 같은 일이 둘째 자리에 생기면 다시 따진다.
+
+- 열쇠가 원소 안에 든 정렬 목록(`PackChunkManifest` 의 청크 · 씬 목록): 쓰는 형식이 하나라 사본이 2 곳이 안 된다. 정렬 · 겹침 거절의 정본은 위 `sw::map` · `sw::set` 이다.
+- 강형 `FileID` · `WideFileID`: 씬 노드의 `_fileID` 한 칸에 지역 id 와 넓은 id(인스턴스 멤버 · 하위 레벨 앵커)가 함께 들고, 어느 쪽인지는 앵커 칸(`_instanceAnchorFileID`)이 정한다. 형식 둘로 칸을 가를 수 없어 합쳐도 읽는 개념이 줄지 않는다. 지역 id 상한은 읽는 경계 하나(`SceneDocument::kMaxLocalFileID`, `validateFileIDs`)가 막는다(유니티 `LocalIdentifierInFile` 도 맨 정수다). 섞지 말아야 할 번호가 따로 생기면 `TypedID` 를 쓴다.
+- RHI 필수 · 선택 기능 표(`RHIRequiredFeature`): 숫자 하한은 이미 `RHIDeviceLimits::findBelowFloor` 하나다. 남은 필수 기능 검사는 API 마다 묻는 길이 달라(GL 함수 포인터, D3D12 Resource Binding Tier, WebGPU 기능 이름, Vulkan 확장) 열거 표를 두어도 백엔드마다 조회 코드가 그대로 남는다. 언리얼도 RHI 모듈마다 제 검사를 둔다. 공통 정책은 "경고를 남기고 `RHIInitResult::DriverUnsupported` 로 물러난다" 한 줄이다(`IRHIDevice::getInitResult`).
+- WebGPU 콜백 userdata(장치 세대 · 시리얼) 등록표: 쓰는 곳이 WebGPU 백엔드 두 파일뿐이라 사본이 2 곳이 안 된다. (세대, 시리얼) 판정의 정본은 `RHITransferTicket` · `RHITransferSerials::classify`, 세대 있는 핸들은 `SlotHandleTable` 이다.

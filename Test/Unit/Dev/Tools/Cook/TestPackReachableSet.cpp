@@ -957,10 +957,10 @@ SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
     const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const PackConfig& config = *loadedConfig;
-    for ( const utf8* pBuildTarget : { "Game", "Client", "Server" } )
+    for ( const BuildTarget buildTarget : { BuildTarget::Game, BuildTarget::Client, BuildTarget::Server } )
     {
         fixed_string<constant::buffer::kMax64> label;
-        label.assignFormatTruncated( "build target %#", pBuildTarget );
-        SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeFile( AssetRedirect::kFileName, PackItemSource::Source, config, "dx12", pBuildTarget ), label );
+        label.assignFormatTruncated( "build target %#", BuildTargetInfo::getName( buildTarget ) );
+        SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeFile( AssetRedirect::kFileName, PackItemSource::Source, config, "dx12", buildTarget ), label );
     }
 }
