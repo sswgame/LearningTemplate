@@ -289,7 +289,8 @@ namespace sw
 
         ReflectionDocWriterInternal::MarkdownBuilder index;
         index.append( "# 리플렉션 API\n\n`App --write-reflection-docs` 가 등록된 타입에서 만든 문서입니다(손으로 고치지 않습니다).\n\n| 모듈 | 타입 | 열거형 |\n|---|---|---|\n" );
-        uint32 fileCount = 0;
+        uint32 fileCount   = 0;
+        bool   bAllWritten = true; // 한 장이라도 못 쓰면 목록의 타입 링크가 없는 파일을 가리킨다 — 명령을 성공으로 끝내지 않는다
         for ( const hashed_string& moduleName : listModule )
         {
             const string                                 fileName   = makeModuleFileName( moduleName );
@@ -313,7 +314,10 @@ namespace sw
                 ++enumCount;
             }
             if ( FileUtil::writeFile( outputDir.join( fileName ), page.view() ).has_value() == false )
+            {
+                bAllWritten = false;
                 continue;
+            }
             ++fileCount;
             index.appendFormat( "| [%#](%#) | %# | %# |\n", pShownName, fileName, typeCount, enumCount );
         }
@@ -325,6 +329,13 @@ namespace sw
         }
         if ( FileUtil::writeFile( outputDir.join( "index.md" ), index.view() ).has_value() )
             ++fileCount;
+        else
+            bAllWritten = false;
+        if ( bAllWritten == false )
+        {
+            SW_LOG_ERROR_ID( "ReflectionDocWriter.SomeFilesNotWritten", "리플렉션 문서 '%#' 에 쓰지 못한 파일이 있어 실패로 끝냅니다(쓴 파일 %# 개)", outputDir.str(), fileCount );
+            return 0;
+        }
         SW_LOG_INFO_ID( "ReflectionDocWriter.WroteReflectionDocsFiles", "Wrote reflection docs: %# files, %# types, %# enums -> %#", fileCount, static_cast<uint32>( listType.size() ),
                         static_cast<uint32>( listEnum.size() ), outputDir.str() );
         return fileCount;
