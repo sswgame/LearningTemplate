@@ -97,12 +97,24 @@ namespace sw
             lightRoom( roomID ); // 유령이 없는 방은 들어서면 밝다
             return 0;
         }
-        int32 spawnedCount = 0;
+        // 앞서 잡아 동전을 준 유령은 다시 내지 않는다. 다시 내면 하나 잡고 나갔다 오기를 되풀이해 동전을 끝없이 받는다(동전은 허브 돈이 된다).
+        vector<hashed_string> listCaught;
+        for ( const CaughtRoomGhost& caught : _listCaughtRoomGhost )
+        {
+            if ( caught._room == roomID )
+                listCaught.push_back( caught._ghost );
+        }
+        int32  spawnedCount = 0;
+        size_t skippedCount = 0;
         for ( const hashed_string& ghostID : pRoom->_listGhost )
         {
-            if ( _encounter.spawnGhost( ghostID, float3{} ) != 0 )
+            if ( VectorUtil::removeSingle( listCaught, ghostID ) > 0 )
+                ++skippedCount;
+            else if ( _encounter.spawnGhost( ghostID, float3{} ) != 0 )
                 ++spawnedCount;
         }
+        if ( skippedCount == pRoom->_listGhost.size() )
+            lightRoom( roomID ); // 다 잡았다(마지막을 잡을 때 이미 밝히므로 옛 저장에서만 온다)
         return spawnedCount;
     }
 
@@ -132,6 +144,7 @@ namespace sw
                 continue;
             bCaughtAny = true;
             _listRewardedGhost.push_back( ghost._id );
+            _listCaughtRoomGhost.push_back( CaughtRoomGhost{ _currentRoom, ghost._pDef->_id } );
             _pWallet->add( _pCatalog->getCurrency(), ghost._pDef->_coins );
             pushEvent( GhostMansionEventKind::CoinsCollected, hashed_string{}, _currentRoom, ghost._pDef->_coins );
         }
@@ -270,6 +283,8 @@ namespace sw
         if ( pRoom == nullptr )
             return;
         _pFlags->setFlag( pRoom->_lightFlag, 1 );
+        VectorUtil::removeIf( _listCaughtRoomGhost, [&roomID]( const CaughtRoomGhost& caught )
+        { return caught._room == roomID; } ); // 밝은 방은 유령을 내지 않는다
         pushEvent( GhostMansionEventKind::RoomLit, roomID, roomID );
         if ( pRoom->_keyReward.empty() )
             return;
@@ -387,6 +402,24 @@ namespace sw
             for ( const hashed_string& roomID : _listPendingKeyRoom )
             {
                 io.check( _pCatalog->findRoom( roomID ) != nullptr );
+            }
+            // 잡은 유령 기록은 그 방에 그 유령이 나오는 수까지다. 넘치면 방을 다시 열 때 셀 수 없다.
+            for ( const CaughtRoomGhost& caught : _listCaughtRoomGhost )
+            {
+                const GhostRoomDef* const pRoom = _pCatalog->findRoom( caught._room );
+                if ( io.check( pRoom != nullptr ) == false )
+                    return;
+                int32 recordCount = 0;
+                for ( const CaughtRoomGhost& other : _listCaughtRoomGhost )
+                {
+                    recordCount += other._room == caught._room && other._ghost == caught._ghost ? 1 : 0;
+                }
+                int32 slotCount = 0;
+                for ( const hashed_string& ghostID : pRoom->_listGhost )
+                {
+                    slotCount += ghostID == caught._ghost ? 1 : 0;
+                }
+                io.check( recordCount <= slotCount );
             }
             _eventBuffer.clear();
             _listGhostEvent.clear();

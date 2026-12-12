@@ -899,6 +899,29 @@ SW_TEST_CASE_F( GhostHuntRulesTest, PartialCatchKeepsRoomDark )
 }
 
 /**
+ * @brief [GhostHuntRulesTest] 잡고 나갔다 온 어두운 방은 잡은 유령을 다시 내지 않는다 — 다시 내면 하나 잡고 드나들기로 동전을 끝없이 받는다. 저장해도 남는다
+ */
+SW_TEST_CASE_F( GhostHuntRulesTest, ReenteringDarkRoomDoesNotRepayCaughtGhosts )
+{
+    SW_REQUIRE_TRUE( _mansion.enterRoom( "parlor" ) == 2 );
+    _mansion.update( GameSeconds{ 1.0f } );
+    _mansion.update( GameSeconds{ 1.0f } );
+    GhostEncounter& encounter = _mansion.getEncounter();
+    (void)encounter.shineBeam( float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 0.0f, 1.0f } );
+    SW_REQUIRE_TRUE( encounter.startSuction( encounter.getGhosts().front()._id, float3{} ) );
+    (void)encounter.updateSuction( float3{}, GameSeconds{ 5.0f } );
+    SW_REQUIRE_EQUAL( 0, _mansion.enterRoom( "hall" ) );
+    SW_REQUIRE_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
+
+    GhostMansion restored;
+    SW_REQUIRE_TRUE( open( restored, 77u ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _mansion, restored ) );
+    SW_EXPECT_EQUAL( 1, restored.enterRoom( "parlor" ) );
+    SW_EXPECT_EQUAL( 1, _mansion.enterRoom( "parlor" ) );
+    SW_EXPECT_EQUAL( 1, _mansion.enterRoom( "parlor" ) ); // 들어가기만 하면 남은 유령이 그대로다
+}
+
+/**
  * @brief [GhostHuntRulesTest] 가방이 가득 차도 열쇠를 잃지 않는다 - 맡아 두었다가 자리가 나면 방을 옮길 때 준다. 저장해도 남는다(헤더에 적힌 동작 — 보고의 판단 항목이다)
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, FullBagKeepsTheKeyForLater )
