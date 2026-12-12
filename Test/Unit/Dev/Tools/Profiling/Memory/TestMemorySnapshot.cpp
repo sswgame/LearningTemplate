@@ -235,6 +235,13 @@ SW_TEST_CASE( MemorySnapshotTest, TextRoundTripsAndRejectsBadRows )
     broken.insert( tagsAt + string_view( "sheet\tTags\t1\n" ).size(), "Mesh\t1\n" );
     SW_EXPECT_FALSE( MemorySnapshot::readText( broken, read ) );
     SW_EXPECT_FALSE( MemorySnapshot::readText( "not a snapshot", read ) );
+
+    // 줄 수가 거대한 시트는 예약하다 멈추지 않고 줄이 모자라 거절된다
+    string       hugeCount = snapshot.writeText();
+    const size_t countAt   = hugeCount.find( "sheet\tTags\t1\n" );
+    SW_REQUIRE_TRUE( countAt != string::npos );
+    hugeCount.replace( countAt, string_view( "sheet\tTags\t1\n" ).size(), "sheet\tTags\t18446744073709551615\n" );
+    SW_EXPECT_FALSE( MemorySnapshot::readText( hugeCount, read ) );
 }
 
 /**

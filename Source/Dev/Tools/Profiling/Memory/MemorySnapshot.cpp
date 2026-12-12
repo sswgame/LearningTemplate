@@ -277,7 +277,9 @@ namespace sw
             if ( listField.size() != 3 || listField[0] != "sheet" || listField[1] != schema._pName || StringUtil::parseUint64( listField[2], rowCount ) == false )
                 return false;
             MemorySheet& sheet = outSnapshot._arrSheet[sheetIndex];
-            sheet._listRow.reserve( static_cast<size_t>( rowCount ) );
+            // 줄 수는 받은 글의 값이다. 한 줄은 한 바이트 이상이라 남은 글보다 많이 잡지 않는다(깨진 수가 거대한 예약으로 멈추지 않게).
+            const uint64 remainingBytes = static_cast<uint64>( text.size() - offset );
+            sheet._listRow.reserve( static_cast<size_t>( rowCount < remainingBytes ? rowCount : remainingBytes ) );
             for ( uint64 rowIndex = 0; rowIndex < rowCount; ++rowIndex )
             {
                 if ( StringUtil::takeLine( text, offset, line ) == false )
