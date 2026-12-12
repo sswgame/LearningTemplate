@@ -74,6 +74,22 @@ SW_TEST_CASE( ServerConfigTest, BaseLayerMergesStoreTableByKey )
     SW_EXPECT_EQUAL( sw::string( "resp" ), pConfig->_mapCache.at( "main" )._driver );
 }
 
+/**
+ * @brief [ServerConfigTest] 정지 시한은 드레인 + 정리 · 저장 + 여유 30 초다. Windows 서비스가 SCM 에 알리는 정지 대기 힌트이고 systemd `TimeoutStopSec` 와 같은 셈이다
+ * @details 힌트가 고정 15 초였을 때는 드레인 60 초 서버를 SCM 이 멈춘 서비스로 봤다. 변이: 드레인이나 정리 시간을 빼면 값이 진다.
+ */
+SW_TEST_CASE( ServerConfigTest, StopTimeoutCoversDrainAndGrace )
+{
+    sw::string json = "{ ";
+    json += kPolicyJSON;
+    json += R"(, "_drainWaitSeconds": 60, "_shutdownGraceSeconds": 15 })";
+    sw::ConfigSubsystem manager;
+    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ) );
+    const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
+    SW_REQUIRE_NOT_NULL( pConfig );
+    SW_EXPECT_EQUAL( int64{ 105000 }, pConfig->getStopTimeout().toMilliseconds() );
+}
+
 /** @brief [ServerConfigTest] 옛 배열 꼴(`_listStore` · `_listCache`)은 모르는 키로 읽기 경계에서 거절된다 */
 SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
 {

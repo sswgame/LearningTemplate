@@ -231,7 +231,7 @@ namespace sw
         /** @brief 표준 입력 명령(quit · status …)을 받을지입니다. 서비스 · 컨테이너는 꺼도 된다(EOF 로는 종료하지 않는다). */
         PROPERTY()
         bool _bConsoleInput{ true };
-        /** @brief 종료 요청 뒤 연결 정리 · 저장에 주는 시간(초)입니다(키트가 읽는다). */
+        /** @brief 드레인 뒤 연결 정리 · 저장에 주는 시간(초)입니다. 프로세스 안에서 자르지는 않고, 서비스 관리자에게 알리는 정지 시한(`getStopTimeout`)에 들어간다. */
         PROPERTY( Min = 0, Max = 120 )
         Duration _shutdownGraceSeconds{ Duration::fromSeconds( 10 ) };
         /**
@@ -305,5 +305,12 @@ namespace sw
          *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
          */
         void validate( ValidationContext& context ) const;
+
+        /**
+         * @brief 정지 요청부터 프로세스가 끝날 때까지 서비스 관리자에게 알릴 시간입니다. 드레인(`_drainWaitSeconds`) + 정리 · 저장(`_shutdownGraceSeconds`) + 여유 30 초다.
+         * @details Windows 서비스의 정지 대기 힌트(`WindowsServiceHost`)와 systemd 유닛의 `TimeoutStopSec`(`Scripts/packaging/server_image.py`)가 같은 셈이다.
+         *          이보다 짧게 알리면 관리자가 드레인 중인 서버를 멈춘 서비스로 본다.
+         */
+        [[nodiscard]] Duration getStopTimeout() const;
     };
 } // namespace sw

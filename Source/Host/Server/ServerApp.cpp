@@ -483,8 +483,9 @@ namespace sw
         const bool bCheckOnly = server._configMode == WriteMode::CheckOnly;
         if ( bStarted && bCheckOnly == false )
         {
-            if ( pfnOnReady != nullptr )
-                pfnOnReady();
+            // 헤드리스 작업(쿠킹)은 설정 없이 끝나 루프를 돌지 않는다. 선 서버가 아니라서 RUNNING 을 알리지 않는다.
+            if ( pfnOnReady != nullptr && server._bReady == SW_TRUE )
+                pfnOnReady( static_cast<uint32>( server._pServerConfig->getStopTimeout().toMilliseconds() ) );
             server.run();
         }
         server.shutdown();
