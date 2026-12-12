@@ -180,8 +180,9 @@ namespace sw
         const bool bOwnLayers   = pawn.getInputLayers().empty() == false;
         const auto warnLayerOff = [&inputMap, pPawnName, bOwnLayers]( const hashed_string& name )
         {
-            const hashed_string layer = inputMap.findBindingLayer( name, 0 );
-            if ( bOwnLayers && layer.empty() == false && inputMap.isLayerEnabled( layer ) == false )
+            const hashed_string layer        = inputMap.findBindingLayer( name, 0 );
+            const bool          bHasOwnLayer = bOwnLayers && layer.empty() == false;
+            if ( bHasOwnLayer && inputMap.isLayerEnabled( layer ) == false )
             {
                 SW_LOG_WARNING_ID( "Control.ActionLayerNotInPawnLayers", "Pawn '%#' action '%#' is in the input layer '%#' that the pawn's input layers leave off - a player cannot use it", pPawnName, name.c_str(),
                                    layer.c_str() );

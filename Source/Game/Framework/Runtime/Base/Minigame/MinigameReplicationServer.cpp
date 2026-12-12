@@ -119,7 +119,8 @@ namespace sw
 
     void MinigameReplicationServer::update()
     {
-        if ( _pPeers == nullptr || ( _bChanged == SW_FALSE && _joining.empty() ) )
+        const bool bNothingToSend = _bChanged == SW_FALSE && _joining.empty();
+        if ( _pPeers == nullptr || bNothingToSend )
             return;
         writeState();
         if ( _bChanged == SW_TRUE )

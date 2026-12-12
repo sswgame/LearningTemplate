@@ -95,8 +95,9 @@ namespace sw
             {
                 if ( validateKey( blackboard, name, BlackboardValueKind::None, treeName ) == false )
                     return false;
-                const BlackboardValueKind kind = blackboard.getDeclaredKind( name );
-                if ( kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool )
+                const BlackboardValueKind kind        = blackboard.getDeclaredKind( name );
+                const bool                bNumberKind = kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool;
+                if ( bNumberKind )
                     return true;
                 SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyKind", "behavior tree '%#' needs blackboard key '%#' to be a number (float, int or bool)", treeName, name.c_str() );
                 return false;
@@ -171,7 +172,8 @@ namespace sw
     {
         if ( parent.has_value() == false && _listNode.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a behavior tree has one root" } );
-        if ( parent.has_value() && ( *parent < 0 || *parent >= static_cast<int32>( _listNode.size() ) ) )
+        const bool bParentMissing = parent.has_value() && ( *parent < 0 || *parent >= static_cast<int32>( _listNode.size() ) );
+        if ( bParentMissing )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the parent node does not exist" } );
         const int32  index = static_cast<int32>( _listNode.size() );
         BehaviorNode node;
@@ -407,7 +409,8 @@ namespace sw
                 return false;
             if ( isDecorator( index ) && childCount != 1 )
                 return false;
-            if ( bLeaf && ( childCount != 0 || bMissingAction || bMissingCondition ) )
+            const bool bLeafInvalid = childCount != 0 || bMissingAction || bMissingCondition;
+            if ( bLeaf && bLeafInvalid )
                 return false;
             if ( bNeedsKey && node._key.empty() )
                 return false;
@@ -497,8 +500,9 @@ namespace sw
     bool BehaviorTreeRunner::restoreState( const BehaviorTreeRunnerState& state )
     {
         // 목록 길이는 서로 같다(`BehaviorTreeRunnerState::serializeState` 가 읽을 때 봤다) — 하나만 노드 수와 견준다.
-        const size_t nodeCount = _pTree != nullptr ? static_cast<size_t>( _pTree->getNodeCount() ) : 0;
-        if ( state.isStarted() && ( state._listActive.size() != nodeCount || state._listCursor.size() != nodeCount ) )
+        const size_t nodeCount    = _pTree != nullptr ? static_cast<size_t>( _pTree->getNodeCount() ) : 0;
+        const bool   bSizesDiffer = state._listActive.size() != nodeCount || state._listCursor.size() != nodeCount;
+        if ( state.isStarted() && bSizesDiffer )
             return false;
         if ( state.isStarted() )
         {

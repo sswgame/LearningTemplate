@@ -285,9 +285,10 @@ namespace sw
 
     bool Blackboard::setNumberByName( const hashed_string& name, float32 value )
     {
-        const optional<uint32> index  = findIndexByName( name );
-        Entry*                 pEntry = index.has_value() ? &_listEntry[*index] : nullptr;
-        if ( pEntry == nullptr || ( pEntry->_kind != BlackboardValueKind::Float && pEntry->_kind != BlackboardValueKind::Int && pEntry->_kind != BlackboardValueKind::Bool ) )
+        const optional<uint32> index      = findIndexByName( name );
+        Entry*                 pEntry     = index.has_value() ? &_listEntry[*index] : nullptr;
+        const bool             bNumberKey = pEntry != nullptr && ( pEntry->_kind == BlackboardValueKind::Float || pEntry->_kind == BlackboardValueKind::Int || pEntry->_kind == BlackboardValueKind::Bool );
+        if ( bNumberKey == false )
         {
             SW_LOG_ERROR_ID( "Blackboard.NotNumberKey", "blackboard key '%#' is not a declared number key", name.c_str() );
             return false;
@@ -305,9 +306,10 @@ namespace sw
 
     bool Blackboard::copyByName( const hashed_string& from, const hashed_string& to )
     {
-        const optional<uint32> fromIndex = findIndexByName( from );
-        const optional<uint32> toIndex   = findIndexByName( to );
-        if ( fromIndex.has_value() == false || toIndex.has_value() == false || _listEntry[*fromIndex]._kind != _listEntry[*toIndex]._kind )
+        const optional<uint32> fromIndex     = findIndexByName( from );
+        const optional<uint32> toIndex       = findIndexByName( to );
+        const bool             bBothDeclared = fromIndex.has_value() && toIndex.has_value();
+        if ( bBothDeclared == false || _listEntry[*fromIndex]._kind != _listEntry[*toIndex]._kind )
         {
             SW_LOG_ERROR_ID( "Blackboard.CopyKindMismatch", "blackboard copy '%#' -> '%#' needs two declared keys of the same kind", from.c_str(), to.c_str() );
             return false;

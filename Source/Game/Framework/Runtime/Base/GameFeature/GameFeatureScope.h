@@ -88,8 +88,9 @@ namespace sw
         template <class T>
         [[nodiscard]] bool registerService( T* pService )
         {
-            using TPlain = std::remove_const_t<T>;
-            if ( pService == nullptr || findSubsystemFrom<const TPlain>( &_gameScope ) != nullptr || _gameScope.registerBorrowed( pService ) == false )
+            using TPlain            = std::remove_const_t<T>;
+            const bool bCanRegister = pService != nullptr && findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
+            if ( bCanRegister == false || _gameScope.registerBorrowed( pService ) == false )
             {
                 reportServiceConflict( getSubsystemTypeHash<T>() );
                 return false;

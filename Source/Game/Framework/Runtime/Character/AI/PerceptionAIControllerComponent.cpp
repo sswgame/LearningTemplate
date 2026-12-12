@@ -142,7 +142,8 @@ namespace sw
         const AIPerceivedTarget* pAlert = nullptr;
         for ( const AIPerceivedTarget& target : _perception.getTargets() )
         {
-            if ( target._bSeen == SW_FALSE && ( pAlert == nullptr || target._age < pAlert->_age ) )
+            const bool bLowerAge = pAlert == nullptr || target._age < pAlert->_age;
+            if ( target._bSeen == SW_FALSE && bLowerAge )
                 pAlert = &target;
         }
         if ( pAlert != nullptr )

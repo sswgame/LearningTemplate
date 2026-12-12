@@ -196,7 +196,8 @@ namespace sw
                 const optional<int32> currentSeason = findSeasonIndex( pSchedule->_pSeasonOrder, pSchedule->_season );
                 const optional<int32> fromSeason    = args._fromDay > 0 ? findSeasonIndex( pSchedule->_pSeasonOrder, args._fromSeason ) : optional<int32>{ 0 }; // 날이 없으면 쓰지 않는 칸이다
                 const optional<int32> toSeason      = args._toDay > 0 ? findSeasonIndex( pSchedule->_pSeasonOrder, args._toSeason ) : optional<int32>{ 0 };
-                if ( currentSeason.has_value() == false || fromSeason.has_value() == false || toSeason.has_value() == false )
+                const bool            bSeasonsKnown = currentSeason.has_value() && fromSeason.has_value() && toSeason.has_value();
+                if ( bSeasonsKnown == false )
                     return false;
                 const int32 current = *currentSeason * kSeasonKeyStride + pSchedule->_dayOfSeason;
                 const int32 from    = *fromSeason * kSeasonKeyStride + args._fromDay;
@@ -309,7 +310,8 @@ namespace sw
         bValid                 = node.readAttribute( "minAffinity", Requirement::Optional, minAffinity, context ) && bValid;
         bValid                 = node.readAttribute( "maxAffinity", Requirement::Optional, maxAffinity, context ) && bValid;
         bValid                 = node.readAttributeInRange( "chance", Requirement::Optional, 0.0f, 1.0f, chance, context ) && bValid;
-        if ( minAffinity.has_value() && maxAffinity.has_value() && *minAffinity > *maxAffinity )
+        const bool bBothSet    = minAffinity.has_value() && maxAffinity.has_value();
+        if ( bBothSet && *minAffinity > *maxAffinity )
         {
             context.addError( "Schedule.AffinityRangeEmpty", "'%#' has minAffinity %# above maxAffinity %# - it can never match", ownerName, *minAffinity, *maxAffinity );
             bValid = false;

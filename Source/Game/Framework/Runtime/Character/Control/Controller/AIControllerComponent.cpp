@@ -37,7 +37,8 @@ namespace sw
                 IVisualLogger* const        pLogger    = game::findSubsystem<IVisualLogger>();
                 const GameObject* const     pPawnOwner = pawn.getOwner();
                 const SceneComponent* const pScene     = pPawnOwner != nullptr ? pPawnOwner->getPrimarySceneComponent() : nullptr;
-                if ( pLogger == nullptr || pLogger->isEnabled() == false || pScene == nullptr )
+                const bool                  bLogging   = pLogger != nullptr && pLogger->isEnabled();
+                if ( bLogging == false || pScene == nullptr )
                     return;
                 const BehaviorTreeRunner* const          pRunner = controller.getBehaviorTreeRunner();
                 const utf8* const                        pLeaf   = pRunner != nullptr ? pRunner->getActiveLeafName() : nullptr;
@@ -341,7 +342,8 @@ namespace sw
         {
             bAnalogInRange = bAnalogInRange && -1.0f <= analog && analog <= 1.0f; // NaN 도 거절한다
         }
-        if ( io.check( bAnalogInRange && 0.0f <= thinkElapsed && MathUtil::isFinite( thinkElapsed ) ) == false )
+        const bool bElapsedValid = 0.0f <= thinkElapsed && MathUtil::isFinite( thinkElapsed );
+        if ( io.check( bAnalogInRange && bElapsedValid ) == false )
             return;
         for ( float3& target : runnerState._listMoveTarget )
         {
@@ -437,9 +439,10 @@ namespace sw
 
     void AIControllerComponent::setAnalog( const hashed_string& name, float32 value )
     {
-        const PawnComponent*  pPawn       = findPawn();
-        const optional<int32> analogIndex = pPawn != nullptr ? pPawn->findAnalog( name ) : nullopt;
-        if ( analogIndex.has_value() && 0 <= *analogIndex && *analogIndex < ControlIntent::kAnalogCount )
+        const PawnComponent*  pPawn        = findPawn();
+        const optional<int32> analogIndex  = pPawn != nullptr ? pPawn->findAnalog( name ) : nullopt;
+        const bool            bKnownAnalog = analogIndex.has_value() && 0 <= *analogIndex && *analogIndex < ControlIntent::kAnalogCount;
+        if ( bKnownAnalog )
             _pending._arrAnalog[*analogIndex] = MathUtil::clamp( value, -1.0f, 1.0f );
     }
 

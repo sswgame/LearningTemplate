@@ -526,7 +526,8 @@ namespace sw
     void CameraDirectorComponent::refreshContextPreset()
     {
         // 덮어쓴 시점(탑승) · 포토 모드 동안은 그쪽이 화면을 쥔다 — 풀린 뒤 다음 변화에서 다시 푼다.
-        if ( _selectedPreset.empty() || _bViewOverride || _photoMode.isActive() )
+        const bool bViewHeld = _bViewOverride || _photoMode.isActive();
+        if ( _selectedPreset.empty() || bViewHeld )
             return;
         vector<hashed_string> listActive = _listContext;
         listActive.insert( listActive.end(), _listHeldContext.begin(), _listHeldContext.end() );
@@ -635,7 +636,8 @@ namespace sw
 
     void CameraDirectorComponent::gatherPhotoModeInput( float32 unscaledDeltaTime )
     {
-        if ( _bReadInput == false || _photoControls.isStarted() == false || game::findSubsystem<InputSubsystem>() == nullptr )
+        const bool bPhotoInput = _bReadInput && _photoControls.isStarted();
+        if ( bPhotoInput == false || game::findSubsystem<InputSubsystem>() == nullptr )
             return;
         const PhotoModeInput input = _photoControls.read( unscaledDeltaTime );
         // 조절 값은 PROPERTY 가 기준이다 — 에디터에서 바꾼 값이 다음 프레임부터 바로 듣도록 매 프레임 옮긴다.
@@ -708,7 +710,8 @@ namespace sw
         if ( def._mode != CameraOcclusionMode::None || _occlusionFader.getOccluders().empty() == false )
         {
             _listOccluderID.clear();
-            if ( def._mode != CameraOcclusionMode::None && pProbe != nullptr && _photoMode.isActive() == false )
+            const bool bProbeUsable = def._mode != CameraOcclusionMode::None && pProbe != nullptr;
+            if ( bProbeUsable && _photoMode.isActive() == false )
                 pProbe->collectOccluders( pivot, inoutPose._position, def._radius, def._listLayer, _listOccluderID );
             _occlusionFader.step( def, _listOccluderID, deltaTime );
             if ( pManager != nullptr )
@@ -777,7 +780,8 @@ namespace sw
         const bool                   bNewTarget = _teleportTarget != _target;
         _teleportTarget                         = _target;
         // 새로 잡은 대상이 그 전에 순간이동한 것은 이 카메라의 일이 아니다. 그룹은 한 사람의 순간이동으로 화면을 끊지 않는다.
-        if ( teleport.has_value() && bNewTarget == false && _listGroupTarget.empty() )
+        const bool bSameSingleTarget = bNewTarget == false && _listGroupTarget.empty();
+        if ( teleport.has_value() && bSameSingleTarget )
             _director.onTargetTeleported( *teleport );
     }
 

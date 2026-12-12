@@ -76,7 +76,8 @@ namespace sw
 
     void MinigamePortalSpawnerComponent::spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow )
     {
-        if ( _portalPrefab.empty() || manager.findAssetManager() == nullptr || _columnCount < 1 ) // 스폰(`Component::spawnDerived`)이 쓰는 씬의 에셋 매니저를 본다
+        const bool bCanSpawn = _portalPrefab.empty() == false && manager.findAssetManager() != nullptr;
+        if ( bCanSpawn == false || _columnCount < 1 ) // 스폰(`Component::spawnDerived`)이 쓰는 씬의 에셋 매니저를 본다
         {
             SW_LOG_ERROR_ID( "MinigamePortal.CannotSpawn", "Minigame portal spawner '%#' cannot spawn - it needs a portal prefab, the asset manager and at least one column (columns %#)",
                              getOwner()->getName().c_str(), _columnCount );

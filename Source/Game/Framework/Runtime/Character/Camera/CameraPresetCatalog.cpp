@@ -67,9 +67,10 @@ namespace sw
             /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
             [[nodiscard]] static bool readConfiner( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
-                PropertyReadResult<CameraConfinerDef> read     = XMLFields::readProperties<CameraConfinerDef>( node, context );
-                const CameraConfinerDef&              confiner = read._value;
-                if ( confiner._bBounds && ( confiner._boundsMin.has_value() == false || confiner._boundsMax.has_value() == false ) )
+                PropertyReadResult<CameraConfinerDef> read         = XMLFields::readProperties<CameraConfinerDef>( node, context );
+                const CameraConfinerDef&              confiner     = read._value;
+                const bool                            bBoundsGiven = confiner._boundsMin.has_value() && confiner._boundsMax.has_value();
+                if ( confiner._bBounds && bBoundsGiven == false )
                 {
                     context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
                     read._bValid = false;
@@ -429,7 +430,8 @@ namespace sw
         {
             for ( const CameraContextMap& map : context._listMap )
             {
-                if ( ( map._from == any || find( map._from ) != nullptr ) && find( map._to ) != nullptr )
+                const bool bFromKnown = map._from == any || find( map._from ) != nullptr;
+                if ( bFromKnown && find( map._to ) != nullptr )
                     continue;
                 issues.addError( "CameraPreset.ContextUnknownPreset", "context '%#' maps '%#' -> '%#', which is not a preset here", context._name.c_str(), map._from.c_str(), map._to.c_str() );
                 bValid = false;

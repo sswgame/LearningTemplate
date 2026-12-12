@@ -70,7 +70,8 @@ namespace sw
              */
             static bool readHeader( const void* pInBuffer, uint32 size, Archive& arch, Header& outHeader )
             {
-                if ( pInBuffer == nullptr || size < sizeof( uint32 ) || arch.readFormatHead( kFormat, "state snapshot" ) == false )
+                const bool bHasHead = pInBuffer != nullptr && size >= sizeof( uint32 );
+                if ( bHasHead == false || arch.readFormatHead( kFormat, "state snapshot" ) == false )
                     return false;
                 arch >> outHeader._processToken;
                 const string  sceneReference = arch.readString();
@@ -280,7 +281,8 @@ namespace sw
                 vector<uint8> bytesStreaming;
                 vector<uint8> bytesDataLayers;
                 vector<uint8> bytesSubLevels;
-                if ( arch.readSection( bytesStreaming ) == false || arch.readSection( bytesDataLayers ) == false || arch.readSection( bytesSubLevels ) == false || arch.isError() )
+                const bool    bSectionsRead = arch.readSection( bytesStreaming ) && arch.readSection( bytesDataLayers ) && arch.readSection( bytesSubLevels ) && arch.isError() == false;
+                if ( bSectionsRead == false )
                     return false;
                 const uint32 derivedCount = arch.readCount( sizeof( uint64 ) * 3 + sizeof( uint32 ) );
                 if ( arch.isError() )
@@ -561,7 +563,8 @@ namespace sw
         vector<uint8> bytesScene;
         vector<uint8> bytesState;
         vector<uint8> bytesScenePart;
-        if ( arch.readSection( bytesScene ) == false || arch.readSection( bytesState ) == false || arch.readSection( bytesScenePart ) == false || arch.isError() )
+        const bool    bSectionsRead = arch.readSection( bytesScene ) && arch.readSection( bytesState ) && arch.readSection( bytesScenePart ) && arch.isError() == false;
+        if ( bSectionsRead == false )
             return rejected;
         ScenePart scenePart;
         if ( bytesScenePart.empty() == false && ScenePartInternal::read( bytesScenePart, scenePart ) == false )
@@ -657,9 +660,10 @@ namespace sw
     {
         constexpr const FormatDesc& kFormat = StateEnvelopeInternal::kFormat;
         ByteReader                  reader{ inoutBytes.data(), inoutBytes.size() };
-        const uint32                tag     = reader.readUint32();
-        const uint32                version = reader.readUint32();
-        if ( reader.hasFailed() || tag != kFormat._tag || version >= kFormat._version )
+        const uint32                tag            = reader.readUint32();
+        const uint32                version        = reader.readUint32();
+        const bool                  bOlderEnvelope = tag == kFormat._tag && version < kFormat._version;
+        if ( reader.hasFailed() || bOlderEnvelope == false )
             return true; // 잘린 봉투 · 다른 바이트 · 새 판은 읽기가 까닭을 남긴다
         vector<uint8> body( inoutBytes.begin() + static_cast<ptrdiff_t>( reader.getOffset() ), inoutBytes.end() );
         if ( FormatUpgradeStep::raise( kFormat, version, body ) == false )

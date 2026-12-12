@@ -17,8 +17,9 @@ namespace sw
             return false;
         if ( gravity <= MathUtil::kEpsilon || horizontal < MathUtil::kEpsilon )
         {
-            const float32 length = delta.getLength();
-            if ( length < MathUtil::kEpsilon || ( gravity > MathUtil::kEpsilon && delta._y > 0.0f && speed * speed < 2.0f * gravity * delta._y ) )
+            const float32 length   = delta.getLength();
+            const bool    bTooHigh = gravity > MathUtil::kEpsilon && delta._y > 0.0f && speed * speed < 2.0f * gravity * delta._y;
+            if ( length < MathUtil::kEpsilon || bTooHigh )
                 return false;
             outDirection = delta * ( 1.0f / length );
             return true;

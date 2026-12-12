@@ -182,7 +182,8 @@ namespace sw
             inoutState._zoom      = CameraModeInternal::clampZoom( confiner, current * MathUtil::pow( inputDef._zoomStep, input._zoomNotches ) );
         }
 
-        if ( inputDef._panSpeed > 0.0f && ( input._pan._x != 0.0f || input._pan._y != 0.0f ) )
+        const bool bPanInput = input._pan._x != 0.0f || input._pan._y != 0.0f;
+        if ( inputDef._panSpeed > 0.0f && bPanInput )
         {
             // 지금 보이는 요 기준이다 — 화면 위쪽이 앞이다. 직교는 확대할수록 느리게(화면에서 보이는 빠르기가 같다).
             // XY 평면(2D)은 화면 위가 +Y, 오른쪽이 +X 다.

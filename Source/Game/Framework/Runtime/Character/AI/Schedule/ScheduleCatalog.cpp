@@ -230,7 +230,8 @@ namespace sw
         appointment._startMinute   = Internal::readClock( node, "start", context, pID, bValid ).value_or( -1 );
         appointment._endMinute     = Internal::readClock( node, "end", context, pID, bValid ).value_or( -1 );
         bValid                     = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
-        if ( bValid && ( appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute ) )
+        const bool bBadSpan        = appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute;
+        if ( bValid && bBadSpan )
         {
             context.addError( "Schedule.AppointmentTimeOrder", "appointment '%#' needs start < end", pID );
             bValid = false;
@@ -391,8 +392,9 @@ namespace sw
         }
 
         // 모르는 활동 · 장소는 로드 실패다(활동은 `validateActivityNames`, 장소는 참조 표가 남긴다) — 여기서는 그 칸만 빼고 다시 알리지 않는다.
-        const ScheduleActivityDef* pActivity = getActivityRegistry().findActivity( outBlock._activity );
-        if ( pActivity == nullptr || ( outBlock._place.empty() == false && findPlace( outBlock._place ) == nullptr ) )
+        const ScheduleActivityDef* pActivity     = getActivityRegistry().findActivity( outBlock._activity );
+        const bool                 bUnknownPlace = outBlock._place.empty() == false && findPlace( outBlock._place ) == nullptr;
+        if ( pActivity == nullptr || bUnknownPlace )
             return false;
 
         bool bValid = true;
@@ -452,7 +454,8 @@ namespace sw
             if ( outTailEndMinute == 0 )
                 outTailEndMinute = -1; // 24:00 에서 끝나는 칸일 뿐, 새벽 쪽은 없다
         }
-        if ( bValid && ( outBlock._startMinute < 0 || outBlock._endMinute <= outBlock._startMinute ) )
+        const bool bBadSpan = outBlock._startMinute < 0 || outBlock._endMinute <= outBlock._startMinute;
+        if ( bValid && bBadSpan )
         {
             context.addWarning( "Schedule.BlockTimeOrder", "'%#' has a %# block that needs start < end - skipped", ownerName, outBlock._activity.c_str() );
             bValid = false;
