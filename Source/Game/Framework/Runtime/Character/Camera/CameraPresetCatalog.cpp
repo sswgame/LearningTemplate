@@ -64,7 +64,7 @@ namespace sw
                 return read._bValid;
             }
 
-            /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
+            /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 상자 · 줌 · 피치 범위는 뒤집히지 않아야 합니다. */
             [[nodiscard]] static bool readConfiner( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
                 PropertyReadResult<CameraConfinerDef> read     = XMLFields::readProperties<CameraConfinerDef>( node, context );
@@ -72,6 +72,21 @@ namespace sw
                 if ( confiner._bBounds && ( confiner._boundsMin.has_value() == false || confiner._boundsMax.has_value() == false ) )
                 {
                     context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
+                    read._bValid = false;
+                }
+                // 뒤집힌 상자 · 줌 범위는 MathUtil::clamp 가 축마다 한쪽 끝으로 붙여 카메라가 상자 밖 모서리에 박힌다
+                const bool bBoundsInverted = confiner._boundsMin.has_value() && confiner._boundsMax.has_value() &&
+                                             ( confiner._boundsMin->_x > confiner._boundsMax->_x || confiner._boundsMin->_y > confiner._boundsMax->_y ||
+                                               confiner._boundsMin->_z > confiner._boundsMax->_z );
+                if ( bBoundsInverted )
+                {
+                    context.addError( "CameraPreset.ConfinerBoundsInverted", "<Confiner> boundsMin must not be above boundsMax on any axis" );
+                    read._bValid = false;
+                }
+                const bool bZoomRange = 0.0f < confiner._zoomMin && 0.0f < confiner._zoomMax; ///< 0 은 그 끝을 묶지 않는다(clampZoom)
+                if ( bZoomRange && confiner._zoomMax < confiner._zoomMin )
+                {
+                    context.addError( "CameraPreset.ConfinerZoomMaxBelowZoomMin", "<Confiner> zoomMax %# is below zoomMin %#", confiner._zoomMax, confiner._zoomMin );
                     read._bValid = false;
                 }
                 if ( confiner._pitchMax < confiner._pitchMin )
