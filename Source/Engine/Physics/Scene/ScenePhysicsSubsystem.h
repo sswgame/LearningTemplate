@@ -52,9 +52,9 @@ namespace sw
     class IPhysicsDebugRenderer;
     class PhysicsComponent;
     class PhysicsSubsystem;
-    class RigidBody2DComponent;
-    class RigidBodyComponent;
     class SceneStreamingSubsystem;
+    template <typename TDimension>
+    class RigidBodyMotion;
 
     /**
      * @struct ContactStayListener
@@ -283,15 +283,15 @@ namespace sw
         const vector<PhysicsComponent*>& getComponents( PhysicsComponentPhase phase ) const { return _arrListComponent[static_cast<uint32>( phase )]; }
 
         /**
-         * @brief 강체 컴포넌트를 자기 바디(`getBodyHandle`)의 주인으로 적습니다. 바디를 만든 직후에 부릅니다.
+         * @brief 강체 몸통(`RigidBodyMotion`)을 자기 바디(`getBodyHandle`)의 주인으로 적습니다. 바디를 만든 직후에 부릅니다.
          * @details 스텝마다 백엔드가 깨어 있던 바디 목록(`getMovedBodies`)을 주면 그 바디의 강체 칸(`PhysicsPoseStorageSubsystem`)에만 자세를 쓴다 — 정적 · 잠든 바디는
          *          스텝마다 건드리지 않는다. 표는 바디 칸 번호 → 강체 칸 번호이고, 강체 칸의 바디 핸들과 세대까지 같을 때만 쓴다.
          */
-        void registerBodyOwner( RigidBodyComponent& owner );
-        void registerBodyOwner( RigidBody2DComponent& owner );
+        void registerBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner );
+        void registerBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner );
         /** @brief 바디를 놓기 전에 주인 표에서 뺍니다. 그 칸의 주인이 @p owner 가 아니면 아무것도 하지 않습니다. */
-        void unregisterBodyOwner( const RigidBodyComponent& owner );
-        void unregisterBodyOwner( const RigidBody2DComponent& owner );
+        void unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner );
+        void unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner );
 
         /**
          * @brief 물리 컴포넌트 @p writer 가 이번 프레임 끝 월드 자세를 트랜스폼에 쓰겠다고 넣습니다(`onPhysicsFrameEnd` 안에서만).

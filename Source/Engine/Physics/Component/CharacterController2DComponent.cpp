@@ -216,6 +216,17 @@ namespace sw
         _previousPosition = position;
     }
 
+    void CharacterController2DComponent::onWorldOriginShifted( const float3& delta )
+    {
+        // 맞춰 두지 않으면 다음 프레임이 옮긴 트랜스폼(두 스텝 사이를 그린 자리)으로 캐릭터를 순간이동해 걸은 만큼이 되돌아간다.
+        if ( _character.isValid() == false || absorbWorldOriginShift( delta ) == false )
+            return;
+        const float2 shift{ delta._x, delta._y };
+        _state._position += shift;
+        _previousPosition += shift;
+        _worldPosition += delta;
+    }
+
     void CharacterController2DComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem& physics        = context.getPhysics();
