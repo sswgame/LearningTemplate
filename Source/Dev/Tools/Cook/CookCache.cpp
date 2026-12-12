@@ -69,7 +69,7 @@ namespace sw
         const expected<uint64> outputHash     = FileUtil::isRegularFile( outputPath ) ? hashOutputFile( outputPath ) : expected<uint64>{ uint64{ 0 } };
         const bool             bOutputCurrent = outputHash.has_value() && *outputHash == record._outputHash; // 읽지 못한 출력은 DDC 에서 다시 쓴다
         if ( bOutputCurrent )
-            return true;
+            return keepOutputMarker( record, outputID );
         // DDC 의 출력을 출력 옆 임시 파일로 흘려 쓰고(DDC 가 본문 해시를 본다), 그 해시가 기록과 같을 때만 출력과 바꿔 끼운다 — 다르면 출력 자리를 건드리지 않는다(메모리로 들지도 않는다).
         FileSession&                 session      = FileSession::get();
         const expected<AbsolutePath> recordedTemp = session.beginTemp( outputPath );
@@ -93,7 +93,16 @@ namespace sw
             SW_LOG_WARNING_ID( "CookCache.CookCouldNotWrite", "Cook: could not write '%#' from the DDC - cooked again", outputPath.str() );
             return false;
         }
-        return true;
+        return keepOutputMarker( record, outputID );
+    }
+
+    bool CookCache::keepOutputMarker( const CookRecord& record, string_view outputID ) const
+    {
+        const AbsolutePath markerPath = makeRecordPath( outputID );
+        if ( FileUtil::exists( markerPath ) || record.write( markerPath ) )
+            return true;
+        SW_LOG_WARNING_ID( "CookCache.CookMarkerNotWritten", "쿠킹: '%#' 의 출력 표지 기록을 쓰지 못해 다시 굽는다", outputID );
+        return false;
     }
 
     CookJobDesc CookCache::makeJobDesc( const CookJobDesc& desc, string_view output )

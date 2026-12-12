@@ -143,7 +143,7 @@ SW_TEST_CASE( CookCacheTest, CooksAgainWhenInputOrVersionChanges )
 }
 
 /**
- * @brief [CookCacheTest] 같은 출력을 다른 설정으로 번갈아 구워도 앞 설정의 기록이 남아 돌아오면 다시 쓴다
+ * @brief [CookCacheTest] 같은 출력을 다른 설정으로 번갈아 구워도 앞 설정의 기록이 남아 돌아오면 다시 쓰고, 지워진 표지 기록은 재사용이 되살린다
  * @details 결함: 기록이 출력마다 하나(`<기록 루트>/<출력 id>.cookrec`)라 서버 쿠킹(타입 표 · 축 태그가 달라 설정 해시가 다르다)이 클라이언트 쿠킹의 기록을 덮었다.
  *          묶음 검증이 Shipping → Shipping-Server → Pack.CookedContent 차례로 구우면 둘째 · 셋째가 DDC 에 항목이 있는데도 씬 197 개를 모두 다시 구웠다.
  *          변이: 재사용 판정이 표지 기록(`makeRecordPath`)을 읽게 되돌리면 셋째 쿠킹이 Cooked 다.
@@ -159,6 +159,12 @@ SW_TEST_CASE( CookCacheTest, AlternatingSettingsKeepTheirOwnRecords )
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture.makeNextRun(), serverDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), serverDesc, "x.bin" ) );
+    SW_EXPECT_EQUAL( 2, fixture._bakeCount );
+
+    // 기록 루트만 지워져도(판정은 DDC 동작 기록이다) 재사용이 표지를 다시 쓴다 — 표지가 없으면 소스가 사라진 뒤 `removeUnrequestedOutputs` 가 출력을 남긴다.
+    SW_REQUIRE_TRUE( FileUtil::removeFile( fixture._cookCache.makeRecordPath( "x.bin" ) ).has_value() );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
+    SW_EXPECT_TRUE( FileUtil::exists( fixture._cookCache.makeRecordPath( "x.bin" ) ) );
     SW_EXPECT_EQUAL( 2, fixture._bakeCount );
 }
 

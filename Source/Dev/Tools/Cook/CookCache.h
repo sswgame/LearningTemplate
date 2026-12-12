@@ -222,6 +222,12 @@ namespace sw
         [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 출력 파일을 DDC 항목으로, 기록을 DDC 동작 기록과 표지 기록으로 씁니다(항목 뒤에 기록 — 기록이 있으면 항목이 있다). 하나라도 못 쓰면 오류를 남기고 Failed 입니다. */
         [[nodiscard]] CookResult storeCooked( const CookJob& job, const CookRecord& record, string_view outputID, const AbsolutePath& outputPath ) const;
+        /**
+         * @brief 재사용한 출력의 표지 기록이 없으면 씁니다. 못 쓰면 경고하고 false 입니다(다시 굽는다).
+         * @details 판정은 DDC 동작 기록만 보므로 기록 루트만 지워졌거나 DDC 를 다른 층에서 받으면 표지 없이 재사용된다. 표지가 없는 출력은 소스가 사라져도
+         *          `removeUnrequestedOutputs` 가 지우지 않아 팩에 실린다.
+         */
+        [[nodiscard]] bool keepOutputMarker( const CookRecord& record, string_view outputID ) const;
         /** @brief 끝난 작업이 기록할 수 있는지 봅니다 — `Skipped` · `Failed` 는 그 결과를, 입력이 없는 작업은 `Failed` 를, 기록할 것이면 nullopt 입니다. */
         [[nodiscard]] static optional<CookResult> validateFinishedJob( const CookJob& job, CookOutputResult step, string_view outputID );
         /** @brief 에셋 캐시를 모두 비웁니다(작업의 시작 조건 — 파일 머리말). */
