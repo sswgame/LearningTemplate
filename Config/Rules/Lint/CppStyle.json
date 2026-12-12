@@ -1,6 +1,8 @@
 {
     "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다. facilityOwner 는 규칙 23 ~ 26 의 시설 구현 파일(경로 → 까닭)이다. forwardDeclaration 은 규칙 28 에서 완전한 형식이 필요한데 판정이 못 보는 include('헤더|Source 기준 include' → 까닭)다.",
-    "_forwardDeclaration": {},
+    "_forwardDeclaration": {
+        "Source/Game/Framework/Runtime/Character/AI/SpawnDirector.h|Engine/Serialization/XML/XMLElementReadResult.h": "내보낸 SpawnTable(SW_GAME_API)은 기반 XMLCatalog<SpawnTable> 까지 내보내 readRoot 가 이 헤더를 읽는 TU 마다 인스턴스화된다. readRoot 가 loadRoot 의 값 반환을 받아 완전한 형식이 필요하다(clang-cl)"
+    },
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",

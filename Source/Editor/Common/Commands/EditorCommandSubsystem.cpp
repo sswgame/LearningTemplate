@@ -12,6 +12,7 @@
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
+#include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

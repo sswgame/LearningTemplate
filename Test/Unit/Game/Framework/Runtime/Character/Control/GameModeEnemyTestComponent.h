@@ -11,6 +11,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/StateIO.h"

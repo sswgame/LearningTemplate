@@ -5,6 +5,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"

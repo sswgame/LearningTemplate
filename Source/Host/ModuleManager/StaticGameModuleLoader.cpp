@@ -3,6 +3,7 @@
 #include "Host/ModuleManager/StaticGameModuleLoader.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"

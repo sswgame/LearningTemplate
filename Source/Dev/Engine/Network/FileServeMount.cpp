@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/File/ByteRange.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 

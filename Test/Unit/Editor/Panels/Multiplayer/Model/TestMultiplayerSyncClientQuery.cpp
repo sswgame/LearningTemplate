@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
 #include "Framework/TestCaseRegistration.h"

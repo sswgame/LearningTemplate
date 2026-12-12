@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActions.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 

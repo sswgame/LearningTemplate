@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Cloth/ClothComponent.h"
 
 #include "Foundation/Reflection/DataValidator.h"

@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -31,7 +32,6 @@ namespace sw
 {
     class Archive;
     class ValidationContext;
-    class XMLElementReadResult;
     class XMLNode;
 
     /** @brief 낼 수 있는 것 하나입니다. */

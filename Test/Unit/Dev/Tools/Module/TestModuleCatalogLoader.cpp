@@ -2,6 +2,8 @@
 // App 이 ModuleManager 를 통째로 링크해 이 등록이 남는다(`Source/Host/App/CMakeLists.txt` 의 `sw_link_whole_archive`) — Server 는 이 스위트를 돌리지 않는다.
 #include "pch.h"
 
+#include "Engine/Module/ModuleCatalog.h"
+
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
 #include "Framework/TestCaseRegistration.h"
