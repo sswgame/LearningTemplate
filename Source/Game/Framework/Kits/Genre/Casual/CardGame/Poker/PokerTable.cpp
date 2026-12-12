@@ -337,8 +337,11 @@ namespace sw
             }
             case PokerActionKind::Raise:
             {
+                // amount 는 네트워크에서 온 아무 값이다. amount > _currentBet >= _committed 를 본 뒤에 빼야 넘치지 않는다.
+                if ( amount <= _currentBet || canRaise( seat ) == false )
+                    return false;
                 const int32 needed = amount - pokerSeat._committed;
-                if ( amount <= _currentBet || needed > pokerSeat._stack || canRaise( seat ) == false )
+                if ( needed > pokerSeat._stack )
                     return false;
                 const bool bAllIn = needed == pokerSeat._stack;
                 if ( bAllIn == false && amount < getMinRaiseTo() )
