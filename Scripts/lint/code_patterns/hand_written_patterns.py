@@ -56,6 +56,10 @@ Scripts/lint/code_patterns/hand_written_patterns.py
    부르는 곳이 배율을 빠뜨렸다(토스트 둥글기 6 · 검색 오버레이 둥글기 8 · 들여쓰기 12 가 배율 없이 ImGui 로 갔다). 지난 프레임에 잰 값을 든 상태 · 바깥으로 내주는 콜백 인자 ·
    글꼴 크기 · 월드 단위처럼 크기 요청이 아닌 칸은 예외 표에 `경로|이름` 과 까닭으로 둔다.
    형식으로 못 막는 까닭: `float32` 는 칸 · 인자에 쓸 수 있는 형식이고, 걸리는 것은 그 이름이 화면 크기를 뜻하는지다.
+15. 손으로 펼친 오류 글: 같은 부르기의 이웃 인자로 `message()`(· `messageText()`) 와 `detail()` 을 넘기는 꼴. 서식 글은 `%#` 에 `Error` 를 그대로 넘기고
+   (`formatString` 이 `문장: 대상` 으로 쓴다), 글로 들고 가면 `toString( const Error& )`, 감싸기는 `Error( kind, "문장", 안쪽 )`, 맥락은 `prependDetail` 이다.
+   손으로 펼치면 자리마다 사이 글(` (…)` · ` - ` · `: `)과 순서가 갈렸다(2026-12 `error-text` 가 338 곳을 모았다). `Error` 생성자 · `toString` 정본만 두 칸을 따로 읽는다.
+   형식으로 못 막는 까닭: `message()` · `detail()` 은 분기 · 테스트가 쓰는 공개 함수이고, 걸리는 것은 두 값을 이웃 인자로 함께 넘기는지다.
 
 예외는 `Config/Rules/Lint/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -74,7 +78,7 @@ from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
-            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
+            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize", "_errorText")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
 SKIP_PARTS = ("ThirdParty",)
 
 SWITCH_PATTERN = re.compile(r"\bswitch\s*\([^\n]*\)\s*\{")
@@ -109,6 +113,8 @@ READ_FUNCTION_NAME = re.compile(r"(?:\w+::)*(?:load|read|parse)\w*")   # 읽기 
 CLEAR_SELF = re.compile(r"\*\s*this\s*=\s*(?:[\w:]+\s*)?\{\s*\}|(?<![\w.>:])(?:this\s*->\s*)?(?:clear|reset)\s*\(\s*\)\s*;")
 # 멤버 칸을 하나씩 비우는 꼴: 서로 다른 `_x.clear()` 둘 이상. 하나뿐인 것은 흐름 읽기의 버퍼 비우기(줄 버퍼 · 패킷 버퍼)와 가리지 못해 보지 않는다.
 CLEAR_MEMBER = re.compile(r"(?<![\w.>])(_\w+)\s*\.\s*clear\s*\(\s*\)")
+# 오류 글 펼치기: `message()`(감싼 `string( … )` · `messageText()` 포함) 바로 뒤 인자가 `detail()` 로 끝나는 꼴. `error-text` 명령도 이 판정으로 센다.
+ERROR_TEXT_PATTERN = re.compile(r"message(?:Text)?\s*\(\s*\)[\s)]*,[^,;]*?detail\s*\(\s*\)")
 
 
 def get_scan_key(match: re.Match[str]) -> str:
@@ -223,6 +229,8 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
             list_violation.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
     for function in sorted(set(find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
         list_violation.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
+    for match in ERROR_TEXT_PATTERN.finditer(file.code):
+        list_violation.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 toString( error ), 감싸기는 Error( kind, \"문장\", 안쪽 ), 맥락은 prependDetail"))
     return list_violation
 
 
@@ -331,3 +339,11 @@ class HandWrittenPart(RulePart):
         assert [v[0] for v in violations("Source/A/a.cpp", members)] == ["clearBeforeRead"], "칸을 하나씩 비우는 꼴은 잡아야 한다"
         one_buffer = "bool Foo::readLine( string& outLine )\n{\n    _pending.clear();\n    other.clear();\n    staged._listA.clear();\n    pOut->_listB.clear();\n    return next( outLine );\n}\n"
         assert violations("Source/A/a.cpp", one_buffer) == [], "버퍼 하나 · 남의 칸 · 지역 값 비우기는 통과해야 한다"
+        # 손으로 펼친 오류 글
+        for spread in ('SW_LOG_ERROR_ID( "A.B", "x %# (%#)", e.message(), e.detail() );',
+                       'f( "%# (%#)", string( r.error().message() ), string( r.error().detail() ) );',
+                       'return unexpected( Error{ e.kind(), e.messageText(), where }.appendDetail( ": " ).appendDetail( e.detail() ) );'):
+            assert [v[0] for v in violations("Source/A/a.cpp", spread)] == ["errorText"], spread
+        for folded in ('SW_LOG_ERROR_ID( "A.B", "x %#", e );', 'string text( error.message() );\nif ( error.detail().empty() == false ) {}',
+                       'Error{ kind, pMessage, cause.message() }', '// "%# (%#)", e.message(), e.detail()', 'f( e.message(), "a, b", e.detail() );'):
+            assert violations("Source/A/a.cpp", folded) == [], folded

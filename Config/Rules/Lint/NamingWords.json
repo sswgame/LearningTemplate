@@ -8550,7 +8550,8 @@
     "BindOwner": "registerOwner — 칸 표에 주인을 적는 일은 register/unregister",
     "BindProfiler": "linkProfiler — 프로파일러 포인터를 드는 일은 link",
     "BindHost": "linkHost — 호스트 묶음을 드는 일은 link",
-    "BindDevice": "linkDevice — 캐시 · 큐가 쓸 디바이스 포인터를 드는 일은 link(파이프라인 슬롯에 GPU 자원을 거는 bind 와 다르다)"
+    "BindDevice": "linkDevice — 캐시 · 큐가 쓸 디바이스 포인터를 드는 일은 link(파이프라인 슬롯에 GPU 자원을 거는 bind 와 다르다)",
+    "DescribeReason": "toString( const Error& ) — 오류 글은 formatString 정본 하나(옛 AutomationStep::describeReason)"
   },
   "_suffixRules": {
     "Subsystem": {

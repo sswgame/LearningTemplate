@@ -43,6 +43,7 @@
         "Source/Editor/ImGuiEditor.cpp": "모니터 DPI 를 받아 배율을 정하고 그 값을 기록하는 쪽이다"
     },
     "_imguiSize": {},
+    "_errorText": {},
     "_widgetFloatSize": {
         "Source/Editor/Common/GUI/EditorChrome.h|itemWidth": "sameLineIfFits 는 measure… 가 이번 프레임에 잰 화면 px 를 받는다(요청이 아니라 잰 폭)",
         "Source/Editor/Common/GUI/EditorChrome.h|screenHeight": "EditorSize::measured 의 인자다 — 잰 화면 px 를 형식으로 싣는 입구 자신",
