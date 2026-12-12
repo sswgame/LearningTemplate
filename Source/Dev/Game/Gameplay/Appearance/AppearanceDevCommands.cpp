@@ -98,7 +98,7 @@ namespace sw
                 if ( decoded.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "bad appearance code in %#: %#", path.str(), decoded.error().message() );
+                    replyBuilder.appendFormat( "bad appearance code in %#: %#", path.str(), decoded.error() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 pAppearance->applySelection( selection );

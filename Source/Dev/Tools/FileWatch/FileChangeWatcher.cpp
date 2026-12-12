@@ -372,7 +372,7 @@ namespace sw
         expected<FileWatchPolicy> policy = ConfigSubsystem::readConfig( FileWatchPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "FileChangeWatcher.NoPolicy", "File watch: %# (%#) - nothing is watched", policy.error().message(), policy.error().detail() );
+            SW_LOG_ERROR_ID( "FileChangeWatcher.NoPolicy", "File watch: %# - nothing is watched", policy.error() );
             return false;
         }
         _policy = std::move( *policy );

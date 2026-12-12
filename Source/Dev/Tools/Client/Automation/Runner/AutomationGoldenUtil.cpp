@@ -224,7 +224,7 @@ namespace sw
     {
         // 기록한 커밋 없이 골든을 쓰지 않는다(폴백 없음) — 메타가 언제 뜬 그림인지 말하지 못하면 다음 리뷰가 그 골든을 믿을 근거가 없다.
         if ( exitCode.has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "git could not be started (not on PATH) - recording a golden needs git to write the recording commit into its meta", exitCode.error().detail() } );
+            return unexpected( Error{ ErrorKind::NotFound, "git could not be started (not on PATH) - recording a golden needs git to write the recording commit into its meta", exitCode.error() } );
         if ( *exitCode != 0 )
             return unexpected( Error{ ErrorKind::ExternalFailure, "git describe failed (is the project folder a git work tree?) - recording a golden needs the recording commit", firstLine } );
         if ( firstLine.empty() )

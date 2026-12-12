@@ -29,7 +29,7 @@ namespace sw
                 const expected<void> parsed = ModuleCatalog::parseManifest( text, manifestPath.str(), outManifest );
                 if ( parsed.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalog", "Module catalog: %# (%#)", parsed.error().message(), parsed.error().detail() );
+                    SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalog", "Module catalog: %#", parsed.error() );
                     return false;
                 }
                 return true;
@@ -80,7 +80,7 @@ namespace sw
             const expected<void> added = outCatalog.addManifest( std::move( manifest ) );
             if ( added.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalog", "Module catalog: %# (%#)", added.error().message(), added.error().detail() );
+                SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalog", "Module catalog: %#", added.error() );
                 return false;
             }
         }
@@ -91,7 +91,7 @@ namespace sw
         const expected<void> resolved = outCatalog.resolve( resolveContext, outResolution );
         if ( resolved.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModuleCatalog.ModuleManifests", "Module manifests: %# (%#)", resolved.error().message(), resolved.error().detail() );
+            SW_LOG_ERROR_ID( "ModuleCatalog.ModuleManifests", "Module manifests: %#", resolved.error() );
             return false;
         }
         VectorUtil::sort( outResolution._listInactive, []( const ModuleInactiveEntry& lhs, const ModuleInactiveEntry& rhs )

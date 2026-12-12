@@ -40,7 +40,7 @@ namespace sw
                 if ( loaded.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "intent: could not read '%#': %# (%#)", path.c_str(), loaded.error().message(), loaded.error().detail() );
+                    replyBuilder.appendFormat( "intent: could not read '%#': %#", path.c_str(), loaded.error() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const uint32                             startedCount = IntentPlayback::start( *pManager, history, true, 0 );

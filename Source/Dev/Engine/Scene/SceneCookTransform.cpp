@@ -175,7 +175,7 @@ namespace sw
             if ( state.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "SceneCookTransform.PrefabPartNotSaved", "Cook transform: part %# of prefab '%#' could not be saved: %#", listObject[index]._key, inoutAsset.getName(),
-                                 state.error().message() );
+                                 state.error() );
                 return false;
             }
             if ( *state == listBefore[index] )

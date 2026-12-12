@@ -61,7 +61,7 @@ namespace sw
                 expected<string>                  line   = AutomationEnvironmentSteps::expandVariables( params._line );
                 if ( line.has_value() == false )
                 {
-                    runner.recordFailure( step, AutomationStep::describeReason( line.error() ) );
+                    runner.recordFailure( step, toString( line.error() ) );
                     return true;
                 }
                 // 펼친 줄 · 낱말 · 인자 사본에는 비밀 인자가 들 수 있다 — 명령에 넘긴 뒤 모두 지운다.

@@ -97,7 +97,7 @@ namespace sw
                 // 평문은 루프백만 받는다(같은 망의 누군가가 팩을 바꿔 넣지 못하게) — 장치는 `adb reverse tcp:1112 tcp:1112` 로 PC 에 닿는다.
                 const expected<SecureURL> serverURL = SecureURL::parseFromConfig( baseURL );
                 if ( serverURL.has_value() == false )
-                    reportFatalError( "FileServe: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error().message() );
+                    reportFatalError( "FileServe: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error() );
                 const AbsolutePath             mirrorRoot = appDataRoot.join( FileServeMountInternal::kMirrorFolder );
                 unique_ptr<IContentFileSource> pSource    = make_unique<FileServeDeviceSource>( FileServeMountInternal::readSettings(), *serverURL, mirrorRoot );
                 SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Packs come from Fileserve %# (mirror <app data>/%#)", baseURL, FileServeMountInternal::kMirrorFolder );

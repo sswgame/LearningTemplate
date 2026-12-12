@@ -253,7 +253,7 @@ namespace sw
             if ( opened.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "XTest unavailable: %#", opened.error().message() );
+                reply.appendFormat( "XTest unavailable: %#", opened.error() );
                 return DevCommandFailure::make( reply.view() );
             }
 

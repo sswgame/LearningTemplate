@@ -254,7 +254,7 @@ namespace sw
         if ( loaded.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: %#", loaded.error().message(), loaded.error().detail() );
+            error.appendFormat( "%#", loaded.error() );
             SW_LOG_ERROR_ID( "Automation.CouldNotLoad", "[Scenario] could not load '%#': %#", scenarioPath, error.view() );
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
             return;
@@ -326,7 +326,7 @@ namespace sw
         if ( parsed.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "%#: %#", parsed.error().message(), parsed.error().detail() );
+            reason.appendFormat( "%#", parsed.error() );
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
             return false;
         }
@@ -351,7 +351,7 @@ namespace sw
             if ( prepared.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> error;
-                error.appendFormat( "%#: %#", prepared.error().message(), prepared.error().detail() );
+                error.appendFormat( "%#", prepared.error() );
                 SW_LOG_ERROR_ID( "Automation.ScratchFolderCouldNot", "[Scenario] %#: scratch folder %# could not be prepared: %#", _scenario.getName().c_str(), folder._scratchID.c_str(), error.view() );
                 finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
                 return false;
@@ -713,7 +713,7 @@ namespace sw
         if ( policy.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", AutomationStep::describeReason( policy.error() ) );
+            reason.appendFormat( "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) );
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
             return;
         }
@@ -1031,7 +1031,7 @@ namespace sw
                                                    .and_then( [&]()
         { return AutomationStepValidation::validateComparedScreenshotStability( _scenario ); } );
         if ( scenarioChecked.has_value() == false )
-            return unexpected( AutomationStep::describeReason( scenarioChecked.error() ) );
+            return unexpected( toString( scenarioChecked.error() ) );
         for ( const AutomationStep& step : _scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
@@ -1148,7 +1148,7 @@ namespace sw
         const expected<AutomationStepArgsUtil::WaitTimeoutArgs> parsedTimeout = AutomationStepArgsUtil::parseWaitTimeout( step );
         if ( parsedTimeout.has_value() == false )
         {
-            recordFailure( step, AutomationStep::describeReason( parsedTimeout.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드) — 기다리지 않고 실패로 적는다
+            recordFailure( step, toString( parsedTimeout.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드) — 기다리지 않고 실패로 적는다
             _run._bSimulationOnlyWait = SW_FALSE;
             return false;
         }
@@ -1288,7 +1288,7 @@ namespace sw
             const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
             if ( runPolicy.has_value() == false )
             {
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, AutomationStep::describeReason( runPolicy.error() ), step.describe() ) );
+                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, toString( runPolicy.error() ), step.describe() ) );
                 return nullptr;
             }
             _runPolicy = *runPolicy;

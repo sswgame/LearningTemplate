@@ -1286,7 +1286,7 @@ namespace sw
                     if ( limits.has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax1024> message;
-                        message.appendFormat( "%# (%#)", limits.error().message(), limits.error().detail() );
+                        message.appendFormat( "%#", limits.error() );
                         report( scope, "(graph)", "LayerLimitsUnreadable", string( message.view() ) );
                         return false;
                     }

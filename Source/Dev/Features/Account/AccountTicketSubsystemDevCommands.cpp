@@ -68,7 +68,7 @@ namespace sw
                 if ( acquired.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "ticketconnect: %# (%#)", acquired.error().message(), acquired.error().detail() );
+                    reply.appendFormat( "ticketconnect: %#", acquired.error() );
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
                 NetSessionParams params;

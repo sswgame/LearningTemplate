@@ -160,7 +160,7 @@ namespace sw
             const expected<void> added = outCatalog.addProgramModule( *pProgram, outResolution );
             if ( added.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "ModuleHotReloadController.ProgramModuleUnresolved", "Program module %#: %# (%#)", pProgram->_pName, added.error().message(), added.error().detail() );
+                SW_LOG_ERROR_ID( "ModuleHotReloadController.ProgramModuleUnresolved", "Program module %#: %#", pProgram->_pName, added.error() );
                 return false;
             }
         }

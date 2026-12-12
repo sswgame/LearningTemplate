@@ -277,8 +277,7 @@ namespace sw
                     const expected<string> settingsPath = found->second.resolveKind( constant::path::kGameSettingsKind, {} );
                     if ( settingsPath.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsNotDeclared", "Pack cook: game pack '%#' has no settings file in its manifest - %# (%#)", domain, settingsPath.error().message(),
-                                         settingsPath.error().detail() );
+                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsNotDeclared", "Pack cook: game pack '%#' has no settings file in its manifest - %#", domain, settingsPath.error() );
                         return false;
                     }
                     const AssetID      settingsID{ *settingsPath };
@@ -646,7 +645,7 @@ namespace sw
                 expected<PackSceneChunkPlan> plan = PackSceneChunkPlan::plan( startupReach._setIncluded, inoutSelection._listSceneReach );
                 if ( plan.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "PackCooker.SceneChunkPlanInvalid", "Pack cook: scene chunks could not be planned - %# (%#)", plan.error().message(), plan.error().detail() );
+                    SW_LOG_ERROR_ID( "PackCooker.SceneChunkPlanInvalid", "Pack cook: scene chunks could not be planned - %#", plan.error() );
                     return false;
                 }
                 inoutSelection._scenePlan = std::move( *plan );
@@ -766,7 +765,7 @@ namespace sw
                         const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
                         if ( manifest.has_value() == false )
                         {
-                            SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %# '%#'", manifestPath.str(), manifest.error().message(), manifest.error().detail() );
+                            SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
                             return false;
                         }
                         if ( manifest->isAutomationOnly() && params._bIncludeAutomation == false )
@@ -833,8 +832,7 @@ namespace sw
                     expected<ContentPackList> packs = ContentPackList::load( packRoot.str() );
                     if ( packs.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.GamePackListUnreadable", "Pack cook: the packs of game '%#' could not be listed - %# (%#)", packRoot.str(), packs.error().message(),
-                                         packs.error().detail() );
+                        SW_LOG_ERROR_ID( "PackCooker.GamePackListUnreadable", "Pack cook: the packs of game '%#' could not be listed - %#", packRoot.str(), packs.error() );
                         return false;
                     }
                     if ( inoutRules.mergeGameRules( packs->collectGameOwnedPackRoots(), gameConfig._cookRules ) == false )
@@ -999,7 +997,7 @@ namespace sw
                 expected<PackWriteResult> closed = step.has_value() ? writer.close() : expected<PackWriteResult>( unexpected( step.error() ) );
                 if ( closed.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "PackCooker.PackWriteFailed", "Pack cook: could not write %# - %# '%#'", outputPath.str(), closed.error().message(), closed.error().detail() );
+                    SW_LOG_ERROR_ID( "PackCooker.PackWriteFailed", "Pack cook: could not write %# - %#", outputPath.str(), closed.error() );
                     return false;
                 }
                 outResult = std::move( *closed );
@@ -1270,8 +1268,7 @@ namespace sw
                         const expected<void> read = FileUtil::readFile( packPath, fileBytes );
                         if ( read.has_value() == false )
                         {
-                            SW_LOG_ERROR_ID( "PackCooker.ChunkPackUnreadable", "Pack cook: chunk pack %# could not be read for the chunk manifest - %# (%#)", packPath.str(), read.error().message(),
-                                             read.error().detail() );
+                            SW_LOG_ERROR_ID( "PackCooker.ChunkPackUnreadable", "Pack cook: chunk pack %# could not be read for the chunk manifest - %#", packPath.str(), read.error() );
                             return false;
                         }
                         pack._sizeBytes = fileBytes.size();
@@ -1411,7 +1408,7 @@ namespace sw
                     const expected<string> indexText = identityIndex.makeText();
                     if ( indexText.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.PackCookIndexInvalid", "Pack cook: %# asset index - %# '%#'", domain, indexText.error().message(), indexText.error().detail() );
+                        SW_LOG_ERROR_ID( "PackCooker.PackCookIndexInvalid", "Pack cook: %# asset index - %#", domain, indexText.error() );
                         return kFailed;
                     }
                     PackItem indexItem{ PackStreamWriter::makePathHash( AssetPackIndex::kFileName ), string( AssetPackIndex::kFileName ), {}, PackItemSource::Generated, {} };
@@ -1421,7 +1418,7 @@ namespace sw
                     const expected<string> materialIndexText = makeMaterialTagIndexText( identityRules, domain, params, listing._listItem );
                     if ( materialIndexText.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.PackCookMaterialIndexInvalid", "Pack cook: %# material index - %# '%#'", domain, materialIndexText.error().message(), materialIndexText.error().detail() );
+                        SW_LOG_ERROR_ID( "PackCooker.PackCookMaterialIndexInvalid", "Pack cook: %# material index - %#", domain, materialIndexText.error() );
                         return kFailed;
                     }
                     PackItem materialIndexItem{ PackStreamWriter::makePathHash( MaterialTagIndex::kFileName ), string( MaterialTagIndex::kFileName ), {}, PackItemSource::Generated, {} };
@@ -1805,7 +1802,7 @@ namespace sw
         const expected<uint64> settingsHash = PackCookerInternal::computeSettingsHash( config, params );
         if ( settingsHash.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PackCooker.SettingsNotWritable", "Pack cook settings could not be written as JSON: %# (%#)", settingsHash.error().message(), settingsHash.error().detail() );
+            SW_LOG_ERROR_ID( "PackCooker.SettingsNotWritable", "Pack cook settings could not be written as JSON: %#", settingsHash.error() );
             return false;
         }
         desc._settingsHash = *settingsHash;
@@ -1869,7 +1866,7 @@ namespace sw
             const expected<vector<PackPart>> split = splitIntoParts( listSplitEntry, config._split, mapAssignedChunk );
             if ( split.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "PackCooker.PackSplitInvalid", "Pack cook: %# could not be split - %# '%#'", domain, split.error().message(), split.error().detail() );
+                SW_LOG_ERROR_ID( "PackCooker.PackSplitInvalid", "Pack cook: %# could not be split - %#", domain, split.error() );
                 ++failedCount;
                 continue;
             }

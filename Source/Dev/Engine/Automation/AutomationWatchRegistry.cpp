@@ -166,7 +166,7 @@ namespace sw
         if ( error.detail().empty() )
             return string( error.message() );
         StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "%#: %#", error.message(), error.detail() );
+        text.appendFormat( "%#", error );
         return string( text.view() );
     }
 
