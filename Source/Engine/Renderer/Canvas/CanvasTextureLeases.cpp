@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Canvas/CanvasTextureLeases.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -47,7 +48,7 @@ namespace sw
                 if ( bNew ) // 대상마다 한 번만 남긴다. 크기가 맞을 때까지 빌리지도 그리지도 않는다
                 {
                     SW_LOG_ERROR_ID( "Canvas.CanvasTargetSizeInvalid", "Canvas target '%#' has size %#x%# outside 1..%# - it is not drawn", target._targetPath.c_str(),
-                                     target._list._targetSize._x, target._list._targetSize._y, kMaxTargetExtent );
+                                     target._list._targetSize._x, target._list._targetSize._y, constant::texture::kMaxDimension2D );
                 }
                 continue;
             }
@@ -110,7 +111,7 @@ namespace sw
     bool CanvasTextureLeases::toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight )
     {
         // 이 꼴의 비교는 NaN 이면 false 라 NaN 도 함께 걸러진다.
-        constexpr float32 kMax         = static_cast<float32>( kMaxTargetExtent );
+        constexpr float32 kMax         = static_cast<float32>( constant::texture::kMaxDimension2D );
         const bool        bWidthValid  = 1.0f <= width && width <= kMax;
         const bool        bHeightValid = 1.0f <= height && height <= kMax;
         if ( bWidthValid == false || bHeightValid == false )

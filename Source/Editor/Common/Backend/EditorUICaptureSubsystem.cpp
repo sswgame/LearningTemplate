@@ -3,6 +3,7 @@
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -43,8 +44,9 @@ namespace sw::editor
     {
         struct EditorUICaptureSubsystemInternal
         {
-            /** @brief 캡처 텍스처 한 변의 상한입니다. 모니터 여럿에 걸친 플로팅 창도 담고, 백엔드 텍스처 한계(16384)보다 작게 둔다. */
+            /** @brief 캡처 텍스처 한 변의 상한입니다. 모니터 여럿에 걸친 플로팅 창도 담고, 텍스처 한 변 상한(`constant::texture::kMaxDimension2D`)보다 작게 둔다. */
             static constexpr uint32 kMaxTextureSide = 8192;
+            static_assert( kMaxTextureSide <= constant::texture::kMaxDimension2D, "editor UI capture side must fit the texture limit" );
             /** @brief 결과를 이만큼만 들고 오래된 것부터 버립니다. 시나리오는 요청 직후 결과를 읽는다. */
             static constexpr size_t kMaxResultCount = 64;
 

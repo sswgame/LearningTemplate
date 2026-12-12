@@ -1,6 +1,6 @@
 /**
  * @file Constants.h
- * @brief Core 의 컴파일 상수 한 곳입니다. 모든 상수는 `sw::constant::<분류>` 아래 둔다(버퍼 · 파일 · 시간 · 메모리 · 비율 · 로그 · 네트워크 · 경로 · 무효 인덱스).
+ * @brief Core 의 컴파일 상수 한 곳입니다. 모든 상수는 `sw::constant::<분류>` 아래 둔다(버퍼 · 파일 · 시간 · 메모리 · 텍스처 한도 · 비율 · 로그 · 네트워크 · 경로 · 무효 인덱스).
  * @details 여러 파일이 같은 뜻으로 쓰는 값만 여기 둔다. 한 형식 · 한 시스템만 쓰는 값(파일 형식의 표 · 판 `FormatDesc`, 한 알고리즘의 허용 오차)은 그 자리에 둔다 —
  *          모으면 따로 바뀌어야 할 값이 한 값에 묶인다(형식 A 의 버전을 올리면 형식 B 도 올라간다).
  *          위층의 분류는 그 층의 한 파일에 같은 `sw::constant::<분류>` 로 둔다:
@@ -96,6 +96,18 @@ namespace sw::constant::memory
     /** @brief 작업 훔치기(work stealing) 덱의 기본 용량(1024)입니다. */
     inline constexpr size_t kDefaultDequeCapacity = 1024;
 } // namespace sw::constant::memory
+
+namespace sw::constant::texture
+{
+    /**
+     * @brief 2D · 큐브 텍스처 한 변의 상한(텍셀)입니다. D3D11 · D3D12 한도(D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION)이고 D3D11RHIDevice.cpp · D3D12RHIDevice.cpp 가 SDK 상수와 static_assert 로 견준다.
+     * @details DDS 머리 · 명령줄 창 크기 · 해상도 설정 · 캔버스 렌더 타깃이 이보다 큰 값을 거절한다. 장치가 실제로 받는 값은 이보다 작을 수 있다(`RHIDeviceLimits::_maxTextureDimension2D`).
+     *          명령줄 표(Core)와 에셋 층이 RHI 헤더를 볼 수 없어 이 층에 둔다.
+     */
+    inline constexpr uint32 kMaxDimension2D = 16384;
+    /** @brief 2D 텍스처 배열 층 수의 상한입니다(D3D11_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION, 같은 static_assert 가 견준다). */
+    inline constexpr uint32 kMaxArrayLayers2D = 2048;
+} // namespace sw::constant::texture
 
 namespace sw::constant::ratio
 {

@@ -2,6 +2,7 @@
 
 #include "Engine/Asset/Image/DDSLoader.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -137,12 +138,10 @@ namespace sw
             }
 
             /**
-             * @brief 머리가 적을 수 있는 크기의 상한입니다. D3D11 · D3D12 하드웨어 한도(2D 변 16384, 3D 변 2048, 배열 층 2048)이고 DirectXTex DDSTextureLoader 도 이 값으로 거른다.
-             * @details 이보다 큰 머리는 깨진 파일이다. 이 한도 안에서는 바이트 셈이 64 비트를 넘지 않는다.
+             * @brief 머리가 적을 수 있는 3D 변의 상한입니다. D3D11 · D3D12 하드웨어 한도(D3D11_REQ_TEXTURE3D_U_V_OR_W_DIMENSION)이고 DirectXTex DDSTextureLoader 도 이 값으로 거른다.
+             * @details 2D 변 · 배열 층은 `constant::texture` 의 한도다. 이보다 큰 머리는 깨진 파일이고, 이 한도 안에서는 바이트 셈이 64 비트를 넘지 않는다.
              */
-            static constexpr uint32 kMaxExtent2D   = 16384;
-            static constexpr uint32 kMaxExtent3D   = 2048;
-            static constexpr uint32 kMaxLayerCount = 2048;
+            static constexpr uint32 kMaxExtent3D = 2048;
             /// @brief 셀 수 없는(64 비트를 넘는) 바이트 수입니다. 어떤 버퍼 길이와도 같지 않아 크기 견주기가 거절한다.
             static constexpr uint64 kOverflowBytes = ~uint64{ 0 };
 
@@ -266,7 +265,7 @@ namespace sw
         image._depth           = ( pHeader->_depth > 0 ) ? pHeader->_depth : 1u;
         image._mipCount        = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
         const bool   bVolume   = image._depth > 1;
-        const uint32 maxExtent = bVolume ? DDSLoaderInternal::kMaxExtent3D : DDSLoaderInternal::kMaxExtent2D;
+        const uint32 maxExtent = bVolume ? DDSLoaderInternal::kMaxExtent3D : constant::texture::kMaxDimension2D;
         const bool   bTooLarge = image._width > maxExtent || image._height > maxExtent || image._depth > DDSLoaderInternal::kMaxExtent3D;
         if ( bTooLarge )
         {
@@ -292,9 +291,9 @@ namespace sw
             }
             // 큐브 면을 곱한 층 수는 64 비트로 셈한다. 32 비트로 곱하면 배열 크기 0x2AAAAAAB 가 층 둘로 감긴다.
             const uint64 layerCount = uint64{ pDxt10->_arraySize } * ( ( pDxt10->_miscFlag & DDSFormat::kDx10MiscTextureCubeFlag ) != 0 ? 6u : 1u );
-            if ( layerCount > DDSLoaderInternal::kMaxLayerCount )
+            if ( layerCount > constant::texture::kMaxArrayLayers2D )
             {
-                SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header lists %# layers (at most %#).", layerCount, DDSLoaderInternal::kMaxLayerCount );
+                SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header lists %# layers (at most %#).", layerCount, constant::texture::kMaxArrayLayers2D );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
             }
             image._dxgiFormat = pDxt10->_dxgiFormat;

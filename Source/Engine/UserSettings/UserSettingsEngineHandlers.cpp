@@ -3,6 +3,7 @@
 #include "Engine/UserSettings/UserSettingsEngineHandlers.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -26,9 +27,8 @@ namespace sw
             static constexpr utf8 kToggle[]     = "toggle";
             static constexpr utf8 kWindowed[]   = "windowed";
             static constexpr utf8 kBorderless[] = "borderless";
-            /** @brief 해상도 한 변의 범위입니다. 0 이나 터무니없는 값은 데이터 오타로 봅니다. */
+            /** @brief 해상도 한 변의 하한입니다. 0 이나 터무니없는 값은 데이터 오타로 봅니다. 상한은 스왑체인 텍스처 한 변 상한(`constant::texture::kMaxDimension2D`)이다. */
             static constexpr uint32 kMinResolution = 320;
-            static constexpr uint32 kMaxResolution = 16384;
 
             /** @brief 값을 에셋 태그 축 `param` 의 값으로 넣습니다(`AssetTags::setAxisValue`). 그 축에 기댄 에셋은 다음 프레임에 다시 읽힌다. */
             static bool applyAssetTag( const UserSettingApplyParams& context )
@@ -149,8 +149,8 @@ namespace sw
         int32 height{ 0 };
         if ( StringUtil::parseInt( text.substr( 0, xPosition ), width ) == false || StringUtil::parseInt( text.substr( xPosition + 1 ), height ) == false )
             return false;
-        const bool bWidthInRange  = static_cast<int32>( Internal::kMinResolution ) <= width && width <= static_cast<int32>( Internal::kMaxResolution );
-        const bool bHeightInRange = static_cast<int32>( Internal::kMinResolution ) <= height && height <= static_cast<int32>( Internal::kMaxResolution );
+        const bool bWidthInRange  = static_cast<int32>( Internal::kMinResolution ) <= width && width <= static_cast<int32>( constant::texture::kMaxDimension2D );
+        const bool bHeightInRange = static_cast<int32>( Internal::kMinResolution ) <= height && height <= static_cast<int32>( constant::texture::kMaxDimension2D );
         if ( bWidthInRange == false || bHeightInRange == false )
             return false;
         outWidth  = static_cast<uint32>( width );

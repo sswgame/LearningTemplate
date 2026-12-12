@@ -62,6 +62,10 @@ namespace sw
     class SW_DEV_TOOLS_API PortraitStudio
     {
     public:
+        /** @brief 초상화 한 변의 범위(픽셀)입니다. 명령줄 `--portrait-size` 범위 표(`ArgumentList.xxx`)가 같은 값이고 PortraitStudio.cpp 가 static_assert 로 맞춘다. */
+        static constexpr uint32 kMinSize = 16;
+        static constexpr uint32 kMaxSize = 4096;
+
         PortraitStudio();
         ~PortraitStudio();
 
@@ -84,7 +88,7 @@ namespace sw
         /**
          * @brief @p prefabList(쉼표로 여럿)의 프리팹마다 초상화를 그려 @p outputFolder(비면 `Saved/Portraits`)에 `<이름>.portrait.dds` 와 `.png` 로 씁니다(`--render-portraits`, App 이 부른다). 하나라도 실패하면 false 입니다.
          * @details 스튜디오 하나를 세워 장마다 `renderPrefab` 으로 그리고 읽으며(@p renderThread 의 명령), 옮기기 · 인코딩 · 쓰기는 워커가 한다. 게임 스레드에서, 모듈(게임 컴포넌트 타입)이 로드된 뒤에 부릅니다.
-         *          @p size 는 16 ~ 4096 으로 제한합니다. @p services 는 스튜디오 씬을 지을 묶음입니다.
+         *          @p size 가 `kMinSize` ~ `kMaxSize` 밖이면 오류를 남기고 false 입니다. @p services 는 스튜디오 씬을 지을 묶음입니다.
          */
         [[nodiscard]] static bool renderPrefabList( RenderThread& renderThread, const SceneEngineSubsystems& services, string_view prefabList, const AbsolutePath& outputFolder,
                                                     uint32 size );
