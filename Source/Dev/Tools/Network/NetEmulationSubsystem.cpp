@@ -93,7 +93,9 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                     {
-                        pTool->find( *pSession, shardIndex )->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
+                        NetEmulationTransport* const pShardEmulation = pTool->find( *pSession, shardIndex );
+                        if ( pShardEmulation != nullptr ) // `kMaxShardCount` 뒤 샤드는 감싸지 않았다
+                            pShardEmulation->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
                     }
                     StringBuilder<constant::buffer::kMax128> reply;
                     reply.appendFormat( "net emulation spike %# s", listArgument[1] );
@@ -142,6 +144,8 @@ namespace sw
                 for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                 {
                     NetEmulationTransport* pShardEmulation = pTool->find( *pSession, shardIndex );
+                    if ( pShardEmulation == nullptr ) // `kMaxShardCount` 뒤 샤드는 감싸지 않았다
+                        continue;
                     if ( bUp )
                         pShardEmulation->setDefaultConditions( *upConditions );
                     if ( bDown )
