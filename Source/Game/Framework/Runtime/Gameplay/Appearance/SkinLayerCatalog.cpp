@@ -4,11 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/PackedValues.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -82,49 +78,14 @@ namespace sw
 
     bool SkinLayerValue::readFromXML( const XMLNode& node, ValidationContext& context, string_view sourceName )
     {
-        // 속성은 리플렉션 칸이다(필수 층 이름 · 범위 · 모르는 속성은 XMLFields 가 알린다). 적지 않은 칸은 지금 값이 남는다. 회전 범위는 kMaxRotation 과 같다(PROPERTY 는 글자 범위만 받는다).
-        SkinLayerValueParams def;
-        def._color       = _color;
-        def._opacity     = _opacity;
-        def._offset      = _offset;
-        def._scale       = _scale;
-        def._rotation    = _rotation;
-        def._bMirror     = _bMirror != SW_FALSE;
-        def._bHidden     = _bHidden != SW_FALSE;
-        const bool bRead = GameDataXML::overlayProperties( node, def, XMLSourceText{ sourceName, {} }, context );
-        _layer           = def._layer;
-        _color           = def._color;
-        _opacity         = def._opacity;
-        _offset          = def._offset;
-        _scale           = def._scale;
-        _rotation        = def._rotation;
-        _bMirror         = def._bMirror ? SW_TRUE : SW_FALSE;
-        _bHidden         = def._bHidden ? SW_TRUE : SW_FALSE;
+        // 속성은 이 형식의 리플렉션 칸이다(필수 층 이름 · 범위 · 모르는 속성은 XMLFields 가 알린다). 회전 범위는 kMaxRotation 과 같다(PROPERTY 는 글자 범위만 받는다).
+        const bool bRead = GameDataXML::overlayProperties( node, *this, XMLSourceText{ sourceName, {} }, context );
         return bRead && _layer.empty() == false;
     }
 
     void SkinLayerValue::writeToXML( const XMLNode& node ) const
     {
-        fixed_string<constant::buffer::kMax64> color;
-        color.assignFormat( "%# %# %# %#", _color._r, _color._g, _color._b, _color._a );
-        fixed_string<constant::buffer::kMax64> opacity;
-        opacity.assignFormat( "%#", _opacity );
-        fixed_string<constant::buffer::kMax64> offset;
-        offset.assignFormat( "%# %#", _offset._x, _offset._y );
-        fixed_string<constant::buffer::kMax64> scale;
-        scale.assignFormat( "%# %#", _scale._x, _scale._y );
-        fixed_string<constant::buffer::kMax64> angle;
-        angle.assignFormat( "%#", PackedValueTraits<Radians>::toFloats( _rotation )._arrValue[0] ); // 다시 읽으면 같은 각인 가장 짧은 도
-        node.appendAttribute( "layer", _layer.c_str() );
-        node.appendAttribute( "color", color.c_str() );
-        node.appendAttribute( "opacity", opacity.c_str() );
-        node.appendAttribute( "offset", offset.c_str() );
-        node.appendAttribute( "scale", scale.c_str() );
-        node.appendAttribute( "rotation", angle.c_str() );
-        if ( _bMirror == SW_TRUE )
-            node.appendAttribute( "mirror", "true" );
-        if ( _bHidden == SW_TRUE )
-            node.appendAttribute( "hidden", "true" );
+        XMLFields::writeProperties( node, *this );
     }
 
     bool SkinLayerDef::isInsideRegion( const float2& skinUV ) const

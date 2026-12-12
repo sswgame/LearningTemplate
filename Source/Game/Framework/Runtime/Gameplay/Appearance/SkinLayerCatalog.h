@@ -91,17 +91,30 @@ namespace sw
     /**
      * @brief 플레이어가 고른 층 하나입니다(선택 · 공유 코드에 실린다). 목록 순서가 그리기 순서(뒤가 위)다.
      * @details 값은 전송 정밀도로 맞춘 뒤(`quantize`) 쓴다 — 보낸 쪽과 받은 쪽의 굽기 결과 · 해시가 같다(꾸미기 값과 같은 규칙).
+     *          칸은 프리셋의 `<SkinLayer layer color opacity offset scale rotation mirror hidden/>` 한 줄의 스키마이기도 하다(`readFromXML` · `writeToXML` 이 `XMLFields` 로 읽고 쓴다).
+     *          되돌리기 단계의 바이트도 이 반사로 센다(`EditSnapshotBytes`). 범위는 아래 상수와 같다(불투명도 0..1, 회전 ±180).
      */
+    REFLECT()
     struct SW_GAME_API SkinLayerValue
     {
-        SRGBColor     _color{};
-        float2        _offset{ 0.5f, 0.5f }; ///< 층 가운데의 피부 UV
-        float2        _scale{ 1.0f, 1.0f };  ///< 피부 UV 에서 층 하나가 덮는 크기
+        REFLECT_BODY();
+
+        PROPERTY()
+        SRGBColor _color{};
+        PROPERTY()
+        float2 _offset{ 0.5f, 0.5f }; ///< 층 가운데의 피부 UV
+        PROPERTY()
+        float2 _scale{ 1.0f, 1.0f }; ///< 피부 UV 에서 층 하나가 덮는 크기
+        PROPERTY( Required )
         hashed_string _layer{};
-        float32       _opacity{ 1.0f };
-        Radians       _rotation{};
-        uint8         _bMirror{ SW_FALSE }; ///< u = 0.5 에 대칭인 짝도 그린다(양 볼 홍조 · 양팔 문신)
-        uint8         _bHidden{ SW_FALSE }; ///< 목록에 두고 그리지 않는다(편집 창 눈 단추)
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _opacity{ 1.0f };
+        PROPERTY( Min = -180.0, Max = 180.0 ) // 경계도 글과 같은 도다(`Radians`)
+        Radians _rotation{};
+        PROPERTY()
+        bool _bMirror{ false }; ///< NOLINT(sw-bool-flag): XML 칸이다(true · false 글). u = 0.5 에 대칭인 짝도 그린다(양 볼 홍조 · 양팔 문신)
+        PROPERTY()
+        bool _bHidden{ false }; ///< NOLINT(sw-bool-flag): XML 칸이다(true · false 글). 목록에 두고 그리지 않는다(편집 창 눈 단추)
 
         static constexpr float32 kMinScale = 0.01f;
         static constexpr float32 kMaxScale = 4.0f;
@@ -122,39 +135,12 @@ namespace sw
          */
         float2 toLayerUV( const float2& skinUV, bool bMirrorCopy ) const;
         /**
-         * @brief 프리셋의 `<SkinLayer layer color opacity offset scale rotation mirror hidden/>` 하나를 읽습니다(NPC 화장 · 문신). 적지 않은 칸은 이 형식의 초기값이다.
+         * @brief 프리셋의 `<SkinLayer …/>` 하나를 읽습니다(NPC 화장 · 문신). 층 이름만 필수이고, 적지 않은 칸은 지금 값이 남는다.
          * @return 층 이름이 없으면 false 이고 오류는 @p context 에 있다.
          */
         [[nodiscard]] bool readFromXML( const XMLNode& node, ValidationContext& context, string_view sourceName );
-        /** @brief `readFromXML` 이 같은 값으로 다시 읽는 원소로 씁니다. */
+        /** @brief `readFromXML` 이 새 값(`SkinLayerValue{}`) 위에 같은 값으로 다시 읽는 원소로 씁니다. 초기값과 같은 칸은 쓰지 않는다. */
         void writeToXML( const XMLNode& node ) const;
-    };
-
-    /**
-     * @brief 프리셋의 `<SkinLayer layer color opacity offset scale rotation mirror hidden/>` 한 줄의 스키마입니다(`XMLFields` — `SkinLayerValue::readFromXML`).
-     * @details 층 이름만 필수다. 적지 않은 칸은 읽기 전에 채운 값(`SkinLayerValue` 의 현재 값)이 남는다. 범위는 `SkinLayerValue` 의 상수와 같다(불투명도 0..1, 회전 ±180).
-     */
-    REFLECT()
-    struct SkinLayerValueParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _layer;
-        PROPERTY()
-        SRGBColor _color{};
-        PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _opacity{ 0.0f };
-        PROPERTY()
-        float2 _offset{};
-        PROPERTY()
-        float2 _scale{};
-        PROPERTY( Name = "rotation", Min = -180.0, Max = 180.0 ) // 경계도 글과 같은 도다(`Radians`)
-        Radians _rotation{};
-        PROPERTY( Name = "mirror" )
-        bool _bMirror{ false }; ///< NOLINT(sw-bool-flag): 스키마 집합체다(XMLFields 가 칸마다 쓴다)
-        PROPERTY( Name = "hidden" )
-        bool _bHidden{ false }; ///< NOLINT(sw-bool-flag): 스키마 집합체다(XMLFields 가 칸마다 쓴다)
     };
 } // namespace sw
 

@@ -7,12 +7,14 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -152,6 +154,38 @@ SW_TEST_CASE( SkinLayerTest, PlacementTransformsSkinToLayerUV )
     def._regionMax = float2{ 1.0f, 0.5f };
     SW_EXPECT_TRUE( def.isInsideRegion( float2{ 0.7f, 0.25f } ) );
     SW_EXPECT_FALSE( def.isInsideRegion( float2{ 0.4f, 0.25f } ) );
+}
+
+/**
+ * @brief [SkinLayerTest] 프리셋 한 줄: 쓴 칸을 새 값 위에 다시 읽으면 같은 층이고, 초기값과 같은 칸(숨김 · 크기)은 쓰지 않는다
+ */
+SW_TEST_CASE( SkinLayerTest, PresetLineRoundTripsThroughReflectedParams )
+{
+    SkinLayerValue value;
+    value._layer    = hashed_string( "rose_tattoo" );
+    value._color    = SRGBColor{ 0.5f, 0.25f, 0.125f, 1.0f };
+    value._opacity  = 0.5f;
+    value._offset   = float2{ 0.75f, 0.25f };
+    value._rotation = Radians::fromDegrees( 20.0f );
+    value._bMirror  = true;
+    XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( "<SkinLayer/>" ) );
+    value.writeToXML( document.getRoot() );
+    SW_EXPECT_TRUE( document.getRoot().getAttributeText( "hidden" ).empty() );
+    SW_EXPECT_TRUE( document.getRoot().getAttributeText( "scale" ).empty() );
+
+    SkinLayerValue    read;
+    ValidationContext context( "test" );
+    SW_REQUIRE_TRUE( read.readFromXML( document.getRoot(), context, "test" ) );
+    SW_EXPECT_FALSE( context.hasError() );
+    SW_EXPECT_TRUE( read._layer == value._layer );
+    SW_EXPECT_NEAR( 0.25f, read._color._g, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, read._opacity, 1e-6f );
+    SW_EXPECT_NEAR( 0.75f, read._offset._x, 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, read._scale._x, 1e-6f );
+    SW_EXPECT_NEAR( 20.0f, read._rotation.degrees(), 1e-3f );
+    SW_EXPECT_TRUE( read._bMirror );
+    SW_EXPECT_FALSE( read._bHidden );
 }
 
 /**
