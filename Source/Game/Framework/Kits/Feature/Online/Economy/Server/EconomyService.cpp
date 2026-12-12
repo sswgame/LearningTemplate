@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/DevOnlineExtension.h"
@@ -278,14 +279,14 @@ namespace sw
         const int32 maxCount = _settings._deliveryScanMaxCount;
         _store.submit( [maxCount, afterKey = _deliveryScanCursor]( IServiceStoreConnection& connection )
         {
-            ServiceStoreRead<ReceiptDeliveryPage> read;
+            ServiceStoreRead<ServiceScanPage<ReceiptDeliveryTask>> read;
             read._result = EconomyStoreLogic::listDeliveries( connection, afterKey, maxCount, read._value );
             return read;
-        }, [this]( const ServiceStoreRead<ReceiptDeliveryPage>& read, ServiceStoreCompletion completion )
+        }, [this]( const ServiceStoreRead<ServiceScanPage<ReceiptDeliveryTask>>& read, ServiceStoreCompletion completion )
         { completeDeliveryList( read._value, read._result, completion ); } );
     }
 
-    void EconomyService::completeDeliveryList( const ReceiptDeliveryPage& page, ServiceStoreResult result, ServiceStoreCompletion completion )
+    void EconomyService::completeDeliveryList( const ServiceScanPage<ReceiptDeliveryTask>& page, ServiceStoreResult result, ServiceStoreCompletion completion )
     {
         _deliveryJob.finish();
         if ( result != ServiceStoreResult::Ok )
@@ -294,8 +295,8 @@ namespace sw
                 SW_LOG_WARNING_ID( "EconomyService.DeliveryScanFailed", "EconomyService: the delivery records could not be read - the next scan reads them again" );
             return;
         }
-        _deliveryScanCursor = page._bMore ? page._lastKey : string{};
-        for ( const ReceiptDeliveryTask& task : page._listTask )
+        _deliveryScanCursor = page._nextCursor; // 비면 다음 훑기는 처음부터다
+        for ( const ReceiptDeliveryTask& task : page._listItem )
         {
             const bool bLate = _now >= task._deadline - _settings._deliveryAlarmMarginMs;
             if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )

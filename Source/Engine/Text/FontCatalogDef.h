@@ -15,6 +15,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Text/FontFaceMetrics.h"
+#include "Engine/Text/GlyphAtlas.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -124,11 +125,12 @@ namespace sw
         vector<string> _listGlobalFallbackFamily;
         PROPERTY( Tooltip = "Distance field the glyph atlas holds: Sdf (single channel, cheap) or MSDF (multi channel RGBA, sharp corners on large text; costs more per new glyph and 4x atlas memory)" )
         GlyphFieldKind _glyphField{ GlyphFieldKind::Sdf };
-        PROPERTY( Required, Min = 64, Max = 8192, Tooltip = "Glyph atlas page side in texels (GlyphAtlasLayout). Larger pages hold more glyphs before eviction; memory is side squared per page (x4 for MSDF)" )
+        PROPERTY( Required, Min = GlyphAtlasLayout::kMinPageSize, Max = GlyphAtlasLayout::kMaxPageSize,
+                  Tooltip = "Glyph atlas page side in texels (GlyphAtlasLayout). Larger pages hold more glyphs before eviction; memory is side squared per page (x4 for MSDF)" )
         uint32 _glyphAtlasPageSize{ 0 };
-        PROPERTY( Required, Min = 1, Max = 256, Tooltip = "Glyph atlas page count before the least recently used page is evicted (CJK text needs more)" )
+        PROPERTY( Required, Min = 1, Max = GlyphAtlasLayout::kMaxPageCount, Tooltip = "Glyph atlas page count before the least recently used page is evicted (CJK text needs more)" )
         uint32 _glyphAtlasMaxPageCount{ 0 };
-        PROPERTY( Required, Min = 1, Max = 600,
+        PROPERTY( Required, Min = 1, Max = GlyphAtlasLayout::kMaxRetainFrameCount,
                   Tooltip = "When the glyph atlas is full and a page is evicted, glyphs used within this many recent frames are copied to free space instead of being dropped and re-rasterized" )
         uint32 _glyphRetainFrameCount{ 0 };
 

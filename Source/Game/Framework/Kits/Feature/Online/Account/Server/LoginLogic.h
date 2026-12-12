@@ -49,8 +49,10 @@ namespace sw
     struct LoginCallInput;
     struct LoginMaintenanceInput;
     struct LoginPasswordCall;
-    struct LoginRevocationPage;
+    struct LoginRevocationEntry;
     struct LoginStoreResult;
+    template <typename TItem>
+    struct ServiceScanPage;
 
     class CacheStoreRouter;
     class ServiceStore;
@@ -301,7 +303,7 @@ namespace sw
         /** @brief 저장 일의 완료입니다. 밀려남, 오프라인, 끊김, 온라인, 이벤트 순서로 적용합니다. */
         void applyCompletion( LoginCompletion&& completion, const LoginStoreResult& serviceResult );
         /** @brief 철회 대기열 읽기의 완료입니다. 읽은 항목의 비밀을 풀어 제공자에 철회를 맡깁니다. */
-        void applyRevocationScan( LoginRevocationPage&& page, bool bReadOk, UnixMilliseconds now );
+        void applyRevocationScan( ServiceScanPage<LoginRevocationEntry>&& page, bool bReadOk, UnixMilliseconds now );
 
     private:
         EventBuffer<LoginEvent>                                            _eventBuffer;

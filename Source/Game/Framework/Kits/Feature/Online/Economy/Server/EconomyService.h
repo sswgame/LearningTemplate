@@ -49,8 +49,9 @@ namespace sw
     struct LedgerAuditReport;
     struct OnlineCallContext;
     class OnlineServiceHost;
-    struct ReceiptDeliveryPage;
     struct ReceiptDeliveryTask;
+    template <typename TItem>
+    struct ServiceScanPage;
     struct ReceiptRefundNotification;
     struct ReceiptValidationResult;
 
@@ -276,7 +277,7 @@ namespace sw
         /** @brief 지급 분개가 커밋된 영수증을 스토어에 알립니다. 지급의 완료가 부릅니다. 알릴 것이 없는 영수증이면 아무것도 하지 않습니다. */
         void confirmDelivery( const ReceiptValidationResult& receipt );
         /** @brief 남은 지급 알림 읽기의 완료입니다. 날아가는 중이 아닌 것을 다시 보내고 기한이 가까우면 오류 로그를 남깁니다. */
-        void completeDeliveryList( const ReceiptDeliveryPage& page, ServiceStoreResult result, ServiceStoreCompletion completion );
+        void completeDeliveryList( const ServiceScanPage<ReceiptDeliveryTask>& page, ServiceStoreResult result, ServiceStoreCompletion completion );
         /** @brief 지급 알림 레코드 지우기의 완료입니다. */
         void completeDeliveryRemoval( const string& recordKey, ServiceStoreResult result, ServiceStoreCompletion completion );
         /** @brief 끝난 영수증 검증을 거두어 지급 작업을 맡기고, 거둔 수를 반환합니다. */

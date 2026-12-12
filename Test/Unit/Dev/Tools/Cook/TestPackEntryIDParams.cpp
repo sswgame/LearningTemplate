@@ -86,19 +86,15 @@ namespace
         /** @brief 값의 낱말 중 항목 id 가 있으면 첫 낱말, 없으면 빈 글입니다. */
         static string findIDToken( string_view value, const unordered_set<string>& setID )
         {
-            size_t cursor = 0;
-            while ( cursor < value.size() )
+            string found;
+            StringUtil::forEachToken( value, sw::XMLReadUtil::kListSeparators, [&]( string_view token )
             {
-                const size_t start = value.find_first_not_of( sw::XMLReadUtil::kListSeparators, cursor );
-                if ( start == string_view::npos )
-                    break;
-                const size_t      end   = value.find_first_of( sw::XMLReadUtil::kListSeparators, start );
-                const string_view token = value.substr( start, end == string_view::npos ? string_view::npos : end - start );
-                if ( ContainerUtil::contains( setID, string( token ) ) )
-                    return string( token );
-                cursor = end == string_view::npos ? value.size() : end;
-            }
-            return string{};
+                if ( ContainerUtil::contains( setID, string( token ) ) == false )
+                    return true;
+                found = string( token );
+                return false;
+            } );
+            return found;
         }
 
         /** @brief 원소의 원문 위치 @p offset 과 그 원소에 적힌 칸 이름 @p name 의 열쇠입니다(`CatalogKey` 칸 집합). */

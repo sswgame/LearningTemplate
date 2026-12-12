@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
@@ -1295,10 +1296,10 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getDeliveryTable(), "a", vector<uint8>{ 0xFF } );
     SW_EXPECT_TRUE( rig._database.commit( broken ) == ServiceStoreResult::Ok );
-    ReceiptDeliveryPage page;
+    ServiceScanPage<ReceiptDeliveryTask> page;
     SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( rig._database, "", 10, page ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( page._listTask.empty() );
-    SW_EXPECT_FALSE( page._bMore );
+    SW_EXPECT_TRUE( page._listItem.empty() );
+    SW_EXPECT_FALSE( page.hasMore() );
     SW_EXPECT_TRUE( EconomyStoreLogic::removeDelivery( rig._database, "a" ) == ServiceStoreResult::Ok );
 }
 

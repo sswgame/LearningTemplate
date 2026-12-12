@@ -27,6 +27,19 @@ namespace sw
         [[nodiscard]] bool hasMore() const { return _nextCursor.empty() == false; }
     };
 
+    /**
+     * @brief 한 쪽 읽기를 부른 쪽의 항목으로 푼 결과입니다. 주기 훑기(지급 알림 · 철회 대기열)는 `_nextCursor` 를 들고 다음 읽기를 그 뒤에서 잇고, 비면 처음으로 돌아간다.
+     * @details 지우지 않고 남는 레코드가 앞 쪽을 채워도 뒤 레코드가 차례를 받게 하는 모양이다. 커서는 `ServiceRecordPage::_nextCursor` 그대로라 풀지 못한 레코드도 센다.
+     */
+    template <typename TItem>
+    struct ServiceScanPage
+    {
+        vector<TItem> _listItem{};
+        string        _nextCursor{}; ///< 쪽이 가득 찼으면 그 쪽의 마지막 키이다. 비면 끝이다
+
+        [[nodiscard]] bool hasMore() const { return _nextCursor.empty() == false; }
+    };
+
     /** @brief 다 읽기의 결과입니다. */
     struct [[nodiscard]] ServiceRecordRead
     {

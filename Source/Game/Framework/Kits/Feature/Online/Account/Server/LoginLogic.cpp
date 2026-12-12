@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -492,20 +493,20 @@ namespace sw
         const int32 maxCount = _settings._revocationBatchSize;
         _store.submit( [maxCount, afterKey = _revocationScanCursor]( IServiceStoreConnection& connection )
         {
-            ServiceStoreRead<LoginRevocationPage> read;
+            ServiceStoreRead<ServiceScanPage<LoginRevocationEntry>> read;
             read._result = LoginStoreLogic::listRevocations( connection, afterKey, maxCount, read._value );
             return read;
-        }, [this, now]( ServiceStoreRead<LoginRevocationPage>& read )
+        }, [this, now]( ServiceStoreRead<ServiceScanPage<LoginRevocationEntry>>& read )
         { applyRevocationScan( std::move( read._value ), read.isOk(), now ); } );
     }
 
-    void LoginLogic::applyRevocationScan( LoginRevocationPage&& page, bool bReadOk, UnixMilliseconds now )
+    void LoginLogic::applyRevocationScan( ServiceScanPage<LoginRevocationEntry>&& page, bool bReadOk, UnixMilliseconds now )
     {
         _revocationScanJob.finish();
         if ( bReadOk == false || _pSecretVault == nullptr )
-            return; // 저장소에 문제가 있으므로 다음 주기에 같은 자리부터 다시 읽는다
-        _revocationScanCursor = page._bMore ? page._lastKey : string{};
-        for ( LoginRevocationEntry& entry : page._listEntry )
+            return;                               // 저장소에 문제가 있으므로 다음 주기에 같은 자리부터 다시 읽는다
+        _revocationScanCursor = page._nextCursor; // 비면 다음 읽기는 처음부터다
+        for ( LoginRevocationEntry& entry : page._listItem )
         {
             IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( entry._provider );
             if ( pProvider == nullptr || pProvider->supportsRevocation() == false )
