@@ -16,7 +16,6 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
@@ -737,7 +736,7 @@ namespace sw::editor
         const expected<uint32> wireID = _model.addWire( fromNode, fromPort, toNode, toPort );
         if ( wireID.has_value() == false )
         {
-            _statusText = EditorDisplayNameUtil::makeStatusText( wireID.error() );
+            _statusText = toString( wireID.error() );
             return;
         }
         commitEdit( "Add Gimmick Wire" );
@@ -748,7 +747,7 @@ namespace sw::editor
         const expected<void> renamed = _model.renameNode( nodeID, hashed_string( newID ) );
         if ( renamed.has_value() == false )
         {
-            _statusText = EditorDisplayNameUtil::makeStatusText( renamed.error() );
+            _statusText = toString( renamed.error() );
             return;
         }
         commitEdit( "Rename Gimmick Node" );

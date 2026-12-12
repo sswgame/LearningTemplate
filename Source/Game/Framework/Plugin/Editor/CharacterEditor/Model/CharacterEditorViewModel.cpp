@@ -11,7 +11,6 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
-#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationSet.h"
@@ -457,7 +456,7 @@ namespace sw::editor
         const expected<hashed_string> mirrored = _pose.mirrorBone( _selectedBone, _sockets.getMirrorRules() );
         if ( mirrored.has_value() == false )
         {
-            _status = EditorDisplayNameUtil::makeStatusText( mirrored.error() );
+            _status = toString( mirrored.error() );
             return;
         }
         _selectedBone = *mirrored;
@@ -813,12 +812,12 @@ namespace sw::editor
 
     void CharacterEditorViewModel::reportEdit( const expected<void>& result )
     {
-        _status = result.has_value() ? string{} : EditorDisplayNameUtil::makeStatusText( result.error() );
+        _status = result.has_value() ? string{} : toString( result.error() );
     }
 
     void CharacterEditorViewModel::reportEdit( const expected<bool>& result )
     {
-        _status = result.has_value() ? string{} : EditorDisplayNameUtil::makeStatusText( result.error() );
+        _status = result.has_value() ? string{} : toString( result.error() );
     }
 } // namespace sw::editor
 

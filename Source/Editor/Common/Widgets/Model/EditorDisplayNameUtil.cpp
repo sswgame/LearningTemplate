@@ -3,9 +3,6 @@
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 
 #include "Core/Base/CharUtil.h"
-#include "Core/Base/Constants.h"
-#include "Core/Base/expected.h"
-#include "Core/String/StringBuilder.h"
 
 namespace sw::editor
 {
@@ -124,14 +121,5 @@ namespace sw::editor
     string EditorDisplayNameUtil::chooseLabel( string_view displayName, string_view name )
     {
         return displayName.empty() ? makeDisplayName( name ) : string( displayName );
-    }
-
-    string EditorDisplayNameUtil::makeStatusText( const Error& error )
-    {
-        if ( error.detail().empty() )
-            return string( error.message() );
-        StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "%#", error );
-        return string( text.view() );
     }
 } // namespace sw::editor

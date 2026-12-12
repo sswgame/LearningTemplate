@@ -110,8 +110,6 @@ namespace sw
         [[nodiscard]] static expected<const GameObject*> find( const GameObjectManager* pManager, string_view target );
         /** @brief `find` 의 까닭을 질의의 결과 종류로 옮깁니다. */
         [[nodiscard]] static AutomationTargetLookup classifyLookupError( const Error& error );
-        /** @brief `find` 의 까닭을 실패 줄 글(`문장: 대상`)로 짓습니다. */
-        [[nodiscard]] static string describe( const Error& error );
 
     private:
         /** @brief `find` 두 상수성의 몸체입니다(.cpp). */

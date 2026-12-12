@@ -12,7 +12,6 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
@@ -138,7 +137,7 @@ namespace sw::editor
         const expected<string> saveText = _model.makeSaveText(); // 변형(`_base`)은 부모와의 차이로 쓴다
         if ( saveText.has_value() == false )
         {
-            _statusText = EditorDisplayNameUtil::makeStatusText( saveText.error() );
+            _statusText = toString( saveText.error() );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeVariantNotSaved", "Behavior tree '%#' was not saved: %#", path.c_str(), saveText.error() );
             return false;
         }
@@ -460,7 +459,7 @@ namespace sw::editor
     {
         if ( newID.has_value() == false )
         {
-            _statusText = EditorDisplayNameUtil::makeStatusText( newID.error() );
+            _statusText = toString( newID.error() );
             return;
         }
         _selectedID     = *newID;
