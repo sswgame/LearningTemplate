@@ -8,14 +8,13 @@
  *            읽기는 알림을 내지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

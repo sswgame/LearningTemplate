@@ -3,13 +3,12 @@
  * @brief 인벤토리 화면의 가방 칸 · 장비 칸 단추입니다. 가방 칸은 왼쪽 누름 · 끌어 놓기 · 오른쪽 누름 · 길게 누르기를 화면(`InventoryScreen`)에 알립니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Widgets/ButtonWidget.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

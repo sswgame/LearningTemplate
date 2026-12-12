@@ -13,7 +13,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

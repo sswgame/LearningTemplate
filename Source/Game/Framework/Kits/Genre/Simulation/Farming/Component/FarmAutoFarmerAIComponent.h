@@ -10,7 +10,6 @@
 
 #include "Engine/Behavior/GameActionCall.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

@@ -9,6 +9,7 @@
  *          장르 완결 루프 시나리오: `game/monstercollector/automation/monstercollector_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
@@ -21,7 +22,6 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterBattle.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"

@@ -21,6 +21,7 @@
  * @endcode
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -32,8 +33,6 @@
 #include "Engine/Environment/Surface/ZoneProfileAssetKind.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

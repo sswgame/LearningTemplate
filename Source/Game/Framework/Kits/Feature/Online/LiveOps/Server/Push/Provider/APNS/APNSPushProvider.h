@@ -14,6 +14,7 @@
  *          제품 이름(`apns`)은 이 설정의 `kind` 값과 `Provider/APNS/` 안에만 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -24,7 +25,6 @@
 #include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 
 namespace sw

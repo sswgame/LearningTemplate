@@ -28,7 +28,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
-#include "Editor/Common/EditorExports.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/BakeStageList.h"

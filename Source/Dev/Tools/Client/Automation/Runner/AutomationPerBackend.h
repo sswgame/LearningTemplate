@@ -19,8 +19,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     /**

@@ -6,6 +6,7 @@
  *          언리얼의 `FPreviewScene` 과 `SEditorViewport`, 유니티의 `PreviewRenderUtility` 에 해당합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -13,8 +14,6 @@
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
-
-#include "Editor/Common/EditorExports.h"
 
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"

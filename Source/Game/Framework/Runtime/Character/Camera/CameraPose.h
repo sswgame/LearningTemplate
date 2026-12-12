@@ -11,8 +11,6 @@
 #include "Engine/Graphics/View/CameraDepthOfFieldValues.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class CameraComponent;

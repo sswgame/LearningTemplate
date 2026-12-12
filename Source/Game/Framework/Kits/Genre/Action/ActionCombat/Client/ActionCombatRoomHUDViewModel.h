@@ -3,12 +3,11 @@
  * @brief 액션 룸 HUD 문서(`actionroom.ui.xml`)가 보이는 값입니다 — 글은 문서의 번역 키이고 뷰모델은 보임만 든다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

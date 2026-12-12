@@ -9,13 +9,13 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/WeakRef.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatClient.h"
 
 namespace sw

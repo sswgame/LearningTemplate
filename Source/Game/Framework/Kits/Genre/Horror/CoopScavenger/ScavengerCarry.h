@@ -9,7 +9,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
 

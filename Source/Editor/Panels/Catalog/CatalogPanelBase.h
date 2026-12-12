@@ -6,11 +6,11 @@
  *          저장 · 되돌리기 차례가 둘로 갈라지지 않게 여기 하나만 둔다. 언리얼 `FAssetEditorToolkit` 이 툴바 · 저장 · 되돌리기를 쥐고 탭 내용만 파생이 채우는 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"

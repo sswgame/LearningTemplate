@@ -6,13 +6,13 @@
  *          디렉터와 같은 `PrePhysics` 그룹이라 카메라 디렉터(`CameraDirectorComponent`, `PostPhysics` 틱 뒤)가 이번 프레임의 초점을 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

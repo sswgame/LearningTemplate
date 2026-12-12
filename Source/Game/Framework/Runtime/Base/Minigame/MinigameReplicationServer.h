@@ -19,8 +19,6 @@
 
 #include "Engine/Scene/SceneSubLevelCapture.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetLiveItemList.h"
 #include "Foundation/Network/Message/NetMessageTable.h"

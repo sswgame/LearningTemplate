@@ -12,7 +12,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 

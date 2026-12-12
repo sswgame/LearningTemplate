@@ -5,9 +5,9 @@
  *          원격 설정 플래그와 같은 해시를 쓰므로 같은 계정은 항상 같은 쪽에 속한다. 해시 이름이 이벤트 id 이므로 이벤트마다 다른 계정 집합이 선택된다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 
 namespace sw

@@ -3,12 +3,11 @@
  * @brief 미저장 확인과 플레이 중 편집 허용 여부를 판단합니다. UI 없이 테스트할 수 있습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

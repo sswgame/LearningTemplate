@@ -11,7 +11,6 @@
 
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 
 namespace sw

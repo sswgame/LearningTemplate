@@ -10,8 +10,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 #include "Engine/Input/RawInputEvent.h"
 
 namespace sw

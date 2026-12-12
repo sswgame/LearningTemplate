@@ -12,11 +12,11 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
 namespace sw

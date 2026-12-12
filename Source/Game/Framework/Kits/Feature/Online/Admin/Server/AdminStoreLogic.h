@@ -7,11 +7,11 @@
  *          회수는 음수가 되지 않게 막는다. 다만 환불 회수(`_bRefund`)는 빚을 허용한다. 사용자가 정한 정책이며 빚이 있는 동안은 그 재화를 쓸 수 없다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"

@@ -11,7 +11,6 @@
 #include "Core/Delegate/DelegateSlot.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 namespace sw

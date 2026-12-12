@@ -3,11 +3,10 @@
  * @brief 인벤토리 문서가 `{bind:_details}` · `_stats` · `_weight` · `_status` 로 읽는 값입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 
 #include "Engine/Presentation/UIViewModel.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -11,8 +11,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class AppearanceDatabase;

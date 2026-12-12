@@ -7,12 +7,12 @@
  *          `editor::findSubsystem<T>()` 로 찾는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/EditorSubsystem.h"
 

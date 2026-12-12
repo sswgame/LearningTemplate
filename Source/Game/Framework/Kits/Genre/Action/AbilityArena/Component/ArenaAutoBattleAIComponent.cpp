@@ -6,7 +6,6 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

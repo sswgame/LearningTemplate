@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -16,7 +17,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActivationResult.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"

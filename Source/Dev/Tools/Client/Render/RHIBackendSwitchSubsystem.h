@@ -7,12 +7,11 @@
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

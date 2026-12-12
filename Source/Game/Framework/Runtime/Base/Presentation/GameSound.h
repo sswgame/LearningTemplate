@@ -17,8 +17,6 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     /**

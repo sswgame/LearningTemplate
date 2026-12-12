@@ -11,6 +11,7 @@
  *          APNs 는 HTTP/2 가 필수라 이 제공자가 아니라 `Provider/APNS/` 의 제공자가 `HTTPProtocolMode::RequireHTTP2` 요청으로 보낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -20,7 +21,6 @@
 
 #include "Engine/Network/HTTPMessageParser.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"
 

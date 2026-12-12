@@ -5,6 +5,7 @@
  *          운영 정책이라 데이터다(`Config/Server/chat_ignored_characters.txt`, 한 줄에 `U+XXXX` 하나, `#` 은 주석).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/RingBuffer.h"
@@ -13,7 +14,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 

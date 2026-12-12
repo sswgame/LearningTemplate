@@ -12,7 +12,6 @@
 
 #include "Engine/Navigation/INavMover.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 
 namespace sw

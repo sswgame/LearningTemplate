@@ -3,9 +3,8 @@
  * @brief 씬의 정적 바디 모양으로 내비 격자의 칸을 막습니다 — 걷기를 막는 것과 길 찾기를 막는 것이 같은 바디다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

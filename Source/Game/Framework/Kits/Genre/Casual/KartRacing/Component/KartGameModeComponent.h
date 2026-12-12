@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
@@ -19,7 +20,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.h"

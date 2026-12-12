@@ -7,13 +7,12 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 

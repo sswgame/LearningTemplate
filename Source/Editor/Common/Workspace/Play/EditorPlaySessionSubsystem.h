@@ -14,7 +14,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 
 #include "Engine/Scene/ScenePlaySnapshot.h"

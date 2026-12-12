@@ -9,10 +9,10 @@
  *          보이는 범위 규칙(결과의 확대 · 이동 요청을 패널이 적용하거나 버린다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 

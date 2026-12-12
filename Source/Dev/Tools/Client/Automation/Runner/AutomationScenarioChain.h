@@ -11,7 +11,6 @@
 #include "Core/CoreFwd.h"
 
 #include "Dev/Engine/Automation/AutomationResult.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

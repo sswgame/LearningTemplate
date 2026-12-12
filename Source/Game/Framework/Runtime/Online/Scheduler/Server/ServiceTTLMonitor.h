@@ -10,10 +10,10 @@
  *          종료하는 쪽(`shutdown`)은 맡긴 일이 끝날 때까지 저장소 완료를 회수한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"

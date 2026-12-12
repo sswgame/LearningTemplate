@@ -12,6 +12,7 @@
  *          HTTP 클라이언트가 둘이다(ID 토큰의 JWKS 용과 이 제공자의 교환 · 철회 용) — 클라이언트의 응답은 소유한 쪽이 모두 회수하기 때문이다. 서비스 스레드 하나에서 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -23,7 +24,6 @@
 #include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"

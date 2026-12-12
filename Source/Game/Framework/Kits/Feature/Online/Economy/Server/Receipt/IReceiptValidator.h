@@ -16,8 +16,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     /** @brief 검증 결과의 상태입니다. */

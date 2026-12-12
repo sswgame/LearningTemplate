@@ -10,11 +10,10 @@
  *          그래서 다른 정적 링크 목록과 같은 이름 → 항목 표(`NamedEntryRegistry`)에 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

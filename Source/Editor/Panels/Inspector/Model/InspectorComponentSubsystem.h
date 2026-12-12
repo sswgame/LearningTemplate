@@ -3,6 +3,7 @@
  * @brief 컴포넌트 타입 이름에서 IComponentInspector 로의 대응을 관리합니다. 에디터 범위가 소유합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -10,7 +11,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/EditorSubsystem.h"
 

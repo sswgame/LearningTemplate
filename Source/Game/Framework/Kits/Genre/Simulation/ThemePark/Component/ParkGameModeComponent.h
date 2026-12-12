@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -24,7 +25,6 @@
 
 #include "Engine/Serialization/Reference/DataPath.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrain.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"

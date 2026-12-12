@@ -14,6 +14,7 @@
  *          시계를 읽지 않는다 — 시각은 서버 루프의 `now` 다. 서비스 스레드 하나에서 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -24,7 +25,6 @@
 
 #include "Engine/Network/HTTPMessageParser.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
 namespace sw

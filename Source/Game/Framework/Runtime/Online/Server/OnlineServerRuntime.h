@@ -12,6 +12,7 @@
  *          - 서비스 스레드 하나(`tick` 을 부르는 스레드)에서 씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -20,7 +21,6 @@
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"

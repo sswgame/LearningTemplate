@@ -13,8 +13,6 @@
 
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     /** @brief 절단 결과입니다. 네 형상은 모두 같은 바인드 공간입니다. */

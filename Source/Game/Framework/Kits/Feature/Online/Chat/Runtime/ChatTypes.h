@@ -8,10 +8,10 @@
  *          종류마다 모양(`ServiceKey` 레이아웃) 하나를 두고 만들기와 읽기가 같은 종류 표를 쓴다(`ChatTypes.cpp`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Report/ServiceReport.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"

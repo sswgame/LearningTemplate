@@ -20,7 +20,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

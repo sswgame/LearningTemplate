@@ -17,8 +17,6 @@
 #include "Core/Log/LogRecord.h"
 #include "Core/Serialization/ReadLimits.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw
 {
     class SourceStringTable;

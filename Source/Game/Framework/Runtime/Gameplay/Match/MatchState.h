@@ -18,7 +18,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Match/MatchPhase.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

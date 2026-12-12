@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
+#include "Core/Base/Macros.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"

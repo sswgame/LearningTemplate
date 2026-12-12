@@ -5,6 +5,7 @@
  *          마지막으로 고른 프리셋이 남는다. 깨진 파일은 환경설정 · 단축키와 같은 한 경로(`EditorUserFile::quarantineCorruptFile`)로 치운다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -12,7 +13,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Config/EditorUserFile.h"
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 
 namespace sw::editor

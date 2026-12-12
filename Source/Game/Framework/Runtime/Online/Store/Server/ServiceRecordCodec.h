@@ -22,7 +22,6 @@
 
 #include "Engine/Serialization/Format/DurableRecordType.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUtil.h"
 

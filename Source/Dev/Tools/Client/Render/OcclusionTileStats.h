@@ -10,8 +10,6 @@
 #include "Core/Container/span.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     struct OcclusionTileSnapshot;

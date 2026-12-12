@@ -9,8 +9,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 namespace sw
 {
     struct AutomationReproduceInput;

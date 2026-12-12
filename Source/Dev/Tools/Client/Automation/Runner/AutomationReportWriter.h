@@ -10,7 +10,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

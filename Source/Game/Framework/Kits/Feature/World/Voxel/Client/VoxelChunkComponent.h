@@ -10,7 +10,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 

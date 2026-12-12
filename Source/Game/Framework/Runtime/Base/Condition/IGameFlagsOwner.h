@@ -6,7 +6,7 @@
  *          예전에는 리플렉션 베이스(`Component` 파생)가 등록 때 레지스트리 칸에 손으로 올랐다 — 지금은 형식의 인터페이스 표가 레지스트리 인터페이스 칸에 저절로 올린다.
  */
 #pragma once
-#include "Game/Framework/GameFrameworkExports.h"
+#include "Core/Base/Macros.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -65,12 +65,12 @@ def make_game_mode_files(name: str, include: str) -> dict[str, str]:
  *          결과는 베이스의 `MatchResult` 하나(키트 Phase 에 승패를 섞지 않는다), 팀은 판이 매긴 번호와 `isHostileTeam`, 체력은 칸 + `DepletingValue::take`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 
 namespace sw
@@ -185,6 +185,7 @@ def make_files(name: str, group: str) -> dict[str, str]:
  * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Base/TypeAliases.h"
@@ -195,7 +196,6 @@ def make_files(name: str, group: str) -> dict[str, str]:
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
@@ -282,13 +282,12 @@ namespace sw
  * @brief {name} 카탈로그의 항목 하나를 씬에 둡니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {{

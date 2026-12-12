@@ -3,13 +3,12 @@
  * @brief 쓰러진 아레나 유닛의 모습 — 디렉터가 걷을 때까지 메시를 납작하게 누릅니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

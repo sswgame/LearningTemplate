@@ -4,12 +4,11 @@
  * @details 팩 바이트는 쿠커와 같은 쓰는 곳 하나(`PackStreamWriter`)가 만든다. 묶은 팩도 마운트 전에 같은 검사(`ModSession`)를 지난다 — 여기서는 경로 꼴과 크기 한계만 본다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

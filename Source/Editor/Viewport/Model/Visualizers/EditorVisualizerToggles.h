@@ -3,11 +3,10 @@
  * @brief 뷰포트 시각화의 켬/끔을 id 로 보관합니다(ImGui 없음 — EditorTest 가 테스트합니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

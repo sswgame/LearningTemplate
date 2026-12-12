@@ -31,6 +31,7 @@
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/Futex.h"
@@ -42,7 +43,6 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"

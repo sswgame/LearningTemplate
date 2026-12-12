@@ -6,13 +6,12 @@
  *          개발 명령 screenshot · 에디터 버튼과 같은 길)로 한 장씩 맡긴다. 언리얼 자동화 스크린샷(`-AutomationScreenshot`)이 개발 모듈에 있는 것과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
 

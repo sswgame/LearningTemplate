@@ -12,7 +12,6 @@
 
 #include "Engine/Base/SceneKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 
 namespace sw

@@ -17,7 +17,6 @@
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 

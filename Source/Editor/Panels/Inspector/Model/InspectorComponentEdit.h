@@ -13,7 +13,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 
 namespace sw

@@ -21,8 +21,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 

@@ -14,6 +14,7 @@
  *          Nakama Friends(친구, 보낸 신청, 받은 신청, 막음 상태와 방향 있는 행 둘)와 같은 구조이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
@@ -26,7 +27,6 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.h"

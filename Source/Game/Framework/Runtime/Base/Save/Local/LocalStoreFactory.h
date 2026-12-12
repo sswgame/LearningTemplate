@@ -10,13 +10,13 @@
  *          (파일 바닥에 메모리 자리, 메모리 바닥에 디스크 자리 - 다른 바닥으로 바꾸지 않는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
 namespace sw

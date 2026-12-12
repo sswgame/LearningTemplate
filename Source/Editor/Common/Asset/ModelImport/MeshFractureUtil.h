@@ -17,13 +17,12 @@
  *          에디터의 모델 임포트(`ModelImporter`)만 부르는 굽기 단계라 에디터에 둔다 — 런타임은 구운 `FractureAsset` 만 읽고, 2D 런타임 쪼개기와 함께 쓰는 설정은 `FractureSettings.h` 다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
-
-#include "Editor/Common/EditorExports.h"
 
 #include "Engine/Asset/BakeStageList.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"

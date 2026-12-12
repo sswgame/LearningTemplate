@@ -3,13 +3,13 @@
  * @brief 플레이어 한 명의 상태(진행 플래그)를 조종자 오브젝트에 두는 컴포넌트입니다. 언리얼 `APlayerState` 자리입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

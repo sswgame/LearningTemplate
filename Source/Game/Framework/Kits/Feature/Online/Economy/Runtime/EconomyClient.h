@@ -8,11 +8,11 @@
  *          - 요청은 `call<EconomyMethod::Purchase>( request, onReply, key )` 이고 규칙은 `OnlineProtocolClient` 에 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 

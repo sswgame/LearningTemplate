@@ -12,6 +12,7 @@
  *          자동화는 `Schedule.*` 감시 값(NPC id)과 `Object.*` 감시 값(`Villager.<id>`)으로 본다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -23,7 +24,6 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"

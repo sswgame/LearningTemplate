@@ -3,10 +3,10 @@
  * @brief 활성자가 들어오면 미니게임으로 들어가는 볼륨입니다 — 맵의 장소 · 사물(오락실 기계 · 카드 탁자)이 미니게임으로 들어가는 자리입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

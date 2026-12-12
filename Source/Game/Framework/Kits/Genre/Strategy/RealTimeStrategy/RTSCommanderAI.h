@@ -13,7 +13,6 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"

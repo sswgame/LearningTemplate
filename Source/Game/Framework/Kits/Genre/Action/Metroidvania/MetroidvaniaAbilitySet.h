@@ -12,7 +12,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -17,7 +17,6 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Client/RhythmHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"

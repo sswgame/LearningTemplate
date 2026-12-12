@@ -16,8 +16,6 @@
 
 #include "Engine/Base/EngineConstants.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class AreaGraph;

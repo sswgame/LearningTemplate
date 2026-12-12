@@ -8,7 +8,6 @@
 
 #include "Engine/Curve/BlendCurve.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 
 namespace sw

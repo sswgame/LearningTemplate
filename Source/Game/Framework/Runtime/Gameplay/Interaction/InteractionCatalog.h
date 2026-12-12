@@ -38,7 +38,6 @@
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"

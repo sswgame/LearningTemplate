@@ -7,6 +7,7 @@
  *          - client secret 은 쓰지 않는다. 배포된 클라이언트는 비밀을 지킬 수 없으므로 공개 클라이언트와 PKCE 를 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -16,7 +17,6 @@
 #include "Engine/Network/HTTPServer.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"

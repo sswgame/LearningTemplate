@@ -4,7 +4,7 @@
  * @details 전용 서버는 이 소스를 짓지 않는다.
  */
 #pragma once
-#include "Game/Framework/GameFrameworkExports.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

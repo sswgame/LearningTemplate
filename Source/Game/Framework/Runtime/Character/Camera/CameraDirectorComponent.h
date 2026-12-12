@@ -5,6 +5,7 @@
  *          Cinemachine 의 가상 카메라와 Brain 의 블렌드, 언리얼의 카메라 모드에 해당한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -24,7 +25,6 @@
 #include "Engine/Presentation/IUILayerVisibility.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirector.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraOcclusionFader.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"

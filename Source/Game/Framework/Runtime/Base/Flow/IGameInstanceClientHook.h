@@ -11,8 +11,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class GameFeatureScope;

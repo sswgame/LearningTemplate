@@ -3,6 +3,7 @@
  * @brief ReadDirectoryChangesW 와 IOCP 워커로 디렉터리 변경을 모읍니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Concurrency/atomic.h"
@@ -12,7 +13,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/FileWatch/FileWatcher.h"
 
 namespace sw

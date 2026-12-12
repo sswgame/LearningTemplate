@@ -12,8 +12,6 @@
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/EngineDevAPI.h"
-
 namespace sw
 {
     enum class AutomationStepHold : uint8;

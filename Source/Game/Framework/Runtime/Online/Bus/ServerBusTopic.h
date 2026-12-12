@@ -7,13 +7,13 @@
  *          - 읽기는 받은 버스 앞(`ServerBus`)을 함께 받는다. 실패는 그 앞의 읽기 기록(`ServerBusReadLog`)이 매번 세고 (타입, 결과, 받은 버전)마다 한 번 오류 로그를 남긴다. 부르는 쪽은 결과만 보고 버립니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 

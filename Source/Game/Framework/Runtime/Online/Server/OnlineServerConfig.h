@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/map.h"
@@ -20,8 +21,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Config/IConfig.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

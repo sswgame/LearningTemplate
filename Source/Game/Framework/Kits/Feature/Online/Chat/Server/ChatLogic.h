@@ -29,6 +29,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
@@ -42,7 +43,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"

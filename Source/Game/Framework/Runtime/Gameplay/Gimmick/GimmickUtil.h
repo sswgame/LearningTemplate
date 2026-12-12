@@ -5,11 +5,10 @@
  *          (`CharacterRayHit::deliverHit` → `GameObjectEvents::_hitReceived`, `HitInfo::_kind` = 피해 종류)로 깎는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

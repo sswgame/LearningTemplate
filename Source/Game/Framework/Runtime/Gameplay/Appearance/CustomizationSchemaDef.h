@@ -15,7 +15,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/PrefabAssetKind.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 

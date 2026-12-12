@@ -18,7 +18,6 @@
 #include "Engine/Navigation/INavMover.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"

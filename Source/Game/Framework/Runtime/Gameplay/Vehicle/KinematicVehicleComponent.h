@@ -18,7 +18,6 @@
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Movement/IBoostReceiver.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 

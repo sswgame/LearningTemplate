@@ -10,7 +10,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

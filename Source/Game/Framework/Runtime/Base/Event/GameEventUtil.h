@@ -20,7 +20,6 @@
 
 #include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw

@@ -3,9 +3,8 @@
  * @brief 오브젝트를 적의 대상으로 고를 수 있는지 한 자리에서 정합니다(AI 시각 · 포탑이 함께 묻는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

@@ -6,6 +6,7 @@
  *          속도를 받을 몸이 없어 놓은 자리에 남는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -17,8 +18,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Physics/PhysicsBodyType.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -5,14 +5,13 @@
  *          (폴더가 첨부하기 쉽고 의존이 늘지 않습니다). 게임 창(`~` 콘솔)과 에디터(Output Log 입력 줄, Report Bug 커맨드)가 같은 명령을 씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Renderer/Capture/ScreenshotLocalTime.h"

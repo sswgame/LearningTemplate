@@ -21,8 +21,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class IIntentRewindWorld;

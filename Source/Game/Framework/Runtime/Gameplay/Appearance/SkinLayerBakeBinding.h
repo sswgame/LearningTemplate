@@ -19,8 +19,6 @@
 
 #include "Engine/Graphics/Texture/TextureCache.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class MaterialInstance;

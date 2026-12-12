@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/StopToken.h"
@@ -15,7 +16,6 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
 #include "Engine/Content/AssetGUID.h"

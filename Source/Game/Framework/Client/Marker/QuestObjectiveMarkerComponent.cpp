@@ -10,7 +10,6 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"

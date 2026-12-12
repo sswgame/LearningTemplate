@@ -15,7 +15,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"

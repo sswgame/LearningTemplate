@@ -3,14 +3,13 @@
  * @brief 이 실행에서 컴파일된 셰이더를 요청이 있을 때 다시 컴파일합니다(수동 리로드).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/DelegateSlot.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"

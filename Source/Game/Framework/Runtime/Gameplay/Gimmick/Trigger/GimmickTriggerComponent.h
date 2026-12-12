@@ -6,6 +6,7 @@
  *          모두 그대로 동작한다. 이 컴포넌트는 차원을 구분하지 않는다. 같은 오브젝트에 트리거 콜라이더를 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
@@ -14,7 +15,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

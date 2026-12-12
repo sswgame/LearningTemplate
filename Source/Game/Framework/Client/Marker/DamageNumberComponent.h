@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/Color.h"
@@ -7,8 +8,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

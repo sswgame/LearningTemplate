@@ -5,6 +5,7 @@
  *          글 `Details` · `Stats` · `Weight` · `Status`, 동작 메뉴 패널 `Actions`(명령 `ActUse` · `ActEquip` · `ActSplit` · `ActDrop` · `ActClose` 단추, 처음엔 접힘), 명령 `Sort` · `Filter` · `Close` 단추.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
@@ -16,7 +17,6 @@
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Game/Framework/Client/Inventory/InventoryViewModel.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 namespace sw

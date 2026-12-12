@@ -10,7 +10,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 

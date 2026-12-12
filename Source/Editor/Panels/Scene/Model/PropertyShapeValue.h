@@ -6,12 +6,11 @@
  *          손잡이 도구 View 가 셰이프 · 씬 헤더 없이 들 수 있게 값만 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {

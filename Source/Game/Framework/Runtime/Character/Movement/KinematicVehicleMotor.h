@@ -26,7 +26,6 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

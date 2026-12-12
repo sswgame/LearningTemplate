@@ -10,6 +10,7 @@
  *          한 스레드가 쓴다(`HTTPClient` 가 잠금 안에서 부른다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
@@ -21,7 +22,6 @@
 
 #include "Engine/Network/HTTPMessageParser.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"
 

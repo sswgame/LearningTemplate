@@ -5,10 +5,9 @@
  *          캐릭터 컨트롤러를 쓰는 몸은 그쪽이 같은 일을 하므로 쓰지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

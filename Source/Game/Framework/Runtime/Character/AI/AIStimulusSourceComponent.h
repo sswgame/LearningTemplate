@@ -12,7 +12,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

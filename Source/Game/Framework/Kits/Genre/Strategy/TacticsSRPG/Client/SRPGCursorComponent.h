@@ -6,6 +6,7 @@
  *          명령과 그리기는 틱 뒤 게임 스레드에서 한다(디렉터 규칙도 틱 뒤에 돈다 — `GameModeComponent::kTickReadSafe`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -16,7 +17,6 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -5,13 +5,13 @@
  *          테마 색은 그리는 쪽이 푼다 — 값에는 색 역할(`EditorVisualizerColorRole`)만 든다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 
 #include "Engine/Physics/IPhysicsDebugRenderer.h"

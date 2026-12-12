@@ -15,8 +15,6 @@
 
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class GameObjectManager;

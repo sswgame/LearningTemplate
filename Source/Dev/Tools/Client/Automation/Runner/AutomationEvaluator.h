@@ -16,7 +16,6 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
 

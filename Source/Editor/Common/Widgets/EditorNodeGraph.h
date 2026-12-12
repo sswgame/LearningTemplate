@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -14,7 +15,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Asset/GraphCommentBox.h"

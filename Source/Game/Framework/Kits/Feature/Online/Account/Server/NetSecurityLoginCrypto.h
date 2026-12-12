@@ -6,7 +6,8 @@
  *          계정 키트의 `initialize` 가 `isPasswordHashSupported` 로 Argon2id 를 쓸 수 있는지 한 번 확인한다. 쓸 수 없으면(OpenSSL 3.2 미만) 기동 오류로 멈추며, 대체 해시는 없다.
  */
 #pragma once
-#include "Game/Framework/GameFrameworkExports.h"
+#include "Core/Base/Macros.h"
+
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 
 namespace sw

@@ -6,14 +6,13 @@
  *          핫 리로드는 옛 이미지의 등록자를 뗀 뒤 새 이미지의 등록자를 붙여 같은 이름이 겹치지 않는다(`ModuleImageLoadScope`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

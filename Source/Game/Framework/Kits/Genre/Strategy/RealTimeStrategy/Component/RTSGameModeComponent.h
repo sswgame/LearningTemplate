@@ -7,12 +7,12 @@
  *          바탕을 `MatchGameModeComponent` 로 둔 것은 교전 판의 끝(`finishMatch`) 때문이다. 공유 땅 디렉터는 판을 끝내지 않고 걸음(`updateMatch`)만 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"

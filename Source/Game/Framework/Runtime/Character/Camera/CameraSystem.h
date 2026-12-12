@@ -20,8 +20,6 @@
 
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Object/ComponentHandle.h"
 
 namespace sw

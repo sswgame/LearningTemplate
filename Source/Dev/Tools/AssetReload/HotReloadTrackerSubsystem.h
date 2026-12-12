@@ -8,6 +8,7 @@
  *          플레이 중 리로드 시나리오가 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.LastMs.<길>` 로 본다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -15,8 +16,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 

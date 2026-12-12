@@ -5,13 +5,12 @@
  *          이제 그 틀은 여기 하나이고 키트는 항목 하나를 읽는 함수만 준다. 경로는 키트 설정 읽기(`OnlineServerKitEntry::resolveFile`)가 이미 풀었다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

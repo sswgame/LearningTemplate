@@ -7,6 +7,7 @@
  *          화면은 요청을 보내지 않고 모델을 읽는다(틱마다 `FriendList::update` 로 알림을 반영한다). 모델이 먼저 사라지면 화면이 닫힌다(`WeakRef`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
@@ -14,7 +15,6 @@
 #include "Engine/Presentation/UIStatusViewModel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 
 namespace sw

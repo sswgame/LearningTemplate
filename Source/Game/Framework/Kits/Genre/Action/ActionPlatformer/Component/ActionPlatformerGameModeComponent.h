@@ -9,6 +9,7 @@
  *          장르 완결 루프 시나리오: `game/testbed/automation/kitdemo_actionplatformer.scenario.xml`, 부활: `game/testbed/automation/kitdemo_respawn.scenario.xml`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -20,7 +21,6 @@
 
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerBody.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"

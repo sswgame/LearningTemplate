@@ -8,7 +8,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"

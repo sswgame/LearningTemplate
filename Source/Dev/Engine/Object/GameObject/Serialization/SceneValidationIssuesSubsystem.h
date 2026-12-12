@@ -4,7 +4,8 @@
  * @details 결과를 쓰는 쪽은 오브젝트 검증(`ObjectValidation`)이고 읽는 쪽은 에디터(맵 검사 · 상태줄 · 인스펙터)다. 배포에서는 아무도 읽지 않아 이 표가 없다.
  */
 #pragma once
-#include "Dev/Engine/EngineDevAPI.h"
+#include "Core/Base/Macros.h"
+
 #include "Dev/Engine/Reflection/ValidationIssueLog.h"
 
 #include "Engine/Base/EngineMinimal.h"

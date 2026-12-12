@@ -5,10 +5,9 @@
  *          언리얼 Gameplay Debugger 카테고리가 대상 형식 밖 개발 모듈에서 공개 상태를 읽어 줄을 적는 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-
-#include "Dev/Game/GameFrameworkDevAPI.h"
 
 namespace sw
 {

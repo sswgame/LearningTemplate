@@ -10,7 +10,6 @@
 
 #include "Engine/Scene/SceneSubLevelCapture.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"

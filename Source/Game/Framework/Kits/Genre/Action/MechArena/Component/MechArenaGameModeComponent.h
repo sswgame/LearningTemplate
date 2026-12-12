@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
@@ -22,7 +23,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

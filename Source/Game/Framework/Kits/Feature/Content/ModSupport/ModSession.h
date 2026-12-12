@@ -13,6 +13,7 @@
  *          모든 크기는 읽기 전에 한계(`ModSupportSettings`)와 견준다. 검사와 마운트 사이에 파일을 바꾸는 틈은 설치 폴더 쓰기 권한이 곧 신뢰라는 가정이 막는다(패치 팩과 같다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -20,7 +21,6 @@
 
 #include "Engine/Object/Component/DeclarationTableSubsystem.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 

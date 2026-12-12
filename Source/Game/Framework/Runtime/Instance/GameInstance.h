@@ -3,6 +3,7 @@
  * @brief IGame 의 공통 수명주기와 GamePack 배선을 맡고, 상태 스냅샷 봉투(`GameStateSnapshot`)에 수명주기 훅을 끼워 부릅니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -17,7 +18,6 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"

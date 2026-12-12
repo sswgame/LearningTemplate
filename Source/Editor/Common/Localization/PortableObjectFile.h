@@ -23,8 +23,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw
 {
     /** @brief PO 항목 하나입니다. */

@@ -12,8 +12,6 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

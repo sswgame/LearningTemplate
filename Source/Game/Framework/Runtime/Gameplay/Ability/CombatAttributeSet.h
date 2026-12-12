@@ -3,9 +3,9 @@
  * @brief 전투 게임이 흔히 쓰는 어트리뷰트 세트와 그 규칙입니다. 체력, 마나, 공격력, 방어, 이동 속도가 들어 있습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
 
 namespace sw

@@ -30,7 +30,6 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"

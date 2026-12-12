@@ -10,7 +10,6 @@
 #include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 
 namespace sw

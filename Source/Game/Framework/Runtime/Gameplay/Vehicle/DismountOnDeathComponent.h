@@ -9,7 +9,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthListener.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

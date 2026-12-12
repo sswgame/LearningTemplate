@@ -4,7 +4,7 @@
  * @details 이동기(캐릭터 층)는 이것만 찾고 어빌리티 시스템(Gameplay 층)을 모른다 — 언리얼 CMC 가 GAS 를 링크하지 않고 값만 받는 나눔이다.
  */
 #pragma once
-#include "Game/Framework/GameFrameworkExports.h"
+#include "Core/Base/Macros.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

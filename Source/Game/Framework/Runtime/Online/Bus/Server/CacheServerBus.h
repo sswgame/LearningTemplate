@@ -8,6 +8,7 @@
  *          - 라우터의 `poll` 가 메시지를 버스 큐에 넣고, `pollMessages` 가 큐를 비웁니다. 호스트 `tick` 이 이 순서로 부릅니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -15,7 +16,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 
 namespace sw

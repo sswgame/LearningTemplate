@@ -10,8 +10,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     struct GameSettings;

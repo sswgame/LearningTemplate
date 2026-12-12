@@ -11,6 +11,7 @@
  *          EOS Lobbies, PlayFab Lobby(서비스 쪽 공유 상태와 소유자 넘김), Nakama Parties(파티장과 초대)와 같은 규칙이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -20,7 +21,6 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/CacheRecordUpdater.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"

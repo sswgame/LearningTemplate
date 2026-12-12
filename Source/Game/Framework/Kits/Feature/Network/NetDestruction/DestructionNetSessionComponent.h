@@ -32,7 +32,6 @@
 
 #include "Engine/Scene/SceneObjectHash.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 

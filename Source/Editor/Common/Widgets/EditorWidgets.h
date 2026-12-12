@@ -3,6 +3,7 @@
  * @brief 에디터 창들이 함께 쓰는 ImGui 위젯입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
@@ -12,7 +13,6 @@
 #include "Core/Math/Color.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"

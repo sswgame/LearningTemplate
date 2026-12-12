@@ -15,8 +15,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class INetSecurityProvider;

@@ -68,12 +68,12 @@ sw_add_game_framework_kit(Game_{name})
  * @details 결과는 두 층이다. 업무 결과(`{name}Result`)는 응답의 `_result` 이고, 로그인 없음 · 깨진 요청 · 일시 장애는 공통 범주(`OnlineError`)로 `OnlineResult::_errorCode` 에 온다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"

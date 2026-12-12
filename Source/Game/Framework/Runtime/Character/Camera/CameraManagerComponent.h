@@ -4,6 +4,7 @@
  *        Cinemachine Brain). 씬의 카메라는 용도(`CameraRole`: 플레이어 시점, 보조, 캡처)별로 레지스트리(`CameraRegistry`)에 있습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -13,7 +14,6 @@
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"

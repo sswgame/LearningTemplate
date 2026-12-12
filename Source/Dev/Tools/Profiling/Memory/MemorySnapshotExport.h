@@ -7,6 +7,7 @@
  *          언리얼 CSV 프로파일러(`-csvExitOnCompletion`), 유니티 Memory Profiler 표의 복사.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -14,7 +15,6 @@
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 
 #include "Engine/Config/ConfigFileID.h"

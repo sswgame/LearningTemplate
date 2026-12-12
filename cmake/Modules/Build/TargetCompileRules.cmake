@@ -9,7 +9,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 #   값은 `Core/Base/Macros.h` 의 원시 매크로 이름이다(`-DSW_GAME_API=SW_DLL_IMPORT`). 플랫폼 갈래는 그 헤더 한 곳에 남고 헤더마다 3 갈래 조건문을 복사하지 않는다.
 #   LIB_TYPE SHARED · MODULE: 자기는 내보내기(PRIVATE), 링크한 쪽은 가져오기(INTERFACE). STATIC(정적 모듈 구성): 둘 다 기본값(PUBLIC).
 #   OBJECT: 그 종류의 DLL 안에 드는 오브젝트라 내보내기만 준다(PRIVATE). INTERFACE 를 주면 오브젝트를 링크한 DLL 에서 내보내기와 가져오기가 부딪힌다.
-#   링크하지 않은 타깃에는 매크로가 없어 그 헤더를 읽으면 컴파일이 멈춘다(`DevToolsAPI.h` 등의 #error). 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다
+#   링크하지 않은 타깃에는 매크로가 없어 그 매크로를 쓴 선언에서 컴파일이 멈춘다(런타임 타깃은 TargetLayers 가드가 `Dev/` include 부터 막는다). 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다
 #   (언리얼도 모듈 소스는 그 모듈만 짓는다). 그런 타깃은 라이브러리를 링크하거나 OBJECT 부분으로 그 DLL 에 넣는다.
 #   ENGINE(`SW_API`) · MODULE · MODULE_SHARED(진입점 `SW_MODULE_API`)는 표지(`SW_EXPORTS` · `SW_IMPORTS` · `SW_MODULE_EXPORTS`)를 주고 Macros.h 가 고른다.
 #   Core 헤더는 Engine 을 링크하지 않는 도구도 읽기 때문이다.

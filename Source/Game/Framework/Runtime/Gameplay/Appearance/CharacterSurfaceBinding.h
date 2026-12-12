@@ -15,8 +15,6 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     struct SurfaceChannelDef;

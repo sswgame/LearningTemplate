@@ -13,7 +13,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 
 namespace sw

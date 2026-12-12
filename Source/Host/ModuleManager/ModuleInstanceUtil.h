@@ -3,6 +3,7 @@
  * @brief 모듈 라이브러리에서 API 표를 받고 인스턴스를 만들고 내리는 절차입니다. 게임(`GameHostLoop`)과 에디터(`EditorHostModule`)가 같은 절차를 씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
@@ -12,7 +13,6 @@
 #include "Engine/Graphics/RHI/RHI.h"
 
 #include "Host/ModuleAPI/ABI/ModuleABIMacros.h"
-#include "Host/ModuleManager/ModuleManagerAPI.h"
 
 #include "sw/config/ConfigConstants.h"
 

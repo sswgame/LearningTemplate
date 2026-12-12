@@ -5,7 +5,7 @@
  *          없는 이름 · 열거자는 생성 · 컴파일 오류라 여기서 풀다 실패하는 길이 없다. 에디터 기능이라 배포 구성은 짓지 않는다(Editor 빌드 단위).
  */
 #pragma once
-#include "Editor/Common/EditorExports.h"
+#include "Core/Base/Macros.h"
 
 #include "Engine/Base/EngineMinimal.h"
 

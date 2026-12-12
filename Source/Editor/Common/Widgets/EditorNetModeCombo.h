@@ -3,9 +3,8 @@
  * @brief 툴바와 Multiplayer 창이 같이 그리는 Net Mode 고르기(Standalone · 전용 서버 · 리슨 호스트 + 플레이어 수)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {

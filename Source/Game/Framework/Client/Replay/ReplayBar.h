@@ -18,8 +18,6 @@
 
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     class ReplaySubsystem;

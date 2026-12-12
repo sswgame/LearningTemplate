@@ -23,7 +23,6 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActivationResult.h"

@@ -9,7 +9,6 @@
 
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

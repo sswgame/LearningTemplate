@@ -22,6 +22,7 @@
  *          틱 밖에서 처리. 스냅숏은 씬을 도는 동안 찍지 않는다), 실행 전역 변수 `-gv_firstMinigame=<이름>`(첫 씬 `gv_firstScene` 보다 위, `enterFirstMinigame`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -34,7 +35,6 @@
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/SceneSubLevelCapture.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"

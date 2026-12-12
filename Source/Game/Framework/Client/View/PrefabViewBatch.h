@@ -6,13 +6,13 @@
  *          프리팹의 첫 메시가 자리 · 크기 · 색을 받는다. 자리 · 크기는 프리팹이 적은 값에 더하고 곱한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

@@ -11,8 +11,6 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     struct AppearancePlacement;

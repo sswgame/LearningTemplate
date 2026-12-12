@@ -1,7 +1,7 @@
 {
   "_comment": "다이어트한 헤더의 pch 밖 포함 수 상한(Scripts/lint/rules/header_include_limits.py, docs/agents/CppStyle.md Includes and layers). 키는 저장소 기준 헤더 경로, non-pch 는 상한, _reason 은 그 헤더를 다이어트한 까닭이다. 늘면 지고, 줄면 `--ratchet` 이 낮춘다. 올리는 길은 없다.",
   "_files": {
-    "Source/Editor/Common/GUI/Panel/EditorPanel.h": {"non-pch": 2, "_reason": "문서 종류는 값만(종류 등록 표 EditorAssetTypeRegistry.h 대신 EditorAssetType.h), 창 틀 값(EditorChrome.h)은 앞 선언"},
+    "Source/Editor/Common/GUI/Panel/EditorPanel.h": {"non-pch": 1, "_reason": "문서 종류는 값만(종류 등록 표 EditorAssetTypeRegistry.h 대신 EditorAssetType.h), 창 틀 값(EditorChrome.h)은 앞 선언"},
     "Source/Engine/Asset/AssetRef.h": {"non-pch": 4, "_reason": "캐시 템플릿은 앞선 선언만 둔다 — acquire · request 를 부르는 TU 는 대상 종류의 헤더가 SharedAssetCache.h 를 읽는다"},
     "Source/Engine/Asset/Cache/AssetCacheBase.h": {"non-pch": 1, "_reason": "리로드 함수 형식은 AssetID · ReloadResult 를 앞선 선언으로 쓰고, 등록 매크로 · 리로드 함수 고르기(getAssetCacheReloadFunction · BuildConfig.h)는 BuiltInAssetCache.h 에 둔다"},
     "Source/Engine/Asset/Cache/SharedAssetCache.h": {"non-pch": 2, "_reason": "acquire 반환형 SharedAssetRef · 판 WeakInternVersion · 로드 핸들 AssetHandle 은 앞선 선언 — acquire 를 부르는 TU 가 SharedAssetRef.h, 핸들을 들거나 request 를 부르는 TU 가 SharedAssetLoadOperation.h 를 읽는다"},
@@ -39,9 +39,9 @@
     "Source/Foundation/Reflection/TypeDesc.h": {"non-pch": 7, "_reason": "생성 코드의 서술자 표는 형식 정보를 모른다 — TypeInfo.h · PropertyInfo.h · EnumInfo.h · FunctionInfo.h 를 포함하지 않는다"},
     "Source/Foundation/Reflection/TypeInfo.h": {"non-pch": 8, "_reason": "캐스트 머리 · 상수는 직접 포함하고, 메타데이터 상자 사슬로 오던 컨테이너 래퍼 · 글 주소를 끌지 않는다"},
     "Source/Foundation/Reflection/TypeRegistry.h": {"non-pch": 4, "_reason": "형식 정보를 포인터로만 다룬다 — TypeInfo.h · ReflectionCast.h 대신 ReflectionFwd.h, 멤버를 읽는 몸통은 cpp, 생성 코드의 등록자는 TypeRegistrar.h"},
-    "Source/Game/Framework/Runtime/Base/GameData/XMLCatalog.h": {"non-pch": 1, "_reason": "AssetID 는 참조로만 받는다(앞선 선언) — 캐시를 선언하는 카탈로그 헤더는 SharedAssetCache.h 를 직접 포함한다"},
-    "Source/Game/Framework/Runtime/Gameplay/Inventory/Wallet.h": {"non-pch": 12, "_reason": "지갑만 쓰는 TU 가 가게 카탈로그 · 인벤토리 · 조건식을 끌어오지 않게 Shop.h 에서 나눴다"},
-    "Source/Game/Framework/Runtime/Instance/GameInstance.h": {"non-pch": 52, "_reason": "복제 채널은 가상 훅의 참조 인자로만 받는다 — NetMessageChannel.h(복제 배치 · 리플렉션 레지스트리 사슬) 대신 전방 선언. 값으로 드는 SaveLock 은 구독 id 를 목록 끝 id 에서 매겨 IDAllocator.h 를 들이지 않는다"},
-    "Source/Game/Framework/Runtime/Online/Service/OnlineServiceClient.h": {"non-pch": 15, "_reason": "프로토콜 항목은 참조로만 돌려준다 — OnlineProtocolRegistry.h(고정 배치 코덱 사슬) 대신 전방 선언"}
+    "Source/Game/Framework/Runtime/Base/GameData/XMLCatalog.h": {"_reason": "AssetID 는 참조로만 받는다(앞선 선언) — 캐시를 선언하는 카탈로그 헤더는 SharedAssetCache.h 를 직접 포함한다"},
+    "Source/Game/Framework/Runtime/Gameplay/Inventory/Wallet.h": {"non-pch": 11, "_reason": "지갑만 쓰는 TU 가 가게 카탈로그 · 인벤토리 · 조건식을 끌어오지 않게 Shop.h 에서 나눴다"},
+    "Source/Game/Framework/Runtime/Instance/GameInstance.h": {"non-pch": 51, "_reason": "복제 채널은 가상 훅의 참조 인자로만 받는다 — NetMessageChannel.h(복제 배치 · 리플렉션 레지스트리 사슬) 대신 전방 선언. 값으로 드는 SaveLock 은 구독 id 를 목록 끝 id 에서 매겨 IDAllocator.h 를 들이지 않는다"},
+    "Source/Game/Framework/Runtime/Online/Service/OnlineServiceClient.h": {"non-pch": 14, "_reason": "프로토콜 항목은 참조로만 돌려준다 — OnlineProtocolRegistry.h(고정 배치 코덱 사슬) 대신 전방 선언"}
   }
 }

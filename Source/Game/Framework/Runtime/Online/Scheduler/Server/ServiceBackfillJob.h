@@ -6,11 +6,11 @@
  *          서비스의 틱 스레드에서만 쓴다. 예약 테이블이 이 객체의 함수를 부르므로 옮기지 않는다(서비스 멤버로 둔다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"

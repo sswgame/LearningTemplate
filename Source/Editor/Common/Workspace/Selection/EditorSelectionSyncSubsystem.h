@@ -10,12 +10,12 @@
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 
 namespace sw

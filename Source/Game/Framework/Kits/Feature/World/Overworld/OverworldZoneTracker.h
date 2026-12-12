@@ -12,8 +12,6 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     /** @brief 카메라가 머물 타일 경계입니다. */

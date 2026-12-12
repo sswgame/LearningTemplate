@@ -3,7 +3,8 @@
  * @brief 미리보기 창(`EditorPreviewPanel`)의 뷰포트 위에 창 선택의 트랜스폼 기즈모를 놓고, 클릭 피킹을 창 선택에 놓습니다.
  */
 #pragma once
-#include "Editor/Common/EditorExports.h"
+#include "Core/Base/Macros.h"
+
 #include "Editor/Viewport/EditorViewportGizmo.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"

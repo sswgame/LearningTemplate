@@ -29,7 +29,6 @@
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"

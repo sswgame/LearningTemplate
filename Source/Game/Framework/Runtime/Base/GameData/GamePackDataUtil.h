@@ -5,10 +5,9 @@
  *          프레임워크는 게임 이름을 모르므로 팩 루트는 부르는 쪽이 넘긴다(게임 인스턴스는 자기 `GamePack::_packRoot`, 에디터 확장은 활성 게임의 `game::getSubsystem<const GameConfig>()._packRoot.get()`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

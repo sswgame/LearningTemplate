@@ -3,11 +3,11 @@
  * @brief 에디터 토스트 알림 큐입니다(에디터 범위 소유, ImGui 없음). 그리기는 `EditorNotificationView` 가 합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Notification/NotificationItem.h"
 

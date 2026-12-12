@@ -3,11 +3,10 @@
  * @brief 커브 편집기의 화면 ↔ 커브 좌표 계산입니다(ImGui 없음 — EditorTest 가 테스트합니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {

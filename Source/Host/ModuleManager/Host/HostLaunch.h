@@ -10,6 +10,7 @@
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
@@ -23,7 +24,6 @@
 
 #include "Host/ModuleAPI/Service/IModuleStateTable.h"
 #include "Host/ModuleManager/Host/IHostDevLayer.h"
-#include "Host/ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
 {

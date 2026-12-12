@@ -17,8 +17,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/LogRecord.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 #include "Framework/LogCheck.h"
 
 namespace sw

@@ -13,8 +13,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

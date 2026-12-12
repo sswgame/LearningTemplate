@@ -10,8 +10,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     /** @class ISnapshotFaultHook @brief 스냅샷 복원에 결함을 주입하는 쪽입니다. 게임 스레드에서 부릅니다. */

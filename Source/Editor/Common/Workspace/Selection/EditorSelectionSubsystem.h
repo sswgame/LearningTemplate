@@ -3,6 +3,7 @@
  * @brief 에디터의 게임오브젝트 및 애셋 다중 선택 상태 관리자 (에디터 범위 소유)
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -11,7 +12,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 
 #include "Engine/Input/RawInputEvent.h"

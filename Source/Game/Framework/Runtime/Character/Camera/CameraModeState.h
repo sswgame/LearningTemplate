@@ -13,7 +13,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Ray.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 namespace sw

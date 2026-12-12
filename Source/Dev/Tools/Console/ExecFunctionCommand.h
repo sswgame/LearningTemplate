@@ -5,12 +5,11 @@
  *          가리키지 않는다. 인자 글은 메서드 인자 형식으로 바꾼다(`ReflectionInvoke::callWithText`) — 명령마다 손으로 적던 오브젝트 찾기 · 인자 읽기를 대신한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-
-#include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {

@@ -20,7 +20,6 @@
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -3,13 +3,13 @@
  * @brief 타일 스텝 이동 FSM(Idle / Walk / Interact)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

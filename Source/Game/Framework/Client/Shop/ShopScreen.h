@@ -5,6 +5,7 @@
  *          (견본: `Content/common/ui/shop/shop.ui.xml`). 화면 스택 · 확인 대화 상자 · 패드 포커스는 엔진 런타임 UI 의 것을 그대로 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -14,7 +15,6 @@
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Game/Framework/Client/Shop/ShopViewModel.h"
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 
 namespace sw

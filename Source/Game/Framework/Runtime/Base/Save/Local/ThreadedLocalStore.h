@@ -5,6 +5,7 @@
  *          (로그, 파일 감시, SQL 풀과 같은 규칙). `shutdown` 은 남은 쓰기와 지우기를 끝까지 마치고 합류한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -12,7 +13,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/DedicatedWorker.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 

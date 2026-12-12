@@ -17,10 +17,9 @@
  *          | `ai.state` | `state` | 판단 상태 이름(감시 값 `AI.State`)을 정한다 |
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -8,14 +8,13 @@
  *          서비스 스레드 하나에서 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {

@@ -7,6 +7,7 @@
  *          곡을 깨면 `win`(상금), 라이프가 다하면 `lose` 로 미니게임을 끝낸다. 시나리오: `game/rhythm/automation/rhythm.scenario.xml`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -15,7 +16,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmPlaySession.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

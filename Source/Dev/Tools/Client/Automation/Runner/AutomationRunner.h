@@ -24,7 +24,6 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
-#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 #include "Engine/Content/AssetID.h"

@@ -6,6 +6,7 @@
  *          월드 상태의 설정(시계 · 계절 · 공유 땅)은 이 디렉터의 씬 데이터 하나다 — 뒤에 붙은 다른 키트의 디렉터(마을 · 집 부지)가 같은 판을 쓴다. 농부가 손으로 짓는 농장은 `FarmGameModeComponent` 다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -16,7 +17,6 @@
 #include "Engine/Behavior/FlagName.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"

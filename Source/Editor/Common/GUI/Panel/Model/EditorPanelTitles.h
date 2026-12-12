@@ -6,11 +6,10 @@
  *          창을 이름으로 찾는 곳(`FindWindowByName` · `SetWindowFocus` · `DockBuilderDockWindow`)은 `makeWindowID` 를 넘긴다 — ImGui 는 "###" 뒤만 해시한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringBuilder.h"
-
-#include "Editor/Common/EditorExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

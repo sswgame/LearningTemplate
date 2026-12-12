@@ -10,6 +10,7 @@
  *          언리얼에서는 캐릭터 블루프린트 · 애님 BP · 머티리얼 파라미터 콜렉션이 나눠 하는 일을, 데이터 프로필 하나와 이 컴포넌트로 모았다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -21,7 +22,6 @@
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
 #include "Foundation/Object/ComponentHandle.h"

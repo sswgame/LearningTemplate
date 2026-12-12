@@ -14,8 +14,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 namespace sw
 {
     struct AbsolutePosition;

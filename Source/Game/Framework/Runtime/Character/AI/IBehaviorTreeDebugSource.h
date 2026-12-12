@@ -3,11 +3,10 @@
  * @brief 컴포넌트에 안 붙은 행동 트리 실행기(예: RTS 지휘관 AI)를 행동 트리 창에 보이는 리플렉션 인터페이스입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -7,13 +7,13 @@
  *          마친 주문 번호를 경제 서비스에 영수증으로 보낼 때 `storeName` 에 이 이름을 싣는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw

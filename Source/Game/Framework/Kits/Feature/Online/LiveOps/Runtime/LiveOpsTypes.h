@@ -3,13 +3,13 @@
  * @brief 라이브 운영 키트의 타입입니다. 결과, 반복, 이벤트 정의, 클라이언트가 받는 열린 이벤트를 정의합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"

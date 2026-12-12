@@ -18,8 +18,6 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Tools/DevToolsAPI.h"
-
 #include "Foundation/Network/Connection/NetConnection.h"
 
 #if !defined( SW_SHIPPING )

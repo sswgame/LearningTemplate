@@ -3,9 +3,8 @@
  * @brief 월드 좌표를 뷰포트 화면 좌표(ImVec2)로 투영하고 마우스 아래 레이를 만듭니다(뷰포트 조각들이 함께 씁니다). ImGuizmo 행렬 배열은 Model 의 `EditorViewportProjection` 이 옮긴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Editor/Common/EditorExports.h"
 
 // ImGui 헤더를 프로젝트 헤더에서 include 하지 않는다. 화면 좌표 out 파라미터는 참조로만
 // 받으므로 전방 선언으로 충분하다 (EditorViewportGuides.h 의 ImDrawList 와 같은 방식).

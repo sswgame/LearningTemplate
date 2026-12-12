@@ -8,7 +8,6 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

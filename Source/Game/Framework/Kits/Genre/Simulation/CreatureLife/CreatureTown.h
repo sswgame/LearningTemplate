@@ -16,7 +16,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"

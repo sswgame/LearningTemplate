@@ -8,6 +8,7 @@
  *          장르 완결 루프 시나리오: `game/restaurantsim/automation/restaurantsim_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
@@ -17,7 +18,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

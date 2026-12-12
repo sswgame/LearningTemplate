@@ -3,14 +3,13 @@
  * @brief 팩의 미니게임 정의마다 입구 하나를 세우는 컴포넌트입니다 — 정의의 `portalSlot` 이 입구 자리다(허브 맵을 고치지 않고 입구를 더한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/PrefabAssetKind.h"
 #include "Engine/Object/Component/SceneComponent.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
