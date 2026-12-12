@@ -227,9 +227,7 @@ namespace sw
         void syncWindowSwapChainFormats();
         /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
         void beginFrameInternal() override;
-#if !defined( SW_SHIPPING )
         void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
-#endif
 
         /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
         void endFrameInternal( bool vsync, bool bPresent ) override;

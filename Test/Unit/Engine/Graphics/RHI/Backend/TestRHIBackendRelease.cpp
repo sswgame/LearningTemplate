@@ -256,7 +256,6 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     SW_EXPECT_EQUAL( 0u, registry.getBufferIndexCount( RHIBufferHandle{ 8 } ) );
 }
 
-#if !defined( SW_SHIPPING )
 /**
  * @brief [RHIBindlessRegistryTest] 점유는 주인 종류별로 산 칸과 최고 수를 센다. 다시 묶기는 수를 늘리지 않고, 해제 대기 칸은 산 칸이 아니며, 비우면 0 이다
  */
@@ -284,7 +283,6 @@ SW_TEST_CASE( RHIBindlessRegistryTest, OccupancyCountsLiveAndPeakPerOwnerKind )
     SW_EXPECT_EQUAL( 0u, registry.getOccupancy()._texture._live );
     SW_EXPECT_EQUAL( 0u, registry.getOccupancy()._texture._peak );
 }
-#endif
 
 /**
  * @brief [RHIBindlessRegistryTest] 다시 묶기는 번호를 그대로 두고 값과 주인을 옮긴다 — 새 주인의 목록에 오르고 옛 주인의 목록에서 빠진다(감사 R-6)

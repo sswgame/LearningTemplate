@@ -2641,7 +2641,6 @@ namespace sw
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( getFrameSlot() ), static_cast<float64>( _timestampPeriod ), _timestampFrame );
     }
 
-#if !defined( SW_SHIPPING )
     void VulkanRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
@@ -2650,7 +2649,6 @@ namespace sw
         out.addUAVRegistry( _uavRegistry.getOccupancy() ); // UAV 번호 공간 하나를 버퍼 · 텍스처 표 둘이 나눈다
         out.addUAVRegistry( _textureUAVRegistry.getOccupancy() );
     }
-#endif
 
     // 길이 유지(긴 함수 정리 기준): 펜스 대기 · 이미지 획득 · 기록 시작의 프레임 순서가 곧 의미라 나누지 않는다.
     void VulkanRHIDevice::beginFrameInternal()

@@ -2171,14 +2171,12 @@ namespace sw
         _timestampReadback->Unmap( 0, &emptyRange );
     }
 
-    #if !defined( SW_SHIPPING )
     void D3D12RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         out.addReadRegistry( _srvRegistry.getOccupancy() ); // SRV/CBV 표 하나에 텍스처 · 버퍼가 섞인다. 등록표가 주인 종류로 나눠 센다
         out.addUAVRegistry( _uavRegistry.getOccupancy() );
     }
-    #endif
 
     void D3D12RHIDevice::beginFrameInternal()
     {

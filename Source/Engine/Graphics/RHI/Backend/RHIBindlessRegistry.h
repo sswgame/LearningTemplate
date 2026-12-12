@@ -85,8 +85,12 @@ namespace sw
     {
         _mutex.unlock_shared();
     }
+#endif
 
-    /** @brief 번호 공간 하나의 산 칸 수와 그 최고 수입니다(배포 제외). 디스크립터 배열 크기를 정할 근거다. */
+    /**
+     * @brief 번호 공간 하나의 산 칸 수와 그 최고 수입니다. 디스크립터 배열 크기를 정할 근거다.
+     * @details 배포에도 센다. 이미 쥔 `_bindlessMutex` 아래의 정수 몇 개라 값이 싸고, 카운터로 내는 자리(`IRHIDevice::reportResourceCounts`)만 개발 구성이다.
+     */
     struct RHIBindlessOccupancy
     {
         uint32 _live{ 0 };
@@ -133,7 +137,6 @@ namespace sw
             _uav += registry._buffer;
         }
     };
-#endif
 
     /** @brief 비운 번호를 언제 다시 내는가입니다(`RHIBindlessRegistry::release`). */
     enum class RHIBindlessReuse : uint8
@@ -279,9 +282,7 @@ namespace sw
             ++_changeSerial; // 0 으로 되감지 않는다 — 비우기 앞에 적어 둔 값과 같아지면 바뀐 표를 바뀌지 않았다고 본다
             if ( _pAllocator == &_ownAllocator )
                 _ownAllocator.reset( _firstIndex );
-#if !defined( SW_SHIPPING )
             _occupancy = {};
-#endif
         }
 
         /**
@@ -370,9 +371,7 @@ namespace sw
                 unlinkOwner( _mapBufferIndex, owner._buffer, index );
                 unlinkOwner( _mapTextureIndex, owner._texture, index );
             }
-#if !defined( SW_SHIPPING )
             findOccupancy( _listEntry[index] ).remove();
-#endif
             _listEntry[index] = TEntry{};
             _listLink[index]  = static_cast<uint8>( RHIBindlessLink::Owned );
             ++_changeSerial;
@@ -422,18 +421,14 @@ namespace sw
         RHIBindlessLink getLink( RHIDescriptorIndex index ) const { return index < _listLink.size() ? static_cast<RHIBindlessLink>( _listLink[index] ) : RHIBindlessLink::Owned; }
         /** @brief 텍스처 @p texture 의 산 칸 수입니다(빌린 칸은 세지 않는다). */
         uint32 getTextureIndexCount( RHITextureHandle texture ) const { return countOwned( _mapTextureIndex, texture ); }
-#if !defined( SW_SHIPPING )
         /** @brief 주인 종류별 산 칸 수와 최고 수입니다. 장치가 `_bindlessMutex` 아래에서 읽어 프레임마다 카운터로 낸다(`IRHIDevice::reportResourceCounts`). */
         const RHIBindlessRegistryOccupancy& getOccupancy() const { return _occupancy; }
-#endif
 
     private:
         template <typename Handle>
         using OwnerIndexMap = unordered_map<Handle, vector<RHIDescriptorIndex>>;
 
-#if !defined( SW_SHIPPING )
         RHIBindlessOccupancy& findOccupancy( const TEntry& entry ) { return TOwnerOf{}( entry )._texture != nullptr ? _occupancy._texture : _occupancy._buffer; }
-#endif
 
         void store( RHIDescriptorIndex index, const TEntry& entry, RHIBindlessLink link )
         {
@@ -443,11 +438,9 @@ namespace sw
                 _listEntry.resize( index + 1 );
                 _listLink.resize( index + 1, static_cast<uint8>( RHIBindlessLink::Owned ) );
             }
-#if !defined( SW_SHIPPING )
             if ( isLive( index ) ) // `rebind` 는 산 칸을 덮는다. 옛 값의 종류에서 뺀다
                 findOccupancy( _listEntry[index] ).remove();
             findOccupancy( entry ).add();
-#endif
             _listEntry[index] = entry;
             _listLink[index]  = static_cast<uint8>( link );
             if ( link == RHIBindlessLink::Borrowed )
@@ -511,8 +504,6 @@ namespace sw
         RHIBindlessIndexAllocator*      _pAllocator;        ///< 자기 발급기 또는 다른 표와 나누는 발급기
         uint32                          _firstIndex;        ///< 자기 발급기가 내는 첫 번호(`clear` 가 여기로 되감는다)
         uint64                          _changeSerial{ 0 }; ///< `getChangeSerial`
-#if !defined( SW_SHIPPING )
-        RHIBindlessRegistryOccupancy _occupancy;
-#endif
+        RHIBindlessRegistryOccupancy    _occupancy;
     };
 } // namespace sw

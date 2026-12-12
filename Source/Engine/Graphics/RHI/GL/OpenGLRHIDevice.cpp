@@ -1323,7 +1323,6 @@ namespace sw
         return true;
     }
 
-#if !defined( SW_SHIPPING )
     void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
@@ -1331,7 +1330,6 @@ namespace sw
         out.addReadRegistry( _bufferRegistry.getOccupancy() );
         out.addUAVRegistry( _uavRegistry.getOccupancy() );
     }
-#endif
 
     void OpenGLRHIDevice::beginFrameInternal()
     {
