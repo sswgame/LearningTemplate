@@ -99,7 +99,7 @@ namespace sw
         shared_ptr<const OcclusionTileSnapshot> getSnapshot() const { return _mailbox.getLatest(); }
 
     private:
-        /** @brief 되읽기 요청 때의 메타데이터입니다(요청 번호 % 개수 로 찾는다). 요청한 프레임과 사본이 도착하는 프레임은 다르다. */
+        /** @brief 되읽기 요청 때의 메타데이터입니다. 요청한 프레임과 사본이 도착하는 프레임은 다르다. */
         struct ReadbackMeta
         {
             float4x4 _viewProj{};
@@ -109,7 +109,6 @@ namespace sw
             float32  _depthHeight{ 0.0f };
             uint8    _bValid{ SW_FALSE }; ///< 이 요청의 타일이 판정에 쓸 수 있는 프레임이었다(기록을 버리는 프레임이 아니었다)
         };
-        static constexpr uint32 kReadbackMetaCount = 8;
 
     private:
         /**
@@ -121,10 +120,8 @@ namespace sw
                             FrameViewTarget& target, const Barriers& barriers ) const;
 
     private:
-        RHIStructuredBuffer  _placeholder{};                         ///< 가림 판정을 보지 않는 컬링의 t2(float2 하나 — 최소 · 최대 깊이 1)
-        AsyncBufferReadback  _readback{};                            ///< 주 시점 가림 타일 되읽기 고리
-        ReadbackMeta         _arrReadbackMeta[kReadbackMetaCount]{}; ///< 요청마다의 뷰-투영 · 격자
-        uint64               _readbackSerial{ 0 };                   ///< 마지막 요청 번호
-        OcclusionTileMailbox _mailbox{};                             ///< 게임 스레드가 가져가는 가장 최근 사본
+        RHIStructuredBuffer                       _placeholder{}; ///< 가림 판정을 보지 않는 컬링의 t2(float2 하나 — 최소 · 최대 깊이 1)
+        AsyncBufferReadbackWithMeta<ReadbackMeta> _readback{};    ///< 주 시점 가림 타일 되읽기 고리(요청마다의 뷰-투영 · 격자)
+        OcclusionTileMailbox                      _mailbox{};     ///< 게임 스레드가 가져가는 가장 최근 사본
     };
 } // namespace sw

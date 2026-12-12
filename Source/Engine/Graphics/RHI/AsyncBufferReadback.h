@@ -7,6 +7,7 @@
  *          읽기 버퍼를 `kSlotCount` 개 돌려 쓰고, 모두 GPU 가 쓰는 중이면 `request` 가 false 를 돌려 그 프레임은 건너뛴다(기다리지 않는다).
  *          `shutdown` 뒤에 늦게 오는 통지는 아무것도 읽지 않고 슬롯만 비운다. `Abandoned` 통지를 받은 칸은 뒤 요청이 `Completed` 될 때까지 쓰지 않는다.
  *          칸이 모두 격리되면 `request` 가 복사 없는 완료 통지를 하나 걸어, 그 프레임이 끝나면 칸을 푼다.
+ *          요청 때의 값(뷰-투영 · 배치 목록)을 사본과 함께 받아야 하면 `AsyncBufferReadbackWithMeta` 를 쓴다(메타 칸을 손으로 두지 않는다).
  * @note 이 타입은 RHI ABI 가 아니라 그 위의 편의 계층입니다. 백엔드 모듈이 아니라 엔진이 씁니다.
  */
 #pragma once
@@ -69,5 +70,71 @@ namespace sw
         shared_ptr<State> _pState;
         uint32            _elementSize{ 0 };
         uint32            _elementCount{ 0 };
+    };
+
+    /**
+     * @class AsyncBufferReadbackWithMeta
+     * @brief `AsyncBufferReadback` 에 요청마다의 메타(@p TMeta, 요청 때의 뷰-투영 · 배치 목록 같은 값)를 붙인 고리입니다. 요청 번호(tag)는 이 형식이 매긴다.
+     * @details 메타는 요청 번호 % `kMetaCount` 칸에 두고 칸을 채운 요청 번호를 함께 적는다. 가져올 때 번호가 다르면 뒤 요청이 그 칸을 덮은 것이라 버린다
+     *          (못 기다린 비우기가 이어져 가장 최근 값이 오래 남으면 생긴다). 칸 수가 읽기 버퍼 수보다 많아 날아가는 중인 요청끼리는 칸을 나누지 않는다.
+     *          요청과 가져오기는 한 스레드(렌더 스레드)에서 부른다. 메타 칸은 잠그지 않는다.
+     */
+    template <typename TMeta>
+    class AsyncBufferReadbackWithMeta
+    {
+    public:
+        static constexpr uint32 kMetaCount = AsyncBufferReadback::kSlotCount * 2;
+        static_assert( kMetaCount > AsyncBufferReadback::kSlotCount, "날아가는 요청보다 메타 칸이 많아야 앞 요청의 메타를 덮지 않는다" );
+
+        /** @brief `AsyncBufferReadback::initialize` 와 같다. 요청 번호는 이어 간다(앞 고리의 늦은 값은 새 고리로 오지 않는다). */
+        [[nodiscard]] bool initialize( IRHIDevice* pDevice, uint32 elementSize, uint32 elementCount ) { return _readback.initialize( pDevice, elementSize, elementCount ); }
+        void               shutdown() { _readback.shutdown(); }
+        bool               isInitialized() const { return _readback.isInitialized(); }
+        uint32             getElementCount() const { return _readback.getElementCount(); }
+
+        /** @brief `AsyncBufferReadback::request` 로 복사를 넣고, 성공하면 @p meta 를 이 요청의 칸에 둡니다. 읽기 버퍼가 모두 쓰이는 중이면 false 이고 메타 칸과 요청 번호는 그대로다. */
+        [[nodiscard]] bool request( IRHICommandList& commands, RHIBufferHandle source, RHIBufferState stateAfter, TMeta meta )
+        {
+            const uint64 next = _serial + 1;
+            if ( _readback.request( commands, source, stateAfter, next ) == false )
+                return false;
+            const uint32 index    = static_cast<uint32>( next % kMetaCount );
+            _arrMeta[index]       = std::move( meta );
+            _arrMetaSerial[index] = next;
+            _serial               = next;
+            return true;
+        }
+
+        /**
+         * @brief 새로 도착한 가장 최근 내용과 그 요청의 메타를 줍니다. 새 것이 없거나 그 요청의 메타 칸을 뒤 요청이 덮었으면 nullptr 입니다.
+         * @param outSerial 그 내용을 요청한 번호입니다.
+         * @return 다음 `request` 전까지 유효한 메타입니다.
+         */
+        [[nodiscard]] const TMeta* takeLatest( vector<uint8>& outBytes, uint64& outSerial )
+        {
+            uint64 serial = 0;
+            if ( _readback.takeLatest( outBytes, serial ) == false )
+                return nullptr;
+            const uint32 index = static_cast<uint32>( serial % kMetaCount );
+            if ( _arrMetaSerial[index] != serial )
+                return nullptr;
+            outSerial = serial;
+            return &_arrMeta[index];
+        }
+
+        /** @brief 지금까지 한 요청의 내용은 도착해도 받지 않습니다(그 뒤의 값을 이미 다른 길로 냈을 때). */
+        void discardPending()
+        {
+            for ( uint64& rSerial : _arrMetaSerial )
+            {
+                rSerial = 0;
+            }
+        }
+
+    private:
+        AsyncBufferReadback _readback{};
+        TMeta               _arrMeta[kMetaCount]{};
+        uint64              _arrMetaSerial[kMetaCount]{}; ///< 칸을 채운 요청 번호(번호는 1 부터라 0 은 빈 칸)
+        uint64              _serial{ 0 };                 ///< 마지막으로 성공한 요청 번호
     };
 } // namespace sw

@@ -206,11 +206,12 @@ namespace sw
         }
 
         // 먼저 도착한 사본을 우편함에 올린다. 요청 때 기록을 버리는 프레임이었으면 올리지 않고 비운다.
-        vector<uint8> bytes;
-        uint64        serial = 0;
-        if ( _readback.takeLatest( bytes, serial ) )
+        vector<uint8>             bytes;
+        uint64                    serial = 0;
+        const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
+        if ( pMeta != nullptr )
         {
-            const ReadbackMeta& meta = _arrReadbackMeta[serial % kReadbackMetaCount];
+            const ReadbackMeta& meta = *pMeta;
             if ( meta._bValid == SW_FALSE )
             {
                 _mailbox.clear();
@@ -247,17 +248,16 @@ namespace sw
         if ( _readback.isInitialized() == false && _readback.initialize( pDevice, sizeof( float32 ), elementCount ) == false )
             return; // 만들지 못했다 — 이유는 initialize 가 남겼다. 가림을 보지 않는 채로 둔다.
 
-        const uint64  next = _readbackSerial + 1;
-        ReadbackMeta& meta = _arrReadbackMeta[next % kReadbackMetaCount];
-        meta._viewProj     = view._hzbViewProj;
-        meta._columns      = view._occlusionColumns;
-        meta._rows         = view._occlusionRows;
-        meta._depthWidth   = static_cast<float32>( view._hzbLayout._depthWidth ); // 타일을 지은 사각형과 같다(지난 사각형)
-        meta._depthHeight  = static_cast<float32>( view._hzbLayout._depthHeight );
-        meta._bValid       = view._bHistoryReset == SW_FALSE ? SW_TRUE : SW_FALSE;
+        ReadbackMeta meta{};
+        meta._viewProj    = view._hzbViewProj;
+        meta._columns     = view._occlusionColumns;
+        meta._rows        = view._occlusionRows;
+        meta._depthWidth  = static_cast<float32>( view._hzbLayout._depthWidth ); // 타일을 지은 사각형과 같다(지난 사각형)
+        meta._depthHeight = static_cast<float32>( view._hzbLayout._depthHeight );
+        meta._bValid      = view._bHistoryReset == SW_FALSE ? SW_TRUE : SW_FALSE;
         // 프레임 그래프가 끝나 타일은 등록 접근(셰이더 읽기, `registerFrameResources`)이다. 복사 뒤에도 그 상태로 되돌린다.
-        if ( _readback.request( cmd, view._occlusionTiles._buffer, RHIBufferState::ShaderResource, next ) )
-            _readbackSerial = next;
+        if ( _readback.request( cmd, view._occlusionTiles._buffer, RHIBufferState::ShaderResource, meta ) == false )
+            return; // 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 다음 프레임이 다시 요청한다(기다리지 않는다).
     }
 
     bool HZBOcclusion::usesOcclusion( const FrameViewTarget& view )
