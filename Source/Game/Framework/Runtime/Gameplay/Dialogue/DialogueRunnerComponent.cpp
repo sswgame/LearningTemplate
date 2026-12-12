@@ -71,7 +71,8 @@ namespace sw
         const DialogueAssetNode* pNode    = bWaiting && io.isOk() ? _graph.findNode( _currentNodeID ) : nullptr;
         // 기다리던 노드가 그래프에서 사라졌거나 종류가 바뀌었으면 이어 갈 수 없다(거절하면 OR_REVERT 가 앞 상태로 되돌린다).
         const DialogueAssetNodeKind expectedKind = _state == DialogueRunnerState::WaitingForChoice ? DialogueAssetNodeKind::Choice : DialogueAssetNodeKind::Dialogue;
-        if ( io.check( bWaiting == false || ( pNode != nullptr && pNode->_type == expectedKind ) ) == false )
+        const bool                  bNodeMatches = pNode != nullptr && pNode->_type == expectedKind;
+        if ( io.check( bWaiting == false || bNodeMatches ) == false )
             return;
         removePostedSubtitle();
         _currentSpeakerID = kDialogueNoSpeaker;

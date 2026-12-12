@@ -40,7 +40,8 @@ namespace sw
                 const utf8* pBodyType           = node.findAttribute( "bodyType" );
                 const int32 predicateCount      = ( params._tag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._occupied.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 ) + ( pBodyType != nullptr ? 1 : 0 );
                 const bool  bTargetUsed         = params._tag.has_value();
-                if ( predicateCount != 1 || ( outCondition._target.empty() == false && bTargetUsed == false ) )
+                const bool  bTargetIgnored      = outCondition._target.empty() == false && bTargetUsed == false;
+                if ( predicateCount != 1 || bTargetIgnored )
                 {
                     context.addError( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", sourceName, ruleID.c_str() );
                     return false;

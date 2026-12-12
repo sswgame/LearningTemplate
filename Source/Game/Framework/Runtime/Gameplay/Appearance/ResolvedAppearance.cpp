@@ -451,7 +451,8 @@ namespace sw
                 for ( const Entry& entry : listEntry )
                 {
                     const bool bOwnerMatches = pOwner == nullptr || entry._owner == *pOwner;
-                    if ( entry._bHidden == SW_FALSE && bOwnerMatches && entry._pVisual->_tags.hasTag( tag ) )
+                    const bool bShownMatch   = entry._bHidden == SW_FALSE && bOwnerMatches;
+                    if ( bShownMatch && entry._pVisual->_tags.hasTag( tag ) )
                         return true;
                 }
                 return false;
@@ -1083,7 +1084,8 @@ namespace sw
         for ( const ResolvedHiddenPart& hide : _listHiddenByRule )
         {
             const bool bWholeOwner = hide._owner == owner && hide._part.empty();
-            if ( bWholeOwner || ( hide._owner == owner && hide._part == partName ) )
+            const bool bThisPart   = hide._owner == owner && hide._part == partName;
+            if ( bWholeOwner || bThisPart )
                 return hide._rule;
         }
         return hashed_string{};

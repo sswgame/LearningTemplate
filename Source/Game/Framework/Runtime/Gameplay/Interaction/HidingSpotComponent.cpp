@@ -122,7 +122,8 @@ namespace sw
         const InteractionDef* const        pDef          = pInteractable != nullptr ? pInteractable->getDefinition() : nullptr;
         const SceneComponent* const        pSpot         = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
         const SceneComponent* const        pRoot         = who.getPrimarySceneComponent();
-        if ( pDef == nullptr || pSpot == nullptr || pRoot == nullptr )
+        const bool                         bBothPlaced   = pSpot != nullptr && pRoot != nullptr;
+        if ( pDef == nullptr || bBothPlaced == false )
             return false; // 거리를 정한 상호작용이 없는 곳은 코드가 내보낸다
         return float3::getDistance( pSpot->getWorldPosition(), pRoot->getWorldPosition() ) > pDef->_maxDistance * HidingSpotComponentInternal::kKeepDistanceScale;
     }

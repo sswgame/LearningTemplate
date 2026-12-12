@@ -135,7 +135,8 @@ namespace sw
 
     void ElementGrid::addStatus( Cell& cell, optional<int32> foundStatus ) const
     {
-        if ( foundStatus.has_value() == false || *foundStatus < 0 || *foundStatus >= static_cast<int32>( _pTable->getStatuses().size() ) )
+        const bool bKnownStatus = foundStatus.has_value() && 0 <= *foundStatus && *foundStatus < static_cast<int32>( _pTable->getStatuses().size() );
+        if ( bKnownStatus == false )
             return;
         const int32             status = *foundStatus;
         const ElementStatusDef& def    = _pTable->getStatuses()[static_cast<size_t>( status )];
@@ -147,7 +148,8 @@ namespace sw
 
     void ElementGrid::removeStatus( Cell& cell, optional<int32> foundStatus ) const
     {
-        if ( foundStatus.has_value() == false || *foundStatus < 0 || *foundStatus >= ElementRuleCatalog::kMaxStatusCount )
+        const bool bStatusInRange = foundStatus.has_value() && 0 <= *foundStatus && *foundStatus < ElementRuleCatalog::kMaxStatusCount;
+        if ( bStatusInRange == false )
             return;
         const int32 status = *foundStatus;
         cell._statusBits &= static_cast<uint8>( ~( 1u << static_cast<uint32>( status ) ) );
@@ -352,8 +354,9 @@ namespace sw
                 }
                 case ElementStepRuleKind::Spread:
                 {
-                    const bool bAlready = ( cell._statusBits & ( 1u << static_cast<uint32>( *rule._status ) ) ) != 0;
-                    if ( bAlready || rule._toFlag.has_value() == false || _pTable->hasFlag( cell._material, *rule._toFlag ) == false )
+                    const bool bAlready   = ( cell._statusBits & ( 1u << static_cast<uint32>( *rule._status ) ) ) != 0;
+                    const bool bCanSpread = bAlready == false && rule._toFlag.has_value();
+                    if ( bCanSpread == false || _pTable->hasFlag( cell._material, *rule._toFlag ) == false )
                         break;
                     addStatus( cell, rule._status );
                     pushEvent( rule._event, change._cell );

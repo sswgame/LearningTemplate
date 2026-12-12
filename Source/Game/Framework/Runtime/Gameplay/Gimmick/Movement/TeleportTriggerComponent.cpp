@@ -48,15 +48,20 @@ namespace sw
         for ( PendingArrival& pending : _listPendingArrival )
         {
             if ( pending._step.has_value() == false )
+            {
                 pending._step = stepCount;
-            else if ( ( stepCount > *pending._step || isMeasuredByDistance( pending._object ) ) && isInsideByDistance( pending._object ) == false )
+                continue;
+            }
+            const bool bMeasurable = stepCount > *pending._step || isMeasuredByDistance( pending._object );
+            if ( bMeasurable && isInsideByDistance( pending._object ) == false )
                 listOutside.push_back( pending._object );
         }
         for ( const GameObjectHandle& arrived : _listArrival )
         {
-            const bool bPending = VectorUtil::containsIf( _listPendingArrival, [arrived]( const PendingArrival& pending )
-            { return pending._object == arrived; } );
-            if ( bPending == false && isMeasuredByDistance( arrived ) && isInsideByDistance( arrived ) == false )
+            const bool bPending     = VectorUtil::containsIf( _listPendingArrival, [arrived]( const PendingArrival& pending )
+                { return pending._object == arrived; } );
+            const bool bNewMeasured = bPending == false && isMeasuredByDistance( arrived );
+            if ( bNewMeasured && isInsideByDistance( arrived ) == false )
                 listOutside.push_back( arrived );
         }
         for ( const GameObjectHandle& outside : listOutside )

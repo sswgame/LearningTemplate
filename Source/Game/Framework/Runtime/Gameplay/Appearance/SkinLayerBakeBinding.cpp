@@ -187,7 +187,8 @@ namespace sw
         const uint64 key = computeStackKey( listLayer, listSmearRevision, basePath, resolution, ownerKey );
 
         // 1) 맡긴 굽기가 그려졌으면 머티리얼을 새 결과로 바꾼다 — 그 전에는 옛 결과를 그린다.
-        if ( _pending._key != 0 && _pending._bSubmitted == SW_TRUE && pCache->wasLayerBakedAfter( _pending._albedoPath, _pending._submitSerial ) )
+        const bool bPendingSubmitted = _pending._key != 0 && _pending._bSubmitted == SW_TRUE;
+        if ( bPendingSubmitted && pCache->wasLayerBakedAfter( _pending._albedoPath, _pending._submitSerial ) )
         {
             instance.setTextureParameter( hashed_string( kAlbedoParameter ), _pending._albedoPath );
             instance.setTextureParameter( hashed_string( kSurfaceParameter ), _pending._surfacePath );
@@ -196,7 +197,8 @@ namespace sw
         }
         // 2) 디바이스 교체로 결과가 다시 만들어졌으면(내용이 비었다) 같은 요청으로 다시 굽는다.
         const uint64 appliedHandle = findResultHandle( _applied );
-        if ( _applied._key != 0 && appliedHandle != 0 && appliedHandle != _applied._bakedHandle )
+        const bool   bHasApplied   = _applied._key != 0 && appliedHandle != 0;
+        if ( bHasApplied && appliedHandle != _applied._bakedHandle )
         {
             pCache->requestLayerBake( _applied._request );
             _applied._bakedHandle = appliedHandle;
@@ -239,7 +241,8 @@ namespace sw
             _pending = std::move( set );
         }
         // 4) 입력이 모두 준비되면 맡긴다(렌더 스레드는 `find` 로만 읽는다).
-        if ( _pending._key != 0 && _pending._bSubmitted == SW_FALSE && isEveryInputReady( _pending ) )
+        const bool bPendingWaiting = _pending._key != 0 && _pending._bSubmitted == SW_FALSE;
+        if ( bPendingWaiting && isEveryInputReady( _pending ) )
         {
             _pending._submitSerial = pCache->getLayerBakeSerial();
             _pending._bakedHandle  = findResultHandle( _pending ); // 맡길 때의 타깃 — 그 사이 장치가 바뀌면 아래에서 머티리얼을 바꾼 뒤 2) 가 다시 굽는다

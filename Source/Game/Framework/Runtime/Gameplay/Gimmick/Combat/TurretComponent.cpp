@@ -192,7 +192,8 @@ namespace sw
     {
         const GameObject* pOwner         = getOwner();
         const bool        bNothingFlying = io.isWriting() && _projectiles.getProjectiles().empty();
-        if ( bNothingFlying || pOwner == nullptr || pOwner->getManager() == nullptr )
+        const bool        bNoWorld       = pOwner == nullptr || pOwner->getManager() == nullptr;
+        if ( bNothingFlying || bNoWorld )
             return;
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다.
         const WorldOrigin&   origin      = pOwner->getManager()->getWorldOrigin();
@@ -270,8 +271,9 @@ namespace sw
         rotation._y += MathUtil::clamp( delta, -maxTurn, maxTurn );
         pScene->setLocalRotation( rotation );
 
-        const bool bAimed = MathUtil::abs( delta ) <= _aimTolerance.radians() + maxTurn;
-        if ( bAimed == false || bCanHit == false || _cooldownSteps > 0 )
+        const bool bAimed   = MathUtil::abs( delta ) <= _aimTolerance.radians() + maxTurn;
+        const bool bCanFire = bAimed && bCanHit;
+        if ( bCanFire == false || _cooldownSteps > 0 )
             return;
         _cooldownSteps            = TickTurn::countIntervals( kTickInterval, _fireIntervalSeconds, 1 );
         const GameObject* pVictim = pManager->resolveGameObject( _target );

@@ -351,7 +351,8 @@ namespace sw
 
         // 주기를 적었으면 0 보다 커야 한다 — 0 은 "주기 없음" 과 구별되지 않아 적은 사람의 뜻(도트 · 리젠)이 조용히 사라지거나 매 프레임 돈다(감사 G-8).
         // 주기는 지속 이펙트에만 뜻이 있다(GAS `Period` 도 Instant 에는 쓰이지 않는다).
-        if ( params._periodSeconds.has_value() && ( *params._periodSeconds <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant ) )
+        const bool bBadPeriod = params._periodSeconds.has_value() && ( *params._periodSeconds <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant );
+        if ( bBadPeriod )
         {
             context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._periodSeconds->toSeconds() );
             return false;
@@ -418,7 +419,8 @@ namespace sw
         outDef._shakeSeconds = params._shakeSeconds;
         outDef._shakeRadius  = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
-        if ( outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f )
+        const bool bNothingToShow = outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f;
+        if ( bNothingToShow )
         {
             context.addError( "AbilityCatalog.GameplayCueNeitherPrefab", "gameplay cue '%#' has neither prefab, sound nor shake - skipped", pTag );
             return false;
@@ -452,8 +454,9 @@ namespace sw
 
         // 쿨다운은 이펙트의 부여 태그로 "쿨다운 중" 을 본다(`Ability::isOnCooldown`) — 태그가 없거나 즉시 이펙트면 늘 거짓이라 조용히 연타가 된다(감사 G-8).
         // 언리얼 GAS 도 쿨다운 이펙트의 GrantedTags 로 본다(`UGameplayAbility::GetCooldownTags`). 쿠커도 이 읽기를 돌아 같은 데이터를 거절한다.
-        const AbilityEffectDef* const pCooldown = outDef._pCooldownEffect.get();
-        if ( pCooldown != nullptr && ( pCooldown->_grantedTags.getTagCount() == 0 || pCooldown->_durationPolicy == EffectDurationPolicy::Instant ) )
+        const AbilityEffectDef* const pCooldown        = outDef._pCooldownEffect.get();
+        const bool                    bCooldownInvalid = pCooldown != nullptr && ( pCooldown->_grantedTags.getTagCount() == 0 || pCooldown->_durationPolicy == EffectDurationPolicy::Instant );
+        if ( bCooldownInvalid )
         {
             context.addError( "AbilityCatalog.CooldownEffectGrantsNoTag", "ability '%#' has cooldown effect '%#' that grants no tag or is Instant - the ability would never be on cooldown",
                               pID, pCooldown->_id.c_str() );

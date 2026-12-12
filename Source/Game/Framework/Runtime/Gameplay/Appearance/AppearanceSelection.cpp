@@ -463,7 +463,8 @@ namespace sw
                 Internal::addDropped( outReport, value._option );
                 continue;
             }
-            if ( pParam->_kind == CustomizationKind::Slider && ( value._number._x < pParam->_min || value._number._x > pParam->_max ) )
+            const bool bOutOfRange = value._number._x < pParam->_min || value._number._x > pParam->_max;
+            if ( pParam->_kind == CustomizationKind::Slider && bOutOfRange )
             {
                 // 저장한 판보다 범위가 좁아졌다 — 끝에 붙이고 알린다(해석기도 범위로 자르지만 플레이어가 모르게 바뀌지 않게)
                 CustomizationValue clamped = value;

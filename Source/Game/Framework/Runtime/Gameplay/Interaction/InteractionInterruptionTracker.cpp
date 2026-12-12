@@ -62,8 +62,9 @@ namespace sw
         {
             if ( pInteractor->isInteracting() == false )
                 continue;
-            const InteractionDef* pDef = pInteractor->getSession().getDefinition();
-            if ( _interactionID.empty() == false && ( pDef == nullptr || pDef->_id != _interactionID ) )
+            const InteractionDef* pDef              = pInteractor->getSession().getDefinition();
+            const bool            bOtherInteraction = pDef == nullptr || pDef->_id != _interactionID;
+            if ( _interactionID.empty() == false && bOtherInteraction )
                 continue;
             const GameObject* pTarget = manager.resolveGameObject( pInteractor->getFocus() );
             if ( pTarget != nullptr )
