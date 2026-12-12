@@ -395,7 +395,7 @@ namespace sw
         if ( valid.has_value() == false )
         {
             outAsset.clear();
-            return unexpected( Error{ ErrorKind::InvalidArgument, "polygon fracture produced an invalid asset", valid.error().message() } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "polygon fracture produced an invalid asset", valid.error() } );
         }
         return {};
     }

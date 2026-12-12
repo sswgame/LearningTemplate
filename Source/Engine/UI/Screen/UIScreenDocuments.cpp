@@ -71,14 +71,14 @@ namespace sw
         const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->acquire( documentPath, tagOverride );
         if ( loaded.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentNotLoaded", "[UI] Screen document is not loaded: %# (%#)", loaded.error().message(), loaded.error().detail() );
+            SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentNotLoaded", "[UI] Screen document is not loaded: %#", loaded.error() );
             return root;
         }
         const shared_ptr<const UIDocumentAsset>& document = *loaded;
         expected<unique_ptr<Widget>>             built    = ( *document ).instantiate( *_pDocumentCache, tagOverride, outListBinding, 0 ); // 화면 트리의 루트가 된다
         if ( built.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCannotBuilt", "[UI] Screen document cannot be built: %# (%#)", built.error().message(), built.error().detail() );
+            SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCannotBuilt", "[UI] Screen document cannot be built: %#", built.error() );
             return root;
         }
         root    = std::move( *built );

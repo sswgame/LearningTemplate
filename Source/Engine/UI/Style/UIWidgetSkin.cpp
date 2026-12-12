@@ -308,7 +308,7 @@ namespace sw
         expected<shared_ptr<const void>> skin      = _cache.acquireAsset( sheetPath, AssetTagSet{} );
         if ( skin.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "UIWidgetSkin.SheetNotUsable", "[UI] Engine widget skin '%#': %# (%#)", sheetPath, skin.error().message(), skin.error().detail() );
+            SW_LOG_ERROR_ID( "UIWidgetSkin.SheetNotUsable", "[UI] Engine widget skin '%#': %#", sheetPath, skin.error() );
             return false;
         }
         _skin = std::static_pointer_cast<const UIWidgetSkin>( *skin );

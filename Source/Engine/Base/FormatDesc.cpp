@@ -71,7 +71,7 @@ namespace sw
     bool FormatDesc::report( const expected<void>& checked, string_view sourceName )
     {
         if ( checked.has_value() == false )
-            SW_LOG_ERROR_ID( "Format.HeadRefused", "'%#' is not read: %# (%#)", sourceName, checked.error().message(), checked.error().detail() );
+            SW_LOG_ERROR_ID( "Format.HeadRefused", "'%#' is not read: %#", sourceName, checked.error() );
         return checked.has_value();
     }
 

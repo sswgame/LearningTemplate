@@ -244,7 +244,7 @@ namespace sw
         const expected<void>        collected = WebGPUShaderContainer::collectBindings( wgsl, listBinding );
         if ( collected.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "WebGPU.ShaderBindingUnreadable", "WebGPU: '%#' - %# (%#)", pLabel, collected.error().messageText(), collected.error().detail() );
+            SW_LOG_ERROR_ID( "WebGPU.ShaderBindingUnreadable", "WebGPU: '%#' - %#", pLabel, collected.error() );
             return nullptr;
         }
         for ( const WebGPUShaderBinding& binding : listBinding )

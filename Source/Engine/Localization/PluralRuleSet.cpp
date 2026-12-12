@@ -364,12 +364,9 @@ namespace sw
                 read = Internal::readSamples( samples, listSample );
             if ( read.has_value() == false )
             {
-                // 문장은 리터럴(정적 수명)이라 그대로 옮기고, 대상 앞에 어느 범주의 글인지 붙인다.
-                return unexpected( Error{ read.error().kind(), read.error().messageText(), keyword }
-                                       .appendDetail( " rule '" )
-                                       .appendDetail( ruleText )
-                                       .appendDetail( "': " )
-                                       .appendDetail( read.error().detail() ) );
+                // 대상 앞에 어느 범주의 글인지 붙인다(`<keyword> rule '<ruleText>': <안쪽 대상>`, 앞에 붙이므로 뒤에서부터).
+                read.error().prependDetail( "': " ).prependDetail( ruleText ).prependDetail( " rule '" ).prependDetail( keyword );
+                return read;
             }
             if ( bOther == false )
                 _arrRule[index] = std::move( rule );

@@ -122,7 +122,7 @@ namespace sw
         expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
         if ( reflected.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionUnreadable", "Runtime shader reflection could not read '%#': %# (%#)", desc._source.c_str(), reflected.error().message(), reflected.error().detail() );
+            SW_LOG_ERROR_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionUnreadable", "Runtime shader reflection could not read '%#': %#", desc._source.c_str(), reflected.error() );
             return false;
         }
         outReflection = std::move( *reflected );

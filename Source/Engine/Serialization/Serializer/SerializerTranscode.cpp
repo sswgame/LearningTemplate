@@ -88,7 +88,7 @@ namespace sw
             if ( text.has_value() )
                 return *text;
             // 이 함수의 계약은 "못 쓰면 빈 글" 이다(XML 쪽과 같다) — 이유는 여기서 남긴다.
-            SW_LOG_ERROR_ID( "SerializerTranscode.JSONNotWritable", "Binary data could not be transcoded to JSON: %# (%#)", text.error().message(), text.error().detail() );
+            SW_LOG_ERROR_ID( "SerializerTranscode.JSONNotWritable", "Binary data could not be transcoded to JSON: %#", text.error() );
             return string{};
         } );
     }

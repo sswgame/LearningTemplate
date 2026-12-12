@@ -89,7 +89,7 @@ namespace sw
                 {
                     const expected<void> compiled = ruleSet.compileRule( keyword, ruleText );
                     if ( compiled.has_value() == false )
-                        return unexpected( Error{ compiled.error().kind(), compiled.error().messageText(), pFieldName }.appendDetail( ": " ).appendDetail( compiled.error().detail() ) );
+                        return unexpected( Error{ compiled.error() }.prependDetail( ": " ).prependDetail( pFieldName ) );
                     // 규칙 글은 CLDR 글을 보기째 붙여 넣은 것이어야 한다 — 보기가 규칙과 CLDR plurals.xml 의 대조다(`PluralRuleSet::verifySamples`).
                     PluralCategory category = PluralCategory::Other;
                     const bool     bKnown   = CultureInfo::tryParsePluralKeyword( keyword, category );
@@ -107,7 +107,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "other samples are missing - paste every category of the CLDR rules, other included", pFieldName } );
                 const expected<void> samplesMatch = ruleSet.verifySamples();
                 if ( samplesMatch.has_value() == false )
-                    return unexpected( Error{ samplesMatch.error().kind(), samplesMatch.error().messageText(), pFieldName }.appendDetail( ": " ).appendDetail( samplesMatch.error().detail() ) );
+                    return unexpected( Error{ samplesMatch.error() }.prependDetail( ": " ).prependDetail( pFieldName ) );
                 outRules = std::move( ruleSet );
                 return {};
             }
@@ -155,7 +155,7 @@ namespace sw
                 if ( checked.has_value() )
                     checked = compileRuleSet( info._ordinalRules, "_ordinalRules", info._ordinalRuleSet );
                 if ( checked.has_value() == false )
-                    return unexpected( Error{ checked.error().kind(), checked.error().messageText(), code }.appendDetail( ": " ).appendDetail( checked.error().detail() ) );
+                    return unexpected( Error{ checked.error() }.prependDetail( ": " ).prependDetail( code ) );
                 const auto systemIt = mapNumberingSystem.find( info._numberingSystem );
                 if ( systemIt == mapNumberingSystem.end() )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );
@@ -280,7 +280,7 @@ namespace sw
                 {
                     expected<CultureInfo> read = readCulture( element, _mapNumberingSystem );
                     if ( read.has_value() == false )
-                        return fail( context, element, "%# (%#)", read.error().message(), read.error().detail() );
+                        return fail( context, element, "%#", read.error() );
                     if ( _mapCulture.find( read->_code ) != _mapCulture.end() )
                         return fail( context, element, "culture '%#' is written twice", read->_code );
                     string code = read->_code;
@@ -671,7 +671,7 @@ namespace sw
         const expected<void> loaded = loadFromDetachedText( text, assetPath );
         if ( loaded.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "CultureInfo.CultureTableNotLoaded", "Culture table is not loaded: %# (%#)", loaded.error().message(), loaded.error().detail() );
+            SW_LOG_ERROR_ID( "CultureInfo.CultureTableNotLoaded", "Culture table is not loaded: %#", loaded.error() );
             return false;
         }
         return true;

@@ -328,7 +328,7 @@ namespace sw
         const expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( config._listGameStreamTrustedProxy );
         if ( listTrustedProxy.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "NetSessionSubsystem.ServerConfigStreamProxy", "Server config _listGameStreamTrustedProxy: %# ('%#') - the game port stays closed", listTrustedProxy.error().message(), listTrustedProxy.error().detail() );
+            SW_LOG_ERROR_ID( "NetSessionSubsystem.ServerConfigStreamProxy", "Server config _listGameStreamTrustedProxy: %# - the game port stays closed", listTrustedProxy.error() );
             outParams = NetSessionParams{};
             return false;
         }

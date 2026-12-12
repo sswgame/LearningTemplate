@@ -142,7 +142,7 @@ namespace sw
                 continue;
             }
             if ( _bReportedError == SW_FALSE )
-                SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFacePacket", "Live Link Face packet rejected (further rejections are not logged): %# (%#)", parsed.error().message(), parsed.error().detail() );
+                SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFacePacket", "Live Link Face packet rejected (further rejections are not logged): %#", parsed.error() );
             _bReportedError = SW_TRUE;
         }
         if ( bApplied == false )

@@ -198,7 +198,7 @@ namespace sw
             const expected<void> head = archive.validateFormatHead( kFormat );
             if ( head.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "ShaderReflectionLibrary.ReflectionManifestFormatDoes", "The reflection manifest format does not match (%# %#): %#", head.error().message(), head.error().detail(),
+                SW_LOG_WARNING_ID( "ShaderReflectionLibrary.ReflectionManifestFormatDoes", "The reflection manifest format does not match (%#): %#", head.error(),
                                    manifestRelative.c_str() );
                 return false;
             }

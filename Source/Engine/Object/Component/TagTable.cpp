@@ -94,7 +94,7 @@ namespace sw
             const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( parent, row._name );
             if ( declared.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "TagTable.DeclareFailed", "%#: tag '%#' could not be declared: %# (%#)", sourceName, row._name, declared.error().message(), declared.error().detail() );
+                SW_LOG_ERROR_ID( "TagTable.DeclareFailed", "%#: tag '%#' could not be declared: %#", sourceName, row._name, declared.error() );
                 return false;
             }
             if ( pOutListAdded != nullptr && declared->_bAdded )

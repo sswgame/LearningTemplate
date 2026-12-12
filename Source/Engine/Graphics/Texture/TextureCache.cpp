@@ -1808,7 +1808,7 @@ namespace sw
             if ( bytesRead.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> loadError;
-                loadError.appendFormat( "%# - %#", bytesRead.error().message(), bytesRead.error().detail() );
+                loadError.appendFormat( "%#", bytesRead.error() );
                 _loadError = loadError.view();
                 return {};
             }

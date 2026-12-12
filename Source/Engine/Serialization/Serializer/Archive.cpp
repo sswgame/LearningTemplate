@@ -742,7 +742,7 @@ namespace sw
                 const expected<string> jsonString = JSONSerializer::serialize( pInstance, typeInfo, params, context );
                 if ( jsonString.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "Archive.JSONNotWritable", "Archive JSON object could not be written: %# (%#)", jsonString.error().message(), jsonString.error().detail() );
+                    SW_LOG_ERROR_ID( "Archive.JSONNotWritable", "Archive JSON object could not be written: %#", jsonString.error() );
                     _bError = SW_TRUE;
                     return false;
                 }

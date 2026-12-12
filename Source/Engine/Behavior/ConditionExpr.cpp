@@ -80,7 +80,7 @@ namespace sw
             if ( read.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "'%#': %# (%#)", entry._pName, read.error().message(), read.error().detail() );
+                textBuilder.appendFormat( "'%#': %#", entry._pName, read.error() );
                 fail( textBuilder.view() );
                 return;
             }

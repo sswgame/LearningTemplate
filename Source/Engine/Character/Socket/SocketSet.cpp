@@ -183,7 +183,7 @@ namespace sw
             } );
             if ( isBackRead.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetSave.DeltaNotSaved", "'%#': %# '%#' - not saved", absPath.str(), isBackRead.error().message(), isBackRead.error().detail() );
+                SW_LOG_ERROR_ID( "AssetSave.DeltaNotSaved", "'%#': %# - not saved", absPath.str(), isBackRead.error() );
                 return false;
             }
         }

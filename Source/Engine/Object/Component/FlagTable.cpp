@@ -72,7 +72,7 @@ namespace sw
             const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( name );
             if ( declared.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "FlagTable.DeclareFailed", "%#: flag '%#' could not be declared: %# (%#)", sourceName, name.c_str(), declared.error().message(), declared.error().detail() );
+                SW_LOG_ERROR_ID( "FlagTable.DeclareFailed", "%#: flag '%#' could not be declared: %#", sourceName, name.c_str(), declared.error() );
                 return false;
             }
             if ( pOutListAdded != nullptr && declared->_bAdded )

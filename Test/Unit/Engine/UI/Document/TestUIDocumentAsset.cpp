@@ -50,7 +50,7 @@ namespace
         if ( result.has_value() )
             return string();
         StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "%#: %#", result.error().message(), result.error().detail() );
+        text.appendFormat( "%#", result.error() );
         return string( text.view() );
     }
 

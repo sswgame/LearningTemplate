@@ -404,12 +404,12 @@ namespace sw
         {
             const expected<const LayoutSchema*> schema = findSchema<T>();
             if ( schema.has_value() == false )
-                stopForMissingSchema( typeFqn<T>(), schema.error().message(), schema.error().detail() );
+                stopForMissingSchema( typeFqn<T>(), schema.error() );
             return **schema;
         }
 
         /** @brief 스키마가 없다는 오류를 남기고 프로세스를 멈춥니다. 모든 구성에서 돌아오지 않습니다. */
-        [[noreturn]] static void  stopForMissingSchema( const hashed_string& fqn, string_view reason, string_view detail = {} );
+        [[noreturn]] static void  stopForMissingSchema( const hashed_string& fqn, const Error& reason );
         [[nodiscard]] static bool writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer );
         /** @brief 머리의 스키마 해시가 다르면 (@p typeFqn, 그 해시)의 마이그레이션(`SW_LAYOUT_SCHEMA_MIGRATION`)으로 읽고, 없으면 `SchemaMismatch` 입니다. */
         [[nodiscard]] static LayoutReadResult readWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject );

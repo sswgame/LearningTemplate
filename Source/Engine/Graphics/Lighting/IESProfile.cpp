@@ -168,8 +168,8 @@ namespace sw
         expected<IESProfile> parsed = parse( text );
         if ( parsed.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "IESProfile.ParseFailed", "IES profile '%#' is not a readable LM-63 Type C file: %# %# - lights using it draw without a profile", assetID.view(),
-                             parsed.error().message(), parsed.error().detail() );
+            SW_LOG_ERROR_ID( "IESProfile.ParseFailed", "IES profile '%#' is not a readable LM-63 Type C file: %# - lights using it draw without a profile", assetID.view(),
+                             parsed.error() );
             return false;
         }
         *this = std::move( *parsed );

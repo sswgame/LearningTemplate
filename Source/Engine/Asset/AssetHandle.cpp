@@ -227,13 +227,7 @@ namespace sw
 
     void AssetLoadOperation::finishFailed( const Error& error )
     {
-        const string_view                        message = error.message();
-        const string_view                        detail  = error.detail();
-        StringBuilder<constant::buffer::kMax512> builder;
-        builder.append( message );
-        if ( detail.empty() == false )
-            builder.appendFormat( " (%#)", detail );
-        finish( false, string( builder.view() ) );
+        finish( false, toString( error ) );
     }
 } // namespace sw
 

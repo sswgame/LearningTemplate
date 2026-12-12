@@ -61,16 +61,8 @@ namespace
             return {};
         }
 
-        /** @brief 오류를 `문장 (대상)` 글로 잇습니다(문장 · 대상 어느 쪽의 낱말이든 찾게). */
-        static string describe( const Error& error )
-        {
-            StringBuilder<constant::buffer::kMax512> builder;
-            builder.appendFormat( "%# (%#)", string_view( error.message().data(), error.message().size() ), string_view( error.detail().data(), error.detail().size() ) );
-            return string( builder.view() );
-        }
-
-        /** @brief 실패한 결과의 글입니다. 성공이면 빈 글입니다. */
-        static string describe( const expected<void>& result ) { return result.has_value() ? string() : describe( result.error() ); }
+        /** @brief 실패한 결과의 글(`문장: 대상`)입니다. 성공이면 빈 글입니다. */
+        static string describe( const expected<void>& result ) { return result.has_value() ? string() : toString( result.error() ); }
 
         static void expectParseError( string_view json, const utf8* pExpected )
         {
