@@ -15,7 +15,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
@@ -32,8 +31,7 @@ namespace sw
             /** @brief 활성 씬의 어빌리티 시스템을 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<AbilitySystemComponent*>> collectAbilitySystems()
             {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                GameObjectManager*    pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
                 vector<AbilitySystemComponent*> listComponent;
@@ -123,8 +121,7 @@ namespace sw
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error().message() );
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
-                SceneSubsystem* const                 pSceneManager = game::findSubsystem<SceneSubsystem>();
-                const GameObjectManager*              pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                const GameObjectManager*              pManager      = engine::findActiveObjectManager();
                 // 무적 태그의 하위 태그로 붙인다 — 무적 판정(`hasMatchingTag`)은 하위를 함께 보고, 치트의 몫은 이펙트가 준 무적과 따로 센다.
                 const TagID tag         = TagRegistry::requireNative( "State.Invulnerable.Cheat" );
                 int32       playerCount = 0;

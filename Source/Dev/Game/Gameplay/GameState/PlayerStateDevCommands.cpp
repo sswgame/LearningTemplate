@@ -19,7 +19,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -34,8 +33,7 @@ namespace sw
             template <typename T>
             static expected<T*, DevCommandFailure> findInActiveScene()
             {
-                SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
-                const GameObjectManager* pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "cheat: no active scene" );
                 T* const pFound = PlayerComponentUtil::findOpen<T>( pManager );
