@@ -26,7 +26,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        // PROPERTY 가 없는 칸은 저장하지 않는다. SW_TRANSIENT 는 컴포넌트 · 상태 형식만 받는다(파서 ERRORStateDeclarationUnused).
+        // PROPERTY 가 없는 칸은 저장하지 않는다. `PROPERTY( Transient )` 는 컴포넌트 · 상태 형식만 받는다(파서 ERRORStateDeclarationUnused).
         float3 _color{ 0.50f, 0.60f, 0.70f }; ///< 안개 색(선형 RGB, `FogComponent::_color` 를 푼 값)
         PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the base height (per metre)" )
         float32 _density{ 0.02f };

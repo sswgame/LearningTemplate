@@ -255,18 +255,26 @@ namespace sw
 
         BoundAssetRef<JRPGCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog> _pItemCatalog;
-        SW_CODEC_STATE Inventory   _bag;   ///< 이 판의 가방(파티가 빌린다)
-        SW_TRANSIENT TimingJudge   _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
-        SW_CODEC_STATE JRPGParty   _party;
+        PROPERTY( CodecState )
+        Inventory _bag; ///< 이 판의 가방(파티가 빌린다)
+        PROPERTY( Transient )
+        TimingJudge _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
+        PROPERTY( CodecState )
+        JRPGParty _party;
         PROPERTY( RuntimeState )
-        Wallet                             _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
-        SW_CODEC_STATE JRPGEncounterWalker _walker;
-        SW_CODEC_STATE JRPGBattle          _battle;
-        SW_TRANSIENT vector<JRPGBattleEvent> _listBattleEvent;
-        SW_TRANSIENT vector<JRPGPartyEvent> _listPartyEvent;
+        Wallet _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
+        PROPERTY( CodecState )
+        JRPGEncounterWalker _walker;
+        PROPERTY( CodecState )
+        JRPGBattle _battle;
+        PROPERTY( Transient )
+        vector<JRPGBattleEvent> _listBattleEvent;
+        PROPERTY( Transient )
+        vector<JRPGPartyEvent> _listPartyEvent;
         PROPERTY( RuntimeState )
-        float2              _playerPosition{ 0.0f, 0.0f };
-        SW_TRANSIENT float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
+        float2 _playerPosition{ 0.0f, 0.0f };
+        PROPERTY( Transient )
+        float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0 )

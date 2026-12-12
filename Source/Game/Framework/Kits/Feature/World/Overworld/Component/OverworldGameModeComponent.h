@@ -167,18 +167,29 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Watch = "Overworld.FinishedTalks", Tooltip = "Talks finished this session" )
         int32 _finishedTalkCount{ 0 };
 
-        SW_TRANSIENT TileMap _tileMap; ///< `startGame` 이 땅 · 소품 레이어와 주민 칸으로 다시 지어 싣지 않는다
+        PROPERTY( Transient )
+        TileMap _tileMap; ///< `startGame` 이 땅 · 소품 레이어와 주민 칸으로 다시 지어 싣지 않는다
         PROPERTY( RuntimeState )
         OverworldTileMover _mover{}; ///< 칸 사이 검사(워프 대기 ↔ 맵)는 그 형식의 `validateRead`
-        SW_TRANSIENT vector<Villager> _listVillager;
-        SW_TRANSIENT float3           _mapOrigin;     ///< 땅 레이어의 왼위 모서리(월드)
-        SW_TRANSIENT float3           _heroPosition;  ///< 뷰가 읽는 주인공 발 자리(걸음 상태로 매 걸음 다시 계산한다)
-        SW_TRANSIENT float32          _tileSize;      ///< 땅 타일셋의 한 칸 크기
-        SW_TRANSIENT GameObjectHandle _talkTarget;    ///< 열린 대화의 주민(없으면 무효)
-        SW_TRANSIENT GameObjectHandle _pendingTarget; ///< `TalkRequest::Start` 의 주민
-        SW_TRANSIENT TalkRequest      _pendingTalk;
-        SW_TRANSIENT TravelRequest    _pendingTravel;
-        SW_TRANSIENT int2             _pendingWarpTile; ///< `TravelRequest::Warp` 의 도착 칸
-        SW_TRANSIENT string           _pendingWarpMap;  ///< `TravelRequest::Warp` 의 맵(에셋 id)
+        PROPERTY( Transient )
+        vector<Villager> _listVillager;
+        PROPERTY( Transient )
+        float3 _mapOrigin; ///< 땅 레이어의 왼위 모서리(월드)
+        PROPERTY( Transient )
+        float3 _heroPosition; ///< 뷰가 읽는 주인공 발 자리(걸음 상태로 매 걸음 다시 계산한다)
+        PROPERTY( Transient )
+        float32 _tileSize; ///< 땅 타일셋의 한 칸 크기
+        PROPERTY( Transient )
+        GameObjectHandle _talkTarget; ///< 열린 대화의 주민(없으면 무효)
+        PROPERTY( Transient )
+        GameObjectHandle _pendingTarget; ///< `TalkRequest::Start` 의 주민
+        PROPERTY( Transient )
+        TalkRequest _pendingTalk;
+        PROPERTY( Transient )
+        TravelRequest _pendingTravel;
+        PROPERTY( Transient )
+        int2 _pendingWarpTile; ///< `TravelRequest::Warp` 의 도착 칸
+        PROPERTY( Transient )
+        string _pendingWarpMap; ///< `TravelRequest::Warp` 의 맵(에셋 id)
     };
 } // namespace sw

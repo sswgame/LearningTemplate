@@ -220,15 +220,23 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Unit Died Sound" )
-        hashed_string          _unitDiedSound{};
-        SW_TRANSIENT float3    _dragStart;
-        SW_TRANSIENT float3    _dragPoint;
-        SW_TRANSIENT uint64    _appliedMatchID; ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)
-        SW_TRANSIENT uint8     _bInputLive{};   ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
-        SW_TRANSIENT uint8     _bNamesValid        : 1;
-        SW_TRANSIENT uint8     _bDragging          : 1;
-        SW_TRANSIENT uint8     _bDragPointValid    : 1;
-        SW_TRANSIENT uint8     _bAttackMovePending : 1;
+        hashed_string _unitDiedSound{};
+        PROPERTY( Transient )
+        float3 _dragStart;
+        PROPERTY( Transient )
+        float3 _dragPoint;
+        PROPERTY( Transient )
+        uint64 _appliedMatchID; ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)
+        PROPERTY( Transient )
+        uint8 _bInputLive{}; ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
+        PROPERTY( Transient )
+        uint8 _bNamesValid : 1;
+        PROPERTY( Transient )
+        uint8 _bDragging : 1;
+        PROPERTY( Transient )
+        uint8 _bDragPointValid : 1;
+        PROPERTY( Transient )
+        uint8                  _bAttackMovePending : 1;
         [[maybe_unused]] uint8 _reserved           : 4;
     };
 } // namespace sw

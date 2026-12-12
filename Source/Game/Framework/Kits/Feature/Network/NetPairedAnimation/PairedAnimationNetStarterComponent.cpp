@@ -42,13 +42,15 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Tooltip = "Seconds the session may stay ended before the next one starts" )
         Duration _restartDelaySeconds;
 
-        SW_TRANSIENT float32 _endedSeconds; ///< 세션이 재생 중이 아니었던 시간
-        SW_TRANSIENT uint8   _bStarts;      ///< 이 프로세스가 시작한다(클라이언트가 아니고 데이터 결함으로 멈추지 않았다)
+        PROPERTY( Transient )
+        float32 _endedElapsed; ///< 세션이 재생 중이 아니었던 시간
+        PROPERTY( Transient )
+        uint8 _bStarts; ///< 이 프로세스가 시작한다(클라이언트가 아니고 데이터 결함으로 멈추지 않았다)
     };
 
     PairedAnimationNetStarterComponent::PairedAnimationNetStarterComponent()
         : _restartDelaySeconds{ Duration::zero() }
-        , _endedSeconds{ 0.0f }
+        , _endedElapsed{ 0.0f }
         , _bStarts{ SW_FALSE }
     {
         setCanEverTick( true );
@@ -57,7 +59,7 @@ namespace sw
     void PairedAnimationNetStarterComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _endedSeconds = 0.0f;
+        _endedElapsed = 0.0f;
 
         GameObject*         pOwner  = getOwner();
         const NetLinkValue* pLink   = SceneNetLinkSubsystem::findBoundFor( *this ); // 이 컴포넌트의 월드의 넷 링크(전역 세션을 찾지 않는다)
@@ -85,11 +87,11 @@ namespace sw
             return;
         if ( pPaired->getSessionState() == PairedAnimationSessionState::Playing )
         {
-            _endedSeconds = 0.0f;
+            _endedElapsed = 0.0f;
             return;
         }
-        _endedSeconds += context.getDeltaTime().count();
-        if ( _endedSeconds < _restartDelaySeconds.toSecondsFloat32() )
+        _endedElapsed += context.getDeltaTime().count();
+        if ( _endedElapsed < _restartDelaySeconds.toSecondsFloat32() )
             return;
         // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
         context.deferPostTickOnComponent( *this, []( PairedAnimationNetStarterComponent& component, GameObjectManager& manager )
@@ -108,7 +110,7 @@ namespace sw
         const PairedAnimationStartResult result = pPaired->startSession( {} );
         if ( result == PairedAnimationStartResult::Started )
         {
-            _endedSeconds = 0.0f;
+            _endedElapsed = 0.0f;
             return;
         }
         if ( result == PairedAnimationStartResult::ParticipantNotReady )

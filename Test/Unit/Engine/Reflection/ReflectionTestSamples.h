@@ -285,7 +285,10 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 저장 목적 표의 네 행(플래그 없음 · Transient · RuntimeState · SaveGame 과 RuntimeState)을 가진 옵트인 세이브 샘플입니다(`ReflectionPurposeTest`). */
+    /**
+     * @brief 저장 목적 표의 네 행(플래그 없음 · Transient · RuntimeState · SaveGame 과 RuntimeState)을 가진 옵트인 세이브 샘플입니다(`ReflectionPurposeTest`).
+     * @details `Transient` 하나만 적으면 리플렉션 칸이 되지 않아 직렬화기가 건너뛰는 길을 지나지 않는다 — 칸으로 남게 `HideInInspector` 를 함께 적는다.
+     */
     REFLECT()
     struct PurposeOptInSample
     {
@@ -294,7 +297,7 @@ namespace sw
         PROPERTY()
         int32 _plain = 0;
 
-        PROPERTY( Transient )
+        PROPERTY( Transient, HideInInspector )
         int32 _transient = 0;
 
         PROPERTY( RuntimeState )
@@ -319,7 +322,7 @@ namespace sw
         PROPERTY()
         int32 _plain = 0;
 
-        PROPERTY( Transient )
+        PROPERTY( Transient, HideInInspector )
         int32 _transient = 0;
 
         PROPERTY( RuntimeState )

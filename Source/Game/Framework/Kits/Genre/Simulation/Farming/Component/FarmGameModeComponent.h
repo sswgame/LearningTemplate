@@ -247,33 +247,47 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Ship Sound" )
         hashed_string _shipSound;
 
-        BoundAssetRef<CropCatalog>     _pCropCatalog;
-        SW_TRANSIENT ItemCatalog       _itemCatalog;  ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).
-        SW_CODEC_STATE FarmField       _field;        ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
-        SW_CODEC_STATE FarmShippingBin _shipment;     ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
-        SW_TRANSIENT vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
+        BoundAssetRef<CropCatalog> _pCropCatalog;
+        PROPERTY( Transient )
+        ItemCatalog _itemCatalog; ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).
+        PROPERTY( CodecState )
+        FarmField _field; ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
+        PROPERTY( CodecState )
+        FarmShippingBin _shipment; ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
+        PROPERTY( Transient )
+        vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )
-        float3                        _facing{ 0.0f, 0.0f, 1.0f };
-        SW_TRANSIENT AbsolutePosition _shippingBinPosition;
-        SW_TRANSIENT AbsolutePosition _shopPosition;
-        SW_TRANSIENT GameObjectHandle _autoFarmerObject; ///< 자동 농부 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
+        float3 _facing{ 0.0f, 0.0f, 1.0f };
+        PROPERTY( Transient )
+        AbsolutePosition _shippingBinPosition;
+        PROPERTY( Transient )
+        AbsolutePosition _shopPosition;
+        PROPERTY( Transient )
+        GameObjectHandle _autoFarmerObject; ///< 자동 농부 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
         PROPERTY( RuntimeState )
         int32 _stamina;
         PROPERTY( RuntimeState )
-        int32              _selectedSeedIndex{ 0 };
-        SW_TRANSIENT int32 _lastLoggedHour;
+        int32 _selectedSeedIndex{ 0 };
+        PROPERTY( Transient )
+        int32 _lastLoggedHour;
         PROPERTY( RuntimeState )
-        int32                _dayStarted{ 0 }; ///< 농부의 하루가 시작된 공유 시계의 날(쓰러짐 판정에 쓴다).
-        SW_TRANSIENT float32 _hourOfDay;       ///< 뷰가 읽는 시각.
+        int32 _dayStarted{ 0 }; ///< 농부의 하루가 시작된 공유 시계의 날(쓰러짐 판정에 쓴다).
+        PROPERTY( Transient )
+        float32 _hourOfDay; ///< 뷰가 읽는 시각.
         PROPERTY( RuntimeState )
-        FarmTool               _tool{ FarmTool::Hoe };
-        SW_TRANSIENT FarmTool  _lastUsedTool;         ///< `_toolUseCount` 가 오를 때 뷰가 고를 동작. 규칙은 읽지 않는다
-        SW_TRANSIENT uint32    _toolUseCount;         ///< 뷰가 바뀜만 보는 신호(`FarmerComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
-        SW_TRANSIENT uint8     _bRaining         : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
-        SW_TRANSIENT uint8     _bPossessionDirty : 1; ///< 농부 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        SW_TRANSIENT uint8     _bFarmerWalking   : 1; ///< 지난 틱에 이동 의도가 있었다(`isFarmerWalking`). 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다
-        [[maybe_unused]] uint8 _reserved         : 5;
+        FarmTool _tool{ FarmTool::Hoe };
+        PROPERTY( Transient )
+        FarmTool _lastUsedTool; ///< `_toolUseCount` 가 오를 때 뷰가 고를 동작. 규칙은 읽지 않는다
+        PROPERTY( Transient )
+        uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
+        PROPERTY( Transient )
+        uint8 _bRaining : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
+        PROPERTY( Transient )
+        uint8 _bPossessionDirty : 1; ///< 농부 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
+        PROPERTY( Transient )
+        uint8                  _bFarmerWalking : 1; ///< 지난 틱에 이동 의도가 있었다(`isFarmerWalking`). 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다
+        [[maybe_unused]] uint8 _reserved       : 5;
     };
 } // namespace sw

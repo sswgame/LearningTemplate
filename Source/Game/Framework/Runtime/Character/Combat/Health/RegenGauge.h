@@ -141,7 +141,8 @@ namespace sw
         void releaseLockIfRecovered();
 
     private:
-        SW_TRANSIENT RegenGaugeRules _settings;
+        PROPERTY( Transient )
+        RegenGaugeRules _settings;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _value{ 0.0f };
         PROPERTY( RuntimeState )

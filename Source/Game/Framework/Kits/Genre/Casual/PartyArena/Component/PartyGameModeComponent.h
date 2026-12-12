@@ -135,11 +135,16 @@ namespace sw
         BoundAssetRef<PartyRoundSeries> _pCatalog;
         BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다
         BoundAssetRef<ItemCatalog>      _pItemCatalog; ///< `PartyItem` 조각(게임 범위의 아이템 카탈로그). 아이템 없는 판이면 비었다
-        SW_CODEC_STATE PartyRoundSeries _series;       ///< 카탈로그 · 사람 수로 연 뒤에 읽는다(valueInitialized)
-        SW_CODEC_STATE TrampolineArena  _arena;        ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
-        SW_TRANSIENT vector<TrampolineEvent> _listArenaEvent;
-        SW_TRANSIENT vector<PartyItemEvent> _listItemEvent;
-        SW_TRANSIENT vector<PartySeriesEvent> _listSeriesEvent;
+        PROPERTY( CodecState )
+        PartyRoundSeries _series; ///< 카탈로그 · 사람 수로 연 뒤에 읽는다(valueInitialized)
+        PROPERTY( CodecState )
+        TrampolineArena _arena; ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
+        PROPERTY( Transient )
+        vector<TrampolineEvent> _listArenaEvent;
+        PROPERTY( Transient )
+        vector<PartyItemEvent> _listItemEvent;
+        PROPERTY( Transient )
+        vector<PartySeriesEvent> _listSeriesEvent;
         PROPERTY( RuntimeState )
         Countdown _phaseTimer{}; ///< 쉬는 시간
         PROPERTY( RuntimeState )

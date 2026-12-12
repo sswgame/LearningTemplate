@@ -46,8 +46,10 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Flicker", DisplayName = "Step", Tooltip = "Runtime" )
         int32 _step{ 0 };
 
-        SW_TRANSIENT float32 _baseIntensity;
-        SW_TRANSIENT float32 _appliedScale;
+        PROPERTY( Transient )
+        float32 _baseIntensity;
+        PROPERTY( Transient )
+        float32 _appliedScale;
     };
 
     FlickerLightComponent::FlickerLightComponent()

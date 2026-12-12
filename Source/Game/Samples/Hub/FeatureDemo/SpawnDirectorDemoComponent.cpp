@@ -75,9 +75,11 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _budget{ 0.0f };
 
-        BoundAssetRef<SpawnTable>    _pTable; ///< 감독이 빌려 쓴다
-        SW_CODEC_STATE SpawnDirector _director;
-        SW_TRANSIENT vector<SpawnedView> _listView;
+        BoundAssetRef<SpawnTable> _pTable; ///< 감독이 빌려 쓴다
+        PROPERTY( CodecState )
+        SpawnDirector _director;
+        PROPERTY( Transient )
+        vector<SpawnedView> _listView;
     };
 
     namespace

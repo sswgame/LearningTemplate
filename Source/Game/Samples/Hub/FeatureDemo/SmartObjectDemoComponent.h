@@ -73,8 +73,11 @@ namespace sw
 
         BoundAssetRef<ScheduleCatalog> _pCatalog; ///< 일정이 빌려 쓴다
         // 아래 셋은 상태 바이트에 싣지 않는다. 읽기 본문(`serializeGameState`)이 실린 시각으로 일정을 건너뛰고 점유를 다시 찾는다.
-        SW_TRANSIENT SmartObjectScheduleLocator _locator; ///< 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
-        SW_TRANSIENT ScheduleSimulation         _schedule;
-        SW_TRANSIENT vector<uint32> _listClaim; ///< NPC 마다 점유 중인 예약 번호(0 은 없음)
+        PROPERTY( Transient )
+        SmartObjectScheduleLocator _locator; ///< 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
+        PROPERTY( Transient )
+        ScheduleSimulation _schedule;
+        PROPERTY( Transient )
+        vector<uint32> _listClaim; ///< NPC 마다 점유 중인 예약 번호(0 은 없음)
     };
 } // namespace sw

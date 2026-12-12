@@ -163,22 +163,36 @@ namespace sw
         AssetRef<PrefabAsset> _ghostBlockedPrefab;
 
         BoundAssetRef<HousingPartCatalog> _pCatalog;
-        SW_CODEC_STATE HousingLayout      _layout;
+        PROPERTY( CodecState )
+        HousingLayout _layout;
         PROPERTY( RuntimeState )
-        Wallet       _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
-        SW_TRANSIENT vector<PartView>  _listView;
-        SW_TRANSIENT HousingCandidate  _ghostCandidate;
-        SW_TRANSIENT HousingPlaceCheck _ghostCheck;
-        SW_TRANSIENT GameObjectHandle  _ghost;
-        SW_TRANSIENT EventBuffer<HousingEditRequest> _outgoingEditBuffer;  ///< 클라이언트 — 세션이 다음 틱 뒤에 보낼 요청
-        SW_TRANSIENT uint32                          _viewRevision;        ///< 뷰가 맞춘 레이아웃 판
-        SW_TRANSIENT uint32                          _pendingRequestCount; ///< 클라이언트 — 보냈거나 쌓였고 아직 답이 없는 요청
-        SW_TRANSIENT HousingPlaceResult              _lastResult;
-        SW_CODEC_STATE uint64                        _ownerID;         ///< 주인 주체(`HousingOwnerID`) — 서버 · 혼자 하는 게임이 쓰고 세이브에 싣는다
-        SW_TRANSIENT HousingPlotOwner                _replicatedOwner; ///< 클라이언트 — 서버가 마지막으로 보낸 주인
-        SW_TRANSIENT HousingNetRole                  _netRole;
-        SW_TRANSIENT uint8                           _bGhostShown : 1; ///< 미리보기를 켰다
-        SW_TRANSIENT uint8                           _bGhostDirty : 1; ///< 고스트를 다시 세울 차례다
-        [[maybe_unused]] uint8                       _reserved    : 6;
+        Wallet _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
+        PROPERTY( Transient )
+        vector<PartView> _listView;
+        PROPERTY( Transient )
+        HousingCandidate _ghostCandidate;
+        PROPERTY( Transient )
+        HousingPlaceCheck _ghostCheck;
+        PROPERTY( Transient )
+        GameObjectHandle _ghost;
+        PROPERTY( Transient )
+        EventBuffer<HousingEditRequest> _outgoingEditBuffer; ///< 클라이언트 — 세션이 다음 틱 뒤에 보낼 요청
+        PROPERTY( Transient )
+        uint32 _viewRevision; ///< 뷰가 맞춘 레이아웃 판
+        PROPERTY( Transient )
+        uint32 _pendingRequestCount; ///< 클라이언트 — 보냈거나 쌓였고 아직 답이 없는 요청
+        PROPERTY( Transient )
+        HousingPlaceResult _lastResult;
+        PROPERTY( CodecState )
+        uint64 _ownerID; ///< 주인 주체(`HousingOwnerID`) — 서버 · 혼자 하는 게임이 쓰고 세이브에 싣는다
+        PROPERTY( Transient )
+        HousingPlotOwner _replicatedOwner; ///< 클라이언트 — 서버가 마지막으로 보낸 주인
+        PROPERTY( Transient )
+        HousingNetRole _netRole;
+        PROPERTY( Transient )
+        uint8 _bGhostShown : 1; ///< 미리보기를 켰다
+        PROPERTY( Transient )
+        uint8                  _bGhostDirty : 1; ///< 고스트를 다시 세울 차례다
+        [[maybe_unused]] uint8 _reserved    : 6;
     };
 } // namespace sw

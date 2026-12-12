@@ -49,10 +49,13 @@ namespace sw
         void reportReplicaStats();
 
     private:
-        SW_TRANSIENT PairedAnimationReplicationServer _server;
-        SW_TRANSIENT PairedAnimationReplicationClient _client;
-        Subscription                                  _routerSubscription; ///< 세션 라우터에 단 처리기의 등록. 없으면 시작하지 않았다(처리기보다 뒤에 선언 — 먼저 풀린다)
-        SW_TRANSIENT uint8                            _bServer;            ///< 서버로 시작했다
+        PROPERTY( Transient )
+        PairedAnimationReplicationServer _server;
+        PROPERTY( Transient )
+        PairedAnimationReplicationClient _client;
+        Subscription                     _routerSubscription; ///< 세션 라우터에 단 처리기의 등록. 없으면 시작하지 않았다(처리기보다 뒤에 선언 — 먼저 풀린다)
+        PROPERTY( Transient )
+        uint8 _bServer; ///< 서버로 시작했다
     };
 
     PairedAnimationNetSessionComponent::PairedAnimationNetSessionComponent()

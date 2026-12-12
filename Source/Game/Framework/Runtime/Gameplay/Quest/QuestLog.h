@@ -184,8 +184,10 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<QuestProgress> _listProgress{};
-        SW_TRANSIENT NotificationBuffer<QuestEvent> _eventBuffer;
-        const QuestCatalog*                         _pCatalog;
-        SW_TRANSIENT GameplayContext                _actionWorld;
+        PROPERTY( Transient )
+        NotificationBuffer<QuestEvent> _eventBuffer;
+        const QuestCatalog*            _pCatalog;
+        PROPERTY( Transient )
+        GameplayContext _actionWorld;
     };
 } // namespace sw

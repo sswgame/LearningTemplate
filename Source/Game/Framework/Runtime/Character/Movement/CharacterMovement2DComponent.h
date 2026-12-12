@@ -75,6 +75,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climbing", Tooltip = "Runtime" )
         uint8 _bClimbing : 1;
 
-        SW_TRANSIENT optional<int32> _jumpIndex;
+        PROPERTY( Transient )
+        optional<int32> _jumpIndex;
     };
 } // namespace sw

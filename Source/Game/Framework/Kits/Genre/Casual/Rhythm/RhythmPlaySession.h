@@ -194,11 +194,14 @@ namespace sw
         void                     finishIfDone();
 
     private:
-        SW_TRANSIENT RhythmPlayRules _settings;     ///< `initialize` 가 넣는 설정이라 싣지 않는다
-        SW_CODEC_STATE vector<LaneQueue> _listLane; ///< 노트 목록은 채보에서 다시 만들고, 판정 위치 · 누르는 노트만 채보와 맞춰 보며 손으로 싣는다
+        PROPERTY( Transient )
+        RhythmPlayRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
+        PROPERTY( CodecState )
+        vector<LaneQueue> _listLane; ///< 노트 목록은 채보에서 다시 만들고, 판정 위치 · 누르는 노트만 채보와 맞춰 보며 손으로 싣는다
         PROPERTY( RuntimeState, Min = 0 )
         vector<int32> _listGradeCount{}; ///< 판정기의 창 순서(좁은 것부터)를 따른다
-        SW_TRANSIENT NotificationBuffer<RhythmEvent> _eventBuffer;
+        PROPERTY( Transient )
+        NotificationBuffer<RhythmEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         vector<RhythmInputRecord> _listInputRecord{};
         const RhythmChart*        _pChart;
@@ -220,7 +223,8 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _judgedCount{ 0 };
         PROPERTY( RuntimeState )
-        MatchResult        _state{ MatchResult::Ongoing };
-        SW_TRANSIENT uint8 _bAutoPlay; ///< 판정 시각에 정확히 누르고 롱노트는 끝까지 누른다(자동 플레이)
+        MatchResult _state{ MatchResult::Ongoing };
+        PROPERTY( Transient )
+        uint8 _bAutoPlay; ///< 판정 시각에 정확히 누르고 롱노트는 끝까지 누른다(자동 플레이)
     };
 } // namespace sw

@@ -159,18 +159,21 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
         hashed_string _lostSound;
 
-        BoundAssetRef<MechCatalog>         _pMechs;
-        BoundAssetRef<WeaponCatalog>       _pWeapons;
-        BoundAssetRef<ProjectileCatalog>   _pProjectiles;
-        BoundAssetRef<MoveCatalog>         _pMoves;
-        SW_CODEC_STATE MechArenaSimulation _world; ///< 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
+        BoundAssetRef<MechCatalog>       _pMechs;
+        BoundAssetRef<WeaponCatalog>     _pWeapons;
+        BoundAssetRef<ProjectileCatalog> _pProjectiles;
+        BoundAssetRef<MoveCatalog>       _pMoves;
+        PROPERTY( CodecState )
+        MechArenaSimulation _world; ///< 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
         PROPERTY( RuntimeState )
         GameRandom _random{};
         PROPERTY( RuntimeState )
         vector<MechArenaBotHand> _listBotHand{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
-        SW_TRANSIENT vector<MechArenaEvent> _listEvent;
-        SW_TRANSIENT MechInput              _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다
+        PROPERTY( Transient )
+        vector<MechArenaEvent> _listEvent;
+        PROPERTY( Transient )
+        MechInput _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다
     };
 } // namespace sw

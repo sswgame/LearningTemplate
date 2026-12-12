@@ -269,8 +269,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        TeamState    _arrTeam[kTeamCount]{};
-        SW_TRANSIENT NotificationBuffer<MonsterBattleEvent> _eventBuffer;
+        TeamState _arrTeam[kTeamCount]{};
+        PROPERTY( Transient )
+        NotificationBuffer<MonsterBattleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         GameRandom _random{};
         PROPERTY( RuntimeState )

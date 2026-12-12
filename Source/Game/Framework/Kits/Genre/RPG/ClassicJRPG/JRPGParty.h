@@ -192,11 +192,13 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<JRPGMember> _listMember{};
-        SW_TRANSIENT NotificationBuffer<JRPGPartyEvent> _eventBuffer;
-        SW_TRANSIENT string                             _equipLayout;
-        const JRPGCatalog*                              _pCatalog;
-        const ItemCatalog*                              _pItemCatalog;
-        Inventory*                                      _pInventory; ///< 플레이어 가방(빌려 온 것)
-        Wallet*                                         _pWallet;    ///< 빌려 온 지갑(골드)
+        PROPERTY( Transient )
+        NotificationBuffer<JRPGPartyEvent> _eventBuffer;
+        PROPERTY( Transient )
+        string             _equipLayout;
+        const JRPGCatalog* _pCatalog;
+        const ItemCatalog* _pItemCatalog;
+        Inventory*         _pInventory; ///< 플레이어 가방(빌려 온 것)
+        Wallet*            _pWallet;    ///< 빌려 온 지갑(골드)
     };
 } // namespace sw

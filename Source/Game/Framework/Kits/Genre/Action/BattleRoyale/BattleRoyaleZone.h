@@ -134,10 +134,13 @@ namespace sw
         bool isPhaseValid() const;
 
     private:
-        SW_TRANSIENT BattleRoyaleZoneDef _settings;
-        SW_TRANSIENT NotificationBuffer<BattleRoyaleZoneEvent> _eventBuffer;
-        const IBrZoneTerrain*                                  _pTerrain;
-        SW_TRANSIENT float32                                   _mapSize;
+        PROPERTY( Transient )
+        BattleRoyaleZoneDef _settings;
+        PROPERTY( Transient )
+        NotificationBuffer<BattleRoyaleZoneEvent> _eventBuffer;
+        const IBrZoneTerrain*                     _pTerrain;
+        PROPERTY( Transient )
+        float32 _mapSize;
         PROPERTY( RuntimeState )
         GameRandom _random{}; ///< 세이브만 싣는다(`Replicated` 가 아니다)
 

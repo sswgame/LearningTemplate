@@ -42,7 +42,8 @@ namespace sw
         PROPERTY( Category = "Conveyor", DisplayName = "Move Occupants", Tooltip = "Move overlapping objects directly" )
         uint8 _bMoveOccupants : 1;
 
-        SW_TRANSIENT float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 옮기기가 쓰는 시간
+        PROPERTY( Transient )
+        float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 옮기기가 쓰는 시간
     };
 
     ConveyorComponent::ConveyorComponent()

@@ -142,12 +142,18 @@ namespace sw
         PROPERTY( Category = "Socket", DisplayName = "State", ReadOnly, Transient )
         SocketBindingState _state{ SocketBindingState::ReleasedAnimated };
 
-        SW_TRANSIENT float4x4         _socketInHolder;
-        SW_TRANSIENT float4x4         _returnFrom;
-        SW_TRANSIENT hashed_string    _socketName;
-        SW_TRANSIENT GameObjectHandle _holder;
-        SW_TRANSIENT ComponentHandle  _physicsBodyComponent;
-        ISocketPhysicsBody*           _pPhysicsBody;
-        SW_TRANSIENT float32          _returnElapsed;
+        PROPERTY( Transient )
+        float4x4 _socketInHolder;
+        PROPERTY( Transient )
+        float4x4 _returnFrom;
+        PROPERTY( Transient )
+        hashed_string _socketName;
+        PROPERTY( Transient )
+        GameObjectHandle _holder;
+        PROPERTY( Transient )
+        ComponentHandle     _physicsBodyComponent;
+        ISocketPhysicsBody* _pPhysicsBody;
+        PROPERTY( Transient )
+        float32 _returnElapsed;
     };
 } // namespace sw

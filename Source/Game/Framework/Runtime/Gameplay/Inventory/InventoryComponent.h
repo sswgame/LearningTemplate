@@ -89,8 +89,9 @@ namespace sw
         SharedAssetRef<ItemCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다)
         shared_ptr<const ItemCatalog> _pBoundCatalog; ///< 가방이 가리키는 판
         PROPERTY( RuntimeState )
-        Inventory                           _inventory{};
-        SW_CODEC_STATE DeferredStateRestore _restore;
+        Inventory _inventory{};
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore;
 
         /** @brief 아이템 받기 계약을 가방으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
         struct ItemReceiverPort final : IItemReceiver
@@ -101,7 +102,8 @@ namespace sw
         ItemReceiverPort _itemReceiverPort;
 
         PROPERTY( Min = 0, Tooltip = "Slots of the bag opened at begin play with the game's item catalog - only for scenes without a kit director; 0 = a director opens it" )
-        int32              _openSlotCount{ 0 };
-        SW_TRANSIENT int32 _slotCount; ///< 연 슬롯 수(다시 묶을 때 같은 수로 연다)
+        int32 _openSlotCount{ 0 };
+        PROPERTY( Transient )
+        int32 _slotCount; ///< 연 슬롯 수(다시 묶을 때 같은 수로 연다)
     };
 } // namespace sw

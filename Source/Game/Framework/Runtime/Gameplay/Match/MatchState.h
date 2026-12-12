@@ -218,9 +218,12 @@ namespace sw
         vector<MatchTeam> _listTeam{};
         PROPERTY( RuntimeState )
         vector<MatchParticipant> _listParticipant{};
-        SW_TRANSIENT NotificationBuffer<MatchEvent> _eventBuffer;
-        SW_TRANSIENT MatchRules                     _settings;
-        SW_TRANSIENT StepSeconds                    _step{}; ///< 한 걸음 길이. 설정처럼 `initialize` 가 받으므로 싣지 않는다
+        PROPERTY( Transient )
+        NotificationBuffer<MatchEvent> _eventBuffer;
+        PROPERTY( Transient )
+        MatchRules _settings;
+        PROPERTY( Transient )
+        StepSeconds _step{}; ///< 한 걸음 길이. 설정처럼 `initialize` 가 받으므로 싣지 않는다
         PROPERTY( RuntimeState )
         MatchStep _elapsedStep{}; ///< 시작(대기 뒤)부터 돈 걸음 수
         PROPERTY( RuntimeState )

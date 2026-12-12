@@ -188,7 +188,8 @@ namespace sw
         bool                   isStateConsistent() const;
 
     private:
-        SW_TRANSIENT RespawnRules _rules;
+        PROPERTY( Transient )
+        RespawnRules _rules;
         PROPERTY( RuntimeState )
         vector<int32> _listUses{}; ///< 정책 항목마다 부활한 횟수(규칙 목록과 같은 길이)
         PROPERTY( RuntimeState )

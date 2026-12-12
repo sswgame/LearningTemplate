@@ -163,24 +163,41 @@ namespace sw
         PROPERTY( Category = "AI", DisplayName = "Blackboard Keys", Tooltip = "Blackboard keys this controller declares besides the ones its code declares; zone modules and behavior trees write only declared keys" )
         vector<BlackboardKeyDeclaration> _listBlackboardKey;
 
-        SharedAssetRef<BehaviorTreeAsset>   _pBehaviorTree; ///< 읽은 트리(공유 캐시의 한 벌). 실행기가 그 트리를 가리킨다
-        SW_CODEC_STATE BehaviorTreeRunner   _runner;
-        SW_CODEC_STATE ControlFrameInterval _thinkSchedule; ///< 판단 차례와 그 사이 모은 시간
-        SW_CODEC_STATE Blackboard           _blackboard;
-        SW_CODEC_STATE hashed_string        _stateName; ///< 판단의 지금 상태(`setStateName`)
-        SW_CODEC_STATE ControlIntent        _pending;   ///< 이번 틱에 쌓인 버튼 발동 · 아날로그(아날로그만 싣는다 — 발동은 `_pressedButtonMask` 에서 낸다)
-        SW_CODEC_STATE float3               _destination;
-        SW_CODEC_STATE float3               _focusPoint;
-        SW_CODEC_STATE uint32               _pressedButtonMask; ///< `pressButton` 으로 이번 틱에 누른 버튼
-        SW_CODEC_STATE uint32               _heldButtonMask;    ///< `holdButton` 으로 누르고 있는 버튼
-        SW_CODEC_STATE NavMoveStatus        _moveStatus;        ///< 내비 에이전트가 없을 때의 상태
-        SW_CODEC_STATE uint8                _bHasDestination  : 1;
-        SW_CODEC_STATE uint8                _bHasFocus        : 1;
-        SW_CODEC_STATE uint8                _bDestinationSent : 1; ///< 지금 목적지를 내비 에이전트에 걸었다
-        SW_CODEC_STATE uint8                _bStopPending     : 1; ///< 다음 틱에 내비 에이전트를 멈춘다
-        SW_TRANSIENT uint8                  _bWarnedDriveMode : 1; ///< 내비 에이전트가 SteerOnly 가 아니라고 경고했다
-        SW_TRANSIENT uint8                  _bTreeRequired    : 1; ///< 트리 없이 판단하지 못한다(`requireBehaviorTree`)
-        SW_TRANSIENT uint8                  _bTreePrepared    : 1; ///< 트리 읽기를 한 번 해 봤다(성공이든 실패든)
-        [[maybe_unused]] uint8              _reserved         : 1;
+        SharedAssetRef<BehaviorTreeAsset> _pBehaviorTree; ///< 읽은 트리(공유 캐시의 한 벌). 실행기가 그 트리를 가리킨다
+        PROPERTY( CodecState )
+        BehaviorTreeRunner _runner;
+        PROPERTY( CodecState )
+        ControlFrameInterval _thinkSchedule; ///< 판단 차례와 그 사이 모은 시간
+        PROPERTY( CodecState )
+        Blackboard _blackboard;
+        PROPERTY( CodecState )
+        hashed_string _stateName; ///< 판단의 지금 상태(`setStateName`)
+        PROPERTY( CodecState )
+        ControlIntent _pending; ///< 이번 틱에 쌓인 버튼 발동 · 아날로그(아날로그만 싣는다 — 발동은 `_pressedButtonMask` 에서 낸다)
+        PROPERTY( CodecState )
+        float3 _destination;
+        PROPERTY( CodecState )
+        float3 _focusPoint;
+        PROPERTY( CodecState )
+        uint32 _pressedButtonMask; ///< `pressButton` 으로 이번 틱에 누른 버튼
+        PROPERTY( CodecState )
+        uint32 _heldButtonMask; ///< `holdButton` 으로 누르고 있는 버튼
+        PROPERTY( CodecState )
+        NavMoveStatus _moveStatus; ///< 내비 에이전트가 없을 때의 상태
+        PROPERTY( CodecState )
+        uint8 _bHasDestination : 1;
+        PROPERTY( CodecState )
+        uint8 _bHasFocus : 1;
+        PROPERTY( CodecState )
+        uint8 _bDestinationSent : 1; ///< 지금 목적지를 내비 에이전트에 걸었다
+        PROPERTY( CodecState )
+        uint8 _bStopPending : 1; ///< 다음 틱에 내비 에이전트를 멈춘다
+        PROPERTY( Transient )
+        uint8 _bWarnedDriveMode : 1; ///< 내비 에이전트가 SteerOnly 가 아니라고 경고했다
+        PROPERTY( Transient )
+        uint8 _bTreeRequired : 1; ///< 트리 없이 판단하지 못한다(`requireBehaviorTree`)
+        PROPERTY( Transient )
+        uint8                  _bTreePrepared : 1; ///< 트리 읽기를 한 번 해 봤다(성공이든 실패든)
+        [[maybe_unused]] uint8 _reserved      : 1;
     };
 } // namespace sw

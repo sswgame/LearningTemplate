@@ -191,6 +191,13 @@ namespace sw
                                         "PROPERTY( RequiredAtRoot ) on '%#' - '%#' has no PROPERTY( InheritParent ) field, so every element is a root. Write Required.", owner, type._fullyQualifiedName );
                 bValid = false;
             }
+            // 혼자 적은 `CodecState` 는 칸이 되지 않아 여기 오지 않는다(`MemberCollector::recordField`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
+            if ( prop._bCodecState == SW_TRUE )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYCodecStateWithKey", type._site,
+                                        "PROPERTY( CodecState, ... ) '%#' - 손 코덱(serializeState)이 싣는 값 멤버는 리플렉션 칸이 아니다. CodecState 만 남기거나, 칸이면 CodecState 를 지운다.", owner );
+                bValid = false;
+            }
             if ( prop._bRuntimeState == SW_FALSE )
                 continue;
             if ( prop._bTransient == SW_TRUE )

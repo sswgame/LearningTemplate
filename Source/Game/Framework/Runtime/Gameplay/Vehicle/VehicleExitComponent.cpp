@@ -47,7 +47,8 @@ namespace sw
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Exit Button", Tooltip = "Intent button of the vehicle pawn that gets the driver off" )
         hashed_string _exitButton{};
 
-        SW_TRANSIENT optional<int32> _exitIndex;
+        PROPERTY( Transient )
+        optional<int32> _exitIndex;
     };
 
     VehicleExitComponent::VehicleExitComponent()

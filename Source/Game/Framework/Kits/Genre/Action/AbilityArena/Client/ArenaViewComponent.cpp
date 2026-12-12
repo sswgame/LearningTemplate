@@ -75,9 +75,12 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Tooltip = "Colour of the projectile sphere" )
         SRGBColor _projectileTint{};
 
-        SW_TRANSIENT MaterialTintCache _tintCache;
-        SW_TRANSIENT PrefabPool        _projectilePool;   ///< 투사체의 모습. 탄 자체는 디렉터의 시뮬레이션이다
-        SW_TRANSIENT uint32            _nextProjectileID; ///< 이 id 부터는 처음 보는 탄이다
+        PROPERTY( Transient )
+        MaterialTintCache _tintCache;
+        PROPERTY( Transient )
+        PrefabPool _projectilePool; ///< 투사체의 모습. 탄 자체는 디렉터의 시뮬레이션이다
+        PROPERTY( Transient )
+        uint32 _nextProjectileID; ///< 이 id 부터는 처음 보는 탄이다
     };
 
     ArenaViewComponent::ArenaViewComponent()

@@ -124,8 +124,10 @@ namespace sw
             FlagName      _unlockFlag{};
         };
 
-        SW_TRANSIENT AreaGraph _graph; ///< 싣지 않고 읽은 뒤 위성 · 시드로 다시 만든다(`rebuildLayoutAfterRead`)
-        SW_TRANSIENT vector<LockedDoor> _listLockedDoor{};
+        PROPERTY( Transient )
+        AreaGraph _graph; ///< 싣지 않고 읽은 뒤 위성 · 시드로 다시 만든다(`rebuildLayoutAfterRead`)
+        PROPERTY( Transient )
+        vector<LockedDoor> _listLockedDoor{};
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listGroundScrap{};
         PROPERTY( RuntimeState )

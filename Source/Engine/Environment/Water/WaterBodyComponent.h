@@ -280,23 +280,34 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the surface" )
         PrimitiveRenderFlags _renderFlags;
 
-        SW_TRANSIENT EnvironmentMaterial _material;
-        SW_TRANSIENT unique_ptr<MeshInstanceBatch> _batch;
-        PrimitiveRegistry*                         _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
-        SW_TRANSIENT float3                        _surfaceOrigin;      ///< 메시를 만들 때의 오너 월드 위치다.
+        PROPERTY( Transient )
+        EnvironmentMaterial _material;
+        PROPERTY( Transient )
+        unique_ptr<MeshInstanceBatch> _batch;
+        PrimitiveRegistry*            _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
+        PROPERTY( Transient )
+        float3 _surfaceOrigin; ///< 메시를 만들 때의 오너 월드 위치다.
         PROPERTY( RuntimeState )
-        float32                 _waveTime{ 0.0f };
-        SW_TRANSIENT float32    _waveAmplitudeScale;    ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
-        SW_TRANSIENT float32    _boundsWaveScale;       ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
-        SW_TRANSIENT float32    _surfaceBoundsRadius;   ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
-        SW_TRANSIENT SlotHandle _spatialEntry;          ///< 위치 질의 색인 항목(`findWaterAt` · `findUnderwaterFog`, 등록 ~ 해제)
-        SW_TRANSIENT atomic<bool> _bOriginDirty;        ///< 오너가 움직여 수면 원점이 낡았다
-        SW_TRANSIENT uint8        _bBuiltOnTerrain : 1; ///< 마지막 수면이 지형 깊이를 구웠다
-        SW_TRANSIENT uint8        _bRebuildQueued  : 1; ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
+        float32 _waveTime{ 0.0f };
+        PROPERTY( Transient )
+        float32 _waveAmplitudeScale; ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
+        PROPERTY( Transient )
+        float32 _boundsWaveScale; ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
+        PROPERTY( Transient )
+        float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        PROPERTY( Transient )
+        SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findWaterAt` · `findUnderwaterFog`, 등록 ~ 해제)
+        PROPERTY( Transient )
+        atomic<bool> _bOriginDirty; ///< 오너가 움직여 수면 원점이 낡았다
+        PROPERTY( Transient )
+        uint8 _bBuiltOnTerrain : 1; ///< 마지막 수면이 지형 깊이를 구웠다
+        PROPERTY( Transient )
+        uint8 _bRebuildQueued : 1; ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
         PROPERTY( Category = "Water", DisplayName = "River Path Driven", ReadOnly, Tooltip = "A path adapter (spline) on the same object decides the river points; the list above is read-only" )
         uint8 _bRiverPathDriven : 1;
         PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )
-        uint8              _bUnderwaterFog       : 1;
-        SW_TRANSIENT uint8 _bReportedBakeMissing : 1; ///< 구운 수면도 미리보기도 없다는 오류를 한 번 남겼다
+        uint8 _bUnderwaterFog : 1;
+        PROPERTY( Transient )
+        uint8 _bReportedBakeMissing : 1; ///< 구운 수면도 미리보기도 없다는 오류를 한 번 남겼다
     };
 } // namespace sw

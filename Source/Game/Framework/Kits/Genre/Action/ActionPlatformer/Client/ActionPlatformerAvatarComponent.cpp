@@ -76,8 +76,10 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Goal Color" )
         SRGBColor _goalColor{};
 
-        SW_TRANSIENT PrefabViewBatch _cubeViews;
-        SW_TRANSIENT PrefabViewBatch _secretViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _cubeViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _secretViews;
     };
 
     ActionPlatformerAvatarComponent::ActionPlatformerAvatarComponent()

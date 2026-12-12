@@ -88,13 +88,17 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01 )
         Duration _shakeSeconds{ Duration::fromMilliseconds( 350 ) };
 
-        SW_TRANSIENT unique_ptr<ActionCombatRoomHUDViewModel> _viewModel;
-        Subscription                                          _gateSubscription;
-        Subscription                                          _clearedSubscription;
-        Subscription                                          _defeatedSubscription;
-        Subscription                                          _damageSubscription;
-        SW_TRANSIENT Countdown                                _notificationLeft;
-        SW_TRANSIENT Notification                             _notification;
-        SW_TRANSIENT uint8                                    _bGateLocked;
+        PROPERTY( Transient )
+        unique_ptr<ActionCombatRoomHUDViewModel> _viewModel;
+        Subscription                             _gateSubscription;
+        Subscription                             _clearedSubscription;
+        Subscription                             _defeatedSubscription;
+        Subscription                             _damageSubscription;
+        PROPERTY( Transient )
+        Countdown _notificationLeft;
+        PROPERTY( Transient )
+        Notification _notification;
+        PROPERTY( Transient )
+        uint8 _bGateLocked;
     };
 } // namespace sw

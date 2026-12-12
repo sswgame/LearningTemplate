@@ -172,32 +172,37 @@ namespace sw
         void logLawEvents();
 
     private:
-        SW_TRANSIENT WesternHonor _honor;
+        PROPERTY( Transient )
+        WesternHonor _honor;
         PROPERTY( RuntimeState )
-        WesternLawState _law{};                                           ///< 읽기 전에 카탈로그로 새로 연다. 카탈로그 검사는 그 형식의 `validateRead` 다
-        SW_TRANSIENT NotificationBuffer<WesternLawEvent> _lawEventBuffer; ///< `pollLawEvents`
+        WesternLawState _law{}; ///< 읽기 전에 카탈로그로 새로 연다. 카탈로그 검사는 그 형식의 `validateRead` 다
+        PROPERTY( Transient )
+        NotificationBuffer<WesternLawEvent> _lawEventBuffer; ///< `pollLawEvents`
         PROPERTY( RuntimeState )
-        WesternSurvival                     _survival{}; ///< 법과 같다
-        SW_TRANSIENT WesternPerceptionSight _sight;
+        WesternSurvival _survival{}; ///< 법과 같다
+        PROPERTY( Transient )
+        WesternPerceptionSight _sight;
         PROPERTY( RuntimeState )
         GameRandom _random{}; ///< 전리품 난수
         PROPERTY( RuntimeState )
         vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )
-        vector<WesternPelt>        _listPelt{};
-        Wallet*                    _pWallet;     ///< 빌린 지갑(`initialize` 뒤 늘 있다)
-        ReputationState*           _pReputation; ///< 빌린 평판(`initialize` 뒤 늘 있다)
-        WorldClock*                _pClock;      ///< 빌린 시계(`initialize` 뒤 늘 있다)
-        GameFlags*                 _pFlags;      ///< 빌린 플래그(`initialize` 뒤 늘 있다)
-        WeatherState*              _pWeather;    ///< 빌린 날씨(`initialize` 뒤 늘 있다)
-        Inventory*                 _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
-        SW_TRANSIENT hashed_string _regionID;
-        const WesternCatalog*      _pCatalog;
-        const ItemCatalog*         _pItemCatalog; ///< 빌린 아이템 카탈로그(음식 · 옷 · 사냥 무기 조각)
-        const LootCatalog*         _pLoot;        ///< 빌린 전리품 카탈로그(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
+        vector<WesternPelt> _listPelt{};
+        Wallet*             _pWallet;     ///< 빌린 지갑(`initialize` 뒤 늘 있다)
+        ReputationState*    _pReputation; ///< 빌린 평판(`initialize` 뒤 늘 있다)
+        WorldClock*         _pClock;      ///< 빌린 시계(`initialize` 뒤 늘 있다)
+        GameFlags*          _pFlags;      ///< 빌린 플래그(`initialize` 뒤 늘 있다)
+        WeatherState*       _pWeather;    ///< 빌린 날씨(`initialize` 뒤 늘 있다)
+        Inventory*          _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
+        PROPERTY( Transient )
+        hashed_string         _regionID;
+        const WesternCatalog* _pCatalog;
+        const ItemCatalog*    _pItemCatalog; ///< 빌린 아이템 카탈로그(음식 · 옷 · 사냥 무기 조각)
+        const LootCatalog*    _pLoot;        ///< 빌린 전리품 카탈로그(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         PROPERTY( RuntimeState, Min = 0 )
-        float64              _lastClockHours{ 0.0 }; ///< 지난 `update` 의 시계(날 × 24 + 시)
-        SW_TRANSIENT float32 _regionBaseTemperature;
+        float64 _lastClockHours{ 0.0 }; ///< 지난 `update` 의 시계(날 × 24 + 시)
+        PROPERTY( Transient )
+        float32 _regionBaseTemperature;
         PROPERTY( RuntimeState )
         int32 _centsCarry{ 0 }; ///< 팔고 남은 센트(1 달러 아래)
         PROPERTY( RuntimeState )

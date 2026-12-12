@@ -86,10 +86,13 @@ namespace sw
         int32 _thirdBlockPeople{ 160 };
 
         PROPERTY( RuntimeState )
-        Wallet                         _wallet{}; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다(읽기는 제자리 대입이라 빌린 주소가 그대로다).
-        SW_CODEC_STATE WorldClock      _clock;    ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
-        SW_CODEC_STATE NileCityPlanner _planner;
-        SW_TRANSIENT vector<WorldClockEvent> _listClockEvent; ///< 이번 틱의 달력 알림(스크래치).
+        Wallet _wallet{}; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다(읽기는 제자리 대입이라 빌린 주소가 그대로다).
+        PROPERTY( CodecState )
+        WorldClock _clock; ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
+        PROPERTY( CodecState )
+        NileCityPlanner _planner;
+        PROPERTY( Transient )
+        vector<WorldClockEvent> _listClockEvent; ///< 이번 틱의 달력 알림(스크래치).
         PROPERTY( RuntimeState, Watch = "Nile.Month", Tooltip = "Months the city has run" )
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )

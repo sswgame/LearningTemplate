@@ -225,41 +225,71 @@ namespace sw
         Subscription                 _hitSubscription;       ///< 맞음 사건 구독(`handleHit`)
         Subscription                 _fatalHitSubscription;  ///< 치명 사건 구독(`handleFatalHit`)
         SharedAssetRef<PhysicsAsset> _asset;
-        SW_TRANSIENT PhysicsRagdoll  _ragdoll;
-        SW_TRANSIENT vector<hashed_string> _listBoneName;
-        SW_TRANSIENT vector<float32> _listBodyWeight;         ///< 바디마다 물리 섞임 가중치다.
-        SW_CODEC_STATE vector<float32> _listReactionTime;     ///< 바디마다 남은 맞음 반응 시간이다(초).
-        SW_TRANSIENT vector<uint8> _listBodyDynamic;          ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
-        SW_TRANSIENT vector<uint8> _listAppliedDynamic;       ///< 바디에 실제로 적용된 종류다.
-        SW_CODEC_STATE vector<uint8> _listPartialMask;        ///< 부분 래그돌에 속한 바디다.
-        SW_CODEC_STATE vector<float32> _listBlendStartWeight; ///< 돌아가기를 시작할 때의 바디 가중치다.
-        SW_TRANSIENT vector<float32> _listBoneWeight;         ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
-        SW_TRANSIENT vector<float4x4> _listPhysicsModel;      ///< 지난 물리 프레임의 뼈 모델 공간 행렬이다(오브젝트 기준).
-        SW_TRANSIENT vector<float4x4> _listAnimationModel;    ///< 물리를 섞기 전 애니메이션 포즈의 뼈 모델 공간 행렬이다(파워드 래그돌 모터의 목표).
-        SW_TRANSIENT vector<float3> _listKinematicStartPosition;
-        SW_TRANSIENT vector<float3> _listKinematicTargetPosition;
-        SW_TRANSIENT vector<quaternion> _listKinematicStartRotation;
-        SW_TRANSIENT vector<quaternion> _listKinematicTargetRotation;
-        SW_TRANSIENT vector<PendingImpulse> _listPendingImpulse;
-        SW_TRANSIENT vector<hashed_string> _listDetachedBone; ///< 떼어 낸 뼈(절단) — 바디를 다시 지어도 떼어 둔다
-        SW_TRANSIENT Pose                  _physicsPose;      ///< 후처리용 스크래치 버퍼다.
-        const Skeleton*                    _pBoneNameSkeleton;
-        SkeletalMeshComponent*             _pUnit;
-        SW_TRANSIENT AssetReloadWatch<PhysicsAsset> _assetReload;
-        SW_CODEC_STATE optional<uint32> _flinchLayer; ///< 움찔 레이어 — 첫 맞음에 더한다
-        SW_CODEC_STATE float32          _partialWeight;
-        SW_CODEC_STATE float32          _sleepElapsed;
-        SW_CODEC_STATE float32          _blendBackElapsed;
-        SW_CODEC_STATE float32          _flinchElapsed;
-        SW_TRANSIENT float32            _lastDeltaSeconds;
-        SW_TRANSIENT uint8              _bHasPhysicsPose : 1;
-        SW_CODEC_STATE uint8            _bAsleep         : 1;
-        SW_TRANSIENT uint8              _bRebuild        : 1;
-        SW_CODEC_STATE uint8            _bGettingUp      : 1; ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
+        PROPERTY( Transient )
+        PhysicsRagdoll _ragdoll;
+        PROPERTY( Transient )
+        vector<hashed_string> _listBoneName;
+        PROPERTY( Transient )
+        vector<float32> _listBodyWeight; ///< 바디마다 물리 섞임 가중치다.
+        PROPERTY( CodecState )
+        vector<float32> _listReactionTime; ///< 바디마다 남은 맞음 반응 시간이다(초).
+        PROPERTY( Transient )
+        vector<uint8> _listBodyDynamic; ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
+        PROPERTY( Transient )
+        vector<uint8> _listAppliedDynamic; ///< 바디에 실제로 적용된 종류다.
+        PROPERTY( CodecState )
+        vector<uint8> _listPartialMask; ///< 부분 래그돌에 속한 바디다.
+        PROPERTY( CodecState )
+        vector<float32> _listBlendStartWeight; ///< 돌아가기를 시작할 때의 바디 가중치다.
+        PROPERTY( Transient )
+        vector<float32> _listBoneWeight; ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
+        PROPERTY( Transient )
+        vector<float4x4> _listPhysicsModel; ///< 지난 물리 프레임의 뼈 모델 공간 행렬이다(오브젝트 기준).
+        PROPERTY( Transient )
+        vector<float4x4> _listAnimationModel; ///< 물리를 섞기 전 애니메이션 포즈의 뼈 모델 공간 행렬이다(파워드 래그돌 모터의 목표).
+        PROPERTY( Transient )
+        vector<float3> _listKinematicStartPosition;
+        PROPERTY( Transient )
+        vector<float3> _listKinematicTargetPosition;
+        PROPERTY( Transient )
+        vector<quaternion> _listKinematicStartRotation;
+        PROPERTY( Transient )
+        vector<quaternion> _listKinematicTargetRotation;
+        PROPERTY( Transient )
+        vector<PendingImpulse> _listPendingImpulse;
+        PROPERTY( Transient )
+        vector<hashed_string> _listDetachedBone; ///< 떼어 낸 뼈(절단) — 바디를 다시 지어도 떼어 둔다
+        PROPERTY( Transient )
+        Pose                   _physicsPose; ///< 후처리용 스크래치 버퍼다.
+        const Skeleton*        _pBoneNameSkeleton;
+        SkeletalMeshComponent* _pUnit;
+        PROPERTY( Transient )
+        AssetReloadWatch<PhysicsAsset> _assetReload;
+        PROPERTY( CodecState )
+        optional<uint32> _flinchLayer; ///< 움찔 레이어 — 첫 맞음에 더한다
+        PROPERTY( CodecState )
+        float32 _partialWeight;
+        PROPERTY( CodecState )
+        float32 _sleepElapsed;
+        PROPERTY( CodecState )
+        float32 _blendBackElapsed;
+        PROPERTY( CodecState )
+        float32 _flinchElapsed;
+        PROPERTY( Transient )
+        float32 _lastDeltaSeconds;
+        PROPERTY( Transient )
+        uint8 _bHasPhysicsPose : 1;
+        PROPERTY( CodecState )
+        uint8 _bAsleep : 1;
+        PROPERTY( Transient )
+        uint8 _bRebuild : 1;
+        PROPERTY( CodecState )
+        uint8 _bGettingUp : 1; ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
         PROPERTY( Category = "Ragdoll", DisplayName = "Ragdoll On Fatal Hit", Tooltip = "Go ragdoll when a hit is marked fatal" )
         uint8 _bRagdollOnFatalHit : 1;
         PROPERTY( Category = "Ragdoll", DisplayName = "Auto Get Up", Tooltip = "Get up by itself once the ragdoll settles" )
-        uint8              _bAutoGetUp    : 1;
-        SW_TRANSIENT uint8 _bMotorsDriven : 1; ///< 파워드 래그돌 모터를 켜 두었다. 래그돌을 벗어날 때 한 번 끈다.
+        uint8 _bAutoGetUp : 1;
+        PROPERTY( Transient )
+        uint8 _bMotorsDriven : 1; ///< 파워드 래그돌 모터를 켜 두었다. 래그돌을 벗어날 때 한 번 끈다.
     };
 } // namespace sw

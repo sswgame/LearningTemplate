@@ -380,38 +380,69 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Pawn Hit Height", Min = 0.001, Units = m, Tooltip = "Top of a player's hit capsule above the feet (server rewind)" )
         float32 _pawnHitHeight{ 1.8f };
 
-        SW_TRANSIENT ReplicationServer         _server;
-        SW_TRANSIENT ReplicationClient         _client;
-        SW_TRANSIENT InterestReplicationPolicy _interest;
-        Subscription                           _routerSubscription;                           ///< 세션 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
-        SW_TRANSIENT PredictedPawnReplicator<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
-        SW_TRANSIENT vector<uint8> _bytesScratch;
-        SW_TRANSIENT vector<MeleeHitClaim> _listClaim;             ///< 클라이언트는 다음 입력에 실을 주장, 서버는 이번 입력에서 꺼낸 주장
-        SW_TRANSIENT vector<ServerPawn> _listServerPawn;           ///< 서버 — 자리마다 하나(자리 0 이 씬의 몸)
-        SW_TRANSIENT RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 몸
-        SW_TRANSIENT vector<int32> _listConnectionScratch;
-        SW_TRANSIENT vector<LagRecord> _listLagScratch;
-        SW_TRANSIENT vector<ShooterFloorStep> _listFloorScratch;
-        SW_TRANSIENT vector<uint32> _listEnemyNetObjectID; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
-        SW_TRANSIENT vector<uint32>         _listNetObjectScratch;
-        SW_TRANSIENT LagCompensationHistory _lagHistory;          ///< 서버 — 틱마다 산 적 · 산 플레이어의 자리
-        SW_TRANSIENT uint32                 _stride;              ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
-        SW_TRANSIENT uint32                 _tick;                ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
-        SW_TRANSIENT uint32                 _pawnNetObjectID;     ///< 클라이언트 — 서버가 알려 준 내 몸의 복제 객체(0 이면 아직)
-        SW_TRANSIENT uint32                 _gimmickTick;         ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
-        SW_TRANSIENT uint32                 _rewoundShotCount;    ///< 서버 — 랙 보정으로 판정한 광선 수
-        SW_TRANSIENT uint32                 _rewoundHitCount;     ///< 서버 — 되감아 맞힌 광선 수
-        SW_TRANSIENT float64                _lastRewindTicks;     ///< 서버 — 마지막 판정이 되감은 틱 수
-        SW_TRANSIENT uint32                 _sentClaimCount;      ///< 클라이언트 — 보낸 주장 수
-        SW_TRANSIENT uint32                 _confirmedClaimCount; ///< 서버 — 인정한 주장 수
-        SW_TRANSIENT uint32                 _rejectedClaimCount;  ///< 서버 — 거절한 주장 수
-        SW_TRANSIENT float3                 _floorLocalPosition;  ///< 클라이언트 — 디딘 바닥 기준의 자리
-        SW_TRANSIENT int32                  _floorTickOffset;     ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
-        SW_TRANSIENT int32                  _pendingStepCount;    ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
-        SW_TRANSIENT NetSessionRole         _role;
-        SW_TRANSIENT uint8                  _bFloorTickKnown;
-        SW_TRANSIENT uint8                  _floorNumber;        ///< 클라이언트 — 디딘 바닥의 번호
-        SW_TRANSIENT uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
-        [[maybe_unused]] uint8              _reserved       : 7;
+        PROPERTY( Transient )
+        ReplicationServer _server;
+        PROPERTY( Transient )
+        ReplicationClient _client;
+        PROPERTY( Transient )
+        InterestReplicationPolicy _interest;
+        Subscription              _routerSubscription; ///< 세션 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
+        PROPERTY( Transient )
+        PredictedPawnReplicator<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
+        PROPERTY( Transient )
+        vector<uint8> _bytesScratch;
+        PROPERTY( Transient )
+        vector<MeleeHitClaim> _listClaim; ///< 클라이언트는 다음 입력에 실을 주장, 서버는 이번 입력에서 꺼낸 주장
+        PROPERTY( Transient )
+        vector<ServerPawn> _listServerPawn; ///< 서버 — 자리마다 하나(자리 0 이 씬의 몸)
+        PROPERTY( Transient )
+        RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 몸
+        PROPERTY( Transient )
+        vector<int32> _listConnectionScratch;
+        PROPERTY( Transient )
+        vector<LagRecord> _listLagScratch;
+        PROPERTY( Transient )
+        vector<ShooterFloorStep> _listFloorScratch;
+        PROPERTY( Transient )
+        vector<uint32> _listEnemyNetObjectID; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
+        PROPERTY( Transient )
+        vector<uint32> _listNetObjectScratch;
+        PROPERTY( Transient )
+        LagCompensationHistory _lagHistory; ///< 서버 — 틱마다 산 적 · 산 플레이어의 자리
+        PROPERTY( Transient )
+        uint32 _stride; ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
+        PROPERTY( Transient )
+        uint32 _tick; ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
+        PROPERTY( Transient )
+        uint32 _pawnNetObjectID; ///< 클라이언트 — 서버가 알려 준 내 몸의 복제 객체(0 이면 아직)
+        PROPERTY( Transient )
+        uint32 _gimmickTick; ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
+        PROPERTY( Transient )
+        uint32 _rewoundShotCount; ///< 서버 — 랙 보정으로 판정한 광선 수
+        PROPERTY( Transient )
+        uint32 _rewoundHitCount; ///< 서버 — 되감아 맞힌 광선 수
+        PROPERTY( Transient )
+        float64 _lastRewindTicks; ///< 서버 — 마지막 판정이 되감은 틱 수
+        PROPERTY( Transient )
+        uint32 _sentClaimCount; ///< 클라이언트 — 보낸 주장 수
+        PROPERTY( Transient )
+        uint32 _confirmedClaimCount; ///< 서버 — 인정한 주장 수
+        PROPERTY( Transient )
+        uint32 _rejectedClaimCount; ///< 서버 — 거절한 주장 수
+        PROPERTY( Transient )
+        float3 _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리
+        PROPERTY( Transient )
+        int32 _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
+        PROPERTY( Transient )
+        int32 _pendingStepCount; ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
+        PROPERTY( Transient )
+        NetSessionRole _role;
+        PROPERTY( Transient )
+        uint8 _bFloorTickKnown;
+        PROPERTY( Transient )
+        uint8 _floorNumber; ///< 클라이언트 — 디딘 바닥의 번호
+        PROPERTY( Transient )
+        uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
+        [[maybe_unused]] uint8 _reserved       : 7;
     };
 } // namespace sw

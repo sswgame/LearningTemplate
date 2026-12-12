@@ -28,11 +28,14 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 지난 프레임에 엔진에 넣은 상태입니다(속도는 자리 차이로, 트랜스폼이 그대로면 자리 · 앞 · 위를 이것에서 잇는다). `SceneAudioSubsystem` 만 씁니다. */
-        SW_TRANSIENT AudioListenerState _lastState;
+        PROPERTY( Transient )
+        AudioListenerState _lastState;
         /** @brief `_lastState` 를 만든 때의 월드 변경 번호입니다(`getWorldTransformVersion`). `SceneAudioSubsystem` 만 씁니다. */
-        SW_TRANSIENT uint32 _seenTransformVersion;
+        PROPERTY( Transient )
+        uint32 _seenTransformVersion;
         /** @brief `_lastState` 가 유효한지입니다. `SceneAudioSubsystem` 만 씁니다. */
-        SW_TRANSIENT uint8 _bHasLastState : 1;
+        PROPERTY( Transient )
+        uint8 _bHasLastState : 1;
 
         /** @brief 칸 0 · 3D 로 만듭니다. */
         AudioListenerComponent();

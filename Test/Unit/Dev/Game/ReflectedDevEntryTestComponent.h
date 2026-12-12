@@ -53,6 +53,7 @@ namespace sw
     private:
         PROPERTY( Transient, ReadOnly, Watch = "Test.ReflectedCount", Tooltip = "Count of the reflected dev entry test component" )
         int32               _count{ 0 }; ///< 테스트가 getter 없이 읽는 값(저장하지 않는다)
-        SW_TRANSIENT string _label;      ///< 글 뷰 인자 명령이 쓰는 값(저장하지 않는다)
+        PROPERTY( Transient )
+        string _label;      ///< 글 뷰 인자 명령이 쓰는 값(저장하지 않는다)
     };
 } // namespace sw

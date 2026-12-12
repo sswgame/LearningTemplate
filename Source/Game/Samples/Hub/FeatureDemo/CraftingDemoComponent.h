@@ -84,7 +84,8 @@ namespace sw
         hashed_string _lastResult{ "none" }; ///< 마지막 명령의 `CraftResult` 이름
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
-        SW_CODEC_STATE Crafter       _crafter;
+        PROPERTY( CodecState )
+        Crafter _crafter;
         /** @brief 재생이 기록된 대기열 명령을 다시 내는 포트입니다(`REFLECT_INTERFACE`). */
         struct CommandReceiverPort final : IGameCommandReceiver
         {

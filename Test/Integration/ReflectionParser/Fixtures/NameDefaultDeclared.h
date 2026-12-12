@@ -18,7 +18,7 @@ namespace sw::fixture
         string _layer{ "Default" };
         PROPERTY( Required )
         string _bone{ "root" };
-        PROPERTY( Transient )
+        PROPERTY( Transient, HideInInspector )
         string _cache = "scratch";
         PROPERTY( Tooltip = "Annotation text is not a default" )
         string _empty{ "" };

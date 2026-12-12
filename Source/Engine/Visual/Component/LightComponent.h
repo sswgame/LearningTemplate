@@ -186,9 +186,11 @@ namespace sw
         PROPERTY( Category = "Light", DisplayName = "IES Profile", Tooltip = "IES photometric file (.ies) shaping a point or spot light - empty uses none" )
         AssetRef<IESProfile> _iesProfile;
         PROPERTY( Category = "Light", DisplayName = "Temperature", Min = 1000.0, Max = 15000.0, Tooltip = "Black-body color temperature in kelvin, multiplied into the color when Use Temperature is on" )
-        float32              _temperature{ 6500.0f };
-        SW_TRANSIENT float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
-        SW_TRANSIENT uint32  _lightType;      ///< `shaderslot::kLightType*`. 만들 때 파생이 정하고 바뀌지 않습니다
+        float32 _temperature{ 6500.0f };
+        PROPERTY( Transient )
+        float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
+        PROPERTY( Transient )
+        uint32 _lightType; ///< `shaderslot::kLightType*`. 만들 때 파생이 정하고 바뀌지 않습니다
         PROPERTY( Category = "Light", DisplayName = "Use Temperature", Tooltip = "Multiply the light color by the black-body color of Temperature" )
         uint8                  _bUseTemperature : 1;
         [[maybe_unused]] uint8 _reservedLight   : 7;

@@ -293,35 +293,58 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "They stop replicating once outside this radius (not smaller than the enter radius)" )
         float32 _interestLeaveRadius{ 70.0f };
 
-        SW_TRANSIENT ReplicationServer         _server;
-        SW_TRANSIENT ReplicationClient         _client;
-        SW_TRANSIENT InterestReplicationPolicy _interest;
-        Subscription                           _routerSubscription;                      ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
-        Subscription                           _localBodySuspension;                     ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
-        SW_TRANSIENT PredictedPawnReplicator<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
-        SW_TRANSIENT vector<ServerPawn> _listServerPawn;
-        SW_TRANSIENT RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 폰
-        SW_TRANSIENT vector<HubAvatarSession> _listSession;        ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
-        SW_TRANSIENT vector<MeleeHitClaim> _listClaimScratch;      ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
-        SW_TRANSIENT vector<uint32> _listNetObjectScratch;         ///< 클라이언트 — 보이는 복제 객체
-        SW_TRANSIENT vector<uint8> _bytesScratch;
-        TickedFloorStep*           _pFloorStep;         ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
-        SW_TRANSIENT float3        _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
+        PROPERTY( Transient )
+        ReplicationServer _server;
+        PROPERTY( Transient )
+        ReplicationClient _client;
+        PROPERTY( Transient )
+        InterestReplicationPolicy _interest;
+        Subscription              _routerSubscription;  ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
+        Subscription              _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
+        PROPERTY( Transient )
+        PredictedPawnReplicator<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
+        PROPERTY( Transient )
+        vector<ServerPawn> _listServerPawn;
+        PROPERTY( Transient )
+        RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 폰
+        PROPERTY( Transient )
+        vector<HubAvatarSession> _listSession; ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
+        PROPERTY( Transient )
+        vector<MeleeHitClaim> _listClaimScratch; ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
+        PROPERTY( Transient )
+        vector<uint32> _listNetObjectScratch; ///< 클라이언트 — 보이는 복제 객체
+        PROPERTY( Transient )
+        vector<uint8>    _bytesScratch;
+        TickedFloorStep* _pFloorStep; ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
+        PROPERTY( Transient )
+        float3 _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 바닥 위에서 걷지 않는데 자라면 실려 가지 못한 것이다(클라이언트, 바닥 위가 아니면 0).
         PROPERTY( Transient, ReadOnly, Watch = "Hub.PawnFloorSlip", Units = m, Tooltip = "Distance the own pawn slid on the moving floor it stands on (metres)" )
-        float32                       _floorSlip{ 0.0f };
-        SW_TRANSIENT int32            _floorTickOffset;        ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
-        SW_TRANSIENT AbsolutePosition _previousPosition;       ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
-        SW_TRANSIENT float32          _pendingFrameSeconds;    ///< 틱이 모은 게임 시간(초). 다음 넷 걸음 프레임이 가져간다(ShooterNetPawnComponent 처럼 틱의 게임 시간 하나로 돈다)
-        SW_TRANSIENT uint32           _pendingPawnNetObjectID; ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
-        SW_TRANSIENT uint32           _stride;                 ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
-        SW_TRANSIENT uint32           _tick;                   ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
-        SW_TRANSIENT uint32           _localAvatarID;          ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
-        SW_TRANSIENT uint32           _gimmickTick;            ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
-        SW_TRANSIENT NetSessionRole   _role;
-        SW_TRANSIENT uint8            _floorNumber;     ///< 클라이언트 — 디딘 바닥(밀림 감시)
-        SW_TRANSIENT uint8            _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
-        SW_TRANSIENT uint8            _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
-        [[maybe_unused]] uint8        _reserved    : 7;
+        float32 _floorSlip{ 0.0f };
+        PROPERTY( Transient )
+        int32 _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
+        PROPERTY( Transient )
+        AbsolutePosition _previousPosition; ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
+        PROPERTY( Transient )
+        float32 _pendingFrameSeconds; ///< 틱이 모은 게임 시간(초). 다음 넷 걸음 프레임이 가져간다(ShooterNetPawnComponent 처럼 틱의 게임 시간 하나로 돈다)
+        PROPERTY( Transient )
+        uint32 _pendingPawnNetObjectID; ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
+        PROPERTY( Transient )
+        uint32 _stride; ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
+        PROPERTY( Transient )
+        uint32 _tick; ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
+        PROPERTY( Transient )
+        uint32 _localAvatarID; ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
+        PROPERTY( Transient )
+        uint32 _gimmickTick; ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
+        PROPERTY( Transient )
+        NetSessionRole _role;
+        PROPERTY( Transient )
+        uint8 _floorNumber; ///< 클라이언트 — 디딘 바닥(밀림 감시)
+        PROPERTY( Transient )
+        uint8 _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
+        PROPERTY( Transient )
+        uint8                  _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
+        [[maybe_unused]] uint8 _reserved    : 7;
     };
 } // namespace sw

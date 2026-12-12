@@ -91,11 +91,15 @@ namespace sw
         PROPERTY( Category = "Time", DisplayName = "Fast Time Scale", Tooltip = "Clock speed while fast forward is held (within the speed range)", Min = 1.0 )
         float32 _fastTimeScale{ 8.0f };
 
-        BoundAssetRef<CropCatalog>    _pCropCatalog;
-        SW_CODEC_STATE FarmField      _field;            ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
-        SW_TRANSIENT GameSpeedControl _speed;            ///< 배속(빨리 감기를 누르는 동안 `_fastTimeScale`) — 공유 시계와 시뮬레이션이 같은 값을 받는다
-        SW_TRANSIENT uint32           _fieldRevision;    ///< `getFieldRevision`. 뷰가 맞출 때를 알리는 판이라 싣지 않고 읽을 때마다 오른다
-        SW_TRANSIENT uint8            _bFastForward : 1; ///< 마지막 빨리 감기 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
-        [[maybe_unused]] uint8        _reserved     : 7;
+        BoundAssetRef<CropCatalog> _pCropCatalog;
+        PROPERTY( CodecState )
+        FarmField _field; ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
+        PROPERTY( Transient )
+        GameSpeedControl _speed; ///< 배속(빨리 감기를 누르는 동안 `_fastTimeScale`) — 공유 시계와 시뮬레이션이 같은 값을 받는다
+        PROPERTY( Transient )
+        uint32 _fieldRevision; ///< `getFieldRevision`. 뷰가 맞출 때를 알리는 판이라 싣지 않고 읽을 때마다 오른다
+        PROPERTY( Transient )
+        uint8                  _bFastForward : 1; ///< 마지막 빨리 감기 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
+        [[maybe_unused]] uint8 _reserved     : 7;
     };
 } // namespace sw

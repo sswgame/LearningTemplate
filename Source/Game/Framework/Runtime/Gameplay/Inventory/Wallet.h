@@ -95,7 +95,9 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<WalletBalance> _listBalance{};
-        SW_TRANSIENT NotificationBuffer<WalletEvent> _eventBuffer{};
-        SW_TRANSIENT uint32                          _revision{ 0 };
+        PROPERTY( Transient )
+        NotificationBuffer<WalletEvent> _eventBuffer{};
+        PROPERTY( Transient )
+        uint32 _revision{ 0 };
     };
 } // namespace sw

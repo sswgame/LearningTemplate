@@ -89,10 +89,14 @@ namespace sw
         /** @brief C 고정 배열(`T _arr[N]`)이 타는 `ReflectBuiltins.xxx` CONTAINER 줄의 이름입니다 — 래퍼 줄기 · 종류 · 역할은 그 줄이 정한다(`std::array` 와 같다). */
         inline constexpr const utf8* kFixedArrayTypeName = "array";
 
-        /** @brief 멤버의 상태 선언 `SW_TRANSIENT` · `SW_CODEC_STATE` 의 애노테이션 글입니다(`ReflectionMacros.h`). */
-        inline constexpr const utf8* kTransientAnnotation  = "SW_TRANSIENT";
-        inline constexpr const utf8* kCodecStateAnnotation = "SW_CODEC_STATE";
-        /** @brief `SW_CODEC_STATE` 멤버를 싣는 메서드 이름입니다(상태 코덱 · 디렉터의 본문). */
+        /**
+         * @brief 인자가 이 키 하나뿐인 `PROPERTY` 는 상태 선언이고 리플렉션 칸을 만들지 않습니다(`MemberCollector::recordField`).
+         * @details 선언이 필요한 값 멤버에는 반사 표에 없는 형식(리소스 · atomic · 여러 비트 필드)도 있어 칸으로 만들 수 없다. 칸으로 읽히는 `Transient` 값은 쓰임을 적은 키
+         *          (`ReadOnly` · `Watch` · `Interp` …)를 함께 적는다.
+         */
+        inline constexpr const utf8* kTransientKey  = "Transient";
+        inline constexpr const utf8* kCodecStateKey = "CodecState";
+        /** @brief `PROPERTY( CodecState )` 멤버를 싣는 메서드 이름입니다(상태 코덱 · 디렉터의 본문). */
         inline constexpr const utf8* kSerializeStateMethod     = "serializeState";
         inline constexpr const utf8* kSerializeGameStateMethod = "serializeGameState";
         /** @brief 비트필드의 남는 비트 이름 머리입니다 — 값이 아니라 상태 선언을 묻지 않는다. */
@@ -141,7 +145,7 @@ namespace sw
          */
         inline constexpr const utf8* kArrNameFieldType[] = { "sw::basic_hashed_string", "sw::DataPath", "sw::AssetID", "sw::TagID", "sw::FlagName", "sw::AssetRef" };
         /**
-         * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`SW_TRANSIENT` · `SW_CODEC_STATE`)을 묻지 않는다
+         * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CodecState )`)을 묻지 않는다
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorValidationInternal::hasStateValue`).
          */
         inline constexpr const utf8* kArrNonStateType[] = { "sw::Subscription", "sw::SubscriptionListImpl", "sw::Delegate", "sw::MulticastDelegateImpl",

@@ -70,11 +70,13 @@ namespace sw
         PROPERTY( Category = "Water", DisplayName = "Body Height", Min = 0.1, Units = m, Tooltip = "Height that counts as fully submerged (water depth at the feet / this = submerged fraction)" )
         float32 _bodyHeight{ 1.8f };
 
-        SW_TRANSIENT float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 적용이 쓰는 게임 초
+        PROPERTY( Transient )
+        float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 적용이 쓰는 게임 초
         PROPERTY( Transient, ReadOnly, Watch = "Surface.Submersion", Tooltip = "Submerged fraction (0..1) the target's CharacterWetnessComponent measured last" )
         float32 _submersion{ 0.0f };
         PROPERTY( Transient, ReadOnly, Watch = "Surface.RainExposure", Tooltip = "Rain strength on the target (weather value; 0 under a roof)" )
-        float32              _rainExposure{ 0.0f };
-        SW_TRANSIENT float32 _waterDepth;
+        float32 _rainExposure{ 0.0f };
+        PROPERTY( Transient )
+        float32 _waterDepth;
     };
 } // namespace sw

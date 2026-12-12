@@ -186,39 +186,70 @@ namespace sw
         PROPERTY( Category = "Movement", DisplayName = "Drive Mode", Tooltip = "Who uses the crowd velocity: this agent moves the transform, the character controller, or nothing (steer only - a controller turns it into intent)" )
         NavAgentDriveMode _driveMode{ NavAgentDriveMode::Transform };
 
-        SW_TRANSIENT NavMeshAgentMover _mover;
-        SceneNavigationSubsystem*      _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
-        SW_CODEC_STATE float3          _destination;
-        SW_TRANSIENT float3            _pendingWarp;
-        SW_TRANSIENT float3            _velocity;
-        SW_TRANSIENT float3            _desiredVelocity;
-        SW_TRANSIENT float3            _agentPosition;
-        SW_TRANSIENT float3            _nextCorner;
-        SW_TRANSIENT float3            _writtenPosition;     ///< 마지막으로 오브젝트에 쓴 자리(바깥의 순간이동 판정)
-        SW_TRANSIENT NavLinkTraversal  _linkTraversal;       ///< 건너는 오프 메시 링크(`_bOnOffMeshLink`)
-        SW_TRANSIENT hashed_string     _linkType;            ///< 건너는 링크의 종류 이름
-        SW_TRANSIENT vector<float3> _listRoutePoint;         ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
-        SW_TRANSIENT float3         _routeTarget;            ///< 먼 경로 — 군중에 건 중간 목표
-        SW_TRANSIENT vector<uint8>       _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`NavAgentCrowdSync::readAgentState`)
-        SW_TRANSIENT NavCrowdAgentID     _crowdAgentID;
-        SW_TRANSIENT uint32              _navIndex;                ///< `SceneNavigationSubsystem` 의 목록 자리
-        Subscription                     _navRegistration;         ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
-        SW_TRANSIENT uint32              _crowdIndex;              ///< 든 군중(에이전트 종류) 자리
-        SW_TRANSIENT SceneTeleportCursor _teleport;                ///< 바깥이 순간이동시켰는지 읽는 자리(`Transform`)
-        SW_TRANSIENT uint32              _writtenTransformVersion; ///< 마지막으로 오브젝트에 쓴 뒤의 월드 변경 번호 — 같으면 바깥이 옮기지 않았다(거리 판정을 건너뜀)
-        SW_TRANSIENT uint32              _routeRevision;           ///< 먼 경로를 계획한 때의 내비메시 판 번호(바뀌면 타일이 오르내렸다 — 다시 계획)
-        SW_TRANSIENT uint32              _routeReplanCount;        ///< `getRouteReplanCount`
-        SW_TRANSIENT NavMoveStatus       _moveStatus;
-        SW_CODEC_STATE uint8             _bHasDestination    : 1;
-        SW_TRANSIENT uint8               _bDestinationDirty  : 1; ///< 다음 갱신에 군중에 넣을 목적지 · 멈춤
-        SW_TRANSIENT uint8               _bWarpPending       : 1;
-        SW_TRANSIENT uint8               _bOnNavMesh         : 1;
-        SW_TRANSIENT uint8               _bHasWritten        : 1;
-        SW_TRANSIENT uint8               _bParamsDirty       : 1;
-        SW_TRANSIENT uint8               _bOnOffMeshLink     : 1;
-        SW_TRANSIENT uint8               _bRouteIntermediate : 1; ///< 군중 목표가 목적지가 아니라 중간 목표다(`NavStreamRoute`)
-        SW_TRANSIENT uint8               _bVirtualMove       : 1; ///< 내려간 타일 위를 가상 이동한다(`NavStreamRoute`)
-        SW_TRANSIENT uint8               _bVirtualOverLoaded : 1; ///< 가상 이동이 지난 갱신에 오른 타일 위였다(새로 든 것을 알아본다)
+        PROPERTY( Transient )
+        NavMeshAgentMover         _mover;
+        SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
+        PROPERTY( CodecState )
+        float3 _destination;
+        PROPERTY( Transient )
+        float3 _pendingWarp;
+        PROPERTY( Transient )
+        float3 _velocity;
+        PROPERTY( Transient )
+        float3 _desiredVelocity;
+        PROPERTY( Transient )
+        float3 _agentPosition;
+        PROPERTY( Transient )
+        float3 _nextCorner;
+        PROPERTY( Transient )
+        float3 _writtenPosition; ///< 마지막으로 오브젝트에 쓴 자리(바깥의 순간이동 판정)
+        PROPERTY( Transient )
+        NavLinkTraversal _linkTraversal; ///< 건너는 오프 메시 링크(`_bOnOffMeshLink`)
+        PROPERTY( Transient )
+        hashed_string _linkType; ///< 건너는 링크의 종류 이름
+        PROPERTY( Transient )
+        vector<float3> _listRoutePoint; ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
+        PROPERTY( Transient )
+        float3 _routeTarget; ///< 먼 경로 — 군중에 건 중간 목표
+        PROPERTY( Transient )
+        vector<uint8> _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`NavAgentCrowdSync::readAgentState`)
+        PROPERTY( Transient )
+        NavCrowdAgentID _crowdAgentID;
+        PROPERTY( Transient )
+        uint32       _navIndex;        ///< `SceneNavigationSubsystem` 의 목록 자리
+        Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
+        PROPERTY( Transient )
+        uint32 _crowdIndex; ///< 든 군중(에이전트 종류) 자리
+        PROPERTY( Transient )
+        SceneTeleportCursor _teleport; ///< 바깥이 순간이동시켰는지 읽는 자리(`Transform`)
+        PROPERTY( Transient )
+        uint32 _writtenTransformVersion; ///< 마지막으로 오브젝트에 쓴 뒤의 월드 변경 번호 — 같으면 바깥이 옮기지 않았다(거리 판정을 건너뜀)
+        PROPERTY( Transient )
+        uint32 _routeRevision; ///< 먼 경로를 계획한 때의 내비메시 판 번호(바뀌면 타일이 오르내렸다 — 다시 계획)
+        PROPERTY( Transient )
+        uint32 _routeReplanCount; ///< `getRouteReplanCount`
+        PROPERTY( Transient )
+        NavMoveStatus _moveStatus;
+        PROPERTY( CodecState )
+        uint8 _bHasDestination : 1;
+        PROPERTY( Transient )
+        uint8 _bDestinationDirty : 1; ///< 다음 갱신에 군중에 넣을 목적지 · 멈춤
+        PROPERTY( Transient )
+        uint8 _bWarpPending : 1;
+        PROPERTY( Transient )
+        uint8 _bOnNavMesh : 1;
+        PROPERTY( Transient )
+        uint8 _bHasWritten : 1;
+        PROPERTY( Transient )
+        uint8 _bParamsDirty : 1;
+        PROPERTY( Transient )
+        uint8 _bOnOffMeshLink : 1;
+        PROPERTY( Transient )
+        uint8 _bRouteIntermediate : 1; ///< 군중 목표가 목적지가 아니라 중간 목표다(`NavStreamRoute`)
+        PROPERTY( Transient )
+        uint8 _bVirtualMove : 1; ///< 내려간 타일 위를 가상 이동한다(`NavStreamRoute`)
+        PROPERTY( Transient )
+        uint8 _bVirtualOverLoaded : 1; ///< 가상 이동이 지난 갱신에 오른 타일 위였다(새로 든 것을 알아본다)
         PROPERTY( Category = "Movement", Tooltip = "Turns the object to face its velocity" )
         uint8                  _bUpdateRotation : 1;
         [[maybe_unused]] uint8 _reserved        : 5;

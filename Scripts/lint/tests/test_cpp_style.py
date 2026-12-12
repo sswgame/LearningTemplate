@@ -64,8 +64,15 @@ class PropertyCtorDefaultTest(unittest.TestCase):
                   "Turret::Turret() : _index{ makeIndex() } {}\nvoid aim() { const int32 a = b ? Turret( 1.0f ) : Turret(); }\n")
         self.assertEqual(problem_lines(source), [])
 
+    def test_state_only_property_is_not_a_data_field(self) -> None:
+        """인자가 `Transient` · `CodecState` 하나뿐이면 칸이 아니라 생성자가 값을 준다. 쓰임을 함께 적은 `Transient` 는 칸이다."""
+        header = HEADER.replace("    float32 _plain;\n", "    float32 _plain;\n    PROPERTY( Transient ) float32 _scratch;\n    PROPERTY( CodecState )\n    int32 _step;\n"
+                                                         "    PROPERTY( Transient, ReadOnly ) int32 _shown;\n")
+        source = "Turret::Turret()\n    : _scratch{ 0.0f }\n    , _step{ 0 }\n    , _shown{ 0 }\n{\n}\n"
+        self.assertEqual(problem_lines(source, header), [4])
 
-REFLECTED = """REFLECT( Category = "Test", Tooltip = "a (b)" )
+
+REFLECTED ="""REFLECT( Category = "Test", Tooltip = "a (b)" )
 struct SW_API Sample
 {
     REFLECT_BODY();

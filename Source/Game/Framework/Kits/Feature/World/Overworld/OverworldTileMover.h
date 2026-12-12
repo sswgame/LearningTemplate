@@ -129,8 +129,9 @@ namespace sw
         PROPERTY( RuntimeState )
         int2 _tile{ 1, 1 }; ///< 현재 타일 좌표
         PROPERTY( RuntimeState )
-        int2                                 _pendingWarpSpawn{ 1, 1 }; ///< 워프 후 배치될 타일 좌표
-        SW_TRANSIENT OverworldTileMoverRules _settings;
+        int2 _pendingWarpSpawn{ 1, 1 }; ///< 워프 후 배치될 타일 좌표
+        PROPERTY( Transient )
+        OverworldTileMoverRules _settings;
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterSteps{}; ///< 조우 칸 걸음만 센다
         PROPERTY( RuntimeState )

@@ -13,7 +13,8 @@
  *   - StaticType 필요: REFLECT_BODY()
  *   - std:: / int32 등: ReflectBuiltins.xxx (TypeInfo 는 ReflectBuiltins.gen.cpp)
  *   - 엔진 컴포넌트: REFLECT_BODY() (Component 를 상속하면 팩토리가 자동 등록됩니다)
- *   - 상태 선언: 컴포넌트와 상태 칸(RuntimeState · SaveGame)을 가진 형식의 값 멤버는 PROPERTY · SW_CODEC_STATE · SW_TRANSIENT 중 하나를 적습니다.
+ *   - 상태 선언: 컴포넌트와 상태 칸(RuntimeState · SaveGame)을 가진 형식의 값 멤버는 모두 PROPERTY 를 적습니다. 리플렉션 칸이 아닌 멤버는
+ *     PROPERTY( Transient )(싣지 않는다) · PROPERTY( CodecState )(손 코덱이 싣는다)이고, 새 표지 매크로를 더하지 않습니다(새 뜻은 PROPERTY 의 키로).
  */
 #pragma once
 #include "Core/String/Name/hashed_string.h"
@@ -162,18 +163,16 @@ namespace sw
      *          선언에서 버린다(`-Wignored-attributes`) — 파서는 표식을 바로 다음 형제 선언과 짝짓는다(`CursorReader::readMarker`). `static_assert` 는
      *          이름공간 · 클래스 범위 어디서나 이름 없이 놓이고, `template` 앞이면 짝이 클래스 템플릿이라 그 자리에서 오류로 알린다.
      *          멤버 · 열거자 매크로(PROPERTY · FUNCTION · ENUMERATOR)는 선언에 붙는 속성 그대로다.
+     *
+     *          PROPERTY 는 값 멤버의 표지 하나다. 컴포넌트와 상태 칸(`RuntimeState` · `SaveGame`)을 가진 형식에서 PROPERTY 가 없는 값 멤버는 생성 오류다 — 새 상태가 조용히 빠지지 않는다.
+     *          인자가 아래 키 하나뿐이면 리플렉션 칸을 만들지 않는 상태 선언이다(반사 표에 없는 형식 · 여러 비트 필드에도 적는다. 컴파일에서 빈 글이라 크기 · 접근 비용이 같다).
+     *          - `PROPERTY( Transient )`: 되살리지 않는 값(캐시 · 이번 프레임 값 · 다시 세우는 리소스 · 바깥이 다시 넣는 값). 저장 · 스트리밍 · 핫 리로드가 싣지 않아도 같은 게임이
+     *            이어지는 것만 적는다(언리얼 `UPROPERTY( Transient )` · 유니티 `[NonSerialized]`). 칸으로 읽히는 Transient 값은 쓰임을 적은 키(`ReadOnly` · `Watch` …)를 함께 적는다.
+     *          - `PROPERTY( CodecState )`: 이 형식(이나 기반)의 `serializeState` · `serializeGameState` 가 싣는 값. 그 함수가 없는 형식에 적으면 생성 오류다.
      */
     #define REFLECT( ... )  static_assert( true, "REFLECT;" #__VA_ARGS__ );
     #define PROPERTY( ... ) __attribute__( ( annotate( "PROPERTY;" #__VA_ARGS__ ) ) )
     #define FUNCTION( ... ) __attribute__( ( annotate( "FUNCTION;" #__VA_ARGS__ ) ) )
-    /**
-     * @brief 되살리지 않는 값 멤버입니다(캐시 · 이번 프레임 값 · 다시 세우는 리소스 · 바깥이 다시 넣는 값). 저장 · 스트리밍 · 핫 리로드가 싣지 않아도 같은 게임이 이어지는 것만 적습니다.
-     * @details 컴포넌트와 상태 칸(`RuntimeState` · `SaveGame`)을 가진 형식에서 선언이 없는 값 멤버는 생성 오류다 — 새 상태가 조용히 빠지지 않는다. 언리얼 `UPROPERTY( Transient )` ·
-     *          유니티 `[NonSerialized]` 자리이되 리플렉션 칸을 만들지 않는다. 래퍼 형식(`Transient<T>`)이 아니라 애노테이션인 까닭: 비트필드를 감쌀 수 없고, 컴파일에서 빈 글이라 크기 · 접근 비용이 같다.
-     */
-    #define SW_TRANSIENT __attribute__( ( annotate( "SW_TRANSIENT" ) ) )
-    /** @brief 이 형식(이나 기반)의 `serializeState` · `serializeGameState` 가 싣는 값 멤버입니다. 그 함수가 없는 형식에 적으면 생성 오류입니다. */
-    #define SW_CODEC_STATE __attribute__( ( annotate( "SW_CODEC_STATE" ) ) )
 
     /**
      * @brief 컨테이너 타입을 선언할 때 씁니다. 파서가 타입 선언에서 읽어 Sequence/Map 으로 인식합니다.
@@ -209,8 +208,6 @@ namespace sw
     #define REFLECT( ... )
     #define PROPERTY( ... )
     #define FUNCTION( ... )
-    #define SW_TRANSIENT
-    #define SW_CODEC_STATE
     #define REFLECT_CONTAINER( ... )
     #define REFLECT_INTERFACE( InterfaceType, PortMember ) static_assert( true, "REFLECT_INTERFACE" )
 

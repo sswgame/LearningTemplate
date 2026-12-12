@@ -251,18 +251,31 @@ namespace sw
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
-        SW_TRANSIENT Gimmick                _circuit;
-        SW_CODEC_STATE DeferredStateRestore _restore; ///< 시작 전에 받은 상태
-        SW_TRANSIENT vector<Binding> _listBinding;
-        SW_TRANSIENT vector<BoundParams> _listBoundParam;         ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
-        SW_TRANSIENT vector<TagContainer> _listNodeTag;           ///< 노드마다 근접 트리거의 태그(`resolveNodeBindings` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
-        SW_TRANSIENT vector<GameObject*> _listTagged;             ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
-        SW_TRANSIENT vector<int32> _listPulsePort;                ///< 노드마다 펄스 작동기의 출력 포트 번호(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 무효 값(음수)
-        SW_TRANSIENT vector<int32> _listPendingPulse;             ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
-        SW_TRANSIENT vector<TriggerRead> _listTriggerRead;        ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
-        SW_TRANSIENT vector<float32> _listPlateWeight;            ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
-        SW_TRANSIENT vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
-        SW_TRANSIENT ValidationContext          _issues;
-        SW_TRANSIENT uint8                      _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
+        PROPERTY( Transient )
+        Gimmick _circuit;
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 시작 전에 받은 상태
+        PROPERTY( Transient )
+        vector<Binding> _listBinding;
+        PROPERTY( Transient )
+        vector<BoundParams> _listBoundParam; ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
+        PROPERTY( Transient )
+        vector<TagContainer> _listNodeTag; ///< 노드마다 근접 트리거의 태그(`resolveNodeBindings` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
+        PROPERTY( Transient )
+        vector<GameObject*> _listTagged; ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
+        PROPERTY( Transient )
+        vector<int32> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 포트 번호(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 무효 값(음수)
+        PROPERTY( Transient )
+        vector<int32> _listPendingPulse; ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
+        PROPERTY( Transient )
+        vector<TriggerRead> _listTriggerRead; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
+        PROPERTY( Transient )
+        vector<float32> _listPlateWeight; ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
+        PROPERTY( Transient )
+        vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
+        PROPERTY( Transient )
+        ValidationContext _issues;
+        PROPERTY( Transient )
+        uint8 _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };
 } // namespace sw

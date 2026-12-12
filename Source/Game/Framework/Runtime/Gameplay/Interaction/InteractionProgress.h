@@ -142,11 +142,13 @@ namespace sw
         void pushEvent( InteractionEvent::Kind kind, uint32 participantID, float32 value = 0.0f );
 
     private:
-        SW_TRANSIENT InteractionDesc _config; ///< 규칙이다 — `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
+        PROPERTY( Transient )
+        InteractionDesc _config; ///< 규칙이다 — `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
         PROPERTY( RuntimeState )
         vector<uint32> _listParticipant{}; ///< 붙은 순서
-        SW_TRANSIENT NotificationBuffer<InteractionEvent> _eventBuffer;
-        const TimingJudge*                                _pJudge;
+        PROPERTY( Transient )
+        NotificationBuffer<InteractionEvent> _eventBuffer;
+        const TimingJudge*                   _pJudge;
         PROPERTY( RuntimeState )
         GameRandom _random;
         PROPERTY( RuntimeState )

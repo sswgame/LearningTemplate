@@ -112,10 +112,13 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Empty Press Sound" )
         hashed_string _emptyPressSound;
 
-        BoundAssetRef<RhythmChart>       _pChart;
-        SW_TRANSIENT TimingJudge         _judge;   ///< 판이 빌려 쓴다 — 판보다 먼저 선언한다
-        SW_CODEC_STATE RhythmPlaySession _session; ///< 채보 · 판정 창으로 연 뒤에 읽는다(valueInitialized)
-        SW_TRANSIENT vector<RhythmEvent> _listEvent;
+        BoundAssetRef<RhythmChart> _pChart;
+        PROPERTY( Transient )
+        TimingJudge _judge; ///< 판이 빌려 쓴다 — 판보다 먼저 선언한다
+        PROPERTY( CodecState )
+        RhythmPlaySession _session; ///< 채보 · 판정 창으로 연 뒤에 읽는다(valueInitialized)
+        PROPERTY( Transient )
+        vector<RhythmEvent> _listEvent;
         PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.MusicTime", Tooltip = "Music time the song is judged at (s)" )
         float32 _musicTime{ 0.0f }; ///< 지금 곡 시각(초)
     };

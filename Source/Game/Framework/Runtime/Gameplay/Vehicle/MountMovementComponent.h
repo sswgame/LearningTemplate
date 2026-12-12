@@ -173,16 +173,19 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "Mount.Speed", Tooltip = "Forward speed (m/s) of the mount on target" )
         float32 _forwardSpeed{ 0.0f };
         PROPERTY( RuntimeState )
-        float32      _facingYaw{ 0.0f };
-        SW_TRANSIENT optional<int32> _sprintIndex;
+        float32 _facingYaw{ 0.0f };
+        PROPERTY( Transient )
+        optional<int32> _sprintIndex;
         PROPERTY( RuntimeState )
         MountGait _gait{ MountGait::Idle };
         PROPERTY( RuntimeState )
-        MountGait           _maxGait{ MountGait::Gallop };
-        SW_TRANSIENT float3 _netPosition; ///< 네트가 움직이는 동안의 시뮬레이션 자리(트랜스폼은 그릴 자리다)
+        MountGait _maxGait{ MountGait::Gallop };
+        PROPERTY( Transient )
+        float3 _netPosition; ///< 네트가 움직이는 동안의 시뮬레이션 자리(트랜스폼은 그릴 자리다)
         PROPERTY( RuntimeState )
-        uint8              _bGallopAllowed : 1;
-        SW_TRANSIENT uint8 _bNetDriven     : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
+        uint8 _bGallopAllowed : 1;
+        PROPERTY( Transient )
+        uint8 _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
         PROPERTY( Category = "Mount", DisplayName = "Use Root Motion", Tooltip = "Animation root motion moves the mount; this component only sets the animator parameters" )
         uint8                  _bUseRootMotion : 1;
         [[maybe_unused]] uint8 _reserved       : 5;

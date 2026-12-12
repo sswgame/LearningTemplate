@@ -78,14 +78,13 @@ namespace sw
          *        내보내기는 같은 인터페이스를 두 번 적지 않으며 포트 멤버의 형식이 그 인터페이스를 이어야 합니다(포트 기반에서 정규 이름을 찾는다).
          */
         [[nodiscard]] bool validateInterfaces();
-        /** @brief 데이터 멤버 하나의 상태 선언입니다(`SW_TRANSIENT` · `SW_CODEC_STATE` · `PROPERTY`). */
+        /** @brief 데이터 멤버 하나의 상태 선언입니다(`PROPERTY` 의 인자가 정한다). */
         enum class StateDeclaration : uint8
         {
-            None = 0,  ///< 적지 않았다
-            Property,  ///< PROPERTY — 역할이 어느 길로 싣는지 정한다
-            Codec,     ///< SW_CODEC_STATE — `serializeState` · `serializeGameState` 가 싣는다
-            Transient, ///< SW_TRANSIENT — 싣지 않는다
-            Conflict   ///< 둘 이상을 적었다
+            None = 0, ///< 적지 않았다
+            Property, ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
+            Codec,    ///< `PROPERTY( CodecState )` — `serializeState` · `serializeGameState` 가 싣는다. 칸을 만들지 않는다
+            Transient ///< `PROPERTY( Transient )` — 싣지 않는다. 칸을 만들지 않는다
         };
         /** @brief 이 타입이 선언한 데이터 멤버 하나입니다(PROPERTY 여부와 무관). */
         struct CollectedField
@@ -95,12 +94,12 @@ namespace sw
             StateDeclaration _declaration{ StateDeclaration::None };
         };
 
-        /** @brief 데이터 멤버 하나를 적어 둡니다(이름 · 형식 · 상태 선언). */
-        void recordField( CXCursor cursor );
+        /** @brief 데이터 멤버 하나를 적어 두고(이름 · 형식 · 상태 선언) 그 상태 선언을 돌려줍니다. `Property` 일 때만 리플렉션 칸으로 모은다(`collectField`). */
+        StateDeclaration recordField( CXCursor cursor );
         /**
          * @brief 상태를 싣는 형식(컴포넌트, `RuntimeState` · `SaveGame` 칸을 가진 형식)의 값 멤버가 모두 상태 선언을 가졌는지 봅니다.
-         * @details 선언 없는 멤버는 저장 · 스트리밍 · 되돌리기 · 핫 리로드에서 조용히 빠진다 — 새 멤버가 어느 쪽인지 적지 않으면 생성이 멈춘다. `SW_CODEC_STATE` 는 이 형식이나
-         *          기반에 `serializeState` · `serializeGameState` 가 있어야 하고, 상태를 싣지 않는 형식에는 어느 선언도 적지 않는다(뜻이 없는 선언이 남지 않게).
+         * @details 선언 없는 멤버는 저장 · 스트리밍 · 되돌리기 · 핫 리로드에서 조용히 빠진다 — 새 멤버가 어느 쪽인지 적지 않으면 생성이 멈춘다. `PROPERTY( CodecState )` 는 이 형식이나
+         *          기반에 `serializeState` · `serializeGameState` 가 있어야 하고, 상태를 싣지 않는 형식에는 칸 없는 선언 둘을 적지 않는다(뜻이 없는 선언이 남지 않게).
          */
         [[nodiscard]] bool validateStateDeclarations( CXCursor recordCursor );
         /** @brief 함수 꼴 멤버 하나 — 마커 · 생성자 · 메서드로 나눕니다. */

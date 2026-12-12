@@ -231,19 +231,32 @@ namespace sw
         void registerFixedStepFunction( GameObjectManager& manager, FixedStepGroup group, FixedStepBatchFunction pFunction );
 
     private:
-        ScenePhysicsSubsystem*             _pScenePhysics;
-        SW_TRANSIENT uint32                _physicsIndex;           ///< `ScenePhysicsSubsystem` 의 단계 목록 자리. 없으면 `kNotRegistered`
-        SW_TRANSIENT uint32                _floorMissingIndex;      ///< 바닥 없는 자리 목록(`ScenePhysicsSubsystem::FloorTracking::_listMissing`)의 자리. 없으면 `kNotRegistered`
-        SW_TRANSIENT uint32                _syncedTransformVersion; ///< 마지막으로 맞춘 월드 변경 번호(`consumeTransformChange`). 처음 0 — 칸의 번호는 받을 때 1 이상이라 첫 비교는 "바뀜"
-        SW_TRANSIENT float3                _syncedLocalPosition;    ///< 마지막으로 맞춘 때의 로컬 자리(`consumeTransformChange` 가 바깥이 바꾼 몫을 가른다)
-        SW_TRANSIENT float3                _syncedLocalRotation;    ///< 마지막으로 맞춘 때의 로컬 회전
-        SW_TRANSIENT float3                _shapeScale;             ///< 백엔드 셰이프를 지은 월드 배율(`isShapeScaleStale`). 바디 · 캐릭터가 없으면 뜻이 없다
-        SW_TRANSIENT PhysicsComponentPhase _phase;
-        SW_TRANSIENT uint8                 _bRebuildPending : 1; ///< 게임 스레드에서만 읽고 쓴다(속성 변경 → 다음 물리 프레임)
-        SW_TRANSIENT uint8                 _bStreamingHeld  : 1; ///< 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞)
-        SW_TRANSIENT uint8                 _bSyncedParented : 1; ///< 마지막으로 맞춘 때 부모가 있었다
-        SW_TRANSIENT uint8                 _bBodyCreated    : 1; ///< 등록 뒤 백엔드 객체를 한 번이라도 만들었다(`markBodyCreated` — 첫 바디만 나타남이다)
-        SW_TRANSIENT atomic<bool> _bTeleportPending;             ///< 틱 중 다른 워커가 세울 수 있어 원자값이다
-        SW_TRANSIENT SlotHandle   _spatialEntry;                 ///< 씬 공간 색인 항목(3D 캐릭터 · 강체만, 등록 ~ 해제)
+        ScenePhysicsSubsystem* _pScenePhysics;
+        PROPERTY( Transient )
+        uint32 _physicsIndex; ///< `ScenePhysicsSubsystem` 의 단계 목록 자리. 없으면 `kNotRegistered`
+        PROPERTY( Transient )
+        uint32 _floorMissingIndex; ///< 바닥 없는 자리 목록(`ScenePhysicsSubsystem::FloorTracking::_listMissing`)의 자리. 없으면 `kNotRegistered`
+        PROPERTY( Transient )
+        uint32 _syncedTransformVersion; ///< 마지막으로 맞춘 월드 변경 번호(`consumeTransformChange`). 처음 0 — 칸의 번호는 받을 때 1 이상이라 첫 비교는 "바뀜"
+        PROPERTY( Transient )
+        float3 _syncedLocalPosition; ///< 마지막으로 맞춘 때의 로컬 자리(`consumeTransformChange` 가 바깥이 바꾼 몫을 가른다)
+        PROPERTY( Transient )
+        float3 _syncedLocalRotation; ///< 마지막으로 맞춘 때의 로컬 회전
+        PROPERTY( Transient )
+        float3 _shapeScale; ///< 백엔드 셰이프를 지은 월드 배율(`isShapeScaleStale`). 바디 · 캐릭터가 없으면 뜻이 없다
+        PROPERTY( Transient )
+        PhysicsComponentPhase _phase;
+        PROPERTY( Transient )
+        uint8 _bRebuildPending : 1; ///< 게임 스레드에서만 읽고 쓴다(속성 변경 → 다음 물리 프레임)
+        PROPERTY( Transient )
+        uint8 _bStreamingHeld : 1; ///< 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞)
+        PROPERTY( Transient )
+        uint8 _bSyncedParented : 1; ///< 마지막으로 맞춘 때 부모가 있었다
+        PROPERTY( Transient )
+        uint8 _bBodyCreated : 1; ///< 등록 뒤 백엔드 객체를 한 번이라도 만들었다(`markBodyCreated` — 첫 바디만 나타남이다)
+        PROPERTY( Transient )
+        atomic<bool> _bTeleportPending; ///< 틱 중 다른 워커가 세울 수 있어 원자값이다
+        PROPERTY( Transient )
+        SlotHandle _spatialEntry; ///< 씬 공간 색인 항목(3D 캐릭터 · 강체만, 등록 ~ 해제)
     };
 } // namespace sw

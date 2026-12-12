@@ -263,8 +263,10 @@ namespace sw
         vector<PokerSeat> _listSeat{};
         PROPERTY( RuntimeState )
         vector<PokerPot> _listLastPot{};
-        SW_TRANSIENT NotificationBuffer<PokerEvent> _eventBuffer;
-        SW_TRANSIENT PokerRules                     _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
+        PROPERTY( Transient )
+        NotificationBuffer<PokerEvent> _eventBuffer;
+        PROPERTY( Transient )
+        PokerRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = -1 )
         int32 _button{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState, Min = -1 )

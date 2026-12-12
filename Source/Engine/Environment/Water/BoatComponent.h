@@ -122,10 +122,15 @@ namespace sw
         PROPERTY( Category = "Water", DisplayName = "Yaw Drag", Min = 0.0, Meta = "Units=N*m*s/rad", Tooltip = "Turning drag per rad/s about the up axis while in the water" )
         float32 _yawDrag{ 2000.0f };
 
-        SW_TRANSIENT BoatHelmInput _input;
-        SW_TRANSIENT BoatState     _state;
-        SW_TRANSIENT float32       _arrRollPeak[2];  ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
-        SW_TRANSIENT float32       _arrPitchPeak[2]; ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
-        SW_TRANSIENT Countdown     _peakWindow;      ///< 지금 창이 끝날 때까지 남은 시간
+        PROPERTY( Transient )
+        BoatHelmInput _input;
+        PROPERTY( Transient )
+        BoatState _state;
+        PROPERTY( Transient )
+        float32 _arrRollPeak[2]; ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
+        PROPERTY( Transient )
+        float32 _arrPitchPeak[2]; ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
+        PROPERTY( Transient )
+        Countdown _peakWindow; ///< 지금 창이 끝날 때까지 남은 시간
     };
 } // namespace sw

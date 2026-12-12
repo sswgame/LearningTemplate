@@ -297,12 +297,18 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Fell Sound" )
         hashed_string _enemyFellSound;
 
-        SW_CODEC_STATE vector<ArenaUnit> _listUnit;                  ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
-        SW_CODEC_STATE vector<ArenaUnitView> _listUnitView;          ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
-        SW_CODEC_STATE vector<ProjectileCargo> _listProjectileCargo; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
-        SW_TRANSIENT vector<RestoredUnit> _listRestoredUnit;         ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
-        SW_TRANSIENT GameObjectHandle     _playerObject;             ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
-        SW_TRANSIENT GameObjectHandle     _autoBattleObject;         ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
+        PROPERTY( CodecState )
+        vector<ArenaUnit> _listUnit; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
+        PROPERTY( CodecState )
+        vector<ArenaUnitView> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
+        PROPERTY( CodecState )
+        vector<ProjectileCargo> _listProjectileCargo; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
+        PROPERTY( Transient )
+        vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
+        PROPERTY( Transient )
+        GameObjectHandle _playerObject; ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
+        PROPERTY( Transient )
+        GameObjectHandle _autoBattleObject; ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
         PROPERTY( RuntimeState )
         optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
@@ -320,9 +326,11 @@ namespace sw
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _unitIDs{}; ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
         PROPERTY( RuntimeState )
-        uint8                  _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
-        SW_TRANSIENT uint8     _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        SW_TRANSIENT uint8     _bStateRestored   : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
-        [[maybe_unused]] uint8 _reserved         : 5;
+        uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
+        PROPERTY( Transient )
+        uint8 _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
+        PROPERTY( Transient )
+        uint8                  _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
+        [[maybe_unused]] uint8 _reserved       : 5;
     };
 } // namespace sw

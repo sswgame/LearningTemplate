@@ -113,13 +113,18 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
         hashed_string _evolvedSound{};
 
-        SW_TRANSIENT int2  _cursorTile;
-        SW_TRANSIENT int32 _cursorSize; ///< 고른 것의 크기(타일 수)
+        PROPERTY( Transient )
+        int2 _cursorTile;
+        PROPERTY( Transient )
+        int32 _cursorSize; ///< 고른 것의 크기(타일 수)
         PROPERTY( RuntimeState, Watch = "City.Tool", Tooltip = "Selected build tool (0 road, then the catalog buildings in order)" )
-        int32                  _selectedTool{ 0 }; ///< 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
-        SW_TRANSIENT uint8     _bInputLive{};      ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
-        SW_TRANSIENT uint8     _bActionsValid : 1;
-        SW_TRANSIENT uint8     _bCursorValid  : 1;
-        [[maybe_unused]] uint8 _reserved      : 6;
+        int32 _selectedTool{ 0 }; ///< 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
+        PROPERTY( Transient )
+        uint8 _bInputLive{}; ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
+        PROPERTY( Transient )
+        uint8 _bActionsValid : 1;
+        PROPERTY( Transient )
+        uint8                  _bCursorValid : 1;
+        [[maybe_unused]] uint8 _reserved     : 6;
     };
 } // namespace sw

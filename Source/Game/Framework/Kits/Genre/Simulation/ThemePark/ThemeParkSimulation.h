@@ -398,21 +398,25 @@ namespace sw
         float32    nextRandom() { return _random.nextFloat(); }
 
     private:
-        SW_CODEC_STATE ThemeParkRules _settings; ///< `initialize` 가 넣는 설정이다. 손 본문은 바꿀 수 있는 입장료 칸 하나만 싣는다
+        PROPERTY( CodecState )
+        ThemeParkRules _settings; ///< `initialize` 가 넣는 설정이다. 손 본문은 바꿀 수 있는 입장료 칸 하나만 싣는다
         PROPERTY( RuntimeState )
         vector<ParkRide> _listRide{};
         PROPERTY( RuntimeState )
-        vector<ParkGuest>              _listGuest{};
-        SW_CODEC_STATE RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
+        vector<ParkGuest> _listGuest{};
+        PROPERTY( CodecState )
+        RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        ParkStep                    _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
-        Wallet*                     _pWallet;     ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
-        LandRegistry*               _pLand;       ///< 빌린 공유 땅(없으면 단독 동작)
-        const NavGrid*              _pWalkGrid;   ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)
-        SW_TRANSIENT GridPathfinder _pathfinder;  ///< 길 찾기의 작업 배열 — 싣지 않는다
+        ParkStep       _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
+        Wallet*        _pWallet;     ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
+        LandRegistry*  _pLand;       ///< 빌린 공유 땅(없으면 단독 동작)
+        const NavGrid* _pWalkGrid;   ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)
+        PROPERTY( Transient )
+        GridPathfinder _pathfinder; ///< 길 찾기의 작업 배열 — 싣지 않는다
         PROPERTY( RuntimeState, Min = 0, Max = ThemeParkSimulation::kMaxParkRating )
-        int32               _parkRating{ 0 };
-        SW_TRANSIENT uint16 _landOwner;
+        int32 _parkRating{ 0 };
+        PROPERTY( Transient )
+        uint16 _landOwner;
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _guestIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
         PROPERTY( RuntimeState )

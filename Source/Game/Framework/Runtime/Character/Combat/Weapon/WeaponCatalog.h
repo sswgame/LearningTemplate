@@ -271,8 +271,10 @@ namespace sw
     private:
         // 상태는 모두 리플렉션 상태 칸이라 상태 바이트와 오브젝트 스냅숏 · 상태 해시가 같은 칸을 싣는다(주인 컴포넌트의 상태 칸으로 들어가도 쿨다운이 빠지지 않는다).
         // 정의와 조합은 데이터라 싣지 않고, 묶은 id 만 싣는다(언리얼 Lyra 의 무기 인스턴스가 정의 클래스를 참조로 드는 자리).
-        SW_TRANSIENT WeaponDef    _def;
-        SW_TRANSIENT ResolvedShot _shot;
+        PROPERTY( Transient )
+        WeaponDef _def;
+        PROPERTY( Transient )
+        ResolvedShot _shot;
         PROPERTY( RuntimeState )
         hashed_string _boundWeaponID{}; ///< `_def._id` 와 같다(`replaceDefinition` 이 맞춘다)
         PROPERTY( RuntimeState )
@@ -289,10 +291,13 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _magazineAmmo{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32                  _reserveAmmo{ 0 };
-        SW_TRANSIENT uint8     _bFireSound   : 1; ///< 낼 소리(`queueSound` 가 비운다) — 싣지 않는다(아래도)
-        SW_TRANSIENT uint8     _bReloadSound : 1;
-        SW_TRANSIENT uint8     _bEmptySound  : 1;
-        [[maybe_unused]] uint8 _reserved     : 5;
+        int32 _reserveAmmo{ 0 };
+        PROPERTY( Transient )
+        uint8 _bFireSound : 1; ///< 낼 소리(`queueSound` 가 비운다) — 싣지 않는다(아래도)
+        PROPERTY( Transient )
+        uint8 _bReloadSound : 1;
+        PROPERTY( Transient )
+        uint8                  _bEmptySound : 1;
+        [[maybe_unused]] uint8 _reserved    : 5;
     };
 } // namespace sw

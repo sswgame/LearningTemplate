@@ -272,11 +272,15 @@ namespace sw
         void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, optional<uint32> unitID = nullopt );
 
     private:
-        SW_CODEC_STATE vector<ConquestSite> _listSite;
-        SW_CODEC_STATE vector<ConquestBuilding> _listBuilding;
-        SW_CODEC_STATE vector<ConquestUnit> _listUnit;
-        SW_TRANSIENT NotificationBuffer<ConquestEvent> _eventBuffer;
-        const ConquestCatalog*                         _pCatalog;
+        PROPERTY( CodecState )
+        vector<ConquestSite> _listSite;
+        PROPERTY( CodecState )
+        vector<ConquestBuilding> _listBuilding;
+        PROPERTY( CodecState )
+        vector<ConquestUnit> _listUnit;
+        PROPERTY( Transient )
+        NotificationBuffer<ConquestEvent> _eventBuffer;
+        const ConquestCatalog*            _pCatalog;
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )

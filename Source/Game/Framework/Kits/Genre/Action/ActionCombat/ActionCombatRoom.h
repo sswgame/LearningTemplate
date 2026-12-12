@@ -348,18 +348,24 @@ namespace sw
         AABB playerAttackBox( float32 x, float32 y, FacingDirection facing ) const;
 
     private:
-        SW_TRANSIENT ActionCombatRoomSite   _site;
-        SW_TRANSIENT ActionCombatRoomRules  _settings;
-        SW_TRANSIENT ActionCombatRoomLayout _layout;
+        PROPERTY( Transient )
+        ActionCombatRoomSite _site;
+        PROPERTY( Transient )
+        ActionCombatRoomRules _settings;
+        PROPERTY( Transient )
+        ActionCombatRoomLayout _layout;
         PROPERTY( RuntimeState )
-        ActionCombatRoomKind         _kind{ ActionCombatRoomKind::None };
-        SW_TRANSIENT CollisionLayers _layers;
+        ActionCombatRoomKind _kind{ ActionCombatRoomKind::None };
+        PROPERTY( Transient )
+        CollisionLayers _layers;
         PROPERTY( RuntimeState )
         vector<Combatant> _listCombatant{};
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{};
-        SW_CODEC_STATE vector<MonsterDef> _listMonsterDef;          ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
-        SW_TRANSIENT vector<vector<ResolvedShot>> _listMonsterShot; ///< `_listMonsterDef` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
+        PROPERTY( CodecState )
+        vector<MonsterDef> _listMonsterDef; ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
+        PROPERTY( Transient )
+        vector<vector<ResolvedShot>> _listMonsterShot; ///< `_listMonsterDef` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )

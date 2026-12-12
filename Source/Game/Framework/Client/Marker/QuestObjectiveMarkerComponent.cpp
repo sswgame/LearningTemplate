@@ -68,8 +68,9 @@ namespace sw
         PROPERTY( Category = "Quest", DisplayName = "Target", Tooltip = "Objective name target as notified to the quest log (elder, gate); leave empty for a tag target" )
         hashed_string _target{};
         PROPERTY( Category = "Quest", DisplayName = "Target Tag", Tooltip = "Objective tag target (the tag a Defeat objective counts); leave empty for a name target" )
-        TagID              _tag{};
-        SW_TRANSIENT uint8 _bQuestLogMissingReported; ///< 일지를 찾지 못한 오류를 남겼다(프레임마다 남기지 않는다)
+        TagID _tag{};
+        PROPERTY( Transient )
+        uint8 _bQuestLogMissingReported; ///< 일지를 찾지 못한 오류를 남겼다(프레임마다 남기지 않는다)
     };
 
     QuestObjectiveMarkerComponent::QuestObjectiveMarkerComponent()

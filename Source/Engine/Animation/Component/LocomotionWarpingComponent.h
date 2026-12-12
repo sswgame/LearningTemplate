@@ -106,19 +106,27 @@ namespace sw
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
         vector<LocomotionOrientationBone> _listOrientationBone{};
 
-        Subscription                     _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        SkeletalMeshComponent*           _pSkeletalMesh;         ///< 같은 오브젝트의 유닛(일을 건 곳 — 유닛이 사라지면 알려 준다)
-        SW_TRANSIENT float3              _previousPosition;
-        SW_TRANSIENT SceneTeleportCursor _teleport;
-        SW_TRANSIENT float3              _measuredVelocity;
-        SW_TRANSIENT float32             _orientationAngle;
-        SW_TRANSIENT float32             _strideScale;
-        SW_TRANSIENT float32             _lastDeltaSeconds;
-        SW_TRANSIENT uint8               _bHasPrevious : 1;
+        Subscription           _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        SkeletalMeshComponent* _pSkeletalMesh;         ///< 같은 오브젝트의 유닛(일을 건 곳 — 유닛이 사라지면 알려 준다)
+        PROPERTY( Transient )
+        float3 _previousPosition;
+        PROPERTY( Transient )
+        SceneTeleportCursor _teleport;
+        PROPERTY( Transient )
+        float3 _measuredVelocity;
+        PROPERTY( Transient )
+        float32 _orientationAngle;
+        PROPERTY( Transient )
+        float32 _strideScale;
+        PROPERTY( Transient )
+        float32 _lastDeltaSeconds;
+        PROPERTY( Transient )
+        uint8 _bHasPrevious : 1;
         PROPERTY( Category = "Stride", DisplayName = "Stride Warping", Tooltip = "Scale the play rate by actual speed / clip speed" )
         uint8 _bStrideWarping : 1;
         PROPERTY( Category = "Orientation", DisplayName = "Orientation Warping", Tooltip = "Turn the lower body toward the movement direction" )
-        uint8              _bOrientationWarping : 1;
-        SW_TRANSIENT uint8 _bPlayRateHeld       : 1; ///< 재생 속도를 다른 쪽(페어드 애니메이션 세션)이 쥐었다
+        uint8 _bOrientationWarping : 1;
+        PROPERTY( Transient )
+        uint8 _bPlayRateHeld : 1; ///< 재생 속도를 다른 쪽(페어드 애니메이션 세션)이 쥐었다
     };
 } // namespace sw

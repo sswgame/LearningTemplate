@@ -171,12 +171,16 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
         float32 _climbReleaseLeft{ 0.0f };
 
-        SW_TRANSIENT SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다
+        PROPERTY( Transient )
+        SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다
         PROPERTY( RuntimeState )
-        float32      _facingYaw{ 0.0f }; ///< 몸의 요
-        SW_TRANSIENT optional<int32> _sprintIndex;
-        SW_TRANSIENT optional<int32> _jumpIndex;
-        SW_TRANSIENT uint8           _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
+        float32 _facingYaw{ 0.0f }; ///< 몸의 요
+        PROPERTY( Transient )
+        optional<int32> _sprintIndex;
+        PROPERTY( Transient )
+        optional<int32> _jumpIndex;
+        PROPERTY( Transient )
+        uint8 _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climbing", Tooltip = "Runtime" )
         uint8                  _bClimbing : 1;
         [[maybe_unused]] uint8 _reserved  : 6;

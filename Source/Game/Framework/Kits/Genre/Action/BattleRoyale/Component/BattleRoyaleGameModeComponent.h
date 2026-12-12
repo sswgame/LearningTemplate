@@ -264,33 +264,45 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
         hashed_string _lostSound;
 
-        BoundAssetRef<BattleRoyaleCatalog>    _pCatalog;
-        BoundAssetRef<WeaponCatalog>          _pWeaponCatalog;
-        BoundAssetRef<ProjectileCatalog>      _pProjectileCatalog;
-        BoundAssetRef<ItemCatalog>            _pItemCatalog;
-        BoundAssetRef<LootCatalog>            _pLootCatalog; ///< 전리품 지점 · 보급 상자가 있을 때만 있다
-        SW_TRANSIENT BattleRoyaleSceneTerrain _terrain;      ///< 판(`_match`)이 빌린다 — 먼저 만들고 나중에 사라진다
-        SW_CODEC_STATE BattleRoyaleMatch      _match;        ///< 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
-        SW_TRANSIENT BattleRoyaleFlightPath   _flightPath;   ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
+        BoundAssetRef<BattleRoyaleCatalog> _pCatalog;
+        BoundAssetRef<WeaponCatalog>       _pWeaponCatalog;
+        BoundAssetRef<ProjectileCatalog>   _pProjectileCatalog;
+        BoundAssetRef<ItemCatalog>         _pItemCatalog;
+        BoundAssetRef<LootCatalog>         _pLootCatalog; ///< 전리품 지점 · 보급 상자가 있을 때만 있다
+        PROPERTY( Transient )
+        BattleRoyaleSceneTerrain _terrain; ///< 판(`_match`)이 빌린다 — 먼저 만들고 나중에 사라진다
+        PROPERTY( CodecState )
+        BattleRoyaleMatch _match; ///< 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
+        PROPERTY( Transient )
+        BattleRoyaleFlightPath _flightPath; ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
-        GameRandom     _random{};
-        SW_CODEC_STATE vector<Person> _listPerson; ///< 낙하 수치(카탈로그)와 든 총(무기 표)을 먼저 세운 뒤 읽으므로 손 본문이 싣는다
+        GameRandom _random{};
+        PROPERTY( CodecState )
+        vector<Person> _listPerson; ///< 낙하 수치(카탈로그)와 든 총(무기 표)을 먼저 세운 뒤 읽으므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<BattleRoyaleGroundItem> _listGroundItem{}; ///< 개수 바닥 1 은 `BattleRoyaleGroundItem::_count` 의 `PROPERTY( Min )` 이 본다
-        SW_TRANSIENT vector<BattleRoyaleEvent> _listEvent;
-        SW_TRANSIENT vector<BattleRoyaleZoneEvent> _listZoneEvent;
+        PROPERTY( Transient )
+        vector<BattleRoyaleEvent> _listEvent;
+        PROPERTY( Transient )
+        vector<BattleRoyaleZoneEvent> _listZoneEvent;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _flightTime{ 0.0f };
         PROPERTY( RuntimeState )
-        BattleRoyalePhase      _phase{ BattleRoyalePhase::Drop };
-        SW_TRANSIENT uint32    _groundItemRevision; ///< 뷰가 다시 세울지 정하는 번호라 싣지 않고, 읽으면 하나 올린다
-        SW_TRANSIENT float2    _commandMove;        ///< 마지막 입력 명령 — 클라이언트 입력이라 싣지 않는다(아래 깃발도)
-        SW_TRANSIENT uint8     _bFireHeld   : 1;
-        SW_TRANSIENT uint8     _bUseHeld    : 1;
-        SW_TRANSIENT uint8     _bUseQueued  : 1; ///< 다음 걸음이 쓸 쓰기 누름
-        SW_TRANSIENT uint8     _bFireQueued : 1; ///< 다음 걸음이 쓸 사격 누름(반자동 총)
+        BattleRoyalePhase _phase{ BattleRoyalePhase::Drop };
+        PROPERTY( Transient )
+        uint32 _groundItemRevision; ///< 뷰가 다시 세울지 정하는 번호라 싣지 않고, 읽으면 하나 올린다
+        PROPERTY( Transient )
+        float2 _commandMove; ///< 마지막 입력 명령 — 클라이언트 입력이라 싣지 않는다(아래 깃발도)
+        PROPERTY( Transient )
+        uint8 _bFireHeld : 1;
+        PROPERTY( Transient )
+        uint8 _bUseHeld : 1;
+        PROPERTY( Transient )
+        uint8 _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
+        PROPERTY( Transient )
+        uint8                  _bFireQueued : 1; ///< 다음 걸음이 쓸 사격 누름(반자동 총)
         [[maybe_unused]] uint8 _reserved    : 4;
     };
 } // namespace sw

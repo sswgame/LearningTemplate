@@ -214,17 +214,23 @@ namespace sw
         void updateAfterWorldStep( GameSeconds worldDelta );
 
     private:
-        SW_CODEC_STATE RTSSimulation _world;
-        ConsumerLease                _eventLease;  ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
-        SW_CODEC_STATE vector<Player> _listPlayer; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
-        SW_TRANSIENT vector<RTSEvent> _listEvent;  ///< 화면이 꺼내 갈 사본
-        SW_TRANSIENT vector<RTSEvent>   _listFrameEvent;
-        SW_TRANSIENT SkirmishMatchRules _settings;
+        PROPERTY( CodecState )
+        RTSSimulation _world;
+        ConsumerLease _eventLease; ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
+        PROPERTY( CodecState )
+        vector<Player> _listPlayer; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
+        PROPERTY( Transient )
+        vector<RTSEvent> _listEvent; ///< 화면이 꺼내 갈 사본
+        PROPERTY( Transient )
+        vector<RTSEvent> _listFrameEvent;
+        PROPERTY( Transient )
+        SkirmishMatchRules _settings;
         PROPERTY( RuntimeState )
         Countdown _statusTimer{}; ///< 다음 상태 로그까지 남은 시간
         PROPERTY( RuntimeState )
-        Countdown            _huntTimer{}; ///< 다음 정리 사냥까지 남은 시간
-        SW_CODEC_STATE uint8 _humanMask;   ///< 사람이 맡은 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`)
+        Countdown _huntTimer{}; ///< 다음 정리 사냥까지 남은 시간
+        PROPERTY( CodecState )
+        uint8 _humanMask; ///< 사람이 맡은 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bReportedOver{ SW_FALSE };
     };

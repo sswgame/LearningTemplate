@@ -71,7 +71,8 @@ namespace sw
         PROPERTY( Category = "Reaction", DisplayName = "Capsule Step", Min = 0.01, Units = m, Tooltip = "The character capsule shortens by the sink depth in steps of this size (hits follow the sunk body)" )
         float32 _capsuleStep{ 0.1f };
 
-        SW_TRANSIENT vector<SunkVisual> _listVisual;
+        PROPERTY( Transient )
+        vector<SunkVisual> _listVisual;
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 저장하지 않는다(다음 틱이 다시 쓴다).
         PROPERTY( Transient, ReadOnly, Watch = "Zone.SinkVisual", Units = m, Tooltip = "Metres the target's look is lowered by its SinkOffsetComponent" )
         float32 _appliedDepth{ 0.0f };

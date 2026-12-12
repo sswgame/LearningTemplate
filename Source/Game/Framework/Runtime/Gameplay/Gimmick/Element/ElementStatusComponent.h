@@ -75,9 +75,11 @@ namespace sw
         hashed_string _startStimulus{};
 
         PROPERTY( RuntimeState )
-        ElementGrid                          _grid{};
-        SW_CODEC_STATE DeferredStateRestore  _restore;                  ///< 테이블을 읽기 전에 받은 복원 바이트
-        shared_ptr<const ElementRuleCatalog> _pTable;                   ///< `_grid` 가 가리키는 공유 테이블(쥔 동안 산다)
-        SW_TRANSIENT AssetReloadWatch<ElementRuleCatalog> _tableReload; ///< 테이블을 찾았을 때의 `SharedAssetCache<ElementRuleCatalog>::getReloadCount` 값. 달라지면 다시 만든다
+        ElementGrid _grid{};
+        PROPERTY( CodecState )
+        DeferredStateRestore                 _restore; ///< 테이블을 읽기 전에 받은 복원 바이트
+        shared_ptr<const ElementRuleCatalog> _pTable;  ///< `_grid` 가 가리키는 공유 테이블(쥔 동안 산다)
+        PROPERTY( Transient )
+        AssetReloadWatch<ElementRuleCatalog> _tableReload; ///< 테이블을 찾았을 때의 `SharedAssetCache<ElementRuleCatalog>::getReloadCount` 값. 달라지면 다시 만든다
     };
 } // namespace sw

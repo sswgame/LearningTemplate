@@ -90,6 +90,11 @@ def is_reflection_input(relative: str, text: str) -> bool:
     return relative.endswith(REFLECTION_INPUT_EXTENSIONS) and REFLECTION_MACRO_LINE.search(text) is not None
 
 
+# 인자가 `Transient` · `CodecState` 하나뿐인 PROPERTY 는 리플렉션 칸을 만들지 않는 상태 선언이다(ReflectionParser 의 `annotation::kTransientKey` · `kCodecStateKey`).
+# 리플렉션 칸을 보는 규칙 · 도구(선언 자리 기본값 · 직렬화 이름 개명 · 새 이름 목록)는 이 꼴을 칸으로 세지 않는다. `PROPERTY` 가 시작하는 자리에서 `match` 한다.
+STATE_ONLY_PROPERTY = re.compile(r"\s*PROPERTY\s*\(\s*(?:Transient|CodecState)\s*\)")
+
+
 def blank_text(text: str) -> str:
     """줄 바꿈만 남기고 같은 길이의 공백으로."""
     return "\n".join(" " * len(part) for part in text.split("\n"))

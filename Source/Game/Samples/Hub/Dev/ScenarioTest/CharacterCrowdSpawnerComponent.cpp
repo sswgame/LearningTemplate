@@ -49,7 +49,8 @@ namespace sw
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Walking speed toward the center", Units = "m/s" )
         float32 _walkSpeed{ 1.5f };
 
-        SW_TRANSIENT uint32 _spawnedCount;
+        PROPERTY( Transient )
+        uint32 _spawnedCount;
     };
 
     namespace

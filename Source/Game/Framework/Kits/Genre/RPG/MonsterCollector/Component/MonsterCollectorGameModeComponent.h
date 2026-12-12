@@ -198,14 +198,18 @@ namespace sw
 
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;
-        SW_CODEC_STATE MonsterStorage          _storage;
-        SW_CODEC_STATE MonsterBattle           _battle;
+        PROPERTY( CodecState )
+        MonsterStorage _storage;
+        PROPERTY( CodecState )
+        MonsterBattle _battle;
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
-        SW_TRANSIENT vector<MonsterBattleEvent> _listBattleEvent;
+        PROPERTY( Transient )
+        vector<MonsterBattleEvent> _listBattleEvent;
         PROPERTY( RuntimeState )
-        float2              _playerPosition{ 0.0f, 0.0f };
-        SW_TRANSIENT float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
+        float2 _playerPosition{ 0.0f, 0.0f };
+        PROPERTY( Transient )
+        float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BallCount", Tooltip = "Balls left" )

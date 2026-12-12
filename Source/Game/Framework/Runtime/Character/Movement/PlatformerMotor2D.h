@@ -238,7 +238,8 @@ namespace sw
         void tryJump( bool bWallLeft, bool bWallRight );
 
     private:
-        SW_TRANSIENT PlatformerSettings _settings;
+        PROPERTY( Transient )
+        PlatformerSettings _settings;
         PROPERTY( RuntimeState )
         float2 _position{};
         PROPERTY( RuntimeState )
@@ -262,8 +263,9 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _wallSide{ 0 };
         PROPERTY( RuntimeState )
-        int32               _facing{ 1 };
-        SW_TRANSIENT uint32 _events;
+        int32 _facing{ 1 };
+        PROPERTY( Transient )
+        uint32 _events;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGrounded{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

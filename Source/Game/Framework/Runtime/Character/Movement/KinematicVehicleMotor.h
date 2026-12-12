@@ -374,8 +374,10 @@ namespace sw
         void           pushEvent( KinematicVehicleEvent::Kind kind, int32 value );
 
     private:
-        SW_TRANSIENT KinematicVehicleSettings _settings;
-        SW_TRANSIENT NotificationBuffer<KinematicVehicleEvent> _eventBuffer;
+        PROPERTY( Transient )
+        KinematicVehicleSettings _settings;
+        PROPERTY( Transient )
+        NotificationBuffer<KinematicVehicleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         FixedStepTimer        _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f };
         const IVehicleGround* _pGround;
@@ -399,9 +401,11 @@ namespace sw
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
         int32 _driftDirection{ 0 }; ///< -1 은 왼쪽, 1 은 오른쪽, 0 은 드리프트 아님
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8                  _bAirborne{ SW_FALSE };
-        SW_TRANSIENT uint8     _bBoostQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 부스트 눌림
-        SW_TRANSIENT uint8     _bJumpQueued  : 1; ///< `advance` 가 걸음 없는 프레임에 받은 점프 눌림
-        [[maybe_unused]] uint8 _reserved     : 6;
+        uint8 _bAirborne{ SW_FALSE };
+        PROPERTY( Transient )
+        uint8 _bBoostQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 부스트 눌림
+        PROPERTY( Transient )
+        uint8                  _bJumpQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 점프 눌림
+        [[maybe_unused]] uint8 _reserved    : 6;
     };
 } // namespace sw

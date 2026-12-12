@@ -106,9 +106,11 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0.0, Max = 1.0 )
         float32 _deathRemainRatio{ 1.0f }; ///< 쓰러진 뒤 걷기까지 남은 비율(서 있으면 1 — 디렉터의 Death Linger 동안 0 으로 준다)
         PROPERTY( RuntimeState )
-        uint32       _previousButtonDown{ 0 };                 ///< 지난 틱에 누르고 있던 폰 버튼(뗌을 알아챈다)
-        SW_TRANSIENT vector<optional<int32>> _listButtonIndex; ///< `_listAbilityButton` 마다 폰 버튼의 인덱스(없으면 비어 있다)
-        SW_TRANSIENT uint8                   _bButtonsResolved : 1;
-        [[maybe_unused]] uint8               _reserved         : 7;
+        uint32 _previousButtonDown{ 0 }; ///< 지난 틱에 누르고 있던 폰 버튼(뗌을 알아챈다)
+        PROPERTY( Transient )
+        vector<optional<int32>> _listButtonIndex; ///< `_listAbilityButton` 마다 폰 버튼의 인덱스(없으면 비어 있다)
+        PROPERTY( Transient )
+        uint8                  _bButtonsResolved : 1;
+        [[maybe_unused]] uint8 _reserved         : 7;
     };
 } // namespace sw

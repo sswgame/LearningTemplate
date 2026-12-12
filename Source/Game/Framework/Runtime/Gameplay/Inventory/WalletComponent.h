@@ -56,7 +56,8 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        Wallet                              _wallet{};
-        SW_CODEC_STATE DeferredStateRestore _restore;
+        Wallet _wallet{};
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore;
     };
 } // namespace sw

@@ -67,7 +67,8 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Invulnerable Color" )
         SRGBColor _invulnerableColor{ 0.6f, 0.9f, 1.0f, 1.0f };
 
-        SW_TRANSIENT PrefabViewBatch _sphereViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _sphereViews;
     };
 
     VelmoraEncounterViewComponent::VelmoraEncounterViewComponent()

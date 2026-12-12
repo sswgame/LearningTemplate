@@ -88,8 +88,10 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
 
-        SW_TRANSIENT PrefabViewBatch _cubeViews;
-        SW_TRANSIENT PrefabViewBatch _sphereViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _cubeViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _sphereViews;
     };
 
     AdventureAvatarComponent::AdventureAvatarComponent()
