@@ -10,8 +10,10 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
@@ -53,7 +55,7 @@ namespace sw
                 // 기본값은 종류마다 꼴이 달라 readParameter 가 손으로 읽는다.
                 const auto read = [&]( auto& params )
                 {
-                    params             = AppearanceXMLUtil::readProperties<std::decay_t<decltype( params )>>( node, context, sourceName, { "default" } )._value; // 오류는 보고서에 쌓인다
+                    params             = GameDataXML::readDef<std::decay_t<decltype( params )>>( node, XMLSourceText{ sourceName, {} }, context, { "default" } )._value; // 오류는 보고서에 쌓인다
                     outParam._name     = params._name;
                     outParam._category = params._category;
                     outParam._symmetry = params._symmetry;
@@ -97,7 +99,7 @@ namespace sw
                 CustomizationDriveDef drive;
                 drive._from = inoutParam._min;
                 drive._to   = inoutParam._max;
-                if ( AppearanceXMLUtil::overlayProperties( node, drive, context, sourceName, { "include", "exclude" } ) == false )
+                if ( GameDataXML::overlayProperties( node, drive, XMLSourceText{ sourceName, {} }, context, { "include", "exclude" } ) == false )
                     return;
                 AppearanceXMLUtil::readNameList( node, "include", drive._listInclude, context );
                 AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude, context );
@@ -125,7 +127,7 @@ namespace sw
 
             static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName, const hashed_string& schemaID )
             {
-                CustomizationOptionParams params = AppearanceXMLUtil::readProperties<CustomizationOptionParams>( node, context, sourceName )._value; // 오류는 보고서에 쌓인다
+                CustomizationOptionParams params = GameDataXML::readDef<CustomizationOptionParams>( node, XMLSourceText{ sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
                 CustomizationOptionDef    option;
                 option._name               = params._name;
                 option._visual             = params._visual;
@@ -152,7 +154,7 @@ namespace sw
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName )
             {
                 CustomizationConditionDef    condition;
-                CustomizationConditionParams params = AppearanceXMLUtil::readProperties<CustomizationConditionParams>( node, context, sourceName, { "options" } )._value; // 구간은 대상을 안 뒤에 다시 읽는다
+                CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, XMLSourceText{ sourceName, {} }, context, { "options" } )._value; // 구간은 대상을 안 뒤에 다시 읽는다
                 condition._parameter                = params._parameter;
                 AppearanceXMLUtil::readNameList( node, "options", condition._listOption, context );
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
@@ -278,19 +280,17 @@ namespace sw
                     AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, name, context, _source._path );
                     float4 color{};
                     AppearanceXMLUtil::readAttribute( node, "color", Requirement::Required, color, context, _source._path );
-                    if ( VectorUtil::contains( _palette._listSwatchName, name ) )
-                    {
-                        context.addError( "Appearance.IDDuplicate", "%#: palette '%#' repeats swatch '%#'", _source._path, _palette._id.c_str(), name.c_str() );
-                        return true;
-                    }
-                    _palette._listSwatchName.push_back( name );
-                    _palette._listSwatch.push_back( color );
+                    if ( name.empty() )
+                        return true; // 빠진 이름은 위 읽기가 보고서에 남겼다
+                    // 색 목록은 이름 목록과 순서가 같다. 이름을 더했을 때만 색을 더한다.
+                    if ( GameDataXML::addUnique<nullptr>( name, node, _source, context, _palette._listSwatchName, _palette._id.c_str() ) )
+                        _palette._listSwatch.push_back( color );
                     return true;
                 }
             };
 
             /** @brief 견본 묶음(`<Palette id><Swatch name color/></Palette>`)을 읽습니다. 견본이 없거나 이름이 겹치면 오류입니다. */
-            static void readPalette( const XMLNode& node, vector<CustomizationSchemaCatalog::Palette>& inoutListPalette, ValidationContext& context, const XMLSourceText& source )
+            static void readPalette( const XMLNode& node, GameCatalog<CustomizationSchemaCatalog::Palette>& inoutPaletteCatalog, ValidationContext& context, const XMLSourceText& source )
             {
                 CustomizationSchemaCatalog::Palette palette;
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrIDAttribute, context, source._path );
@@ -303,13 +303,12 @@ namespace sw
                 (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
                 if ( palette._id.empty() )
                     return;
-                const bool bRepeated = VectorUtil::containsBy<&CustomizationSchemaCatalog::Palette::_id>( inoutListPalette, palette._id );
-                if ( bRepeated || palette._listSwatch.empty() )
+                if ( palette._listSwatch.empty() )
                 {
-                    context.addError( "Appearance.PaletteInvalid", "%#: palette '%#' needs a unique id and at least one <Swatch>", source._path, palette._id.c_str() );
+                    context.addError( "Appearance.PaletteInvalid", "%#: palette '%#' needs at least one <Swatch>", source._path, palette._id.c_str() );
                     return;
                 }
-                inoutListPalette.push_back( std::move( palette ) );
+                (void)GameDataXML::addUnique( palette, node, source, context, inoutPaletteCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
             }
 
             /** @brief 판 올림 단계 묶음의 단계 원소를 읽는 쪽입니다. 이름 없는 단계는 오류가 남았으므로 더하지 않는다. */
@@ -507,24 +506,20 @@ namespace sw
         /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. 견본 묶음과 스키마는 파일 어디에 적어도 된다. */
         struct CatalogReader
         {
-            CustomizationSchemaCatalog& _catalog;
-            const XMLSourceText&        _source;
+            CustomizationSchemaCatalog&     _catalog;
+            vector<CustomizationSchemaDef>& _listSchema; ///< 견본을 이은 뒤 카탈로그에 더한다(카탈로그의 정의는 더한 뒤 고치지 않는다)
+            const XMLSourceText&            _source;
 
             bool readPalette( const XMLNode& node, ValidationContext& context )
             {
-                CustomizationSchemaInternal::readPalette( node, _catalog._listPalette, context, _source );
+                CustomizationSchemaInternal::readPalette( node, _catalog._paletteCatalog, context, _source );
                 return true;
             }
             bool readSchema( const XMLNode& node, ValidationContext& context )
             {
-                CustomizationSchemaDef schema = AppearanceXMLUtil::readProperties<CustomizationSchemaDef>( node, context, _source._path )._value;
+                CustomizationSchemaDef schema = GameDataXML::readDef<CustomizationSchemaDef>( node, _source, context )._value;
                 if ( schema._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                if ( _catalog.findSchema( schema._id ) != nullptr )
-                {
-                    context.addError( "Appearance.IDDuplicate", "%#: <Schema> has a duplicate id '%#'", _source._path, schema._id.c_str() );
-                    return true;
-                }
                 // 원소 이름이 매개변수 종류라 표로 두지 않는다. 열거에 종류를 더하면 읽기가 따라온다.
                 for ( XMLNode paramNode = node.findChild(); paramNode; paramNode = paramNode.findNextSibling() )
                 {
@@ -561,7 +556,7 @@ namespace sw
                         }
                     }
                 }
-                _catalog._listSchema.push_back( schema );
+                _listSchema.push_back( schema );
                 return true;
             }
         };
@@ -570,10 +565,11 @@ namespace sw
             Element::of<&CatalogReader::readPalette>( "Palette" ),
             Element::of<&CatalogReader::readSchema>( "Schema" ),
         };
-        CatalogReader reader{ *this, source };
+        vector<CustomizationSchemaDef> listSchema;
+        CatalogReader                  reader{ *this, listSchema, source };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         // 견본 묶음은 파일 어디에 적어도 된다 — 스키마를 다 읽은 뒤 이름으로 잇는다. 모르는 묶음은 오류다(자유 색으로 조용히 풀지 않는다).
-        for ( CustomizationSchemaDef& schema : _listSchema )
+        for ( CustomizationSchemaDef& schema : listSchema )
         {
             for ( CustomizationMigrationDef& migration : schema._listMigration )
             {
@@ -617,13 +613,10 @@ namespace sw
                 }
                 param._listSwatch = pPalette->_listSwatch;
             }
+            // 겹친 id 는 더하지 않고 오류로 남는다. 스키마 원소는 여기서 모르므로 줄 없이 경로만 단다.
+            (void)GameDataXML::addUnique( schema, root, XMLSourceText{ source._path, {} }, context, _schemaCatalog );
         }
         return context.getIssues().size() == errorCountBefore;
-    }
-
-    const CustomizationSchemaCatalog::Palette* CustomizationSchemaCatalog::findPalette( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&Palette::_id>( _listPalette, id );
     }
 
     float4 CustomizationParamDef::snapToSwatch( const float4& color ) const
@@ -643,11 +636,6 @@ namespace sw
             }
         }
         return *pBest;
-    }
-
-    const CustomizationSchemaDef* CustomizationSchemaCatalog::findSchema( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&CustomizationSchemaDef::_id>( _listSchema, id );
     }
 
     uint32 CustomizationParamDef::quantizeSlider( float32 value ) const

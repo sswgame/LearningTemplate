@@ -10,6 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -86,10 +87,10 @@ namespace sw
     public:
         /** @brief @p source 는 그 파일의 경로와 원문이다(`SlotCatalog::load`). */
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear() { _listSet.clear(); }
+        void               clear() { _setCatalog.clear(); }
 
-        const EquipmentSetDef*         findSet( const hashed_string& id ) const;
-        const vector<EquipmentSetDef>& getSets() const { return _listSet; }
+        const EquipmentSetDef*         findSet( const hashed_string& id ) const { return _setCatalog.find( id ); }
+        const vector<EquipmentSetDef>& getSets() const { return _setCatalog.getAll(); }
         /** @brief @p bodyType 의 조각 목록입니다. 기본 조각에 몸 변형을 슬롯별로 덮어쓴 결과입니다. */
         void computePieces( const EquipmentSetDef& def, const hashed_string& bodyType, vector<EquipmentSetPieceDef>& outListPiece ) const;
 
@@ -125,6 +126,6 @@ namespace sw
         void                 collectSetItems( const hashed_string& setID, vector<hashed_string>& outListItemID ) const override;
 
     private:
-        vector<EquipmentSetDef> _listSet{};
+        GameCatalog<EquipmentSetDef> _setCatalog{};
     };
 } // namespace sw

@@ -33,6 +33,7 @@
 #include "Engine/Asset/AssetRef.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -181,12 +182,12 @@ namespace sw
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
-        void               clear() { _listProfile.clear(); }
+        void               clear() { _profileCatalog.clear(); }
 
-        const CharacterBodyProfileDef*         findProfile( const hashed_string& id ) const;
-        const vector<CharacterBodyProfileDef>& getProfiles() const { return _listProfile; }
+        const CharacterBodyProfileDef*         findProfile( const hashed_string& id ) const { return _profileCatalog.find( id ); }
+        const vector<CharacterBodyProfileDef>& getProfiles() const { return _profileCatalog.getAll(); }
 
     private:
-        vector<CharacterBodyProfileDef> _listProfile{};
+        GameCatalog<CharacterBodyProfileDef> _profileCatalog{};
     };
 } // namespace sw

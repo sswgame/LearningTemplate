@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -13,7 +12,9 @@
 
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -90,7 +91,7 @@ namespace sw
         def._rotation    = _rotation;
         def._bMirror     = _bMirror != SW_FALSE;
         def._bHidden     = _bHidden != SW_FALSE;
-        const bool bRead = AppearanceXMLUtil::overlayProperties( node, def, context, sourceName );
+        const bool bRead = GameDataXML::overlayProperties( node, def, XMLSourceText{ sourceName, {} }, context );
         _layer           = def._layer;
         _color           = def._color;
         _opacity         = def._opacity;
@@ -299,18 +300,13 @@ namespace sw
 
             bool readLayer( const XMLNode& node, ValidationContext& context )
             {
-                auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<SkinLayerDef>( node, context, _sourceName );
+                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, XMLSourceText{ _sourceName, {} }, context );
                 if ( bLayerRead == false )
                     return true;
                 const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
                 if ( bInvalidRegion )
                     context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", _sourceName, layer._id.c_str() );
-                if ( _catalog.findLayer( layer._id ) != nullptr )
-                {
-                    context.addError( "Appearance.IDDuplicate", "%#: <SkinLayer> has a duplicate id '%#'", _sourceName, layer._id.c_str() );
-                    return true;
-                }
-                _catalog._listLayer.push_back( layer );
+                (void)GameDataXML::addUnique( layer, node, XMLSourceText{ _sourceName, {} }, context, _catalog._layerCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };
@@ -326,10 +322,5 @@ namespace sw
     SkinLayerDef::SkinLayerDef()
         : _bPlaceable{ SW_FALSE }
     {
-    }
-
-    const SkinLayerDef* SkinLayerCatalog::findLayer( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&SkinLayerDef::_id>( _listLayer, id );
     }
 } // namespace sw

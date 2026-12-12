@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Curve/FloatCurve.h"
@@ -29,12 +30,37 @@ namespace sw
 
 namespace sw
 {
-    void GameDataXML::reportAddFailed( ValidationContext& context, const Error& error )
+    void GameDataXML::reportAddFailed( ValidationContext& context, const Error& error, const string_view firstSource )
     {
-        if ( error.kind() == ErrorKind::AlreadyExists )
+        if ( error.kind() != ErrorKind::AlreadyExists )
+            context.addError( "GameDataXML.EmptyID", "an entry has an empty id" );
+        else if ( firstSource.empty() )
             context.addError( "GameDataXML.DuplicateID", "id '%#' is defined twice", error.detail() );
         else
-            context.addError( "GameDataXML.EmptyID", "an entry has an empty id" );
+            context.addError( "GameDataXML.DuplicateID", "id '%#' is defined twice (first in '%#')", error.detail(), firstSource );
+    }
+
+    bool GameDataXML::relayIssuesErased( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, void* const pRead, bool ( *const pfnRead )( void*, ValidationContext& ) )
+    {
+        ValidationContext issues;
+        const bool        bRead = pfnRead( pRead, issues );
+        source.addIssues( context, node, issues );
+        return bRead;
+    }
+
+    void GameDataXML::reportEntryAddFailed( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, const string_view key, const string_view ownerID )
+    {
+        StringBuilder<constant::buffer::kMax256> message;
+        if ( key.empty() )
+        {
+            message.appendFormat( "<%#> in '%#' has an empty id", node.getName(), ownerID );
+            source.addError( context, "GameDataXML.EmptyID", node, message.view() );
+        }
+        else
+        {
+            message.appendFormat( "<%#> '%#' is listed twice in '%#'", node.getName(), key, ownerID );
+            source.addError( context, "GameDataXML.DuplicateID", node, message.view() );
+        }
     }
 
     bool GameDataXML::readFloatCurve( const XMLNode& parent, const utf8* pElement, float32 minValue, FloatCurve& outCurve, ValidationContext& context )

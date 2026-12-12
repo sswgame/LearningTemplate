@@ -14,6 +14,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSlotRequest.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
@@ -134,7 +135,7 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         /**
          * @brief `<CharacterAppearance>` 원소 하나(프리셋 에셋 파일 `*.appearance.xml` 의 루트)를 읽어 더합니다.
-         * @details 같은 id 가 같은 출처(@p sourceName)에서 왔으면 바꾸고(에디터가 다시 내보낸 파일), 다른 출처면 `Appearance.IDDuplicate` 오류를 남기고 먼저 것을 둔다.
+         * @details 같은 id 가 같은 출처(@p sourceName)에서 왔으면 바꾸고(에디터가 다시 내보낸 파일), 다른 출처면 `GameDataXML.DuplicateID` 오류(먼저 정의한 파일 이름이 든다)를 남기고 먼저 것을 둔다.
          *          읽기 규칙은 카탈로그 파일의 원소와 같다. 오류는 @p context 에 남기고 그 프리셋은 더하지 않는다.
          */
         [[nodiscard]] bool loadPresetFromNode( const XMLNode& presetNode, ValidationContext& context, string_view sourceName );
@@ -143,10 +144,10 @@ namespace sw
          * @details 슬롯의 아이템 인스턴스 꾸미기 값은 종류(슬라이더, 색)를 값만으로 알 수 없어 쓰지 않는다. 그런 슬롯이 있으면 대상이 슬롯 이름인 오류를 돌려준다(조용히 버리지 않는다).
          */
         [[nodiscard]] static expected<void> writePresetToNode( const CharacterAppearanceDef& def, const XMLNode& outNode );
-        void                                clear() { _listPreset.clear(); }
+        void                                clear() { _presetCatalog.clear(); }
 
-        const CharacterAppearanceDef*         findPreset( const hashed_string& id ) const;
-        const vector<CharacterAppearanceDef>& getPresets() const { return _listPreset; }
+        const CharacterAppearanceDef*         findPreset( const hashed_string& id ) const { return _presetCatalog.find( id ); }
+        const vector<CharacterAppearanceDef>& getPresets() const { return _presetCatalog.getAll(); }
 
         /**
          * @brief 부모 체인을 루트부터 합칩니다. 값은 이름별, 슬롯은 슬롯별, 소켓은 이름별로 아래쪽이 덮어씁니다. 세트는 쌓이고 태그는 합쳐집니다.
@@ -171,6 +172,6 @@ namespace sw
         [[nodiscard]] bool collectChain( const hashed_string& id, vector<const CharacterAppearanceDef*>& outListChain ) const;
 
     private:
-        vector<CharacterAppearanceDef> _listPreset{};
+        GameCatalog<CharacterAppearanceDef> _presetCatalog{};
     };
 } // namespace sw

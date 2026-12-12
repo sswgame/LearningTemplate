@@ -23,6 +23,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -246,12 +247,12 @@ namespace sw
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
-        void               clear() { _listLayer.clear(); }
+        void               clear() { _layerCatalog.clear(); }
 
-        const SkinLayerDef*         findLayer( const hashed_string& id ) const;
-        const vector<SkinLayerDef>& getLayers() const { return _listLayer; }
+        const SkinLayerDef*         findLayer( const hashed_string& id ) const { return _layerCatalog.find( id ); }
+        const vector<SkinLayerDef>& getLayers() const { return _layerCatalog.getAll(); }
 
     private:
-        vector<SkinLayerDef> _listLayer{};
+        GameCatalog<SkinLayerDef> _layerCatalog{};
     };
 } // namespace sw

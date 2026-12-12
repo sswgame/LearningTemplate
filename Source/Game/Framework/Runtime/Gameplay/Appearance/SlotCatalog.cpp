@@ -2,13 +2,13 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/SlotCatalog.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -18,8 +18,8 @@ namespace sw
 {
     void SlotCatalog::clear()
     {
-        _listSlot.clear();
-        _listOccupancy.clear();
+        _slotCatalog.clear();
+        _occupancyCatalog.clear();
     }
 
     bool SlotCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
@@ -35,27 +35,23 @@ namespace sw
 
             bool readSlot( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceSlotDef slot = AppearanceXMLUtil::readProperties<AppearanceSlotDef>( node, context, _sourceName )._value; // 오류는 보고서에 쌓인다
-                if ( slot._accept.empty() )                                                                                         // 적지 않으면 슬롯 이름
-                    slot._accept = slot._name;
+                AppearanceSlotDef slot = GameDataXML::readDef<AppearanceSlotDef>( node, XMLSourceText{ _sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
                 if ( slot._name.empty() )
-                    context.addError( "Appearance.NameEmpty", "%#: <Slot> without a name", _sourceName );
-                else if ( _catalog.hasSlot( slot._name ) )
-                    context.addError( "Appearance.SlotRepeated", "%#: slot '%#' is declared twice", _sourceName, slot._name.c_str() );
-                else
-                    _catalog._listSlot.push_back( slot );
+                    return true;            // 빠진 이름은 위 읽기가 보고서에 남겼다
+                if ( slot._accept.empty() ) // 적지 않으면 슬롯 이름
+                    slot._accept = slot._name;
+                // 겹친 이름은 더하지 않고 오류로 남는다. 줄은 늘 true 다(오류가 문맥에 남아 로드가 진다).
+                (void)GameDataXML::addUnique( slot, node, XMLSourceText{ _sourceName, {} }, context, _catalog._slotCatalog );
                 return true;
             }
             bool readOccupancy( const XMLNode& node, ValidationContext& context )
             {
-                SlotOccupancyDef occupancy = AppearanceXMLUtil::readProperties<SlotOccupancyDef>( node, context, _sourceName, { "slots" } )._value;
+                SlotOccupancyDef occupancy = GameDataXML::readDef<SlotOccupancyDef>( node, XMLSourceText{ _sourceName, {} }, context, { "slots" } )._value;
                 AppearanceXMLUtil::readNameList( node, "slots", occupancy._listSlot, context );
                 if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
                     context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", _sourceName );
-                else if ( _catalog.findOccupancy( occupancy._id ) != nullptr )
-                    context.addError( "Appearance.OccupancyRepeated", "%#: occupancy '%#' is declared twice", _sourceName, occupancy._id.c_str() );
                 else
-                    _catalog._listOccupancy.push_back( occupancy );
+                    (void)GameDataXML::addUnique( occupancy, node, XMLSourceText{ _sourceName, {} }, context, _catalog._occupancyCatalog );
                 return true;
             }
         };
@@ -67,7 +63,7 @@ namespace sw
         CatalogReader reader{ *this, source._path };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         // 슬롯 선언이 점유 그룹보다 뒤에 와도 되도록, 이름 확인은 마지막에 한다.
-        for ( const SlotOccupancyDef& occupancy : _listOccupancy )
+        for ( const SlotOccupancyDef& occupancy : _occupancyCatalog.getAll() )
         {
             for ( const hashed_string& slot : occupancy._listSlot )
             {
@@ -75,25 +71,15 @@ namespace sw
                     context.addError( "Appearance.SlotUnknown", "%#: occupancy '%#' names unknown slot '%#'", source._path, occupancy._id.c_str(), slot.c_str() );
             }
         }
-        if ( _listSlot.empty() )
+        if ( _slotCatalog.isEmpty() )
             context.addError( "Appearance.SlotTableEmpty", "%#: <SlotCatalog> has no <Slot>", source._path );
         return context.getIssues().size() == errorCountBefore;
-    }
-
-    optional<int32> SlotCatalog::findSlotIndex( const hashed_string& slot ) const
-    {
-        return VectorUtil::findIndexBy<&AppearanceSlotDef::_name, int32>( _listSlot, slot );
-    }
-
-    const SlotOccupancyDef* SlotCatalog::findOccupancy( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&SlotOccupancyDef::_id>( _listOccupancy, id );
     }
 
     string SlotCatalog::makeEquipmentLayout() const
     {
         StringBuilder<constant::buffer::kMax1024> layout;
-        for ( const AppearanceSlotDef& slot : _listSlot )
+        for ( const AppearanceSlotDef& slot : _slotCatalog.getAll() )
         {
             if ( layout.size() > 0 )
                 layout.append( ',' );

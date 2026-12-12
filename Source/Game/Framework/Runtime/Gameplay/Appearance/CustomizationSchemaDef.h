@@ -17,6 +17,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -350,25 +351,25 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear()
         {
-            _listSchema.clear();
-            _listPalette.clear();
+            _schemaCatalog.clear();
+            _paletteCatalog.clear();
         }
 
-        const CustomizationSchemaDef*         findSchema( const hashed_string& id ) const;
-        const vector<CustomizationSchemaDef>& getSchemas() const { return _listSchema; }
+        const CustomizationSchemaDef*         findSchema( const hashed_string& id ) const { return _schemaCatalog.find( id ); }
+        const vector<CustomizationSchemaDef>& getSchemas() const { return _schemaCatalog.getAll(); }
 
-        /** @brief 견본 묶음 하나(`<Palette id><Swatch name color/></Palette>`)입니다. 스키마보다 앞에 적는다. */
+        /** @brief 견본 묶음 하나(`<Palette id><Swatch name color/></Palette>`)입니다. 파일 어디에 적어도 된다(스키마를 다 읽은 뒤 이름으로 잇는다). */
         struct Palette
         {
             vector<hashed_string> _listSwatchName{};
             vector<float4>        _listSwatch{};
             hashed_string         _id{};
         };
-        const Palette*         findPalette( const hashed_string& id ) const;
-        const vector<Palette>& getPalettes() const { return _listPalette; }
+        const Palette*         findPalette( const hashed_string& id ) const { return _paletteCatalog.find( id ); }
+        const vector<Palette>& getPalettes() const { return _paletteCatalog.getAll(); }
 
     private:
-        vector<CustomizationSchemaDef> _listSchema{};
-        vector<Palette>                _listPalette{};
+        GameCatalog<CustomizationSchemaDef> _schemaCatalog{};
+        GameCatalog<Palette>                _paletteCatalog{};
     };
 } // namespace sw

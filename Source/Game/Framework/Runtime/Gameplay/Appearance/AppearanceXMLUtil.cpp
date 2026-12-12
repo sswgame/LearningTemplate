@@ -7,9 +7,9 @@
 
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -20,25 +20,11 @@ namespace sw
     {
         struct AppearanceXMLUtilInternal
         {
-            /**
-             * @brief 공용 읽기 @p read 를 빈 문맥에 돌리고, 남은 오류에 파일 이름을 머리로 달아 @p context 에 옮깁니다.
-             * @details 외형 문맥 하나가 여러 파일을 모으므로 글마다 파일 이름이 있어야 한다. 실패하면 값은 그대로다(공용 읽기의 규칙).
-             */
-            template <typename TRead>
-            static void relayIssues( ValidationContext& context, string_view sourceName, TRead&& read )
-            {
-                ValidationContext issues;
-                (void)read( issues ); // 실패는 아래 문맥 옮기기가 알린다
-                for ( const ValidationIssue& issue : issues.getIssues() )
-                {
-                    context.addError( issue._pLogID, "%#: %#", sourceName, string_view( issue._message.c_str(), issue._message.size() ) );
-                }
-            }
-
+            // 외형 문맥 하나가 여러 파일을 모으므로 오류 글마다 파일 이름을 단다(`GameDataXML::relayIssues`). 실패는 문맥에 남아 로드가 진다.
             template <typename T>
             static void readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, T& inoutValue, ValidationContext& context, string_view sourceName )
             {
-                relayIssues( context, sourceName, [&]( ValidationContext& issues )
+                (void)GameDataXML::relayIssues( XMLSourceText{ sourceName, {} }, node, context, [&]( ValidationContext& issues )
                 { return XMLReadUtil::readAttribute( node, pAttribute, requirement, issues, inoutValue ); } );
             }
 
@@ -46,8 +32,7 @@ namespace sw
             static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, T minValue, T maxValue, T& inoutValue,
                                               ValidationContext& context, string_view sourceName )
             {
-                relayIssues( context, sourceName,
-                             [&]( ValidationContext& issues )
+                (void)GameDataXML::relayIssues( XMLSourceText{ sourceName, {} }, node, context, [&]( ValidationContext& issues )
                 { return node.readAttributeInRange( pAttribute, requirement, minValue, maxValue, inoutValue, issues ); } );
             }
 
@@ -72,17 +57,6 @@ namespace sw
             }
         };
     } // namespace
-
-    bool AppearanceXMLUtil::readAttributes( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, string_view sourceName,
-                                            std::initializer_list<string_view> listHandRead )
-    {
-        // 외형 문맥 하나가 여러 파일을 모으므로(글마다 파일 이름을 단다) 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
-        const string previousLabel = context.getSourceLabel();
-        context.setSource( 0, sourceName );
-        const bool bRead = XMLFields::overlayProperties( node, pInstance, typeInfo, context, listHandRead );
-        context.setSource( 0, previousLabel );
-        return bRead;
-    }
 
     bool AppearanceXMLUtil::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnownName, uint32 knownCount, ValidationContext& context, string_view sourceName )
     {
