@@ -161,18 +161,18 @@ namespace sw::editor
             { _pendingBefore = _capture(); } ),
                                 SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view label )
             {
-                pushStep( _pendingBefore, label );
-                _pendingBefore = TSnapshot{}; // 단계가 사본을 쥐었다 — 큰 문서의 전 값을 두 벌 들지 않는다
+                pushStep( std::move( _pendingBefore ), label );
+                _pendingBefore = TSnapshot{}; // 옮긴 뒤 상태는 형식마다 달라 빈 값으로 맞춘다
             } ),
                                 std::move( readInteraction ) );
         }
 
-        /** @brief 편집 직전 상태 @p before 를 명령으로 올립니다(창구가 부른다). 다시 하기 기록은 스택이 버린다. */
-        void pushStep( const TSnapshot& before, string_view label )
+        /** @brief 편집 직전 상태 @p before 를 명령으로 올립니다(창구가 부른다). 다시 하기 기록은 스택이 버린다. 전 값은 단계로 옮겨 단계마다 문서를 한 벌 더 복사하지 않는다. */
+        void pushStep( TSnapshot&& before, string_view label )
         {
             SW_ASSERT( _capture.isBound() && _apply.isBound() );
-            const shared_ptr<Step> pStep = make_shared<Step>( Step{ before, TSnapshot{}, false } );
             const uint64           bytes = measureBytes( before );
+            const shared_ptr<Step> pStep = make_shared<Step>( Step{ std::move( before ), TSnapshot{}, false } );
             // 편집 단계 번호는 기록기가 적용한 뒤에 옮긴다(`UndoRecorder::push`)
             _recorder.push( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
             {

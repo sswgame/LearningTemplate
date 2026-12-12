@@ -34,21 +34,35 @@ namespace sw
     /**
      * @brief 외형 선택 하나입니다. `_listCategory` 가 비어 있으면 전체 프리셋이고, 아니면 그 카테고리만 담은 부분 프리셋입니다. 머리만, 얼굴만, 염색만, 장비 구성만 담는 식입니다.
      * @details 카테고리 이름은 스키마 매개변수의 `category` 이고, 장비 구성의 카테고리는 `kLoadoutCategory` 이다.
+     *          반사는 캐릭터 편집 창 되돌리기 단계의 바이트 셈(`EditSnapshotBytes`)이 쓴다. 저장 · 공유 · 네트워크는 아래 비트 형식(`writeSelection`)이다(이름을 해시로 줄이고 콘텐츠로 판을 올린다).
      */
+    REFLECT()
     struct SW_GAME_API AppearanceSelection
     {
+        REFLECT_BODY();
+
         static constexpr const utf8* kLoadoutCategory = "Loadout";
 
-        CustomizationValueSet         _customization{};
+        PROPERTY()
+        CustomizationValueSet _customization{};
+        PROPERTY()
         vector<AppearanceSlotRequest> _listSlot{};
-        vector<SkinLayerValue>        _listSkinLayer{}; ///< 피부 층(화장 · 문신) — 순서가 그리기 순서. 카테고리는 층 종류의 `category`
-        vector<hashed_string>         _listCategory{};
-        hashed_string                 _basePresetID{};
-        hashed_string                 _schema{};
-        hashed_string                 _bodyType{};
-        hashed_string                 _bodyShape{};
-        hashed_string                 _face{};
-        uint32                        _seed{ 0 };
+        PROPERTY()
+        vector<SkinLayerValue> _listSkinLayer{}; ///< 피부 층(화장 · 문신) — 순서가 그리기 순서. 카테고리는 층 종류의 `category`
+        PROPERTY()
+        vector<hashed_string> _listCategory{};
+        PROPERTY()
+        hashed_string _basePresetID{};
+        PROPERTY()
+        hashed_string _schema{};
+        PROPERTY()
+        hashed_string _bodyType{};
+        PROPERTY()
+        hashed_string _bodyShape{};
+        PROPERTY()
+        hashed_string _face{};
+        PROPERTY()
+        uint32 _seed{ 0 };
 
         bool isPartial() const { return _listCategory.empty() == false; }
         /** @brief 카테고리를 담고 있으면 true 입니다. 전체 프리셋은 모든 카테고리를 담습니다. */

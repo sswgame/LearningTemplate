@@ -9,17 +9,25 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @brief 꾸미기 값 하나입니다. 종류(슬라이더, 색, 고르기, 부착)는 값이 아니라 스키마(`CustomizationSchema`)가 압니다.
-     * @details 슬라이더는 `_number._x`, 색은 `_number` 의 rgba, 고르기 · 부착은 `_option` 을 씁니다.
+     * @details 슬라이더는 `_number._x`, 색은 `_number` 의 rgba, 고르기 · 부착은 `_option` 을 씁니다. 반사는 외형 선택(`AppearanceSelection`)의 되돌리기 바이트 셈이 쓴다.
      */
-    struct CustomizationValue
+    REFLECT()
+    struct SW_GAME_API CustomizationValue
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _parameter{};
+        PROPERTY()
         hashed_string _option{}; ///< 고르기 · 부착에서 고른 항목 이름
-        float4        _number{}; ///< 슬라이더(x) · 색(rgba)
+        PROPERTY()
+        float4 _number{}; ///< 슬라이더(x) · 색(rgba)
 
         bool operator==( const CustomizationValue& other ) const
         {
@@ -38,8 +46,11 @@ namespace sw
      *          판을 차례로 올린다(이름 바꾸기 · 채널 나누기 · 팔레트 번호 → 색). 판이 없으면(nullopt) 아직 찍지 않은 값 — 이 실행이 읽은 스키마(콘텐츠 · 코드)로 만든 값이라 지금 판으로 읽는다. 첫 판은 0 이다.
      *          스키마를 아는 자리(`applyValue` · `normalize` · `migrate` · 공유 코드 읽기)가 판을 찍는다.
      */
+    REFLECT()
     class SW_GAME_API CustomizationValueSet
     {
+        REFLECT_BODY();
+
     public:
         void setValue( const CustomizationValue& value );
         void setNumber( const hashed_string& parameter, float32 value );
@@ -69,7 +80,9 @@ namespace sw
         CustomizationValue* findMutableValue( const hashed_string& parameter );
 
     private:
+        PROPERTY()
         vector<CustomizationValue> _listValue{};
-        optional<uint32>           _schemaVersion{};
+        PROPERTY()
+        optional<uint32> _schemaVersion{};
     };
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
@@ -64,6 +65,24 @@ SW_TEST_CASE( AppearanceEditModelTest, SymmetricSliderDragIsOneUndoStep )
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_TRUE( model.getSelection()._customization.findValue( hashed_string( "earL" ) ) == nullptr );
     SW_EXPECT_TRUE( model.getSelection()._customization.findValue( hashed_string( "earR" ) ) == nullptr );
+}
+
+// 되돌리기 단계의 바이트는 선택의 반사 직렬화 크기다. 칸 · 층 · 꾸미기 값을 더하면 함께 는다.
+SW_TEST_CASE( AppearanceEditModelTest, SnapshotBytesGrowWithNestedLists )
+{
+    AppearanceSelection selection;
+    const uint64        emptyBytes = EditSnapshotBytes::measure( selection );
+    SW_EXPECT_TRUE( emptyBytes > 0 );
+    AppearanceSlotRequest helm;
+    helm._slot = hashed_string( "Head" );
+    helm._listDetachedPart.push_back( hashed_string( "Visor" ) );
+    selection._listSlot.push_back( helm );
+    const uint64 slotBytes = EditSnapshotBytes::measure( selection );
+    SW_EXPECT_TRUE( slotBytes > emptyBytes );
+    SkinLayerValue rose;
+    rose._layer = hashed_string( "rose_tattoo" );
+    selection._listSkinLayer.push_back( rose );
+    SW_EXPECT_TRUE( EditSnapshotBytes::measure( selection ) > slotBytes );
 }
 
 SW_TEST_CASE( AppearanceEditModelTest, AParamWithoutAGroupHasNoPartner )
