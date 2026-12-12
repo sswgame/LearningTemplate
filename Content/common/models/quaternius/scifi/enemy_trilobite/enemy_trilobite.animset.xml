@@ -1,0 +1,11 @@
+<AnimationSet formatVersion="0">
+	<clip name="attack" path="common/_store/clips/attack_7c45447966fe7041.animclip" />
+	<clip name="attackauto" path="common/_store/clips/attackauto_2e6e747dc418bb0d.animclip" />
+	<clip name="hanging" path="common/_store/clips/hanging_66d6bb85dd6333d0.animclip" />
+	<clip name="hit" path="common/_store/clips/hit_ded9e2921011a113.animclip" />
+	<clip name="idle" path="common/_store/clips/idle_1c2a259bb13cf89a.animclip" />
+	<clip name="look" path="common/_store/clips/look_b2bf1b1c109359c7.animclip" />
+	<clip name="run" path="common/_store/clips/run_9f34752b6d1a734b.animclip" />
+	<clip name="turnoff" path="common/_store/clips/turnoff_39d095a3747492b3.animclip" />
+	<clip name="walk" path="common/_store/clips/walk_2e84df6728e8881e.animclip" />
+</AnimationSet>

@@ -1,0 +1,24 @@
+<Prefab formatVersion="0" name="banner_1">
+	<GameObject _schemaVersion="0" _name="banner_1" _bActive="true">
+		<_listComponent>
+			<MeshComponent _componentName="MeshComponent"
+			               _localID="1"
+			               _bActive="true"
+			               _meshID="common/models/quaternius/props/banner_1.mesh"
+			               _materialPath="common/_store/materials/0ce2cf3bd41cb236.material"
+			               _sectionName="mi_trim_furniture" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/7b02217ce1403ba3.material"
+			                      _sectionName="mi_trim_metal" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="3"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/ee5b1243472fb8f0.material"
+			                      _sectionName="mi_banner" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

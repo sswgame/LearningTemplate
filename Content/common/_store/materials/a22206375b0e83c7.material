@@ -1,0 +1,13 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="a22206375b0e83c7"
+             alphaMode="Mask"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item defaultValue="0.2" name="_alphaCutoff" />
+		<item assetPath="common/textures/quaternius/nature/leaf_pine_c.dds" name="_albedoMap" />
+	</_properties>
+</MaterialDef>

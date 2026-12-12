@@ -1,0 +1,25 @@
+<Prefab formatVersion="0" name="superhero_female_fullbody">
+	<GameObject _schemaVersion="0" _name="superhero_female_fullbody" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="common/models/quaternius/characters/superhero_female_fullbody.mesh"
+			                       _materialPath="common/_store/materials/435869d2f5c5f5ac.material"
+			                       _sectionName="mi_hair_2"
+			                       _skeletonPath="common/models/quaternius/characters/superhero_female_fullbody/superhero_female_fullbody.skeleton.xml" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/22ea3420c56c89de.material"
+			                      _sectionName="mi_eyes" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="3"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/a2802d4b7313c36d.material"
+			                      _sectionName="mi_superhero_female" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

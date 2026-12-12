@@ -1,0 +1,14 @@
+<SkeletonVariant _base="common/_skeletons/skeleton_5503725894253790587.skeleton.xml" _pelvisBone="" _bPartial="false">
+	<_listAddedBone />
+	<_listBoneOverride />
+	<_listSocket />
+	<_listAttachment>
+		<SkeletonAttachment _name="Skeleton_Warrior_Helmet"
+		                    _meshPath="guid:27d632d1066b2527bea3be2868773f47"
+		                    _parentBone="head">
+			<_localTransform _translation="-1.932294e-21,-0.025552686,-1.359731e-07"
+			                 _rotation="-7.850256e-37,7.1054265e-15,-1.1048254e-22,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+	</_listAttachment>
+</SkeletonVariant>

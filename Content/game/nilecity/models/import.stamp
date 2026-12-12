@@ -1,0 +1,36 @@
+SWMODELIMPORT 0
+< raw/game/nilecity/models
+bffaf1593651bc8b 95393299703c960d building_type_a.glb
+@ raw/game/nilecity/models/building_type_a.clips.json
+f4c1f29a37259313 2ac9608813851bc9 building_type_b.glb
+@ raw/game/nilecity/models/building_type_b.clips.json
+616310dcee15a9f1 c892736de2bdb3de building_type_c.glb
+@ raw/game/nilecity/models/building_type_c.clips.json
+3bc39db5e468dd91 5b7a651a9349a921 building_type_d.glb
+@ raw/game/nilecity/models/building_type_d.clips.json
+a7955b7d69fd8ebd bf02d64319ac643d building_type_e.glb
+@ raw/game/nilecity/models/building_type_e.clips.json
+e7adeda4470d4e30 d485bf4d28acc7f2 building_type_f.glb
+@ raw/game/nilecity/models/building_type_f.clips.json
+744b06e857d97332 7a1f2d8fb9a0c9de building_type_g.glb
+@ raw/game/nilecity/models/building_type_g.clips.json
+d33c487735c1c1e9 766a63247922578e building_type_h.glb
+@ raw/game/nilecity/models/building_type_h.clips.json
+68a79bf09249d8d3 1a1eb7fda79afe65 crops_wheat_stage_a.glb
+@ raw/game/nilecity/models/crops_wheat_stage_a.clips.json
+ca8b93fa590260aa 641c6399d000d575 crops_wheat_stage_b.glb
+@ raw/game/nilecity/models/crops_wheat_stage_b.clips.json
+94afeea7836b6044 ea2d59cab06bed38 fence_low.glb
+@ raw/game/nilecity/models/fence_low.clips.json
+536ae44037b4aca3 e4316722f13b4d4d path_short.glb
+@ raw/game/nilecity/models/path_short.clips.json
+4b9a7313976a5023 b0572653e1034762 planter.glb
+@ raw/game/nilecity/models/planter.clips.json
+86288df11f2d14e0 f36995dd48ede794 statue_block.glb
+@ raw/game/nilecity/models/statue_block.clips.json
+f9831468f4df6dad 396aac6610fc734f statue_column.glb
+@ raw/game/nilecity/models/statue_column.clips.json
+9e69f16209467a0b 72cb125c8376cb11 statue_head.glb
+@ raw/game/nilecity/models/statue_head.clips.json
+71718abb4a4e0c77 82663542c4fd1c81 statue_obelisk.glb
+@ raw/game/nilecity/models/statue_obelisk.clips.json

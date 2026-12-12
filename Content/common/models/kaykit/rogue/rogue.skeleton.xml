@@ -1,0 +1,37 @@
+<SkeletonVariant _base="common/_skeletons/skeleton_4337912322246590012.skeleton.xml" _pelvisBone="" _bPartial="false">
+	<_listAddedBone />
+	<_listBoneOverride />
+	<_listSocket />
+	<_listAttachment>
+		<SkeletonAttachment _name="Knife_Offhand" _meshPath="guid:f1f981e8b0f8dd6ce4e8844233fa5a12" _parentBone="handslot.l">
+			<_localTransform _translation="0,-1.5651718e-05,-4.0221924e-09"
+			                 _rotation="-2.7617433e-14,1.9698372e-07,-1.4007344e-07,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="1H_Crossbow" _meshPath="guid:6571b20780cbe989a1d9b1913e58cdda" _parentBone="handslot.r">
+			<_localTransform _translation="0.104628325,-0.010373747,-1.2353708e-07"
+			                 _rotation="1.8404174e-07,-0.7071068,1.1883616e-07,0.7071067"
+			                 _scale="1.0000001,1,1.0000001" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="2H_Crossbow" _meshPath="guid:bcddec722161684d5d68d9bdff60c866" _parentBone="handslot.r">
+			<_localTransform _translation="0.104628325,-0.010373747,-1.2353708e-07"
+			                 _rotation="1.8404174e-07,-0.7071068,1.1883616e-07,0.7071067"
+			                 _scale="1.0000001,1,1.0000001" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Knife" _meshPath="guid:9ff7999fdc3e611c8c342dd74c520521" _parentBone="handslot.r">
+			<_localTransform _translation="0,-1.5323893e-05,-1.232314e-07"
+			                 _rotation="-1.4007341e-07,1,-1.0331601e-07,9.119508e-09"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Throwable" _meshPath="guid:f23408e566e86cb2b63d5b8d48c361b4" _parentBone="handslot.r">
+			<_localTransform _translation="-5.9604645e-08,0.18023081,-1.096232e-07"
+			                 _rotation="-1.3270667e-07,1,-4.3711367e-08,2.276506e-09"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Rogue_Cape" _meshPath="guid:b258ba4ceddc4eb3d8617be894c30db7" _parentBone="chest">
+			<_localTransform _translation="0,0.24324484,0"
+			                 _rotation="4.448479e-36,7.1054274e-15,6.260678e-22,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+	</_listAttachment>
+</SkeletonVariant>

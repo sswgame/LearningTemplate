@@ -1,0 +1,28 @@
+SWMODELIMPORT 0
+< raw/game/harvestvalley/models
+23c9e081e1ff63b2 dd3bed870c686223 crop_carrot.glb
+@ raw/game/harvestvalley/models/crop_carrot.clips.json
+eb1d9d2b71c9475c e3e2057693f94bd6 crop_pumpkin.glb
+@ raw/game/harvestvalley/models/crop_pumpkin.clips.json
+66b4bedc340ccbea 2dccbbfd210e6ef7 crop_turnip.glb
+@ raw/game/harvestvalley/models/crop_turnip.clips.json
+624ed63c22ff7415 ba0b984a80f5832f crops_corn_stage_a.glb
+@ raw/game/harvestvalley/models/crops_corn_stage_a.clips.json
+771faac1109ce660 7b3cd09193bc2736 crops_corn_stage_b.glb
+@ raw/game/harvestvalley/models/crops_corn_stage_b.clips.json
+02523fe878f5689b 212052a6b948459a crops_corn_stage_c.glb
+@ raw/game/harvestvalley/models/crops_corn_stage_c.clips.json
+a3dc631ac4c17d2c 47676cb5f284616a crops_corn_stage_d.glb
+@ raw/game/harvestvalley/models/crops_corn_stage_d.clips.json
+1a4eb711f4628010 25faf0da5f35dbd5 crops_leafs_stage_a.glb
+@ raw/game/harvestvalley/models/crops_leafs_stage_a.clips.json
+8b3c179d22968be8 a9097bdda034ed38 crops_leafs_stage_b.glb
+@ raw/game/harvestvalley/models/crops_leafs_stage_b.clips.json
+71c820d980c68e0e 52d0ced22fa36502 log.glb
+@ raw/game/harvestvalley/models/log.clips.json
+347befd9a3c536a4 c047cd3d966faf40 stump_round.glb
+@ raw/game/harvestvalley/models/stump_round.clips.json
+aa85a64a30411381 55741a796bcaeab6 tent_detailed_open.glb
+@ raw/game/harvestvalley/models/tent_detailed_open.clips.json
+4b8c09a5b76055a8 43b8b22e480a474e tent_small_closed.glb
+@ raw/game/harvestvalley/models/tent_small_closed.clips.json

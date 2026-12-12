@@ -1,0 +1,19 @@
+<Prefab formatVersion="0" name="chest_wood">
+	<GameObject _schemaVersion="0" _name="chest_wood" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="common/models/quaternius/props/chest_wood.mesh"
+			                       _materialPath="common/_store/materials/0ce2cf3bd41cb236.material"
+			                       _sectionName="mi_trim_furniture"
+			                       _skeletonPath="common/models/quaternius/props/chest_wood/chest_wood.skeleton.xml" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/7b02217ce1403ba3.material"
+			                      _sectionName="mi_trim_metal" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

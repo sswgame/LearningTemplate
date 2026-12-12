@@ -1,0 +1,14 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="523488027e6ef640"
+             alphaMode="Mask"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item defaultValue="0.2" name="_alphaCutoff" />
+		<item assetPath="common/textures/quaternius/nature/bark_normaltree.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/nature/bark_normaltree_normal.dds" name="_normalMap" />
+	</_properties>
+</MaterialDef>

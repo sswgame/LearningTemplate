@@ -1,0 +1,201 @@
+<Skeleton _bPartial="false">
+	<_listBone>
+		<SkeletonBone _name="root" _parentIndex="-1">
+			<_referencePose _translation="-0,0,0" _rotation="0,-1.19209275e-07,-0,1" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="hips" _parentIndex="0">
+			<_referencePose _translation="-0,0.40566343,0" _rotation="0,1.19209275e-07,-0,1" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="spine" _parentIndex="1">
+			<_referencePose _translation="-0,0.1919775,0" _rotation="0,-7.1054274e-15,-0,1" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="chest" _parentIndex="2">
+			<_referencePose _translation="-0,0.37498796,0" _rotation="0,-0,-0,1" _scale="1,0.99999994,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="upperarm.l" _parentIndex="3">
+			<_referencePose _translation="-0.21200737,0.13413215,8.402462e-08"
+			                _rotation="-0.5141215,0.4854678,0.48546776,0.5141219"
+			                _scale="0.99999934,0.99999934,0.99999976" />
+		</SkeletonBone>
+		<SkeletonBone _name="lowerarm.l" _parentIndex="4">
+			<_referencePose _translation="3.219665e-09,0.2418973,-1.1940561e-07"
+			                _rotation="1.6480538e-09,5.9503623e-08,0.05528552,0.9984706"
+			                _scale="1.0000002,0.9999999,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="wrist.l" _parentIndex="5">
+			<_referencePose _translation="-8.719292e-09,0.26004383,-1.5019518e-10"
+			                _rotation="-9.737839e-11,2.9843708e-10,-0.0266581,0.9996447"
+			                _scale="0.99999994,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="hand.l" _parentIndex="6">
+			<_referencePose _translation="-9.0816243e-13,0.073825836,2.220446e-16"
+			                _rotation="1.2001792e-09,-1.3310184e-07,5.4551956e-06,1"
+			                _scale="1,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="handslot.l" _parentIndex="7">
+			<_referencePose _translation="-8.348149e-10,0.09612507,-0.057500124"
+			                _rotation="1.6097531e-09,-1.609753e-09,0.7071068,0.7071067"
+			                _scale="0.99999994,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="upperarm.r" _parentIndex="3">
+			<_referencePose _translation="0.21200737,0.13413215,8.402462e-08"
+			                _rotation="-0.5141214,-0.48546773,-0.48546776,0.51412195"
+			                _scale="0.99999934,0.99999934,0.99999976" />
+		</SkeletonBone>
+		<SkeletonBone _name="lowerarm.r" _parentIndex="9">
+			<_referencePose _translation="7.1218566e-11,0.24189733,-1.1940561e-07"
+			                _rotation="1.6480536e-09,-5.950363e-08,-0.05528552,0.9984706"
+			                _scale="1.0000002,0.9999999,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="wrist.r" _parentIndex="10">
+			<_referencePose _translation="8.718383e-09,0.26004383,-1.5019518e-10"
+			                _rotation="-9.737839e-11,-2.9843708e-10,0.0266581,0.9996447"
+			                _scale="0.99999994,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="hand.r" _parentIndex="11">
+			<_referencePose _translation="-1.3322676e-15,0.073825836,2.220446e-16"
+			                _rotation="1.1999316e-09,8.931859e-08,-5.4551956e-06,1"
+			                _scale="1,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="handslot.r" _parentIndex="12">
+			<_referencePose _translation="8.348149e-10,0.09612507,-0.057500124"
+			                _rotation="1.609733e-09,1.6097329e-09,-0.7071068,0.7071067"
+			                _scale="0.99999994,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="head" _parentIndex="3">
+			<_referencePose _translation="-0,0.26879656,0" _rotation="0,-1.1920927e-07,-0,1" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="upperleg.l" _parentIndex="1">
+			<_referencePose _translation="-0.17094506,0.11358726,1.3923272e-08"
+			                _rotation="0.9998491,7.1327655e-08,1.2042731e-08,0.017373191"
+			                _scale="1,0.9999998,1.0000012" />
+		</SkeletonBone>
+		<SkeletonBone _name="lowerleg.l" _parentIndex="15">
+			<_referencePose _translation="-3.5797574e-09,0.2270775,-6.140325e-09"
+			                _rotation="0.106225125,-6.8652874e-08,7.377018e-08,0.9943421"
+			                _scale="1,1.0000005,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="foot.l" _parentIndex="16">
+			<_referencePose _translation="-1.8334093e-10,0.14943703,9.660811e-10"
+			                _rotation="-0.45523903,-1.6197017e-08,3.4356667e-08,0.8903693"
+			                _scale="1,1.0000008,0.99999875" />
+		</SkeletonBone>
+		<SkeletonBone _name="toes.l" _parentIndex="17">
+			<_referencePose _translation="2.131959e-10,0.16565003,5.1714744e-09"
+			                _rotation="-3.0479693e-08,-0.9203548,0.39108446,6.9484855e-08"
+			                _scale="1,0.99999994,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="upperleg.r" _parentIndex="1">
+			<_referencePose _translation="0.17094506,0.11358726,1.3923272e-08"
+			                _rotation="0.9998491,-7.4265735e-08,3.172628e-08,0.017373191"
+			                _scale="1,0.9999998,1.0000012" />
+		</SkeletonBone>
+		<SkeletonBone _name="lowerleg.r" _parentIndex="19">
+			<_referencePose _translation="3.5797574e-09,0.2270775,-6.140325e-09"
+			                _rotation="0.106225125,6.865289e-08,-7.377018e-08,0.9943421"
+			                _scale="1,1.0000005,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="foot.r" _parentIndex="20">
+			<_referencePose _translation="1.8333904e-10,0.14943703,9.660859e-10"
+			                _rotation="-0.45523903,-1.6598253e-07,-2.250776e-09,0.8903693"
+			                _scale="1,1.0000008,0.99999875" />
+		</SkeletonBone>
+		<SkeletonBone _name="toes.r" _parentIndex="21">
+			<_referencePose _translation="-2.1319319e-10,0.16565003,5.171479e-09"
+			                _rotation="-3.047969e-08,0.9203548,-0.39108446,6.948486e-08"
+			                _scale="1,0.99999994,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="kneeIK.l" _parentIndex="0">
+			<_referencePose _translation="-0.17094491,0.29231027,0.57581246"
+			                _rotation="0.7071068,2.293023e-07,4.6055145e-08,0.7071068"
+			                _scale="1,0.9999999,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="control-toe-roll.l" _parentIndex="0">
+			<_referencePose _translation="-0.17094497,0.025990263,0.24578938"
+			                _rotation="-0.7071068,7.05285e-08,7.0528486e-08,0.7071068"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="control-heel-roll.l" _parentIndex="24">
+			<_referencePose _translation="-1.945811e-08,0.36283267,-2.4286129e-15"
+			                _rotation="-7.1054375e-15,-1.3832117e-22,1,2.3398295e-34"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="control-foot-roll.l" _parentIndex="25">
+			<_referencePose _translation="1.1148217e-08,0.21343614,-2.5094198e-15"
+			                _rotation="1.0403525e-07,0.39108434,0.92035484,2.9526044e-08"
+			                _scale="1,0.99999994,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="heelIK.l" _parentIndex="26">
+			<_referencePose _translation="-8.589882e-09,0.16565004,-5.0913656e-09"
+			                _rotation="-0.39108434,6.8850014e-08,6.5628775e-08,0.92035484"
+			                _scale="1,0.99999994,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="IK-foot.l" _parentIndex="26">
+			<_referencePose _translation="-8.589882e-09,0.16565004,-5.0913656e-09"
+			                _rotation="-1,-3.108627e-15,1.947072e-07,6.917389e-22"
+			                _scale="1,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="IK-toe.l" _parentIndex="25">
+			<_referencePose _translation="4.556949e-09,-7.950292e-10,-1.8626451e-09"
+			                _rotation="1.3700858e-22,6.7409774e-17,1.9466935e-08,1"
+			                _scale="1,0.99999994,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="kneeIK.r" _parentIndex="0">
+			<_referencePose _translation="0.17094518,0.29231027,0.57581234"
+			                _rotation="0.7071068,3.8238486e-08,-1.4500867e-07,0.7071068"
+			                _scale="1,0.9999999,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="control-toe-roll.r" _parentIndex="0">
+			<_referencePose _translation="0.1709451,0.025990263,0.24578929"
+			                _rotation="-0.7071068,7.052851e-08,7.05285e-08,0.7071068"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="control-heel-roll.r" _parentIndex="31">
+			<_referencePose _translation="-1.9458106e-08,0.36283267,2.4286129e-15"
+			                _rotation="-7.1054375e-15,-1.3832107e-22,1,2.3398305e-34"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="control-foot-roll.r" _parentIndex="32">
+			<_referencePose _translation="-3.7529415e-09,0.21343614,0"
+			                _rotation="1.0403522e-07,0.39108434,0.92035484,2.9526053e-08"
+			                _scale="1,0.99999994,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="heelIK.r" _parentIndex="33">
+			<_referencePose _translation="6.311275e-09,0.16565004,1.3660824e-09"
+			                _rotation="-0.39108434,6.8850014e-08,6.5628754e-08,0.92035484"
+			                _scale="1,0.99999994,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="IK-foot.r" _parentIndex="33">
+			<_referencePose _translation="2.1212436e-08,0.16565004,1.3660766e-09"
+			                _rotation="1,-4.4408646e-16,-1.947072e-07,6.917389e-22"
+			                _scale="1,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="IK-toe.r" _parentIndex="32">
+			<_referencePose _translation="4.5569455e-09,7.950362e-10,-1.8626451e-09"
+			                _rotation="1.370085e-22,6.740986e-17,1.946692e-08,1"
+			                _scale="1,0.99999994,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="elbowIK.l" _parentIndex="0">
+			<_referencePose _translation="-0.45350748,1.1067611,-0.5888594"
+			                _rotation="-0.7071068,7.279511e-08,7.279509e-08,0.7071068"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="handIK.l" _parentIndex="0">
+			<_referencePose _translation="-0.7131815,1.1067611,2.5491414e-07"
+			                _rotation="-0.49999994,0.50000006,0.50000006,0.5"
+			                _scale="0.9999999,0.99999976,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="elbowIK.r" _parentIndex="0">
+			<_referencePose _translation="0.45350718,1.1067611,-0.5888596"
+			                _rotation="-0.7071068,7.279511e-08,7.279509e-08,0.7071068"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="handIK.r" _parentIndex="0">
+			<_referencePose _translation="0.71318156,1.1067611,-8.515731e-08"
+			                _rotation="-0.50000006,-0.49999994,-0.5,0.50000006"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+	</_listBone>
+	<_listAttachment />
+	<_listSocket />
+</Skeleton>

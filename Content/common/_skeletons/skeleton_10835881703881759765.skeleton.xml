@@ -1,0 +1,319 @@
+<Skeleton _bPartial="false">
+	<_listBone>
+		<SkeletonBone _name="root" _parentIndex="-1">
+			<_referencePose _translation="-0,0,0" _rotation="-0.7071068,-0,-0,0.7071068" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="pelvis" _parentIndex="0">
+			<_referencePose _translation="-0,0.042999983,0.9491" _rotation="0.800571,-0,-0,0.5992379" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="spine_01" _parentIndex="1">
+			<_referencePose _translation="-0,0.12809221,-3.259629e-08" _rotation="-0.0918562,-0,-0,0.9957723" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="spine_02" _parentIndex="2">
+			<_referencePose _translation="-0,0.106349744,-1.3969839e-09"
+			                _rotation="-0.039585352,-0,-0,0.9992162"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="spine_03" _parentIndex="3">
+			<_referencePose _translation="-0,0.13313368,0" _rotation="-0.124189004,-0,-0,0.99225867" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="neck_01" _parentIndex="4">
+			<_referencePose _translation="-0,0.21509314,1.8626451e-08" _rotation="0.25725916,-0,-0,0.96634245" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="Head" _parentIndex="5">
+			<_referencePose _translation="-0,0.08285235,9.313226e-09" _rotation="-0.13207008,-0,-0,0.9912404" _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="clavicle_l" _parentIndex="4">
+			<_referencePose _translation="-0.0314,0.17371765,0.06732845"
+			                _rotation="-0.5287374,0.32910192,0.41380805,0.6639967"
+			                _scale="1,0.9999999,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="upperarm_l" _parentIndex="7">
+			<_referencePose _translation="0.00913572,0.205739,-0.039671212"
+			                _rotation="0.14980303,-0.69113076,0.14938845,0.6910719"
+			                _scale="0.9999998,0.99999946,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="lowerarm_l" _parentIndex="8">
+			<_referencePose _translation="-3.7845666e-08,0.25111508,-5.151378e-09"
+			                _rotation="0.030732227,-4.1617506e-05,1.2497959e-06,0.9995277"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="hand_l" _parentIndex="9">
+			<_referencePose _translation="1.5123794e-07,0.24359423,2.699494e-09"
+			                _rotation="-0.01560166,4.1717584e-07,9.0512575e-09,0.9998783"
+			                _scale="1,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_01_l" _parentIndex="10">
+			<_referencePose _translation="-0.0071594757,0.11740257,0.040643346"
+			                _rotation="0.008505094,-0.70681167,0.01852415,0.7071081"
+			                _scale="1.0000001,1.0000002,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_02_l" _parentIndex="11">
+			<_referencePose _translation="8.440111e-10,0.032612428,1.2031887e-07"
+			                _rotation="3.8516853e-07,-4.949086e-05,0.0005330402,0.9999999"
+			                _scale="0.99999994,1.0000001,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_03_l" _parentIndex="12">
+			<_referencePose _translation="5.7571015e-10,0.027911343,5.8897058e-08"
+			                _rotation="1.9416402e-06,7.1458953e-06,0.0001856608,1"
+			                _scale="1,1,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_04_leaf_l" _parentIndex="13">
+			<_referencePose _translation="1.1732482e-09,0.024110055,-1.3058707e-07"
+			                _rotation="-1.7892214e-09,-0.999823,-3.7123004e-07,0.018816032"
+			                _scale="0.99999994,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_01_l" _parentIndex="10">
+			<_referencePose _translation="-0.0046825493,0.11543878,0.015113382"
+			                _rotation="0.005067416,-0.7067628,0.021958172,0.7070916"
+			                _scale="1,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_02_l" _parentIndex="15">
+			<_referencePose _translation="4.098183e-09,0.03752608,-1.7083948e-08"
+			                _rotation="5.612572e-07,-7.840459e-05,-0.0020528145,0.9999979"
+			                _scale="1,1,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_03_l" _parentIndex="16">
+			<_referencePose _translation="5.793481e-10,0.03011664,-6.396294e-08"
+			                _rotation="-4.6860129e-07,5.4329303e-05,0.0014198304,0.99999905"
+			                _scale="0.99999994,0.9999998,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_04_leaf_l" _parentIndex="17">
+			<_referencePose _translation="-2.2610038e-09,0.030519674,1.9557774e-07"
+			                _rotation="-1.5724444e-08,-0.99982554,-5.4207167e-08,0.018679798"
+			                _scale="1,0.9999997,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_01_l" _parentIndex="10">
+			<_referencePose _translation="-0.0060377284,0.098541416,-0.034617376"
+			                _rotation="0.0026010566,-0.70668215,0.024414698,0.707105"
+			                _scale="1.0000001,1.0000002,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_02_l" _parentIndex="19">
+			<_referencePose _translation="-1.19325705e-08,0.031631026,-1.7530692e-07"
+			                _rotation="3.9539518e-07,-9.5360396e-05,0.0015674401,0.9999988"
+			                _scale="1,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_03_l" _parentIndex="20">
+			<_referencePose _translation="4.2491592e-09,0.02743083,1.7808634e-07"
+			                _rotation="3.3508222e-06,0.0001374429,-0.0004660093,0.9999999"
+			                _scale="0.9999999,0.99999994,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_04_leaf_l" _parentIndex="21">
+			<_referencePose _translation="-2.8803697e-09,0.021523315,-3.9552106e-08"
+			                _rotation="-6.453818e-09,-0.9998292,-2.147511e-07,0.018483734"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_01_l" _parentIndex="10">
+			<_referencePose _translation="-0.004751814,0.1094006,-0.0123701645"
+			                _rotation="0.015323746,-0.70691705,0.011713176,0.70703346"
+			                _scale="1,0.99999976,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_02_l" _parentIndex="23">
+			<_referencePose _translation="-7.916242e-09,0.03600123,-8.078405e-08"
+			                _rotation="-4.7364224e-06,-0.00021853116,-0.0023997654,0.99999714"
+			                _scale="0.99999994,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_03_l" _parentIndex="24">
+			<_referencePose _translation="-1.204171e-09,0.02830018,5.3558324e-08"
+			                _rotation="3.849756e-06,0.00025297757,0.003387552,0.9999942"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_04_leaf_l" _parentIndex="25">
+			<_referencePose _translation="9.167707e-09,0.029101657,5.829861e-09"
+			                _rotation="8.940818e-09,-0.99981856,-5.4022917e-07,0.019049758"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_01_l" _parentIndex="10">
+			<_referencePose _translation="-0.027481321,0.03381355,0.041063122"
+			                _rotation="-0.24446295,0.9435677,0.2160617,0.0568799"
+			                _scale="1,1.0000002,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_02_l" _parentIndex="27">
+			<_referencePose _translation="1.0500662e-07,0.03951994,3.5390258e-08"
+			                _rotation="6.149785e-07,-4.712929e-06,3.2112005e-06,1"
+			                _scale="1,0.9999999,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_03_l" _parentIndex="28">
+			<_referencePose _translation="1.2048986e-08,0.035490904,-2.9336661e-08"
+			                _rotation="-5.349284e-08,2.9730843e-05,-1.7080456e-06,1"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_04_leaf_l" _parentIndex="29">
+			<_referencePose _translation="1.0035001e-07,0.034558095,2.1187589e-08"
+			                _rotation="1.2859165e-07,-0.38270876,4.7820222e-08,0.923869"
+			                _scale="1,0.99999994,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="clavicle_r" _parentIndex="4">
+			<_referencePose _translation="0.0314,0.17371765,0.06732845"
+			                _rotation="-0.5287374,-0.32910192,-0.41380805,0.6639967"
+			                _scale="1,0.9999999,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="upperarm_r" _parentIndex="31">
+			<_referencePose _translation="-0.00913572,0.205739,-0.039671212"
+			                _rotation="0.14980301,0.69113076,-0.14938845,0.6910719"
+			                _scale="0.9999998,0.99999946,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="lowerarm_r" _parentIndex="32">
+			<_referencePose _translation="3.0872002e-08,0.25111508,-2.8667273e-09"
+			                _rotation="0.030732227,4.167708e-05,-1.2516854e-06,0.9995277"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="hand_r" _parentIndex="33">
+			<_referencePose _translation="-1.5123668e-07,0.2435942,2.0320385e-09"
+			                _rotation="-0.01560166,-4.7677682e-07,-8.121838e-09,0.9998783"
+			                _scale="1,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_01_r" _parentIndex="34">
+			<_referencePose _translation="0.0071594724,0.11740258,0.040643346"
+			                _rotation="0.008505098,0.7068118,-0.018524148,0.70710796"
+			                _scale="1.0000001,1.0000002,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_02_r" _parentIndex="35">
+			<_referencePose _translation="-1.2951205e-09,0.032612447,1.2260898e-07"
+			                _rotation="3.8235004e-07,4.93589e-05,-0.00053304236,0.9999999"
+			                _scale="0.99999994,1.0000001,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_03_r" _parentIndex="36">
+			<_referencePose _translation="-4.9112714e-10,0.027911365,6.197752e-08"
+			                _rotation="1.9434042e-06,-7.145931e-06,-0.00018566079,1"
+			                _scale="1,1,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="index_04_leaf_r" _parentIndex="37">
+			<_referencePose _translation="-1.1732482e-09,0.02411007,-1.3124372e-07"
+			                _rotation="-1.9347663e-09,0.999823,3.7116067e-07,0.018816032"
+			                _scale="0.99999994,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_01_r" _parentIndex="34">
+			<_referencePose _translation="0.004682543,0.1154388,0.015113386"
+			                _rotation="0.005067416,0.70676285,-0.02195817,0.70709157"
+			                _scale="1,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_02_r" _parentIndex="39">
+			<_referencePose _translation="-4.568392e-09,0.037526034,-2.0816515e-08"
+			                _rotation="5.584596e-07,7.839183e-05,0.0020528145,0.9999979"
+			                _scale="1,1,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_03_r" _parentIndex="40">
+			<_referencePose _translation="1.1996235e-09,0.030116607,-6.5294444e-08"
+			                _rotation="-4.6874953e-07,-5.4329288e-05,-0.0014198315,0.99999905"
+			                _scale="0.99999994,0.9999998,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="middle_04_leaf_r" _parentIndex="41">
+			<_referencePose _translation="2.2610038e-09,0.0305197,1.9423533e-07"
+			                _rotation="-1.578266e-08,0.99982554,5.403297e-08,0.018679798"
+			                _scale="1,0.9999997,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_01_r" _parentIndex="34">
+			<_referencePose _translation="0.0060377163,0.09854142,-0.034617376"
+			                _rotation="0.0026010594,0.7066822,-0.0244147,0.7071049"
+			                _scale="1.0000001,1.0000002,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_02_r" _parentIndex="43">
+			<_referencePose _translation="8.0463e-09,0.03163103,-5.9837475e-08"
+			                _rotation="3.925948e-07,9.5347496e-05,-0.0015674429,0.9999988"
+			                _scale="1,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_03_r" _parentIndex="44">
+			<_referencePose _translation="-3.783498e-10,0.027430786,1.7545244e-07"
+			                _rotation="3.353398e-06,-0.00013744288,0.00046601048,0.9999999"
+			                _scale="0.9999999,0.99999994,0.9999999" />
+		</SkeletonBone>
+		<SkeletonBone _name="pinky_04_leaf_r" _parentIndex="45">
+			<_referencePose _translation="1.3542376e-09,0.02152333,-4.5925844e-08"
+			                _rotation="-9.396039e-09,0.9998292,2.1258704e-07,0.018483734"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_01_r" _parentIndex="34">
+			<_referencePose _translation="0.0047518048,0.109400615,-0.012370163"
+			                _rotation="0.015323747,0.7069171,-0.011713177,0.7070334"
+			                _scale="1,0.99999976,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_02_r" _parentIndex="47">
+			<_referencePose _translation="4.307367e-09,0.036001187,-8.0790414e-08"
+			                _rotation="-4.736422e-06,0.00021851815,0.0023997633,0.99999714"
+			                _scale="0.99999994,0.99999994,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_03_r" _parentIndex="48">
+			<_referencePose _translation="1.204171e-09,0.028300198,5.1541065e-08"
+			                _rotation="3.850367e-06,-0.00025285836,-0.0033875522,0.9999942"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ring_04_leaf_r" _parentIndex="49">
+			<_referencePose _translation="-6.2573235e-09,0.029101618,2.222896e-08"
+			                _rotation="8.934451e-09,0.99981856,5.400701e-07,0.019049877"
+			                _scale="0.99999994,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_01_r" _parentIndex="34">
+			<_referencePose _translation="0.02748132,0.033813566,0.041063122"
+			                _rotation="-0.24446294,-0.94356763,-0.21606167,0.056879893"
+			                _scale="0.99999994,1.0000001,1.0000001" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_02_r" _parentIndex="51">
+			<_referencePose _translation="4.5634806e-08,0.039520014,2.8172508e-08"
+			                _rotation="6.680494e-07,4.789792e-06,-3.1683596e-06,1"
+			                _scale="1,0.9999999,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_03_r" _parentIndex="52">
+			<_referencePose _translation="-1.2456439e-08,0.0354908,8.381903e-09"
+			                _rotation="-5.1935785e-08,-2.9705789e-05,1.7005951e-06,1"
+			                _scale="0.99999994,1,0.99999994" />
+		</SkeletonBone>
+		<SkeletonBone _name="thumb_04_leaf_r" _parentIndex="53">
+			<_referencePose _translation="-9.080395e-09,0.034558102,1.7695129e-08"
+			                _rotation="1.2106264e-07,0.38270882,-2.8808685e-08,0.923869"
+			                _scale="1.0000001,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="thigh_l" _parentIndex="1">
+			<_referencePose _translation="-0.11430514,0.023176944,0.0004878305"
+			                _rotation="0.98983103,-0,-0,0.14224845"
+			                _scale="1,1,1.0000019" />
+		</SkeletonBone>
+		<SkeletonBone _name="calf_l" _parentIndex="55">
+			<_referencePose _translation="7.450581e-09,0.42880002,3.1723175e-09"
+			                _rotation="0.055988938,-0,-0,0.9984314"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="foot_l" _parentIndex="56">
+			<_referencePose _translation="-0,0.4587884,5.5879354e-09"
+			                _rotation="-0.57216805,-1.9553585e-07,1.3641555e-07,0.8201364"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ball_l" _parentIndex="57">
+			<_referencePose _translation="4.1817563e-09,0.15907371,-7.89365e-09"
+			                _rotation="6.497471e-08,-0.9731196,0.23030038,1.894734e-07"
+			                _scale="1,1.0000002,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ball_leaf_l" _parentIndex="58">
+			<_referencePose _translation="1.3288262e-09,0.07889984,-4.2338044e-10"
+			                _rotation="1.4901161e-08,4.3711495e-08,1.3559501e-14,1"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="thigh_r" _parentIndex="1">
+			<_referencePose _translation="0.11430514,0.023176944,0.0004878305"
+			                _rotation="0.98983103,-0,-0,0.14224845"
+			                _scale="1,1,1.0000019" />
+		</SkeletonBone>
+		<SkeletonBone _name="calf_r" _parentIndex="60">
+			<_referencePose _translation="-7.450581e-09,0.42880002,3.1723175e-09"
+			                _rotation="0.055988938,-0,-0,0.9984314"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="foot_r" _parentIndex="61">
+			<_referencePose _translation="-0,0.4587884,5.5879354e-09"
+			                _rotation="-0.57216805,1.9553585e-07,-1.3641555e-07,0.8201364"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ball_r" _parentIndex="62">
+			<_referencePose _translation="-4.1817563e-09,0.15907371,-7.89365e-09"
+			                _rotation="6.497471e-08,0.9731196,-0.23030038,1.894734e-07"
+			                _scale="1,1.0000002,1" />
+		</SkeletonBone>
+		<SkeletonBone _name="ball_leaf_r" _parentIndex="63">
+			<_referencePose _translation="-1.3288262e-09,0.07889984,-4.2338044e-10"
+			                _rotation="1.4901161e-08,-4.3711495e-08,-1.3559501e-14,1"
+			                _scale="1,1,1" />
+		</SkeletonBone>
+	</_listBone>
+	<_listAttachment />
+	<_listSocket />
+</Skeleton>

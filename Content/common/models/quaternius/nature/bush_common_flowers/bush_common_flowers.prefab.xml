@@ -1,0 +1,18 @@
+<Prefab formatVersion="0" name="bush_common_flowers">
+	<GameObject _schemaVersion="0" _name="bush_common_flowers" _bActive="true">
+		<_listComponent>
+			<MeshComponent _componentName="MeshComponent"
+			               _localID="1"
+			               _bActive="true"
+			               _meshID="common/models/quaternius/nature/bush_common_flowers.mesh"
+			               _materialPath="common/_store/materials/c3ada1efd68545c6.material"
+			               _sectionName="leaves_normaltree" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/3f9a9e41c91f565e.material"
+			                      _sectionName="flowers" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

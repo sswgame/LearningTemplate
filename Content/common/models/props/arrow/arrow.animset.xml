@@ -1,0 +1,4 @@
+<AnimationSet formatVersion="0">
+	<clip name="arrow_hidden" path="common/_store/clips/arrow_hidden_8d13acb5dc24098c.animclip" />
+	<clip name="arrow_nock" path="common/_store/clips/arrow_nock_e5a2d56d3bd704eb.animclip" />
+</AnimationSet>

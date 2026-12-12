@@ -1,0 +1,4 @@
+<AnimationSet formatVersion="0">
+	<clip name="idle" path="game/testbed/_store/clips/idle_5130c06daa25999f.animclip" />
+	<clip name="talk" path="game/testbed/_store/clips/talk_c92b86a91da9a1d8.animclip" />
+</AnimationSet>

@@ -1,0 +1,40 @@
+<AnimationSet formatVersion="0">
+	<clip name="attack-kick-left" path="game/abilityarena/_store/clips/attack-kick-left_71a9830b7cb67aac.animclip" />
+	<clip name="attack-kick-right" path="game/abilityarena/_store/clips/attack-kick-right_d9bd4f8c8499173a.animclip" />
+	<clip name="attack-melee-left" path="game/abilityarena/_store/clips/attack-melee-left_e51fe91e8b6bf00e.animclip" />
+	<clip name="attack-melee-right" path="game/abilityarena/_store/clips/attack-melee-right_e1547a29041c1871.animclip" />
+	<clip name="crouch" path="game/abilityarena/_store/clips/crouch_f33af4a90623f316.animclip" />
+	<clip name="die" path="game/abilityarena/_store/clips/die_6b6292dbfaf56c51.animclip" />
+	<clip name="drive" path="game/abilityarena/_store/clips/drive_931337b5f0f20330.animclip" />
+	<clip name="emote-no" path="game/abilityarena/_store/clips/emote-no_07d26845668c46c0.animclip" />
+	<clip name="emote-yes" path="game/abilityarena/_store/clips/emote-yes_eeb93da0706788ed.animclip" />
+	<clip name="fall" path="game/abilityarena/_store/clips/fall_0f616a6f67296f74.animclip" />
+	<clip name="holding-both" path="game/abilityarena/_store/clips/holding-both_91e2e6ab9045fe05.animclip" />
+	<clip name="holding-both-shoot" path="game/abilityarena/_store/clips/holding-both-shoot_cba69201b00c1da3.animclip" />
+	<clip name="holding-left" path="game/abilityarena/_store/clips/holding-left_ba8a421c4252374c.animclip" />
+	<clip name="holding-left-shoot" path="game/abilityarena/_store/clips/holding-left-shoot_8ecd618b02244f90.animclip" />
+	<clip name="holding-right" path="game/abilityarena/_store/clips/holding-right_b5faf20130dd86bc.animclip" />
+	<clip name="holding-right-shoot" path="game/abilityarena/_store/clips/holding-right-shoot_28805243e4b553d4.animclip" />
+	<clip name="idle" path="game/abilityarena/_store/clips/idle_120537a756630b64.animclip" />
+	<clip name="interact-left" path="game/abilityarena/_store/clips/interact-left_5d8d8d675e8af10b.animclip" />
+	<clip name="interact-right" path="game/abilityarena/_store/clips/interact-right_a7ab1f1531c1e4ed.animclip" />
+	<clip name="jump" path="game/abilityarena/_store/clips/jump_59abb312fdc70f5d.animclip" />
+	<clip name="pick-up" path="game/abilityarena/_store/clips/pick-up_af2791b618d547ab.animclip" />
+	<clip name="sit" path="game/abilityarena/_store/clips/sit_74ff86f202d63e46.animclip" />
+	<clip name="sprint" path="game/abilityarena/_store/clips/sprint_fa49d895cfea20e5.animclip" />
+	<clip name="static" path="game/abilityarena/_store/clips/static_0edae5bfa27c37de.animclip" />
+	<clip name="walk" path="game/abilityarena/_store/clips/walk_cc7fe9949ecb7200.animclip" />
+	<clip name="wheelchair-look-left"
+	      path="game/abilityarena/_store/clips/wheelchair-look-left_41f521f8d9583b22.animclip" />
+	<clip name="wheelchair-look-right"
+	      path="game/abilityarena/_store/clips/wheelchair-look-right_3af64a26d7534b88.animclip" />
+	<clip name="wheelchair-move-back"
+	      path="game/abilityarena/_store/clips/wheelchair-move-back_3b6e9d7775fe2d8f.animclip" />
+	<clip name="wheelchair-move-forward"
+	      path="game/abilityarena/_store/clips/wheelchair-move-forward_c2009d1f44cf45de.animclip" />
+	<clip name="wheelchair-move-left"
+	      path="game/abilityarena/_store/clips/wheelchair-move-left_f464d03f74e9cfe1.animclip" />
+	<clip name="wheelchair-move-right"
+	      path="game/abilityarena/_store/clips/wheelchair-move-right_cc737a2ef4730793.animclip" />
+	<clip name="wheelchair-sit" path="game/abilityarena/_store/clips/wheelchair-sit_a1d682bc718e7944.animclip" />
+</AnimationSet>

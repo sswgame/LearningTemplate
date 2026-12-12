@@ -1,0 +1,18 @@
+<Prefab formatVersion="0" name="flower_4_group">
+	<GameObject _schemaVersion="0" _name="flower_4_group" _bActive="true">
+		<_listComponent>
+			<MeshComponent _componentName="MeshComponent"
+			               _localID="1"
+			               _bActive="true"
+			               _meshID="common/models/quaternius/nature/flower_4_group.mesh"
+			               _materialPath="common/_store/materials/f58c1400c3d3009e.material"
+			               _sectionName="leaves" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/3f9a9e41c91f565e.material"
+			                      _sectionName="flowers" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

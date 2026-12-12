@@ -1,0 +1,12 @@
+SWMODELIMPORT 0
+< raw/game/testbed/models
+03bb19ca40efb442 a259fae476e95c63 avatarsample_d.vrm
+@ raw/game/testbed/models/avatarsample_d.clips.json
+3805c237a33da01d afdf31f75fc7269d barrel.gltf
+@ raw/game/testbed/models/barrel.clips.json
+b4e01981c1258f0a 4c92fe518841d36f brick_wall.gltf
+@ raw/game/testbed/models/brick_wall.clips.json
+2c9baa3cc7a24d4a 87311e2e2f07b7e7 crate_medium.glb
+@ raw/game/testbed/models/crate_medium.clips.json
+dbe95be95f900c93 f955d5ea4ccfe2be testhead.gltf
+@ raw/game/testbed/models/testhead.clips.json

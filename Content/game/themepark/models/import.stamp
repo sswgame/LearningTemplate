@@ -1,0 +1,28 @@
+SWMODELIMPORT 0
+< raw/game/themepark/models
+44563121ad51dbbe f026503039952f9b coaster_steel_straight.glb
+@ raw/game/themepark/models/coaster_steel_straight.clips.json
+30f8c1be0f1dbe99 696945107c9378eb coaster_train.glb
+@ raw/game/themepark/models/coaster_train.clips.json
+aa37d09e076170dd bb70c9e4095497dd coaster_train_front.glb
+@ raw/game/themepark/models/coaster_train_front.clips.json
+1fedf02822b99720 0b64c4d0f55c0edd park_entrance.glb
+@ raw/game/themepark/models/park_entrance.clips.json
+d85f7e1bd8971643 02496d6ae1dc5817 path_straight.glb
+@ raw/game/themepark/models/path_straight.clips.json
+a9b59adfc6951ab2 9d799e010fb65ac1 ride_entrance.glb
+@ raw/game/themepark/models/ride_entrance.clips.json
+a0e2b655e0ae9307 60145e487a69555c stall_drinks.glb
+@ raw/game/themepark/models/stall_drinks.clips.json
+78c82d180d46248e 7994a419e1480af8 stall_food.glb
+@ raw/game/themepark/models/stall_food.clips.json
+3274769db143d6c2 3724cf2fb724e1e6 stall_information.glb
+@ raw/game/themepark/models/stall_information.clips.json
+f3b9a20c5e4a94ba 410786b479951794 stall_toilets.glb
+@ raw/game/themepark/models/stall_toilets.clips.json
+6d78ee38da25fc31 e17541ebefbb2813 station.glb
+@ raw/game/themepark/models/station.clips.json
+613924f9e8c73fe9 229cd23d94ebc364 support_small.glb
+@ raw/game/themepark/models/support_small.clips.json
+149dc2425dc4b201 833ebdba3db4088b trash.glb
+@ raw/game/themepark/models/trash.clips.json

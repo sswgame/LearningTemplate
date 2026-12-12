@@ -1,0 +1,19 @@
+<Prefab formatVersion="0" name="male_ranger_arms">
+	<GameObject _schemaVersion="0" _name="male_ranger_arms" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="common/models/quaternius/outfits/male_ranger_arms.mesh"
+			                       _materialPath="common/_store/materials/10b2c69c92966478.material"
+			                       _sectionName="mi_ranger"
+			                       _skeletonPath="common/models/quaternius/outfits/male_ranger_arms/male_ranger_arms.skeleton.xml" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/e464ce4f07d3fb0f.material"
+			                      _sectionName="mi_regular_male" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

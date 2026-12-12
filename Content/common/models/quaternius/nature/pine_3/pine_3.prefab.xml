@@ -1,0 +1,18 @@
+<Prefab formatVersion="0" name="pine_3">
+	<GameObject _schemaVersion="0" _name="pine_3" _bActive="true">
+		<_listComponent>
+			<MeshComponent _componentName="MeshComponent"
+			               _localID="1"
+			               _bActive="true"
+			               _meshID="common/models/quaternius/nature/pine_3.mesh"
+			               _materialPath="common/_store/materials/523488027e6ef640.material"
+			               _sectionName="bark_normaltree" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/a22206375b0e83c7.material"
+			                      _sectionName="leaves_pine" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

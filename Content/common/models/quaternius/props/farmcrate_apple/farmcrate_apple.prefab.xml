@@ -1,0 +1,24 @@
+<Prefab formatVersion="0" name="farmcrate_apple">
+	<GameObject _schemaVersion="0" _name="farmcrate_apple" _bActive="true">
+		<_listComponent>
+			<MeshComponent _componentName="MeshComponent"
+			               _localID="1"
+			               _bActive="true"
+			               _meshID="common/models/quaternius/props/farmcrate_apple.mesh"
+			               _materialPath="common/_store/materials/0ce2cf3bd41cb236.material"
+			               _sectionName="mi_trim_furniture" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/7b02217ce1403ba3.material"
+			                      _sectionName="mi_trim_metal" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="3"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="common/_store/materials/d18e2d0e96d31386.material"
+			                      _sectionName="mi_trim_props_vertex" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

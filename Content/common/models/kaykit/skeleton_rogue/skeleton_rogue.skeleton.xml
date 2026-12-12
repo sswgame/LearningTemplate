@@ -1,0 +1,17 @@
+<SkeletonVariant _base="common/_skeletons/skeleton_5503725894253790587.skeleton.xml" _pelvisBone="" _bPartial="false">
+	<_listAddedBone />
+	<_listBoneOverride />
+	<_listSocket />
+	<_listAttachment>
+		<SkeletonAttachment _name="Skeleton_Rogue_Hood" _meshPath="guid:83e919aea9c2ab765e5286497bc3877b" _parentBone="head">
+			<_localTransform _translation="-1.9073486e-06,-0.02555221,-1.3783574e-07"
+			                 _rotation="-3.0893166e-15,0,-7.105426e-15,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Skeleton_Rogue_Cape" _meshPath="guid:999376b5addbb5019902ff3948dd1339" _parentBone="chest">
+			<_localTransform _translation="1.9073486e-06,0.24324436,-1.3411045e-07"
+			                 _rotation="4.448479e-36,7.1054274e-15,6.260678e-22,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+	</_listAttachment>
+</SkeletonVariant>

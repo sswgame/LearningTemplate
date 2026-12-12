@@ -1,0 +1,16 @@
+SWMODELIMPORT 0
+< raw/game/abilityarena/models
+03c7a34514420357 ec6d12c426b15298 character_human.glb
+@ raw/game/abilityarena/models/character_human.clips.json
+a769fe00351f2783 76e530226f59bcfe character_orc.glb
+@ raw/game/abilityarena/models/character_orc.clips.json
+fc256250be04b1f8 cd39ccece44b850f column.glb
+@ raw/game/abilityarena/models/column.clips.json
+7c144fce7cc9be54 f2ad69474fb8ec6a floor.glb
+@ raw/game/abilityarena/models/floor.clips.json
+a46fe40ef3708f9d faec9101ec8d76f9 floor_detail.glb
+@ raw/game/abilityarena/models/floor_detail.clips.json
+fae060c75bc27c95 cd0db5ca694c413b trap.glb
+@ raw/game/abilityarena/models/trap.clips.json
+6d23077ce1ff91ac 3d6f5d0d87acb3b1 wall.glb
+@ raw/game/abilityarena/models/wall.clips.json

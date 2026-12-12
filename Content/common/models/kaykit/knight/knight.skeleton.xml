@@ -1,0 +1,56 @@
+<SkeletonVariant _base="common/_skeletons/skeleton_4500855496148516708.skeleton.xml" _pelvisBone="" _bPartial="false">
+	<_listAddedBone />
+	<_listBoneOverride />
+	<_listSocket />
+	<_listAttachment>
+		<SkeletonAttachment _name="1H_Sword_Offhand"
+		                    _meshPath="guid:405cb9371c30ec553c89534c738c629f"
+		                    _parentBone="handslot.l">
+			<_localTransform _translation="0,0.017011786,-2.7366585e-09"
+			                 _rotation="-3.3860982e-14,1.6519722e-07,-1.3270667e-07,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Badge_Shield" _meshPath="guid:e1198034918e509737ca4d0a37564681" _parentBone="handslot.l">
+			<_localTransform _translation="0,0.017011786,0.15588534"
+			                 _rotation="-1.0331633e-07,-1.6853416e-07,-1.4002976e-06,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Rectangle_Shield"
+		                    _meshPath="guid:ec9b201722ef45207592c15c5651e1cd"
+		                    _parentBone="handslot.l">
+			<_localTransform _translation="0,0.017011786,0.15588534"
+			                 _rotation="-1.0331633e-07,-1.6853416e-07,-1.4002976e-06,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Round_Shield" _meshPath="guid:727a077bb916736ea59c8852cbfdf0b1" _parentBone="handslot.l">
+			<_localTransform _translation="0,0.017011786,0.15588534"
+			                 _rotation="-1.0331633e-07,-1.6853416e-07,-1.4002976e-06,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Spike_Shield" _meshPath="guid:a90a19822ff5565d3170c1d6ccb2e030" _parentBone="handslot.l">
+			<_localTransform _translation="0,0.017011786,0.15588534"
+			                 _rotation="-1.0331633e-07,-1.6853416e-07,-1.4002976e-06,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="1H_Sword" _meshPath="guid:d192901ab6b4f08ce54eaba61f284977" _parentBone="handslot.r">
+			<_localTransform _translation="0,0.033309307,-1.2071547e-07"
+			                 _rotation="-1.3270667e-07,1,-1.0331601e-07,2.2765134e-09"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="2H_Sword" _meshPath="guid:c195405522946a50d4e1d59d28a8fcb5" _parentBone="handslot.r">
+			<_localTransform _translation="0,0.033309307,-1.2071547e-07"
+			                 _rotation="-1.4007341e-07,1,-1.0331601e-07,9.119508e-09"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Knight_Helmet" _meshPath="guid:54faed3f05c28536635708047238f3df" _parentBone="head">
+			<_localTransform _translation="-4.7683716e-07,-0.025534328,-1.0854231e-07"
+			                 _rotation="-7.850256e-37,7.1054265e-15,-1.1048254e-22,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+		<SkeletonAttachment _name="Knight_Cape" _meshPath="guid:1d3efc667a508f4ac80f370484e573e3" _parentBone="chest">
+			<_localTransform _translation="-1.9989046e-21,0.24326237,-1.406604e-07"
+			                 _rotation="4.448479e-36,7.1054274e-15,6.260678e-22,1"
+			                 _scale="1,1,1" />
+		</SkeletonAttachment>
+	</_listAttachment>
+</SkeletonVariant>
