@@ -689,7 +689,8 @@ namespace sw::editor
                     return false;
                 }
                 // 일반 glTF 의 PBR 머티리얼(텍스처)은 임포트가 모델 옆 머티리얼로 옮긴다(`ModelImportMaterial::writePBRMaterial`).
-                if ( bSections == false && rule._bImportMaterials == SW_TRUE && ModelImportMaterial::readPBRMaterial( data, sourcePath, outResult ) == false ) // 스킨드 모델도 같은 규칙(readSkinnedModel)
+                const bool bImportsPBR = bSections == false && rule._bImportMaterials == SW_TRUE;
+                if ( bImportsPBR && ModelImportMaterial::readPBRMaterial( data, sourcePath, outResult ) == false ) // 스킨드 모델도 같은 규칙(readSkinnedModel)
                     return false;
 
                 ModelImportGeometry::applyRule( rule, merged );
@@ -1006,8 +1007,9 @@ namespace sw::editor
                 outSharedPath = domainFolder.join( ModelImportUtil::kSharedSkeletonFolder ).join( fileNameBuilder.view() );
 
                 // 잠그지 않는다: 이름이 내용 지문이라 워커 둘이 같은 파일을 써도 같은 글이고, `writeFile` 은 저마다의 임시 파일에 쓴 뒤 바꿔 끼운다.
-                string existing;
-                if ( FileUtil::exists( outSharedPath ) && FileUtil::readTextFile( outSharedPath, existing ).has_value() && existing == body )
+                string     existing;
+                const bool bSameBody = FileUtil::exists( outSharedPath ) && FileUtil::readTextFile( outSharedPath, existing ).has_value() && existing == body;
+                if ( bSameBody )
                     return true;
                 if ( FileUtil::writeFile( outSharedPath, body ).has_value() == false )
                 {
@@ -1608,8 +1610,9 @@ namespace sw::editor
             return false; // 모자란 목록으로 "다 있다" 고 답하지 않는다(D4-09)
         for ( const AbsolutePath& file : listFile )
         {
-            string text;
-            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() && ImportedAssetStore::hasReferencedOutputs( importedMeshPath, text ) == false )
+            string     text;
+            const bool bOutputsMissing = ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() && ImportedAssetStore::hasReferencedOutputs( importedMeshPath, text ) == false;
+            if ( bOutputsMissing )
                 return false;
         }
         return true;

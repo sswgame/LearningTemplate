@@ -415,11 +415,12 @@ namespace sw::editor
                 const string_view text{ reinterpret_cast<const char*>( payload.data() ), payload.size() };
                 for ( size_t cursor = 0; cursor < text.size(); )
                 {
-                    const size_t nameEnd = text.find( '\n', cursor );
-                    const size_t sizeEnd = nameEnd == string_view::npos ? string_view::npos : text.find( '\n', nameEnd + 1 );
-                    uint64       size    = 0;
-                    if ( sizeEnd == string_view::npos || sizeEnd - nameEnd - 1 != CharUtil::kMaxHexDigitCount ||
-                         CharUtil::tryParseHexFixed( text.substr( nameEnd + 1, CharUtil::kMaxHexDigitCount ), size ) == false || size > text.size() - sizeEnd - 1 )
+                    const size_t nameEnd   = text.find( '\n', cursor );
+                    const size_t sizeEnd   = nameEnd == string_view::npos ? string_view::npos : text.find( '\n', nameEnd + 1 );
+                    uint64       size      = 0;
+                    const bool   bSizeRead = sizeEnd != string_view::npos && sizeEnd - nameEnd - 1 == CharUtil::kMaxHexDigitCount &&
+                                           CharUtil::tryParseHexFixed( text.substr( nameEnd + 1, CharUtil::kMaxHexDigitCount ), size );
+                    if ( bSizeRead == false || size > text.size() - sizeEnd - 1 )
                         return false;
                     Entry entry;
                     entry._name            = string( text.substr( cursor, nameEnd - cursor ) );
@@ -959,7 +960,8 @@ namespace sw::editor
                 bool                  bLiveAncestorBuilt = false;
                 for ( const auto& [relativePath, entry] : folder._mapRecorded )
                 {
-                    if ( pScope != nullptr || mapCurrent.find( relativePath ) != mapCurrent.end() || ContainerUtil::contains( uniqueChecked, relativePath ) )
+                    const bool bAlreadyChecked = mapCurrent.find( relativePath ) != mapCurrent.end() || ContainerUtil::contains( uniqueChecked, relativePath );
+                    if ( pScope != nullptr || bAlreadyChecked )
                         continue;
                     const AbsolutePath sourcePath = rawFolder.join( relativePath );
                     if ( FileUtil::exists( sourcePath ) )
@@ -1025,7 +1027,8 @@ namespace sw::editor
                     // 글 판정으로 된다: 이 판정은 지우지 않고 남길 것을 고를 뿐이고, 지울 목록은 임포터가 결과 경로에서 만든다.
                     const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
                     // 제 산출물이 아닌 파일(옆 폴더에 둔 손 에셋)은 원본이 사라져도 지우지 않는다 — 임포트가 묻지 않고 덮지 않는 것과 같은 규칙이다.
-                    if ( isSharedStorePath( contentRoot, result.str() ) || isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
+                    const bool bKept = isSharedStorePath( contentRoot, result.str() ) || isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder );
+                    if ( bKept || FileUtil::removeFile( result ).has_value() )
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", result.str() );
@@ -1208,9 +1211,10 @@ namespace sw::editor
         constexpr uint64 kHeadByteCount = 256;
         vector<uint8>    head;
         FileStat         importedStat{};
-        if ( FileUtil::getFileStat( importedPath, importedStat ) &&
-             FileUtil::readFile( importedPath, head, ByteRange{ 0, MathUtil::min( kHeadByteCount, importedStat._sizeBytes ) } ).has_value() &&
-             AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found )
+        const bool       bHasGUIDHeader = FileUtil::getFileStat( importedPath, importedStat ) &&
+                                    FileUtil::readFile( importedPath, head, ByteRange{ 0, MathUtil::min( kHeadByteCount, importedStat._sizeBytes ) } ).has_value() &&
+                                    AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found;
+        if ( bHasGUIDHeader )
             return 0;
         const uint64 primaryHash = AssetImportDigestUtil::computeFileHash( importedPath );
         if ( primaryHash == 0 || hasAllOutputs( importedPath ) == false )
@@ -1268,9 +1272,10 @@ namespace sw::editor
         bool bRemoved = true;
         for ( const AbsolutePath& target : listTarget )
         {
-            const AbsolutePath metaPath     = AssetMeta::makePath( target );
-            const bool         bMetaRemoved = FileUtil::isRegularFile( metaPath ) == false || FileUtil::removeFile( metaPath ).has_value();
-            if ( bMetaRemoved && ( FileUtil::isRegularFile( target ) == false || FileUtil::removeFile( target ).has_value() ) )
+            const AbsolutePath metaPath       = AssetMeta::makePath( target );
+            const bool         bMetaRemoved   = FileUtil::isRegularFile( metaPath ) == false || FileUtil::removeFile( metaPath ).has_value();
+            const bool         bTargetRemoved = bMetaRemoved && ( FileUtil::isRegularFile( target ) == false || FileUtil::removeFile( target ).has_value() );
+            if ( bTargetRemoved )
                 continue;
             SW_LOG_ERROR_ID( "AssetImportDigest.OverwriteTargetNotRemoved", "Could not remove '%#' to import over it", target.str() );
             bRemoved = false;

@@ -15,7 +15,9 @@ namespace sw::editor
             /** @brief 레이블 안의 위치(0..1)인지 봅니다. 아니면 그 이유입니다. */
             [[nodiscard]] static expected<void> validateAnchor( const float2& anchor )
             {
-                if ( 0.0f <= anchor._x && anchor._x <= 1.0f && 0.0f <= anchor._y && anchor._y <= 1.0f )
+                const bool bXInRange = 0.0f <= anchor._x && anchor._x <= 1.0f;
+                const bool bYInRange = 0.0f <= anchor._y && anchor._y <= 1.0f;
+                if ( bXInRange && bYInRange )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "anchor must be 'x,y' in 0..1 (0.5,0.5 is the centre)" } );
             }
@@ -95,8 +97,9 @@ namespace sw::editor
         const expected<EditorDragParams> read = step.readProperties<EditorDragParams>();
         if ( read.has_value() == false )
             return unexpected( read.error() );
-        const EditorDragParams& params = *read;
-        if ( params._toMark.empty() == false && ( step.findAttribute( "dx" ) != nullptr || step.findAttribute( "dy" ) != nullptr ) )
+        const EditorDragParams& params    = *read;
+        const bool              bHasDelta = step.findAttribute( "dx" ) != nullptr || step.findAttribute( "dy" ) != nullptr;
+        if ( params._toMark.empty() == false && bHasDelta )
             return unexpected( Error{ ErrorKind::InvalidArgument, "give either toMark or dx/dy, not both" } );
         return Internal::validateAnchor( params._anchor ).and_then( [&]()
         { return Internal::validateModifiers( params._mods ); } );

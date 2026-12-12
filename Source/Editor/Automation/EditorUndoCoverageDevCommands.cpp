@@ -326,7 +326,9 @@ namespace sw::editor
                         ++inoutCount._failed;
                         return;
                     }
-                    if ( after != before || stack.getCurrentIndex() != indexBefore || row._widget == PropertyGridValueWidget::Checkbox || row._kind == PropertyRowKind::BitField )
+                    const bool bValueChanged = after != before || stack.getCurrentIndex() != indexBefore;
+                    const bool bToggleRow    = row._widget == PropertyGridValueWidget::Checkbox || row._kind == PropertyRowKind::BitField;
+                    if ( bValueChanged || bToggleRow )
                         break;
                 }
                 const size_t indexAfter = stack.getCurrentIndex();
@@ -393,8 +395,9 @@ namespace sw::editor
                     model.gather( params, state );
                     for ( uint32 index = 0; index < state._rowCount; ++index )
                     {
-                        const PropertyValueRow& row = state._listRow[index];
-                        if ( row._depth != 0 || row._bReadOnly != SW_FALSE || row._bDisabled != SW_FALSE )
+                        const PropertyValueRow& row             = state._listRow[index];
+                        const bool              bEditableTopRow = row._depth == 0 && row._bReadOnly == SW_FALSE && row._bDisabled == SW_FALSE;
+                        if ( bEditableTopRow == false )
                             continue;
                         validatePropertyRow( model, row, stack, count );
                     }
@@ -415,9 +418,10 @@ namespace sw::editor
              */
             static DevCommandResult runScaleScene( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                uint64             count    = 0;
-                if ( pManager == nullptr || listArgument.size() != 1 || StringUtil::parseUint64( listArgument[0], count ) == false || count == 0 )
+                GameObjectManager* pManager   = editor::getActiveObjectManager();
+                uint64             count      = 0;
+                const bool         bCountRead = pManager != nullptr && listArgument.size() == 1 && StringUtil::parseUint64( listArgument[0], count ) && count != 0;
+                if ( bCountRead == false )
                     return DevCommandFailure::make( "usage: editor.undoScaleScene <count> (needs an edited scene)" );
                 const hashed_string name( "UndoScale" );
                 vector<GameObject*> listObject;

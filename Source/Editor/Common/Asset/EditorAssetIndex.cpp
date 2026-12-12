@@ -45,14 +45,17 @@ namespace sw::editor
              */
             static bool isBaseAttributeValue( string_view text, size_t offset )
             {
-                if ( offset == 0 || ( text[offset - 1] != '"' && text[offset - 1] != '\'' ) )
+                const bool bAfterQuote = offset != 0 && ( text[offset - 1] == '"' || text[offset - 1] == '\'' );
+                if ( bAfterQuote == false )
                     return false;
+                const auto isSeparator = []( utf8 character )
+                { return character == '=' || character == ' ' || character == '\t'; };
                 const size_t commentOpen = text.rfind( "<!--", offset );
                 if ( commentOpen != string_view::npos && text.find( "-->", commentOpen ) > offset )
                     return false;
                 const string_view name{ DataInheritance::kBaseAttribute };
                 size_t            end = offset - 1;
-                while ( end > 0 && ( text[end - 1] == '=' || text[end - 1] == ' ' || text[end - 1] == '\t' ) )
+                while ( end > 0 && isSeparator( text[end - 1] ) )
                 {
                     --end;
                 }
@@ -162,13 +165,14 @@ namespace sw::editor
                 const uint64       sidecarTime = reader.readUint64();
                 const string       guidText    = reader.readString();
                 EditorAssetContent content;
-                const bool         bLinks = reader.readCountedList( content._listLink, kMinLinkBytes, [&reader]( EditorAssetLink& outLink )
-                        {
+                const bool         bLinks     = reader.readCountedList( content._listLink, kMinLinkBytes, [&reader]( EditorAssetLink& outLink )
+                            {
                     outLink._target   = reader.readString();
                     outLink._line     = reader.readUint32();
                     outLink._bInlined = reader.readUint8() != 0;
                 } );
-                if ( bLinks == false || reader.isFullyRead() == false || FileStat{ sidecarSize, sidecarTime } != sidecarStat )
+                const bool         bFullyRead = bLinks && reader.isFullyRead();
+                if ( bFullyRead == false || FileStat{ sidecarSize, sidecarTime } != sidecarStat )
                     return nullopt;
                 if ( guidText.empty() == false )
                 {
@@ -223,7 +227,8 @@ namespace sw::editor
             // 참조는 글자 경계에서만 시작한다 — `mygame/x` 의 `game/x` 를 세지 않게.
             const bool        bAtBoundary = offset == 0 || AssetPaths::isAssetIDChar( text[offset - 1] ) == false;
             const string_view rest        = text.substr( offset );
-            if ( bAtBoundary && StringUtil::startsWith( rest, guidPrefix, TextCase::IgnoreCase ) && offset + guidTextLength <= text.size() )
+            const bool        bGUIDText   = bAtBoundary && StringUtil::startsWith( rest, guidPrefix, TextCase::IgnoreCase ) && offset + guidTextLength <= text.size();
+            if ( bGUIDText )
             {
                 const string_view         guidText = text.substr( offset + guidPrefix.size(), guidTextLength - guidPrefix.size() );
                 const optional<AssetGUID> guid     = AssetGUID::tryParse( guidText );
@@ -234,7 +239,8 @@ namespace sw::editor
                     continue;
                 }
             }
-            if ( bAtBoundary == false || ( AssetPaths::startsWithDomain( rest, listDomain ) == false && AssetPaths::startsWithDomain( rest, listMountedDomain ) == false ) )
+            const bool bDomainPath = bAtBoundary && ( AssetPaths::startsWithDomain( rest, listDomain ) || AssetPaths::startsWithDomain( rest, listMountedDomain ) );
+            if ( bDomainPath == false )
             {
                 ++offset;
                 continue;
@@ -327,7 +333,9 @@ namespace sw::editor
             outListChange.push_back( std::move( change ) );
             return;
         }
-        if ( pKnown != nullptr && pKnown->_bKnown && pKnown->_knownStat == change._fileStat && pKnown->_knownDisplayPath == displayPath )
+        const bool bKnownFile = pKnown != nullptr && pKnown->_bKnown;
+        const bool bUnchanged = bKnownFile && pKnown->_knownStat == change._fileStat && pKnown->_knownDisplayPath == displayPath;
+        if ( bUnchanged )
             return; // 크기 · 시각 · 표기가 같다 — 열지 않는다
         string text;
         if ( isTextAsset( EditorAssetIndexInternal::makeKey( displayPath ) ) )
@@ -703,7 +711,8 @@ namespace sw::editor
             findReferrers( listNode[cursor], listReference );
             for ( const EditorAssetReference& reference : listReference )
             {
-                if ( reference._bInlined == false || ContainerUtil::contains( mapNodeIndex, reference._referrerPath ) || pfnInlinesReferences( reference._referrerPath ) == false )
+                const bool bNewReferrer = reference._bInlined && ContainerUtil::contains( mapNodeIndex, reference._referrerPath ) == false;
+                if ( bNewReferrer == false || pfnInlinesReferences( reference._referrerPath ) == false )
                     continue;
                 mapNodeIndex.emplace( reference._referrerPath, static_cast<uint32>( listNode.size() ) );
                 listNode.push_back( reference._referrerPath );
@@ -719,8 +728,9 @@ namespace sw::editor
             findDependencies( listNode[nodeIndex], listReference );
             for ( const EditorAssetReference& reference : listReference )
             {
-                const auto itTarget = mapNodeIndex.find( reference._targetPath );
-                if ( reference._bInlined == false || itTarget == mapNodeIndex.end() || itTarget->second == nodeIndex || VectorUtil::contains( graph.getDependencies( nodeIndex ), itTarget->second ) )
+                const auto itTarget   = mapNodeIndex.find( reference._targetPath );
+                const bool bOtherNode = reference._bInlined && itTarget != mapNodeIndex.end() && itTarget->second != nodeIndex;
+                if ( bOtherNode == false || VectorUtil::contains( graph.getDependencies( nodeIndex ), itTarget->second ) )
                     continue;
                 graph.addDependency( nodeIndex, itTarget->second );
             }
