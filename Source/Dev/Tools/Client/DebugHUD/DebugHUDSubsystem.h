@@ -23,7 +23,7 @@
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_debugHUD );                     ///< 디버그 HUD 표시(사용자 설정 debug.hud).
 SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections ); ///< 섹션 켬과 끔 텍스트입니다(DebugHUDSectionState).
 SW_EXTERN_GLOBAL_VARIABLE( int32, gv_debugHUDCorner );              ///< HUD 모서리 `UICorner` 번호입니다(설정 `debug.hudCorner` 의 선택지 차례).
-SW_EXTERN_GLOBAL_VARIABLE( float32, gv_debugHUDOpacity );           ///< HUD 불투명도 0.2~1.
+SW_EXTERN_GLOBAL_VARIABLE_RANGE( float32, gv_debugHUDOpacity );     ///< HUD 불투명도 0.2~1.
 namespace sw
 {
     struct DebugHUDSectionRegistration;
