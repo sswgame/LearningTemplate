@@ -124,8 +124,9 @@ namespace sw
 
             static DevCommandResult runSendMail( const vector<string>& listArgument )
             {
-                int32 amount = 0;
-                if ( listArgument.empty() || listArgument.size() > 2 || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
+                int32      amount       = 0;
+                const bool bSizeInRange = listArgument.empty() == false && listArgument.size() <= 2;
+                if ( bSizeInRange == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 HubOnlineFlow* const          pFlow    = game::findSubsystem<HubOnlineFlow>();

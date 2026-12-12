@@ -885,8 +885,9 @@ namespace sw
 
     bool StressTestScene::randomizeBlendParameters( GameObject& character, uint32 characterIndex ) const
     {
-        SkeletalAnimatorComponent* pAnimator = character.getComponent<SkeletalAnimatorComponent>();
-        if ( pAnimator == nullptr || _settings._characterBlendParameterX.empty() || _settings._characterBlendParameterY.empty() )
+        SkeletalAnimatorComponent* pAnimator         = character.getComponent<SkeletalAnimatorComponent>();
+        const bool                 bParameterMissing = _settings._characterBlendParameterX.empty() || _settings._characterBlendParameterY.empty();
+        if ( pAnimator == nullptr || bParameterMissing )
         {
             SW_LOG_ERROR_ID( "StressTestScene.CharacterBlendUnavailable", "[Bench] -gv_stressTestCharacterBlend needs a prefab with a skeletal animator and both blend parameter names in the bench data" );
             return false;
@@ -905,9 +906,10 @@ namespace sw
 
     void StressTestScene::spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody )
     {
-        const uint32 followerCount = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacterFollowers ), 0 ) );
-        const bool   bWeapon       = gv_stressTestCharacterWeapon != 0;
-        if ( pBody == nullptr || ( followerCount == 0 && bWeapon == false ) )
+        const uint32 followerCount    = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacterFollowers ), 0 ) );
+        const bool   bWeapon          = gv_stressTestCharacterWeapon != 0;
+        const bool   bNothingToAttach = followerCount == 0 && bWeapon == false;
+        if ( pBody == nullptr || bNothingToAttach )
             return;
         SkeletalMeshComponent* pDeepest = pBody; // 무기의 리그 대상이 되는 가장 깊은 유닛
         for ( uint32 followerIndex = 0; followerIndex < followerCount; ++followerIndex )

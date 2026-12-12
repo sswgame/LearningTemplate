@@ -31,7 +31,8 @@ namespace sw
                 OnlineSessionSubsystem* pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 HubOnlineFlow*          pFlow    = game::findSubsystem<HubOnlineFlow>();
                 UISubsystem*            pUI      = game::findSubsystem<UISubsystem>();
-                if ( pSession == nullptr || pFlow == nullptr || pUI == nullptr )
+                const bool              bHasGame = pSession != nullptr && pFlow != nullptr && pUI != nullptr;
+                if ( bHasGame == false )
                     return DevCommandFailure::make( "hub.online.shop: no Hub game instance with UI" );
                 EconomyShopPurchaseProvider* pProvider = pFlow->findShopProvider( *pSession );
                 if ( pProvider == nullptr )

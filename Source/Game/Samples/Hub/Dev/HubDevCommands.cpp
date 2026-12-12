@@ -147,7 +147,8 @@ namespace sw
 
             static DevCommandResult runCards( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 || ( listArgument[0] != "join" && listArgument[0] != "leave" && listArgument[0] != "play" && listArgument[0] != "draw" ) )
+                const bool bKnownVerb = listArgument.size() == 1 && ( listArgument[0] == "join" || listArgument[0] == "leave" || listArgument[0] == "play" || listArgument[0] == "draw" );
+                if ( bKnownVerb == false )
                     return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();
                 if ( pTable == nullptr )

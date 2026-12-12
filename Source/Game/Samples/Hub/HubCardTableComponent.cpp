@@ -174,7 +174,8 @@ namespace sw
     {
         stopRole();
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        if ( pBinder != nullptr && _hudViewModel != nullptr && getOwner() != nullptr )
+        const bool                 bBound  = pBinder != nullptr && _hudViewModel != nullptr;
+        if ( bBound && getOwner() != nullptr )
             (void)pBinder->bindHUDViewModel( *getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         _hudViewModel.reset();
         Component::onEndPlay();
@@ -249,17 +250,20 @@ namespace sw
         _client.pollEvents( _listEventScratch );
         for ( const TurnRelayEvent& event : _listEventScratch )
         {
+            const bool bDenied     = event._kind == TurnRelayEvent::Kind::Denied;
+            const bool bRoomFull   = bDenied && event._reason == TurnRejectReason::RoomFull;
+            const bool bRoomClosed = event._kind == TurnRelayEvent::Kind::RoomClosed || ( bDenied && event._reason == TurnRejectReason::RoomClosed );
             if ( event._kind == TurnRelayEvent::Kind::ActionRejected )
             {
                 ++_rejectedCount;
                 SW_LOG_INFO_ID( "Hub.CardsRejected", "[Hub] the card table refused the action (reason %#)", static_cast<int32>( event._reason ) );
             }
-            else if ( event._kind == TurnRelayEvent::Kind::Denied && event._reason == TurnRejectReason::RoomFull && _roomID < kMaxRoomID )
+            else if ( bRoomFull && _roomID < kMaxRoomID )
             {
                 ++_roomID; // 찬 탁자다 — 다음 탁자에 앉는다
                 _client.join( _roomID );
             }
-            else if ( event._kind == TurnRelayEvent::Kind::RoomClosed || ( event._kind == TurnRelayEvent::Kind::Denied && event._reason == TurnRejectReason::RoomClosed ) )
+            else if ( bRoomClosed )
             {
                 clearTable();
                 SW_LOG_INFO_ID( "Hub.CardsTableClosed", "[Hub] the card table was cleared - sit down again for a new game" );
@@ -291,8 +295,10 @@ namespace sw
     {
         if ( _role != NetSessionRole::Client )
             return false;
-        if ( _client.getSeat() >= 0 && ( _view._winner < 0 || requestLeave() == false ) )
-            return false; // 두는 판이 있다
+        const bool bSeated       = _client.getSeat() >= 0;
+        const bool bStillPlaying = bSeated && ( _view._winner < 0 || requestLeave() == false );
+        if ( bStillPlaying )
+            return false;
         _client.join( _roomID );
         return true;
     }
@@ -314,7 +320,9 @@ namespace sw
 
     bool HubCardTableComponent::requestPlay( bool bDrawOnly )
     {
-        if ( _role != NetSessionRole::Client || _client.isStarted() == false || _client.getSeat() < 0 || _client.getView().empty() )
+        const bool bClientStarted = _role == NetSessionRole::Client && _client.isStarted();
+        const bool bHasHand       = _client.getSeat() >= 0 && _client.getView().empty() == false;
+        if ( bClientStarted == false || bHasHand == false )
             return false;
         CardAction chosen;
         chosen._kind = static_cast<uint8>( SheddingCardActionKind::Draw );

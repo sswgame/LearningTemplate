@@ -171,9 +171,10 @@ namespace sw
         {
             static DevCommandResult runEnqueue( const vector<string>& listArgument )
             {
-                int32      count     = 1;
-                const bool bBadCount = listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], count ) == false;
-                if ( listArgument.size() < 2 || listArgument.size() > 3 || bBadCount )
+                int32      count        = 1;
+                const bool bBadCount    = listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], count ) == false;
+                const bool bSizeInRange = 2 <= listArgument.size() && listArgument.size() <= 3;
+                if ( bSizeInRange == false || bBadCount )
                     return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )

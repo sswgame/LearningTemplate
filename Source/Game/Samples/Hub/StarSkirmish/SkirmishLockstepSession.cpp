@@ -85,7 +85,8 @@ namespace sw
         const bool bPeerInWorld = isActive() && isPeerInWorld();
         const bool bPeerLeft    = _bPeerJoined != SW_FALSE && bPeerInWorld == false;
         _bPeerJoined            = bPeerInWorld ? SW_TRUE : _bPeerJoined;
-        if ( isActive() && bPeerLeft == false && _bReportedDesync == SW_FALSE )
+        const bool bNoFault     = bPeerLeft == false && _bReportedDesync == SW_FALSE;
+        if ( isActive() && bNoFault )
             return false;
         const int32 localPlayer = _localPlayer;
         close();

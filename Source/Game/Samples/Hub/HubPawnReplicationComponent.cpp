@@ -175,7 +175,8 @@ namespace sw
         PredictionSmootherDesc smoothing;
         smoothing._halfLifeSeconds = _smoothingHalfLifeSeconds;
         smoothing._snapDistance    = _smoothingSnapDistance;
-        if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _predictedPawn.initialize( _tickIntervalSeconds, smoothing ) == false )
+        const bool bListsFit       = _listMount.size() <= kMaxMount && _listFloor.size() <= kMaxFloor;
+        if ( bListsFit == false || _predictedPawn.initialize( _tickIntervalSeconds, smoothing ) == false )
         {
             SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, smoothing half life %# s, snap %# m) - pawns stay local",
                              static_cast<uint32>( _listMount.size() ), kMaxMount, _smoothingHalfLifeSeconds.toSecondsFloat32(), _smoothingSnapDistance );
@@ -506,7 +507,8 @@ namespace sw
         PawnComponent*                pPawn       = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
         CharacterMovementComponent*   pMovement   = pObject != nullptr ? pObject->getComponent<CharacterMovementComponent>() : nullptr;
         CharacterControllerComponent* pController = pObject != nullptr ? pObject->getComponent<CharacterControllerComponent>() : nullptr;
-        if ( pPawn == nullptr || pMovement == nullptr || pController == nullptr )
+        const bool                    bHasParts   = pPawn != nullptr && pMovement != nullptr && pController != nullptr;
+        if ( bHasParts == false )
         {
             SW_LOG_ERROR_ONCE_ID( "Hub.LocalPawnMissing", "[Hub] Local Pawn has no pawn, character movement and controller - this client's pawn is not predicted" );
             return false;
@@ -594,7 +596,8 @@ namespace sw
             pRoot->teleportTo( pMount->getState()._position );
         for ( VehicleSeatComponent* pSeat : manager.getComponentRegistry().getAll<VehicleSeatComponent>() )
         {
-            if ( pSeat == nullptr || pSeat->getOwner() != pMount->getOwner() || pSeat->isDriverSeat() == false )
+            const bool bSeatOfMount = pSeat != nullptr && pSeat->getOwner() == pMount->getOwner();
+            if ( bSeatOfMount == false || pSeat->isDriverSeat() == false )
                 continue;
             const MountResult result = VehicleSeatComponent::mount( *pPawn, *pSeat );
             if ( result != MountResult::Mounted )
@@ -697,7 +700,8 @@ namespace sw
                 const bool              bListed    = mountIndex < static_cast<uint32>( _listMount.size() );
                 MountMovementComponent* pMount     = bListed ? findMount( manager, static_cast<uint8>( mountIndex + 1u ) ) : nullptr;
                 const bool              bOwnRide   = bListed && mountIndex + 1u == ownMountNumber;
-                if ( pMount == nullptr || bOwnRide || pMount->isNetDriven() == false )
+                const bool              bOtherRide = pMount != nullptr && bOwnRide == false;
+                if ( bOtherRide == false || pMount->isNetDriven() == false )
                     continue; // 내가 탄 말은 예측한다
                 MountMoveState state = pMount->getState();
                 state._position      = position;
@@ -717,7 +721,8 @@ namespace sw
             SceneComponent*               pRoot       = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             CharacterMovementComponent*   pMovement   = pObject != nullptr ? pObject->getComponent<CharacterMovementComponent>() : nullptr;
             CharacterControllerComponent* pController = pObject != nullptr ? pObject->getComponent<CharacterControllerComponent>() : nullptr;
-            if ( pRoot == nullptr || pMovement == nullptr || pController == nullptr )
+            const bool                    bHasParts   = pRoot != nullptr && pMovement != nullptr && pController != nullptr;
+            if ( bHasParts == false )
                 continue;
             // 탄 사람의 캡슐은 서버에도 없다(`VehicleSeatComponent::mount`).
             if ( ratio.choose( from._mountNumber, to._mountNumber ) == 0 )
@@ -809,11 +814,12 @@ namespace sw
         const uint8                       floorNumber = pMovement != nullptr ? findFloorNumber( manager, pawnObject ) : uint8{ 0 };
         float3                            floorPosition;
         quaternion                        floorRotation;
-        const bool                        bOnFloor = computeFloorPose( manager, floorNumber, static_cast<float64>( static_cast<int64>( _tick ) + _floorTickOffset ), floorPosition, floorRotation );
-        if ( bOnFloor == false || bWalking || floorNumber != _floorNumber )
+        const bool                        bOnFloor             = computeFloorPose( manager, floorNumber, static_cast<float64>( static_cast<int64>( _tick ) + _floorTickOffset ), floorPosition, floorRotation );
+        const bool                        bStandingOnSameFloor = bOnFloor && bWalking == false && floorNumber == _floorNumber;
+        if ( bStandingOnSameFloor == false )
             _floorSlip = 0.0f;
         const float3 local = bOnFloor ? float3::transform( pMovement->getState()._motion._position - floorPosition, std::as_const( floorRotation ).inverse() ) : float3{};
-        if ( bOnFloor && bWalking == false && floorNumber == _floorNumber )
+        if ( bStandingOnSameFloor )
             _floorSlip += float3::getDistance( local, _floorLocalPosition );
         _floorNumber        = bOnFloor ? floorNumber : uint8{ 0 };
         _floorLocalPosition = local;
@@ -903,7 +909,8 @@ namespace sw
         const bool                          bBody             = pRoot != nullptr && pPawn != nullptr && pMovement != nullptr && pController != nullptr;
         const bool                          bSource           = pSourceMovement != nullptr && pSourceController != nullptr && pSourcePawn != nullptr;
         // 버튼 비트는 스키마의 차례다 — 다르면 클라이언트가 보낸 상호작용을 서버가 다른 버튼으로 읽는다.
-        if ( bBody == false || bSource == false || pPawn->getButtonNames() != pSourcePawn->getButtonNames() )
+        const bool bBothPawnValid = bBody && bSource;
+        if ( bBothPawnValid == false || pPawn->getButtonNames() != pSourcePawn->getButtonNames() )
         {
             SW_LOG_ERROR_ID( "Hub.PawnPrefabInvalid", "[Hub] the pawn prefab '%#' needs a pawn with the buttons of Local Pawn, a character movement and a controller - the pawn is not spawned", _pawnPrefab.path().c_str() );
             if ( pObject != nullptr )

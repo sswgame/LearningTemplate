@@ -352,11 +352,12 @@ namespace sw
     {
         if ( isMatchEnded() )
             return true; // 돌아갈 맵을 기다린다
-        const NetLinkValue* const       pLink   = SceneNetLinkSubsystem::findBoundFor( *this );
-        const MinigameSubsystem* const  pFlow   = game::findSubsystem<MinigameSubsystem>();
-        const MinigameDefinition* const pActive = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
-        const bool                      bServer = pLink != nullptr && pLink->_role == NetPeerRole::Server; // 매치 서버의 판은 다음에 배정받은 사람이 잇는다
-        if ( bServer || pActive == nullptr || pActive->isMatch() == false || pFlow->isObserving() )
+        const NetLinkValue* const       pLink       = SceneNetLinkSubsystem::findBoundFor( *this );
+        const MinigameSubsystem* const  pFlow       = game::findSubsystem<MinigameSubsystem>();
+        const MinigameDefinition* const pActive     = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
+        const bool                      bServer     = pLink != nullptr && pLink->_role == NetPeerRole::Server; // 매치 서버의 판은 다음에 배정받은 사람이 잇는다
+        const bool                      bLocalMatch = bServer == false && pActive != nullptr && pActive->isMatch();
+        if ( bLocalMatch == false || pFlow->isObserving() )
             return false;
         setResultKillCount( killCount );
         finishMatch( MatchResult::Lose );
@@ -454,8 +455,9 @@ namespace sw
         { return string_view{ pLeft->getOwner()->getName().c_str() } < string_view{ pRight->getOwner()->getName().c_str() }; } );
         for ( const InterpToMovementComponent* pMover : listMover )
         {
-            const RigidBodyComponent* pBody = pMover->getOwner()->getComponent<RigidBodyComponent>();
-            if ( pBody == nullptr || pBody->getShapes().empty() || pBody->getShapes().front()._type != PhysicsShapeType3D::Box )
+            const RigidBodyComponent* pBody     = pMover->getOwner()->getComponent<RigidBodyComponent>();
+            const bool                bHasShape = pBody != nullptr && pBody->getShapes().empty() == false;
+            if ( bHasShape == false || pBody->getShapes().front()._type != PhysicsShapeType3D::Box )
                 continue; // 상자가 아닌 장치는 디딜 윗면이 없다
             if ( _listFloor.size() >= kMaxFloor )
             {
@@ -468,8 +470,9 @@ namespace sw
 
     bool ShooterGameModeComponent::computeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const
     {
-        const GameObjectManager* pManager = getObjectManager();
-        if ( pManager == nullptr || floorNumber == 0 || floorNumber > _listFloor.size() )
+        const GameObjectManager* pManager    = getObjectManager();
+        const bool               bFloorKnown = floorNumber != 0 && floorNumber <= _listFloor.size();
+        if ( pManager == nullptr || bFloorKnown == false )
             return false;
         const GameObject*                pObject = pManager->resolveGameObject( _listFloor[floorNumber - 1u]._object );
         const InterpToMovementComponent* pMover  = pObject != nullptr ? pObject->getComponent<InterpToMovementComponent>() : nullptr;
@@ -638,7 +641,8 @@ namespace sw
                         (void)pTelemetry->record( waveReached );
                     }
                     PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
-                    if ( pPlayerStats != nullptr && pPlayerStats->isActive() && bNewWave )
+                    const bool            bStatsActive = pPlayerStats != nullptr && pPlayerStats->isActive();
+                    if ( bStatsActive && bNewWave )
                         (void)pPlayerStats->getStats().submit( hashed_string( ShooterGameModeComponentInternal::kStatBestWave ), static_cast<float64>( getWave() ) ); // 기록이 좋아질 때만 바뀐다
                     SW_LOG_INFO_ID( "ShooterGameMode.PacingWaveIntensity", "[Shooter] pacing '%#' -> '%#' (wave %#, intensity %.2f)", event._source.empty() ? "start" : event._source.c_str(), event._id.c_str(), getWave(),
                                     event._intensity );
@@ -875,7 +879,8 @@ namespace sw
             GameObjectHandle handle = pEnemy->getOwner()->getHandle();
             retireEnemy( manager, saved._kindIndex, handle );
         }
-        if ( saved._spawnID != 0 && saved._bCounted == SW_FALSE && _bPacingReady == SW_TRUE )
+        const bool bNotCounted = saved._spawnID != 0 && saved._bCounted == SW_FALSE;
+        if ( bNotCounted && _bPacingReady == SW_TRUE )
             (void)_director.notifyDespawned( saved._spawnID );
     }
 
@@ -1087,7 +1092,8 @@ namespace sw
         for ( const ShooterPlayerView& view : _listPlayerView )
         {
             const bool bCloser = pNearest != nullptr && float3::getDistance( view._feet._value, from._value ) < float3::getDistance( pNearest->_feet._value, from._value );
-            if ( pNearest == nullptr || view._bAlive > pNearest->_bAlive || ( view._bAlive == pNearest->_bAlive && bCloser ) )
+            const bool bBetter = pNearest != nullptr && ( view._bAlive > pNearest->_bAlive || ( view._bAlive == pNearest->_bAlive && bCloser ) );
+            if ( pNearest == nullptr || bBetter )
                 pNearest = &view;
         }
         return pNearest;
