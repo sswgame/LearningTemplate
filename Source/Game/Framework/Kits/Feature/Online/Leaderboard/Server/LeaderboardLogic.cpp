@@ -204,7 +204,8 @@ namespace sw
                     {
                         for ( const LeaderboardSeason& season : definition._listSeason )
                         {
-                            if ( season._seasonID != currentPeriodID && season._start <= now && now < season._end + kRankRetentionGrace )
+                            const bool bInRetention = season._start <= now && now < season._end + kRankRetentionGrace;
+                            if ( season._seasonID != currentPeriodID && bInRetention )
                                 outListPeriodID.push_back( season._seasonID );
                         }
                         break;
@@ -233,8 +234,9 @@ namespace sw
                     return definition._listSeason.empty();
                 for ( size_t seasonIndex = 0; seasonIndex < definition._listSeason.size(); ++seasonIndex )
                 {
-                    const LeaderboardSeason& season = definition._listSeason[seasonIndex];
-                    if ( season._seasonID == 0 || season._start.count() < 0 || season._start >= season._end )
+                    const LeaderboardSeason& season     = definition._listSeason[seasonIndex];
+                    const bool               bValidSpan = 0 <= season._start.count() && season._start < season._end;
+                    if ( season._seasonID == 0 || bValidSpan == false )
                         return false;
                     for ( size_t otherIndex = 0; otherIndex < seasonIndex; ++otherIndex )
                     {
@@ -952,7 +954,8 @@ namespace sw
         {
             bRewardOk = bRewardOk && ( definition._bClientSubmit == false || season._listRewardTier.empty() );
         }
-        if ( bValid == false || bSourceOk == false || bRewardOk == false || LeaderboardLogicInternal::isEverySeasonValid( definition ) == false )
+        const bool bDefinitionOk = bValid && bSourceOk && bRewardOk && LeaderboardLogicInternal::isEverySeasonValid( definition );
+        if ( bDefinitionOk == false )
         {
             if ( bRewardOk == false )
             {
@@ -1226,7 +1229,8 @@ namespace sw
         {
             LeaderboardWriteInput named = input;
             AccountIdentity       identity;
-            if ( named._displayName.empty() && pNameIndex != nullptr && pNameIndex->readIdentity( connection, accountID, identity ) == ServiceStoreResult::Ok )
+            const bool            bNeedsName = named._displayName.empty() && pNameIndex != nullptr;
+            if ( bNeedsName && pNameIndex->readIdentity( connection, accountID, identity ) == ServiceStoreResult::Ok )
                 named._displayName = identity._displayName;
             LeaderboardWriteResult write = LeaderboardStoreRun::writeValue( connection, named );
             write._displayName           = std::move( named._displayName );
@@ -1610,7 +1614,8 @@ namespace sw
 
     void LeaderboardLogic::readStats( AccountID accountID, string_view cursor, int32 maxCount, uint64 requestTag )
     {
-        if ( maxCount < 1 || ( cursor.empty() == false && LeaderboardNameRule::isValidID( cursor ) == false ) )
+        const bool bBadCursor = cursor.empty() == false && LeaderboardNameRule::isValidID( cursor ) == false;
+        if ( maxCount < 1 || bBadCursor )
         {
             pushCompletion( requestTag, LeaderboardOperation::Stats, LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
@@ -1686,7 +1691,8 @@ namespace sw
 
     void LeaderboardLogic::readAchievements( AccountID accountID, string_view cursor, int32 maxCount, uint64 requestTag )
     {
-        if ( maxCount < 1 || ( cursor.empty() == false && LeaderboardNameRule::isValidID( cursor ) == false ) )
+        const bool bBadCursor = cursor.empty() == false && LeaderboardNameRule::isValidID( cursor ) == false;
+        if ( maxCount < 1 || bBadCursor )
         {
             pushCompletion( requestTag, LeaderboardOperation::Achievements, LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;

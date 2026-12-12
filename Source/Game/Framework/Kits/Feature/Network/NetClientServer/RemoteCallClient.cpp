@@ -90,8 +90,9 @@ namespace sw
         const bool                       bOtherWorld = call.isFromOtherWorld( RemoteCallWire::getWorldGeneration( _pRouter ) );
         const RemoteCallTargets::Target* pTarget     = bOtherWorld ? nullptr : _targets.findTarget( call._targetID );
         // 대상이 아직 서지 않았다(씬 로드 · 스폰 복제보다 먼저 왔다) — 신뢰 호출은 라우터가 보류한다. 비신뢰는 늦으면 쓸모가 없어 버린다.
-        const bool bEarlierWorld = bOtherWorld && ( _pRouter == nullptr || _pRouter->isLaterWorld( call._worldGeneration ) == false ); // 뒤 월드의 것이면 그 씬이 설 때까지 기다린다
-        if ( pTarget == nullptr && bEarlierWorld == false && context._channel == NetChannelKind::ReliableOrdered )
+        const bool bEarlierWorld  = bOtherWorld && ( _pRouter == nullptr || _pRouter->isLaterWorld( call._worldGeneration ) == false ); // 뒤 월드의 것이면 그 씬이 설 때까지 기다린다
+        const bool bTargetPending = pTarget == nullptr && bEarlierWorld == false;
+        if ( bTargetPending && context._channel == NetChannelKind::ReliableOrdered )
             return NetHandleResult::NotReady;
         const FunctionInfo* pFunction = pTarget != nullptr ? _targets.findFunctionByID( *pTarget->_pType, call._functionID )._pFunction : nullptr;
         if ( pFunction == nullptr || RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Client ) == false )

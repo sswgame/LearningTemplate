@@ -667,8 +667,9 @@ namespace sw
 
     shared_ptr<const OfferCatalog> EconomyService::acquireCheckedOffers()
     {
-        const OfferCatalog* const pLatest = _settings._pOfferCatalog.get();
-        if ( pLatest == nullptr || pLatest == _pCheckedOffers.get() || pLatest == _pRefusedOffers.get() )
+        const OfferCatalog* const pLatest         = _settings._pOfferCatalog.get();
+        const bool                bAlreadyChecked = pLatest == _pCheckedOffers.get() || pLatest == _pRefusedOffers.get();
+        if ( pLatest == nullptr || bAlreadyChecked )
             return _pCheckedOffers;
         shared_ptr<const OfferCatalog> pSnapshot      = _settings._pOfferCatalog.snapshot();
         const optional<string>         undefinedAsset = pSnapshot->findUndefinedAsset( *_settings._pCurrencyCatalog, _settings._pItemCatalog );

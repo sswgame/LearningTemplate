@@ -57,7 +57,8 @@ namespace sw
         if ( bParsed == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account is not a JSON object" } );
         // `Required` 글 칸은 빈 글을 받으므로 이름 칸의 빈 글은 여기서 거절한다
-        if ( keyFile._bValid == false || keyFile._value._projectID.empty() || keyFile._value._clientEmail.empty() )
+        const bool bNamesGiven = keyFile._value._projectID.empty() == false && keyFile._value._clientEmail.empty() == false;
+        if ( keyFile._bValid == false || bNamesGiven == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account needs project_id, client_email and private_key, and its other fields must be text" } );
         outCredentials._projectID     = keyFile._value._projectID;
         outCredentials._clientEmail   = keyFile._value._clientEmail;

@@ -317,9 +317,10 @@ namespace sw
 
     NetHandleResult ReplicationServer::receive( NetClientServerMessage::SnapshotAck, const NetMessageContext& context, const NetSnapshotAckBody& body )
     {
-        ClientState& client = acquireClient( context._connectionID );
-        const uint32 tick   = body._tick;
-        if ( ( client._bHasAck == SW_FALSE || tick > client._ackedTick ) && tick <= _world._tick )
+        ClientState& client    = acquireClient( context._connectionID );
+        const uint32 tick      = body._tick;
+        const bool   bNewerAck = client._bHasAck == SW_FALSE || tick > client._ackedTick;
+        if ( bNewerAck && tick <= _world._tick )
         {
             client._ackedTick = tick;
             client._bHasAck   = SW_TRUE;

@@ -327,10 +327,11 @@ namespace sw
             const bool              bHasTime = parseTime( order._time, orderTime );
             if ( bHasTime && orderTime > outPage._cursor )
                 outPage._cursor = orderTime; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
-            const bool             bWhole   = isRefundStatus( order._status );
-            const bool             bPartial = isPartialRefundStatus( order._status );
-            const UnixMilliseconds refunded = bHasTime ? orderTime : now;
-            if ( ( bWhole == false && bPartial == false ) || isOrderID( order._orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
+            const bool             bWhole        = isRefundStatus( order._status );
+            const bool             bPartial      = isPartialRefundStatus( order._status );
+            const UnixMilliseconds refunded      = bHasTime ? orderTime : now;
+            const bool             bRefundStatus = bWhole || bPartial;
+            if ( bRefundStatus == false || isOrderID( order._orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
                 continue;
             if ( bWhole )
             {

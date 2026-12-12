@@ -85,7 +85,8 @@ namespace sw
                     bValid = false;
                 }
                 // 인자를 받는 서버 함수는 검증 짝이 있어야 한다 — 클라이언트가 고른 값이 검증 없이 서버 상태에 닿지 않는다.
-                if ( function._metadata->_netRole == FunctionNetRole::Server && function._listParameter.empty() == false && function._metadata->_bValidate == SW_FALSE )
+                const bool bServerWithArguments = function._metadata->_netRole == FunctionNetRole::Server && function._listParameter.empty() == false;
+                if ( bServerWithArguments && function._metadata->_bValidate == SW_FALSE )
                 {
                     SW_LOG_ERROR_ID( "RemoteCall.ServerFunctionNotValidated",
                                      "Remote function %#::%# is a Server function with arguments but is not marked Validate - add Validate and a 'bool validate%#( same parameters )' FUNCTION()",
@@ -210,7 +211,8 @@ namespace sw
 
     Subscription RemoteCallServer::registerTarget( uint32 targetID, const TypeInfo& type, void* pInstance, int32 ownerConnectionID )
     {
-        if ( pInstance == nullptr || targetID == RemoteCallTargets::kSessionTargetID || _targets.findTarget( targetID ) != nullptr )
+        const bool bBadTarget = pInstance == nullptr || targetID == RemoteCallTargets::kSessionTargetID;
+        if ( bBadTarget || _targets.findTarget( targetID ) != nullptr )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ServerTargetRefused", "Remote call target %# (%#) was not registered - the instance is null, the id is the session id 0 or already taken", targetID,
                              type._name.c_str() );

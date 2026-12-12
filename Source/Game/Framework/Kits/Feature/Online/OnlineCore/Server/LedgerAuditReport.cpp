@@ -127,9 +127,9 @@ namespace sw
             {
                 LedgerHolder  holder;
                 LedgerAssetID assetID;
-                int64         amount = 0;
-                if ( Ledger::parseBalanceKey( record._key, holder, assetID ) == false || Ledger::decodeBalanceRecord( record, amount ) == false ||
-                     LedgerAuditInternal::countNegative( holder._kind, amount, outReport ) == false )
+                int64         amount   = 0;
+                const bool    bDecoded = Ledger::parseBalanceKey( record._key, holder, assetID ) && Ledger::decodeBalanceRecord( record, amount );
+                if ( bDecoded == false || LedgerAuditInternal::countNegative( holder._kind, amount, outReport ) == false )
                 {
                     ++outReport._unreadableRecordCount;
                     continue;

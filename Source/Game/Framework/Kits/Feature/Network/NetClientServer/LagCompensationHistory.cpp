@@ -172,7 +172,8 @@ namespace sw
             {
                 const float32 distance = ( -quadB - MathUtil::sqrt( discriminant ) ) / quadA;
                 const float32 height   = toOrigin._y + direction._y * distance;
-                if ( distance >= 0.0f && 0.0f <= height && height <= axisLength )
+                const bool    bOnAxis  = 0.0f <= height && height <= axisLength;
+                if ( distance >= 0.0f && bOnAxis )
                 {
                     outDistance = distance;
                     return true;

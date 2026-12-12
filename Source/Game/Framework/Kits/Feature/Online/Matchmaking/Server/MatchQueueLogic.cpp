@@ -1011,8 +1011,9 @@ namespace sw
             _completionBuffer.push( MatchQueueCompletion{ leave._requestTag, 0, result } );
             return;
         }
-        const uint64 ticketID = party._queuedTicketID;
-        if ( result == MatchmakingResult::NotInParty || ticketID == 0 || party.hasMember( leave._accountID ) == false )
+        const uint64 ticketID  = party._queuedTicketID;
+        const bool   bNoTicket = result == MatchmakingResult::NotInParty || ticketID == 0;
+        if ( bNoTicket || party.hasMember( leave._accountID ) == false )
         {
             _completionBuffer.push( MatchQueueCompletion{ leave._requestTag, 0, MatchmakingResult::NotQueued } );
             return;

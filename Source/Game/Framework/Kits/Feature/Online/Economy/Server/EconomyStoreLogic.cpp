@@ -55,8 +55,9 @@ namespace sw
             /** @brief 상태에 맞는 줄이 있으면 true 입니다. 지급한 줄은 산 수가 1 이상이고 돌려준 수가 그 안이며, 지급 전 부분 환불의 줄은 돌려준 수만 있다. */
             [[nodiscard]] static bool hasValidLines( const EconomyReceiptRecord& record )
             {
-                const bool bPending = record._state == ReceiptState::PartialRefundFirst;
-                if ( ( record._state == ReceiptState::Redeemed || bPending ) && record._listLine.empty() )
+                const bool bPending    = record._state == ReceiptState::PartialRefundFirst;
+                const bool bNeedsLines = record._state == ReceiptState::Redeemed || bPending;
+                if ( bNeedsLines && record._listLine.empty() )
                     return false;
                 for ( const EconomyReceiptLine& line : record._listLine )
                 {
@@ -243,7 +244,9 @@ namespace sw
                     line._quantity           = item._quantity;
                     for ( const EconomyReceiptLine& refunded : pending._listLine )
                     {
-                        if ( bPending == false || ( refunded._productID != item._productID && ( refunded._productID.empty() == false || listItem.size() != 1 ) ) )
+                        const bool bWholeOrderLine = refunded._productID.empty() && listItem.size() == 1;
+                        const bool bOtherProduct   = refunded._productID != item._productID && bWholeOrderLine == false;
+                        if ( bPending == false || bOtherProduct )
                             continue;
                         line._refundedQuantity += refunded._refundedQuantity;
                         ++matchedPendingCount;
@@ -708,9 +711,10 @@ namespace sw
             Internal::ReceiptRecord mark;
             if ( Internal::readReceipt( attempt, redeemKey, mark ) != ServiceStoreResult::Ok )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
-            EconomyReceiptRecord next   = mark._value;
-            const bool           bUnits = notification._extent == ReceiptRefundExtent::Units;
-            if ( Internal::isRefunded( next._state ) || ( bUnits && Internal::hasRefundMark( next, notification._refundID ) ) )
+            EconomyReceiptRecord next    = mark._value;
+            const bool           bUnits  = notification._extent == ReceiptRefundExtent::Units;
+            const bool           bMarked = bUnits && Internal::hasRefundMark( next, notification._refundID );
+            if ( Internal::isRefunded( next._state ) || bMarked )
                 return EconomyResult::AlreadyRefunded; // 이미 회수했거나, 청약철회로 돌려받았거나, 이 부분 환불을 처리했다
             if ( bUnits && next._listRefund.size() >= static_cast<size_t>( EconomyReceiptRecord::kMaxRefundCount ) )
             {
@@ -779,8 +783,9 @@ namespace sw
             next._state = bAllRefunded ? Internal::ReceiptState::Revoked : Internal::ReceiptState::Redeemed;
             transaction.put( getReceiptTable(), redeemKey, next, mark._version );
             LedgerJournalEntry       redeem;
-            const ServiceStoreResult found = Ledger::findJournal( attempt, redeemKey, redeem );
-            if ( found == ServiceStoreResult::NotFound || ( found == ServiceStoreResult::Ok && redeem._listPosting.empty() ) )
+            const ServiceStoreResult found         = Ledger::findJournal( attempt, redeemKey, redeem );
+            const bool               bEmptyJournal = found == ServiceStoreResult::Ok && redeem._listPosting.empty();
+            if ( found == ServiceStoreResult::NotFound || bEmptyJournal )
             {
                 if ( found == ServiceStoreResult::NotFound )
                     SW_LOG_ERROR_ID( "EconomyStoreLogic.RefundAfterJournalSwept", "The refund of '%#' came after its grant journal was swept - nothing is revoked, only the receipt is marked refunded", redeemKey );

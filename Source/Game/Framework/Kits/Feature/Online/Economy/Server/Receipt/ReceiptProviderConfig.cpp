@@ -175,7 +175,8 @@ namespace sw
                 outConfig._buyerRule._loginProvider = loginProvider;
                 const bool bLinked                  = binding == kBuyerLinkedLogin && allowedBinding == ReceiptBuyerBinding::LinkedLogin;
                 const bool bToken                   = binding == kBuyerAccountToken && allowedBinding == ReceiptBuyerBinding::AccountToken;
-                if ( bLinked == false && bToken == false && binding != kBuyerNone )
+                const bool bStoreBinding            = bLinked || bToken;
+                if ( bStoreBinding == false && binding != kBuyerNone )
                 {
                     StringBuilder<constant::buffer::kMax128> detailBuilder;
                     detailBuilder.appendFormat( "%# needs '%#' or '%#'", outConfig._kind, allowedBinding == ReceiptBuyerBinding::LinkedLogin ? kBuyerLinkedLogin : kBuyerAccountToken, kBuyerNone );
@@ -200,7 +201,8 @@ namespace sw
             [[nodiscard]] static expected<void> readSteamEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
                 const auto [steam, bRead] = JSONFields::readProperties<SteamReceiptEntry>( entry, "receipt provider steam", { "kind" } );
-                if ( bRead == false || SteamReceiptValidator::isOrderID( steam._appID ) == false || steam._keySecretEnvironment.empty() )
+                const bool bAppGiven      = bRead && SteamReceiptValidator::isOrderID( steam._appID );
+                if ( bAppGiven == false || steam._keySecretEnvironment.empty() )
                     return unexpected( makeEntryError( "steam needs a numeric appId and keySecretEnvironment" ) );
                 outConfig._appID                = steam._appID;
                 outConfig._keySecretEnvironment = steam._keySecretEnvironment;
@@ -216,7 +218,8 @@ namespace sw
                 const auto [apple, bRead] = JSONFields::readProperties<AppleReceiptEntry>( entry, "receipt provider apple", { "kind" } );
                 const bool bIdentityGiven = apple._issuerID.empty() == false && apple._keyID.empty() == false && apple._bundleID.empty() == false;
                 const bool bFilesGiven    = apple._signingKeySecretEnvironment.empty() == false && apple._rootCertificateFile.empty() == false;
-                if ( bRead == false || bIdentityGiven == false || bFilesGiven == false )
+                const bool bComplete      = bRead && bIdentityGiven && bFilesGiven;
+                if ( bComplete == false )
                     return unexpected( makeEntryError( "apple needs issuerId, keyId, bundleId, signingKeySecretEnvironment and rootCertificateFile" ) );
                 outConfig._issuerID                    = apple._issuerID;
                 outConfig._keyID                       = apple._keyID;
@@ -233,7 +236,8 @@ namespace sw
             [[nodiscard]] static expected<void> readGoogleEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
                 const auto [google, bRead] = JSONFields::readProperties<GoogleReceiptEntry>( entry, "receipt provider google", { "kind" } );
-                if ( bRead == false || google._packageName.empty() || google._serviceAccountEnvironment.empty() )
+                const bool bNamesGiven     = google._packageName.empty() == false && google._serviceAccountEnvironment.empty() == false;
+                if ( bRead == false || bNamesGiven == false )
                     return unexpected( makeEntryError( "google needs packageName and serviceAccountEnvironment" ) );
                 outConfig._packageName               = google._packageName;
                 outConfig._serviceAccountEnvironment = google._serviceAccountEnvironment;

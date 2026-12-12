@@ -210,7 +210,9 @@ namespace sw
             else
                 ++recordIt;
         }
-        if ( _pRouter == nullptr || _bListPending != SW_FALSE || ( _now < _nextListRead && bReadRequested == false ) )
+        const bool bCannotRead = _pRouter == nullptr || _bListPending != SW_FALSE;
+        const bool bReadDue    = _now >= _nextListRead || bReadRequested;
+        if ( bCannotRead || bReadDue == false )
             return;
         {
             ScopedLock<mutex> lock{ _mutex };

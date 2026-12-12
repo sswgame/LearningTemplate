@@ -231,8 +231,9 @@ namespace sw
 
     void MailboxService::handleMailPresenceResult( const AccountPresenceResult& result, const MailboxNewMail& newMail )
     {
-        const AccountID accountID = result._identity._accountID;
-        if ( result.isOnline() && _presenceFinds.hasPresence() && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushName::NewMail, newMail ) )
+        const AccountID accountID        = result._identity._accountID;
+        const bool      bRemoteReachable = result.isOnline() && _presenceFinds.hasPresence();
+        if ( bRemoteReachable && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushName::NewMail, newMail ) )
             return; // 다른 서버에 붙어 있다
         sendOfflinePush( accountID );
     }

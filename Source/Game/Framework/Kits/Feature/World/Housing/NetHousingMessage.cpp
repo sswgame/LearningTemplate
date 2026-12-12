@@ -730,7 +730,8 @@ namespace sw
             pAssembly->_bytes.clear();
             pAssembly->_totalSize = totalSize;
         }
-        if ( pAssembly == nullptr || pAssembly->_totalSize != totalSize || static_cast<int32>( pAssembly->_bytes.size() ) != offset )
+        const bool bInOrder = pAssembly != nullptr && pAssembly->_totalSize == totalSize && static_cast<int32>( pAssembly->_bytes.size() ) == offset;
+        if ( bInOrder == false )
             return NetHandleResult::Malformed; // 신뢰 순서 채널이라 빈 조각 · 어긋난 자리는 깨진 것이다
         pAssembly->_bytes.insert( pAssembly->_bytes.end(), chunk.begin(), chunk.end() );
         if ( static_cast<int32>( pAssembly->_bytes.size() ) < totalSize )

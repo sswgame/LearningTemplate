@@ -69,8 +69,9 @@ namespace sw
             /** @brief 클레임 숫자를 읽습니다. 없거나 숫자가 아니거나 유한하지 않거나 ±@p limit 밖이면 비어 있다. */
             static optional<float64> readBoundedNumber( const JSONValue& value, float64 limit )
             {
-                const optional<float64> number = value.isNumber() ? value.read<float64>() : nullopt;
-                if ( number.has_value() == false || ( *number >= -limit && *number <= limit ) == false ) // NaN 은 비교가 모두 거짓이라 여기서 걸린다
+                const optional<float64> number   = value.isNumber() ? value.read<float64>() : nullopt;
+                const bool              bInRange = number.has_value() && -limit <= *number && *number <= limit; // NaN 은 비교가 모두 거짓이라 여기서 걸린다
+                if ( bInRange == false )
                     return nullopt;
                 return number;
             }

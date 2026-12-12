@@ -278,7 +278,8 @@ namespace sw
             if ( pComponent == nullptr )
                 continue;
             // 간격 안이거나 신뢰 창이 찼으면 다음 틱에 다시 본다. 요청은 버리지 않는다 — 클라이언트는 스냅숏이 올 때까지 사건을 쌓으며 기다린다.
-            if ( bBlocked || isSnapshotCoolingDown( request, serverTick ) || sendSnapshot( *pEntry, *pComponent, request._connectionID ) == false )
+            const bool bHeldBack = bBlocked || isSnapshotCoolingDown( request, serverTick );
+            if ( bHeldBack || sendSnapshot( *pEntry, *pComponent, request._connectionID ) == false )
                 _listRequest.push_back( request );
             else
                 recordSnapshotSent( request, serverTick );

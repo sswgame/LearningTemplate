@@ -100,7 +100,9 @@ namespace sw
                 normal = VoxelCoord{ 0, 0, -stepZ };
             }
             // 월드의 위쪽이나 아래쪽으로 완전히 빠져나가면 더 볼 것이 없다.
-            if ( ( cell._y < 0 && stepY < 0 ) || ( cell._y >= world.getSizeY() && stepY > 0 ) )
+            const bool bLeftBelow = cell._y < 0 && stepY < 0;
+            const bool bLeftAbove = cell._y >= world.getSizeY() && stepY > 0;
+            if ( bLeftBelow || bLeftAbove )
                 return false;
         }
         return false;

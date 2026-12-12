@@ -146,21 +146,23 @@ namespace sw
         using Internal       = VoxelBlockInternal;
         auto [block, bValid] = XMLFields::readProperties<VoxelBlockDef>( node, context, { "tile", "top", "bottom", "side" } );
         // 면은 `tile` 하나 또는 `top` · `bottom` · `side` 셋이다. 빠진 면을 다른 면 값으로 채우지 않는다.
-        int32      tile    = 0;
-        int32      top     = 0;
-        int32      bottom  = 0;
-        int32      side    = 0;
-        const bool bTile   = Internal::readTile( node, "tile", context, tile, bValid );
-        const bool bTop    = Internal::readTile( node, "top", context, top, bValid );
-        const bool bBottom = Internal::readTile( node, "bottom", context, bottom, bValid );
-        const bool bSide   = Internal::readTile( node, "side", context, side, bValid );
-        if ( bTile && ( bTop || bBottom || bSide ) == false )
+        int32      tile      = 0;
+        int32      top       = 0;
+        int32      bottom    = 0;
+        int32      side      = 0;
+        const bool bTile     = Internal::readTile( node, "tile", context, tile, bValid );
+        const bool bTop      = Internal::readTile( node, "top", context, top, bValid );
+        const bool bBottom   = Internal::readTile( node, "bottom", context, bottom, bValid );
+        const bool bSide     = Internal::readTile( node, "side", context, side, bValid );
+        const bool bAnyFace  = bTop || bBottom || bSide;
+        const bool bAllFaces = bTop && bBottom && bSide;
+        if ( bTile && bAnyFace == false )
         {
             top    = tile;
             bottom = tile;
             side   = tile;
         }
-        else if ( bTile || ( bTop && bBottom && bSide ) == false )
+        else if ( bTile || bAllFaces == false )
         {
             context.addError( "VoxelBlockCatalog.BlockNeedsEitherTile", "block '%#' needs either tile=\"...\" alone or all of top, bottom and side", block._id.c_str() );
             bValid = false;

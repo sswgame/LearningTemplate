@@ -180,8 +180,9 @@ namespace sw
             {
                 for ( int32 chunkX = centerChunkX - ring; chunkX <= centerChunkX + ring && loadedCount < maxLoads; ++chunkX )
                 {
-                    const bool bOnRing = MathUtil::max( MathUtil::abs( chunkX - centerChunkX ), MathUtil::abs( chunkZ - centerChunkZ ) ) == ring;
-                    if ( bOnRing == false || isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _mapChunk, makeChunkKey( chunkX, chunkZ ) ) )
+                    const bool bOnRing    = MathUtil::max( MathUtil::abs( chunkX - centerChunkX ), MathUtil::abs( chunkZ - centerChunkZ ) ) == ring;
+                    const bool bCandidate = bOnRing && isChunkInside( chunkX, chunkZ );
+                    if ( bCandidate == false || ContainerUtil::contains( _mapChunk, makeChunkKey( chunkX, chunkZ ) ) )
                         continue;
                     if ( loadChunk( chunkX, chunkZ ) == false )
                         continue;
@@ -347,7 +348,8 @@ namespace sw
             int32 chunkZ = 0;
             io.value( chunkX );
             io.value( chunkZ );
-            if ( io.check( 0 <= chunkX && chunkX < savedCountX && 0 <= chunkZ && chunkZ < savedCountZ ) == false )
+            const bool bChunkInRange = 0 <= chunkX && chunkX < savedCountX && 0 <= chunkZ && chunkZ < savedCountZ;
+            if ( io.check( bChunkInRange ) == false )
                 return;
             const uint64 key = makeChunkKey( chunkX, chunkZ );
             if ( io.check( ContainerUtil::contains( mapStored, key ) == false ) == false )

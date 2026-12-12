@@ -303,8 +303,9 @@ namespace sw
         const int32  player = body._player;
         const uint32 tick   = body._tick;
         // 서버는 클라이언트가 자기 번호로만 보내게 한다. 다른 플레이어의 입력을 위조하지 못하게 하려는 것이다.
-        const bool bServer = _pHost != nullptr && _pHost->isServer();
-        if ( body._matchID != _matchID || ( bServer && player != context._connectionID + 1 ) )
+        const bool bServer      = _pHost != nullptr && _pHost->isServer();
+        const bool bWrongPlayer = bServer && player != context._connectionID + 1;
+        if ( body._matchID != _matchID || bWrongPlayer )
             return NetHandleResult::Handled; // 지난 판의 늦은 입력이거나 남의 번호다
         if ( storeInput( player, tick, body._input ) == false || _pHost == nullptr )
             return NetHandleResult::Handled;
@@ -313,7 +314,8 @@ namespace sw
         {
             for ( int32 stored = 0; stored < _playerCount; ++stored )
             {
-                if ( stored == _localPlayer || ( bServer && stored != player ) )
+                const bool bOtherPlayerOnServer = bServer && stored != player;
+                if ( stored == _localPlayer || bOtherPlayerOnServer )
                     resendInputs( stored, context._connectionID );
             }
         }
@@ -323,9 +325,10 @@ namespace sw
 
     NetHandleResult LockstepSession::receive( NetLockstepMessage::Checksum, const NetMessageContext& context, const LockstepChecksumBody& body )
     {
-        const int32 player  = body._player;
-        const bool  bServer = _pHost != nullptr && _pHost->isServer();
-        if ( body._matchID != _matchID || ( bServer && player != context._connectionID + 1 ) )
+        const int32 player       = body._player;
+        const bool  bServer      = _pHost != nullptr && _pHost->isServer();
+        const bool  bWrongPlayer = bServer && player != context._connectionID + 1;
+        if ( body._matchID != _matchID || bWrongPlayer )
             return NetHandleResult::Handled;
         storeChecksum( player, body._tick, body._checksum );
         if ( _pHost != nullptr )

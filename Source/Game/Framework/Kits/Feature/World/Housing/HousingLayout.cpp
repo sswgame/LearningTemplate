@@ -155,8 +155,9 @@ namespace sw
     {
         using Internal = HousingLayoutInternal;
         HousingPlaceCheck check;
-        check._transform = candidate._transform;
-        if ( candidate._mode == HousingPlacementMode::Free && ( _settings._bFreePlacement == false || part._bFreePlacement == false ) )
+        check._transform        = candidate._transform;
+        const bool bFreeRefused = _settings._bFreePlacement == false || part._bFreePlacement == false;
+        if ( candidate._mode == HousingPlacementMode::Free && bFreeRefused )
         {
             check._result = HousingPlaceResult::FreePlacementNotAllowed;
             return check;
@@ -290,7 +291,8 @@ namespace sw
         if ( transform._level < 0 || transform._level >= _settings._levelCount )
             return HousingPlaceResult::BadLevel;
         computeCells( part, transform, outMin, outMax );
-        if ( outMin._x < 0 || outMin._y < 0 || outMax._x >= _settings._sizeX || outMax._y >= _settings._sizeZ )
+        const bool bInsidePlot = 0 <= outMin._x && 0 <= outMin._y && outMax._x < _settings._sizeX && outMax._y < _settings._sizeZ;
+        if ( bInsidePlot == false )
             return HousingPlaceResult::OutOfPlot;
         for ( int32 layerIndex = 0; layerIndex < Internal::kLayerCount; ++layerIndex )
         {
@@ -682,7 +684,8 @@ namespace sw
         io.header( kStateFormat );
         hashed_string plotID = _settings._plotID;
         io.value( plotID );
-        if ( io.isReading() && io.isOk() && plotID != _settings._plotID )
+        const bool bReadOk = io.isReading() && io.isOk();
+        if ( bReadOk && plotID != _settings._plotID )
         {
             SW_LOG_ERROR_ID( "HousingLayout.SavedPlotDiffers", "Housing plot '%#': the save belongs to plot '%#' - refused", _settings._plotID.c_str(), plotID.c_str() );
             io.fail();

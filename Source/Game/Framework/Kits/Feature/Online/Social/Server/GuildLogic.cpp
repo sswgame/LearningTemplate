@@ -379,7 +379,8 @@ namespace sw
                 const ServiceStoreResult sequenceRead = connection.readRecord( GuildLogic::getSequenceTable(), Internal::kSequenceKey, sequenceRecord );
                 if ( nameRead == ServiceStoreResult::Ok )
                     return fail( SocialResult::GuildNameTaken );
-                if ( nameRead != ServiceStoreResult::NotFound || ( sequenceRead != ServiceStoreResult::Ok && sequenceRead != ServiceStoreResult::NotFound ) )
+                const bool bSequenceReadable = sequenceRead == ServiceStoreResult::Ok || sequenceRead == ServiceStoreResult::NotFound;
+                if ( nameRead != ServiceStoreResult::NotFound || bSequenceReadable == false )
                     return ServiceStoreResult::Unavailable;
                 uint64 nextID = 1;
                 if ( sequenceRead == ServiceStoreResult::Ok && GuildLogic::getSequenceTable().decode( Internal::kSequenceKey, sequenceRecord, nextID ) == false )
@@ -1361,10 +1362,10 @@ namespace sw
                 for ( const ServiceRecord& record : listMemberRecord )
                 {
                     GuildMember member;
-                    uint64      keyGuildID = 0;
-                    AccountID   memberID   = kInvalidAccountID;
-                    if ( GuildMemberKey::tryParse( record._key, keyGuildID, memberID ) == false || memberID == deletedID ||
-                         GuildLogicInternal::decodeMember( record, member ) == false )
+                    uint64      keyGuildID       = 0;
+                    AccountID   memberID         = kInvalidAccountID;
+                    const bool  bRemainingMember = GuildMemberKey::tryParse( record._key, keyGuildID, memberID ) && memberID != deletedID;
+                    if ( bRemainingMember == false || GuildLogicInternal::decodeMember( record, member ) == false )
                         continue;
                     const bool bBetter = bFound == false || member._role > outMember._role ||
                                          ( member._role == outMember._role && ( member._joined < outMember._joined ||
