@@ -95,3 +95,63 @@ SW_TEST_CASE( SimulationViewSyncTest, OnlyChangedSlotsRespawn )
     SW_EXPECT_TRUE( sync.getSlots()[0]._object.isValid() );
     SW_EXPECT_FALSE( sync.getSlots()[2]._object.isValid() );
 }
+
+namespace
+{
+    /** @brief `respawnMissing` 이 묻는 매니저 대역입니다. 살아 있는 핸들 하나만 풀린다. */
+    struct SimulationViewSyncTestManager
+    {
+        sw::GameObjectHandle _alive{};
+
+        const SimulationViewSyncTestManager* resolveGameObject( sw::GameObjectHandle handle ) const { return handle.isValid() && handle == _alive ? this : nullptr; }
+    };
+} // namespace
+
+/** @brief [SimulationViewSyncTest] 스폰이 실패한 슬롯과 오브젝트가 사라진 슬롯은 같은 모습이라 쌓이지 않고, `respawnMissing` 이 다시 세운다. 살아 있는 슬롯과 비운 슬롯은 건드리지 않는다 */
+SW_TEST_CASE( SimulationViewSyncTest, RespawnMissingRetriesFailedAndVanishedSlots )
+{
+    sw::SimulationViewSync<int32> sync;
+    int32                         spawnCount = 0;
+    bool                          bFailSpawn = true;
+    const auto                    destroy    = []( sw::GameObjectHandle& inoutHandle )
+    { inoutHandle = sw::GameObjectHandle{}; };
+    const auto spawn = [&spawnCount, &bFailSpawn]( size_t index, int32 )
+    {
+        ++spawnCount;
+        return bFailSpawn && index == 0 ? sw::GameObjectHandle{} : sw::GameObjectHandle::make( 100u + static_cast<uint64>( index ), 0 );
+    };
+
+    sync.beginCollect();
+    sync.show( 0, 7 );
+    sync.show( 1, 8 );
+    sync.show( 2, 9 );
+    sync.endCollect();
+    sync.flush( destroy, spawn );
+    SW_REQUIRE_EQUAL( 3, spawnCount );
+    SW_EXPECT_FALSE( sync.getSlots()[0]._object.isValid() ); // 스폰이 실패했다
+
+    // 같은 모습을 다시 보여도 쌓이지 않는다 — 실패한 슬롯은 `respawnMissing` 만 다시 세운다.
+    sync.beginCollect();
+    sync.show( 0, 7 );
+    sync.show( 1, 8 );
+    sync.endCollect(); // 슬롯 2 는 비운다
+    sync.flush( destroy, spawn );
+    SW_EXPECT_EQUAL( 3, spawnCount );
+
+    bFailSpawn = false;
+    SimulationViewSyncTestManager manager;
+    manager._alive = sync.getSlots()[1]._object; // 슬롯 0 은 실패, 슬롯 1 만 살아 있다
+    sync.respawnMissing( manager );
+    SW_REQUIRE_TRUE( sync.hasPending() );
+    sync.flush( destroy, spawn );
+    SW_EXPECT_EQUAL( 4, spawnCount );
+    SW_EXPECT_TRUE( sync.getSlots()[0]._object.isValid() );
+    SW_EXPECT_FALSE( sync.getSlots()[2]._object.isValid() );
+
+    // 다른 쪽이 지운 오브젝트(살아 있는 목록에 없는 핸들)도 다시 세운다.
+    manager._alive = sync.getSlots()[0]._object;
+    sync.respawnMissing( manager );
+    sync.flush( destroy, spawn );
+    SW_EXPECT_EQUAL( 5, spawnCount );
+    SW_EXPECT_TRUE( sync.getSlots()[1]._object.isValid() );
+}

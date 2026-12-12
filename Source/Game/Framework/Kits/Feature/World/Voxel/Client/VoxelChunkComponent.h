@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -43,8 +44,14 @@ namespace sw
         void assignChunk( GameObjectHandle gameMode, int32 chunkX, int32 chunkZ );
         /** @brief 불투명 메시(첫 메시 컴포넌트, 물 메시와 같으면 nullptr)와 물 메시(이름 `_waterMeshName`)입니다. 월드 뷰가 머티리얼 아틀라스 칸을 견줄 때 씁니다. */
         void findMeshes( MeshComponent*& outOpaque, MeshComponent*& outWater ) const;
-        /** @brief 다음 틱에 메시를 다시 만들도록 요청합니다. 월드 뷰가 틱 뒤 게임 스레드에서 부릅니다 — 블록 머티리얼의 아틀라스 칸을 견주기 전에는 부르지 않는다. */
-        void requestRebuild() { _bRebuildRequested = SW_TRUE; }
+        /** @brief 청크 판 @p revision 으로 다음 틱에 메시를 다시 만들도록 요청합니다. 월드 뷰가 틱 뒤 게임 스레드에서 부릅니다 — 블록 머티리얼의 아틀라스 칸을 견주기 전에는 부르지 않는다. */
+        void requestRebuild( uint32 revision )
+        {
+            _requestedRevision = revision;
+            _bRebuildRequested = SW_TRUE;
+        }
+        /** @brief 마지막으로 메싱을 요청한 청크 판입니다. 아직 요청하지 않았으면 비어 있다. 월드 뷰가 월드의 판과 견준다(월드는 누가 그렸는지 모른다). */
+        const optional<uint32>& findRequestedRevision() const { return _requestedRevision; }
 
     private:
         /** @brief 메싱한 정점을 엔진 메시로 옮겨 적용합니다. 틱이 끝난 뒤 게임 스레드에서 부르고, 정점이 없으면 메시를 숨깁니다. */
@@ -61,6 +68,8 @@ namespace sw
 
         PROPERTY( Transient )
         VoxelChunkMesh _scratchMesh;
+        PROPERTY( Transient )
+        optional<uint32> _requestedRevision;
         PROPERTY( Transient )
         uint8 _bRebuildRequested : 1;
         PROPERTY( Transient )

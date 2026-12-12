@@ -7717,6 +7717,11 @@
     "isPlayerDrivenByAI": "findPlayerControllerKind — 누가 쥐었나는 ControlSystem::findControllerKind 하나로 읽는다",
     "getFarmerControllerKind": "findFarmerControllerKind — 폰이 없으면 값이 없다(optional)",
     "getPlayerControllerKind": "findPlayerControllerKind — 폰이 없으면 값이 없다(optional)",
+    "syncPartViews": "SimulationViewSync<PartLook> _partViews — 규칙 → 뷰 오브젝트 동기화는 정본 하나다(하우징 onFlush 가 collect · flush)",
+    "PartView": "HousingPlotComponent::PartLook — 슬롯의 오브젝트 핸들은 SimulationViewSync 가 든다",
+    "_mapChunkView": "SimulationViewSync<uint8> _chunkViews — 청크 뷰도 규칙 → 뷰 동기화 정본으로 맞춘다",
+    "ChunkView": "SimulationViewSync<uint8>::Slot — 지은 판은 VoxelChunkComponent::findRequestedRevision 이 든다",
+    "removeHiddenViews": "SimulationViewSync::endCollect — 이번에 보이지 않은 슬롯은 정본이 비운다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
