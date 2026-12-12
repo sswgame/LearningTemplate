@@ -113,7 +113,8 @@ namespace
             for ( int32 face = 0; face < kVoxelFaceCount; ++face )
             {
                 const VoxelCoord offset = getVoxelFaceOffset( static_cast<VoxelFace>( face ) );
-                if ( static_cast<float32>( offset._x ) == normal._x && static_cast<float32>( offset._y ) == normal._y && static_cast<float32>( offset._z ) == normal._z )
+                const bool       bSameNormal = static_cast<float32>( offset._x ) == normal._x && static_cast<float32>( offset._y ) == normal._y && static_cast<float32>( offset._z ) == normal._z;
+                if ( bSameNormal )
                     return face;
             }
             return constant::invalid_index::kInt32;

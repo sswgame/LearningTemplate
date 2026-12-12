@@ -81,8 +81,8 @@ namespace sw::editor
                 const EditorPayloadKindSet kinds{ EditorPayloadKind::GameObject };
                 EditorDragPayload          dragged{};
                 EditorDropResult           drop{};
-                if ( EditorInputGUI::peekPayload( kinds, dragged ) == false || SceneObjectReferencePickerState::canReferenceObject( dragged._id ) == false ||
-                     EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop ) == false )
+                const bool                 bDropped = EditorInputGUI::peekPayload( kinds, dragged ) && SceneObjectReferencePickerState::canReferenceObject( dragged._id ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop );
+                if ( bDropped == false )
                     return;
                 string valueText;
                 if ( SceneObjectReferencePickerState::makeObjectValueText( model, row._rowID, drop._payload._id, valueText ) && valueText != _choices._currentText )

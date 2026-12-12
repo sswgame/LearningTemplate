@@ -515,7 +515,8 @@ namespace sw
         // 백엔드는 감시 값 `RHI.Backend`(App 의 교체기가 올린다)로 읽는다 — 판정이 RHI 를 직접 알지 않는다. 없으면(RHI 없는 호스트) 이미지 단언을 할 수 없다.
         const AutomationWatchRegistration* pBackendWatch = AutomationWatchRegistry::find( "RHI.Backend" );
         AutomationWatchValue               backendValue{};
-        if ( pBackendWatch == nullptr || pBackendWatch->_pFunction == nullptr || pBackendWatch->_pFunction( nullptr, backendValue ) == false )
+        const bool                         bBackendRead = pBackendWatch != nullptr && pBackendWatch->_pFunction != nullptr && pBackendWatch->_pFunction( nullptr, backendValue );
+        if ( bBackendRead == false )
         {
             context.recordFailure( step, "the RHI backend is unknown (watch RHI.Backend) - an image assertion needs a rendering host" );
             return;
@@ -676,11 +677,13 @@ namespace sw
         const auto owner       = std::find_if( _listReferencedGolden.begin(), _listReferencedGolden.end(), [&]( const ReferencedGolden& referenced )
               { return referenced._goldenID == goldenID; } );
         const bool bOwnsGolden = owner == _listReferencedGolden.end();
+        const bool bRegionDiffers =
+            bOwnsGolden == false && ( owner->_region._x0 != args._region._x0 || owner->_region._y0 != args._region._y0 || owner->_region._x1 != args._region._x1 || owner->_region._y1 != args._region._y1 );
         if ( bOwnsGolden )
         {
             _listReferencedGolden.push_back( ReferencedGolden{ goldenID, args._region } );
         }
-        else if ( owner->_region._x0 != args._region._x0 || owner->_region._y0 != args._region._y0 || owner->_region._x1 != args._region._x1 || owner->_region._y1 != args._region._y1 )
+        else if ( bRegionDiffers )
         {
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "golden %# is the region of an earlier assertion - a second assertion on it must use the same region", goldenID );
@@ -850,8 +853,9 @@ namespace sw
                 line.appendFormat( "Missing localized text for key '%#'", key );
                 const bool bAlreadySeen = _logCapture.containsLine( line.view() ); // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
                 // 시나리오 앞에 남은 같은 사건(`LocalizationSubsystem` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 판정한다
-                const LogCheckResult result = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey" );
-                if ( bAlreadySeen || result == LogCheckResult::Declared || result == LogCheckResult::Allowed )
+                const LogCheckResult result   = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey" );
+                const bool           bAllowed = result == LogCheckResult::Declared || result == LogCheckResult::Allowed;
+                if ( bAlreadySeen || bAllowed )
                     continue;
                 ++evaluation._notAllowedCount;
                 StringBuilder<constant::buffer::kMax256> unhandled;

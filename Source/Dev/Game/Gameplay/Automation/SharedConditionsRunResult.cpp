@@ -99,10 +99,11 @@ namespace sw
                 dialogue.setFlags( &flags );
                 (void)dialogue.startDialogue(); // 결과는 플래그로 본다
 
-                const optional<FlagName> alarmFlag  = FlagRegistry::find( "alarm" );
-                const optional<FlagName> visitFlag  = FlagRegistry::find( "visits" );
-                const optional<FlagName> reportFlag = FlagRegistry::find( "reported" );
-                if ( alarmFlag.has_value() == false || visitFlag.has_value() == false || reportFlag.has_value() == false )
+                const optional<FlagName> alarmFlag      = FlagRegistry::find( "alarm" );
+                const optional<FlagName> visitFlag      = FlagRegistry::find( "visits" );
+                const optional<FlagName> reportFlag     = FlagRegistry::find( "reported" );
+                const bool               bFlagsDeclared = alarmFlag.has_value() && visitFlag.has_value() && reportFlag.has_value();
+                if ( bFlagsDeclared == false )
                     return DevCommandFailure::make( "the flags alarm, visits and reported are not declared (see the folder's pack data/flags.xml)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( *alarmFlag ), flags.getFlag( *visitFlag ), flags.getFlag( *reportFlag ) );

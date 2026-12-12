@@ -208,7 +208,8 @@ namespace sw
 
     void ServerDebugControl::poll()
     {
-        if ( _bChannelPending == SW_TRUE && _pDev != nullptr && gv_debugChannelToken.isEmpty() == false )
+        const bool bChannelCanOpen = _pDev != nullptr && gv_debugChannelToken.isEmpty() == false;
+        if ( _bChannelPending == SW_TRUE && bChannelCanOpen )
         {
             _bChannelPending = SW_FALSE;
             (void)openChannel(); // 열지 못하면 openChannel 이 알린다 — 에디터의 채널 붙기가 시한에 진다
@@ -232,8 +233,9 @@ namespace sw
 
     void ServerDebugControl::onTickFinished()
     {
-        const uint64 tickCount = _tickCount();
-        if ( _bPaused && _pendingStepCount > 0 && --_pendingStepCount == 0 )
+        const uint64 tickCount     = _tickCount();
+        const bool   bLastStepDone = _bPaused && _pendingStepCount > 0 && --_pendingStepCount == 0;
+        if ( bLastStepDone )
             SW_LOG_INFO_ID( "Server.ServerSteppedTickPaused", "Server stepped to tick %# (paused)", tickCount );
         if ( gv_serverExitAfterTicks > 0 && tickCount >= static_cast<uint64>( gv_serverExitAfterTicks ) )
             ShutdownSignal::request( ShutdownCause::TickLimit );

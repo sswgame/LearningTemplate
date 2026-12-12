@@ -426,7 +426,8 @@ namespace sw::editor
             bWritable = bWritable && keep.empty() == false && Internal::hasSeparator( keep ) == false;
         }
         // 줄은 단계가 디스크를 바꾸기 전에 저장 장치까지 내린다(쓰기 앞 기록) — 전원이 나가도 바뀐 것은 모두 줄이 있다.
-        if ( _bOpen == SW_FALSE || bWritable == false || FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileWriteParams{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value() == false )
+        const bool bRecorded = _bOpen != SW_FALSE && bWritable && FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileWriteParams{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value();
+        if ( bRecorded == false )
         {
             SW_LOG_ERROR_ID( "EditorFileTransaction.StepNotRecorded", "The file operation '%#' could not record its step for '%#' - the step was not done", _label, step._path.str() );
             return false;
@@ -471,9 +472,10 @@ namespace sw::editor
             return true;
         // 백업은 다 쓴 뒤 이름을 바꿔 둔다 — 복사 도중에 멈추면 되돌리기가 반쪽 백업으로 원본을 덮는다.
         // 원본을 바꾸기 전에 백업 내용과 그 이름을 내린다 — 전원이 나간 뒤 백업 없이 바뀐 원본만 남지 않게.
-        const AbsolutePath partial = step._backup.appendSuffix( ".part" );
-        if ( FileUtil::ensureFolderExists( _backupFolder ).has_value() && FileUtil::copyFile( path, partial ).has_value() && FileUtil::flushToStorage( partial ).has_value() && FileUtil::renamePath( partial, step._backup ).has_value() &&
-             FileUtil::flushToStorage( _backupFolder ).has_value() )
+        const AbsolutePath partial    = step._backup.appendSuffix( ".part" );
+        const bool         bHasBackup = FileUtil::ensureFolderExists( _backupFolder ).has_value() && FileUtil::copyFile( path, partial ).has_value() && FileUtil::flushToStorage( partial ).has_value() &&
+                                FileUtil::renamePath( partial, step._backup ).has_value() && FileUtil::flushToStorage( _backupFolder ).has_value();
+        if ( bHasBackup )
             return true;
         (void)FileUtil::tryRemoveFile( partial );
         SW_LOG_ERROR_ID( "EditorFileTransaction.BackupFailed", "The file operation '%#' could not back up '%#' - it was not changed", _label, path.str() );

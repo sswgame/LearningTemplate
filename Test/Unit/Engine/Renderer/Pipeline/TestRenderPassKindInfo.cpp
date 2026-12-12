@@ -30,7 +30,9 @@ namespace sw
                 for ( size_t at = text.find( name ); at != string_view::npos; at = text.find( name, at + 1 ) )
                 {
                     const size_t end = at + name.size();
-                    if ( ( at == 0 || isIdentifierChar( text[at - 1] ) == false ) && ( end == text.size() || isIdentifierChar( text[end] ) == false ) )
+                    const bool   bWordStart = at == 0 || isIdentifierChar( text[at - 1] ) == false;
+                    const bool   bWordEnd   = end == text.size() || isIdentifierChar( text[end] ) == false;
+                    if ( bWordStart && bWordEnd )
                         return true;
                 }
                 return false;
@@ -61,13 +63,16 @@ namespace sw
                     const size_t end     = newline == string::npos ? text.size() : newline;
                     string_view  line( text.data() + begin, end - begin );
                     begin = end + 1;
-                    while ( line.empty() == false && ( line.back() == '\r' || line.back() == ' ' || line.back() == '\t' ) )
+                    const auto isBlank = []( utf8 character )
+                    { return character == '\r' || character == ' ' || character == '\t'; };
+                    while ( line.empty() == false && isBlank( line.back() ) )
                     {
                         line.remove_suffix( 1 );
                     }
                     const size_t      first   = line.find_first_not_of( " \t" );
                     const string_view trimmed = first == string_view::npos ? string_view{} : line.substr( first );
-                    if ( bContinued || ( trimmed.empty() == false && trimmed.front() == '#' ) )
+                    const bool        bDirective = trimmed.empty() == false && trimmed.front() == '#';
+                    if ( bContinued || bDirective )
                     {
                         inoutPreprocessorText.append( line.data(), line.size() );
                         inoutPreprocessorText.push_back( '\n' );

@@ -589,7 +589,8 @@ namespace sw
                     engine::getSubsystem<CrashHandler>().addBreadcrumb( stepLine ); // 크래시 보고에 최근 단계 전환이 남는다
                     updateCrashContext();
                 }
-                if ( pRegistration == nullptr || ( bRunsNow && pRegistration->_pRun( *this, step ) == false ) )
+                const bool bStepFailed = pRegistration == nullptr || ( bRunsNow && pRegistration->_pRun( *this, step ) == false );
+                if ( bStepFailed )
                     finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "the step could not run", step.describe() ) );
                 // 사진은 다음 렌더 패킷이 찍는다 — 같은 프레임에 뒤 단계가 돌면 그 변화가 사진에 들어간다. 사진을 요청한 프레임은 여기서 닫고 뒤 단계는 다음 프레임에 돈다.
                 if ( _run._screenshotRequestedCount != requestedBefore )
@@ -615,7 +616,8 @@ namespace sw
             // 창이 닫히지 않거나(`-gv_profileFrames` 를 함께 줬다) 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
             const FrameProfileSessionSubsystem* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSessionSubsystem>() : nullptr;
             const bool                                bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
-            if ( isActive() && bLoadMeasured && _run._nextStepIndex >= listStep.size() )
+            const bool                                bLoadFinished   = bLoadMeasured && _run._nextStepIndex >= listStep.size();
+            if ( isActive() && bLoadFinished )
                 finish( AutomationRunResult::passed() );
         }
         if ( _bEnded == SW_FALSE )
@@ -1096,7 +1098,8 @@ namespace sw
         const bool                                   bWaitsForPacket = _run.hasQueuedScreenshot() || ( pMailbox != nullptr && pMailbox->isPacketSlotFree() == false );
         // 정착을 기다린 사진은 패킷에 실릴 때까지 늘 붙잡는다. 이 프레임은 게임 시간이 멈춘 채 돌므로, 세면 그 시나리오 프레임의 입력 · 틱이 경과 0 으로 지나간다.
         const bool bRenderStableShot = _renderStablePause.isActive();
-        if ( bWaitsForPacket == false || ( bRenderStableShot == false && _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) == false ) )
+        const bool bHoldsFrame       = bWaitsForPacket && ( bRenderStableShot || _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) );
+        if ( bHoldsFrame == false )
             return false;
         _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBackgroundJobs` 가 푼다
         // 이 프레임에 낼 입력 이벤트를 한 프레임 밀어 시나리오 프레임과 맞춘다(`holdClockForBackgroundJobs` 와 같다).
@@ -1183,7 +1186,8 @@ namespace sw
         const bool               bWasSimulationOnly = _run._bSimulationOnlyWait;
         const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._wallTimeout, waitingFor )
                                                                             : holdUntilReady( step, input, bReady, timeoutFrames, waitingFor );
-        if ( hold == AutomationStepHold::Run && bReady == false && bWasSimulationOnly )
+        const bool               bTimedOutNoDraw    = hold == AutomationStepHold::Run && bReady == false && bWasSimulationOnly;
+        if ( bTimedOutNoDraw )
         {
             // 그리지 않는 프레임만으로 시한에 닿았다. 한 프레임을 그려(패킷을 비운 뒤 읽는다 — `needsRenderedFrame`) 렌더 스레드가 쓰는 값인지 가린다.
             _run.startDrawnProbe( readValueText(), heldFrameCount );
@@ -1202,7 +1206,8 @@ namespace sw
             // 다음 프레임 하나를 그리지 않게 맡긴다. 사진이 아직 렌더 패킷을 기다리면 그 프레임은 그린다(사진은 그린 패킷이 찍는다).
             const bool                                 bScreenshotInFlight = hasPendingScreenshot() || _run._screenshotRequestedCount != _run._screenshotCompletedCount;
             SimulationOnlyFrameCounterSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() : nullptr;
-            if ( pQueue != nullptr && bScreenshotInFlight == false && pQueue->getRemainingCount() == 0 )
+            const bool                                 bQueueIdle          = pQueue != nullptr && pQueue->getRemainingCount() == 0;
+            if ( bQueueIdle && bScreenshotInFlight == false )
                 (void)pQueue->request( 1, FrameTimeMode::current().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
             return true;
         }
@@ -1242,7 +1247,8 @@ namespace sw
         const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        if ( bReadsState == false || FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared )
+        const bool bWallClockOrLoad = FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared;
+        if ( bReadsState == false || bWallClockOrLoad )
             return false;
         const vector<AutomationStep>& listStep = _scenario.getSteps();
         bool                          bStable  = false;
@@ -1251,7 +1257,8 @@ namespace sw
             const AutomationStep& later = listStep[index];
             const string_view     kind  = later._kind;
             // 측정 구간과 값 이력은 이 대기의 프레임까지 담는다 — 렌더 정착 뒤에 있어도 그린다.
-            if ( kind == "EndFrameStats" || ( kind == "ExpectVisited" && Internal::usesRenderWatch( later ) ) )
+            const bool bVisitedRenderWatch = kind == "ExpectVisited" && Internal::usesRenderWatch( later );
+            if ( kind == "EndFrameStats" || bVisitedRenderWatch )
                 return false;
             if ( bStable )
                 continue;

@@ -692,13 +692,15 @@ namespace sw
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( pManager );
             const AutomationWaitingCondition cover           = AutomationBlocker::findCaptureBlocker();
-            if ( pendingJobCount == 0 && cover.isWaiting() == false && run._historyRestartPresentedFrames.has_value() == false )
+            const bool                       bNothingPending = pendingJobCount == 0 && cover.isWaiting() == false;
+            if ( bNothingPending && run._historyRestartPresentedFrames.has_value() == false )
                 restartViewHistory( run );
             const uint64 presentedFrames = RenderPresentCounter::read();
             // 새 기록의 첫 프레임을 그리기 전에는 정착 값이 버리기 전 기록의 것이다 — 그 값으로 놓지 않는다.
             const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() && presentedFrames < *run._historyRestartPresentedFrames;
             const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findStabilityCondition();
-            if ( pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false )
+            const bool                       bStable         = pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false;
+            if ( bStable )
             {
                 run._stabilityStallClock.reset();
                 run._historyRestartPresentedFrames.reset();                                   // 다음 정착 대기가 다시 새로 시작한다
@@ -744,7 +746,8 @@ namespace sw
         {
             for ( const AutomationStep& other : runner._scenario.getSteps() )
             {
-                if ( &other != &step && other._frameIndex == step._frameIndex && other._orderInFile < step._orderInFile )
+                const bool bSameFrameOther = &other != &step && other._frameIndex == step._frameIndex;
+                if ( bSameFrameOther && other._orderInFile < step._orderInFile )
                     return true;
             }
             return false;

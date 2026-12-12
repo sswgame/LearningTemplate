@@ -224,7 +224,8 @@ namespace sw::editor
             string diskText;
             if ( _pInputMap->writeSourceText( sourceIndex, editedText ) == false )
                 return false;
-            if ( bHasDisk && onDisk.writeSourceText( sourceIndex, diskText ) && editedText == diskText )
+            const bool bSameAsDisk = bHasDisk && onDisk.writeSourceText( sourceIndex, diskText ) && editedText == diskText;
+            if ( bSameAsDisk )
                 continue;
             const string&            assetPath = _pInputMap->getSourceAssetPath( sourceIndex );
             const optional<DiskPath> filePath  = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
@@ -286,7 +287,8 @@ namespace sw::editor
             const size_t pathEnd  = text.find( '\n' );
             const size_t countEnd = pathEnd == string_view::npos ? string_view::npos : text.find( '\n', pathEnd + 1 );
             uint64       byteCount{ 0 };
-            if ( countEnd == string_view::npos || StringUtil::parseUint64( text.substr( pathEnd + 1, countEnd - pathEnd - 1 ), byteCount ) == false || byteCount > text.size() - countEnd - 1 )
+            const bool   bCountRead = countEnd != string_view::npos && StringUtil::parseUint64( text.substr( pathEnd + 1, countEnd - pathEnd - 1 ), byteCount );
+            if ( bCountRead == false || byteCount > text.size() - countEnd - 1 )
                 return false;
             InputMapSourceText& source = outListSource.emplace_back();
             source._assetPath          = text.substr( 0, pathEnd );
@@ -597,8 +599,9 @@ namespace sw::editor
 
     void InputMapViewModel::pollGamepadCapture()
     {
-        GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
-        if ( canCaptureSlot() == false || pGamepad == nullptr || pGamepad->isConnected() == false )
+        GamepadDevice* pGamepad   = getInputManager().getGamepad( 0 );
+        const bool     bConnected = pGamepad != nullptr && pGamepad->isConnected();
+        if ( canCaptureSlot() == false || bConnected == false )
             return;
         for ( const GamepadButton button : EnumRange<GamepadButton>{} )
         {
@@ -792,7 +795,8 @@ namespace sw::editor
                         *pOutSlot = left._kind == BindingKind::Chord ? left._arrSlot[1] : left._arrSlot[0];
                     return bSame;
                 }
-                if ( left._kind == BindingKind::SingleSlot && right._kind == BindingKind::SingleSlot && left._trigger != right._trigger )
+                const bool bBothSingleSlot = left._kind == BindingKind::SingleSlot && right._kind == BindingKind::SingleSlot;
+                if ( bBothSingleSlot && left._trigger != right._trigger )
                     return false;
                 const uint32 leftCount  = BindingKinds::getConflictSlotCount( left._kind );
                 const uint32 rightCount = BindingKinds::getConflictSlotCount( right._kind );

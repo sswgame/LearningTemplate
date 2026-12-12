@@ -118,8 +118,9 @@ namespace sw::editor
         EditorSearchQuery query;
         for ( const string_view word : StringUtil::split( pattern, " ", { ._bDropEmpty = true } ) )
         {
-            const size_t colon = word.find( ':' );
-            if ( colon != string_view::npos && colon > 0 && colon + 1 < word.size() )
+            const size_t colon         = word.find( ':' );
+            const bool   bKeyValueWord = colon != string_view::npos && colon > 0 && colon + 1 < word.size();
+            if ( bKeyValueWord )
             {
                 query._listFacet.emplace_back( StringUtil::toLower( word.substr( 0, colon ) ), string( word.substr( colon + 1 ) ) );
             }
@@ -194,8 +195,12 @@ namespace sw::editor
                 const bool bContains = StringUtil::contains( item._title, text, TextCase::IgnoreCase ) || StringUtil::contains( item._category, text, TextCase::IgnoreCase ) ||
                                        StringUtil::contains( item._detail, text, TextCase::IgnoreCase );
                 if ( bContains )
+                {
                     outListFiltered.push_back( &item );
-                else if ( matchesScattered( item._title, text ) || matchesScattered( item._category, text ) || matchesScattered( item._detail, text ) )
+                    continue;
+                }
+                const bool bScattered = matchesScattered( item._title, text ) || matchesScattered( item._category, text ) || matchesScattered( item._detail, text );
+                if ( bScattered )
                     listScattered.push_back( &item );
             }
         }

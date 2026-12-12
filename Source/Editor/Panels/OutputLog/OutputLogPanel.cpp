@@ -475,7 +475,8 @@ namespace sw::editor
                 copySelectedRows();
 
             const bool bScrollRequested = _bScrollToEnd == SW_TRUE;
-            if ( _bAutoScroll && ( bScrollRequested || ( bNewLogs && bAtBottom ) ) )
+            const bool bScrollDue       = bScrollRequested || ( bNewLogs && bAtBottom );
+            if ( _bAutoScroll && bScrollDue )
                 ImGui::SetScrollHereY( 1.0f );
             _bScrollToEnd = SW_FALSE;
         }

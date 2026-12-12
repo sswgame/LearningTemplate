@@ -66,7 +66,8 @@ namespace sw::editor
             if ( pFirstMatch == nullptr )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoMatchingComponents" ) );
             // Enter 는 맨 위 줄을 고른다(유니티 Add Component 검색 창과 같다).
-            if ( bEnter && pFirstMatch != nullptr && picked.empty() )
+            const bool bPicksFirst = bEnter && pFirstMatch != nullptr && picked.empty();
+            if ( bPicksFirst )
                 picked = pFirstMatch->_typeName;
             return picked;
         }

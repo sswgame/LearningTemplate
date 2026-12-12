@@ -402,7 +402,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "unknown startAfter (ScenePlaying | Immediately)", value } );
             return {};
         }
-        if ( name == "requireForeground" || name == "editor" || name == "present" || name == "presentCapture" )
+        const bool bTestFlagAttribute = name == "requireForeground" || name == "editor" || name == "present" || name == "presentCapture";
+        if ( bTestFlagAttribute )
         {
             bool&                target = name == "requireForeground" ? _testParams._bRequiresForeground
                                         : name == "editor"            ? _testParams._bRequiresEditor
@@ -555,8 +556,10 @@ namespace sw
             const bool                        bWaitUntil    = pRegistration != nullptr && pRegistration->isWaitOnly();
             // 프레임 처음에 도는 단계(입력 · 입력 전 단계)를 그 프레임의 틱 뒤 단계(판정) 아래에 적으면 판정보다 먼저 돈다 — 다음 프레임으로 넘긴다(적은 순서가 곧 도는 순서다).
             // 예전에는 쓰는 사람이 사이에 `<Wait frames="1"/>` 를 넣어야 했다(`AutomationStepValidation::validateStepPhaseOrder` 가 거절했다).
-            const bool bRunsAtFrameStart = pRegistration != nullptr && bWaitUntil == false && ( pRegistration->_pRun == nullptr || pRegistration->_bBeforeInput );
-            if ( ( bWaitUntil && bCursorFrameUsed ) || ( bRunsAtFrameStart && bFrameEndAtCursor ) )
+            const bool bRunsAtFrameStart  = pRegistration != nullptr && bWaitUntil == false && ( pRegistration->_pRun == nullptr || pRegistration->_bBeforeInput );
+            const bool bWaitSharesFrame   = bWaitUntil && bCursorFrameUsed;
+            const bool bStartsAfterEnding = bRunsAtFrameStart && bFrameEndAtCursor;
+            if ( bWaitSharesFrame || bStartsAfterEnding )
             {
                 ++frameCursor;
                 bFrameEndAtCursor = false;
@@ -570,9 +573,10 @@ namespace sw
             // 아직 눌린 키를 다시 눌러 새 누름이 되지 않았다(일시정지 메뉴의 둘째 Esc 가 닫지 못함 — cutscenetrigger). hold 1 은 지금처럼 다음 프레임에 뗀다.
             if ( atNode.isNamed( "Tap" ) )
             {
-                const string_view holdText = atNode.getAttributeText( "hold" );
-                int32             hold     = 1;
-                if ( holdText.empty() == false && StringUtil::parseInt( holdText, hold ) && hold > 1 )
+                const string_view holdText  = atNode.getAttributeText( "hold" );
+                int32             hold      = 1;
+                const bool        bLongHold = holdText.empty() == false && StringUtil::parseInt( holdText, hold ) && hold > 1;
+                if ( bLongHold )
                 {
                     frameCursor += static_cast<uint32>( hold ) + 1u; // 떼는 프레임(+hold)의 다음 — 같은 프레임의 떼기 · 누르기는 장치가 눌린 채로 끝난다
                     bCursorFrameUsed  = false;

@@ -63,7 +63,8 @@ namespace sw
             unique_ptr<TState> pSecond   = make_unique<TState>();
             unique_ptr<TState> pSaved    = make_unique<TState>();
             unique_ptr<TState> pRestored = make_unique<TState>();
-            if ( setup( *pFirst ) == false || setup( *pSecond ) == false || setup( *pSaved ) == false || setup( *pRestored ) == false )
+            const bool         bAllSetUp = setup( *pFirst ) && setup( *pSecond ) && setup( *pSaved ) && setup( *pRestored );
+            if ( bAllSetUp == false )
                 return false;
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {

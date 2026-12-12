@@ -26,8 +26,9 @@ namespace sw::editor
                 const vector<CatalogXMLElement>& listElement = xml.getElements();
                 for ( size_t index = 0; index < listElement.size(); ++index )
                 {
-                    const CatalogXMLElement& element = listElement[index];
-                    if ( element._name != elementName || ( parent.has_value() && element._parent != parent ) )
+                    const CatalogXMLElement& element      = listElement[index];
+                    const bool               bOtherParent = parent.has_value() && element._parent != parent;
+                    if ( element._name != elementName || bOtherParent )
                         continue;
                     if ( attribute.empty() )
                         return static_cast<int32>( index );
@@ -138,8 +139,9 @@ namespace sw::editor
 
     bool CollisionResponseEditModel::setResponse( uint32 profileIndex, uint32 channelIndex, CollisionResponse response )
     {
-        using Internal = CollisionResponseEditModelInternal;
-        if ( profileIndex >= _physicsSettings._listProfile.size() || channelIndex >= _physicsSettings._listChannel.size() || getResponse( profileIndex, channelIndex ) == response )
+        using Internal      = CollisionResponseEditModelInternal;
+        const bool bInRange = profileIndex < _physicsSettings._listProfile.size() && channelIndex < _physicsSettings._listChannel.size();
+        if ( bInRange == false || getResponse( profileIndex, channelIndex ) == response )
             return false;
         const CollisionProfileDef& profile  = _physicsSettings._listProfile[profileIndex];
         const CollisionChannelDef& channel  = _physicsSettings._listChannel[channelIndex];

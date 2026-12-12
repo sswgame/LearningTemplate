@@ -74,7 +74,8 @@ namespace sw::editor
                     }
                     const Color* pWindowBg      = active.findColor( hashed_string( "Base.WindowBg" ) );
                     const Color* pSavedWindowBg = savedTheme.findColor( hashed_string( "Base.WindowBg" ) );
-                    if ( pWindowBg != nullptr && pSavedWindowBg != nullptr && isSameColor( *pWindowBg, *pSavedWindowBg ) == false )
+                    const bool   bBothFound     = pWindowBg != nullptr && pSavedWindowBg != nullptr;
+                    if ( bBothFound && isSameColor( *pWindowBg, *pSavedWindowBg ) == false )
                         bAnyPresetDiffers = true;
                 }
                 (void)context.expect( bAnyPresetDiffers, "every preset has the same window colour - the palette getters prove nothing" );

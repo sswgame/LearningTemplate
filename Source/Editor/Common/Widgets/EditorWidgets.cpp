@@ -252,7 +252,8 @@ namespace sw::editor
                 const bool  bHasText    = StringUtil::isNullOrEmpty( pText ) == false;
                 const bool  bHasDetail  = bShowReason == false && StringUtil::isNullOrEmpty( pDetail ) == false;
                 const bool  bHasKey     = bShowReason == false && shortcut._pFormat != nullptr;
-                if ( ( bHasText || bHasDetail || bHasKey ) == false || isTooltipHovered() == false )
+                const bool  bHasContent = bHasText || bHasDetail || bHasKey;
+                if ( bHasContent == false || isTooltipHovered() == false )
                     return;
                 string shortcutLabel;
                 if ( bHasKey )
@@ -668,7 +669,8 @@ namespace sw::editor
         ImGui::RenderTextEllipsis( ImGui::GetWindowDrawList(), ImVec2{ cursor.x, textY }, textMax, textMax.x, pText, nullptr, &textSize );
         ImGui::PopStyleColor();
         ImGui::Dummy( ImVec2{ bClipped ? labelWidth : textSize.x, ImGui::GetFrameHeight() } );
-        if ( ( bClipped || StringUtil::isNullOrEmpty( pTooltip ) == false ) && EditorWidgetsInternal::isTooltipHovered() )
+        const bool bHasTooltip = bClipped || StringUtil::isNullOrEmpty( pTooltip ) == false;
+        if ( bHasTooltip && EditorWidgetsInternal::isTooltipHovered() )
         {
             if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
             {
@@ -757,9 +759,10 @@ namespace sw::editor
         const utf8*  pID = pLabel != nullptr ? pLabel : "##text";
         EditorWidgetsInternal::drawLeadingLabel( pID );
         const EditorIDScope fieldID( pID );
-        const bool          bChanged = ImGui::InputTextMultiline( "##value", text.data(), text.capacity() + 1, size, static_cast<ImGuiInputTextFlags>( flags ) | ImGuiInputTextFlags_CallbackResize,
-                                                                  &EditorWidgetsInternal::resizeStringCallback, &text );
-        if ( StringUtil::isNullOrEmpty( pHint ) == false && text.empty() && ImGui::IsItemActive() == false )
+        const bool          bChanged     = ImGui::InputTextMultiline( "##value", text.data(), text.capacity() + 1, size, static_cast<ImGuiInputTextFlags>( flags ) | ImGuiInputTextFlags_CallbackResize,
+                                                                      &EditorWidgetsInternal::resizeStringCallback, &text );
+        const bool          bHintApplies = StringUtil::isNullOrEmpty( pHint ) == false && text.empty();
+        if ( bHintApplies && ImGui::IsItemActive() == false )
         {
             const ImVec2 hintPosition{ ImGui::GetItemRectMin().x + ImGui::GetStyle().FramePadding.x, ImGui::GetItemRectMin().y + ImGui::GetStyle().FramePadding.y };
             ImGui::GetWindowDrawList()->AddText( hintPosition, ImGui::GetColorU32( ImGuiCol_TextDisabled ), pHint );
@@ -1087,7 +1090,8 @@ namespace sw::editor
 {
     EditorWidgetID EditorWidgetID::fromString( const utf8* pHiddenID )
     {
-        if ( pHiddenID == nullptr || pHiddenID[0] != '#' || pHiddenID[1] != '#' )
+        const bool bHiddenID = pHiddenID != nullptr && pHiddenID[0] == '#' && pHiddenID[1] == '#';
+        if ( bHiddenID == false )
         {
             reportFatalError( "Editor widget id '%#' would show its label on the right of the field - draw the label first (EditorWidgets::drawPropertyRowLabel / drawInlineLabel) and pass a '##' id",
                               pHiddenID != nullptr ? pHiddenID : "(null)" );
@@ -1341,7 +1345,8 @@ namespace sw::editor
             {
                 const bool bShowReason = StringUtil::isNullOrEmpty( pDisabledReason ) == false;
                 const bool bHasKey     = pDisabledReason == nullptr && shortcut._pFormat != nullptr;
-                if ( ( bShowReason == false && bHasKey == false ) || EditorWidgetsInternal::isTooltipHovered() == false )
+                const bool bHasContent = bShowReason || bHasKey;
+                if ( bHasContent == false || EditorWidgetsInternal::isTooltipHovered() == false )
                     return;
                 string shortcutLabel;
                 if ( bHasKey )

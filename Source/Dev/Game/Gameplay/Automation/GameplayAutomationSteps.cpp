@@ -155,8 +155,9 @@ namespace sw
                 VehicleSeatComponent* pSeat = nullptr;
                 pVehicle->forEachComponentOfType<VehicleSeatComponent>( [&pSeat]( VehicleSeatComponent* pCandidate )
                 {
-                    const bool bFree = pCandidate->getOccupant().isValid() == false;
-                    if ( bFree && ( pSeat == nullptr || pCandidate->isDriverSeat() ) )
+                    const bool bFree      = pCandidate->getOccupant().isValid() == false;
+                    const bool bPreferred = pSeat == nullptr || pCandidate->isDriverSeat();
+                    if ( bFree && bPreferred )
                         pSeat = pCandidate;
                 } );
                 if ( pSeat == nullptr )

@@ -162,7 +162,8 @@ namespace sw::editor
                 else if ( listCurve[other]._channel == "_alpha" )
                     alpha = static_cast<int32>( other );
             }
-            if ( green.has_value() == false || blue.has_value() == false || alpha.has_value() == false )
+            const bool bAllChannels = green.has_value() && blue.has_value() && alpha.has_value();
+            if ( bAllChannels == false )
                 continue;
             CatalogGradient gradient;
             gradient._red   = static_cast<int32>( index );

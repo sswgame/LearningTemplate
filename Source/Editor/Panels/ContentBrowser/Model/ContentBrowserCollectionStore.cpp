@@ -29,7 +29,8 @@ namespace sw::editor
                 string clean( text );
                 for ( utf8& ch : clean )
                 {
-                    if ( ch == '\t' || ch == '\n' || ch == '\r' )
+                    const bool bLineBreak = ch == '\n' || ch == '\r';
+                    if ( ch == '\t' || bLineBreak )
                         ch = ' ';
                 }
                 return clean;
@@ -263,13 +264,15 @@ namespace sw::editor
                 line = line.substr( 0, line.size() - 1 );
             if ( line.empty() )
                 continue;
-            listField = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
-            if ( listField.size() == 4 && listField[0] == "search" && listField[1].empty() == false )
+            listField                  = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
+            const bool bSearchLine     = listField.size() == 4 && listField[0] == "search" && listField[1].empty() == false;
+            const bool bCollectionLine = listField.size() == 3 && listField[0] == "collection" && listField[1].empty() == false;
+            if ( bSearchLine )
             {
                 (void)saveSearch( ContentBrowserSavedSearch{ string( listField[1] ), string( listField[2] ), string( listField[3] ), bShared } );
                 continue;
             }
-            if ( listField.size() == 3 && listField[0] == "collection" && listField[1].empty() == false )
+            if ( bCollectionLine )
             {
                 if ( findCollection( listField[1], bShared ) == nullptr )
                     (void)createCollection( listField[1], bShared );
@@ -335,10 +338,11 @@ namespace sw::editor
             return false;
         }
         string            diskText;
-        const ReadResult  read     = filePath.empty() ? ReadResult::Missing : FileUtil::readOptionalTextFile( filePath, diskText );
-        string&           baseline = bShared ? _sharedBaseline : _localBaseline;
-        const string_view onDisk   = read == ReadResult::Read ? string_view( diskText ) : string_view{};
-        if ( read == ReadResult::Invalid || ( onDisk != string_view( baseline ) && mergeOutsideChanges( onDisk, bShared ) == false ) )
+        const ReadResult  read         = filePath.empty() ? ReadResult::Missing : FileUtil::readOptionalTextFile( filePath, diskText );
+        string&           baseline     = bShared ? _sharedBaseline : _localBaseline;
+        const string_view onDisk       = read == ReadResult::Read ? string_view( diskText ) : string_view{};
+        const bool        bMergeFailed = read == ReadResult::Invalid || ( onDisk != string_view( baseline ) && mergeOutsideChanges( onDisk, bShared ) == false );
+        if ( bMergeFailed )
         {
             SW_LOG_ERROR_ID( "ContentBrowserCollectionStore.ChangedOnDisk", "Content Browser collections were not saved: '%#' changed on disk after it was read and the same entry was changed there too (or it could not be read) - reopen the editor to load it",
                              string( filePath.str() ).c_str() );

@@ -64,8 +64,8 @@ namespace sw
         for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
         {
             PrefabAsset nodeState;
-            if ( node.isResolved() == false || nodeState.setNameAndState( node._name, node._resolvedStateXML, SerializeFormat::XML ) == false ||
-                 PrefabCookerInternal::buildState( scratch, nodeState ) == false )
+            const bool  bNodeBuilt = node.isResolved() && nodeState.setNameAndState( node._name, node._resolvedStateXML, SerializeFormat::XML ) && PrefabCookerInternal::buildState( scratch, nodeState );
+            if ( bNodeBuilt == false )
                 return false;
         }
         SceneCooker::collectRenderFeatures( scratch, outList );
@@ -133,7 +133,8 @@ namespace sw
                    {
                     PrefabCache nestedPrefabs;
                     PrefabAsset asset;
-                    if ( asset.loadFromDiskFile( normalized ) == false || asset.isValid() == false || nestedPrefabs.flattenNestedInstances( asset ) == false )
+                    const bool  bFlattened = asset.loadFromDiskFile( normalized ) && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
+                    if ( bFlattened == false )
                         return CookOutputResult::Failed; // 위 프리팹 쿠킹과 같은 읽기다 — 거기서 이미 성공했다
                     switch ( pTransform->writePrefabOutput( asset, sidePath ) )
                     {

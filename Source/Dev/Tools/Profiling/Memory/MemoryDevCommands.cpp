@@ -135,7 +135,8 @@ namespace sw
                 reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( bTagsComplete ? " tags=all" : " tags=missing" ) : "", header,
                                     rowCount );
                 // 시나리오는 답 글을 찾지 않고 단계 결과로 판정한다. BOM · 머리말 · 태그 줄 수 중 하나라도 틀리면 실패다.
-                if ( bBOM == false || bHeaderMatches == false || bTagsComplete == false )
+                const bool bExportValid = bBOM && bHeaderMatches && bTagsComplete;
+                if ( bExportValid == false )
                     return DevCommandFailure::make( reply.view() );
                 return DevCommandReply::ok( string( reply.view() ) );
             }

@@ -473,8 +473,9 @@ namespace sw::editor
                 {
                     bChanged = _collections.createCollection( _collectionNameBuffer.c_str(), bSharedScope );
                     // 고른 에셋이 있으면 새 컬렉션에 바로 넣는다(언리얼의 "Add to new collection")
-                    const string selectedID = EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() );
-                    if ( bChanged && selectedID.empty() == false && FileUtil::isFolder( _model.getSelectedAssetPath() ) == false )
+                    const string selectedID    = EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() );
+                    const bool   bAddsSelected = bChanged && selectedID.empty() == false && FileUtil::isFolder( _model.getSelectedAssetPath() ) == false;
+                    if ( bAddsSelected )
                         (void)_collections.addToCollection( _collectionNameBuffer.c_str(), bSharedScope, selectedID );
                 }
                 if ( bChanged )
@@ -1103,9 +1104,10 @@ namespace sw::editor
 
             // 필터에 걸러져서 0건인 것과 폴더가 정말 비어 있는 것은 다르게 안내한다.
             const EditorListFilter filter{ _searchBuffer.c_str() };
+            const bool             bCanFillFolder = _model.canImport() && _model.isFolderRefreshPending() == false;
             if ( listVisible.empty() && filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
-            else if ( listVisible.empty() && _model.canImport() && _model.isFolderRefreshPending() == false )
+            else if ( listVisible.empty() && bCanFillFolder )
                 drawEmptyFolder();
             else if ( _viewMode == ViewMode::Tiles )
                 drawTilesView( listVisible );
@@ -1154,8 +1156,9 @@ namespace sw::editor
         };
 
         // 끄는 동안(능력 Hover 인 창): 에셋 영역 위면 놓을 자리를 보인다. 폴더 위면 그 폴더, 아니면 영역 전체를 강조한다(데이터 · 선택 색, R11, taste app-screens).
-        float2 hoverPosition{};
-        if ( EditorFileDrop::findHover( hoverPosition ) && isInside( hoverPosition, _assetViewMin, _assetViewMax ) && _model.canImport() )
+        float2     hoverPosition{};
+        const bool bHoverInView = EditorFileDrop::findHover( hoverPosition ) && isInside( hoverPosition, _assetViewMin, _assetViewMax );
+        if ( bHoverInView && _model.canImport() )
         {
             ImDrawList*   pDrawList   = ImGui::GetForegroundDrawList();
             const ImU32   color       = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) );
@@ -1301,7 +1304,8 @@ namespace sw::editor
 
                             drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                            if ( _syncedAssetID.empty() == false && entry._bIsFolder == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
+                            const bool bSyncedAsset = _syncedAssetID.empty() == false && entry._bIsFolder == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID );
+                            if ( bSyncedAsset )
                             {
                                 constexpr EditorPx kSelectionOutline{ 2.0f };
                                 pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, kSelectionOutline.toScreen() );

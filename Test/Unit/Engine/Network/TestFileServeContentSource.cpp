@@ -83,8 +83,8 @@ namespace
             const auto it     = _mapFile.find( path );
             uint64     offset = 0;
             uint64     size   = 0;
-            if ( endpoint != "/file" || it == _mapFile.end() || StringUtil::parseUint64( findQuery( url, "offset" ), offset ) == false ||
-                 StringUtil::parseUint64( findQuery( url, "size" ), size ) == false || offset + size > it->second._bytes.size() )
+            const bool bRangeRead = endpoint == "/file" && it != _mapFile.end() && StringUtil::parseUint64( findQuery( url, "offset" ), offset ) && StringUtil::parseUint64( findQuery( url, "size" ), size );
+            if ( bRangeRead == false || offset + size > it->second._bytes.size() )
             {
                 response._status = 404;
                 return response;
@@ -118,7 +118,8 @@ namespace
                 return {};
             for ( const string_view pair : StringUtil::split( url.substr( queryAt + 1 ), "&" ) )
             {
-                if ( pair.size() > key.size() && pair.substr( 0, key.size() ) == key && pair[key.size()] == '=' )
+                const bool bKeyPair = pair.size() > key.size() && pair.substr( 0, key.size() ) == key && pair[key.size()] == '=';
+                if ( bKeyPair )
                     return string( pair.substr( key.size() + 1 ) );
             }
             return {};

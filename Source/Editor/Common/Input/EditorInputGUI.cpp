@@ -221,7 +221,9 @@ namespace sw::editor
         const bool               bHover     = desc._phase == EditorDropPhase::Hover;
         const ImGuiDragDropFlags flags      = bHover ? ( ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect ) : ImGuiDragDropFlags_None;
         bool                     bDelivered = false;
-        if ( EditorInputGUIInternal::acceptOpenTarget( flags, outResult._payload, bDelivered ) == false || ( bHover == false && bDelivered == false ) )
+        if ( EditorInputGUIInternal::acceptOpenTarget( flags, outResult._payload, bDelivered ) == false )
+            return false;
+        if ( bHover == false && bDelivered == false )
             return false;
         outResult._bDelivered = bDelivered;
         // 오브젝트 id 는 그 자체가 대상이다. 다른 종류는 이름 표로 이름을 되찾는다.

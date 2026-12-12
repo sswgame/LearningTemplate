@@ -944,7 +944,8 @@ namespace sw::test
     {
         const auto matchesPattern = [name, tags]( string_view pattern )
         {
-            if ( pattern.size() >= 2 && pattern.front() == '[' && pattern.back() == ']' )
+            const bool bTagPattern = pattern.size() >= 2 && pattern.front() == '[' && pattern.back() == ']';
+            if ( bTagPattern )
             {
                 const string_view tag = pattern.substr( 1, pattern.size() - 2 );
                 for ( const string_view word : StringUtil::split( tags, " ", { ._bTrim = true, ._bDropEmpty = true } ) )
@@ -980,8 +981,9 @@ namespace sw::test
         const size_t slash = text.find( '/' );
         int64        index = -1;
         int64        count = 0;
-        if ( slash == string_view::npos || StringUtil::parseInt64( text.substr( 0, slash ), index ) == false ||
-             StringUtil::parseInt64( text.substr( slash + 1 ), count ) == false || count < 1 || index < 0 || index >= count )
+        const bool   bParsed  = slash != string_view::npos && StringUtil::parseInt64( text.substr( 0, slash ), index ) && StringUtil::parseInt64( text.substr( slash + 1 ), count );
+        const bool   bInRange = bParsed && count >= 1 && 0 <= index && index < count;
+        if ( bInRange == false )
             return false;
         outIndex = static_cast<uint32>( index );
         outCount = static_cast<uint32>( count );
@@ -1022,8 +1024,8 @@ namespace sw::test
             ScopedLock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
-                if ( pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._tags ) &&
-                     TestRunnerInternal::isInSourceFolder( pCase->_pFile, folder ) )
+                const bool bListed = pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._tags ) && TestRunnerInternal::isInSourceFolder( pCase->_pFile, folder );
+                if ( bListed )
                     listName.emplace_back( pCase->_pName );
             }
         }

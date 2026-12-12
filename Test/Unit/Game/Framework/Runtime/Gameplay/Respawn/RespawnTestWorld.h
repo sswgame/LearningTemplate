@@ -40,7 +40,8 @@ namespace sw
             {
                 const float3  candidate{ MathUtil::clamp( position._x, ground._minX, ground._maxX ), _groundY, position._z };
                 const float32 distance = float3::getDistance( candidate, position );
-                if ( distance > radius + 1.0e-4f || ( best.has_value() && distance >= bestDistance ) )
+                const bool    bNotCloser = best.has_value() && distance >= bestDistance;
+                if ( distance > radius + 1.0e-4f || bNotCloser )
                     continue;
                 best         = candidate;
                 bestDistance = distance;

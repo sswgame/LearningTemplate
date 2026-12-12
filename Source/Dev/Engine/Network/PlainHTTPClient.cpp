@@ -65,8 +65,9 @@ namespace sw
             return false;
         for ( const char character : url )
         {
-            const uint8 byte = static_cast<uint8>( character );
-            if ( byte < PlainHTTPClientInternal::kFirstVisible || byte > PlainHTTPClientInternal::kLastVisible || character == '#' )
+            const uint8 byte     = static_cast<uint8>( character );
+            const bool  bVisible = PlainHTTPClientInternal::kFirstVisible <= byte && byte <= PlainHTTPClientInternal::kLastVisible;
+            if ( bVisible == false || character == '#' )
                 return false;
         }
         const string_view rest         = url.substr( PlainHTTPClientInternal::kScheme.size() );

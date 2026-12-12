@@ -79,7 +79,8 @@ namespace sw::editor
             return false;
         outTheme = *pTheme;
 
-        if ( saved._themeAccentR >= 0.0f && saved._themeAccentG >= 0.0f && saved._themeAccentB >= 0.0f )
+        const bool bHasAccent = saved._themeAccentR >= 0.0f && saved._themeAccentG >= 0.0f && saved._themeAccentB >= 0.0f;
+        if ( bHasAccent )
             overrideAccent( Color{ saved._themeAccentR, saved._themeAccentG, saved._themeAccentB, 1.0f }, outTheme );
 
         if ( saved._themeWindowRounding >= 0.0f )

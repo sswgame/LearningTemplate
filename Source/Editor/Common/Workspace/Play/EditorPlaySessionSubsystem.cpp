@@ -728,7 +728,8 @@ namespace sw::editor
     {
         // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자가 없다. 그때는 정지 상태로 시작한다.
         SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        if ( pSceneManager != nullptr && carryIn( _data, pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped )
+        const bool            bResumed      = pSceneManager != nullptr && carryIn( _data, pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped;
+        if ( bResumed )
             SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.ResumedPlaySession", "Resumed the play session across the editor reload (%#).", _data._bSimulate == SW_TRUE ? "simulate" : "play" );
         return SubsystemInitResult::Succeeded;
     }
@@ -774,8 +775,10 @@ namespace sw::editor
         bool       bEjected{ false };
         const bool bHead = archive.validateFormatHead( EditorPlaySessionSubsystemInternal::kCarryFormat ).has_value();
         archive >> state >> queuedState >> pendingStepCount >> heldSceneEditCount >> startPosition >> bStartQueued >> bSimulate >> bStartAtPosition >> bStartMovePending >> bEjected;
-        constexpr uint8 kMaxState = static_cast<uint8>( PlaySessionState::Paused );
-        if ( bHead == false || archive.isOk() == false || state > kMaxState || queuedState > kMaxState )
+        constexpr uint8 kMaxState    = static_cast<uint8>( PlaySessionState::Paused );
+        const bool      bFullyRead   = bHead && archive.isOk();
+        const bool      bKnownStates = state <= kMaxState && queuedState <= kMaxState;
+        if ( bFullyRead == false || bKnownStates == false )
         {
             SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.CarriedPlaySessionUnreadable", "The play session from the previous editor instance could not be read - starting stopped" );
             return false;

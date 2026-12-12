@@ -58,7 +58,8 @@ namespace
         {
             for ( const PropertyShapeHandle& handle : listHandle )
             {
-                if ( handle._kind == kind && handle._axis == axis && handle._sign == sign )
+                const bool bSameAxis = handle._kind == kind && handle._axis == axis;
+                if ( bSameAxis && handle._sign == sign )
                     return &handle;
             }
             return nullptr;

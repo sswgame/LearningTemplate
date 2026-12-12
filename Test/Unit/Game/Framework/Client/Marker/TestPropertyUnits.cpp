@@ -113,7 +113,8 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
                 if ( units != "rad" )
                     offenders.appendFormat( "%#an angle property must say Units=rad\n", where.c_str() );
             }
-            if ( units == "percent" && ( bMax == false || maxAt <= 1.0f ) )
+            const bool bRatioRange = bMax == false || maxAt <= 1.0f;
+            if ( units == "percent" && bRatioRange )
                 offenders.appendFormat( "%#a 0..1 value is a ratio — write Units=ratio (percent means 0..100)\n", where.c_str() );
             if ( units == "ratio" )
             {

@@ -71,7 +71,8 @@ namespace
 
         [[nodiscard]] bool open( const utf8* pDirectorXML )
         {
-            if ( _catalog.loadFromDetachedText( kMetroidvaniaDirectorCatalogXML, "MetroidvaniaGameModeTest" ) == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const MetroidvaniaCatalog>( &_catalog ) == false )
+            const bool bCatalogBound = _catalog.loadFromDetachedText( kMetroidvaniaDirectorCatalogXML, "MetroidvaniaGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const MetroidvaniaCatalog>( &_catalog );
+            if ( bCatalogBound == false )
                 return false;
             if ( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="edge" name="Edge"><MetroidvaniaTrinket cost="1"/></Item></ItemCatalog>)", "MetroidvaniaGameModeTest" ) == false || _scope.registerBorrowed<const ItemCatalog>( &_items ) == false )
                 return false;

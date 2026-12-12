@@ -116,10 +116,11 @@ namespace sw
                 const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
                 if ( pAppearance == nullptr )
                     return false;
-                const string_view key  = query._key;
-                const size_t      dot  = key.find( '.' );
-                const size_t      dot2 = dot == string_view::npos ? string_view::npos : key.find( '.', dot + 1 );
-                if ( dot == 0 || dot2 == string_view::npos || dot2 == dot + 1 || dot2 + 1 >= key.size() )
+                const string_view key         = query._key;
+                const size_t      dot         = key.find( '.' );
+                const size_t      dot2        = dot == string_view::npos ? string_view::npos : key.find( '.', dot + 1 );
+                const bool        bThreeNames = dot != 0 && dot2 != string_view::npos && dot2 != dot + 1 && dot2 + 1 < key.size();
+                if ( bThreeNames == false )
                 {
                     outValue.setText( "key must be '<part>.<node>.<output>'" );
                     return false;

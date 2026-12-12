@@ -229,7 +229,8 @@ namespace sw
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
         const AbsolutePath   parentFolderPath = shadowPath.getParent();
         vector<AbsolutePath> listLeftFile;
-        if ( FileUtil::isPathUnderFolder( getCopyFolder(), parentFolderPath ) && FileUtil::collectFiles( parentFolderPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty() )
+        const bool           bCopyFolderEmpty = FileUtil::isPathUnderFolder( getCopyFolder(), parentFolderPath ) && FileUtil::collectFiles( parentFolderPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty();
+        if ( bCopyFolderEmpty )
             (void)FileUtil::removeFolder( parentFolderPath );
 #endif
     }

@@ -141,7 +141,8 @@ namespace sw::editor
                     const string&            texture = findTexture( map, part._name );
                     RawImageData             image;
                     const optional<DiskPath> textureFile = assetPaths.toDiskPath( texture );
-                    if ( textureFile.has_value() == false || RawImageData::loadImage( *textureFile, image ) == false || image.isValid() == false )
+                    const bool               bImageRead  = textureFile.has_value() && RawImageData::loadImage( *textureFile, image ) && image.isValid();
+                    if ( bImageRead == false )
                     {
                         SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMapTexture", "Outfit atlas map '%#': texture '%#' of part '%#' could not be read", map._name.c_str(), texture.c_str(), part._name.c_str() );
                         return false;
@@ -543,7 +544,8 @@ namespace sw::editor
         TextureImportConfig         textureConfig{};
         vector<TextureFormatFamily> listCookFamily;
         // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 굽지 않는다 — BC 본만 구우면 Android 가 말없이 BC 를 읽는다.
-        if ( listEntry.empty() || OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
+        const bool bConfigRead = listEntry.empty() == false && OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::resolveEngineCookFamilies( listCookFamily );
+        if ( bConfigRead == false )
             return;
         const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ batch._assetPaths, textureConfig, listCookFamily };
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );

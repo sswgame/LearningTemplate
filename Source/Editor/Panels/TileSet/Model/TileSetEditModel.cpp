@@ -116,8 +116,9 @@ namespace sw::editor
         for ( const ValidationIssue& issue : _issues.getIssues() )
         {
             // 브러시 자신이거나 그 규칙의 결과다(`_listBrush[1]` 은 `_listBrush[10]` 의 앞부분이라 뒤 글자까지 본다).
-            const string_view path = issue._propertyName.view();
-            if ( StringUtil::startsWith( path, brushPath ) && ( path.size() == brushPath.size() || path[brushPath.size()] == '.' ) )
+            const string_view path        = issue._propertyName.view();
+            const bool        bBrushIssue = StringUtil::startsWith( path, brushPath ) && ( path.size() == brushPath.size() || path[brushPath.size()] == '.' );
+            if ( bBrushIssue )
                 return true;
         }
         return false;
@@ -227,7 +228,8 @@ namespace sw::editor
             if ( pBrush == nullptr )
                 return false;
             const hashed_string newName( name );
-            if ( name.empty() || ( newName != pBrush->_name && _content.findBrush( newName ).has_value() ) )
+            const bool          bNameTaken = newName != pBrush->_name && _content.findBrush( newName ).has_value();
+            if ( name.empty() || bNameTaken )
             {
                 StringBuilder<constant::buffer::kMax256> statusBuilder;
                 statusBuilder.appendFormat( "Brush name '%#' is empty or already used - the name stays '%#'", name, pBrush->_name.view() );
@@ -338,9 +340,11 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Edit Tile Rule Pattern", [&]()
         {
-            TileBrush* pBrush       = editSelectedBrush();
-            const bool bRuleInRange = _ruleSelection.isIn( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
-            if ( pBrush == nullptr || bRuleInRange == false || neighbor < 0 || neighbor >= 8 )
+            TileBrush* pBrush           = editSelectedBrush();
+            const bool bRuleInRange     = _ruleSelection.isIn( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
+            const bool bRuleSelected    = pBrush != nullptr && bRuleInRange;
+            const bool bNeighborInRange = 0 <= neighbor && neighbor < 8;
+            if ( bRuleSelected == false || bNeighborInRange == false )
                 return false;
             TileNeighborRule& condition = pBrush->_listRule[static_cast<size_t>( _ruleSelection.get() )]._arrNeighbor[neighbor];
             switch ( condition )
@@ -384,8 +388,9 @@ namespace sw::editor
     {
         return getEditRecorder().edit( bAppendFrame ? "Add Tile Frame" : "Pick Tile Cell", [&]()
         {
-            TileVisual* pVisual = editSelectedVisual();
-            if ( pVisual == nullptr || cell < 0 || cell >= _content.getCellCount() )
+            TileVisual* pVisual      = editSelectedVisual();
+            const bool  bCellInRange = 0 <= cell && cell < _content.getCellCount();
+            if ( pVisual == nullptr || bCellInRange == false )
                 return false;
             if ( bAppendFrame )
             {

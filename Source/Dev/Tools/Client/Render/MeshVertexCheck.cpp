@@ -71,7 +71,8 @@ namespace sw
                 for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
                 {
                     const float32( &arrNormal )[3] = listVertex[vertexIndex]._arrNormal;
-                    if ( arrNormal[0] != 0.0f || arrNormal[1] != 0.0f || arrNormal[2] != 0.0f )
+                    const bool bZeroNormal         = arrNormal[0] == 0.0f && arrNormal[1] == 0.0f && arrNormal[2] == 0.0f;
+                    if ( bZeroNormal == false )
                         continue;
                     SW_LOG_INFO_ID( "MeshVertexCheck.ZeroNormal", "Mesh '%#' (%# vertices): CPU vertex %# has a zero normal", name, static_cast<uint32>( listVertex.size() ), static_cast<uint32>( vertexIndex ) );
                     return;

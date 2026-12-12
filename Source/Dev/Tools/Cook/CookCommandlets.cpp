@@ -417,8 +417,9 @@ namespace sw
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
                 // 렌더 기능 대조의 자리 · 범위도 세션 밖에서 한 번 — 설정 층 · 파이프라인을 읽는다. 데이터 파일 출처(카메라 프리셋 렌즈 …)는 구울 출력이 없어 여기서 바로 대조한다.
                 ShippedRenderFeatureCheck featureCheck;
-                if ( bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &setReachedAsset : nullptr ) == false ||
-                                       featureCheck.validateDataSources( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) == false ) )
+                const bool                bFeatureCheckFailed = bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &setReachedAsset : nullptr ) == false ||
+                                                                   featureCheck.validateDataSources( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) == false );
+                if ( bFeatureCheckFailed )
                     return false;
                 // 세션 안에서는 작업(`CookJob`) 밖의 에셋 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
                 const CookSession cookSession{ engine::getSubsystem<AssetPaths>(), cookedDir };

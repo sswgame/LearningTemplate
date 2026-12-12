@@ -454,7 +454,9 @@ namespace sw
     void AutomationSessionSubsystem::restoreStartWindowSize()
     {
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); // 선택: 창 없는 하니스에는 없다
-        if ( pWindow == nullptr || _startWindowWidth == 0 || ( pWindow->getWidth() == _startWindowWidth && pWindow->getHeight() == _startWindowHeight ) )
+        if ( pWindow == nullptr || _startWindowWidth == 0 )
+            return;
+        if ( pWindow->getWidth() == _startWindowWidth && pWindow->getHeight() == _startWindowHeight )
             return;
         if ( pWindow->setDisplayMode( WindowDisplayMode::Windowed, _startWindowWidth, _startWindowHeight ) == false )
             SW_LOG_WARNING_ID( "AutomationSessionSubsystem.WindowCouldNotReturn", "[Scenario] the window could not return to its start size %#x%# for the next stage", _startWindowWidth, _startWindowHeight );
@@ -498,7 +500,8 @@ namespace sw
         // 시작 프레임에 뷰 대상(풀 · TAA · 기록 첨부 · 노출 · 깊이 기록 · 지터 순번)을 통째로 버린다. 시작 전 프레임(로딩 · 셰이더 굽기 · 앞 단계)은 실행마다 수가 달라,
         // 남기면 사진에 든 기록과 정지 프레임 수(사진 앞 정착)가 그 수를 따라 바뀌었다. 이 프레임의 패킷부터 새 프로세스처럼 기록 없이 그린다
         // (언리얼 레벨 시작 · `bCameraCut` 에서 `FSceneViewState` 를 새로 세우는 자리, 설계 D5). 게임 시간도 이 프레임부터 흐른다(`AutomationRunner::holdGameTimeUntilStart`).
-        if ( bWasStarted == false && _pRunner->hasStarted() && _pEngineRenderer != nullptr )
+        const bool bStartedThisFrame = bWasStarted == false && _pRunner->hasStarted();
+        if ( bStartedThisFrame && _pEngineRenderer != nullptr )
             _pEngineRenderer->discardViewTargets();
     }
 
@@ -642,7 +645,8 @@ namespace sw
             return kEngineFrameRunning;
         AutomationResult result = _pRunner->onWindowClosed();
         // 창이 닫히면 루프가 끝난다 — 돌릴 단계가 남아 있으면 체인은 끝까지 가지 못했다(`CloseWindow` 는 마지막 단계에만 둔다).
-        if ( _pChain != nullptr && _pRunner->getRunResult().has_value() && _pChain->onStageEnded( *_pRunner->getRunResult(), _pRunner->getScenario().getName() ) )
+        const bool bStagesRemain = _pChain != nullptr && _pRunner->getRunResult().has_value() && _pChain->onStageEnded( *_pRunner->getRunResult(), _pRunner->getScenario().getName() );
+        if ( bStagesRemain )
         {
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.WindowClosedStageStill", "[Scenario] the window closed with %# stage(s) still to run (put <CloseWindow> in the last scenario of a chain)",
                              static_cast<uint32>( _pChain->getStageCount() - _pChain->getStageIndex() ) );
@@ -736,7 +740,8 @@ namespace sw
         const expected<vector<string>> listBackend = AutomationPerBackend::parseBackendList( backends );
         if ( listBackend.has_value() )
             params._listBackend = *listBackend;
-        if ( params._scenarioPath.empty() || listBackend.has_value() == false || split.has_value() == false )
+        const bool bParamsValid = params._scenarioPath.empty() == false && listBackend.has_value() && split.has_value();
+        if ( bParamsValid == false )
         {
             if ( params._scenarioPath.empty() )
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", "-scenario-backends needs -scenario=<path>" );

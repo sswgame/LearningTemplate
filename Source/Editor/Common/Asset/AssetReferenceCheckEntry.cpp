@@ -64,7 +64,8 @@ namespace sw::editor
                 uint32 problemCount{ 0 };
                 for ( const AssetReference& reference : listReference )
                 {
-                    if ( params.isChecked( reference._path ) == false || params.isWriteTarget( reference._field ) || params.canResolve( reference._path, assets ) )
+                    const bool bSkipped = params.isChecked( reference._path ) == false || params.isWriteTarget( reference._field );
+                    if ( bSkipped || params.canResolve( reference._path, assets ) )
                         continue;
                     SW_LOG_ERROR_ID( "AssetReferenceCheck.Missing", "%#:%#: %# = '%#' does not exist", label, reference._line, reference._field, reference._path );
                     ++problemCount;
@@ -127,7 +128,8 @@ namespace sw::editor
                 for ( const AbsolutePath& root : { contentRoot, AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain ) } )
                 {
                     // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 트리의 에셋이 아니다(EditorContentScan). 원본 뿌리가 없는 체크아웃은 그 몫이 비었다.
-                    if ( ( root == contentRoot || FileUtil::isFolder( root ) ) && EditorContentScan::collectFiles( root, "", listFile, ScanDepth::Recursive ) == false )
+                    const bool bRootExists = root == contentRoot || FileUtil::isFolder( root );
+                    if ( bRootExists && EditorContentScan::collectFiles( root, "", listFile, ScanDepth::Recursive ) == false )
                     {
                         SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", root.str() );
                         return nullopt;

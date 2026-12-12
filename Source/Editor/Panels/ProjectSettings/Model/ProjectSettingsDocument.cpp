@@ -411,8 +411,9 @@ namespace sw::editor
         if ( isElementMode() )
         {
             XMLDocument document; // 차이 글은 파일이 아니라 그 요소 하나다
-            if ( document.parse( differenceText, _path.str() ) == false || document.getRoot().isValid() == false ||
-                 ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() ) == false )
+            const bool  bElementRead = document.parse( differenceText, _path.str() ) && document.getRoot().isValid() &&
+                                      ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
+            if ( bElementRead == false )
                 return false;
         }
         else if ( ConfigSubsystem::readConfigJSON( fresh.get(), *_pType, differenceText, _path.c_str() ) == false )

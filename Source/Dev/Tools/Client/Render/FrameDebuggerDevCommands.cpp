@@ -48,7 +48,8 @@ namespace sw
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::make( "no renderer debug registry in this process" );
-                FrameDebuggerSettings settings = pRegistry->getFrameDebugger();
+                FrameDebuggerSettings settings    = pRegistry->getFrameDebugger();
+                const bool            bStepsEvent = listArgument.size() == 1 && ( listArgument[0] == "next" || listArgument[0] == "prev" );
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
                     settings._bEnabled = SW_FALSE;
@@ -58,7 +59,7 @@ namespace sw
                     settings           = FrameDebuggerSettings{};
                     settings._bEnabled = SW_TRUE;
                 }
-                else if ( listArgument.size() == 1 && ( listArgument[0] == "next" || listArgument[0] == "prev" ) )
+                else if ( bStepsEvent )
                 {
                     vector<FrameDebugDrawEvent> listEvent;
                     pRegistry->copyDrawEvents( listEvent );

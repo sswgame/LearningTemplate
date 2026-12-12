@@ -113,7 +113,8 @@ namespace sw::editor
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldWideEm" ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
-        if ( ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter ) && dockLayout.saveNamedLayout( layoutName.c_str() ) )
+        const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
+        if ( bSaveRequested && dockLayout.saveNamedLayout( layoutName.c_str() ) )
             layoutName.clear();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "SaveLayout" ) );
 

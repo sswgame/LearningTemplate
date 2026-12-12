@@ -64,14 +64,17 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context )
         {
             record( FixedStepGroup::PreStep, context );
-            if ( _pRemoveTarget != nullptr && _bRemoved == false && context.getStepIndex() == 0 )
+            const bool bRemoveStep = _pRemoveTarget != nullptr && _bRemoved == false && context.getStepIndex() == 0;
+            if ( bRemoveStep )
             {
                 // 같은 그룹 구간의 뒤 차례(캐릭터 단계)와 자기를 지운다. 구간은 두 포인터를 끝까지 쓴다.
                 _bRemoved = true;
                 SW_EXPECT_TRUE( _pRemoveTarget->getOwner()->removeComponent( _pRemoveTarget ) );
                 SW_EXPECT_TRUE( getOwner()->removeComponent( this ) );
             }
-            if ( _pToggleTarget == nullptr || _frameIndex != _toggleFrame + 1 || getOwner() == nullptr || getOwner()->getMutableManager() == nullptr )
+            const bool bToggleFrame = _pToggleTarget != nullptr && _frameIndex == _toggleFrame + 1;
+            const bool bHasManager  = getOwner() != nullptr && getOwner()->getMutableManager() != nullptr;
+            if ( bToggleFrame == false || bHasManager == false )
                 return;
             // 0 번 스텝에서 끄고 1 번 스텝에서 켠다 — 같은 그룹을 도는 중이라 이번 구간은 그대로 끝까지 돈다.
             FixedStepTickList& list = getOwner()->getMutableManager()->getFixedStepTickList();
@@ -150,7 +153,8 @@ namespace
             uint32 result = 0;
             for ( const FixedStepCallRecord& record : _listLog )
             {
-                if ( record._group == group && ( pComponent == nullptr || record._pComponent == pComponent ) )
+                const bool bSameComponent = pComponent == nullptr || record._pComponent == pComponent;
+                if ( record._group == group && bSameComponent )
                     ++result;
             }
             return result;

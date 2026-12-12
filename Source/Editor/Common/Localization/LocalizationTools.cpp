@@ -312,7 +312,8 @@ namespace sw
                 if ( bWriteTable && transaction.writeFile( writer, path, [&]()
                 { return writer.saveAsset( path, translation ); } ) == false )
                     failedPath = path;
-                if ( failedPath.has_value() == false && bWriteMemory && transaction.writeFile( writer, memoryPath, [&]()
+                const bool bWritesMemory = failedPath.has_value() == false && bWriteMemory;
+                if ( bWritesMemory && transaction.writeFile( writer, memoryPath, [&]()
                 { return writer.saveAsset( memoryPath, memory ); } ) == false )
                     failedPath = memoryPath;
                 // 되돌리지 못한 것은 `finish` 가 알리고 저널이 남아 다음 기동이 다시 한다.

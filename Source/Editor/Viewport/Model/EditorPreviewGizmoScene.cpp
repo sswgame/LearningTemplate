@@ -16,9 +16,10 @@ namespace sw::editor
 {
     bool EditorPreviewGizmo::gatherTargets( EditorPreviewPanel& panel )
     {
-        EditorSelectionSubsystem& selection = panel.getPreviewSelection();
-        Scene*                    pScene    = panel.getPreviewViewport().getScene();
-        if ( selection.isPreviewScope() == false || pScene == nullptr || pScene->getObjectManager() == nullptr )
+        EditorSelectionSubsystem& selection   = panel.getPreviewSelection();
+        Scene*                    pScene      = panel.getPreviewViewport().getScene();
+        const bool                bSceneReady = pScene != nullptr && pScene->getObjectManager() != nullptr;
+        if ( selection.isPreviewScope() == false || bSceneReady == false )
             return false;
         pScene->getObjectManager()->flushSceneTransforms(); // 기즈모가 읽는 월드 행렬을 이번 프레임 값으로
         EditorGizmoViewModel::gather( selection, _state );

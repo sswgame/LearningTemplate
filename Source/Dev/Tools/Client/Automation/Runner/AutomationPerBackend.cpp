@@ -168,9 +168,10 @@ namespace sw
                 JSONDocument document;
                 if ( document.parse( text, reportPath.str() ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
-                const JSONValue root  = document.getRoot();
-                const JSONValue items = root.get( AutomationReportKey::kItems );
-                if ( root.get( AutomationReportKey::kKind ).asString() != TestReportWriter::getKindName( TestReportKind::Scenario ) || items.isArray() == false || items.size() != 1 )
+                const JSONValue root     = document.getRoot();
+                const JSONValue items    = root.get( AutomationReportKey::kItems );
+                const bool      bOneItem = items.isArray() && items.size() == 1;
+                if ( root.get( AutomationReportKey::kKind ).asString() != TestReportWriter::getKindName( TestReportKind::Scenario ) || bOneItem == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
                 int32           exitCode = 0;
                 const bool      bExit    = root.get( AutomationReportKey::kRun ).readMember( AutomationReportKey::kExitCode, Requirement::Required, exitCode );
@@ -544,12 +545,13 @@ namespace sw
             { return lineAt( records ) == firstLine; } ) )
                 continue;
             // 측정값은 이름만 견준다. 값은 백엔드마다 달라도 보고 · 이력에는 그대로 남는다
-            if ( firstLine.has_value() && Internal::isMeasuredRecord( *firstLine ) &&
-                 std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
+            const bool bSameMeasuredLabel = firstLine.has_value() && Internal::isMeasuredRecord( *firstLine ) &&
+                                            std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
             {
                 const optional<string_view> line = lineAt( records );
                 return line.has_value() && Internal::getRecordLabel( *line ) == Internal::getRecordLabel( *firstLine );
-            } ) )
+            } );
+            if ( bSameMeasuredLabel )
                 continue;
             // 이름은 그 순번이 있는 첫 백엔드의 것이다 — 다른 백엔드의 값은 이름이 같을 때만 값으로 적는다.
             string_view label{};
@@ -777,7 +779,8 @@ namespace sw
             {
                 if ( pChild->_bLaunched )
                     Internal::observeProgress( *pChild );
-                if ( pChild->_bLaunched && ( pChild->_process.isRunning() == false || pChild->_killDeadline.isExpired() || pChild->_stallDeadline.isExpired() ) )
+                const bool bChildOver = pChild->_bLaunched && ( pChild->_process.isRunning() == false || pChild->_killDeadline.isExpired() || pChild->_stallDeadline.isExpired() );
+                if ( bChildOver )
                     finishChild( *pChild );
                 runningCount += pChild->_bLaunched ? 1 : 0;
             }
@@ -804,7 +807,8 @@ namespace sw
             const int32 childExitCode = *pChild->_exitCode;
             const bool  bSkipped      = Internal::isSkip( childExitCode );
             bAnyPassed                = bAnyPassed || childExitCode == 0;
-            if ( childExitCode != 0 && bSkipped == false && firstFailure == 0 )
+            const bool bFailed        = childExitCode != 0 && bSkipped == false;
+            if ( bFailed && firstFailure == 0 )
                 firstFailure = childExitCode;
             const LogLevel level = childExitCode == 0 || bSkipped ? LogLevel::Info : LogLevel::Error;
             if ( level == LogLevel::Error )

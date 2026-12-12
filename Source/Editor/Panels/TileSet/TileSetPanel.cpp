@@ -369,7 +369,8 @@ namespace sw::editor
         const TileVisual visual = *pVisual;
         drawVisualRow( visual );
         const optional<int32> selectedRule = _model.getSelectedRule();
-        if ( selectedRule.has_value() == false || *selectedRule < 0 || *selectedRule >= static_cast<int32>( brush._listRule.size() ) )
+        const bool            bRuleInRange = selectedRule.has_value() && 0 <= *selectedRule && *selectedRule < static_cast<int32>( brush._listRule.size() );
+        if ( bRuleInRange == false )
             return;
         const int32 ruleIndex = *selectedRule;
         // 이웃 패턴 3 × 3 — 가운데는 이 규칙이 고르는 셀이다. 단추를 누르면 상관없음(.) → 같음(o) → 다름(x) 으로 돈다(파일의 패턴 글자 그대로).

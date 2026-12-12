@@ -71,7 +71,8 @@ namespace sw::editor
         const int32     x        = MathUtil::roundToInt<int32>( pointer._position._x - mainViewportPosition._x );
         const int32     y        = MathUtil::roundToInt<int32>( pointer._position._y - mainViewportPosition._y );
         const bool      bForward = bDetached && bHovered;
-        if ( bForward && ( pointer._delta._x != 0.0f || pointer._delta._y != 0.0f ) )
+        const bool      bMoved   = pointer._delta._x != 0.0f || pointer._delta._y != 0.0f;
+        if ( bForward && bMoved )
             (void)input.postRawEvent( RawInputEvent::makeMouseMove( x, y ) ); // 큐가 차면 이 프레임의 이동만 잃는다 — 다음 이동이 위치를 다시 준다
         for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kForwardedButtons ) ); ++index )
         {

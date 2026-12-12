@@ -272,7 +272,8 @@ namespace sw
             {
                 const SurfaceDeformSubsystem* pSystem = findSystem( query );
                 float32                       arrArea[3]{};
-                if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrArea, 3 ) == false || arrArea[2] < 0.0f )
+                const bool                    bAreaRead = pSystem != nullptr && StringUtil::parseExactFloats( query._key, " ", arrArea, 3 );
+                if ( bAreaRead == false || arrArea[2] < 0.0f )
                 {
                     outValue.setText( "key must be 'x z r' (world meters, r >= 0)" );
                     return false;

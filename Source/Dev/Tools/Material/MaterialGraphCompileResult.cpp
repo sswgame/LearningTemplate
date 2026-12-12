@@ -29,6 +29,9 @@ namespace sw
     {
         struct MaterialGraphCompilerInternal
         {
+            /** @brief 줄 안의 빈칸(공백 · 탭)입니다. */
+            static bool isBlank( utf8 character ) { return character == ' ' || character == '\t'; }
+
             /** @brief 칸 이름 · HLSL 형식이 든 값 하나입니다. 형식이 `Invalid` 면 이미 문제를 남긴 값이다 — 뒤 노드가 같은 문제를 다시 알리지 않는다. */
             struct Value
             {
@@ -55,7 +58,8 @@ namespace sw
                     return false;
                 for ( const utf8 c : text )
                 {
-                    if ( CharUtil::isIdentifierChar( c ) == false && c != ' ' && c != '-' && c != '.' )
+                    const bool bAllowed = CharUtil::isIdentifierChar( c ) || c == ' ' || c == '-' || c == '.';
+                    if ( bAllowed == false )
                         return false;
                 }
                 return true;
@@ -137,9 +141,10 @@ namespace sw
                 }
                 if ( count == 0 )
                     return false;
-                const MaterialGraphValueKind resolved = type == MaterialGraphValueKind::Any ? static_cast<MaterialGraphValueKind>( count ) : type;
-                const uint32                 wanted   = static_cast<uint32>( resolved );
-                if ( wanted > 4 || ( count != 1 && count != wanted ) )
+                const MaterialGraphValueKind resolved   = type == MaterialGraphValueKind::Any ? static_cast<MaterialGraphValueKind>( count ) : type;
+                const uint32                 wanted     = static_cast<uint32>( resolved );
+                const bool                   bCountFits = count == 1 || count == wanted;
+                if ( wanted > 4 || bCountFits == false )
                     return false;
                 outValue._type = resolved;
                 if ( resolved == MaterialGraphValueKind::Float )
@@ -224,7 +229,7 @@ namespace sw
                         if ( bFile == false )
                             return "a preprocessor line ('#') cannot be in a node body";
                         size_t directive = position + 1;
-                        while ( directive < text.size() && ( text[directive] == ' ' || text[directive] == '\t' ) )
+                        while ( directive < text.size() && isBlank( text[directive] ) )
                         {
                             ++directive;
                         }
@@ -247,7 +252,7 @@ namespace sw
                     if ( position > 0 && CharUtil::isIdentifierChar( text[position - 1] ) )
                         continue;
                     size_t after = position + name.size();
-                    while ( after < text.size() && ( text[after] == ' ' || text[after] == '\t' ) )
+                    while ( after < text.size() && isBlank( text[after] ) )
                     {
                         ++after;
                     }
@@ -269,7 +274,8 @@ namespace sw
                     if ( entry.empty() )
                         continue;
                     MaterialGraphPinDecl pin;
-                    if ( MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) == false || static_cast<uint32>( pin._type ) < 1 || static_cast<uint32>( pin._type ) > 4 )
+                    const bool           bVectorPin = MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) && 1 <= static_cast<uint32>( pin._type ) && static_cast<uint32>( pin._type ) <= 4;
+                    if ( bVectorPin == false )
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
@@ -441,7 +447,8 @@ namespace sw
                     {
                         string access{ "context._user." };
                         access.append( varying._name );
-                        if ( hasAccess( _body, access ) || hasAccess( _outputLines, access ) || hasAccess( _functions, access ) )
+                        const bool bUsed = hasAccess( _body, access ) || hasAccess( _outputLines, access ) || hasAccess( _functions, access );
+                        if ( bUsed )
                             listVarying.push_back( &varying );
                     }
                     return listVarying;
@@ -512,7 +519,8 @@ namespace sw
                         }
                         for ( const MaterialGraphValue& value : node._listValue )
                         {
-                            if ( bSubgraphNode == false && hasInput( value._name ) == false && pKind->findSetting( value._name ) == nullptr )
+                            const bool bUnknownValue = bSubgraphNode == false && hasInput( value._name ) == false && pKind->findSetting( value._name ) == nullptr;
+                            if ( bUnknownValue )
                             {
                                 string message{ "kind has no setting or input named '" };
                                 message.append( value._name ).append( "'" );
@@ -578,8 +586,9 @@ namespace sw
                     MaterialGraphValueKind resolved = MaterialGraphValueKind::Float;
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
-                        const MaterialGraphValueKind type = listInput[index]._type;
-                        if ( kind.getInput( index )._type != MaterialGraphValueKind::Any || type == MaterialGraphValueKind::Invalid || type == MaterialGraphValueKind::Float )
+                        const MaterialGraphValueKind type         = listInput[index]._type;
+                        const bool                   bWiredVector = type != MaterialGraphValueKind::Invalid && type != MaterialGraphValueKind::Float;
+                        if ( kind.getInput( index )._type != MaterialGraphValueKind::Any || bWiredVector == false )
                             continue;
                         if ( resolved != MaterialGraphValueKind::Float && resolved != type )
                         {
@@ -596,8 +605,10 @@ namespace sw
                 /** @brief 파라미터 노드의 머티리얼 칸을 올리고 칸 이름을 돌려줍니다. 같은 이름 · 같은 형식은 한 칸을 함께 쓴다. 문제가 있으면 빈 글입니다. */
                 [[nodiscard]] string registerParameter( const MaterialGraphNodeKind& kind, const MaterialGraphNodeDef& node, string_view scope )
                 {
-                    const string localName = readSettingText( kind, node, "Parameter" );
-                    if ( StringUtil::isIdentifier( localName ) == false || localName.front() != '_' || MaterialPacking::isPaddingMember( localName ) || localName == "_alphaCutoff" )
+                    const string localName       = readSettingText( kind, node, "Parameter" );
+                    const bool   bUnderscoreName = StringUtil::isIdentifier( localName ) && localName.front() == '_';
+                    const bool   bReservedName   = bUnderscoreName && ( MaterialPacking::isPaddingMember( localName ) || localName == "_alphaCutoff" );
+                    if ( bUnderscoreName == false || bReservedName )
                     {
                         string message{ "parameter name '" };
                         message.append( localName ).append( "' must be an identifier starting with '_' and not _alphaCutoff or _swPad*" );
@@ -1494,7 +1505,8 @@ namespace sw
         }
         hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( fieldLines.makeFieldLines() ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
-        if ( session._bEmissive && ( shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair ) )
+        const bool bSkeletonEmissiveHook = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
+        if ( session._bEmissive && bSkeletonEmissiveHook )
             hlsl.append( "#define SW_MATERIAL_GRAPH_EMISSIVE\n" );
         if ( shadingModel._id == ShadingModelID::Hair )
             hlsl.append( "#define SW_MATERIAL_GRAPH_HAIR\n" );

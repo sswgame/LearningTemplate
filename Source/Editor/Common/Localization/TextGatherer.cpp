@@ -376,8 +376,9 @@ namespace sw
                         _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                         return;
                     }
-                    const bool bLast = argumentIndex + 1 == literalCount;
-                    if ( _cursor.isAtEnd() || ( bLast == false && _cursor.peek() != ',' ) )
+                    const bool bLast       = argumentIndex + 1 == literalCount;
+                    const bool bBrokenList = _cursor.isAtEnd() || ( bLast == false && _cursor.peek() != ',' );
+                    if ( bBrokenList )
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
                         issueText.assignFormatTruncated( "%#%#", macroName,
@@ -449,7 +450,9 @@ namespace sw
                     const string_view word = _cursor.readIdentifier();
                     if ( word.empty() == false )
                     {
-                        if ( bAfterColon == false && enumName.empty() && word != "class" && word != "struct" )
+                        const bool bNameExpected = bAfterColon == false && enumName.empty();
+                        const bool bTypeKeyword  = word == "class" || word == "struct";
+                        if ( bNameExpected && bTypeKeyword == false )
                             enumName = word;
                         continue;
                     }
@@ -546,7 +549,8 @@ namespace sw
                     if ( _cursor.isAtEnd() )
                         return;
                     const utf8 character = _cursor.peek();
-                    if ( depth == 0 && ( character == ',' || character == '}' ) )
+                    const bool bValueEnd = character == ',' || character == '}';
+                    if ( depth == 0 && bValueEnd )
                         return;
                     if ( character == kDoubleQuote || character == kSingleQuote )
                     {
@@ -882,7 +886,8 @@ namespace sw
             text._source  = string( textOrKey );
             text._context = string( context );
         }
-        if ( maxLength != 0 && ( text._maxLength == 0 || maxLength < text._maxLength ) )
+        const bool bShorter = text._maxLength == 0 || maxLength < text._maxLength;
+        if ( maxLength != 0 && bShorter )
             text._maxLength = maxLength;
         if ( bAdded == false )
             return;

@@ -242,11 +242,12 @@ namespace sw::editor
             if ( EditorViewportProjectionUtil::projectHandle( viewProjection, handle._center, handle._direction, handle._position, imagePosition, imageSize, screen ) == false )
                 continue;
             Internal::recordHandle( handleIndex, screen );
-            const bool    bActive  = _handleTracker.isDragging() && handle.isSameHandle( active );
-            const float32 dx       = mouse.x - screen.x;
-            const float32 dy       = mouse.y - screen.y;
-            const float32 distance = ::sqrtf( dx * dx + dy * dy );
-            if ( _handleTracker.isDragging() == false && bRay && ImGui::IsWindowHovered() && distance <= hoveredDistance )
+            const bool    bActive   = _handleTracker.isDragging() && handle.isSameHandle( active );
+            const float32 dx        = mouse.x - screen.x;
+            const float32 dy        = mouse.y - screen.y;
+            const float32 distance  = ::sqrtf( dx * dx + dy * dy );
+            const bool    bCanHover = _handleTracker.isDragging() == false && bRay && ImGui::IsWindowHovered();
+            if ( bCanHover && distance <= hoveredDistance )
             {
                 hoveredDistance = distance;
                 pHovered        = &handle;
@@ -431,7 +432,8 @@ namespace sw::editor
     {
         const float2 imagePosition = getPreviewViewport().getImagePosition();
         const float2 imageSize     = getPreviewViewport().getImageSize();
-        if ( _ragdollState._bHasRagdoll == SW_FALSE || imageSize._x <= 0.0f || imageSize._y <= 0.0f )
+        const bool   bEmptyImage   = imageSize._x <= 0.0f || imageSize._y <= 0.0f;
+        if ( _ragdollState._bHasRagdoll == SW_FALSE || bEmptyImage )
             return;
         float4x4 viewProjection{};
         float3   eye{};

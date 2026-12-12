@@ -102,7 +102,8 @@ namespace sw::editor
             _state._bufferLayout = BufferViewLayout::make( _state._bufferContent._entry._elementSize, _scalar, findSelectedMembers() );
         }
         // 기다리던 읽기가 도착했으면 받는다(다른 요청의 결과는 버린다 — 고르기를 바꾼 사이 도착).
-        if ( _pendingBufferSerial != 0 && pRegistry->getBufferContentSerial() == _pendingBufferSerial && pRegistry->copyBufferContent( _state._bufferContent ) )
+        const bool bContentArrived = _pendingBufferSerial != 0 && pRegistry->getBufferContentSerial() == _pendingBufferSerial;
+        if ( bContentArrived && pRegistry->copyBufferContent( _state._bufferContent ) )
         {
             _pendingBufferSerial = 0;
             _state._bufferLayout = BufferViewLayout::make( _state._bufferContent._entry._elementSize, _scalar, findSelectedMembers() );
@@ -125,8 +126,9 @@ namespace sw::editor
         FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
         for ( const RenderGraphSnapshotPass& pass : graph._listPass )
         {
-            float64 milliseconds = -1.0;
-            if ( pProfiler == nullptr || GPUTimingRow::findMilliseconds( *pProfiler, pass._name.c_str(), milliseconds ) == false || milliseconds <= 0.0 )
+            float64    milliseconds = -1.0;
+            const bool bTimeFound   = pProfiler != nullptr && GPUTimingRow::findMilliseconds( *pProfiler, pass._name.c_str(), milliseconds );
+            if ( bTimeFound == false || milliseconds <= 0.0 )
                 milliseconds = -1.0;
             _state._listPassMilliseconds.push_back( static_cast<float32>( milliseconds ) );
         }
@@ -265,8 +267,9 @@ namespace sw::editor
             const RenderGraphSnapshotPass& pass = snapshot._listPass[passIndex];
             for ( const RenderGraphSnapshotAccess& access : pass._listAccess )
             {
-                const bool bRead = isRenderGraphWriteAccess( access._access ) == false || access._access == RenderGraphAccess::UnorderedAccess;
-                if ( bRead == false || access._resource >= listLastWriter.size() || listLastWriter[access._resource].has_value() == false )
+                const bool bRead        = isRenderGraphWriteAccess( access._access ) == false || access._access == RenderGraphAccess::UnorderedAccess;
+                const bool bWriterKnown = access._resource < listLastWriter.size() && listLastWriter[access._resource].has_value();
+                if ( bRead == false || bWriterKnown == false )
                     continue;
                 const uint32 fromPass = *listLastWriter[access._resource];
                 if ( fromPass == passIndex )

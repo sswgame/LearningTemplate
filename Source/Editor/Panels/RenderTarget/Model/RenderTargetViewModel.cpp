@@ -303,9 +303,10 @@ namespace sw::editor
     {
         if ( _pSnapshotTextureID != nullptr || _snapshotHandle.isReady() == false )
             return;
-        EditorRenderViewSubsystem* pRenderView = findRenderView();
-        const Texture2D*           pTexture    = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _snapshotPath );
-        if ( pTexture == nullptr || pTexture->isRHIValid() == false || pRenderView == nullptr )
+        EditorRenderViewSubsystem* pRenderView   = findRenderView();
+        const Texture2D*           pTexture      = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _snapshotPath );
+        const bool                 bTextureReady = pTexture != nullptr && pTexture->isRHIValid();
+        if ( bTextureReady == false || pRenderView == nullptr )
             return;
         _pSnapshotTextureID = pRenderView->registerUITexture( pTexture->getHandle(), pTexture->getRenderTargetColorSpace() );
     }
@@ -353,8 +354,9 @@ namespace sw::editor
         // 도착한 결과를 받는다. 다른 타깃의 결과(고르기를 바꾼 사이 도착)는 버리고 다시 읽는다.
         if ( _pendingReadbackSerial != 0 && registry.getReadbackSerial() == _pendingReadbackSerial )
         {
-            _pendingReadbackSerial = 0;
-            if ( registry.copyReadback( _snapshot ) && _snapshot._texture == pSelected->_texture && _snapshot._mip == _mip )
+            _pendingReadbackSerial   = 0;
+            const bool bSelectedRead = registry.copyReadback( _snapshot ) && _snapshot._texture == pSelected->_texture && _snapshot._mip == _mip;
+            if ( bSelectedRead )
                 _bSnapshotImageDirty = SW_TRUE;
         }
 

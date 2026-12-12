@@ -148,7 +148,8 @@ namespace sw
             ++_failedStageCount;
             if ( _firstNonPassResult == AutomationResult::Passed )
                 _firstNonPassResult = result;
-            if ( bContinueAfterFailure == false || bHasNext == false || bRepeatedStop )
+            const bool bChainStops = bContinueAfterFailure == false || bHasNext == false || bRepeatedStop;
+            if ( bChainStops )
             {
                 _bFinished         = SW_TRUE;
                 _finalResult       = _firstNonPassResult;
@@ -209,7 +210,8 @@ namespace sw
             text.appendFormat( ": %#", line );
         if ( result != AutomationResult::Passed && _skippedStageCount > 0 )
             text.appendFormat( " - %# later stage(s) skipped", _skippedStageCount );
-        if ( result != AutomationResult::Passed && _repeatedFailureLine.empty() == false && _bFinished == SW_TRUE )
+        const bool bStoppedOnRepeat = _repeatedFailureLine.empty() == false && _bFinished == SW_TRUE;
+        if ( result != AutomationResult::Passed && bStoppedOnRepeat )
             text.appendFormat( " - %#", _repeatedFailureLine );
         return string( text.view() );
     }

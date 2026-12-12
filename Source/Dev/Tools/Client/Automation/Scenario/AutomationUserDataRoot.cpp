@@ -156,7 +156,8 @@ namespace sw
         {
             const optional<AbsolutePath> personPath = AbsolutePath::tryMake( folder );
             bool                         bPerson    = PathText::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot );
-            if ( bPerson == false && statePath.has_value() && personPath.has_value() )
+            const bool                   bBothPaths = statePath.has_value() && personPath.has_value();
+            if ( bPerson == false && bBothPaths )
                 bPerson = target.has_value() == false || target->canReach( *personPath, RootInclusion::IncludeRoot );
             if ( bPerson )
             {

@@ -732,9 +732,10 @@ namespace sw
                             return DevCommandFailure::make( read.error()._reason );
                     }
                 }
-                float64  seconds{ 0.0 };
-                Duration length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
-                if ( StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0 || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
+                float64    seconds{ 0.0 };
+                Duration   length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
+                const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
+                if ( bNoPositiveSeconds || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
                 return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, "Game", budget );
             }

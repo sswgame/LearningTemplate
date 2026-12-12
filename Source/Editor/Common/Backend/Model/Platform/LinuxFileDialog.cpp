@@ -172,7 +172,9 @@ namespace sw
                 if ( exitCode.has_value() == false || *exitCode != 0 )
                     return nullopt;
 
-                while ( output.empty() == false && ( output.back() == '\n' || output.back() == '\r' ) )
+                const auto isLineEnd = []( utf8 character )
+                { return character == '\n' || character == '\r'; };
+                while ( output.empty() == false && isLineEnd( output.back() ) )
                 {
                     output.pop_back();
                 }

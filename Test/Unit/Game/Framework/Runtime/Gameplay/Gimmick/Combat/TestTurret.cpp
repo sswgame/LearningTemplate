@@ -42,7 +42,8 @@ namespace
 
         bool raycast( const float3& from, const float3& to, uint64 /*ignoreObjectID*/, WorldRayHit& outHit ) const override
         {
-            if ( _bWall == SW_FALSE || from._z >= _wallZ || to._z < _wallZ )
+            const bool bStaysOnOneSide = from._z >= _wallZ || to._z < _wallZ;
+            if ( _bWall == SW_FALSE || bStaysOnOneSide )
                 return false;
             outHit._fraction = ( _wallZ - from._z ) / ( to._z - from._z );
             outHit._point    = from + ( to - from ) * outHit._fraction;

@@ -326,7 +326,8 @@ namespace sw::editor
                       { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
             bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( gamePacksFolder ) );
-        if ( ( selectedFolder.empty() || bInHiddenGamePack ) && _listRoot.empty() == false )
+        const bool bNeedsRoot = selectedFolder.empty() || bInHiddenGamePack;
+        if ( bNeedsRoot && _listRoot.empty() == false )
             openFolder( _listRoot.front()._absolutePath );
 
         _bRootsDirty = SW_FALSE;
@@ -445,7 +446,8 @@ namespace sw::editor
             const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._name );
             const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false &&
                                  VectorUtil::contains( _listExpandedSourceID, PathText::normalizePath( entry._ownerSourceID ).str() ) == false;
-            if ( bPassesType && bFolded == false && filter.matches( entry._name ) )
+            const bool bListed = bPassesType && bFolded == false;
+            if ( bListed && filter.matches( entry._name ) )
                 outListVisible.push_back( &entry );
         }
     }
@@ -623,7 +625,8 @@ namespace sw::editor
     {
         // 옮기기 하나가 역색인을 다시 읽게 하므로 다음 옮기기는 역색인이 다시 따라온 뒤에 돈다.
         ContentBrowserMoveQueue::Move move;
-        if ( _pendingMoves.isEmpty() || findCurrentReferenceIndex() == nullptr || _pendingMoves.takeNext( move ) == false )
+        const bool                    bMoveTaken = _pendingMoves.isEmpty() == false && findCurrentReferenceIndex() != nullptr && _pendingMoves.takeNext( move );
+        if ( bMoveTaken == false )
             return;
         if ( move._bRename )
             (void)commitRename( move._newName ); // 실패(이름 규칙 · 이미 있음)는 moveAsset 이 알린다

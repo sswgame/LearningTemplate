@@ -172,8 +172,9 @@ namespace sw::editor
         // 지금 등록되지 않은 섹션(먼저 내려간 모듈 — 모듈이 내려갈 때마다 저장한다)은 파일에 있던 그대로 둔다. 등록된 섹션만으로 새로 쓰면
         // 종료 중 앞서 내려간 모듈의 값이 지워져 다시 켜면 기본값이었다(테마 액센트 — statedir/savedstate).
         JSONDocument previous;
-        const bool   bHasFile = FileUtil::isRegularFile( filePath );
-        if ( bHasFile && ( previous.loadFromFile( filePath ) == false || previous.getRoot().isObject() == false ) )
+        const bool   bHasFile    = FileUtil::isRegularFile( filePath );
+        const bool   bUnreadable = bHasFile && ( previous.loadFromFile( filePath ) == false || previous.getRoot().isObject() == false );
+        if ( bUnreadable )
         {
             // 깨진 파일을 새 글로 덮으면 사용자가 고친 값이 사라진다. 치울 수 있을 때만 새로 쓴다.
             if ( EditorUserFile::quarantineCorruptFile( filePath, "not a JSON object" ) == false )

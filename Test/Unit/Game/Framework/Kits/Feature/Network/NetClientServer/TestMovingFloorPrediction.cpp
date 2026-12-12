@@ -157,7 +157,8 @@ namespace
             if ( 10 < tick && tick < walkFromTick )
                 outSlip = MathUtil::max( outSlip, float3::getDistance( firstLocal, client.computeFloorLocal( tick ) ) );
             // 서버는 지연 뒤에, 세 틱치를 한 프레임에 몰아 받는다 — 바닥은 명령마다 그 명령의 틱이다.
-            while ( tick > kDelayTicks && tick % 3u == 0u && serverTick < tick - kDelayTicks )
+            const bool bBatchTick = tick > kDelayTicks && tick % 3u == 0u; // 고리 안에서 tick 은 바뀌지 않는다
+            while ( bBatchTick && serverTick < tick - kDelayTicks )
             {
                 ++serverTick;
                 server.step( makeInput( serverTick, walkFromTick ) );

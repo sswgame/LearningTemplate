@@ -262,8 +262,8 @@ namespace sw
                              MemorySnapshotInternal::readHeaderField( text, offset, "gpu", outSnapshot._gpuDescription ) &&
                              MemorySnapshotInternal::readHeaderField( text, offset, "cpu", cpuText ) &&
                              MemorySnapshotInternal::readHeaderField( text, offset, "gpubytes", gpuBytesText );
-        if ( bHeader == false || StringUtil::parseUint64( cpuText, outSnapshot._cpuLiveBytes ) == false ||
-             StringUtil::parseUint64( gpuBytesText, outSnapshot._gpuLiveBytes ) == false )
+        const bool bLiveBytesRead = bHeader && StringUtil::parseUint64( cpuText, outSnapshot._cpuLiveBytes ) && StringUtil::parseUint64( gpuBytesText, outSnapshot._gpuLiveBytes );
+        if ( bLiveBytesRead == false )
             return false;
 
         vector<string_view> listField;
@@ -273,8 +273,9 @@ namespace sw
             if ( StringUtil::takeLine( text, offset, line ) == false )
                 return false;
             MemorySnapshotInternal::splitTabs( line, listField );
-            uint64 rowCount{ 0 };
-            if ( listField.size() != 3 || listField[0] != "sheet" || listField[1] != schema._pName || StringUtil::parseUint64( listField[2], rowCount ) == false )
+            uint64     rowCount{ 0 };
+            const bool bSheetHeader = listField.size() == 3 && listField[0] == "sheet" && listField[1] == schema._pName && StringUtil::parseUint64( listField[2], rowCount );
+            if ( bSheetHeader == false )
                 return false;
             MemorySheet& sheet = outSnapshot._arrSheet[sheetIndex];
             // 줄 수는 받은 글의 값이다. 한 줄은 한 바이트 이상이라 남은 글보다 많이 잡지 않는다(깨진 수가 거대한 예약으로 멈추지 않게).

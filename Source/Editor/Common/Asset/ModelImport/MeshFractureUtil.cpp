@@ -1194,7 +1194,8 @@ namespace sw::editor
             {
                 if ( fractureSettings._volume == FractureVolume::Hull )
                     MeshFractureUtil::makeConvexHull( listWelded, outListVolume );
-                if ( fractureSettings._volume == FractureVolume::Bounds || ( fractureSettings._volume == FractureVolume::Hull && outListVolume.empty() ) )
+                const bool bHullEmpty = fractureSettings._volume == FractureVolume::Hull && outListVolume.empty();
+                if ( fractureSettings._volume == FractureVolume::Bounds || bHullEmpty )
                     MeshFractureInternal::makeBoundsVolume( listWelded, outListVolume );
                 if ( bProxy == false )
                     outListVolume = listWelded;

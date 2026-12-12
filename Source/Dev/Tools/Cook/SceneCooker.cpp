@@ -297,8 +297,9 @@ namespace sw
                 if ( doc._sceneSettings._hlodMergeMaxInstanceCount == 0 )
                     return CookOutputResult::Skipped;
                 MeshAssetData data{};
-                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false || SceneCellSplitter::split( services, doc, scenePath.str() ) == false ||
-                     SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data ) == false )
+                const bool    bMeshBuilt = SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) && SceneCellSplitter::split( services, doc, scenePath.str() ) &&
+                                        SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data );
+                if ( bMeshBuilt == false )
                     return CookOutputResult::Failed;
                 if ( data._listSection.empty() )
                     return CookOutputResult::Skipped;
@@ -810,7 +811,9 @@ namespace sw
             const bool bAnchorMember   = node._instanceAnchorFileID != 0 && uniquePackedAnchor.count( node._instanceAnchorFileID ) != 0;
             const bool bTopSceneObject = bPackTop && node._instanceAnchorFileID == 0;
             const auto objectIt        = mapObjectByFileID.find( node._fileID );
-            if ( ( bAnchorMember == false && bTopSceneObject == false ) || node._sceneInstance.empty() == false || uniqueReferenced.count( node._fileID ) != 0 || objectIt == mapObjectByFileID.end() )
+            const bool bPackScope      = bAnchorMember || bTopSceneObject;
+            const bool bFreeObject     = node._sceneInstance.empty() && uniqueReferenced.count( node._fileID ) == 0 && objectIt != mapObjectByFileID.end();
+            if ( bPackScope == false || bFreeObject == false )
                 continue;
             const GameObject* pObject  = objectIt->second;
             const auto        ownerIt  = mapObjectByFileID.find( node._instanceAnchorFileID );
@@ -824,7 +827,8 @@ namespace sw
                 arrText[keyIndex] = PropertySerializer::formatPropertyText( *arrMeshProp[keyIndex], ObjectAddress{ pMesh }, context );
             }
             // 묶은 인스턴스는 정적 그리기만 싣는다 — 움직이는 메시 · 사용자 값(인스턴스마다 다른 셰이더 값)은 그대로 둔다.
-            if ( arrText[kStatic] != "true" || arrText[kCustomData0] != zeroDataText || arrText[kCustomData1] != zeroDataText )
+            const bool bStaticPlainDraw = arrText[kStatic] == "true" && arrText[kCustomData0] == zeroDataText && arrText[kCustomData1] == zeroDataText;
+            if ( bStaticPlainDraw == false )
                 continue;
             const uint64                ownerFileID = bAnchorMember ? node._instanceAnchorFileID : 0;
             const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPointer( pMesh ) ); // 형식은 위에서 맞췄다

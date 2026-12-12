@@ -138,7 +138,8 @@ namespace
             {
                 line            = line.substr( 0, line.find( "//" ) );
                 const size_t at = line.find( name );
-                if ( at != string_view::npos && at > 0 && line[at - 1] == ' ' && line.substr( at + name.size(), 1 ) == ";" )
+                const bool   bAfterSpace = at != string_view::npos && at > 0 && line[at - 1] == ' ';
+                if ( bAfterSpace && line.substr( at + name.size(), 1 ) == ";" )
                     return true;
             }
             return false;

@@ -291,7 +291,8 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             continue;
         string      text;
         XMLDocument doc;
-        if ( FileUtil::readTextFile( normalized, text ).has_value() == false || doc.parse( text, normalized.str() ) == false || doc.getRoot().isValid() == false )
+        const bool  bDocumentRead = FileUtil::readTextFile( normalized, text ).has_value() && doc.parse( text, normalized.str() ) && doc.getRoot().isValid();
+        if ( bDocumentRead == false )
             continue; // 읽지 못하는 글은 런타임 검증의 몫이다
         scan._relativePath = string( relativePath );
         scan._pRule        = Util::findRule( rules, relativePath );

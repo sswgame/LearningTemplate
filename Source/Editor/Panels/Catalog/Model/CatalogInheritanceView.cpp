@@ -339,7 +339,8 @@ namespace sw::editor
         string     text;
         string     flatText;
         ParentFile file;
-        if ( _pSource->readText( assetID, text ) == false || DataCatalogInheritance::flatten( text, assetID, _schema, *_pSource, flatText ) == false || file._doc.parse( flatText, assetID ) == false )
+        const bool bParsed = _pSource->readText( assetID, text ) && DataCatalogInheritance::flatten( text, assetID, _schema, *_pSource, flatText ) && file._doc.parse( flatText, assetID );
+        if ( bParsed == false )
         {
             _error = "A base file could not be read: ";
             _error += assetID;

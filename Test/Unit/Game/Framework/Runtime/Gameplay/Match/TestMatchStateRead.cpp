@@ -41,7 +41,8 @@ namespace
             const size_t      teamAt     = sw::StateIOTestUtil::computeReflectedBytes( written ) - kMatchTailBytes - kAfterTeamBytes - sizeof( int32 );
             const size_t      attackerAt = teamAt - sizeof( float32 ) - computeTimerBytes() - kAttackerToTimerBytes;
             // 바탕을 만들지 못하면 거짓 — 고치지 않은 값의 읽기(`readFixture( 0, 0 )`)가 참이어야 하므로 거기서 드러난다
-            if ( bAdded == false || sw::StateIOTestUtil::overwrite( listBytes, teamAt, team ) == false || sw::StateIOTestUtil::overwrite( listBytes, attackerAt, attacker ) == false )
+            const bool bFixtureBuilt = bAdded && sw::StateIOTestUtil::overwrite( listBytes, teamAt, team ) && sw::StateIOTestUtil::overwrite( listBytes, attackerAt, attacker );
+            if ( bFixtureBuilt == false )
                 return false;
 
             sw::MatchState state;

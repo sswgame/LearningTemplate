@@ -50,7 +50,9 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
     sw::string state    = *saved;
     size_t     position = state.find( "\"SceneComponent\"" );
     SW_REQUIRE_TRUE( position != sw::string::npos );
-    while ( position > 0 && ( state[position - 1] == ' ' || state[position - 1] == '\n' || state[position - 1] == '\r' || state[position - 1] == '\t' ) )
+    const auto isBlank = []( sw::string::value_type character )
+    { return character == ' ' || character == '\n' || character == '\r' || character == '\t'; };
+    while ( position > 0 && isBlank( state[position - 1] ) )
     {
         --position;
     }

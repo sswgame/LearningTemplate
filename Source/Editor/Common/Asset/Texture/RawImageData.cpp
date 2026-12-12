@@ -236,9 +236,10 @@ namespace sw::editor
             const int32 y = static_cast<int32>( index ) / width;
             for ( const auto& offset : RawImageDataInternal::kArrNeighborOffset )
             {
-                const int32 nx = x + offset[0];
-                const int32 ny = y + offset[1];
-                if ( nx < 0 || ny < 0 || nx >= width || ny >= height )
+                const int32 nx      = x + offset[0];
+                const int32 ny      = y + offset[1];
+                const bool  bInside = 0 <= nx && nx < width && 0 <= ny && ny < height;
+                if ( bInside == false )
                     continue;
                 function( static_cast<uint32>( ny * width + nx ) );
             }
@@ -295,7 +296,10 @@ namespace sw::editor
     bool RawImageData::copyChannelFrom( const RawImageData& source, uint32 targetChannel )
     {
         const size_t pixelCount = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
-        if ( targetChannel >= static_cast<uint32>( kChannelCount ) || source._width != _width || source._height != _height || source._bytes.size() < pixelCount * kChannelCount || _bytes.size() < pixelCount * kChannelCount )
+        const bool   bSameSize  = source._width == _width && source._height == _height;
+        const bool   bHasPixels = source._bytes.size() >= pixelCount * kChannelCount && _bytes.size() >= pixelCount * kChannelCount;
+        const bool   bCanCopy   = targetChannel < static_cast<uint32>( kChannelCount ) && bSameSize && bHasPixels;
+        if ( bCanCopy == false )
             return false;
         for ( size_t index = 0; index < pixelCount; ++index )
         {

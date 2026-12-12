@@ -147,7 +147,8 @@ namespace
             {
                 const int32 routerJob = _router.poll();
                 const int32 storeJob  = _store.pollCompletions();
-                if ( routerJob == 0 && storeJob == 0 && _cache.getPendingCount() == 0 )
+                const bool  bIdle     = routerJob == 0 && storeJob == 0 && _cache.getPendingCount() == 0;
+                if ( bIdle )
                     return;
             }
         }

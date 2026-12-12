@@ -113,7 +113,8 @@ namespace sw::editor
 
     string_view HierarchyFilter::findTypeFilter( string_view filter )
     {
-        if ( filter.size() < 2 || filter[0] != 't' || filter[1] != ':' )
+        const bool bTypePrefix = filter.size() >= 2 && filter[0] == 't' && filter[1] == ':';
+        if ( bTypePrefix == false )
             return {};
         return filter.substr( 2 );
     }

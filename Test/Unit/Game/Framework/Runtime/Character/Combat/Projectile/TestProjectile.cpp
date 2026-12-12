@@ -74,7 +74,8 @@ namespace
                     bHit             = true;
                 }
             }
-            if ( bHit == false && to._x >= _wallX && from._x < _wallX )
+            const bool bCrossesWall = to._x >= _wallX && from._x < _wallX;
+            if ( bHit == false && bCrossesWall )
             {
                 const float32 ratio = ( _wallX - from._x ) / ( to._x - from._x );
                 outHit._position    = from + segment * ratio;

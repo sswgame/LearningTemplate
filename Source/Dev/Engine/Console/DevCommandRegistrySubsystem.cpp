@@ -51,8 +51,9 @@ namespace sw
 
     bool DevCommandRegistrySubsystem::readIntArgument( string_view argument, int32 minValue, int32 maxValue, int32& outValue )
     {
-        int32 value{ 0 };
-        if ( StringUtil::parseInt( argument, value ) == false || value < minValue || value > maxValue )
+        int32      value{ 0 };
+        const bool bInRange = StringUtil::parseInt( argument, value ) && minValue <= value && value <= maxValue;
+        if ( bInRange == false )
             return false;
         outValue = value;
         return true;
@@ -60,8 +61,9 @@ namespace sw
 
     bool DevCommandRegistrySubsystem::readInt64Argument( string_view argument, int64 minValue, int64 maxValue, int64& outValue )
     {
-        int64 value{ 0 };
-        if ( StringUtil::parseInt64( argument, value ) == false || value < minValue || value > maxValue )
+        int64      value{ 0 };
+        const bool bInRange = StringUtil::parseInt64( argument, value ) && minValue <= value && value <= maxValue;
+        if ( bInRange == false )
             return false;
         outValue = value;
         return true;
@@ -71,7 +73,8 @@ namespace sw
     {
         float32 value{ 0.0f };
         // 비교를 뒤집어 NaN 도 범위 밖으로 친다
-        if ( StringUtil::parseFloat( argument, value ) == false || ( minValue <= value && value <= maxValue ) == false )
+        const bool bInRange = StringUtil::parseFloat( argument, value ) && minValue <= value && value <= maxValue;
+        if ( bInRange == false )
             return false;
         outValue = value;
         return true;

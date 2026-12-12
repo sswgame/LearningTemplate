@@ -111,7 +111,8 @@ namespace
 
         [[nodiscard]] bool initialize( const utf8* pSceneXML = kJRPGSceneXML )
         {
-            if ( _catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const JRPGCatalog>( &_catalog ) == false )
+            const bool bCatalogBound = _catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const JRPGCatalog>( &_catalog );
+            if ( bCatalogBound == false )
                 return false;
             if ( _itemCatalog.loadFromDetachedText( kJRPGItemXML, "JRPGGameModeTest" ) == false || _scope.registerBorrowed<const ItemCatalog>( &_itemCatalog ) == false )
                 return false;

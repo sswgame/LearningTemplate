@@ -78,9 +78,10 @@ namespace sw
 
             static DevCommandResult runThread( const vector<string>& listArgument )
             {
-                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-                uint32                            thread     = 0;
-                if ( pInspector == nullptr || listArgument.size() != 1 || parseCoordinate( listArgument[0], thread ) == false )
+                GPUPixelInspectorSubsystem* const pInspector  = engine::findSubsystem<GPUPixelInspectorSubsystem>();
+                uint32                            thread      = 0;
+                const bool                        bThreadRead = pInspector != nullptr && listArgument.size() == 1 && parseCoordinate( listArgument[0], thread );
+                if ( bThreadRead == false )
                     return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

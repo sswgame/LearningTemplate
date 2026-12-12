@@ -254,7 +254,8 @@ namespace sw::editor
 
         // 미리보기 창의 선택을 겨누면 그 창 씬의 오브젝트를 보인다. 잠금은 메인 선택의 오브젝트에만 쓴다.
         const EditorSelectionSubsystem* pFocusedSelection = editor::getFocusedSelection();
-        if ( _lockedObjectID == 0 && pFocusedSelection != nullptr && pFocusedSelection->isPreviewScope() )
+        const bool                      bPreviewFocused   = pFocusedSelection != nullptr && pFocusedSelection->isPreviewScope();
+        if ( _lockedObjectID == 0 && bPreviewFocused )
         {
             const Scene* pPreviewScene = pFocusedSelection->getScene();
             outState._previewSceneName = pPreviewScene != nullptr ? pPreviewScene->getName().c_str() : "?";

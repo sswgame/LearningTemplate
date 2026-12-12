@@ -268,7 +268,8 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::ensureTargetSize( EditorViewTarget& view, uint32 width, uint32 height )
     {
-        if ( width == 0 || height == 0 || _pRHIDevice == nullptr )
+        const bool bEmptySize = width == 0 || height == 0;
+        if ( bEmptySize || _pRHIDevice == nullptr )
             return;
         const bool bAlreadyRequested = width == view.getRequestedWidth() && height == view.getRequestedHeight() && ( view._texture.isValid() || view._pendingTexture.isValid() );
         if ( bAlreadyRequested == false )

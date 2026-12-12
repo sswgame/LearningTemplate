@@ -350,7 +350,8 @@ namespace sw
                                       AssetComposer::mergeLayer( layerText, layerID, AssetComposeContext::forDocument(), target, mergedText );
                         }
                         XMLDocument doc;
-                        if ( bMerged && doc.parse( mergedText, target ) && references.validateDocumentAndReport( doc.getRoot(), target ) )
+                        const bool  bComposedValid = bMerged && doc.parse( mergedText, target ) && references.validateDocumentAndReport( doc.getRoot(), target );
+                        if ( bComposedValid )
                             continue;
                         SW_LOG_ERROR_ID( "PackCooker.BrokenLayeredCatalog", "Pack cook: '%#' with its asset layers (last '%#') does not compose or names ids that are not in it (rules in %#)", target,
                                          mapTargetLayer[target].back(), DataCatalogReferenceRules::kTableAssetID );
@@ -418,10 +419,11 @@ namespace sw
                         if ( AssetIO::readTextFile( file._absolutePath, text ) == false || check.isMentioned( text ) == false )
                             continue;
                         // 쿠킹본을 따로 만드는 종류(씬 · 프리팹)는 펼치지 않는다. 그 쿠커가 펼치고, 칸 값은 원문에 적힌 그대로다. 층은 부모(원본)가 읽을 때 정해지므로 적힌 행과 값만 본다.
-                        string flatText;
-                        bool   bComposed = false;
-                        if ( AssetCookPath::isCookableSource( file._assetID ) == false && isLayerFile( selection, file._assetID ) == false &&
-                             AssetComposer::compose( text, file._absolutePath.str(), AssetComposeContext::forPackCook( source ), flatText, bComposed ) == false )
+                        string     flatText;
+                        bool       bComposed      = false;
+                        const bool bComposeFailed = AssetCookPath::isCookableSource( file._assetID ) == false && isLayerFile( selection, file._assetID ) == false &&
+                                                    AssetComposer::compose( text, file._absolutePath.str(), AssetComposeContext::forPackCook( source ), flatText, bComposed ) == false;
+                        if ( bComposeFailed )
                         {
                             SW_LOG_ERROR_ID( "PackCooker.CatalogKeyFlattenFailed", "Pack cook: could not flatten '%#' to check catalog keys", file._absolutePath.str() );
                             bRead = false;
@@ -595,7 +597,8 @@ namespace sw
                 // 셋 다 돈다 — 한 번에 모두 알린다.
                 const bool bLayersValid  = validateLayeredCatalogs( params, source, outSelection );
                 const bool bSourcesValid = validateCookedSources( outSelection, listCandidates );
-                if ( validateCatalogKeys( params, outSelection, listCandidates ) == false || bLayersValid == false || bSourcesValid == false )
+                const bool bAllValid     = validateCatalogKeys( params, outSelection, listCandidates ) && bLayersValid && bSourcesValid;
+                if ( bAllValid == false )
                     return false;
                 return planSceneChunks( config, graph, outSelection );
             }
@@ -929,7 +932,8 @@ namespace sw
                 if ( references.isRootMentioned( packedText ) )
                 {
                     XMLDocument doc;
-                    if ( doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false )
+                    const bool  bBrokenReference = doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false;
+                    if ( bBrokenReference )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenReference", "Pack cook: '%#' names ids that are not in the file (rules in %#)", absPath.str(), DataCatalogReferenceRules::kTableAssetID );
                         return false;
@@ -951,7 +955,8 @@ namespace sw
                         }
                     }
                     // 읽지 못한 카탈로그를 글로 담지 않는다 — 배포본에서야 드러난다. 루트가 다른 글(이름이 글 속에 나왔을 뿐이다)은 그대로 담는다.
-                    if ( XMLDocument::isDocumentPath( relativePath ) && ( bParsed == false || bCatalog ) )
+                    const bool bCatalogNotCooked = bParsed == false || bCatalog;
+                    if ( XMLDocument::isDocumentPath( relativePath ) && bCatalogNotCooked )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.CatalogNotCooked", "Pack cook: catalog '%#' could not be cooked to binary (%#)", absPath.str(), doc.getLastError() );
                         return false;
@@ -1041,7 +1046,8 @@ namespace sw
                 MaterialTagIndex index;
                 for ( const PackItem& item : listItem )
                 {
-                    if ( params._shaderFolder.empty() || item._source != PackItemSource::Source || StringUtil::endsWith( item._relativePath, ".material", TextCase::IgnoreCase ) == false )
+                    const bool bSourceMaterial = item._source == PackItemSource::Source && StringUtil::endsWith( item._relativePath, ".material", TextCase::IgnoreCase );
+                    if ( params._shaderFolder.empty() || bSourceMaterial == false )
                         continue;
                     const string     assetID   = AssetPaths::makePackedAssetID( domain, item._relativePath );
                     expected<string> reference = rules.makeIdentityReference( assetID, readPackedIdentity( rules, assetID, item._absPath ) );
@@ -1391,7 +1397,8 @@ namespace sw
                         if ( item._source == PackItemSource::Source && addPackedIdentity( identityRules, domain, item, identityIndex ) == false )
                             return kFailed;
                         // 정체성 대체 줄은 색인이 나른다 — 런타임은 색인만 합친다.
-                        if ( item._source == PackItemSource::Source && item._relativePath == AssetRedirect::kFileName && addIdentityRedirects( item, identityIndex ) == false )
+                        const bool bRedirectTable = item._source == PackItemSource::Source && item._relativePath == AssetRedirect::kFileName;
+                        if ( bRedirectTable && addIdentityRedirects( item, identityIndex ) == false )
                             return kFailed;
                     }
                     // 닿았지만 이 대상이 싣지 않는 원본(셰이더 원본, 전용 서버의 텍스처)도 줄은 싣는다 — 줄이 없으면 그것을 가리키는 GUID 참조가 풀리지 않아 읽기가 진다.
@@ -1639,7 +1646,8 @@ namespace sw
         // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
-            if ( imported._bPackedSource && PackCookerInternal::containsFolder( listFolder, imported._folder ) && imported.isExcludedFromPack( fileName ) )
+            const bool bInPackedSourceFolder = imported._bPackedSource && PackCookerInternal::containsFolder( listFolder, imported._folder );
+            if ( bInPackedSourceFolder && imported.isExcludedFromPack( fileName ) )
                 return false;
         }
         for ( const string& directory : config._listGlobalExcludeFolder )
@@ -1719,7 +1727,8 @@ namespace sw
     bool PackCooker::collectReachedAssets( const PackConfig& engineConfig, const PackCookParams& params, unordered_set<string>& outSetReached )
     {
         outSetReached.clear();
-        if ( params._projectRoot.empty() || params._contentRoot.empty() || params._shaderFolder.empty() )
+        const bool bFoldersGiven = params._projectRoot.empty() == false && params._contentRoot.empty() == false && params._shaderFolder.empty() == false;
+        if ( bFoldersGiven == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackReachNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
             return false;

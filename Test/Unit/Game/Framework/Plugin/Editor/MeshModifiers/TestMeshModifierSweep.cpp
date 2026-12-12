@@ -70,7 +70,8 @@ namespace
             for ( size_t index = 0; index < lhs._listPosition.size(); ++index )
             {
                 const float3 delta = lhs._listPosition[index] - rhs._listPosition[index];
-                if ( MathUtil::abs( delta._x ) > 1e-4f || MathUtil::abs( delta._y ) > 1e-4f || MathUtil::abs( delta._z ) > 1e-4f )
+                const bool   bMoved = MathUtil::abs( delta._x ) > 1e-4f || MathUtil::abs( delta._y ) > 1e-4f || MathUtil::abs( delta._z ) > 1e-4f;
+                if ( bMoved )
                     return false;
             }
             return true;

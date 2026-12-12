@@ -544,9 +544,10 @@ namespace sw::editor
 
     void UIPreviewViewModel::refreshPalette()
     {
-        TypeRegistry* pRegistry  = editor::findSubsystem<TypeRegistry>();
-        const uint32  generation = TypeRegistry::getGeneration();
-        if ( pRegistry != nullptr && ( _listPaletteType.empty() || generation != _paletteGeneration ) )
+        TypeRegistry* pRegistry     = editor::findSubsystem<TypeRegistry>();
+        const uint32  generation    = TypeRegistry::getGeneration();
+        const bool    bPaletteStale = _listPaletteType.empty() || generation != _paletteGeneration;
+        if ( pRegistry != nullptr && bPaletteStale )
         {
             UIPreviewLogic::collectPaletteTypes( *pRegistry, _listPaletteType );
             _paletteGeneration = generation;

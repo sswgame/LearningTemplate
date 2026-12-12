@@ -73,8 +73,9 @@ namespace sw::editor
 
     void EditorSelectionSyncSubsystem::publish( EditorSelectionContext context, string_view assetPath, uint64 objectID )
     {
-        EditorSelectionSyncEntry& entry = _arrEntry[context];
-        if ( entry._sequence != 0 && string_view{ entry._assetPath } == assetPath && entry._objectID == objectID )
+        EditorSelectionSyncEntry& entry       = _arrEntry[context];
+        const bool                bSameTarget = string_view{ entry._assetPath } == assetPath && entry._objectID == objectID;
+        if ( entry._sequence != 0 && bSameTarget )
             return;
         entry._assetPath = string{ assetPath };
         entry._objectID  = objectID;
@@ -93,7 +94,8 @@ namespace sw::editor
         for ( const EditorSelectionSyncEntry& entry : _arrEntry )
         {
             const bool bAccepted = ( acceptedMask & makeSelectionContextBit( entry._context ) ) != 0 && entry._sequence != 0 && entry._assetPath.empty() == false;
-            if ( bAccepted && ( pLatest == nullptr || entry._sequence > pLatest->_sequence ) )
+            const bool bNewer    = pLatest == nullptr || entry._sequence > pLatest->_sequence;
+            if ( bAccepted && bNewer )
                 pLatest = &entry;
         }
         return pLatest;

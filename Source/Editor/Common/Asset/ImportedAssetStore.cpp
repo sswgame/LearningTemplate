@@ -175,7 +175,8 @@ namespace sw::editor
             string             sharedText;
             if ( FileUtil::isRegularFile( shared ) == false )
                 return false;
-            if ( isReferrer( reference ) && FileUtil::readTextFile( shared, sharedText ).has_value() && ImportedAssetStoreInternal::hasExtractedImages( *contentRoot, sharedText ) == false )
+            const bool bImagesMissing = isReferrer( reference ) && FileUtil::readTextFile( shared, sharedText ).has_value() && ImportedAssetStoreInternal::hasExtractedImages( *contentRoot, sharedText ) == false;
+            if ( bImagesMissing )
                 return false;
         }
         return true;
@@ -206,7 +207,8 @@ namespace sw::editor
             const AbsolutePath   folder = contentRoot.join( listDomain[index] );
             vector<AbsolutePath> listFolder{ folder };
             // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
-            if ( index >= sharedCount && FileUtil::isFolder( folder ) && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
+            const bool bGamePackFolder = index >= sharedCount && FileUtil::isFolder( folder );
+            if ( bGamePackFolder && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
                 bListed = false;
             for ( const AbsolutePath& candidate : listFolder )
             {

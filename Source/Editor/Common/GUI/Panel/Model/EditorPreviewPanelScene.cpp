@@ -159,7 +159,8 @@ namespace sw::editor
         pObjects->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
-            if ( pObject == nullptr || pObject->isPendingDestroy() || ContainerUtil::contains( uniqueHeldID, pObject->getObjectID() ) )
+            const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
+            if ( bLive == false || ContainerUtil::contains( uniqueHeldID, pObject->getObjectID() ) )
                 continue;
             const bool bOwned = VectorUtil::containsIf( pObject->getComponents(), [hashModule]( const Component* pComponent )
             { return pComponent != nullptr && pComponent->getTypeInfo() != nullptr && pComponent->getTypeInfo()->_moduleName == hashModule; } );

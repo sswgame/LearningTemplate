@@ -476,10 +476,11 @@ namespace sw::editor
     {
         HierarchyViewModelInternal::requestSceneEdit( [draggedID, targetID, zone]( EditorTransaction& transaction )
         {
-            GameObjectManager* pManager = editor::getActiveObjectManager();
-            GameObject*        pDragged = editor::findActiveObject( draggedID );
-            GameObject*        pTarget  = editor::findActiveObject( targetID );
-            if ( pManager == nullptr || pDragged == nullptr || pTarget == nullptr )
+            GameObjectManager* pManager  = editor::getActiveObjectManager();
+            GameObject*        pDragged  = editor::findActiveObject( draggedID );
+            GameObject*        pTarget   = editor::findActiveObject( targetID );
+            const bool         bAllFound = pManager != nullptr && pDragged != nullptr && pTarget != nullptr;
+            if ( bAllFound == false )
                 return;
             if ( zone == HierarchyDropZone::Onto )
                 (void)EditorSceneCommands::reparent( transaction, pDragged, pTarget ); // 순환 · 편집 잠금이면 아무것도 바꾸지 않는다

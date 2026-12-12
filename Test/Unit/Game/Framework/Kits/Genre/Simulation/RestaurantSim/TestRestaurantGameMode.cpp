@@ -60,7 +60,9 @@ namespace
                 return false;
             const bool bCatalogs = _catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && _recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) &&
                                    _items.loadFromDetachedText( kRestaurantItemXML, "RestaurantGameModeTest" );
-            if ( bCatalogs == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const ItemCatalog>( &_items ) == false || _scope.registerBorrowed<const RestaurantCatalog>( &_catalog ) == false || _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) == false )
+            const bool bCatalogsBound = bCatalogs && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const ItemCatalog>( &_items ) && _scope.registerBorrowed<const RestaurantCatalog>( &_catalog ) &&
+                                        _scope.registerBorrowed<const RecipeCatalog>( &_recipes );
+            if ( bCatalogsBound == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> sceneText;
             sceneText.appendFormat( "<RestaurantGameModeComponent _shops=\"%#\" _shop=\"market\" _buyCount=\"5\" _pantrySlotCount=\"20\" _startGold=\"100\" _dailyWage=\"10\" _priceStep=\"4\" "

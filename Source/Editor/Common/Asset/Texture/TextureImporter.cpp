@@ -452,7 +452,8 @@ namespace sw::editor
             const DirectX::Image* pBaseImage    = &baseImage;
             const size_t          alignedWidth  = ( baseImage.width + 3 ) & ~static_cast<size_t>( 3 );
             const size_t          alignedHeight = ( baseImage.height + 3 ) & ~static_cast<size_t>( 3 );
-            if ( bBlockCompressed && ( alignedWidth != baseImage.width || alignedHeight != baseImage.height ) )
+            const bool            bSizeAligned  = alignedWidth == baseImage.width && alignedHeight == baseImage.height;
+            if ( bBlockCompressed && bSizeAligned == false )
             {
                 const HRESULT hrResize = DirectX::Resize( baseImage, alignedWidth, alignedHeight, kMipFilterFlags, alignedImage );
                 if ( FAILED( hrResize ) )
@@ -473,7 +474,8 @@ namespace sw::editor
                                  Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
                 return false;
             }
-            if ( bGenerateMips && rule._bPreserveMipCoverage == SW_TRUE && preserveMipCoverageInternal( rule._mipCoverageAlphaRef, sourcePath, outMipChain ) == false )
+            const bool bPreserveCoverage = bGenerateMips && rule._bPreserveMipCoverage == SW_TRUE;
+            if ( bPreserveCoverage && preserveMipCoverageInternal( rule._mipCoverageAlphaRef, sourcePath, outMipChain ) == false )
                 return false;
             bool               bMalformed = false;
             const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourceFile, rule._listNormalRoughnessSuffix, bMalformed );
@@ -767,7 +769,8 @@ namespace sw::editor
                     continue;
                 const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
                 RawImageData       channelImage;
-                if ( channelPath.empty() || RawImageData::loadImage( channelPath, channelImage ) == false || outImage.copyChannelFrom( channelImage, channel ) == false )
+                const bool         bChannelCopied = channelPath.empty() == false && RawImageData::loadImage( channelPath, channelImage ) && outImage.copyChannelFrom( channelImage, channel );
+                if ( bChannelCopied == false )
                 {
                     SW_LOG_ERROR_ID( "TextureImporter.ChannelSourceUnusable", "channelSources[%#] '%#' is not a readable image of the same size next to %#", channel, name, sourcePath.str() );
                     return false;

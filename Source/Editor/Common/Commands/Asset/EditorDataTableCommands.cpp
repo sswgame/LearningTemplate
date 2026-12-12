@@ -111,7 +111,8 @@ namespace sw::editor
                         // 글이 같아도 `Current` 면 사람이 "이 원문의 번역이 맞다" 고 확인한 것이다. 낡음 · 검토 표시를 걷으려고 글을 고칠 필요가 없다(언리얼 번역 편집기의 Needs Review → Completed).
                         const bool              bConfirmed = cultureIndex < record._listState.size() && record._listState[cultureIndex] == TranslationState::Current;
                         const TranslationEntry* pExisting  = translation.findEntry( record._key );
-                        if ( pExisting != nullptr && pExisting->_text == text && bConfirmed == false )
+                        const bool              bSameText  = pExisting != nullptr && pExisting->_text == text;
+                        if ( bSameText && bConfirmed == false )
                             continue; // 번역은 그대로 둔다. 원문만 고쳤으면 이 번역은 낡은 것이 된다
                         TranslationEntry& entry = translation.getOrCreateEntry( record._key );
                         entry._text             = text;

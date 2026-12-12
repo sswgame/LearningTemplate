@@ -145,7 +145,8 @@ namespace sw::editor
                     continue;
                 }
                 const float32 position = ( counted - _low ) * scale;
-                if ( bFixed && ( position < 0.0f || position >= static_cast<float32>( kBucketCount ) ) )
+                const bool    bOutside = position < 0.0f || position >= static_cast<float32>( kBucketCount );
+                if ( bFixed && bOutside )
                     ++_outsideCount; // 고정 범위 밖은 끝 칸에 몰아 센다. 자동 범위의 최댓값은 위 끝에 닿아 끝 칸에 든다(범위 밖이 아니다)
                 const uint32 bucket = static_cast<uint32>( MathUtil::clamp( position, 0.0f, static_cast<float32>( kBucketCount - 1 ) ) );
                 ++_arrBucket[bucket];
@@ -199,10 +200,11 @@ namespace sw::editor
 
         // 깊이의 회색 범위: 자동이면 배경을 뺀 최소 ~ 최대, 아니면 선형화했을 때 가까운 면 ~ 먼 면, 원래 깊이면 0 ~ 1.
         // 고정 범위가 켜졌으면 그 범위다(자동 범위보다 앞선다).
-        const bool bFixed = viewParams._bFixedRange != SW_FALSE;
-        float32    low    = bFixed ? viewParams._rangeLow : ( bLinearize ? viewParams._nearPlane : 0.0f );
-        float32    high   = bFixed ? viewParams._rangeHigh : ( bLinearize ? viewParams._farPlane : 1.0f );
-        if ( bDepth && bFixed == false && viewParams._bAutoDepthRange != SW_FALSE )
+        const bool bFixed     = viewParams._bFixedRange != SW_FALSE;
+        float32    low        = bFixed ? viewParams._rangeLow : ( bLinearize ? viewParams._nearPlane : 0.0f );
+        float32    high       = bFixed ? viewParams._rangeHigh : ( bLinearize ? viewParams._farPlane : 1.0f );
+        const bool bAutoRange = bFixed == false && viewParams._bAutoDepthRange != SW_FALSE;
+        if ( bDepth && bAutoRange )
         {
             float32 foundLow  = std::numeric_limits<float32>::max();
             float32 foundHigh = std::numeric_limits<float32>::lowest();

@@ -230,8 +230,9 @@ namespace sw::editor
 
     void QuickLauncherPopup::toggle( QuickLauncherMode mode )
     {
-        QuickLauncherPopup* pPopup = EditorPopupSubsystem::getInEditorScope().findPopup<QuickLauncherPopup>( kPopupID );
-        if ( pPopup != nullptr && pPopup->EditorPopup::isOpen() && pPopup->_mode == mode )
+        QuickLauncherPopup* pPopup      = EditorPopupSubsystem::getInEditorScope().findPopup<QuickLauncherPopup>( kPopupID );
+        const bool          bOpenInMode = pPopup != nullptr && pPopup->EditorPopup::isOpen() && pPopup->_mode == mode;
+        if ( bOpenInMode )
             pPopup->EditorPopup::close();
         else
             open( mode );
@@ -373,7 +374,8 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax256> labelBuffer;
                     labelBuffer.assignFormatTruncated( "[%#] %#", item._category.c_str(), item._title.c_str() );
 
-                    if ( EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || ( bSelected && bEnterPressed ) )
+                    const bool bEnterOnSelected = bSelected && bEnterPressed;
+                    if ( EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || bEnterOnSelected )
                     {
                         _selectedIndex.select( itemIndex );
                         bChosen = true;

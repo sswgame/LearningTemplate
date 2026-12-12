@@ -77,8 +77,9 @@ namespace sw
                 NetSessionSubsystem* const   pSession = engine::findSubsystem<NetSessionSubsystem>();
                 NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
                 // 묻기(인자 없음 · stats)는 없다는 답으로 끝나고, 바꾸기는 진다 — 성공 답이면 걸지 않은 조건을 건 것으로 읽는다.
-                const bool bQuery = listArgument.empty() || listArgument[0] == "stats";
-                if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
+                const bool bQuery         = listArgument.empty() || listArgument[0] == "stats";
+                const bool bSessionActive = pSession != nullptr && pSession->isActive();
+                if ( bSessionActive == false || pTool == nullptr )
                 {
                     constexpr const utf8* kNoSession = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
                     if ( bQuery )

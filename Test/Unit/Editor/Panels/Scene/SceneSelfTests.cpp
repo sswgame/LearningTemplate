@@ -57,7 +57,8 @@ namespace sw::editor
                                           "the main viewport does not match the window client size" );
 
                     const ImGuiDockNode* pRoot = EditorDockLayout::findMainDockspace();
-                    if ( context.expect( pRoot != nullptr && pRoot->Size.x > 0.0f && pRoot->Size.y > 0.0f, "no main dockspace" ) == false )
+                    const bool           bRootHasSize = pRoot != nullptr && pRoot->Size.x > 0.0f && pRoot->Size.y > 0.0f;
+                    if ( context.expect( bRootHasSize, "no main dockspace" ) == false )
                         return;
 
                     vector<const ImGuiDockNode*> listLeaf;

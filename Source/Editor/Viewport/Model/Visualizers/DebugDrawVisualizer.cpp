@@ -80,8 +80,9 @@ namespace sw::editor
              */
             static DevCommandResult runDebugDrawDemo( const vector<string>& listArgument )
             {
-                uint32 seconds = 10;
-                if ( listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], seconds ) == false ) )
+                uint32     seconds      = 10;
+                const bool bSecondsRead = listArgument.empty() || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], seconds ) );
+                if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
                 const CameraComponent* pCamera = EditorCamera::ensure( editor::getActiveScene() );
                 if ( pCamera == nullptr )

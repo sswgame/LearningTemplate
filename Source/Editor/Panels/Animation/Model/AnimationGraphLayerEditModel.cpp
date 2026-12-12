@@ -47,9 +47,11 @@ namespace sw::editor
 
     int32 AnimationGraphLayerEditModel::moveLayer( AnimationGraphAsset& inoutGraph, int32 index, int32 step )
     {
-        const int32 count  = static_cast<int32>( inoutGraph._listLayer.size() );
-        const int32 target = index + step;
-        if ( index < 0 || index >= count || target < 0 || target >= count )
+        const int32 count          = static_cast<int32>( inoutGraph._listLayer.size() );
+        const int32 target         = index + step;
+        const bool  bIndexInRange  = 0 <= index && index < count;
+        const bool  bTargetInRange = 0 <= target && target < count;
+        if ( bIndexInRange == false || bTargetInRange == false )
             return index;
         std::swap( inoutGraph._listLayer[static_cast<size_t>( index )], inoutGraph._listLayer[static_cast<size_t>( target )] );
         return target;

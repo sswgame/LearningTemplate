@@ -221,7 +221,9 @@ namespace sw::editor
                     constexpr const utf8* kGizmoCenterMark = "sceneView.gizmoCenter";
                     GameObjectManager*    pManager         = editor::getActiveObjectManager();
                     Scene*                pScene           = editor::getActiveScene();
-                    if ( openSceneView( context ) == nullptr || context.expect( pManager != nullptr && pScene != nullptr, "no active scene" ) == false )
+                    if ( openSceneView( context ) == nullptr )
+                        return test::TestStep::Done;
+                    if ( context.expect( pManager != nullptr && pScene != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
                     GizmoTestState&  probe     = context.getTestState<GizmoTestState>();
                     const uint32     stepIndex = context.getStepIndex() - probe._hoverSteps; // 조준하는 동안 같은 단계에 머문다
@@ -357,7 +359,8 @@ namespace sw::editor
                     const bool                  bGrid     = grid._frame == frame;
                     const bool                  bGizmo    = client.getLastGizmoFrame() == frame && client.getLastGizmoObjectCount() >= 1;
                     const bool                  bSceneRan = editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Scene );
-                    if ( ( bGrid == false || bGizmo == false || bSceneRan == false ) && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                    const bool                  bAllDrawn = bGrid && bGizmo && bSceneRan;
+                    if ( bAllDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
                         return test::TestStep::Continue;
                     (void)context.expect( bSceneRan, "the scene view was not drawn while its tab was in front" );
                     (void)context.expect( bGrid, "the scene view did not draw the grid" );

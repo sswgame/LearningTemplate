@@ -26,8 +26,9 @@ namespace sw
                 const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( "PoseModifierComponent", outValue );
                 if ( pRig == nullptr )
                     return false;
-                const size_t dot = query._key.find( '.' );
-                if ( dot == string_view::npos || dot == 0 || dot + 1 >= query._key.size() )
+                const size_t dot       = query._key.find( '.' );
+                const bool   bTwoNames = dot != string_view::npos && dot != 0 && dot + 1 < query._key.size();
+                if ( bTwoNames == false )
                 {
                     outValue.setText( "key must be '<node>.<output>'" );
                     return false;

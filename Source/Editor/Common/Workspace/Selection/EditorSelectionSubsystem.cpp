@@ -25,7 +25,8 @@ namespace sw::editor
         if ( mode == SelectionMode::Replace )
         {
             pruneInvalid();
-            if ( pObject != nullptr && _listSelectedObject.size() == 1 && _listSelectedObject.front() == pObject->getHandle() )
+            const bool bOnlySelected = pObject != nullptr && _listSelectedObject.size() == 1 && _listSelectedObject.front() == pObject->getHandle();
+            if ( bOnlySelected )
                 return;
         }
         selectObjects( vector<GameObject*>{ pObject }, mode );
@@ -149,7 +150,8 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::selectAsset( string_view assetPath, SelectionMode mode )
     {
-        if ( mode == SelectionMode::Replace && _listSelectedAsset.size() == 1 && _listSelectedAsset.front() == assetPath )
+        const bool bOnlySelected = _listSelectedAsset.size() == 1 && _listSelectedAsset.front() == assetPath;
+        if ( mode == SelectionMode::Replace && bOnlySelected )
             return;
         selectAssets( vector<string>{ string{ assetPath } }, mode );
     }

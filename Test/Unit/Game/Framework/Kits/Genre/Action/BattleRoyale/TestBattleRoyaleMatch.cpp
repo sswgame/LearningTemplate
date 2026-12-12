@@ -627,7 +627,8 @@ SW_TEST_CASE( BattleRoyaleMatchTest, MatchDeterminism )
             return false;
         const int32 teamA = match.addTeam( sw::hashed_string( "A" ) );
         const int32 teamB = match.addTeam( sw::hashed_string( "B" ) );
-        if ( match.addPlayer( teamA ) != 0 || match.addPlayer( teamA ) != 1 || match.addPlayer( teamB ) != 2 )
+        const bool  bPlayersAdded = match.addPlayer( teamA ) == 0 && match.addPlayer( teamA ) == 1 && match.addPlayer( teamB ) == 2;
+        if ( bPlayersAdded == false )
             return false;
         if ( match.findPlayerMutable( 0 )->_loadout.tryEquipArmor( sw::hashed_string( "helmet" ), 30.0f ) == false )
             return false;

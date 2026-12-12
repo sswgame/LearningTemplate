@@ -31,8 +31,10 @@ namespace sw::editor
                 {
                     --lineStart;
                 }
-                size_t indentEnd = lineStart;
-                while ( indentEnd < text.size() && ( text[indentEnd] == ' ' || text[indentEnd] == '\t' ) )
+                size_t     indentEnd = lineStart;
+                const auto isBlank   = []( utf8 character )
+                { return character == ' ' || character == '\t'; };
+                while ( indentEnd < text.size() && isBlank( text[indentEnd] ) )
                 {
                     ++indentEnd;
                 }
@@ -348,8 +350,10 @@ namespace sw::editor
             return CatalogXMLTextInternal::joinPieces( text.substr( 0, tagTail ), middle, text.substr( parent._startTagEnd ) );
         }
 
-        size_t lineStart = parent._closeBegin;
-        while ( lineStart > 0 && ( text[lineStart - 1] == ' ' || text[lineStart - 1] == '\t' ) )
+        size_t     lineStart = parent._closeBegin;
+        const auto isBlank   = []( utf8 character )
+        { return character == ' ' || character == '\t'; };
+        while ( lineStart > 0 && isBlank( text[lineStart - 1] ) )
         {
             --lineStart;
         }
@@ -379,13 +383,15 @@ namespace sw::editor
     {
         if ( element._parent.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the root element cannot be removed" } );
-        size_t begin = element._begin;
-        while ( begin > 0 && ( text[begin - 1] == ' ' || text[begin - 1] == '\t' ) )
+        size_t     begin   = element._begin;
+        const auto isBlank = []( utf8 character )
+        { return character == ' ' || character == '\t'; };
+        while ( begin > 0 && isBlank( text[begin - 1] ) )
         {
             --begin;
         }
         size_t end = element._end;
-        while ( end < text.size() && ( text[end] == ' ' || text[end] == '\t' ) )
+        while ( end < text.size() && isBlank( text[end] ) )
         {
             ++end;
         }

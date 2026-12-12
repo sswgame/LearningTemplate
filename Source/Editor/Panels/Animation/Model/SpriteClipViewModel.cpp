@@ -194,8 +194,9 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Move Sprite Frame", [&]()
         {
-            const int32 target = _frameSelection.get() + delta;
-            if ( editSelectedFrame() == nullptr || target < 0 || target >= _clip.getFrameCount() || delta == 0 )
+            const int32 target   = _frameSelection.get() + delta;
+            const bool  bCanMove = editSelectedFrame() != nullptr && 0 <= target && target < _clip.getFrameCount() && delta != 0;
+            if ( bCanMove == false )
                 return false;
             std::swap( _clip._listFrame[static_cast<size_t>( _frameSelection.get() )], _clip._listFrame[static_cast<size_t>( target )] );
             _frameSelection.select( target );
@@ -317,9 +318,10 @@ namespace sw::editor
             SpriteClipAnimation* pAnimation = editSelectedAnimation();
             if ( pAnimation == nullptr )
                 return false;
-            const string_view                name   = _animationName.c_str();
-            const SpriteClipAnimation* const pOther = _clip.findAnimation( name );
-            if ( name.empty() || ( pOther != nullptr && pOther != pAnimation ) )
+            const string_view                name       = _animationName.c_str();
+            const SpriteClipAnimation* const pOther     = _clip.findAnimation( name );
+            const bool                       bNameTaken = pOther != nullptr && pOther != pAnimation;
+            if ( name.empty() || bNameTaken )
             {
                 _animationName = pAnimation->_name.c_str();
                 _status        = SW_LOCKEY( "EditorSpriteClip", "AnimationNameRejectedStatus" );

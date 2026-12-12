@@ -121,7 +121,8 @@ namespace sw::editor
 
     void AudioGraphViewModel::refreshPreview()
     {
-        if ( _previewID.isValid() && isPreviewAudioReady() && editor::getSubsystem<AudioSubsystem>().getEngine().isPlaying( _previewID ) == false )
+        const bool bPreviewStarted = _previewID.isValid() && isPreviewAudioReady();
+        if ( bPreviewStarted && editor::getSubsystem<AudioSubsystem>().getEngine().isPlaying( _previewID ) == false )
             _previewID = AudioPlayingID{};
     }
 

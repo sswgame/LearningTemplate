@@ -61,7 +61,8 @@ namespace
             RigidBodyComponent* pBody  = pObject->addComponent<RigidBodyComponent>();
             BuoyancyComponent*  pFloat = pObject->addComponent<BuoyancyComponent>();
             BoatComponent*      pBoat  = pObject->addComponent<BoatComponent>();
-            if ( pBody == nullptr || pFloat == nullptr || pBoat == nullptr )
+            const bool          bAllAdded = pBody != nullptr && pFloat != nullptr && pBoat != nullptr;
+            if ( bAllAdded == false )
                 return nullptr;
             PhysicsShapeDesc3D hull;
             hull._halfExtents = float3{ 1.0f, 0.35f, 3.0f };

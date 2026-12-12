@@ -216,7 +216,8 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
             triangleDoubleArea += orientation;
             for ( size_t other = 0; other < listPosition.size(); ++other )
             {
-                if ( other == triangle._sampleA || other == triangle._sampleB || other == triangle._sampleC )
+                const bool bCorner = other == triangle._sampleA || other == triangle._sampleB || other == triangle._sampleC;
+                if ( bCorner )
                     continue;
                 SW_EXPECT_FALSE( Util::isInsideCircle( a, b, c, listPosition[other] ) );
             }

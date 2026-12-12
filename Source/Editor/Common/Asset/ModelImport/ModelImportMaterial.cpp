@@ -460,9 +460,9 @@ namespace sw::editor
             outTexture._fileStem = string( stemBuilder.view() );
             return readImageBytes( *pTexture->image, sourcePath, outTexture );
         };
-        const cgltf_texture* pORM = pbr.metallic_roughness_texture.texture;
-        if ( readTexture( pbr.base_color_texture.texture, outPBR._albedo, "_albedo" ) == false || readTexture( material.normal_texture.texture, outPBR._normal, "_normal" ) == false ||
-             readTexture( pORM, outPBR._orm, "_orm" ) == false )
+        const cgltf_texture* pORM          = pbr.metallic_roughness_texture.texture;
+        const bool           bTexturesRead = readTexture( pbr.base_color_texture.texture, outPBR._albedo, "_albedo" ) && readTexture( material.normal_texture.texture, outPBR._normal, "_normal" ) && readTexture( pORM, outPBR._orm, "_orm" );
+        if ( bTexturesRead == false )
             return false;
         outPBR._normalScale           = material.normal_texture.texture != nullptr ? material.normal_texture.scale : 1.0f;
         const cgltf_texture* pAO      = material.occlusion_texture.texture;
@@ -510,10 +510,11 @@ namespace sw::editor
             }
             return writeEmbeddedImage( assetPaths, texture, rawTextureFolder, outAssetPath );
         };
-        string albedoPath;
-        string normalPath;
-        string ormPath;
-        if ( writeSource( pbr._albedo, albedoPath ) == false || writeSource( pbr._normal, normalPath ) == false || writeSource( pbr._orm, ormPath ) == false )
+        string     albedoPath;
+        string     normalPath;
+        string     ormPath;
+        const bool bSourcesWritten = writeSource( pbr._albedo, albedoPath ) && writeSource( pbr._normal, normalPath ) && writeSource( pbr._orm, ormPath );
+        if ( bSourcesWritten == false )
             return false;
 
         const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();

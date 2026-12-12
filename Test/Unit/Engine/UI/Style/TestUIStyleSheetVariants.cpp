@@ -124,7 +124,8 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
     for ( const UIStyleRule& rule : sheet._listRule )
     {
         const UIStyleSelectorPart& part = rule._selector._listPart.back();
-        if ( part._stateMask == 0u && part._listClass.empty() == false && part._listClass[0] == danger )
+        const bool                 bPlainClassRule = part._stateMask == 0u && part._listClass.empty() == false;
+        if ( bPlainClassRule && part._listClass[0] == danger )
             pLast = &rule;
     }
     SW_REQUIRE_NOT_NULL( pLast );

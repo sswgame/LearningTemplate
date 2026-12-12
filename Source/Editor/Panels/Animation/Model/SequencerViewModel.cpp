@@ -138,7 +138,8 @@ namespace sw::editor
         GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
         const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._kind );
         float64      arrValue[kSequenceMaxChannelCount]{};
-        if ( pOutArrValue == nullptr || valueCapacity < channelCount || SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount ) == false )
+        const bool   bValuesRead = pOutArrValue != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount );
+        if ( bValuesRead == false )
             return false;
         // 키는 float32 커브다. 에디터는 읽은 값을 키로 찍으므로 여기서 줄인다.
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )

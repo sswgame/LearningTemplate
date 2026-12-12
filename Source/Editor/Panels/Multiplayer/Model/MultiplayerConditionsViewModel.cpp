@@ -151,8 +151,9 @@ namespace sw::editor
              */
             static DevCommandResult runStats( const vector<string>& listArgument )
             {
-                int32 seconds = kDefaultStatsWaitSeconds;
-                if ( listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) == false ) )
+                int32      seconds      = kDefaultStatsWaitSeconds;
+                const bool bSecondsRead = listArgument.empty() || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) );
+                if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )

@@ -23,7 +23,9 @@ namespace sw
     void TerrainHeightLayer::applyTo( vector<float32>& inoutListHeight, uint32 resolution, const TerrainSampleRect& rect ) const
     {
         const size_t sampleCount = static_cast<size_t>( resolution ) * resolution;
-        if ( inoutListHeight.size() != sampleCount || _listHeight.size() != sampleCount || _listWeight.size() != sampleCount || _rect.isEmpty() || rect.isEmpty() )
+        const bool   bSizesMatch = inoutListHeight.size() == sampleCount && _listHeight.size() == sampleCount && _listWeight.size() == sampleCount;
+        const bool   bEmptyRect  = _rect.isEmpty() || rect.isEmpty();
+        if ( bSizesMatch == false || bEmptyRect )
             return;
         const uint32 minX = MathUtil::max( rect._minX, _rect._minX );
         const uint32 maxX = MathUtil::min( MathUtil::min( rect._maxX, _rect._maxX ), resolution - 1 );
@@ -139,7 +141,8 @@ namespace sw
         uint32 removedCount = 0;
         for ( TerrainComponent* pTerrain : manager.getComponentRegistry().getAll<TerrainComponent>() )
         {
-            if ( pTerrain != pKeep && pTerrain->isPendingDestroy() == false && removeLayer( *pTerrain, pSource ) )
+            const bool bOtherLiveTerrain = pTerrain != pKeep && pTerrain->isPendingDestroy() == false;
+            if ( bOtherLiveTerrain && removeLayer( *pTerrain, pSource ) )
                 ++removedCount;
         }
         return removedCount;

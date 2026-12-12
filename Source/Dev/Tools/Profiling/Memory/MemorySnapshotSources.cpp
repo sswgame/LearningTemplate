@@ -134,7 +134,8 @@ namespace sw
     void MemorySnapshotSources::collectAllocationSites( MemorySheet& outSheet ) const
     {
         // 콜스택 집계는 세부 추적이 켜져 있을 때만 찬다(`memory.tracking` 과 별개 — 언리얼 Memory Insights 의 콜스택 추적처럼 비용이 커서 늘 켜지 않는다).
-        if ( _pProfiler == nullptr || _pProfiler->isDetailedTrackingEnabled() == false || _allocationSiteLimit == 0 )
+        const bool bDetailedTracking = _pProfiler != nullptr && _pProfiler->isDetailedTrackingEnabled();
+        if ( bDetailedTracking == false || _allocationSiteLimit == 0 )
             return;
         using Internal                            = MemorySnapshotSourcesInternal;
         const vector<CallStackAllocInfo> listSite = _pProfiler->getTopCallStacks( TopCallStackOrder::LiveBytes );

@@ -108,7 +108,8 @@ namespace sw::editor
 
                         pCamera->setOrthographic( pCamera->isOrthographic() == false );
                         pRow = probe.gatherRow();
-                        if ( context.expect( pRow != nullptr && pRow->_bModified != SW_FALSE && pRow->_bCanReset != SW_FALSE, "changing the value did not mark the row as differing from its default" ) == false )
+                        const bool bModifiedAndCanReset = pRow != nullptr && pRow->_bModified != SW_FALSE && pRow->_bCanReset != SW_FALSE;
+                        if ( context.expect( bModifiedAndCanReset, "changing the value did not mark the row as differing from its default" ) == false )
                             return probe.finish();
                         probe._undoIndexBefore = stack.getCurrentIndex();
                         probe._model.resetToDefault( pRow->_rowID );

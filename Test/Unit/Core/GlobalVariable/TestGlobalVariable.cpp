@@ -352,7 +352,8 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
     {
         const bool bEnoughWrites = iter >= 1000;
         const bool bEnoughReads  = readCount.load() - readBeforeWrite >= kMinOverlappedRead;
-        if ( bEnoughWrites && ( bEnoughReads || overlapDeadline.isExpired() ) )
+        const bool bOverlapOver  = bEnoughReads || overlapDeadline.isExpired();
+        if ( bEnoughWrites && bOverlapOver )
             break;
         sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "Value_%#", iter );
@@ -405,7 +406,8 @@ SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWr
     {
         const bool bEnoughReads  = iter >= 2000;
         const bool bEnoughWrites = writeCount.load() - writeBeforeRead >= kMinOverlappedWrite;
-        if ( bEnoughReads && ( bEnoughWrites || overlapDeadline.isExpired() ) )
+        const bool bOverlapOver  = bEnoughWrites || overlapDeadline.isExpired();
+        if ( bEnoughReads && bOverlapOver )
             break;
         const sw::string copy = value.get();
         if ( copy != kFirst && copy != kSecond )

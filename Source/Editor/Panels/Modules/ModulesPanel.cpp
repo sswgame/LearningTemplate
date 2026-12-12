@@ -101,7 +101,8 @@ namespace sw::editor
                     continue;
                 for ( const ModuleManifest& manifest : catalog.getManifests() )
                 {
-                    if ( manifest._kind != kind || filter.matchesAny( { manifest._name, manifest._description } ) == false || _model.isStateVisible( manifest._name ) == false )
+                    const bool bListed = manifest._kind == kind && filter.matchesAny( { manifest._name, manifest._description } ) && _model.isStateVisible( manifest._name );
+                    if ( bListed == false )
                         continue;
                     ++shownCount;
                     const bool          bActive = resolution.isActive( manifest._name );

@@ -347,7 +347,8 @@ namespace sw::editor
             {
                 closeRowScope( listOpenNode );
             }
-            if ( row._depth > 0 && ( _listOpenScope.empty() || _listOpenScope.back()._bTreeOpen == 0 ) )
+            const bool bParentClosed = _listOpenScope.empty() || _listOpenScope.back()._bTreeOpen == 0;
+            if ( row._depth > 0 && bParentClosed )
             {
                 ++index;
                 continue;
@@ -769,7 +770,9 @@ namespace sw::editor
         if ( bOpen != bExpanded )
             _model.setRowExpanded( row._rowID, bOpen );
         // 고정 배열은 원소 수가 정해져 있어 모델이 단추를 두지 않게 한다(`_bCanAddRemove`). 누름은 행을 다 그린 뒤에 부른다.
-        if ( bOpen && row._kind == PropertyRowKind::Sequence && row._bCanAddRemove != SW_FALSE && row._bOptional == SW_FALSE )
+        const bool bOpenSequence = bOpen && row._kind == PropertyRowKind::Sequence;
+        const bool bCanResize    = row._bCanAddRemove != SW_FALSE && row._bOptional == SW_FALSE;
+        if ( bOpenSequence && bCanResize )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+ Add" } ) )
             {

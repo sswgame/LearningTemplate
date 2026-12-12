@@ -161,7 +161,8 @@ namespace sw::editor
         string_view                         focusedPanelID{};
         for ( const EditorPanelEntry& entry : panelManager.getPanels() )
         {
-            if ( entry._pInstance != nullptr && entry._pInstance->isOpen() && entry._pInstance->isWindowFocused() )
+            const bool bFocusedOpen = entry._pInstance != nullptr && entry._pInstance->isOpen() && entry._pInstance->isWindowFocused();
+            if ( bFocusedOpen )
             {
                 focusedPanelID = entry._id;
                 break;

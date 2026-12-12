@@ -23,8 +23,9 @@ namespace sw
         string             baseJSON;
         string             tiersJSON;
         JSONDocument       tiers;
-        if ( FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeEngineConfig ), baseJSON ).has_value() == false ||
-             FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeRenderQuality ), tiersJSON ).has_value() == false || tiers.parse( tiersJSON, config::kFileRuntimeRenderQuality ) == false )
+        const bool         bConfigRead = FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeEngineConfig ), baseJSON ).has_value() &&
+                                 FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeRenderQuality ), tiersJSON ).has_value() && tiers.parse( tiersJSON, config::kFileRuntimeRenderQuality );
+        if ( bConfigRead == false )
         {
             SW_LOG_ERROR_ID( "ShippedRenderLayer.EngineConfigUnreadable", "Cook: '%#' or '%#' could not be read - the shipped render layers are unknown", config::kFileRuntimeEngineConfig,
                              config::kFileRuntimeRenderQuality );

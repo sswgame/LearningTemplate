@@ -1149,8 +1149,9 @@ namespace sw::editor
         bool bFound = false;
         pObject->forEachComponent( [pTargetType, &bFound, &outHandle]( const Component* pComponent )
         {
-            const TypeInfo* pType = pComponent->findCachedTypeInfo();
-            if ( bFound || pType == nullptr || pType->isDerivedFrom( pTargetType ) == false )
+            const TypeInfo* pType       = pComponent->findCachedTypeInfo();
+            const bool      bTargetType = pType != nullptr && pType->isDerivedFrom( pTargetType );
+            if ( bFound || bTargetType == false )
                 return;
             outHandle = pComponent->getHandle();
             bFound    = true;
@@ -1293,8 +1294,9 @@ namespace sw::editor
 
     void PropertyGridViewModel::submitEdit( uint32 rowID, PropertyEditRequest&& request, string_view undoLabel )
     {
-        const RowBinding* pBinding = findValueBinding( rowID );
-        if ( pBinding == nullptr || _pType == nullptr || buildEditPath( rowID, request._path ) == false )
+        const RowBinding* pBinding   = findValueBinding( rowID );
+        const bool        bPathBuilt = pBinding != nullptr && _pType != nullptr && buildEditPath( rowID, request._path );
+        if ( bPathBuilt == false )
             return;
         if ( _pObject == nullptr )
         {
@@ -1325,7 +1327,8 @@ namespace sw::editor
         _collectEditTargets( listComponent );
         for ( const Component* pEdited : listComponent )
         {
-            if ( pEdited != nullptr && pEdited != _pComponent && pEdited->getOwner() != nullptr )
+            const bool bOtherComponent = pEdited != nullptr && pEdited != _pComponent;
+            if ( bOtherComponent && pEdited->getOwner() != nullptr )
                 outListOther.push_back( PropertyEditTarget::make( *pEdited->getOwner(), pEdited ) );
         }
     }
@@ -1488,9 +1491,10 @@ namespace sw::editor
         entryOpening.appendFormat( "<%#", pTarget->_entry );
         for ( const string& assetID : listAssetID )
         {
-            string text;
-            if ( EditorContentScan::isDataXMLPath( assetID ) == false || AssetIO::readTextAsset( AssetID{ assetID }, text ) == false ||
-                 ( text.find( opening.view() ) == string::npos && text.find( entryOpening.view() ) == string::npos ) )
+            string     text;
+            const bool bTextRead   = EditorContentScan::isDataXMLPath( assetID ) && AssetIO::readTextAsset( AssetID{ assetID }, text );
+            const bool bHasTypeTag = bTextRead && ( text.find( opening.view() ) != string::npos || text.find( entryOpening.view() ) != string::npos );
+            if ( bHasTypeTag == false )
                 continue;
             XMLDocument doc;
             if ( doc.parseData( text, assetID ) == false )

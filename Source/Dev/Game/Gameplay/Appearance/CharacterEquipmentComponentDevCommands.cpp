@@ -84,8 +84,9 @@ namespace sw
             /** @brief `equipment.equip <object> <bagSlot> [slot]` — 가방 칸의 인스턴스를 낀다. 벗겨진 것은 가방으로 간다. */
             static DevCommandResult runEquip( const vector<string>& listArgument )
             {
-                int32 bagSlot = 0;
-                if ( ( listArgument.size() != 2 && listArgument.size() != 3 ) || StringUtil::parseInt( listArgument[1], bagSlot ) == false )
+                int32      bagSlot             = 0;
+                const bool bArgumentCountValid = listArgument.size() == 2 || listArgument.size() == 3;
+                if ( bArgumentCountValid == false || StringUtil::parseInt( listArgument[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )

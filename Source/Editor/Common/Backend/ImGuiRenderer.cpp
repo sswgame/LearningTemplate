@@ -406,7 +406,8 @@ namespace sw::editor
                     slot._texture                = nullptr;
                     continue;
                 }
-                if ( slot._bInUse && slot._srv == kInvalidDescriptorIndex && slot._texture != nullptr )
+                const bool bNeedsSRV = slot._bInUse && slot._srv == kInvalidDescriptorIndex;
+                if ( bNeedsSRV && slot._texture != nullptr )
                 {
                     // 패널 텍스처는 텍스처마다 한 번만 등록한다 — 번호는 텍스처의 파괴가 놓으므로, 다시 열 때마다 등록하면 텍스처가 사는 동안 번호가 쌓인다.
                     const auto it = _mapForeignSRV.find( slot._texture );
@@ -512,11 +513,12 @@ namespace sw::editor
                     boundSRV = kInvalidDescriptorIndex; // 콜백이 t16 을 바꿨을 수 있다
                     continue;
                 }
-                const float32 clipMinX = MathUtil::max( 0.0f, ( cmd.ClipRect.x - drawData.DisplayPos.x ) * drawData.FramebufferScale.x );
-                const float32 clipMinY = MathUtil::max( 0.0f, ( cmd.ClipRect.y - drawData.DisplayPos.y ) * drawData.FramebufferScale.y );
-                const float32 clipMaxX = MathUtil::min( framebufferW, ( cmd.ClipRect.z - drawData.DisplayPos.x ) * drawData.FramebufferScale.x );
-                const float32 clipMaxY = MathUtil::min( framebufferH, ( cmd.ClipRect.w - drawData.DisplayPos.y ) * drawData.FramebufferScale.y );
-                if ( clipMaxX <= clipMinX || clipMaxY <= clipMinY || cmd.ElemCount == 0 )
+                const float32 clipMinX   = MathUtil::max( 0.0f, ( cmd.ClipRect.x - drawData.DisplayPos.x ) * drawData.FramebufferScale.x );
+                const float32 clipMinY   = MathUtil::max( 0.0f, ( cmd.ClipRect.y - drawData.DisplayPos.y ) * drawData.FramebufferScale.y );
+                const float32 clipMaxX   = MathUtil::min( framebufferW, ( cmd.ClipRect.z - drawData.DisplayPos.x ) * drawData.FramebufferScale.x );
+                const float32 clipMaxY   = MathUtil::min( framebufferH, ( cmd.ClipRect.w - drawData.DisplayPos.y ) * drawData.FramebufferScale.y );
+                const bool    bEmptyClip = clipMaxX <= clipMinX || clipMaxY <= clipMinY;
+                if ( bEmptyClip || cmd.ElemCount == 0 )
                     continue;
                 const uint64 textureID = static_cast<uint64>( cmd.GetTexID() );
                 bool         bExcluded = false;
@@ -637,7 +639,9 @@ namespace sw::editor
             return;
         for ( ImTextureData* pTexture : ImGui::GetPlatformIO().Textures )
         {
-            if ( pTexture == nullptr || pTexture->Status == ImTextureStatus_OK || pTexture->Status == ImTextureStatus_Destroyed )
+            if ( pTexture == nullptr )
+                continue;
+            if ( pTexture->Status == ImTextureStatus_OK || pTexture->Status == ImTextureStatus_Destroyed )
                 continue;
             ImTextureData& texture = *pTexture;
             TextureOp      op{};
@@ -658,6 +662,7 @@ namespace sw::editor
                 texture.SetStatus( ImTextureStatus_Destroyed );
                 continue;
             }
+            const bool bUpdateHasArea = texture.UpdateRect.w > 0 && texture.UpdateRect.h > 0;
             if ( texture.Status == ImTextureStatus_WantCreate )
             {
                 op._kind   = TextureOp::Kind::Create;
@@ -669,7 +674,7 @@ namespace sw::editor
                 texture.SetTexID( Internal::makeTextureID( op._slot ) );
                 _listTextureOp.push_back( std::move( op ) );
             }
-            else if ( Internal::tryGetSlotIndex( static_cast<uint64>( texture.TexID ), slotIndex ) && texture.UpdateRect.w > 0 && texture.UpdateRect.h > 0 )
+            else if ( Internal::tryGetSlotIndex( static_cast<uint64>( texture.TexID ), slotIndex ) && bUpdateHasArea )
             {
                 // ImTextureStatus_WantUpdates — 바뀐 구간을 감싼 사각형(UpdateRect) 하나를 올린다. 구간마다 올리면 구간마다 GPU 를 기다린다(새 글리프가 한 프레임에 여럿 붙는다).
                 const ImTextureRect& rect = texture.UpdateRect;
@@ -756,9 +761,10 @@ namespace sw::editor
 
     void ImGuiRenderer::Impl::createWindowSwapChain( ImGuiViewport* pViewport )
     {
-        using Internal        = ImGuiRendererInternal;
-        Impl* const pRenderer = findImpl();
-        if ( pRenderer == nullptr || pRenderer->_pDevice == nullptr || pViewport == nullptr )
+        using Internal         = ImGuiRendererInternal;
+        Impl* const pRenderer  = findImpl();
+        const bool  bHasDevice = pRenderer != nullptr && pRenderer->_pDevice != nullptr;
+        if ( bHasDevice == false || pViewport == nullptr )
             return;
         // 창 핸들은 플랫폼 백엔드가 아는 종류만 읽는다(Win32 HWND · X11 창) — Wayland 보조 창은 표면이 없어 만들지 않는다(다른 핸들로 대신하지 않는다).
         RHISwapChainDesc desc{};
@@ -799,9 +805,11 @@ namespace sw::editor
 
     void ImGuiRenderer::Impl::resizeWindowSwapChain( ImGuiViewport* pViewport, ImVec2 size )
     {
-        using Internal        = ImGuiRendererInternal;
-        Impl* const pRenderer = findImpl();
-        if ( pRenderer == nullptr || pRenderer->_pDevice == nullptr || pViewport == nullptr || pViewport->RendererUserData == nullptr )
+        using Internal               = ImGuiRendererInternal;
+        Impl* const pRenderer        = findImpl();
+        const bool  bHasDevice       = pRenderer != nullptr && pRenderer->_pDevice != nullptr;
+        const bool  bHasViewportData = pViewport != nullptr && pViewport->RendererUserData != nullptr;
+        if ( bHasDevice == false || bHasViewportData == false )
             return;
         pRenderer->waitDrawnBeforeWindowChange();
         pRenderer->_pDevice->resizeSwapChain( *static_cast<IRHISwapChain*>( pViewport->RendererUserData ),

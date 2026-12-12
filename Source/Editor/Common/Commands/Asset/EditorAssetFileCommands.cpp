@@ -275,8 +275,9 @@ namespace sw::editor
                 string scratch = text;
                 for ( const string& oldID : plan._listOldID )
                 {
-                    const optional<AssetGUID> guid = AssetIndex::resolveGUID( oldID );
-                    if ( EditorAssetFileCommands::replaceReference( scratch, oldID, oldID ) > 0 || ( guid.has_value() && text.find( AssetIndex::makeReferenceText( *guid ) ) != string::npos ) )
+                    const optional<AssetGUID> guid              = AssetIndex::resolveGUID( oldID );
+                    const bool                bHasGUIDReference = guid.has_value() && text.find( AssetIndex::makeReferenceText( *guid ) ) != string::npos;
+                    if ( EditorAssetFileCommands::replaceReference( scratch, oldID, oldID ) > 0 || bHasGUIDReference )
                         return true;
                 }
                 return false;
@@ -448,7 +449,8 @@ namespace sw::editor
         for ( const utf8 ch : name )
         {
             // 이름 한 마디라 폴더 구분자는 받지 않고, 새 이름은 소문자다(`AssetPaths::validateLowercaseAssetName`).
-            if ( ch == '/' || CharUtil::isUpper( ch ) || AssetPaths::isAssetIDChar( ch ) == false )
+            const bool bLowerIDChar = CharUtil::isUpper( ch ) == false && AssetPaths::isAssetIDChar( ch );
+            if ( ch == '/' || bLowerIDChar == false )
                 return false;
         }
         return true;
@@ -608,9 +610,10 @@ namespace sw::editor
         for ( const EditorAssetMove& move : listExpanded )
         {
             EditorAssetMove normalized{ move };
-            const string    oldID = assetPaths.toAssetID( normalized._sourceAbs );
-            const string    newID = assetPaths.toAssetID( normalized._destinationAbs );
-            if ( oldID.empty() || newID.empty() || oldID == newID )
+            const string    oldID          = assetPaths.toAssetID( normalized._sourceAbs );
+            const string    newID          = assetPaths.toAssetID( normalized._destinationAbs );
+            const bool      bBothInContent = oldID.empty() == false && newID.empty() == false;
+            if ( bBothInContent == false || oldID == newID )
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
                 failureBuilder.appendFormat( "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
@@ -705,7 +708,8 @@ namespace sw::editor
         {
             const bool bReferrer    = VectorUtil::contains( plan._listReferrerID, document._assetID ) || VectorUtil::contains( plan._listUnfixedReferrer, document._assetID );
             const bool bStaysBehind = document._bFollowsMove == false && VectorUtil::contains( plan._listOldID, document._assetID );
-            if ( document._bDirty && ( bReferrer || bStaysBehind || EditorAssetFileCommandsInternal::hasMovedReference( document._unsavedText, plan ) ) )
+            const bool bBlocksMove  = document._bDirty && ( bReferrer || bStaysBehind || EditorAssetFileCommandsInternal::hasMovedReference( document._unsavedText, plan ) );
+            if ( bBlocksMove )
                 return document._assetID;
         }
         return nullopt;

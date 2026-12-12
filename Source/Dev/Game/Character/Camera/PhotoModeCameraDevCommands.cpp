@@ -44,9 +44,10 @@ namespace sw
             {
                 const GameObjectManager* pManager  = findActiveManager();
                 CameraDirectorComponent* pDirector = pManager != nullptr ? CameraDirectorComponent::findViewDirector( *pManager ) : nullptr;
-                if ( pDirector == nullptr || ( bInPhotoMode && pDirector->isInPhotoMode() == false ) )
+                if ( pDirector == nullptr )
                     return nullptr;
-                return pDirector;
+                const bool bWrongMode = bInPhotoMode && pDirector->isInPhotoMode() == false;
+                return bWrongMode ? nullptr : pDirector;
             }
 
             static DevCommandResult runOn( const vector<string>& listArgument )

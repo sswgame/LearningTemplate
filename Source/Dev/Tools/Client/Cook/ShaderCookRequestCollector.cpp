@@ -402,9 +402,10 @@ namespace sw
             {
                 for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
                 {
-                    const RenderPassKind      slotType = static_cast<RenderPassKind>( typeIndex );
-                    const RenderPassKindInfo& slotInfo = RenderPassKindInfo::find( slotType );
-                    if ( slotInfo.getTargetSourceType() != pass._type || RenderPassKindInfo::writesVelocityTo( slotType, &pass ) == false || slotInfo.getDefaultShader() == nullptr )
+                    const RenderPassKind      slotType      = static_cast<RenderPassKind>( typeIndex );
+                    const RenderPassKindInfo& slotInfo      = RenderPassKindInfo::find( slotType );
+                    const bool                bVelocitySlot = slotInfo.getTargetSourceType() == pass._type && RenderPassKindInfo::writesVelocityTo( slotType, &pass ) && slotInfo.getDefaultShader() != nullptr;
+                    if ( bVelocitySlot == false )
                         continue;
                     const RenderPassShaderSelection slotShader = RenderPassKindInfo::selectShader( slotType, nullptr, &pass, engineDefaultAssets );
                     const RenderPassShaderStages    slotStages = RenderPassKindInfo::enumerateShaderStages( slotType, nullptr, &pass, pipeline.getDesc()._listAttachment, engineDefaultAssets );
@@ -841,8 +842,9 @@ namespace sw
                 collectPassTypeTableRequests( *loadedAssets, listMeshPass, requests );
                 collectEngineShaderRequests( *loadedAssets, requests );
                 vector<ShippedRenderLayer> listLayer;
-                if ( ShippedRenderLayer::collect( listLayer ) == false || collectMaterialRequests( rootDir, listLayer, listMaterialVariant, requests ) == false ||
-                     validateShippedPipelinesDrawMaterials( listLayer, listMaterialVariant ) == false )
+                const bool                 bMaterialsCollected = ShippedRenderLayer::collect( listLayer ) && collectMaterialRequests( rootDir, listLayer, listMaterialVariant, requests ) &&
+                                                 validateShippedPipelinesDrawMaterials( listLayer, listMaterialVariant );
+                if ( bMaterialsCollected == false )
                     return false;
                 collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
                 return collectReferencedShaderRequests( rootDir, requests ); // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다

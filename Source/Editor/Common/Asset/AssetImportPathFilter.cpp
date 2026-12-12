@@ -131,7 +131,8 @@ namespace sw::editor
             const auto                 itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
             const bool                 bRepeated  = std::any_of( listOverride.begin(), itEnd, [&item]( const AssetImportOverride& other )
                              { return other._key == item._key; } );
-            if ( bNameValid == false || bForbidden || bRepeated )
+            const bool                 bRuleKey   = bNameValid && bForbidden == false && bRepeated == false;
+            if ( bRuleKey == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "an import override names no setting (a rule key other than name and filter, written once)", string_view{ item._key } } );
             // 값 하나씩 따로 읽어 본다 — `1, "filter": …` 같은 글이 다른 칸을 끼워 넣지 못한다.
             JSONDocument                             check;

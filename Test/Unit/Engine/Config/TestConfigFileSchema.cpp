@@ -121,7 +121,8 @@ namespace
         {
             sw::string       text;
             sw::JSONDocument tiers;
-            if ( sw::FileUtil::readTextFile( absolutePath, text ).has_value() == false || tiers.parse( text ) == false || tiers.getRoot().isObject() == false )
+            const bool       bObjectRead = sw::FileUtil::readTextFile( absolutePath, text ).has_value() && tiers.parse( text ) && tiers.getRoot().isObject();
+            if ( bObjectRead == false )
                 return false;
             const sw::string enginePath = absolutePath.getParent().join( "EngineConfig.json" ).str();
             bool             bAllRead   = tiers.getRoot().getMemberNames().empty() == false;

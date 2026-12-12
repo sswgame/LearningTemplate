@@ -186,7 +186,8 @@ namespace sw::editor
                                 continue;
                             const bool bFirst = shownCount == 0;
                             ++shownCount;
-                            if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) || ( bFirst && bEnter ) )
+                            const bool bEnterOnFirst = bFirst && bEnter;
+                            if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) || bEnterOnFirst )
                             {
                                 outDroppedPath = entry._path;
                                 action         = AssetFieldAction::Dropped;
@@ -306,9 +307,9 @@ namespace sw::editor
             const int32 current = bListed ? static_cast<int32>( std::find( listName.begin(), listName.end(), value ) - listName.begin() ) : static_cast<int32>( listName.size() );
             const auto  getItem = []( void* pUserData, int32 index ) -> const utf8*
             { return ( *static_cast<const vector<hashed_string>*>( pUserData ) )[static_cast<size_t>( index )].c_str(); };
-            int32 chosen = current;
-            if ( EditorWidgets::combo( id, &chosen, getItem, &listName, static_cast<int32>( listName.size() ) ) == false || chosen == current ||
-                 static_cast<size_t>( chosen ) >= listName.size() )
+            int32      chosen  = current;
+            const bool bPicked = EditorWidgets::combo( id, &chosen, getItem, &listName, static_cast<int32>( listName.size() ) ) && chosen != current && static_cast<size_t>( chosen ) < listName.size();
+            if ( bPicked == false )
                 return false;
             value = listName[static_cast<size_t>( chosen )];
             return true;
@@ -740,8 +741,8 @@ namespace sw::editor
                 EditorDragPayload          dragged{};
                 ComponentHandle            handle{};
                 EditorDropResult           drop{};
-                if ( EditorInputGUI::peekPayload( kinds, dragged ) == false || model.findObjectComponent( row._handleTargetTypeName, dragged._id, handle ) == false ||
-                     EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop ) == false )
+                const bool                 bDropped = EditorInputGUI::peekPayload( kinds, dragged ) && model.findObjectComponent( row._handleTargetTypeName, dragged._id, handle ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop );
+                if ( bDropped == false )
                     return false;
                 if ( handle == current )
                     return false;
@@ -878,7 +879,8 @@ namespace sw::editor
                     bEdited = ImGui::IsItemDeactivatedAfterEdit();
                 },
                     row, model, string_view{ row._valueText }, droppedPath );
-                if ( applyAssetFieldAction( action, row, model, droppedPath ) == false && bEdited && _buffer != row._valueText )
+                const bool bTextEdited = bEdited && _buffer != row._valueText;
+                if ( applyAssetFieldAction( action, row, model, droppedPath ) == false && bTextEdited )
                     model.setPropertyText( row._rowID, _buffer, "Edit Path" );
                 showTooltipIfHovered( row );
                 return true;

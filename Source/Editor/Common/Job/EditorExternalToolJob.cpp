@@ -85,7 +85,9 @@ namespace sw::editor
                     (void)pProcess->terminate();
                     return; // 도구를 끝냈다 — 잘린 출력을 결과로 싣지 않는다
                 }
-                while ( line.empty() == false && ( line.back() == '\r' || line.back() == '\n' ) )
+                const auto isLineEnd = []( utf8 character )
+                { return character == '\r' || character == '\n'; };
+                while ( line.empty() == false && isLineEnd( line.back() ) )
                 {
                     line.pop_back();
                 }

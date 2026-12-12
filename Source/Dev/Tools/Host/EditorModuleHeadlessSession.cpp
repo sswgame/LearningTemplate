@@ -251,7 +251,8 @@ namespace sw
                 commandLine.getArgument( CommandLineArgument::EXPORT_PO, bExportPo );
                 commandLine.getArgument( CommandLineArgument::IMPORT_PO, importPoPath );
                 commandLine.getArgument( CommandLineArgument::LOC_PROJECT, projectPath );
-                if ( bGatherText == false && bCheckText == false && bExportPo == false && importPoPath.empty() )
+                const bool bNothingAsked = bGatherText == false && bCheckText == false && bExportPo == false && importPoPath.empty();
+                if ( bNothingAsked )
                     return true; // 꺼서 준 인자(`--gather-text=false`)뿐이다 — 할 일이 없다
 
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다

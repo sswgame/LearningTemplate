@@ -294,7 +294,8 @@ namespace sw
         {
             // 도는 잡의 `_bBuildOnly` 는 메인이 내기 전에 쓰고 워커는 읽기만 한다.
             const bool bDispatchScan = root._bScanRunning && root._pScan->_bBuildOnly == false;
-            if ( root._listPending.empty() == false || root._bRescanPending || bDispatchScan )
+            const bool bHasPending   = root._listPending.empty() == false || root._bRescanPending || bDispatchScan;
+            if ( bHasPending )
                 ++pendingRootCount;
         }
         return pendingRootCount;
@@ -496,7 +497,8 @@ namespace sw
 
     bool FileChangeWatcher::isReadyToScan( const Root& root, MonotonicNanoseconds now ) const
     {
-        if ( root._bScanRunning || ( root._listPending.empty() && root._bRescanPending == false ) )
+        const bool bNothingQueued = root._listPending.empty() && root._bRescanPending == false;
+        if ( root._bScanRunning || bNothingQueued )
             return false;
         const Duration quiet   = Duration::fromMilliseconds( _policy->_quietMilliseconds );
         const Duration maxHold = Duration::fromMilliseconds( _policy->_maxHoldMilliseconds );
@@ -563,8 +565,9 @@ namespace sw
                 const bool bParent = length == parentLength;
                 for ( const size_t watchIndex : it->second )
                 {
-                    const WatchEntry& entry = _listWatch[watchIndex];
-                    if ( ( entry._depth == ScanDepth::Recursive || bParent ) && isExtensionAllowed( entry, changeEvent._filename ) )
+                    const WatchEntry& entry    = _listWatch[watchIndex];
+                    const bool        bInDepth = entry._depth == ScanDepth::Recursive || bParent;
+                    if ( bInDepth && isExtensionAllowed( entry, changeEvent._filename ) )
                     {
                         listMatchedIndex[watchIndex].push_back( eventIndex );
                         ++listUseCount[eventIndex];
