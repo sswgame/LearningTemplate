@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Input/InputCommandBuffer.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -9,12 +10,17 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
+#include <limits>
+
 namespace sw
 {
     namespace
     {
         struct InputCommandInternal
         {
+            /** @brief 버튼 이름 수의 상한입니다. 이름 번호가 `InputFrame::_buttons` 의 비트 자리라 넘는 이름은 비트 없이 읽혀 아무 입력에나 맞는 단계가 된다. */
+            static constexpr size_t kMaxButtonCount = std::numeric_limits<decltype( InputFrame::_buttons )>::digits;
+
             /** @brief 커맨드가 적은 방향 · 버튼의 수입니다(같은 길이의 커맨드끼리 더 구체적인 쪽을 고른다). */
             static int32 computeSpecificity( const InputCommand& command )
             {
@@ -71,14 +77,19 @@ namespace sw
     InputCommandParser::InputCommandParser()
         : _listButtonName{}
     {
-        setButtonNames( "1,2,3,4" );
+        const bool bSet = setButtonNames( "1,2,3,4" );
+        SW_ASSERT( bSet );
     }
 
-    void InputCommandParser::setButtonNames( string_view names )
+    bool InputCommandParser::setButtonNames( string_view names )
     {
-        _listButtonName.clear();
+        vector<string> listName;
         StringUtil::forEachToken( names, ", ", [&]( string_view token )
-        { _listButtonName.push_back( string( token ) ); } );
+        { listName.push_back( string( token ) ); } );
+        if ( listName.empty() || listName.size() > InputCommandInternal::kMaxButtonCount || VectorUtil::findDuplicate( listName ) != nullptr )
+            return false;
+        _listButtonName = std::move( listName );
+        return true;
     }
 
     bool InputCommandParser::parseStep( string_view token, vector<InputCommandStep>& outListStep ) const

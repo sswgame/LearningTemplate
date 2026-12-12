@@ -70,7 +70,8 @@ namespace sw
     public:
         InputCommandParser();
 
-        void setButtonNames( string_view names );
+        /** @brief 버튼 이름을 쉼표 · 공백으로 나눠 정합니다. 비었거나 `InputFrame::_buttons` 의 비트 수(16)를 넘거나 같은 이름이 둘이면 false 이고 앞 이름을 그대로 둡니다. */
+        [[nodiscard]] bool setButtonNames( string_view names );
         /** @brief 커맨드를 읽습니다. 모르는 낱말이 있으면 false 입니다. */
         [[nodiscard]] bool parse( string_view notation, InputCommand& outCommand ) const;
 

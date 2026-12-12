@@ -425,6 +425,32 @@ SW_TEST_CASE( ControlSystemTest, ButtonSchemaNamesFindTheirIndex )
     SW_EXPECT_FALSE( rig._pPawn->isButtonDown( -1 ) );
 }
 
+SW_TEST_CASE( ControlSystemTest, SchemaNamesPastTheIntentSlotsAreNotFound )
+{
+    // 의도의 칸 수를 넘는 이름은 조종자가 채우지 않는다. 인덱스를 주면 그 입력이 조용히 늘 꺼져 있으므로 없는 이름으로 알린다.
+    ControlRig            rig;
+    fixed_string<constant::buffer::kMax32> name;
+    vector<hashed_string>                  listButton;
+    for ( int32 index = 0; index <= ControlIntent::kButtonCount; ++index )
+    {
+        name.assignFormat( "B%#", index );
+        listButton.push_back( hashed_string( name.c_str() ) );
+    }
+    vector<hashed_string> listAnalog;
+    for ( int32 index = 0; index <= ControlIntent::kAnalogCount; ++index )
+    {
+        name.assignFormat( "A%#", index );
+        listAnalog.push_back( hashed_string( name.c_str() ) );
+    }
+    rig._pPawn->setButtonNames( listButton );
+    rig._pPawn->setAnalogNames( listAnalog );
+
+    SW_EXPECT_TRUE( rig._pPawn->findButton( listButton[ControlIntent::kButtonCount - 1] ) == ControlIntent::kButtonCount - 1 );
+    SW_EXPECT_FALSE( rig._pPawn->findButton( listButton[ControlIntent::kButtonCount] ).has_value() );
+    SW_EXPECT_TRUE( rig._pPawn->findAnalog( listAnalog[ControlIntent::kAnalogCount - 1] ) == ControlIntent::kAnalogCount - 1 );
+    SW_EXPECT_FALSE( rig._pPawn->findAnalog( listAnalog[ControlIntent::kAnalogCount] ).has_value() );
+}
+
 SW_TEST_CASE( ControlSystemTest, AutoPossessSpawnsAnAIThatDiesWithThePawn )
 {
     GameObjectManager manager;

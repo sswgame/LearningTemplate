@@ -79,6 +79,29 @@ SW_TEST_CASE( InputCommandBufferTest, ParserReadsTekkenNotation )
     SW_EXPECT_FALSE( parser.parse( "", command ) );
 }
 
+/** @brief [InputCommandBufferTest] 버튼 이름은 비트 수(16)까지만 받는다 — 17 번째 이름은 비트 없이 읽혀 아무 입력에나 맞는 단계가 됐다. 같은 이름 둘 · 빈 목록도 거절하고 앞 이름을 둔다 */
+SW_TEST_CASE( InputCommandBufferTest, ButtonNamesStayWithinTheBitMask )
+{
+    InputCommandParser parser;
+    SW_REQUIRE_TRUE( parser.setButtonNames( "a,c,e,g,h,i,j,k,l,m,o,p,q,r,s,t" ) );
+    InputCommand last;
+    SW_REQUIRE_TRUE( parser.parse( "t", last ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, last._listStep.size() );
+    SW_EXPECT_EQUAL( static_cast<uint16>( 1u << 15 ), last._listStep[0]._buttons );
+
+    SW_EXPECT_FALSE( parser.setButtonNames( "a,c,e,g,h,i,j,k,l,m,o,p,q,r,s,t,v" ) );
+    SW_EXPECT_FALSE( parser.setButtonNames( "a,c,a" ) );
+    SW_EXPECT_FALSE( parser.setButtonNames( "" ) );
+    InputCommand kept;
+    SW_EXPECT_FALSE( parser.parse( "v", kept ) ); // 거절된 목록은 들지 않았다
+    SW_EXPECT_TRUE( parser.parse( "t", kept ) );
+
+    // 단계가 버튼을 적었으면 그 버튼 없이는 맞지 않는다.
+    InputCommandBuffer buffer;
+    Util::pushAll( buffer, { Util::makeFrame( 5 ), Util::makeFrame( 5 ) } );
+    SW_EXPECT_FALSE( buffer.isCompleted( last, 1 ) );
+}
+
 /** @brief [InputCommandBufferTest] 앞은 상대 쪽이다 — 오른쪽을 보면 d,d/f,f, 왼쪽을 보면 d,d/b,b 가 qcf 다 */
 SW_TEST_CASE( InputCommandBufferTest, QuarterCircleFollowsFacing )
 {

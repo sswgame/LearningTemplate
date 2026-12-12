@@ -1007,6 +1007,24 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenFighters )
     SW_EXPECT_NOT_NULL( noMoves.find( hashed_string( "a" ) ) );
 }
 
+/** @brief [FightingTest] 버튼 이름이 비트 수(16)를 넘거나 겹치면 카탈로그째 거절한다 — 17 번째 버튼을 적은 커맨드가 아무 입력에나 맞지 않게 */
+SW_TEST_CASE( FightingTest, CatalogRefusesTooManyButtonNames )
+{
+    SW_EXPECT_LOG( "FighterCatalog.ButtonNamesRefused" );
+    SW_EXPECT_LOG( "FighterCatalog.ButtonNamesRefused" );
+    MoveCatalog moves;
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
+    FighterCatalog tooMany;
+    SW_EXPECT_FALSE( tooMany.loadFromDetachedText( R"(<FighterCatalog buttons="a,c,e,g,h,i,j,k,l,m,o,p,q,r,s,t,v">
+  <Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="v"/></Fighter>
+</FighterCatalog>)",
+                                                   moves, "FightingTest" ) );
+    SW_EXPECT_TRUE( tooMany.isEmpty() );
+    FighterCatalog repeated;
+    SW_EXPECT_FALSE( repeated.loadFromDetachedText( R"(<FighterCatalog buttons="LP,LP"><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"/></FighterCatalog>)", moves,
+                                                    "FightingTest" ) );
+}
+
 /**
  * @brief [FightingTest] 겹친 캐릭터 id 는 오류이고 파일째 로드 실패다(뒤 정의가 앞 정의를 말없이 덮지도, 말없이 빠지지도 않는다). 코드로 더해도 겹치면 오류다
  */

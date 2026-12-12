@@ -31,9 +31,11 @@ namespace sw
             /** @brief 조종 회전 오프셋 고정소수점의 한 라디안입니다(0.00001 rad 간격 — 프레임 사이에 쌓이는 반동은 수 라디안을 넘지 않는다). */
             static constexpr float32 kRotationOffsetUnitsPerRadian = 100000.0f;
 
-            static optional<int32> findName( const vector<hashed_string>& listName, const hashed_string& name )
+            /** @brief @p name 의 인덱스입니다. 의도 칸 수(@p slotCount) 밖이면 비어 있다. 그 칸은 조종자가 채우지 않아 늘 꺼져 있으므로 없는 이름과 같이 알린다. */
+            static optional<int32> findName( const vector<hashed_string>& listName, const hashed_string& name, int32 slotCount )
             {
-                return VectorUtil::findIndex<int32>( listName, name );
+                const optional<int32> index = VectorUtil::findIndex<int32>( listName, name );
+                return index.has_value() && *index < slotCount ? index : nullopt;
             }
 
             /** @brief @p pawn 을 쥔 조종자입니다. 쥐지 않았거나 매니저 밖이면 nullptr 입니다. */
@@ -134,12 +136,12 @@ namespace sw
 
     optional<int32> PawnComponent::findButton( const hashed_string& name ) const
     {
-        return PawnComponentInternal::findName( _listButton, name );
+        return PawnComponentInternal::findName( _listButton, name, ControlIntent::kButtonCount );
     }
 
     optional<int32> PawnComponent::findAnalog( const hashed_string& name ) const
     {
-        return PawnComponentInternal::findName( _listAnalog, name );
+        return PawnComponentInternal::findName( _listAnalog, name, ControlIntent::kAnalogCount );
     }
 
     void PawnComponent::addControlRotationOffset( float32 deltaYaw, float32 deltaPitch )
