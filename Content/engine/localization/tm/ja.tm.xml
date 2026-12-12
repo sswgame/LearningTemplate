@@ -158,6 +158,7 @@
 		<entry source="Delete node" text="ノードを削除" />
 		<entry source="Depth" text="深さ" />
 		<entry source="Deuteranopia" text="2 型色覚 (緑)" />
+		<entry source="Dev features" text="開発機能" />
 		<entry source="Direction the target faces - Follow, FirstPerson and ThirdPerson presets turn with it"
 		       text="ターゲットの向き — Follow・FirstPerson・ThirdPerson プリセットが追従して回ります" />
 		<entry source="Discard" text="破棄" />
