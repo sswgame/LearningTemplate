@@ -46,7 +46,9 @@ namespace sw
                     {       ShopResult::Refused,       ShopPurchaseStatus::Rejected},
                     // Refused
                     {      ShopResult::NotOwned,       ShopPurchaseStatus::Rejected},
-                } ); // NotOwned
+                    // NotOwned
+                    {    ShopResult::WalletFull,       ShopPurchaseStatus::Rejected},
+                } ); // WalletFull
                 return kArrStatus[result];
             }
         };
