@@ -136,10 +136,11 @@ namespace sw
 
             void stop() override
             {
-                // 맡긴 저장 일과 영수증 검증을 회수한다 — 저장소를 종료하기 전.
+                // 맡긴 저장 일과 영수증 검증을 회수한다(저장소를 종료하기 전). 서비스가 섰으면 그 `shutdown` 이 레지스트리를 먼저 내린다.
                 if ( _service.has_value() )
                     _service->shutdown(); // `initialize` 에서 섰다
-                _receiptRegistry.shutdown();
+                else
+                    _receiptRegistry.shutdown();
             }
 
             void shutdown() override

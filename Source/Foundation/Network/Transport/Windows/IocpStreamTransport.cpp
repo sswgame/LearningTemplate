@@ -741,8 +741,7 @@ namespace sw
                                        _table.getOpenCount(), _pendingAcceptCount.load() );
                     reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
                 }
-                // 물러나기다 — OS 가 OVERLAPPED 를 놓았다는 사건을 받을 길이 없다. 완료 패킷은 실패한 포트에 갇혔고 소켓은 이미 닫아 기다릴 핸들이 없다.
-                // 작업마다 이벤트를 달면 포트가 멀쩡한 모든 수락 · 받기 · 보내기가 그 값을 치른다(파일 IOCP 백엔드의 `failPort` 와 같은 까닭).
+                // 일부러 쉬는 대기다. OS 가 OVERLAPPED 를 놓았다는 알림은 실패한 포트에 갇히고 소켓은 닫았으며, `shutdown` 은 이 함수를 기다리므로 깨울 사건이 없다.
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }
         }

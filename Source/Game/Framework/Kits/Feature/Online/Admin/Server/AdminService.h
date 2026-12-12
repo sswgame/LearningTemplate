@@ -118,8 +118,8 @@ namespace sw
         [[nodiscard]] bool forwardDirectoryCall( uint64 callID, const AdminCallRecord& pending );
         /** @brief 등급을 확인한 라이브 이벤트 명령을 라이브 운영 키트에 넘깁니다. 목록은 바로 @p inoutReply 에 채우고 false, 바꾸기는 넘기고 true 입니다. */
         [[nodiscard]] bool forwardLiveEventCall( uint64 callID, const AdminCallRecord& pending, AdminServiceResult& inoutServiceResult, AdminReply& inoutReply );
-        /** @brief 넘긴 키트(서버 디렉터리, 라이브 운영)의 완료를 거두어 응답합니다. */
-        void pollForwardedCompletions();
+        /** @brief 넘긴 키트(서버 디렉터리, 라이브 운영)의 완료를 거두어 응답하고, 거둔 수를 반환합니다. */
+        int32 pollForwardedCompletions();
         /** @brief 넘긴 명령 하나를 그 결과로 끝냅니다. */
         void finishForwardedCall( uint64 callID, AdminServiceResult result );
 

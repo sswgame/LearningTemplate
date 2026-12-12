@@ -48,10 +48,10 @@ namespace sw
 
     void AdminService::shutdown()
     {
-        // 넘긴 점검과 공지 명령은 서버 디렉터리 키트의 저장 완료 뒤에 끝나므로 회수할 때마다 그 완료도 회수한다
+        // 넘긴 점검 · 공지 · 라이브 이벤트 명령은 그 키트의 저장 완료(같은 저장소, 이 스레드)가 끝내므로 회수할 때마다 그 완료도 거둔다
         _store.flushUntilIdle( [this]()
         { return getOpenJobCount() == 0; }, [this]()
-        { pollForwardedCompletions(); } );
+        { return pollForwardedCompletions(); } );
         _calls.abandonAll();
         _localCalls.clear();
         _mapCallToRecord.clear();
@@ -121,7 +121,7 @@ namespace sw
     void AdminService::update( UnixMilliseconds now )
     {
         (void)now; // 요청마다 시각을 인자로 받으므로 틱 시각을 들고 있지 않는다
-        pollForwardedCompletions();
+        (void)pollForwardedCompletions();
         _calls.publishPendingCount();
     }
 
@@ -274,7 +274,7 @@ namespace sw
         respondCall( callID, result, reply );
     }
 
-    void AdminService::pollForwardedCompletions()
+    int32 AdminService::pollForwardedCompletions()
     {
         vector<ServiceControlCompletion> listCompletion;
         if ( _settings._pLiveEventControl != nullptr )
@@ -285,6 +285,7 @@ namespace sw
         {
             finishForwardedCall( completion._requestTag, completion._errorCode == OnlineError::kOk ? AdminServiceResult{ AdminResult::Ok } : AdminServiceResult::fail( completion._errorCode ) );
         }
+        return static_cast<int32>( listCompletion.size() );
     }
 
     void AdminService::completeSeed( AdminServiceResult result, ServiceStoreCompletion completion )

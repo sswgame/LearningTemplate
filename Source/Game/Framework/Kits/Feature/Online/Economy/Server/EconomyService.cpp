@@ -156,10 +156,13 @@ namespace sw
 
     void EconomyService::shutdown()
     {
+        // 날아가던 검증을 먼저 Retry 로 끝낸다. 스토어 응답은 `update` 만 진행하므로 그대로 두면 아래 대기는 시한까지 서고 호출을 답 없이 버린다.
+        if ( _settings._pReceiptRegistry != nullptr )
+            _settings._pReceiptRegistry->shutdown();
         // 영수증 검증 완료도 호출을 끝내므로 단계마다 같이 회수한다.
         _store.flushUntilIdle( [this]()
         { return getOpenJobCount() == 0; }, [this]()
-        { pollReceipts(); } );
+        { return pollReceipts(); } );
         _calls.abandonAll();
         _localCalls.clear();
         _mapTicketToCall.clear();
@@ -228,7 +231,7 @@ namespace sw
             return;
         if ( _settings._pReceiptRegistry != nullptr )
             _settings._pReceiptRegistry->update( now );
-        pollReceipts();
+        (void)pollReceipts();
         pollRefunds();
         updateRefundCursors( now );
         updateDeliveries( now );
@@ -477,10 +480,10 @@ namespace sw
         { completeCall( callID, done._serviceResult, done._reply ); } );
     }
 
-    void EconomyService::pollReceipts()
+    int32 EconomyService::pollReceipts()
     {
         if ( _settings._pReceiptRegistry == nullptr )
-            return;
+            return 0;
         vector<ReceiptValidationResult> listResult;
         _settings._pReceiptRegistry->pollCompletions( listResult );
         for ( ReceiptValidationResult& result : listResult )
@@ -511,6 +514,7 @@ namespace sw
                 completeCall( callID, done._serviceResult, done._reply );
             } );
         }
+        return static_cast<int32>( listResult.size() );
     }
 
     void EconomyService::onScheduledRun( const ScheduledRun& run )

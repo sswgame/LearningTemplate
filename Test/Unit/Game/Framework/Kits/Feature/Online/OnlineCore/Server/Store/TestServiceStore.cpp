@@ -112,3 +112,17 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsTheFirstReply )
 
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, "a2", 7, 9, kRequestHash, reply ) == sw::ServiceStoreResult::NotFound ); // 범위가 다르면 다른 요청
 }
+
+/**
+ * @brief [ServiceStoreTest] 종료 대기는 `onPoll` 이 거두는 동안 돌고, 거둔 것도 저장소에 남은 일도 없으면 한가하지 않아도 바로 돌아온다(끝낼 것이 없는 일을 시한까지 기다리지 않는다)
+ */
+SW_TEST_CASE( ServiceStoreTest, FlushReturnsWhenNothingCanFinish )
+{
+    sw::MemoryServiceDatabase database;
+    sw::MemoryServiceStore    store{ &database };
+    int32                     pollCount = 0;
+    store.flushUntilIdle( []()
+    { return false; }, [&pollCount]()
+    { return ++pollCount <= 2 ? 1 : 0; } );
+    SW_EXPECT_EQUAL( 3, pollCount ); // 거둔 두 번은 다시 돌고, 빈 셋째에서 멈춘다
+}
