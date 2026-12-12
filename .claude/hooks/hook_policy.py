@@ -414,8 +414,11 @@ class ToolPolicy:
         return str(self._tool_input.get("command", ""))
 
     def target_path(self) -> str:
-        """파일 · 폴더 인자(Glob 은 패턴도 붙인다)를 `/` 로 맞춘다."""
-        parts = [str(self._tool_input.get(name, "")) for name in ("file_path", "notebook_path", "path", "pattern") if self._tool_input.get(name)]
+        """파일 · 폴더 인자와 파일 거르개(Glob 의 pattern · Grep 의 glob)를 `/` 로 맞춘다. Grep 의 pattern 은 찾을 글이라 경로에 넣지 않는다(넣으면 `*.json` 만 찾는 Grep 도 끝이 정규식이라 확장자로 거를 수 없다)."""
+        filter_name = "pattern" if self._tool_name == "Glob" else "glob"
+        parts = [str(self._tool_input.get(name, "")) for name in ("file_path", "notebook_path", "path", filter_name) if self._tool_input.get(name)]
+        if self._tool_name == "Grep" and self._tool_input.get("type") and not self._tool_input.get("glob"):
+            parts.append("*." + str(self._tool_input["type"]))   # rg 형식 이름은 대개 확장자와 같다(json · cpp · py)
         return "/" + "/".join(parts).replace("\\", "/").lstrip("/")
 
     def message_text(self) -> str:
