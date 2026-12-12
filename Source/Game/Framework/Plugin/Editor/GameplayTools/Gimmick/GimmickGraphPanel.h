@@ -2,7 +2,9 @@
  * @file GimmickGraphPanel.h
  * @brief 기믹 그래프 편집 창입니다. 선택한 오브젝트의 `GimmickComponent` 를 노드 그래프로 보이고 고칩니다 — 노드 더하기 · 지우기, 배선 잇기, 매개변수, 대상 오브젝트 고르기, 검증 문제 표시.
  * @details 언리얼 블루프린트 그래프와 유니티 Visual Scripting 그래프의 자리이고, 소스 엔진의 엔티티 입출력 편집에 가장 가깝다. 노드 그래프 캔버스(`EditorNodeGraph`)와 판단(`EditorNodeGraphRules`)은 에디터의 것을 쓰고,
- *          문서는 파일이 아니라 씬에 저장되는 컴포넌트다 — 그래서 파일 문서 틀(`EditorGraphDocumentPanel`)이 아니라 편집마다 오브젝트 상태를 찍어 Undo 에 올린다(`EditorTransaction::recordModify`, 인스펙터와 같은 길).
+ *          문서는 연 씬이고 고치는 대상은 고른 오브젝트의 `GimmickComponent` 다(유니티 ScriptMachine 의 Embedded 그래프, 언리얼 레벨 블루프린트처럼 씬과 함께 저장된다).
+ *          그래서 문서 패널 기반(파일 · 상태 문서 모두 제 되돌리기 스택을 든다)을 쓰지 않고, 편집마다 오브젝트 상태를 찍어 씬의 Undo 에 올린다(`EditorTransaction::recordModify`, 인스펙터와 같은 길).
+ *          캔버스는 그래프 문서 기반과 같은 `EditorNodeGraph` 를 멤버로 들어 모듈 사본 걸기 · 지우기 모으기 · 프레임 끝을 그 한 곳에서 받는다.
  *          노드 자리와 주석 상자도 컴포넌트에 실린다(언리얼 블루프린트가 노드 좌표 · Comment 를 애셋에 두는 것과 같다). 끌기 · 늘이기 · 자동 배치는 마우스를 놓을 때 한 편집으로 남는다.
  *          컴포넌트가 바깥에서 바뀌면(되돌리기, 인스펙터) 저장 목록의 서명이 달라지는 것으로 알아보고 모델을 다시 읽는다.
  */

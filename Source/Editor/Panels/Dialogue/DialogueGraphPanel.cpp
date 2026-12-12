@@ -55,7 +55,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) EditorPanel: 수명 주기와 UI 렌더링
         // ------------------------------------------------------------------------------
-        void shutdown() override;
         /** @brief 대화 노드 그래프 UI 를 그립니다. */
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
@@ -198,11 +197,6 @@ namespace sw::editor
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ) } ); // 흐름 핀 하나
     }
 
-    void DialogueGraphPanel::shutdown()
-    {
-        _nodeGraph.shutdown();
-    }
-
     void DialogueGraphPanel::drawDocumentContent()
     {
         updateFocusedDocument();
@@ -274,7 +268,7 @@ namespace sw::editor
         canvasDesc._flags             = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
         const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
-        if ( beginGraphCanvas( "DialogueGraphCanvas", EditorPaths::kDialogueGraphCanvasFileName, "dialogueGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( "DialogueGraphCanvas", EditorPaths::kDialogueGraphCanvasFileName, "dialogueGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorDialogueGraph", "ContextCreateFailed" ) );

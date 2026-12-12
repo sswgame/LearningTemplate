@@ -15,29 +15,18 @@ namespace sw::editor
     EditorGraphDocumentPanelBase::EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
                                                                 EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
         : EditorDocumentPanel{ kind, loadPolicy, initialSize }
-        , _nodeGraph{}
-        , _bindModuleCopy{ bindModuleCopy }
+        , _nodeGraph{ bindModuleCopy }
         , _pNodeMoveEditLabel{ pNodeMoveEditLabel }
         , _listPendingPlacement{}
         , _bGraphLayoutReady{ SW_FALSE }
         , _reservedGraph{ 0 }
     {
-        SW_ASSERT( _bindModuleCopy != nullptr );
     }
 
-    bool EditorGraphDocumentPanelBase::beginGraphCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope )
+    void EditorGraphDocumentPanelBase::shutdown()
     {
-        if ( _nodeGraph.beginCanvas( pCanvasID, pStateFileName, pMarkScope ) == false )
-            return false;
-        // `beginCanvas` 는 EditorModule 의 사본에 편집기를 걸었다. 패널 모듈의 사본에도 같은 편집기를 건다.
-        _bindModuleCopy( _nodeGraph.getContext() );
-        return true;
-    }
-
-    void EditorGraphDocumentPanelBase::finishGraphCanvas( uint32 drawnNodeCount )
-    {
-        _nodeGraph.finishCanvas( drawnNodeCount );
-        _bindModuleCopy( nullptr );
+        _nodeGraph.shutdown();
+        EditorDocumentPanel::shutdown();
     }
 
     void EditorGraphDocumentPanelBase::placeNodeOnNextDraw( uint32 nodeID, const float2& canvasPosition )

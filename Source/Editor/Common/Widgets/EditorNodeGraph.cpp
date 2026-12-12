@@ -58,8 +58,9 @@ namespace sw::editor
         };
     } // namespace
 
-    EditorNodeGraph::EditorNodeGraph()
+    EditorNodeGraph::EditorNodeGraph( ModuleBindFunction bindModuleCopy )
         : _pEditor{ nullptr }
+        , _bindModuleCopy{ bindModuleCopy }
         , _stateFilePath{}
         , _previousCanvasSize{}
         , _canvasSize{}
@@ -97,6 +98,7 @@ namespace sw::editor
         , _renameText{}
         , _uniqueSeededComment{}
     {
+        SW_ASSERT( _bindModuleCopy != nullptr );
     }
 
     EditorNodeGraph::~EditorNodeGraph()
@@ -152,6 +154,7 @@ namespace sw::editor
             return false;
 
         ed::SetCurrentEditor( _pEditor );
+        _bindModuleCopy( _pEditor ); // 패널 모듈의 사본에도 같은 편집기를 건다(클래스 머리말)
         applyThemeStyle();
 
         // 캔버스가 창의 첫 그리기면 노드 편집기가 자기 클립 사각형을 창의 빈 첫 그리기 명령에 덮어쓰고, 그 명령은 화면 좌표로 되돌리지 않는다
@@ -249,6 +252,7 @@ namespace sw::editor
             drawMinimap();
         recordMinimapShown( _bMinimapVisible );
         ed::SetCurrentEditor( nullptr );
+        _bindModuleCopy( nullptr );
     }
 
     void EditorNodeGraph::beginNode( uint32 nodeID )
@@ -928,20 +932,6 @@ namespace sw::editor
                 ed::Resume();
             }
         }
-    }
-
-    bool EditorNodeGraph::bind() const
-    {
-        if ( _pEditor == nullptr )
-            return false;
-
-        ed::SetCurrentEditor( _pEditor );
-        return true;
-    }
-
-    void EditorNodeGraph::unbind() const
-    {
-        ed::SetCurrentEditor( nullptr );
     }
 
     void EditorNodeGraph::applyContentFitIfNeeded()

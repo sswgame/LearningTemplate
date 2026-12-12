@@ -106,11 +106,6 @@ namespace sw::editor
         _nodeGraph.setAutoLayout( true );                                    // 노드 자리는 트리 배치(layoutTree)가 정한다 — 정렬 메뉴를 감춘다(언리얼 BT 에디터도 자동 배치)
     }
 
-    void BehaviorTreePanel::shutdown()
-    {
-        _nodeGraph.shutdown();
-    }
-
     bool BehaviorTreePanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return StringUtil::endsWith( assetPath, BehaviorTreeAsset::kExtension );
@@ -276,7 +271,7 @@ namespace sw::editor
         if ( liveRunnerName.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Live", TextArgumentList().addText( "liveRunnerName", liveRunnerName.c_str() ) ).c_str() );
 
-        if ( beginGraphCanvas( BehaviorTreePanelInternal::kCanvasID, BehaviorTreePanelInternal::kCanvasSettingsFile, "behaviorTree" ) == false )
+        if ( _nodeGraph.beginCanvas( BehaviorTreePanelInternal::kCanvasID, BehaviorTreePanelInternal::kCanvasSettingsFile, "behaviorTree" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );
@@ -329,7 +324,7 @@ namespace sw::editor
         if ( _nodeGraph.findSelectedNode( _selectedID ) == false )
             _selectedID = BehaviorTreeEditModel::kNoNode;
 
-        finishGraphCanvas( _model.getNodeCount() );
+        _nodeGraph.finishCanvas( _model.getNodeCount() );
     }
 
     void BehaviorTreePanel::drawNode( const BehaviorTreeEditNode& node, bool bActive )

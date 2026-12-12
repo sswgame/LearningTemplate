@@ -60,20 +60,25 @@ namespace sw::editor
      * @details 이 클래스가 제공하는 기능은 다음과 같다. 빈 곳을 오른쪽 클릭하면 노드를 검색해 넣을 수 있고(`drawAddNodePopup`),
      *          핀 타입 색이 맞지 않는 연결을 거절하고(`queryNewLink`), 문제가 있는 노드에 빨간 테두리와 툴팁을 보여 준다(`setNodeIssues`, `drawNodeIssues`).
      *          판단은 ImGui 에 의존하지 않는 `EditorNodeGraphRules` 가 한다.
-     *          확장 모듈은 imgui-node-editor 사본을 따로 가지므로(정적 링크) 캔버스 안에서 `ax::NodeEditor` 를 직접 호출하기 전에 자기 사본에도
-     *          현재 편집기를 바인딩해야 한다. `EditorGraphDocumentPanel::beginGraphCanvas` 가 이 일을 한다.
-     *          지우기 요청 모으기 · 주석 더하기와 지우기 · 프레임 끝처럼 모든 그래프 패널에 같은 일은 이 클래스가 맡고(`collectRemovals` · `addRequestedComment` · `removeComments` · `finishCanvas`), 패널은 노드 그리기 · 링크 열거 · 모델 반영만 답한다. 문서 틀이 다른 패널(미리보기 · 컴포넌트 편집)도 멤버로 쓰므로 상속이 아니라 포함으로 나눈다.
+     *          확장 모듈은 imgui-node-editor 사본을 따로 가지므로(정적 링크) 캔버스 안에서 `ax::NodeEditor` 를 직접 부르려면 그 사본에도
+     *          현재 편집기를 걸어야 한다. 생성자가 받은 그 모듈의 `&ax::NodeEditor::SetCurrentEditor` 로 `beginCanvas` 가 걸고 `endCanvas` 가 푼다.
+     *          지우기 요청 모으기 · 주석 더하기와 지우기 · 프레임 끝처럼 모든 그래프 패널에 같은 일은 이 클래스가 맡고(`collectRemovals` · `addRequestedComment` · `removeComments` · `finishCanvas`), 패널은 노드 그리기 · 링크 열거 · 모델 반영만 답한다.
+     *          문서 틀이 다른 패널(미리보기 · 씬 컴포넌트 편집)도 멤버로 쓰므로 상속이 아니라 포함으로 나눈다. 언리얼 `FMaterialEditor` 가 미리보기 뷰포트와 `SGraphEditor` 를 함께 드는 것과 같다.
      */
     class SW_EDITOR_API EditorNodeGraph
     {
     public:
+        /** @brief 부르는 모듈의 imgui-node-editor 사본에 현재 편집기를 거는 함수입니다. 캔버스를 가진 패널 .cpp 의 `&ax::NodeEditor::SetCurrentEditor` 다(그 주소가 곧 그 모듈의 사본). */
+        using ModuleBindFunction = void ( * )( ax::NodeEditor::EditorContext* pContext );
+
         /** @brief 주석 상자 노드 id 의 시작입니다. 패널의 노드 id 와 겹치지 않는 높은 범위다(주석 id 1 → 이 값 + 1). */
         static constexpr uint32 kCommentNodeIDBase = 0x40000000;
         /** @brief 캔버스를 여는 최소 변 길이(픽셀)입니다. 노드 하나도 그릴 수 없는 크기에서는 열지 않습니다. */
         static constexpr float32 kMinCanvasExtent = 16.0f;
         /** @brief 캔버스가 옆 인스펙터와 나란히 설 때 캔버스가 차지하는 폭의 비율입니다(나머지는 인스펙터 · 미리보기). 오디오 그래프(0.66)와 머티리얼 그래프(0.68)가 따로 두던 것을 합쳤다. */
         static constexpr float32 kSplitCanvasWidthRatio = 0.68f;
-        EditorNodeGraph();
+        /** @param bindModuleCopy 캔버스를 가진 패널 모듈의 사본에 편집기를 거는 함수입니다. nullptr 이면 멈춘다(빠뜨리면 확장 모듈의 `ax::NodeEditor` 호출이 편집기 없이 멈춘다). */
+        explicit EditorNodeGraph( ModuleBindFunction bindModuleCopy );
         ~EditorNodeGraph();
         EditorNodeGraph( const EditorNodeGraph& )            = delete;
         EditorNodeGraph& operator=( const EditorNodeGraph& ) = delete;
@@ -178,6 +183,43 @@ namespace sw::editor
         bool drawComments( vector<GraphCommentBox>& listComment, bool bSeed );
         /** @brief 캔버스의 주석 상자 자리와 크기를 @p listComment 에 싣습니다. 하나라도 바뀌었으면 true 입니다(끌어 옮기거나 늘였다). */
         bool syncCommentLayout( vector<GraphCommentBox>& listComment ) const;
+
+        /**
+         * @brief 그래프를 ViewModel 이 쥐는 패널(오디오 · 머티리얼)의 주석 상자를 그리고, 이름 바꾸기 · 새 상자를 모델에 알립니다. 캔버스 안에서 노드보다 먼저 부릅니다.
+         * @details 모델 계약: `editGraph()._listComment` 와 `markCommentsEdited( EditorGraphCommentEdit )`. 되돌리기 이름은 모델이 정한다.
+         */
+        template <typename GraphViewModel>
+        void drawModelComments( GraphViewModel& model )
+        {
+            vector<GraphCommentBox>& listComment = model.editGraph()._listComment;
+            if ( drawComments( listComment, needsContentFit() ) )
+                model.markCommentsEdited( EditorGraphCommentEdit::Rename );
+            if ( addRequestedComment( listComment ) )
+                model.markCommentsEdited( EditorGraphCommentEdit::Add );
+        }
+        /**
+         * @brief 끌어 옮긴 노드 · 주석 상자 자리를 모델에 싣고 고른 노드를 알립니다. 캔버스 안에서 지우기 처리 뒤, `finishCanvas` 앞에 부릅니다.
+         * @details 맞추기 프레임은 데이터를 캔버스에 넣는 쪽이라 싣지 않는다. 모델 계약: `drawModelComments` 의 것과 `getGraph()._listNode` · `makeNodeID` · `recordNodePosition` · `selectNodeByID`.
+         */
+        template <typename GraphViewModel>
+        void syncModelLayout( GraphViewModel& model )
+        {
+            if ( needsContentFit() == false )
+            {
+                const uint32 nodeCount = static_cast<uint32>( model.getGraph()._listNode.size() ); // 지우기 뒤라 다시 센다
+                for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
+                {
+                    float2 position{};
+                    if ( findDrawnNodePosition( model.makeNodeID( nodeIndex ), position ) )
+                        model.recordNodePosition( nodeIndex, position );
+                }
+                if ( syncCommentLayout( model.editGraph()._listComment ) )
+                    model.markCommentsEdited( EditorGraphCommentEdit::Move );
+            }
+            uint32 selectedNodeID{ 0 };
+            if ( findSelectedNode( selectedNodeID ) )
+                model.selectNodeByID( selectedNodeID );
+        }
         /** @brief 보기 막대의 주석 단추가 낸 요청입니다. 고른 노드를 감싸는 자리(없으면 보이는 가운데)를 돌려주고 요청을 지웁니다. */
         bool takeCommentRequest( float2& outPosition, float2& outSize );
         /** @brief 가장 최근에 그린 캔버스의 주석 상자 수입니다(감시 값 `Editor.GraphCommentCount`). */
@@ -185,11 +227,6 @@ namespace sw::editor
 
         /** @brief 노드 위치를 그래프가 스스로 정하면(행동 트리의 자동 배치) true 로 둡니다. 보기 막대가 정렬 메뉴를 감춥니다 — 맞춘 위치가 다음 배치에 사라진다. */
         void setAutoLayout( bool bAutoLayout ) { _bAutoLayout = bAutoLayout; }
-
-        /** @brief Begin 없이 현재 에디터만 바인딩합니다. 위치를 조회할 때 씁니다. */
-        [[nodiscard]] bool bind() const;
-        /** @brief bind() 와 짝입니다. */
-        void unbind() const;
 
         /** @brief 컨텍스트가 만들어져 있으면 true 입니다. */
         bool isReady() const { return _pEditor != nullptr; }
@@ -310,6 +347,7 @@ namespace sw::editor
 
     private:
         ax::NodeEditor::EditorContext*         _pEditor;
+        ModuleBindFunction                     _bindModuleCopy; ///< 캔버스를 가진 패널 모듈의 사본에 편집기를 거는 함수(beginCanvas 가 걸고 endCanvas 가 푼다)
         string                                 _stateFilePath;
         string                                 _markScope;            ///< 이번 캔버스의 레이블 앞부분(beginCanvas 가 정한다)
         float2                                 _previousCanvasSize;   ///< 앞 프레임의 캔버스 크기(beginCanvas 가 측정한다)

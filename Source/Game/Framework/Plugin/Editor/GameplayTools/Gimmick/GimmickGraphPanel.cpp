@@ -64,7 +64,7 @@ namespace sw::editor
     GimmickGraphPanel::GimmickGraphPanel()
         : EditorPanel( EditorPanelOpenState::Closed, GimmickGraphPanelInternal::kInitialSize )
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
-        , _nodeGraph{}
+        , _nodeGraph{ &ed::SetCurrentEditor }
         , _listIssue{}
         , _session{}
         , _formFrom{}
@@ -126,11 +126,11 @@ namespace sw::editor
         // 캔버스 좌표의 반올림을 옮김으로 읽지 않는다(문서 그래프 패널과 같은 문턱).
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
         {
-            if ( node._bPlaced == false )
-                continue;
-            const ImVec2 position = ed::GetNodePosition( EditorNodeGraphID::toNodeID( node._graphID ) );
-            if ( EditorSessionPolicy::hasNodeMoved( node._position._x, node._position._y, position.x, position.y ) )
-                node._position = float2{ position.x, position.y };
+            float2 position{};
+            if ( node._bPlaced == false || _nodeGraph.findDrawnNodePosition( node._graphID, position ) == false )
+                continue; // 이 프레임에 더한 노드 — 캔버스가 아직 모른다
+            if ( EditorSessionPolicy::hasNodeMoved( node._position._x, node._position._y, position._x, position._y ) )
+                node._position = position;
         }
         if ( _nodeGraph.needsContentFit() == false )
             (void)_nodeGraph.syncCommentLayout( _model.getMutableComments() ); // 바뀐 것은 아래 서명 비교가 본다
@@ -214,14 +214,12 @@ namespace sw::editor
         canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
         const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
-        // 확장 모듈은 imgui-node-editor 를 자기 사본으로 링크하므로, 캔버스를 연 뒤 이 사본에도 지금 편집기를 건다(`EditorGraphDocumentPanel::beginGraphCanvas` 와 같다).
         if ( _nodeGraph.beginCanvas( GimmickGraphPanelInternal::kCanvasID, GimmickGraphPanelInternal::kCanvasSettingsFile, "gimmickGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );
             return;
         }
-        ed::SetCurrentEditor( _nodeGraph.getContext() );
 
         drawComments();
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
@@ -264,7 +262,6 @@ namespace sw::editor
 
         commitLayoutWhenReleased();
         _nodeGraph.finishCanvas( static_cast<uint32>( _model.getNodes().size() ) );
-        ed::SetCurrentEditor( nullptr );
     }
 
     void GimmickGraphPanel::drawNode( const GimmickGraphNode& node )
