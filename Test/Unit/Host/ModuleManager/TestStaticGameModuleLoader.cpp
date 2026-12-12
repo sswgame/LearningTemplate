@@ -22,13 +22,18 @@ SW_TEST_CASE( StaticGameModuleLoaderTest, StartFailsWithoutGameInstance )
     else
     {
         SW_EXPECT_LOG( "StaticGameModuleLoader.LinkedGameAPIMissing" );
+        // 루프 소멸의 종료 내리기는 하네스의 씬 매니저에 월드 멈춤 · 리로드용 저장 막기를 건다 — 바뀐 것만 되돌린다.
+        SceneSubsystem* const pScenes       = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<SceneSubsystem>() : nullptr;
+        const bool            bWasPlaying   = pScenes != nullptr && pScenes->isWorldPlaying();
+        const bool            bWasSaveBlock = pScenes != nullptr && pScenes->isSaveBlocked();
         {
-            unique_ptr<GameHostLoop> pLoop = GameHostLoop::makeStatic(); // `initialize` 를 부르지 않는다 — 하네스의 씬 매니저를 루프에 물리지 않는다
+            unique_ptr<GameHostLoop> pLoop = GameHostLoop::makeStatic(); // `initialize` 를 부르지 않는다 — 루프가 씬 매니저의 비동기 로드를 멈추지 않게
             StaticGameModuleLoader   loader{ *pLoop };
             SW_EXPECT_FALSE( loader.startGameInstance() );
         }
-        // 루프 소멸의 종료 내리기는 리로드용 씬 저장 막기를 건다 — 하네스의 씬 매니저에 남기지 않는다.
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
+        if ( pScenes != nullptr && bWasPlaying && pScenes->isWorldPlaying() == false )
+            pScenes->setWorldPlaying( true );
+        if ( pScenes != nullptr && bWasSaveBlock == false )
+            pScenes->setSaveBlockReason( {} );
     }
 }
