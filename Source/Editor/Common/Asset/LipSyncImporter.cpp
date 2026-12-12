@@ -89,7 +89,9 @@ namespace sw::editor
             bool         isSourceFile( string_view path ) const override { return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
-                return AssetImportDigestUtil::makeImportedPath( contentRoot, sourcePath, VisemeTrack::kVoiceFolder, VisemeTrack::kExtension );
+                // 런타임이 트랙을 찾는 곁 파일 규칙과 같은 함수로 자리를 짓는다(둘이 갈리면 구운 트랙을 런타임이 못 찾는다).
+                const string outputID = VisemeTrack::makePathForAudio( AssetPaths::toContentAssetID( contentRoot, sourcePath.str() ) );
+                return outputID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( contentRoot, outputID );
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {

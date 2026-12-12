@@ -8,18 +8,16 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -428,15 +426,9 @@ namespace sw
     {
         if ( AudioClipAssetKind::isDecodable( audioPath ) == false )
             return {};
-        // 원본 폴더(`voice/`, 도메인 바로 아래도 된다) 안의 소리만 립싱크 원본이다.
-        StringBuilder<constant::buffer::kMax64> markerBuilder;
-        markerBuilder.appendFormat( "/%#/", kVoiceFolder );
-        const string_view marker   = markerBuilder.view();
-        const bool        bInVoice = audioPath.find( marker ) != string_view::npos || StringUtil::startsWith( audioPath, marker.substr( 1 ), TextCase::IgnoreCase );
-        if ( bInVoice == false )
-            return {};
-        // 트랙은 음성 곁 같은 이름이다. 산출물 폴더 이름을 따로 두지 않는다(유니티 · Godot 도 원본 경로로 산출물 자리를 정한다).
-        return AssetPaths::normalizeAssetID( PathText::replaceExtension( audioPath, kExtension ) );
+        // 원본 폴더(`voice/`) 안의 소리만 립싱크 원본이고 트랙은 그 곁 같은 줄기다(유니티 · Godot 도 원본 경로로 산출물 자리를 정한다).
+        // 정체성 규칙의 팩 포함 줄과 같은 함수를 쓴다. 런타임은 규칙 파일(`Config/Dev`)이 없어 줄 대신 폴더와 확장자를 넘긴다.
+        return AssetImportedFolder::makePackedOutputID( audioPath, kVoiceFolder, PathText::getExtension( audioPath ), kExtension );
     }
 
     float32 VisemeTrack::computeOpenness( float32 rms, const LipSyncSettings& settings )

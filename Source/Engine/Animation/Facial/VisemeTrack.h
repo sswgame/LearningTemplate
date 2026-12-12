@@ -169,7 +169,7 @@ namespace sw
         /**
          * @brief 음성 경로의 트랙 경로입니다(`a/voice/b/line.wav` → `a/voice/b/line.visemes.xml`). 음성 폴더 안의 소리가 아니면 빈 글입니다.
          * @details 곁 파일 규칙(`SW_ASSET_COMPANION( VoiceVisemeTrack, … )`)이기도 하다. 팩은 리치로 고르므로 담긴 음성에서 트랙으로 가는 고리가 이 규칙이다.
-         *          트랙은 음성 곁 같은 이름이다(임포터 `makeOutputID` 와 같은 자리). 런타임이라 개발 정책 파일은 읽지 않는다.
+         *          트랙은 음성 곁 같은 이름이고, 규칙 표 `makeOutputID` 와 같은 함수(`AssetImportedFolder::makePackedOutputID`)로 짓는다. 런타임이라 개발 정책 파일은 읽지 않는다.
          */
         static string makePathForAudio( string_view audioPath );
 
