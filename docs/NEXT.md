@@ -8,7 +8,7 @@
 - `Net.loginConnect.mmo` 가 3 번 중 1 번 졌다(77d2637899, `hub_north` frame 26 에서 원격 폰이 씬에서 사라져 `Hub.RemotePawnFloor` 가 1 → 0). 원인을 못 잡았다. `verify-history flaky` 로 흔들림인지 보고, 흔들림이면 원격 폰 생성 · 제거 시점의 넷 복제를 조사한다.
 - 값 멤버 표시를 `PROPERTY( ... )` 하나로 모은다: `SW_TRANSIENT` → `PROPERTY( Transient )`, `SW_CODEC_STATE` 제거. 새 표지 매크로를 더하지 않는다는 규칙을 `docs/agents` 에 적는다.
 - cmake 정리: `WindowsToolPaths.cmake`(lib.exe · mt.exe 탐색)와 `FindLlvmBin.cmake` · `DetectToolchain.cmake` 의 도구 탐색을 `Scripts/environment_setup` 의 `toolchain_config.json` 으로 모으고, `ExcludedSources.cmake` 의 `sw_read_source_folder_table`(표 대 폴더 검사)을 린트 규칙으로 옮긴다. 메인 폴더 configure 로만 검증된다.
-- `deploy/dashboards/server-overview.json` 을 지운다(참조 없음). `AssetLibrary/`(3.1GB, 추적 안 함)는 지울지 repo 밖으로 옮길지 사용자 결정이 필요하다.
+- `AssetLibrary/`(3.1GB, 추적 안 함)는 지울지 repo 밖으로 옮길지 사용자 결정이 필요하다.
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다. `AppearanceSelection` 을 반사 형식으로 옮겨 칸 셈 대신 직렬화 크기로 센다.
   - 자동 저장: `migrate-saved-leftovers` 는 모든 개발 기계에서 한 번 돌린 뒤 지운다.
@@ -48,7 +48,7 @@
 - 쓰기 입구 비용을 잰다: `App -scenario=engine/automation/editor/saveroundtripcatalog.scenario.xml -EnableEditor -unattended` 를 Tracy(또는 VS 성능 프로파일러 샘플링)로 떠서 `FileWriteTarget::open`(쓰기마다 폴더 핸들 열기 + 실제 경로 읽기)과 `AutomationScratchWorkspace` 의 `allowWrite`(`canReach` · `isUnder` 의 `resolveRealPath` 최대 4 번) 몫을 본다. 걸리면 지킬 뿌리의 실제 경로를 쓰기 문을 세울 때 한 번 잡는다(쓰기 문 서명을 상태를 쥐는 델리게이트로).
 - `ctest --test-dir build/Ninja-Release -R Pack.CookedContent` 를 돌리고 모든 쿠킹에서 `PackCookNoIdentity` 0 을 본다.
 - `py -3 -m Scripts server-image` 를 돌린다.
-- 임포트 산출물을 Content 로 옮긴다(w-onecontent 병합 뒤 한 번, 이 차례대로): ① 메인 폴더의 `Derived/` 를 통째로 지운다. ② `git lfs install` 을 확인한다(`.gitattributes` 가 Content 의 바이너리 산출물을 LFS 로 둔다). ③ `App --import-models --import-textures --import-heightfields -unattended` 를 돌린다(산출물 · `import.stamp` 와 원본 `.meta` 산출물 표를 함께 쓴다. 립싱크 트랙 · 옷차림 아틀라스도 `--import-models` 가 만든다). 손 에셋을 덮게 되는 원본은 임포트하지 않고 `AssetImportEntry.OverwriteTarget` 줄에 그 파일을 남긴다(FolderLayout §5). 그 손 파일을 `move-asset` 으로 비키거나 지운 뒤 ③ 을 다시 돌린다(사람이 돌리면 `py -3 -m Scripts import-assets` 가 목록을 보이고 덮을지 묻는다). ④ `App --check-models --check-textures --check-heightfields -unattended` 가 0 인지, `py -3 -m Scripts import-outputs` 가 어긋남 0 인지, `py -3 -m Scripts asset-ids` 가 결함 0 인지 본다. ⑤ Content 의 산출물 · `import.stamp` · 바뀐 원본 `.meta` 를 커밋한다(`git lfs ls-files` 로 .mesh · .dds 가 포인터인지 본다). ⑥ 쿠킹(`Pack.CookedContent`)과 에디터 콘텐츠 브라우저 시나리오(`contentbrowser` · `savedsearch` · `placement` · `flowedit` · `selectionsync` — `content.open game/testbed/models`)를 돌린다. 이어서 `App --gather-text` 결과를 커밋한다.
+- 임포트 산출물을 Content 로 옮긴 뒤(커밋 05a813673e) 남은 확인: 쿠킹(`Pack.CookedContent`)과 에디터 콘텐츠 브라우저 시나리오(`contentbrowser` · `savedsearch` · `placement` · `flowedit` · `selectionsync` — `content.open game/testbed/models`)를 돌린다. 이어서 `App --gather-text` 결과를 커밋한다.
 - 슈터 적 풀링: `shooter3d_enemydeath` · `shooter3d_dismemberment` · `shooter3d_effectpool` 로 다시 꺼낸 적이 래그돌 · 절단 · 무기 · 빙의 없이 서는지 본다.
 - `impostorforest` 여유(9.1 %/10 %)가 `-scenario-backends=all` 에서 남는지 보고, 판 자기 그림자 PDO 를 머티리얼 훅으로 넣는다(`impostor.hlsl` 은 깊이를 내지 않는다).
 - 모듈 관리를 본다: `cmake --preset Ninja-Release` 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간. `Linux-Fuzz` 빌드 뒤 `ctest --test-dir build/Linux-Fuzz -R Fuzz.SaveHeader.Smoke`. `Ninja-Release-Server` 의 Server 를 `-gv_serverStartPaused=1` 로 띄워 개발 콘솔. `module.reload SWGame` 뒤 로그 `GameHostLoop.SceneObjectStateRestored`.
@@ -110,7 +110,6 @@
 ## 10. 에이전트 도구
 
 - 손으로 쓴 현지화 표(editor.strings.xml · 번역 · po · tm)를 수집기 꼴(순서 · sourceHash)로 다시 쓰는 `Scripts` 명령을 둔다.
-- 작업자 완료 보고에 셀 수 있는 일은 세는 명령과 "남은 / 전체" 를 적게 한다(`_subagentStart` 주입 글).
 - 검증 시간을 줄인다(우선): `cpu` 의 ASan nogpu(`SanitizerCpuJob`)가 늘 `ctest -L nogpu` 전부를 돈다. `changed` 의 `select_unit_tests` · `make_unit_runs` 처럼 바뀐 파일이 닿는 단위 테스트만 ASan 프리셋으로 돌게 하고, 전부 도는 길은 `--full` 에만 남긴다. 단위 테스트가 `UnitTests.<i>` 몫으로 나뉘는 구조와 어떻게 맞추는지 먼저 정한다.
 - `changed` 가 앞 실행 뒤 바뀐 것만 돌아 `passed.json`(통째로 통과한 ctest 항목 · 체인 단계)이 이번 실행 몫만 담는다. 앞 실행에서 통과한 항목도 같은 sha 의 `gpu-release` 가 건너뛰게 `passed.json` 을 누적한다(입력이 바뀐 항목은 뺀다).
 - `preflight --from` 이 코드가 바뀐 뒤에는 낡은 바이너리를 돌리지 않고 거절하게 한다. `preflight` 의 모든 단계에 시한이 있는지 확인해 없는 단계에 더한다.
