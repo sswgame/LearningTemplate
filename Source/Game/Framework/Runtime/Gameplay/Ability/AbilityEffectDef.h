@@ -20,7 +20,6 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/ScalableFloat.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -30,6 +29,23 @@ namespace sw
     class AbilitySystemComponent;
     class IGameplayEffectExecution;
     class StateIO;
+
+    /**
+     * @brief 레벨에 따라 커지는 수입니다. 레벨 1 의 값과 레벨마다 더할 값이고 `compute( level ) = base + perLevel × (level - 1)` 로 계산합니다.
+     * @details 언리얼 `FScalableFloat` 에서 커브 테이블을 뺀 꼴이다. 데이터에 두 수를 적는 직선 하나로 충분하고, 커브가 필요해지면 이 타입에 테이블을 추가한다.
+     */
+    struct ScalableFloat
+    {
+        float32 _baseValue{ 0.0f }; ///< 레벨 1 의 값
+        float32 _perLevel{ 0.0f };  ///< 레벨이 하나 오를 때 더할 값
+
+        /** @brief @p level 에서의 값입니다. 1 보다 작은 레벨은 1 로 취급합니다. */
+        constexpr float32 compute( int32 level ) const
+        {
+            const int32 clampedLevel = level < 1 ? 1 : level;
+            return _baseValue + _perLevel * static_cast<float32>( clampedLevel - 1 );
+        }
+    };
 
     // ------------------------------------------------------------------------------
     // 1) 모디파이어. 어트리뷰트 하나를 어떻게 바꿀지 정한다(언리얼의 `FGameplayModifierInfo` 에 해당)

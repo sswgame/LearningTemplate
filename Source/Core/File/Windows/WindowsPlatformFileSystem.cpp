@@ -9,7 +9,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/File/HeldFolder.h"
+#include "Core/File/FileWriteTarget.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/Windows/ScopedWindowsHandle.h"

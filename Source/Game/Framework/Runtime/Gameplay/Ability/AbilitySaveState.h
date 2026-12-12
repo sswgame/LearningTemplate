@@ -21,7 +21,6 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/ScalableFloat.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

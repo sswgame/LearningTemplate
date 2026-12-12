@@ -5,14 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/map.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
-
-#include "Engine/Network/HTTPStatus.h"
 
 #include "Foundation/Network/NetAddress.h"
 
@@ -72,6 +71,30 @@ namespace sw
                         return false;
                 }
                 return true;
+            }
+
+            /** @brief HTTP 상태 코드 @p status 의 이유 글(RFC 9110 15 절)입니다. 표에 없으면 "Unknown" 이다(받는 쪽은 이유 글을 보지 않는다, RFC 9112 4 절). */
+            static const utf8* getReasonPhrase( int32 status )
+            {
+                // 같은 코드 두 줄은 첫 호출에 단언한다(맵 초기화 리스트의 겹침 검사).
+                static const map<int32, const utf8*> s_mapReasonPhrase{
+                    {200,                              "OK"},
+                    {302,                           "Found"},
+                    {400,                     "Bad Request"},
+                    {401,                    "Unauthorized"},
+                    {403,                       "Forbidden"},
+                    {404,                       "Not Found"},
+                    {405,              "Method Not Allowed"},
+                    {408,                 "Request Timeout"},
+                    {410,                            "Gone"},
+                    {413,               "Content Too Large"},
+                    {429,               "Too Many Requests"},
+                    {431, "Request Header Fields Too Large"},
+                    {500,           "Internal Server Error"},
+                    {503,             "Service Unavailable"},
+                };
+                const auto iter = s_mapReasonPhrase.find( status );
+                return iter != s_mapReasonPhrase.end() ? iter->second : "Unknown";
             }
         };
     } // namespace
@@ -637,7 +660,7 @@ namespace sw
         Internal::appendText( outBytes, "HTTP/1.1 " );
         Internal::appendText( outBytes, to_string( response._statusCode ) );
         Internal::appendText( outBytes, " " );
-        Internal::appendText( outBytes, HTTPStatus::getReasonPhrase( response._statusCode ) );
+        Internal::appendText( outBytes, Internal::getReasonPhrase( response._statusCode ) );
         Internal::appendText( outBytes, "\r\n" );
         Internal::appendHeader( outBytes, "Connection", "close" );
         if ( response._bChunked == SW_TRUE )

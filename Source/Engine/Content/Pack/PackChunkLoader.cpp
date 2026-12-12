@@ -12,22 +12,18 @@
 
 #include "Foundation/File/IContentFileSource.h"
 
-#if defined( SW_PLATFORM_WEB )
-    #include "Engine/Content/Pack/Web/WebPackChunkSource.h"
-#endif
-
 namespace sw
 {
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     unique_ptr<IPackChunkSource> IPackChunkSource::createPlatformSource()
     {
-#if defined( SW_PLATFORM_WEB )
-        return makeWebPackChunkSource();
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         return nullptr; // 데스크톱 · Android 는 패키지가 모든 청크를 팩 폴더에 싣는다
+    }
+#elif defined( SW_PLATFORM_WEB )
+    // 웹 받기는 Web/WebPackChunkSource.cpp 가 정의한다(웹 빌드만 짓는 파일).
 #else
     #error "Unsupported platform"
 #endif
-    }
 
     PackChunkLoader::PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, const IClock& clock )
         : _packs{ packs }
