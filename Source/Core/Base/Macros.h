@@ -186,8 +186,16 @@ namespace sw::internal
     #define SW_DLL_EXPORT __declspec( dllexport )
     /** @brief 다른 DLL 의 정의를 가져다 쓴다. */
     #define SW_DLL_IMPORT __declspec( dllimport )
-    /** @brief 정적 링크(정적 모듈 구성의 라이브러리 매크로 값, Engine 을 링크하지 않는 도구의 SW_API)에는 아무것도 붙이지 않는다. */
-    #define SW_DLL_DEFAULT
+    /**
+     * @brief 정적 링크(정적 모듈 구성의 라이브러리 매크로 값, Engine 을 링크하지 않는 도구의 SW_API)에는 아무것도 붙이지 않는다.
+     * @details 리플렉션 파서에게만 visibility 속성으로 보인다 — 파서는 형식에 모듈 매크로를 적었는지를 속성으로 읽는데(`validateBusBodyExport`),
+     *          빈 값이면 정적 구성(Shipping)에서 적은 매크로도 "없음" 으로 읽혀 버스 본문 형식 17 개가 오류였다. POSIX 갈래와 같은 속성이다.
+     */
+    #if defined( __REFLECT_PARSER__ )
+        #define SW_DLL_DEFAULT __attribute__( ( visibility( "default" ) ) )
+    #else
+        #define SW_DLL_DEFAULT
+    #endif
     /**
      * @brief 내보내는 쪽의 `extern template` 선언입니다. 인스턴스화 선언에 dllexport 를 붙이면 clang 이 경고하므로(-Wdllexport-explicit-instantiation-decl) 비운다.
      *        정의 쪽은 `template class SW_API …;` 이고, 가져다 쓰는 쪽 선언은 `SW_DLL_IMPORT` 다.
