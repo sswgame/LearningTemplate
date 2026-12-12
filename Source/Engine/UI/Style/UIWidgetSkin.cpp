@@ -91,7 +91,7 @@ namespace sw
                     float2 size{};
                     read<UIStyleField::Size>( slot, size );
                     outArrow._areaWidth = size._x;
-                    read<UIStyleField::Opacity>( find( pTypeName, "arrow", UIStyleState::kDisabled ), outArrow._disabledAlpha, true );
+                    read<UIStyleField::Opacity>( find( pTypeName, "arrow", UIStyleState::kDisabled ), outArrow._disabledOpacity, true );
                 }
 
             private:
@@ -175,7 +175,7 @@ namespace sw
         reader.readBorderBrush( reader.find( "CheckBoxWidget", "box" ), skin._checkBox._box );
         reader.read<Field::Size>( reader.find( "CheckBoxWidget", "box" ), skin._checkBox._boxSize );
         reader.read<Field::Padding>( reader.find( "CheckBoxWidget", "box" ), skin._checkBox._boxPadding );
-        reader.read<Field::Opacity>( reader.find( "CheckBoxWidget", "box", UIStyleState::kDisabled ), skin._checkBox._disabledAlpha, true );
+        reader.read<Field::Opacity>( reader.find( "CheckBoxWidget", "box", UIStyleState::kDisabled ), skin._checkBox._disabledOpacity, true );
         reader.readBrush( reader.find( "CheckBoxWidget", "mark" ), skin._checkBox._mark );
         float4 labelPadding{};
         reader.read<Field::Padding>( reader.find( "CheckBoxWidget", "label" ), labelPadding );

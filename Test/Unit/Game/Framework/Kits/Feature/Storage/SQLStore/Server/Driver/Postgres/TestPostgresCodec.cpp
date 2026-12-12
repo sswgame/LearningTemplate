@@ -52,34 +52,29 @@ namespace
     constexpr uint32 kOidText    = 25;
     constexpr uint32 kOidVarchar = 1043;
     constexpr uint32 kOidFloat8  = 701;
-
-    struct PostgresCodecTestUtil
-    {
-        static string convert( string_view sql, int32& outCount ) { return PostgresCodec::convertPlaceholders( sql, outCount ); }
-    };
 } // namespace
 
 SW_TEST_CASE( PostgresCodecTest, PlaceholdersAreNumberedInOrder )
 {
     int32 count = -1;
-    SW_EXPECT_EQUAL( string( "SELECT a FROM t" ), PostgresCodecTestUtil::convert( "SELECT a FROM t", count ) );
+    SW_EXPECT_EQUAL( string( "SELECT a FROM t" ), PostgresCodec::convertPlaceholders( "SELECT a FROM t", count ) );
     SW_EXPECT_EQUAL( 0, count );
-    SW_EXPECT_EQUAL( string( "INSERT INTO t VALUES ( $1, $2, $3 )" ), PostgresCodecTestUtil::convert( "INSERT INTO t VALUES ( ?, ?, ? )", count ) );
+    SW_EXPECT_EQUAL( string( "INSERT INTO t VALUES ( $1, $2, $3 )" ), PostgresCodec::convertPlaceholders( "INSERT INTO t VALUES ( ?, ?, ? )", count ) );
     SW_EXPECT_EQUAL( 3, count );
-    SW_EXPECT_EQUAL( string( "$1$2" ), PostgresCodecTestUtil::convert( "??", count ) );
+    SW_EXPECT_EQUAL( string( "$1$2" ), PostgresCodec::convertPlaceholders( "??", count ) );
     SW_EXPECT_EQUAL( 2, count );
-    SW_EXPECT_EQUAL( string(), PostgresCodecTestUtil::convert( "", count ) );
+    SW_EXPECT_EQUAL( string(), PostgresCodec::convertPlaceholders( "", count ) );
     SW_EXPECT_EQUAL( 0, count );
 }
 
 SW_TEST_CASE( PostgresCodecTest, QuotedQuestionMarksAreData )
 {
     int32 count = -1;
-    SW_EXPECT_EQUAL( string( "SELECT 'a?b', \"c?\", $1" ), PostgresCodecTestUtil::convert( "SELECT 'a?b', \"c?\", ?", count ) );
+    SW_EXPECT_EQUAL( string( "SELECT 'a?b', \"c?\", $1" ), PostgresCodec::convertPlaceholders( "SELECT 'a?b', \"c?\", ?", count ) );
     SW_EXPECT_EQUAL( 1, count );
-    SW_EXPECT_EQUAL( string( "SELECT 'it''s?', $1" ), PostgresCodecTestUtil::convert( "SELECT 'it''s?', ?", count ) ); // 겹친 따옴표는 닫혔다 다시 열린다
+    SW_EXPECT_EQUAL( string( "SELECT 'it''s?', $1" ), PostgresCodec::convertPlaceholders( "SELECT 'it''s?', ?", count ) ); // 겹친 따옴표는 닫혔다 다시 열린다
     SW_EXPECT_EQUAL( 1, count );
-    SW_EXPECT_EQUAL( string( "SELECT '?" ), PostgresCodecTestUtil::convert( "SELECT '?", count ) ); // 닫히지 않은 따옴표는 서버가 거절한다 — 넘치지 않는다
+    SW_EXPECT_EQUAL( string( "SELECT '?" ), PostgresCodec::convertPlaceholders( "SELECT '?", count ) ); // 닫히지 않은 따옴표는 서버가 거절한다 — 넘치지 않는다
     SW_EXPECT_EQUAL( 0, count );
 }
 
@@ -90,15 +85,15 @@ SW_TEST_CASE( PostgresCodecTest, QuotedQuestionMarksAreData )
 SW_TEST_CASE( PostgresCodecTest, CommentsAreSkipped )
 {
     int32 count = -1;
-    SW_EXPECT_EQUAL( string( "SELECT $1 -- what? it's\n, $2" ), PostgresCodecTestUtil::convert( "SELECT ? -- what? it's\n, ?", count ) );
+    SW_EXPECT_EQUAL( string( "SELECT $1 -- what? it's\n, $2" ), PostgresCodec::convertPlaceholders( "SELECT ? -- what? it's\n, ?", count ) );
     SW_EXPECT_EQUAL( 2, count );
-    SW_EXPECT_EQUAL( string( "SELECT /* a? /* b? */ c' */ $1" ), PostgresCodecTestUtil::convert( "SELECT /* a? /* b? */ c' */ ?", count ) ); // 블록 주석은 겹친다
+    SW_EXPECT_EQUAL( string( "SELECT /* a? /* b? */ c' */ $1" ), PostgresCodec::convertPlaceholders( "SELECT /* a? /* b? */ c' */ ?", count ) ); // 블록 주석은 겹친다
     SW_EXPECT_EQUAL( 1, count );
-    SW_EXPECT_EQUAL( string( "SELECT 1 -- ?" ), PostgresCodecTestUtil::convert( "SELECT 1 -- ?", count ) );
+    SW_EXPECT_EQUAL( string( "SELECT 1 -- ?" ), PostgresCodec::convertPlaceholders( "SELECT 1 -- ?", count ) );
     SW_EXPECT_EQUAL( 0, count );
-    SW_EXPECT_EQUAL( string( "/* ?" ), PostgresCodecTestUtil::convert( "/* ?", count ) ); // 닫히지 않은 주석
+    SW_EXPECT_EQUAL( string( "/* ?" ), PostgresCodec::convertPlaceholders( "/* ?", count ) ); // 닫히지 않은 주석
     SW_EXPECT_EQUAL( 0, count );
-    SW_EXPECT_EQUAL( string( "$1 - $2 / $3" ), PostgresCodecTestUtil::convert( "? - ? / ?", count ) ); // 연산자는 주석이 아니다
+    SW_EXPECT_EQUAL( string( "$1 - $2 / $3" ), PostgresCodec::convertPlaceholders( "? - ? / ?", count ) ); // 연산자는 주석이 아니다
     SW_EXPECT_EQUAL( 3, count );
 }
 

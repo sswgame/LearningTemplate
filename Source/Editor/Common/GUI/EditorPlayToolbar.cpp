@@ -36,8 +36,7 @@ namespace sw::editor
             static constexpr const utf8* kUnsavedPopupID  = "##UnsavedScenePlay";
             static constexpr const utf8* kOverflowPopupID = "##EditorPlayToolbarOverflow";
 
-            static EditorPlayToolbarViewModel& getModel() { return EditorPlayToolbarViewModel::get(); }
-            static EditorPlayToolbarUIState&   getState() { return getModel().editUIState(); }
+            static EditorPlayToolbarUIState& getState() { return EditorPlayToolbarViewModel::get().editUIState(); }
 
             /**
              * @brief Net Mode 가 Standalone 이 아니면 멀티 프로세스 재생의 Play · Stop 을 그리고 true 입니다(에디터 안 재생 단추는 그리지 않는다).
@@ -47,7 +46,7 @@ namespace sw::editor
             {
                 EditorNetPlayParams playParams = state._netPlayParams;
                 if ( EditorNetModeCombo::draw( playParams, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
-                    getModel().setNetPlayParams( playParams ); // 바뀐 구성은 다음 Play 에 쓰인다
+                    EditorPlayToolbarViewModel::get().setNetPlayParams( playParams ); // 바뀐 구성은 다음 Play 에 쓰인다
                 // 툴바는 한 줄 높이다 — 뒤 단추(Standalone 이면 에디터 안 Play)가 다음 줄로 내려가면 잘려 눌리지 않는다.
                 ImGui::SameLine();
                 if ( playParams._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
@@ -57,7 +56,7 @@ namespace sw::editor
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._bNetStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
                         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
-                            getModel().startNetPlay();
+                            EditorPlayToolbarViewModel::get().startNetPlay();
                     }
                     EditorAutomationMarks::record( "toolbar.netPlay" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayStart" ) );
@@ -69,7 +68,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayClients" ) );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
-                    getModel().stopNetPlay();
+                    EditorPlayToolbarViewModel::get().stopNetPlay();
                 EditorAutomationMarks::record( "toolbar.netStop" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayStop" ) );
                 return true;
@@ -96,7 +95,7 @@ namespace sw::editor
                 else
                 {
                     if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
-                        getModel().requestSession( EditorPlaySessionKind::Play );
+                        EditorPlayToolbarViewModel::get().requestSession( EditorPlaySessionKind::Play );
                     EditorAutomationMarks::record( "toolbar.play" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStart" ) );
                 }
@@ -110,7 +109,7 @@ namespace sw::editor
                 else
                 {
                     if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdButton", "Simulate" ), "Simulate" ) } ) )
-                        getModel().requestSession( EditorPlaySessionKind::Simulate );
+                        EditorPlayToolbarViewModel::get().requestSession( EditorPlaySessionKind::Simulate );
                     EditorAutomationMarks::record( "toolbar.simulate" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "SimulateStart" ) );
                 }
@@ -124,29 +123,29 @@ namespace sw::editor
                 else
                 {
                     if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "Pause" ), "Pause" ) } ) )
-                        getModel().pause();
+                        EditorPlayToolbarViewModel::get().pause();
                     EditorAutomationMarks::record( "toolbar.pause" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayPause" ) );
                 }
 
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ) } ) )
-                    getModel().stepOnce();
+                    EditorPlayToolbarViewModel::get().stepOnce();
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStepOnce" ) );
 
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) );
                 EditorWidgets::inputInt( SW_WIDGET_ID( "##StepFrameCount" ), &getState()._stepFrameCount, 0, 0 );
-                getModel().clampStepFrameCount();
+                EditorPlayToolbarViewModel::get().clampStepFrameCount();
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStepFrameCount" ) );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "StepN" ), "Step N" ) } ) )
-                    getModel().stepFrames();
+                    EditorPlayToolbarViewModel::get().stepFrames();
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStepFrames" ) );
 
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
-                    getModel().stop();
+                    EditorPlayToolbarViewModel::get().stop();
                 EditorAutomationMarks::record( "toolbar.stop" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStop" ) );
             }
@@ -162,13 +161,13 @@ namespace sw::editor
                 float32 timeScale = state._timeScale;
                 ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldShortEm" ) );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##TimeScale" ), &timeScale, 0.01f, GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, "x%.2f" ) )
-                    getModel().setTimeScale( timeScale );
+                    EditorPlayToolbarViewModel::get().setTimeScale( timeScale );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayTimeScale" ) );
                 // 되돌리기는 보이는 메뉴 항목이다(예전에는 오른쪽 클릭이 말없이 x1 로 되돌렸다 — 숨은 동작).
                 if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##TimeScaleMenu" ) )
                 {
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ResetToX100" ), false, ( timeScale != 1.0f ) ? nullptr : "" } ) )
-                        getModel().setTimeScale( 1.0f );
+                        EditorPlayToolbarViewModel::get().setTimeScale( 1.0f );
                     EditorAutomationMarks::record( "toolbar.timeScale.reset" );
                 }
             }
@@ -288,7 +287,7 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "SceneHasUnsavedChangesPlayAnyway" ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
                 {
-                    getModel().startSession( getState()._pendingSession );
+                    EditorPlayToolbarViewModel::get().startSession( getState()._pendingSession );
                     ImGui::CloseCurrentPopup();
                 }
                 EditorAutomationMarks::record( "toolbar.playAnyway" );

@@ -231,6 +231,7 @@ namespace sw
                 return true;
             }
 
+            /** @brief 초대 레코드의 만료 시각을 읽습니다(수락 · 계정 지우기 · 보존 쓸기). */
             [[nodiscard]] static bool decodeInviteExpiry( const ServiceRecord& raw, UnixMilliseconds& outExpires )
             {
                 GuildInviteStoreRecord record;
@@ -239,9 +240,6 @@ namespace sw
                 outExpires = record._expires;
                 return true;
             }
-
-            /** @brief 초대 레코드의 만료 시각을 읽습니다(보존 쓸기). */
-            [[nodiscard]] static bool readInviteExpiryMs( const ServiceRecord& record, UnixMilliseconds& outTime ) { return decodeInviteExpiry( record, outTime ); }
 
             /** @brief 가입 신청 레코드의 만료 시각을 읽습니다(TTL 쓸기). */
             [[nodiscard]] static bool readApplicationExpiryMs( const ServiceRecord& record, UnixMilliseconds& outTime )
@@ -1534,8 +1532,8 @@ namespace sw
         rule._table           = GuildLogic::getInviteTable();
         rule._ttlIndexTable   = GuildLogic::getInviteExpiryTable();
         rule._expireAfter     = expireAfter;
-        rule._pfnReadTime     = &GuildLogicInternal::readInviteExpiryMs;
-        rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&GuildLogicInternal::readInviteExpiryMs>();
+        rule._pfnReadTime     = &GuildLogicInternal::decodeInviteExpiry;
+        rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&GuildLogicInternal::decodeInviteExpiry>();
         rule._backfillVersion = 0;
         return rule;
     }

@@ -55,8 +55,6 @@ namespace
             return settings;
         }
 
-        static float32 computeDistance( const sw::float2& lhs, const sw::float2& rhs ) { return sw::float2::getDistance( lhs, rhs ); }
-
         /** @brief 칸 선언(`Replicated`) 순서의 비트를 @p target 에 읽고 결과를 돌려줍니다. 선언이 쓰기를 거절하는 값을 넣으려고 손으로 짓습니다. */
         static bool readCrafted( sw::BattleRoyaleZone& target, int32 phase, sw::BattleRoyaleZoneStage stage, float32 remaining, float32 centerX, float32 radius, float32 fromRadius, float32 nextRadius )
         {
@@ -185,7 +183,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, NextCircleStaysInsideCurrentAndMap )
         SW_REQUIRE_TRUE( twin.initialize( settings, kMapSize, seed, kOpenTerrain ) );
         for ( int32 phase = 0; phase < 4; ++phase )
         {
-            const float32 distance = BattleRoyaleZoneTestUtil::computeDistance( zone.getCenter(), zone.getNextCenter() );
+            const float32 distance = sw::float2::getDistance( zone.getCenter(), zone.getNextCenter() );
             SW_EXPECT_TRUE( distance + zone.getNextRadius() <= zone.getRadius() + kZoneTolerance );
             SW_EXPECT_TRUE( zone.getNextCenter()._x - zone.getNextRadius() >= -kZoneTolerance );
             SW_EXPECT_TRUE( zone.getNextCenter()._y - zone.getNextRadius() >= -kZoneTolerance );

@@ -20,8 +20,6 @@ namespace sw
         {
             /** @brief 한 단계를 정하지 않았을 때의 범위 비율입니다. */
             static constexpr float32 kDefaultStepFraction = 0.05f;
-            /** @brief 꺼진 슬라이더는 색의 불투명도에 @p disabledOpacity 를 곱합니다. */
-            static float4 makeStateColor( const float4& color, bool bEnabled, float32 disabledOpacity ) { return float4{ color._x, color._y, color._z, bEnabled ? color._w : color._w * disabledOpacity }; }
         };
     } // namespace
 } // namespace sw
@@ -175,7 +173,6 @@ namespace sw
     void SliderWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
     {
         (void)context;
-        using Internal                       = SliderWidgetInternal;
         const UIWidgetSkin::Slider& skin     = UIWidgetSkin::get()._slider;
         const float2&               size     = getGeometry()._size;
         const bool                  bOn      = isEnabledInHierarchy();
@@ -189,17 +186,17 @@ namespace sw
 
         const float32 radius = skin._trackThickness * 0.5f;
         CanvasBrush   track{};
-        track._color        = Internal::makeStateColor( _trackColor, bOn, skin._disabledOpacity );
+        track._color        = UIWidgetSkin::makeStateColor( _trackColor, bOn, skin._disabledOpacity );
         track._cornerRadius = float4{ radius, radius, radius, radius };
         painter.fillRect( float2{ half, trackY }, float2{ usable, skin._trackThickness }, track );
         CanvasBrush fill        = track;
-        fill._color             = Internal::makeStateColor( _fillColor, bOn, skin._disabledOpacity );
+        fill._color             = UIWidgetSkin::makeStateColor( _fillColor, bOn, skin._disabledOpacity );
         const float32 fillStart = isRightToLeft() ? half + thumbX : half;
         const float32 fillWidth = isRightToLeft() ? usable - thumbX : thumbX;
         if ( fillWidth > 0.0f )
             painter.fillRect( float2{ fillStart, trackY }, float2{ fillWidth, skin._trackThickness }, fill );
         CanvasBrush thumb{};
-        thumb._color        = Internal::makeStateColor( _thumbColor, bOn, skin._disabledOpacity );
+        thumb._color        = UIWidgetSkin::makeStateColor( _thumbColor, bOn, skin._disabledOpacity );
         thumb._cornerRadius = float4{ half, half, half, half };
         painter.fillRect( float2{ thumbX, ( size._y - skin._thumbSize ) * 0.5f }, float2{ skin._thumbSize, skin._thumbSize }, thumb );
     }

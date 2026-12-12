@@ -35,19 +35,17 @@ namespace sw::editor
             static constexpr uint32  kRingSegmentCount = 48;
             static constexpr float32 kMarkHalfSize     = 4.0f;
 
-            /** @brief 테마 색 토큰을 그리기 목록 색으로 바꿉니다. */
-            static ImU32 themeColor( const Color& color ) { return EditorColorUtil::toImU32( color ); }
             /** @brief 손잡이 축(0 X · 1 Y · 2 Z)의 색입니다. */
             static ImU32 axisColor( uint32 axis )
             {
                 switch ( axis )
                 {
                     case 0:
-                        return themeColor( SW_THEME_COLOR( "Viewport", "AxisX" ) );
+                        return EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisX" ) );
                     case 1:
-                        return themeColor( SW_THEME_COLOR( "Viewport", "AxisY" ) );
+                        return EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisY" ) );
                     default:
-                        return themeColor( SW_THEME_COLOR( "Viewport", "AxisZ" ) );
+                        return EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisZ" ) );
                 }
             }
 
@@ -106,7 +104,7 @@ namespace sw::editor
             /** @brief 범위 도형을 그립니다. */
             static void drawRanges( const EditorViewportVisualizerArgs& args, const vector<MeshModifierRangeShape>& listRange )
             {
-                const ImU32 color = themeColor( SW_THEME_COLOR( "Viewport", "ModifierRange" ) );
+                const ImU32 color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierRange" ) );
                 for ( const MeshModifierRangeShape& shape : listRange )
                 {
                     switch ( shape._kind )
@@ -127,7 +125,7 @@ namespace sw::editor
             /** @brief 손잡이를 그립니다(이동은 화살표, 회전은 고리). */
             static void drawHandle( const EditorViewportVisualizerArgs& args, const MeshModifierHandle& handle, bool bHighlight )
             {
-                const ImU32 color = bHighlight ? themeColor( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : axisColor( handle._axis );
+                const ImU32 color = bHighlight ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : axisColor( handle._axis );
                 if ( handle._kind == MeshModifierHandleKind::GizmoRotate )
                 {
                     // 고리 평면의 두 방향을 법선에서 만든다
@@ -165,7 +163,7 @@ namespace sw::editor
             static void drawPoints( const EditorViewportVisualizerArgs& args, const MeshModifierHandleViewState& state, int32 selectedPoint, const optional<int32>& hoveredPoint )
             {
                 const vector<float3>& listWorld = state._listPoint;
-                const ImU32           lineColor = themeColor( SW_THEME_COLOR( "Viewport", "LatticeLine" ) );
+                const ImU32           lineColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticeLine" ) );
                 for ( int32 indexZ = 0; indexZ < state._countZ; ++indexZ )
                 {
                     for ( int32 indexY = 0; indexY < state._countY; ++indexY )
@@ -187,14 +185,14 @@ namespace sw::editor
                                 continue;
                             if ( index == selectedPoint )
                             {
-                                args._pDrawList->AddCircleFilled( screen, 6.0f, themeColor( SW_THEME_COLOR( "Viewport", "LatticeSelected" ) ) );
-                                args._pDrawList->AddCircle( screen, 8.0f, themeColor( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ), 0, 1.5f );
+                                args._pDrawList->AddCircleFilled( screen, 6.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticeSelected" ) ) );
+                                args._pDrawList->AddCircle( screen, 8.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ), 0, 1.5f );
                             }
                             else
                             {
                                 const bool bHovered = hoveredPoint == index;
                                 args._pDrawList->AddCircleFilled( screen, bHovered ? 5.0f : 3.5f,
-                                                                  bHovered ? themeColor( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : themeColor( SW_THEME_COLOR( "Viewport", "LatticePoint" ) ) );
+                                                                  bHovered ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticePoint" ) ) );
                             }
                         }
                     }
@@ -236,7 +234,7 @@ namespace sw::editor
                     }
                 }
 
-                drawSegment( args, state._axisFrom, state._axisTo, themeColor( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 1.0f );
+                drawSegment( args, state._axisFrom, state._axisTo, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 1.0f );
                 drawRanges( args, state._listRange );
                 if ( state._bPointSet )
                     drawPoints( args, state, selectedPoint, hoveredPoint );
@@ -249,7 +247,7 @@ namespace sw::editor
                 recordMarks( args, state._listHandle );
                 ImVec2 centerScreen;
                 if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, state._centerWorld, args._canvasPosition, args._canvasSize, centerScreen ) )
-                    args._pDrawList->AddCircle( centerScreen, 6.0f, themeColor( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 0, 2.0f );
+                    args._pDrawList->AddCircle( centerScreen, 6.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 0, 2.0f );
             }
         };
     } // namespace

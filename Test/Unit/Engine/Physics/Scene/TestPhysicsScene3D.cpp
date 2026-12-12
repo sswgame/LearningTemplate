@@ -1345,14 +1345,12 @@ namespace
         static constexpr uint64  kCharacterID = 50;
         static constexpr float32 kWalkSpeed   = 1.5f;
 
-        static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return PhysicsSimulationStateTestInternal::toRunUserData( userData, bOtherRun ); }
-
         static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
         {
             unordered_map<uint64, uint64> mapUserData;
             for ( const uint64 userData : { kFloorID, kCharacterID, uint64{ 1 }, uint64{ 2 }, uint64{ 3 } } )
             {
-                mapUserData[userData] = toRunUserData( userData, bOtherRun );
+                mapUserData[userData] = PhysicsSimulationStateTestInternal::toRunUserData( userData, bOtherRun );
             }
             return mapUserData;
         }
@@ -1369,7 +1367,7 @@ namespace
             floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
-            floor._userData                  = toRunUserData( kFloorID, bOtherRun );
+            floor._userData                  = PhysicsSimulationStateTestInternal::toRunUserData( kFloorID, bOtherRun );
             if ( scene.createBody( floor ).isValid() == false )
                 return false;
             outListLink.assign( kLinkCount, PhysicsBodyHandle{} );
@@ -1380,7 +1378,7 @@ namespace
                 link._position                  = float3{ 0.3f * static_cast<float32>( index + 1 ), 3.5f - static_cast<float32>( index ), 0.0f };
                 link._type                      = PhysicsBodyType::Dynamic;
                 link._mass                      = 1.0f;
-                link._userData                  = toRunUserData( index + 1, bOtherRun );
+                link._userData                  = PhysicsSimulationStateTestInternal::toRunUserData( index + 1, bOtherRun );
                 outListLink[index]              = scene.createBody( link );
                 if ( outListLink[index].isValid() == false )
                     return false;
@@ -1408,7 +1406,7 @@ namespace
             }
             PhysicsCharacterDesc3D character;
             character._position = float3{ -3.0f, 0.0f, 0.0f };
-            character._userData = toRunUserData( kCharacterID, bOtherRun );
+            character._userData = PhysicsSimulationStateTestInternal::toRunUserData( kCharacterID, bOtherRun );
             outCharacter        = scene.createCharacter( character );
             return outCharacter.isValid();
         }

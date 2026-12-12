@@ -348,14 +348,12 @@ namespace
             return {};
         }
 
-        static UnixMilliseconds getNow() { return WallClock::nowUnixMilliseconds(); }
-
         void poll()
         {
             while ( _store.pollCompletions() > 0 )
             {
             }
-            _dispatcher.update( getNow() );
+            _dispatcher.update( WallClock::nowUnixMilliseconds() );
             _apns.update();
             _fcm._server.update();
         }
@@ -366,7 +364,7 @@ namespace
             registration._providerID   = string( providerID );
             registration._token        = string( token );
             registration._locale       = "ko-KR";
-            registration._registeredMs = getNow();
+            registration._registeredMs = WallClock::nowUnixMilliseconds();
             _dispatcher.registerDevice( kAccount, registration, 0 );
             SW_EXPECT_TRUE( test::pollUntil( [this]()
             { poll(); }, [this]()
@@ -380,7 +378,7 @@ namespace
             message._titleKey = "title.key";
             message._bodyKey  = "body.key";
             message._deepLink = "mailbox";
-            SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, getNow() ) );
+            SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() ) );
             SW_EXPECT_TRUE( test::pollUntil( [this]()
             { poll(); }, [this]()
             { return _dispatcher.getPendingJobCount() == 0 && _dispatcher.getInFlightCount() == 0; } ) );
@@ -485,7 +483,7 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
     _apns._status = 200;
     PushNotificationMessage message;
     message._titleKey = "title.key";
-    SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, getNow() ) );
+    SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() ) );
     SW_EXPECT_TRUE( test::pollUntil( [this]()
     { poll(); }, [this]()
     { return _dispatcher.getPendingJobCount() == 0 && _dispatcher.getInFlightCount() == 1; } ) );

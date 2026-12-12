@@ -223,23 +223,16 @@ namespace sw
 
             // --- 쓰기 — 위 읽기와 같은 형식(이름 목록은 쉼표, 색은 공백으로 나눈 rgba, 색 목록은 ;) -----------------------------------------
 
-            static void appendNumber( string& inoutText, float32 value )
-            {
-                utf8         arrBuffer[constant::buffer::kMax64];
-                const uint32 length = StringUtil::formatNumber( arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ), value );
-                inoutText.append( arrBuffer, length );
-            }
-
             static string formatColor( const float4& color )
             {
                 string text;
-                appendNumber( text, color._x );
+                StringUtil::appendNumber( text, color._x );
                 text += ' ';
-                appendNumber( text, color._y );
+                StringUtil::appendNumber( text, color._y );
                 text += ' ';
-                appendNumber( text, color._z );
+                StringUtil::appendNumber( text, color._z );
                 text += ' ';
-                appendNumber( text, color._w );
+                StringUtil::appendNumber( text, color._w );
                 return text;
             }
 
@@ -327,22 +320,22 @@ namespace sw
                 string        text;
                 if ( offset != float3::Zero )
                 {
-                    appendNumber( text, offset._x );
+                    StringUtil::appendNumber( text, offset._x );
                     text += ' ';
-                    appendNumber( text, offset._y );
+                    StringUtil::appendNumber( text, offset._y );
                     text += ' ';
-                    appendNumber( text, offset._z );
+                    StringUtil::appendNumber( text, offset._z );
                     node.appendAttribute( "offset", string_view( text ) );
                 }
                 if ( socketOverride._placement._rotation != EulerAngles{} )
                 {
                     const PackedFloats degrees = PackedValueTraits<EulerAngles>::toFloats( socketOverride._placement._rotation ); // 다시 읽으면 같은 각인 가장 짧은 도
                     text.clear();
-                    appendNumber( text, degrees._arrValue[0] );
+                    StringUtil::appendNumber( text, degrees._arrValue[0] );
                     text += ' ';
-                    appendNumber( text, degrees._arrValue[1] );
+                    StringUtil::appendNumber( text, degrees._arrValue[1] );
                     text += ' ';
-                    appendNumber( text, degrees._arrValue[2] );
+                    StringUtil::appendNumber( text, degrees._arrValue[2] );
                     node.appendAttribute( "rotation", string_view( text ) );
                 }
             }

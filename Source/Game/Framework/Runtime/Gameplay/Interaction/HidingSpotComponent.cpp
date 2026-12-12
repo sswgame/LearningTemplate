@@ -22,7 +22,6 @@ namespace sw
     {
         struct HidingSpotComponentInternal
         {
-            static TagID getHiddenTag() { return TargetFilter::getHiddenTag(); }
             static TagID getHideActivityTag()
             {
                 return TagRegistry::requireNative( "Activity.Hide" );
@@ -51,7 +50,7 @@ namespace sw
         hide.addTag( HidingSpotComponentInternal::getHideActivityTag() );
         if ( pSmart->claimFreeSlot( who, hide ).has_value() == false )
             return false;
-        who.addTag( HidingSpotComponentInternal::getHiddenTag() );
+        who.addTag( TargetFilter::getHiddenTag() );
         VectorUtil::addUnique( _listOccupant, who.getHandle() );
         setCanEverTick( true );
         return true;
@@ -69,13 +68,13 @@ namespace sw
         setCanEverTick( _listOccupant.empty() == false );
         if ( pSmart != nullptr )
             (void)pSmart->releaseSlot( who ); // 차지가 다른 길로 이미 풀렸을 수 있다 — 태그는 이 컴포넌트가 붙인 것이라 늘 뗀다
-        who.removeTag( HidingSpotComponentInternal::getHiddenTag() );
+        who.removeTag( TargetFilter::getHiddenTag() );
         return true;
     }
 
     bool HidingSpotComponent::isHidden( const GameObject& object )
     {
-        return object.hasTag( HidingSpotComponentInternal::getHiddenTag(), TagMatch::Exact );
+        return object.hasTag( TargetFilter::getHiddenTag(), TagMatch::Exact );
     }
 
     void HidingSpotComponent::onBeginPlay()

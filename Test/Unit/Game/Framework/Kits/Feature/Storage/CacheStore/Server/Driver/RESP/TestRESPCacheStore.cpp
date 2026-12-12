@@ -181,7 +181,6 @@ namespace
         }
 
         [[nodiscard]] static vector<uint8> bytes( string_view text ) { return vector<uint8>( text.begin(), text.end() ); }
-        [[nodiscard]] static CacheValue    value( string_view text ) { return CacheStoreTestAccess::makeTextValue( text ); }
     };
 } // namespace
 
@@ -204,13 +203,13 @@ SW_TEST_CASE_F( RESPStoreTest, SetCarriesParamsAndMapsReplies )
 {
     start();
     _server.pushAll( { "+OK\r\n", "$-1\r\n", "+OK\r\n", "-ERR\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::fromMilliseconds( 500 ), CacheCondition::IfAbsent ) )._result == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", CacheStoreTestAccess::makeTextValue( "v" ), sw::Duration::fromMilliseconds( 500 ), CacheCondition::IfAbsent ) )._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( takeCommands(), string( "SET g:k v PX 500 NX" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero(), CacheCondition::IfPresent ) )._result == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", CacheStoreTestAccess::makeTextValue( "v" ), sw::Duration::zero(), CacheCondition::IfPresent ) )._result == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( takeCommands(), string( "SET g:k v XX" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", CacheStoreTestAccess::makeTextValue( "v" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( takeCommands(), string( "SET g:k v" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", CacheStoreTestAccess::makeTextValue( "v" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
 }
 
 SW_TEST_CASE_F( RESPStoreTest, EraseAndExpire )
@@ -230,19 +229,19 @@ SW_TEST_CASE_F( RESPStoreTest, CompareAndSetUsesWatchAndExec )
 {
     start();
     _server.pushAll( { "+OK\r\n", "$1\r\na\r\n", "+OK\r\n", "+QUEUED\r\n", "*1\r\n+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::fromMilliseconds( 200 ) ) )._result == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", CacheStoreTestAccess::makeTextValue( "a" ), CacheStoreTestAccess::makeTextValue( "b" ), sw::Duration::fromMilliseconds( 200 ) ) )._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | MULTI | SET g:k b PX 200 | EXEC" ) );
 
     _server.pushAll( { "+OK\r\n", "$1\r\nz\r\n", "+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", CacheStoreTestAccess::makeTextValue( "a" ), CacheStoreTestAccess::makeTextValue( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | UNWATCH" ) );
 
     _server.pushAll( { "+OK\r\n", "$1\r\na\r\n", "+OK\r\n", "+QUEUED\r\n", "*-1\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", value( "a" ) ) )._result == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", CacheStoreTestAccess::makeTextValue( "a" ) ) )._result == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | MULTI | DEL g:k | EXEC" ) );
 
     _server.pushAll( { "+OK\r\n", "$-1\r\n", "+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", value( "a" ) ) )._result == ServiceStoreResult::Conflict ); // 없는 키
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", CacheStoreTestAccess::makeTextValue( "a" ) ) )._result == ServiceStoreResult::Conflict ); // 없는 키
 }
 
 // 결함: WATCH 가 거절돼도(권한 · 프록시) 비교 후 쓰기를 이어 가, 지켜보지 않은 채 쓴 값을 Ok 로 답했다. EXEC 안의 쓰기 오류도 Ok 였다.
@@ -250,11 +249,11 @@ SW_TEST_CASE_F( RESPStoreTest, CompareWithoutWatchDoesNotWrite )
 {
     start();
     _server.pushAll( { "-NOPERM no WATCH\r\n", "$1\r\na\r\n", "+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", CacheStoreTestAccess::makeTextValue( "a" ), CacheStoreTestAccess::makeTextValue( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | UNWATCH" ) );
 
     _server.pushAll( { "+OK\r\n", "$1\r\na\r\n", "+OK\r\n", "+QUEUED\r\n", "*1\r\n-ERR write failed\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", CacheStoreTestAccess::makeTextValue( "a" ), CacheStoreTestAccess::makeTextValue( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
 
     _server.pushAll( { "$1\r\nv\r\n" } ); // 뒤 요청은 막히지 않는다
     SW_EXPECT_TRUE( run( CacheRequest::makeGet( "later" ) )._result == ServiceStoreResult::Ok );
@@ -264,7 +263,7 @@ SW_TEST_CASE_F( RESPStoreTest, CompareWithoutWatchDoesNotWrite )
 SW_TEST_CASE_F( RESPStoreTest, RequestsWaitBehindACompare )
 {
     start();
-    const uint64 compareID = _store.submit( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) );
+    const uint64 compareID = _store.submit( CacheRequest::makeCompareAndSet( "k", CacheStoreTestAccess::makeTextValue( "a" ), CacheStoreTestAccess::makeTextValue( "b" ), sw::Duration::zero() ) );
     const uint64 getID     = _store.submit( CacheRequest::makeGet( "later" ) );
     SW_EXPECT_TRUE( poll().empty() );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k" ) );
