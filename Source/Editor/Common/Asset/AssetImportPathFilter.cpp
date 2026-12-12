@@ -117,7 +117,12 @@ namespace sw::editor
         return true;
     }
 
-    expected<void> AssetImportPathFilter::makeOverrideObject( const vector<AssetImportOverride>& listOverride, std::initializer_list<string_view> listForbiddenKey, JSONDocument& outDoc )
+    bool AssetImportPathFilter::isSelectorKey( string_view key )
+    {
+        return key == "name" || key == "filter" || key == "inherits";
+    }
+
+    expected<void> AssetImportPathFilter::makeOverrideObject( const vector<AssetImportOverride>& listOverride, JSONDocument& outDoc )
     {
         const auto isNameChar = []( const utf8 c )
         { return StringUtil::isDigitChar( c ) || ( 'a' <= CharUtil::toLower( c ) && CharUtil::toLower( c ) <= 'z' ) || c == '_'; };
@@ -127,7 +132,7 @@ namespace sw::editor
         {
             const AssetImportOverride& item       = listOverride[index];
             const bool                 bNameValid = item._key.empty() == false && std::all_of( item._key.begin(), item._key.end(), isNameChar );
-            const bool                 bForbidden = std::find( listForbiddenKey.begin(), listForbiddenKey.end(), string_view{ item._key } ) != listForbiddenKey.end();
+            const bool                 bForbidden = isSelectorKey( item._key );
             const auto                 itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
             const bool                 bRepeated  = std::any_of( listOverride.begin(), itEnd, [&item]( const AssetImportOverride& other )
                              { return other._key == item._key; } );

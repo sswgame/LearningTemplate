@@ -34,7 +34,7 @@ namespace sw::editor
             string         _name{};
             vector<int32>  _listRow{};     ///< 원소 인덱스(문서 순서)
             vector<string> _listColumn{};  ///< 속성 이름의 합집합(처음 나온 순서)
-            string         _duplicateID{}; ///< 두 행이 같이 쓰는 첫 id(`id` · `_id` 칸). 없으면 비어 있습니다 — 로더는 겹친 id 를 거절하므로 저장 전에 알린다
+            string         _duplicateID{}; ///< 두 행이 같이 쓰는 첫 id(규칙 표가 선언한 열쇠 칸, `CatalogInheritanceView::findKeyAttribute`). 없으면 비어 있습니다 — 로더는 겹친 id 를 거절하므로 저장 전에 알린다
         };
 
         using InteractionDelegate = EditorDocumentState<string>::InteractionDelegate;
@@ -93,13 +93,13 @@ namespace sw::editor
         [[nodiscard]] bool setCell( int32 elementIndex, string_view column, string_view value );
         [[nodiscard]] bool unsetCell( int32 elementIndex, string_view column );
         /**
-         * @brief @p groupName 테이블의 끝에 행을 더합니다. 테이블이 없으면 `id="new"` 하나로 시작합니다.
+         * @brief @p groupName 테이블의 끝에 행을 더합니다. 테이블이 없으면 선언한 열쇠 칸 하나(`id="new"`)로, 선언이 없으면 칸 없이 시작합니다.
          * @details 값은 마지막 행을 따른다(그 행에 없는 칸은 적지 않는다) — 빈 값(`cost=""`)을 적으면 로더가 읽지 못해 새 행마다 검증이 실패했다.
-         *          `id` · `name` · `_id` · `_name` 칸은 표 안에서 겹치지 않는 값(`new`, `new_2`)이다. 겹친 id 는 로더가 거절한다.
+         *          규칙 표가 선언한 열쇠 칸(`CatalogInheritanceView::findKeyAttribute`)만 표 안에서 겹치지 않는 값(`new`, `new_2`)이다. 겹친 id 는 로더가 거절한다.
          */
         [[nodiscard]] bool addRow( string_view groupName );
         [[nodiscard]] bool removeRow( int32 elementIndex );
-        /** @brief 루트의 자식 원소 하나를 자식째 복사해 바로 뒤에 놓습니다(언리얼 Data Table 의 Duplicate). 이름 칸은 `<값>_copy` 로 겹치지 않게 바꿉니다. */
+        /** @brief 루트의 자식 원소 하나를 자식째 복사해 바로 뒤에 놓습니다(언리얼 Data Table 의 Duplicate). 선언한 열쇠 칸은 `<값>_copy` 로 겹치지 않게 바꿉니다. */
         [[nodiscard]] bool duplicateRow( int32 elementIndex );
         /** @brief 이 행을 `_base` 로 가리키고 id 만 적은 새 행을 바로 표 끝에 더합니다(언리얼 Create Child Blueprint · 유니티 Prefab Variant). */
         [[nodiscard]] bool createVariant( int32 elementIndex );

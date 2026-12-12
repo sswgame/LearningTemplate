@@ -1,12 +1,15 @@
 /**
  * @file CatalogCurve.h
- * @brief 카탈로그 문서 안에서 곡선(`FloatCurve`: `<_listKey>` 아래 `<FloatCurveKey _time _value _interpolation/>`)과 색 그래디언트(`_red` `_green` `_blue` `_alpha` 네 곡선)를 찾고, 키를 더하는 ImGui 없는 도우미입니다.
+ * @brief 카탈로그 문서 안에서 곡선(`FloatCurve`: `<_listKey>` 아래 `<FloatCurveKey _time _value _interpolation/>`)과 색 그래디언트(`REFLECT( Meta = "ColorGradient" )` 형식의 네 곡선)를 찾고, 키를 더하는 ImGui 없는 도우미입니다.
  * @details 카탈로그 편집기의 표는 루트 바로 아래 원소의 속성만 칸으로 보여 주므로 VFX 효과 파일(`*.vfx.xml`)처럼 곡선이 깊이 중첩된 파일의 곡선은 표로 못 고쳤다.
  *          이 도우미는 한 원소 아래의 모든 곡선을 모아 "곡선 편집" 창(`CatalogTableEditor`)에 넘긴다. 키 값을 고치는 일은 기존 셀 편집(`CatalogDocument::setCell`)과 같은 길이고 원문의 주석 · 들여쓰기가 남는다.
  *          곡선인지는 이름이 아니라 모양으로 판정한다(`_listKey` 자식이 있는 원소) - VFX 의 `_sizeOverLife` 도, 앞으로 곡선을 쓰는 다른 데이터 종류도 같은 길을 쓴다.
+ *          그래디언트 채널은 원소 → 형식 연결로 안다: 루트 원소 이름의 반사 형식에서 칸을 따라 내려가 `ColorGradient` 메타를 단 형식의 칸이면 그 선언 차례가 채널이다.
+ *          키가 없는 채널(`<_green/>`)도 이 선언으로 곡선이 된다. 반사 형식이 없는 파일은 그래디언트가 없다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -39,10 +42,11 @@ namespace sw::editor
     /** @brief 곡선 하나입니다. */
     struct CatalogCurve
     {
-        string                  _label{};        ///< 소유 원소 아래 경로(`VFXEmitterDef(Smoke)/_colorOverLife/_red`)
-        string                  _channel{};      ///< 곡선 원소의 이름(`_red`)
-        int32                   _elementIndex{}; ///< 곡선 원소 번호(읽을 때 채운다)
-        int32                   _parentIndex{};  ///< 곡선을 담은 원소 번호(읽을 때 채운다)
+        string                  _label{};           ///< 소유 원소 아래 경로(`VFXEmitterDef(Smoke)/_colorOverLife/_red`)
+        string                  _channel{};         ///< 곡선 원소의 이름(`_red`). 표시 · 찾기에만 쓰고 뜻은 `_gradientChannel` 이 정한다
+        int32                   _elementIndex{};    ///< 곡선 원소 번호(읽을 때 채운다)
+        int32                   _parentIndex{};     ///< 곡선을 담은 원소 번호(읽을 때 채운다)
+        optional<uint32>        _gradientChannel{}; ///< `ColorGradient` 형식의 칸이면 그 선언 차례(0 R · 1 G · 2 B · 3 A). 아니면 비어 있다
         vector<CatalogCurveKey> _listKey{};
 
         // 곡선 찾기 · 표본 · 키 더하기.
@@ -87,6 +91,11 @@ namespace sw::editor
     /** @brief 같은 부모 아래 네 채널이 다 있는 곡선 묶음입니다(`_curves` 의 인덱스). */
     struct CatalogGradient
     {
+        /** @brief 그래디언트 형식에 다는 반사 메타입니다. 칸 넷(선언 차례 R · G · B · A)이 모두 곡선이어야 한다. */
+        static constexpr const utf8* kMeta = "ColorGradient";
+        /** @brief 채널 수입니다. */
+        static constexpr uint32 kChannelCount = 4;
+
         string _label{};
         int32  _red{ 0 }; ///< 네 칸은 묶음이 다 있을 때만 만들어 늘 채워진다(`collectGradients`)
         int32  _green{ 0 };

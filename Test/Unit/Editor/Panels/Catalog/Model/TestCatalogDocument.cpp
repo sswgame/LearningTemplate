@@ -29,33 +29,37 @@ namespace
 {
     struct CatalogTestUtil
     {
+        /** @brief 규칙 표(`datacataloginheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
         static constexpr const utf8* kItems = "<?xml version=\"1.0\"?>\n"
                                               "<!-- 머리 <주석> -->\n"
-                                              "<Items version=\"2\">\n"
+                                              "<ItemCatalog version=\"2\">\n"
                                               "\t<Item id=\"a\" cost=\"1\"/>\n"
                                               "\t<Item id=\"b\" name=\"x &amp; y\">\n"
                                               "\t\t<Tag value='q'/>\n"
                                               "\t</Item>\n"
                                               "\t<Other id=\"c\"></Other>\n"
-                                              "</Items>\n";
+                                              "</ItemCatalog>\n";
 
-        static constexpr const utf8* kCurves = "<VFX>\n"
-                                               "\t<Def _name=\"Smoke\">\n"
-                                               "\t\t<_size>\n"
-                                               "\t\t\t<_listKey>\n"
-                                               "\t\t\t\t<FloatCurveKey _time=\"0\" _value=\"1\" _interpolation=\"Linear\"/>\n"
-                                               "\t\t\t\t<FloatCurveKey _time=\"2\" _value=\"3\" _interpolation=\"Linear\"/>\n"
-                                               "\t\t\t\t<FloatCurveKey _time=\"oops\" _value=\"9\"/>\n"
-                                               "\t\t\t</_listKey>\n"
-                                               "\t\t</_size>\n"
-                                               "\t\t<_colorOverLife>\n"
-                                               "\t\t\t<_red><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_red>\n"
-                                               "\t\t\t<_green/>\n"
-                                               "\t\t\t<_blue/>\n"
-                                               "\t\t\t<_alpha/>\n"
-                                               "\t\t</_colorOverLife>\n"
-                                               "\t</Def>\n"
-                                               "</VFX>\n";
+        /** @brief 반사 형식(`VFXEffectDef`)의 효과 파일입니다. `_colorOverLife` 는 `ColorGradient` 형식이라 키 없는 채널도 곡선이다. */
+        static constexpr const utf8* kCurves = "<VFXEffectDef>\n"
+                                               "\t<_listEmitter>\n"
+                                               "\t\t<VFXEmitterDef _name=\"Smoke\">\n"
+                                               "\t\t\t<_sizeOverLife>\n"
+                                               "\t\t\t\t<_listKey>\n"
+                                               "\t\t\t\t\t<FloatCurveKey _time=\"0\" _value=\"1\" _interpolation=\"Linear\"/>\n"
+                                               "\t\t\t\t\t<FloatCurveKey _time=\"2\" _value=\"3\" _interpolation=\"Linear\"/>\n"
+                                               "\t\t\t\t\t<FloatCurveKey _time=\"oops\" _value=\"9\"/>\n"
+                                               "\t\t\t\t</_listKey>\n"
+                                               "\t\t\t</_sizeOverLife>\n"
+                                               "\t\t\t<_colorOverLife>\n"
+                                               "\t\t\t\t<_red><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_red>\n"
+                                               "\t\t\t\t<_green/>\n"
+                                               "\t\t\t\t<_blue/>\n"
+                                               "\t\t\t\t<_alpha/>\n"
+                                               "\t\t\t</_colorOverLife>\n"
+                                               "\t\t</VFXEmitterDef>\n"
+                                               "\t</_listEmitter>\n"
+                                               "</VFXEffectDef>\n";
 
         /** @brief 파싱에 실패하는지 봅니다. 실패하면 표가 비어야 합니다("깨진 문서는 테이블이 없다"). */
         static void expectParseFails( string_view text, const utf8* pExpectedError )
@@ -101,7 +105,7 @@ SW_TEST_CASE( CatalogXMLTextTest, ParsesElementsAttributesAndNesting )
     SW_REQUIRE_TRUE( parsed.parse( Util::kItems ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 5 }, parsed.getElements().size() );
     const CatalogXMLElement& root = parsed.getElement( parsed.getRootIndex() );
-    SW_EXPECT_TRUE( root._name == "Items" );
+    SW_EXPECT_TRUE( root._name == "ItemCatalog" );
     SW_EXPECT_EQUAL( size_t{ 3 }, parsed.getRowIndices().size() );
 
     const CatalogXMLElement& second = parsed.getElement( parsed.getRowIndices()[1] );
@@ -236,7 +240,7 @@ SW_TEST_CASE( CatalogDocumentTest, GroupsCollectRowsAndColumnsInOrder )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
-    SW_EXPECT_TRUE( document.getRootName() == "Items" );
+    SW_EXPECT_TRUE( document.getRootName() == "ItemCatalog" );
     SW_EXPECT_FALSE( document.isUnsaved() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, document.getGroups().size() );
     const CatalogDocument::Group& items = document.getGroups()[0];
@@ -312,7 +316,7 @@ SW_TEST_CASE( CatalogDocumentTest, AddedRowFollowsTheLastRowWithUniqueNames )
 {
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.load( "<r>\n\t<Item id=\"a\" cost=\"1\"/>\n\t<Item id=\"b\" cost=\"5\"/>\n\t<Note id=\"n\" text=\"hi\"/>\n\t<Note id=\"m\"/>\n</r>\n" ) );
+    SW_REQUIRE_TRUE( document.load( "<ItemCatalog>\n\t<Item id=\"a\" cost=\"1\"/>\n\t<Item id=\"b\" cost=\"5\"/>\n\t<Note id=\"n\" text=\"hi\"/>\n\t<Note id=\"m\"/>\n</ItemCatalog>\n" ) );
     SW_REQUIRE_TRUE( document.addRow( "Item" ) );
     const CatalogDocument::Group* pItems = &document.getGroups()[0];
     SW_REQUIRE_EQUAL( size_t{ 3 }, pItems->_listRow.size() );
@@ -327,10 +331,26 @@ SW_TEST_CASE( CatalogDocumentTest, AddedRowFollowsTheLastRowWithUniqueNames )
     SW_REQUIRE_TRUE( document.addRow( "Note" ) ); // 마지막 행에 없는 칸은 빈 값으로 적지 않는다
     const CatalogDocument::Group& notes = document.getGroups()[1];
     SW_EXPECT_TRUE( document.findCellValue( notes._listRow.back(), "text" ) == nullptr );
+    SW_EXPECT_TRUE( *document.findCellValue( notes._listRow.back(), "id" ) == "m" ); // 열쇠를 선언하지 않은 종류는 `id` 칸도 마지막 행을 따른다
 
-    SW_REQUIRE_TRUE( document.addRow( "Brand" ) ); // 없는 묶음은 id 하나로 시작한다
+    SW_REQUIRE_TRUE( document.addRow( "Brand" ) ); // 열쇠를 선언하지 않은 새 묶음은 칸 없이 시작한다
     SW_REQUIRE_EQUAL( size_t{ 3 }, document.getGroups().size() );
-    SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[2]._listRow[0], "id" ) == "new" );
+    SW_EXPECT_TRUE( document.findCellValue( document.getGroups()[2]._listRow[0], "id" ) == nullptr );
+}
+
+// 열쇠 칸은 규칙 표의 선언에서 온다. 칸 이름이 `id` 가 아니어도(소켓 표의 `name`) 새 행은 겹치지 않는 열쇠를 받는다.
+SW_TEST_CASE( CatalogDocumentTest, AddedRowFillsTheDeclaredKeyNotAGuessedOne )
+{
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.load( "<SocketSet>\n\t<Socket name=\"hand\" id=\"1\"/>\n</SocketSet>\n" ) );
+    SW_REQUIRE_TRUE( document.addRow( "Socket" ) );
+    const CatalogDocument::Group& sockets = document.getGroups()[0];
+    SW_REQUIRE_EQUAL( size_t{ 2 }, sockets._listRow.size() );
+    SW_EXPECT_TRUE( *document.findCellValue( sockets._listRow[1], "name" ) == "new" );
+    SW_EXPECT_TRUE( *document.findCellValue( sockets._listRow[1], "id" ) == "1" ); // 선언하지 않은 `id` 칸은 열쇠가 아니다
+    SW_REQUIRE_TRUE( document.addRow( "VirtualBone" ) ); // 선언한 종류의 첫 행은 열쇠 하나로 시작한다
+    SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[1]._listRow[0], "name" ) == "new" );
 }
 
 SW_TEST_CASE( CatalogDocumentTest, DuplicatedRowKeepsChildrenAndGetsANewName )
@@ -344,7 +364,7 @@ SW_TEST_CASE( CatalogDocumentTest, DuplicatedRowKeepsChildrenAndGetsANewName )
     SW_REQUIRE_EQUAL( size_t{ 3 }, items._listRow.size() );
     const int32 copy = items._listRow[2];
     SW_EXPECT_TRUE( *document.findCellValue( copy, "id" ) == "b_copy" );
-    SW_EXPECT_TRUE( *document.findCellValue( copy, "name" ) == "x & y_copy" );
+    SW_EXPECT_TRUE( *document.findCellValue( copy, "name" ) == "x & y" ); // 이름은 열쇠가 아니라 겹쳐도 된다
     SW_EXPECT_EQUAL( size_t{ 1 }, document.getParsed().getElement( copy )._listChild.size() );
     SW_EXPECT_TRUE( document.getText().find( "<!-- 머리 <주석> -->" ) != string::npos );
 
@@ -372,18 +392,18 @@ SW_TEST_CASE( CatalogXMLTextTest, DuplicatingAnElementCopiesItsTextOntoANewLine 
     SW_EXPECT_FALSE( Util::take( CatalogXMLText::duplicateElement( text, parsed.getElement( 0 ) ), edited ) );
 }
 
-// 로더가 겹친 id 를 거절하므로 저장하기 전에 표가 알린다. 이름은 겹쳐도 된다.
+// 로더가 겹친 id 를 거절하므로 저장하기 전에 표가 알린다. 이름은 겹쳐도 되고, 열쇠는 규칙 표가 선언한 칸뿐이다.
 SW_TEST_CASE( CatalogDocumentTest, GroupsReportASharedID )
 {
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.load( "<r><A id=\"x\" name=\"same\"/><A id=\"y\" name=\"same\"/><B _id=\"k\"/><B _id=\"k\"/><C/></r>" ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, document.getGroups().size() );
-    SW_EXPECT_TRUE( document.getGroups()[0]._duplicateID.empty() );
-    SW_EXPECT_TRUE( document.getGroups()[1]._duplicateID == "k" );
+    SW_REQUIRE_TRUE( document.load( "<ItemCatalog><Item id=\"x\" name=\"same\"/><Item id=\"y\" name=\"same\"/><Item id=\"x\"/><Note id=\"k\"/><Note id=\"k\"/></ItemCatalog>" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, document.getGroups().size() );
+    SW_EXPECT_TRUE( document.getGroups()[0]._duplicateID == "x" );
+    SW_EXPECT_TRUE( document.getGroups()[1]._duplicateID.empty() ); // `Note` 는 열쇠를 선언하지 않았다 — 칸 이름으로 짐작하지 않는다
     SW_EXPECT_EQUAL( 5u, document.countRows() );
-    SW_REQUIRE_TRUE( document.setCell( document.getGroups()[1]._listRow[1], "_id", "z" ) );
-    SW_EXPECT_TRUE( document.getGroups()[1]._duplicateID.empty() );
+    SW_REQUIRE_TRUE( document.setCell( document.getGroups()[0]._listRow[2], "id", "z" ) );
+    SW_EXPECT_TRUE( document.getGroups()[0]._duplicateID.empty() );
 }
 
 SW_TEST_CASE( CatalogDocumentTest, RowFilterMatchesCellValues )
@@ -471,13 +491,15 @@ SW_TEST_CASE( CatalogCurveModelTest, FindsCurvesWithLabelsAndKeys )
     vector<CatalogCurve> listCurve;
     CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
     SW_REQUIRE_EQUAL( size_t{ 5 }, listCurve.size() );
-    SW_EXPECT_TRUE( listCurve[0]._label == "Def(Smoke)/_size" );
+    SW_EXPECT_TRUE( listCurve[0]._label == "_listEmitter/VFXEmitterDef(Smoke)/_sizeOverLife" );
+    SW_EXPECT_FALSE( listCurve[0]._gradientChannel.has_value() ); // 그래디언트 형식의 칸이 아니다
     SW_REQUIRE_EQUAL( size_t{ 3 }, listCurve[0]._listKey.size() );
     SW_EXPECT_TRUE( listCurve[0]._listKey[0]._bValid );
     SW_EXPECT_NEAR( 2.0f, listCurve[0]._listKey[1]._time, 1e-5f );
     SW_EXPECT_FALSE( listCurve[0]._listKey[2]._bValid ); // 숫자가 아닌 시각
-    SW_EXPECT_TRUE( listCurve[1]._label == "Def(Smoke)/_colorOverLife/_red" );
-    SW_EXPECT_TRUE( listCurve[2]._listKey.empty() ); // 키 없는 채널도 곡선이다
+    SW_EXPECT_TRUE( listCurve[1]._label == "_listEmitter/VFXEmitterDef(Smoke)/_colorOverLife/_red" );
+    SW_EXPECT_TRUE( listCurve[2]._listKey.empty() ); // 키 없는 채널도 곡선이다(형식이 선언한 칸)
+    SW_EXPECT_TRUE( listCurve[4]._gradientChannel.has_value() && *listCurve[4]._gradientChannel == 3u ); // 선언 차례의 넷째 칸이 알파다
 
     vector<CatalogCurve> listNone;
     CatalogCurve::collectCurves( parsed, 999, listNone );
@@ -493,10 +515,24 @@ SW_TEST_CASE( CatalogCurveModelTest, GradientNeedsAllFourChannels )
     vector<CatalogGradient> listGradient;
     CatalogCurve::collectGradients( listCurve, listGradient );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listGradient.size() );
-    SW_EXPECT_TRUE( listGradient[0]._label == "Def(Smoke)/_colorOverLife" );
+    SW_EXPECT_TRUE( listGradient[0]._label == "_listEmitter/VFXEmitterDef(Smoke)/_colorOverLife" );
     SW_EXPECT_EQUAL( 4, listGradient[0]._alpha );
 
     listCurve.pop_back(); // 알파가 없다
+    CatalogCurve::collectGradients( listCurve, listGradient );
+    SW_EXPECT_TRUE( listGradient.empty() );
+}
+
+// 채널 이름만 같고 그래디언트 형식이 아닌 곳(반사 형식이 없는 파일)은 그래디언트도, 키 없는 빈 곡선도 아니다.
+SW_TEST_CASE( CatalogCurveModelTest, GradientComesFromTheTypeNotTheChannelNames )
+{
+    CatalogXMLText parsed;
+    SW_REQUIRE_TRUE( parsed.parse( "<Unreflected><_tint><_red><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_red><_green/><_blue/><_alpha/></_tint></Unreflected>" ).has_value() );
+    vector<CatalogCurve> listCurve;
+    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCurve.size() ); // 키가 있는 `_red` 만 모양으로 곡선이다
+    SW_EXPECT_FALSE( listCurve[0]._gradientChannel.has_value() );
+    vector<CatalogGradient> listGradient;
     CatalogCurve::collectGradients( listCurve, listGradient );
     SW_EXPECT_TRUE( listGradient.empty() );
 }
@@ -558,7 +594,7 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
-    const int32 size = Util::findElement( document.getParsed(), "_size" ).value();
+    const int32 size = Util::findElement( document.getParsed(), "_sizeOverLife" ).value();
     SW_REQUIRE_TRUE( size >= 0 );
 
     FloatCurve edited;
@@ -573,7 +609,7 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
         CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
         for ( const CatalogCurve& curve : listCurve )
         {
-            if ( curve._channel == "_size" )
+            if ( curve._channel == "_sizeOverLife" )
                 return curve;
         }
         return CatalogCurve{};
@@ -597,7 +633,7 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
 
     documentStack.undo();
     SW_EXPECT_EQUAL( size_t{ 4 }, findSize()._listKey.size() );
-    SW_EXPECT_FALSE( CatalogCurve::applyEditedCurve( document, Util::findElement( document.getParsed(), "Def" ).value(), shorter ) ); // 곡선이 아니다
+    SW_EXPECT_FALSE( CatalogCurve::applyEditedCurve( document, Util::findElement( document.getParsed(), "VFXEmitterDef" ).value(), shorter ) ); // 곡선이 아니다
     SW_EXPECT_FALSE( document.getError().empty() );
 }
 
@@ -607,7 +643,7 @@ SW_TEST_CASE( CatalogCurveModelTest, EveryInterpolationRoundTrips )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
-    const int32 size = Util::findElement( document.getParsed(), "_size" ).value();
+    const int32 size = Util::findElement( document.getParsed(), "_sizeOverLife" ).value();
 
     FloatCurve edited;
     (void)edited.addKey( 0.0f, 1.0f, CurveInterpolation::Eased );
@@ -620,7 +656,7 @@ SW_TEST_CASE( CatalogCurveModelTest, EveryInterpolationRoundTrips )
     const CatalogCurve* pSize = nullptr;
     for ( const CatalogCurve& curve : listCurve )
     {
-        if ( curve._channel == "_size" )
+        if ( curve._channel == "_sizeOverLife" )
             pSize = &curve;
     }
     SW_REQUIRE_NOT_NULL( pSize );

@@ -289,21 +289,26 @@ namespace sw::editor
         , _error{}
         , _pSource{ nullptr }
         , _bActive{ SW_FALSE }
+        , _bListed{ SW_FALSE }
     {
     }
 
     void CatalogInheritanceView::rebuild( string_view text, const CatalogXMLText& parsed )
     {
         _bActive = SW_FALSE;
+        _bListed = SW_FALSE;
         _error.clear();
         _rootBase.clear();
         _listParentFile.clear();
         _flatDoc.clear();
-        if ( _pSource == nullptr || parsed.isParsed() == false )
+        if ( parsed.isParsed() == false )
             return;
         const CatalogXMLElement& root    = parsed.getElement( parsed.getRootIndex() );
         bool                     bListed = false;
         if ( DataCatalogInheritance::loadSchema( root._name, _schema, bListed ) == false || bListed == false )
+            return;
+        _bListed = SW_TRUE;
+        if ( _pSource == nullptr )
             return;
         _bActive = SW_TRUE;
         string flatText;
@@ -352,7 +357,7 @@ namespace sw::editor
 
     const string* CatalogInheritanceView::findKeyAttribute( string_view kind ) const
     {
-        const DataInheritanceSchema* pKind = _bActive == SW_TRUE ? _schema.findField( kind ) : nullptr;
+        const DataInheritanceSchema* pKind = _bListed == SW_TRUE ? _schema.findField( kind ) : nullptr;
         return pKind != nullptr && pKind->_keyAttribute.empty() == false ? &pKind->_keyAttribute : nullptr;
     }
 
