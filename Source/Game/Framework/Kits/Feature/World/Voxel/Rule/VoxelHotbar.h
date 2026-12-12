@@ -71,7 +71,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         VoxelHotbarSlot          _arrSlot[kSlotCount];
         const VoxelBlockCatalog* _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )

@@ -32,7 +32,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint32 _tickCount{ 0 };
 
         GameModeBodyCounterTestComponent() { setCanEverTick( true ); }

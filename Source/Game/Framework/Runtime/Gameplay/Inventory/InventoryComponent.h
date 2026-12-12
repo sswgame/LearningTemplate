@@ -90,7 +90,7 @@ namespace sw
         shared_ptr<const ItemCatalog> _pBoundCatalog; ///< 가방이 가리키는 판
         PROPERTY( RuntimeState )
         Inventory _inventory{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore;
 
         /** @brief 아이템 받기 계약을 가방으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

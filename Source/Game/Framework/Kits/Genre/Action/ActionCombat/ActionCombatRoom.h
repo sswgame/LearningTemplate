@@ -362,7 +362,7 @@ namespace sw
         vector<Combatant> _listCombatant{};
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<MonsterDef> _listMonsterDef; ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
         PROPERTY( Transient )
         vector<vector<ResolvedShot>> _listMonsterShot; ///< `_listMonsterDef` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)

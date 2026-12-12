@@ -401,7 +401,7 @@ namespace sw
         GameSoundQueue _soundQueue; ///< 낼 소리(틱이 끝난 뒤 처리한다. 오디오는 게임 스레드에서 다룬다).
         PROPERTY( Transient )
         GameObjectHandle _body;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( RuntimeState )
         Countdown _hitMarkerTimer{};

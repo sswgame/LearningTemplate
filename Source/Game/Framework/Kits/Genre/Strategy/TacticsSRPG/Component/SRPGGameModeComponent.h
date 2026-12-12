@@ -119,7 +119,7 @@ namespace sw
         EnumArray<SRPGEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<SRPGCatalog> _pCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         SRPGBattlefield _field;
         PROPERTY( Transient )
         SRPGCommanderAI _ai; ///< 설정뿐이라 실을 상태가 없다(계획은 부를 때마다 전장에서 세운다)

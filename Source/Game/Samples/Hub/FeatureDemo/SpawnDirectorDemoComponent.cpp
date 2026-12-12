@@ -76,7 +76,7 @@ namespace sw
         float32 _budget{ 0.0f };
 
         BoundAssetRef<SpawnTable> _pTable; ///< 감독이 빌려 쓴다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         SpawnDirector _director;
         PROPERTY( Transient )
         vector<SpawnedView> _listView;

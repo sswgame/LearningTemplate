@@ -255,17 +255,17 @@ namespace sw
 
         BoundAssetRef<JRPGCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog> _pItemCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         Inventory _bag; ///< 이 판의 가방(파티가 빌린다)
         PROPERTY( Transient )
         TimingJudge _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         JRPGParty _party;
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         JRPGEncounterWalker _walker;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         JRPGBattle _battle;
         PROPERTY( Transient )
         vector<JRPGBattleEvent> _listBattleEvent;

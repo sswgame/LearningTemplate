@@ -110,7 +110,7 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorInvestigator> _listInvestigator{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         SurvivalHorrorMonsterDef _monster; ///< `initialize` 가 넣고 손 본문은 id 만 `expect` 로 견준다
         PROPERTY( RuntimeState )
         int32 _monsterToughness{ 0 };

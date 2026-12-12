@@ -567,13 +567,13 @@ namespace sw
 
     private:
         // ---- 런타임 상태(`serializeState` 가 싣는다 — 구독 · 델리게이트 · 기록은 싣지 않는다) ----
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<unique_ptr<AttributeSet>> _listAttributeSet;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ActiveEffectContainer _activeEffects;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         AbilitySpecContainer _abilitySpecs;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         TagCountContainer _ownedTagCounts;
         Subscription      _ownedTagSubscription;        ///< `_ownedTagCounts` 의 변화를 자기가 듣는 구독(`onOwnedTagChanged`)
         Subscription      _moduleUnloadingSubscription; ///< 등록된 동안 모듈 내림을 듣는 구독(`onModuleUnloading`)
@@ -591,7 +591,7 @@ namespace sw
         MulticastDelegate<void( const AbilityPresentationEvent& )>                           _gameplayCueMulticast;
         const AbilityCatalog*                                                                _pCatalog;
         const AbilityClassRegistry*                                                          _pClassRegistry;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float32 _time;
         PROPERTY( Transient )
         IDAllocator<uint64> _handleIDAllocator;
@@ -614,7 +614,7 @@ namespace sw
         uint8 _bWantsTick; ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
         PROPERTY( Transient )
         uint8 _bManualTime; ///< `setManualTime` — 틱을 늘 끈다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 상태
 
         // ---- 저장되는 설정 ----

@@ -109,7 +109,7 @@ namespace sw
         shared_ptr<const PairedAnimationDef> _def;
         PROPERTY( Transient )
         uint32 _sessionID;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
         vector<uint8> _resumeSnapshotBytes; ///< 읽었지만 참가자가 준비되기를 기다리는 세션 진행. 그 동안 쓰기는 이것을 그대로 쓴다

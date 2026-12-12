@@ -272,11 +272,11 @@ namespace sw
         void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, optional<uint32> unitID = nullopt );
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ConquestSite> _listSite;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ConquestBuilding> _listBuilding;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ConquestUnit> _listUnit;
         PROPERTY( Transient )
         NotificationBuffer<ConquestEvent> _eventBuffer;

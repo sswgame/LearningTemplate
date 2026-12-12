@@ -420,7 +420,7 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the terrain" )
         PrimitiveRenderFlags _renderFlags;
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         TerrainHeightfield _heightfield; ///< 원본에 덮개를 덮은 높이(그려진 땅 · 충돌 · 질의)
         PROPERTY( Transient )
         vector<float32> _listBaseHeight; ///< 덮개가 있는 동안의 원본 높이 사본(`getBaseHeights`). 덮개가 없으면 비어 있다
@@ -446,13 +446,13 @@ namespace sw
         PrimitiveRegistry* _pPrimitiveRegistry;                                ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
         PROPERTY( Transient )
         uint32 _heightfieldGeneration; ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint32 _splatRevision; ///< `writeLayerWeights` 마다 오른다(`getSplatRevision`)
         PROPERTY( Transient )
         atomic<bool> _bOriginDirty; ///< 오너가 움직여 지형 원점이 낡았다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bHeightsWritten : 1; ///< 마지막 `reloadTerrain` 뒤에 `writeHeights` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bHolesWritten : 1; ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
         PROPERTY( Transient )
         uint8 _bResolutionReplaced : 1; ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다

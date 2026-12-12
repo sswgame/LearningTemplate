@@ -173,7 +173,7 @@ namespace sw
         shared_ptr<const TileSetAsset> _pTileSet; ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr
         PROPERTY( Transient )
         TileChunkGrid _chunkGrid; ///< 칸 → 청크 배치
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<uint8> _listPaintedFlag; ///< 칸마다 맵을 읽은 뒤 칠했는지(`serializeState` 가 그 칸의 브러시 이름을 싣는다)
         PROPERTY( Transient )
         vector<uint16> _listBrushIndex; ///< 칸마다 타일셋 브러시 번호 + 1 (0 = 빈 칸)

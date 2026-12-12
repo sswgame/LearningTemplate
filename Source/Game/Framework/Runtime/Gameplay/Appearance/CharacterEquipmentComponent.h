@@ -141,11 +141,11 @@ namespace sw
         PROPERTY( Transient )
         TagContainer _specTags; ///< 외형 전개(프리셋)가 준 태그. 오브젝트 태그와 합쳐 `_character` 가 된다
         Subscription _tagSubscription;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         Equipment _equipment;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         Inventory _bag;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1, Max = 256, Tooltip = "Item instances the character carries besides what it wears" )
         int32 _bagSlotCount{ 16 };

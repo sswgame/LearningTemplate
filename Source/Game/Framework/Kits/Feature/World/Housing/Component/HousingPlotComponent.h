@@ -163,7 +163,7 @@ namespace sw
         AssetRef<PrefabAsset> _ghostBlockedPrefab;
 
         BoundAssetRef<HousingPartCatalog> _pCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         HousingLayout _layout;
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
@@ -183,7 +183,7 @@ namespace sw
         uint32 _pendingRequestCount; ///< 클라이언트 — 보냈거나 쌓였고 아직 답이 없는 요청
         PROPERTY( Transient )
         HousingPlaceResult _lastResult;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint64 _ownerID; ///< 주인 주체(`HousingOwnerID`) — 서버 · 혼자 하는 게임이 쓰고 세이브에 싣는다
         PROPERTY( Transient )
         HousingPlotOwner _replicatedOwner; ///< 클라이언트 — 서버가 마지막으로 보낸 주인

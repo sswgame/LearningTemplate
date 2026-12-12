@@ -84,7 +84,7 @@ namespace sw
         hashed_string _restockedSound{};
 
         BoundAssetRef<ShopCatalog> _pShops;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ShopManager _shop;
         PROPERTY( Transient )
         vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)

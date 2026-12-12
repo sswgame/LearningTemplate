@@ -88,7 +88,7 @@ namespace sw
         SplinePath _localPath;
         PROPERTY( Transient )
         SplinePath _worldPath;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
         uint32 _pathRevision;

@@ -425,31 +425,31 @@ namespace sw
         void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         AsymmetricHorrorMatchRules _settings;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<AsymmetricHorrorSurvivor> _listSurvivor;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<AsymmetricHorrorGenerator> _listGenerator;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<AsymmetricHorrorGate> _listGate;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<AsymmetricHorrorWindow> _listWindow;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<float3> _listHook;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<float3> _listPallet;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<PalletState> _listPalletState;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<float3> _listLocker;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<int32> _listLockerOccupant;
         PROPERTY( Transient )
         NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
         PROPERTY( Transient )
         vector<InteractionEvent> _listInteractionScratch;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MatchState _match;
         PROPERTY( RuntimeState )
         float3                              _hatchPosition{};
@@ -462,7 +462,7 @@ namespace sw
         int32 _killerTeam{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
         uint32 _tick{ 0 };
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bStarted; ///< `addSurvivor` 가 시작한 판을 거절하므로 손 본문이 생존자를 다시 세운 뒤에 옮긴다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGatesPowered{ SW_FALSE };

@@ -321,8 +321,8 @@ namespace sw
         uint8 _bRuntimeState : 1;
         /** @brief 이름 · 경로 칸의 C++ 문자열 기본값이 의도한 엔진 기본값입니다(PROPERTY(DefaultName)). 기본값이 없는 칸에 달면 파서 오류입니다. */
         uint8 _bDefaultName : 1;
-        /** @brief `CodecState` 를 다른 키와 함께 적었습니다(혼자 적으면 칸이 되지 않아 이 DTO 가 없다). `validatePropertyFlags` 가 멈춘다. */
-        uint8 _bCodecState : 1;
+        /** @brief `CustomState` 를 다른 키와 함께 적었습니다(혼자 적으면 칸이 되지 않아 이 DTO 가 없다). `validatePropertyFlags` 가 멈춘다. */
+        uint8 _bCustomState : 1;
         /**
          * @brief 이름 · 경로 칸(`CursorReader::isNameFieldType`)인데 헤더 초기값에 비어 있지 않은 문자열 리터럴이 있습니다. 선언에서 온 사실이다(애노테이션 줄이 아니다).
          * @details 데이터가 그 칸을 적지 않으면 그 이름이 조용히 쓰인다 — `Required` · `Transient` · `DefaultName` 이 없으면 `validatePropertyFlags` 가 멈춘다.
@@ -396,7 +396,7 @@ namespace sw
             , _bPublic{ SW_FALSE }
             , _bRuntimeState{ SW_FALSE }
             , _bDefaultName{ SW_FALSE }
-            , _bCodecState{ SW_FALSE }
+            , _bCustomState{ SW_FALSE }
             , _bHasNameLiteralDefault{ SW_FALSE }
             , _padding{ 0 }
         {

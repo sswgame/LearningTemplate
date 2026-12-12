@@ -33,8 +33,8 @@ MEMBER = re.compile(r"^\+\s*(?:(?:static|inline|constexpr|mutable|const)\s+)*[\w
 REGISTRATION = re.compile(r'^\+(?!\s*#\s*define).*?\bSW_[A-Z0-9_]+\(\s*\w+\s*,\s*"([^"]+)"')
 CONFIG_KEY = re.compile(r'^\+\s*"(_\w+)"\s*:')
 #: .cpp 안의 리플렉션 형식(`<이름>.cpp.gen.inl`)은 헤더 없이 이름을 밖(데이터 · 스크립트)에 낸다 — 바로 앞 줄이 이 표식인 멤버 · 함수만 그 이름이다
-#: (.cpp 의 다른 선언 · 대입 줄은 바깥 이름이 아니다). 칸 없는 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CodecState )`, `cpp_text.STATE_ONLY_PROPERTY`)은 이름을 내지 않는다.
-REFLECTED_MARK = re.compile(r"^\+\s*(PROPERTY|FUNCTION)\s*\((?!\s*(?:Transient|CodecState)\s*\))")
+#: (.cpp 의 다른 선언 · 대입 줄은 바깥 이름이 아니다). 칸 없는 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CustomState )`, `cpp_text.STATE_ONLY_PROPERTY`)은 이름을 내지 않는다.
+REFLECTED_MARK = re.compile(r"^\+\s*(PROPERTY|FUNCTION)\s*\((?!\s*(?:Transient|CustomState)\s*\))")
 CALL_LIKE = re.compile(r"\b([a-z][A-Za-z0-9]*)\s*\(")
 REMOVED_WORD = re.compile(r'\b_?[A-Za-z]\w*|"[^"]+"')
 KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof", "static_cast", "decltype", "alignof", "catch"}

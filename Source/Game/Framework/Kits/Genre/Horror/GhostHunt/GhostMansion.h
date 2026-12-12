@@ -187,7 +187,7 @@ namespace sw
         void pushEvent( GhostMansionEventKind type, const hashed_string& id, const hashed_string& room = hashed_string{}, int32 count = 0 );
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         GhostEncounter _encounter; ///< 정의 포인터 ↔ id 가 든 유령 목록이 있어 자기 손 코덱으로 싣는다(반사 구조체 칸이면 그 목록이 빠진다)
         PROPERTY( RuntimeState )
         vector<hashed_string> _listPendingKeyRoom{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다

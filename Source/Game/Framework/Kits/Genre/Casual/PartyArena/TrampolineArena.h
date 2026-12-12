@@ -289,7 +289,7 @@ namespace sw
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<TrampolinePlayer> _listPlayer; ///< 인원 · 최대 콤보 · 판 걸음에 묶인 검사가 있어 손으로 싣는다(`serializePlayer`)
         PROPERTY( Transient )
         NotificationBuffer<TrampolineEvent> _eventBuffer;
@@ -298,7 +298,7 @@ namespace sw
         PROPERTY( Transient )
         TimingJudge _judge;
         /// REFLECT 가 아닌 XML 카탈로그이고, 놓인 아이템을 표 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         PartyItemSpawner   _itemSpawner;
         const ItemCatalog* _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
         PROPERTY( RuntimeState )

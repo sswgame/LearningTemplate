@@ -236,7 +236,7 @@ namespace sw
 
     private:
         /// 카드 번호에서 카탈로그 index 로 가는 매핑이다. 손 본문이 정의 id 로 싣고 읽을 때 지금 카탈로그의 index 로 다시 찾는다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<int32> _listDefIndex;
         PROPERTY( RuntimeState )
         CardBattleEnemy _enemy{};

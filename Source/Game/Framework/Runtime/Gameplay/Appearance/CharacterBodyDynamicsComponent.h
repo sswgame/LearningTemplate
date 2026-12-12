@@ -140,9 +140,9 @@ namespace sw
         vector<FluidStream> _listFluid;
         PROPERTY( Transient )
         vector<ManualTrigger> _listManualTrigger;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<SkinLayerSmearState> _listSmear; ///< 해석의 피부 층 순서
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 프로필을 적용하기 전에 받은 상태
         PROPERTY( Transient )
         vector<float32> _listSmearResistance;

@@ -231,15 +231,15 @@ namespace sw
         vector<hashed_string> _listBoneName;
         PROPERTY( Transient )
         vector<float32> _listBodyWeight; ///< 바디마다 물리 섞임 가중치다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<float32> _listReactionTime; ///< 바디마다 남은 맞음 반응 시간이다(초).
         PROPERTY( Transient )
         vector<uint8> _listBodyDynamic; ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
         PROPERTY( Transient )
         vector<uint8> _listAppliedDynamic; ///< 바디에 실제로 적용된 종류다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<uint8> _listPartialMask; ///< 부분 래그돌에 속한 바디다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<float32> _listBlendStartWeight; ///< 돌아가기를 시작할 때의 바디 가중치다.
         PROPERTY( Transient )
         vector<float32> _listBoneWeight; ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
@@ -265,25 +265,25 @@ namespace sw
         SkeletalMeshComponent* _pUnit;
         PROPERTY( Transient )
         AssetReloadWatch<PhysicsAsset> _assetReload;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         optional<uint32> _flinchLayer; ///< 움찔 레이어 — 첫 맞음에 더한다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float32 _partialWeight;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float32 _sleepElapsed;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float32 _blendBackElapsed;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float32 _flinchElapsed;
         PROPERTY( Transient )
         float32 _lastDeltaSeconds;
         PROPERTY( Transient )
         uint8 _bHasPhysicsPose : 1;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bAsleep : 1;
         PROPERTY( Transient )
         uint8 _bRebuild : 1;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bGettingUp : 1; ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
         PROPERTY( Category = "Ragdoll", DisplayName = "Ragdoll On Fatal Hit", Tooltip = "Go ragdoll when a hit is marked fatal" )
         uint8 _bRagdollOnFatalHit : 1;

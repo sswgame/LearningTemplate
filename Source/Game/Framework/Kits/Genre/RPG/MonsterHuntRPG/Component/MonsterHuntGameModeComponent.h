@@ -305,26 +305,26 @@ namespace sw
         BoundAssetRef<RecipeCatalog>      _pRecipes;
         BoundAssetRef<ItemCatalog>        _pItemCatalog;
         BoundAssetRef<QuestCatalog>       _pQuests; ///< 퀘스트를 적지 않은 계약이면 비었다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         QuestLog _questLog; ///< 계약 퀘스트(`MonsterHuntContractDef::_questID`)만 진행한다 — 조사가 빌린다
         PROPERTY( Transient )
         vector<QuestEvent>              _listQuestEvent;
         BoundAssetRef<SkillTreeCatalog> _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterHuntMutagens _mutagens;
         PROPERTY( Transient )
         SkillTreeState _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterHuntHaggle _haggle;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterHuntInvestigation _investigation;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterHuntBestiary _bestiary;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterHuntCombat _combat;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterHuntAlchemy _alchemy;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         Inventory _bag;
         PROPERTY( Transient )
         vector<MonsterHuntInvestigationEvent> _listInvestigationEvent;

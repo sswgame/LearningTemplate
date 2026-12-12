@@ -77,7 +77,7 @@ namespace sw
         PROPERTY( Category = "Layout", DisplayName = "Patrol B", Units = m )
         float3 _patrolB{ 10.5f, 0.0f, 6.5f };
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         RTSSimulation _world;
         PROPERTY( RuntimeState )
         RTSUnitID _worker{}; ///< 생성 코드가 묶은 값 코덱(`RTSUnitID::serializeState`)이 packed 값 하나로 싣는다

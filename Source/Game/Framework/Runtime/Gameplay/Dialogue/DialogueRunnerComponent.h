@@ -217,7 +217,7 @@ namespace sw
         DelegateSlot<OnDialogueChoicesFunc>  _onChoices;
         DelegateSlot<OnDialogueEventFunc>    _onEvent;
         DelegateSlot<OnDialogueFinishedFunc> _onFinished;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 그래프를 열기 전에 받은 복원 바이트
         PROPERTY( RuntimeState )
         DialogueRunnerState _state{ DialogueRunnerState::Idle };

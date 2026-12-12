@@ -139,7 +139,7 @@ namespace sw
         vector<GameObject*> _listTagged; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
         PROPERTY( Transient )
         vector<TurretShotTarget> _listShotTarget; ///< 날아가는 탄이 이번 스텝에 맞힐 대상(용량 재사용)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ProjectileSimulation _projectiles; ///< 날아가는 탄
         PROPERTY( Transient )
         GameObjectHandle _previousTarget; ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)

@@ -92,7 +92,7 @@ namespace sw
         shared_ptr<const QuestCatalog> _pBoundCatalog; ///< 일지가 가리키는 판
         PROPERTY( RuntimeState )
         QuestLog _questLog{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore;
         Subscription         _ownerDiedSubscription;            ///< "game" 채널 쓰러짐 구독(`onRegister` 가 걸고 `onUnregister` 가 푼다)
         Subscription         _interactionCompletedSubscription; ///< "game" 채널 상호작용 완료 구독

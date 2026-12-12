@@ -112,7 +112,7 @@ namespace sw
         Duration _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) };
 
         BoundAssetRef<VoxelBlockCatalog> _pCatalog; ///< 게임 기능 Voxel 이 건 블록 카탈로그 — 월드가 빌린다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         VoxelWorld _world;
         PROPERTY( Transient )
         GameObjectHandle _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트입니다. 스폰한 오브젝트라 정리 목록에 들어갑니다.

@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered" )
         Duration _memoryDurationSeconds;
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         AIPerception _perception;
     };
 

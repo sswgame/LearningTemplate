@@ -83,7 +83,7 @@ namespace sw
         {
             None = 0, ///< 적지 않았다
             Property, ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
-            Codec,    ///< `PROPERTY( CodecState )` — `serializeState` · `serializeGameState` 가 싣는다. 칸을 만들지 않는다
+            Custom,   ///< `PROPERTY( CustomState )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 칸을 만들지 않는다
             Transient ///< `PROPERTY( Transient )` — 싣지 않는다. 칸을 만들지 않는다
         };
         /** @brief 이 타입이 선언한 데이터 멤버 하나입니다(PROPERTY 여부와 무관). */
@@ -98,7 +98,7 @@ namespace sw
         StateDeclaration recordField( CXCursor cursor );
         /**
          * @brief 상태를 싣는 형식(컴포넌트, `RuntimeState` · `SaveGame` 칸을 가진 형식)의 값 멤버가 모두 상태 선언을 가졌는지 봅니다.
-         * @details 선언 없는 멤버는 저장 · 스트리밍 · 되돌리기 · 핫 리로드에서 조용히 빠진다 — 새 멤버가 어느 쪽인지 적지 않으면 생성이 멈춘다. `PROPERTY( CodecState )` 는 이 형식이나
+         * @details 선언 없는 멤버는 저장 · 스트리밍 · 되돌리기 · 핫 리로드에서 조용히 빠진다 — 새 멤버가 어느 쪽인지 적지 않으면 생성이 멈춘다. `PROPERTY( CustomState )` 는 이 형식이나
          *          기반에 `serializeState` · `serializeGameState` 가 있어야 하고, 상태를 싣지 않는 형식에는 칸 없는 선언 둘을 적지 않는다(뜻이 없는 선언이 남지 않게).
          */
         [[nodiscard]] bool validateStateDeclarations( CXCursor recordCursor );

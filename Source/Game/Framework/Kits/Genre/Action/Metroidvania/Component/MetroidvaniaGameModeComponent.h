@@ -237,25 +237,25 @@ namespace sw
         BoundAssetRef<MetroidvaniaCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog>         _pItemCatalog; ///< 부적(`MetroidvaniaTrinket` 조각, 게임 범위의 아이템 카탈로그)
         BoundAssetRef<AreaGraph>           _pAreas;       ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         AreaGraph _graph; ///< 방문 · 발견
         PROPERTY( Transient )
         PlatformTileMap _terrain;
         PROPERTY( RuntimeState )
         PlatformerMotor2D _motor{}; ///< 몸 설정은 싣지 않고 읽은 뒤 얻은 능력에서 다시 입힌다(`applyToMotor`)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MetroidvaniaAbilitySet _abilities;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MetroidvaniaMapState _mapState; ///< `_graph` 를 빌린다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MetroidvaniaDeathRestState _deathRest; ///< `_wallet` 을 빌린다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MetroidvaniaTrinketLoadout _loadout;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MetroidvaniaDuelist _player;
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 죽음 · 쉼 상태가 빌리지만 `initialize` 는 잔액을 건드리지 않아 먼저 읽어도 된다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         GameFlags _flags; ///< Runtime 형식 GameFlags 는 해시 맵이고 표에 없는 플래그 칸만 버리는 손 본문이라 손 본문이 싣는다
         PROPERTY( RuntimeState )
         GameRandom _random{};
@@ -266,7 +266,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _respawnDelay{};
         /// 읽는 중 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 수를 `expect` 로 맞추므로 손 본문이 싣는다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<MetroidvaniaEnemy> _listEnemy;
         PROPERTY( Transient )
         vector<MetroidvaniaDeathRestEvent> _listEvent;

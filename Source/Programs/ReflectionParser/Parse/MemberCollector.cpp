@@ -469,13 +469,13 @@ namespace sw
         const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix );
         if ( spelling.empty() == false )
         {
-            // 인자가 `Transient` · `CodecState` 하나뿐이면 칸 없는 상태 선언이다(`annotation::kTransientKey`).
+            // 인자가 `Transient` · `CustomState` 하나뿐이면 칸 없는 상태 선언이다(`annotation::kTransientKey`).
             const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( spelling, annotation::kPropertyPrefix ) );
             field._declaration          = StateDeclaration::Property;
             if ( arguments == annotation::kTransientKey )
                 field._declaration = StateDeclaration::Transient;
-            else if ( arguments == annotation::kCodecStateKey )
-                field._declaration = StateDeclaration::Codec;
+            else if ( arguments == annotation::kCustomStateKey )
+                field._declaration = StateDeclaration::Custom;
         }
         const StateDeclaration declaration = field._declaration;
         _listField.push_back( std::move( field ) );

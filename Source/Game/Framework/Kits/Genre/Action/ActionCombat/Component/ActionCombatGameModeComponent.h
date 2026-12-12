@@ -114,7 +114,7 @@ namespace sw
         PROPERTY( Category = "Result", DisplayName = "Victory Heal", Tooltip = "Result value 'heal' reported on victory (the hub turns it into an effect)", Min = 0 )
         int32 _victoryHeal{ 25 };
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ActionCombatRoom _room; ///< 손 본문이 싣는다. 설정 · 배치를 먼저 넣고 읽어야 하고, 종 정의를 지금 카탈로그에서 다시 찾는다
         PROPERTY( RuntimeState )
         Countdown _bossDelay{};

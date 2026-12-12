@@ -259,7 +259,7 @@ namespace sw
         [[nodiscard]] bool validatePlacements();
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         HousingPlotDesc           _settings;
         const HousingPartCatalog* _pCatalog;
         Wallet*                   _pWallet;

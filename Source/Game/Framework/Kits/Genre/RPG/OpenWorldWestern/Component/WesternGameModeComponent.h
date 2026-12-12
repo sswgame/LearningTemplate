@@ -129,7 +129,7 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
         hashed_string _honorTierSound;
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         WesternOutlaw                 _outlaw;
         BoundAssetRef<WesternCatalog> _pWesternCatalog;
         BoundAssetRef<ItemCatalog>    _pItemCatalog; ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)

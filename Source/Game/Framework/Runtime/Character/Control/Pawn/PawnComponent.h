@@ -227,7 +227,7 @@ namespace sw
         PROPERTY( Category = "Control", DisplayName = "Auto Possess", Tooltip = "Who takes this pawn when play starts without a controller" )
         PawnAutoPossess _autoPossess{ PawnAutoPossess::None };
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ControlIntent _intent;
         PROPERTY( Transient )
         TComponentHandle<ControllerComponent> _controller; ///< 쥔 조종자 컴포넌트

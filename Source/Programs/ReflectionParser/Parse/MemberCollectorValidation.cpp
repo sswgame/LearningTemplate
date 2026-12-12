@@ -71,26 +71,26 @@ namespace sw
                 return bSharedConst == false;
             }
 
-            struct StateCodecSearch
+            struct StateSerializerSearch
             {
                 bool _bFound;
             };
 
             /** @brief @p recordCursor 나 그 기반이 `serializeState` · `serializeGameState` 를 선언했는지 봅니다. */
-            static bool hasStateCodec( const CXCursor recordCursor )
+            static bool hasStateSerializer( const CXCursor recordCursor )
             {
                 const CXCursor definition = clang_getCursorDefinition( recordCursor );
                 if ( clang_Cursor_isNull( definition ) != 0 )
                     return false;
-                StateCodecSearch search{ false };
-                clang_visitChildren( definition, stateCodecVisitor, &search );
+                StateSerializerSearch search{ false };
+                clang_visitChildren( definition, stateSerializerVisitor, &search );
                 return search._bFound;
             }
 
-            static CXChildVisitResult stateCodecVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            static CXChildVisitResult stateSerializerVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
-                StateCodecSearch&  search = *static_cast<StateCodecSearch*>( data );
-                const CXCursorKind kind   = clang_getCursorKind( cursor );
+                StateSerializerSearch& search = *static_cast<StateSerializerSearch*>( data );
+                const CXCursorKind     kind   = clang_getCursorKind( cursor );
                 if ( kind == CXCursor_CXXMethod )
                 {
                     const string name = CursorReader::getCursorSpelling( cursor );
@@ -99,7 +99,7 @@ namespace sw
                 else if ( kind == CXCursor_CXXBaseSpecifier )
                 {
                     const CXCursor baseDecl = CursorReader::getBaseClassDeclaration( cursor );
-                    search._bFound          = clang_Cursor_isNull( baseDecl ) == 0 && hasStateCodec( baseDecl );
+                    search._bFound          = clang_Cursor_isNull( baseDecl ) == 0 && hasStateSerializer( baseDecl );
                 }
                 return search._bFound ? CXChildVisit_Break : CXChildVisit_Continue;
             }
@@ -151,25 +151,25 @@ namespace sw
             bStateType = bStateType || prop._bRuntimeState == SW_TRUE || prop._bSaveGame == SW_TRUE;
         }
         const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isStateDeclarationSkipped( headerPath );
-        const bool bCodec             = bStateType && MemberCollectorValidationInternal::hasStateCodec( recordCursor );
+        const bool bSerializer        = bStateType && MemberCollectorValidationInternal::hasStateSerializer( recordCursor );
         bool       bValid             = true;
         for ( const CollectedField& field : _listField )
         {
             const string owner   = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, field._name );
-            const bool   bMarked = field._declaration == StateDeclaration::Codec || field._declaration == StateDeclaration::Transient;
+            const bool   bMarked = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
             if ( bMarked && bStateType == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateDeclarationUnused", _pType->_site,
-                                        "'%#' writes PROPERTY( CodecState ) or PROPERTY( Transient ) alone, but '%#' is neither a component nor a type with RuntimeState / SaveGame "
+                                        "'%#' writes PROPERTY( CustomState ) or PROPERTY( Transient ) alone, but '%#' is neither a component nor a type with RuntimeState / SaveGame "
                                         "properties - remove it (a Transient value read through reflection also names its use: ReadOnly, Watch, HideInInspector ...).",
                                         owner, _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
             }
-            if ( field._declaration == StateDeclaration::Codec && bCodec == false )
+            if ( field._declaration == StateDeclaration::Custom && bSerializer == false )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORCodecStateWithoutCodec", _pType->_site,
-                                        "PROPERTY( CodecState ) on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.", owner,
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORCustomStateWithoutSerializer", _pType->_site,
+                                        "PROPERTY( CustomState ) on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.", owner,
                                         _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
@@ -186,8 +186,9 @@ namespace sw
             if ( bWithoutValue )
                 continue;
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateUndeclared", _pType->_site,
-                                    "'%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload) is PROPERTY( RuntimeState ) "
-                                    "or PROPERTY( CodecState ) (carried by serializeState; also a value the rules write after a tick and the next tick reads); "
+                                    "'%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload; also a value the rules write after a tick "
+                                    "and the next tick reads) is PROPERTY( RuntimeState ), or PROPERTY( CustomState ) when serializeState must carry it by hand "
+                                    "(definition pointer <-> id, read after the owner re-initializes, grid resize, world origin rebasing); "
                                     "a value the next tick rewrites before reading (cache, per-frame scratch, handle) is PROPERTY( Transient ).",
                                     owner );
             bValid = false;

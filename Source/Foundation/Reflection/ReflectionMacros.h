@@ -14,7 +14,7 @@
  *   - std:: / int32 등: ReflectBuiltins.xxx (TypeInfo 는 ReflectBuiltins.gen.cpp)
  *   - 엔진 컴포넌트: REFLECT_BODY() (Component 를 상속하면 팩토리가 자동 등록됩니다)
  *   - 상태 선언: 컴포넌트와 상태 칸(RuntimeState · SaveGame)을 가진 형식의 값 멤버는 모두 PROPERTY 를 적습니다. 리플렉션 칸이 아닌 멤버는
- *     PROPERTY( Transient )(싣지 않는다) · PROPERTY( CodecState )(손 코덱이 싣는다)이고, 새 표지 매크로를 더하지 않습니다(새 뜻은 PROPERTY 의 키로).
+ *     PROPERTY( Transient )(싣지 않는다) · PROPERTY( CustomState )(주인의 손 직렬화가 싣는다)이고, 새 표지 매크로를 더하지 않습니다(새 뜻은 PROPERTY 의 키로).
  */
 #pragma once
 #include "Core/String/Name/hashed_string.h"
@@ -168,7 +168,8 @@ namespace sw
      *          인자가 아래 키 하나뿐이면 리플렉션 칸을 만들지 않는 상태 선언이다(반사 표에 없는 형식 · 여러 비트 필드에도 적는다. 컴파일에서 빈 글이라 크기 · 접근 비용이 같다).
      *          - `PROPERTY( Transient )`: 되살리지 않는 값(캐시 · 이번 프레임 값 · 다시 세우는 리소스 · 바깥이 다시 넣는 값). 저장 · 스트리밍 · 핫 리로드가 싣지 않아도 같은 게임이
      *            이어지는 것만 적는다(언리얼 `UPROPERTY( Transient )` · 유니티 `[NonSerialized]`). 칸으로 읽히는 Transient 값은 쓰임을 적은 키(`ReadOnly` · `Watch` …)를 함께 적는다.
-     *          - `PROPERTY( CodecState )`: 이 형식(이나 기반)의 `serializeState` · `serializeGameState` 가 싣는 값. 그 함수가 없는 형식에 적으면 생성 오류다.
+     *          - `PROPERTY( CustomState )`: 이 형식(이나 기반)의 손 직렬화 `serializeState` · `serializeGameState` 가 싣는 값(언리얼의 커스텀 `Serialize` 자리). 그 함수가 없는 형식에 적으면 생성 오류다.
+     *            반사가 실을 수 있는 값은 `PROPERTY( RuntimeState )` 로 싣고, 이 키는 반사가 못 싣는 값(정의 포인터 ↔ id, 주인이 다시 초기화한 뒤 읽는 칸, 격자 크기 맞춤, 월드 원점 옮기기)에만 쓴다.
      */
     #define REFLECT( ... )  static_assert( true, "REFLECT;" #__VA_ARGS__ );
     #define PROPERTY( ... ) __attribute__( ( annotate( "PROPERTY;" #__VA_ARGS__ ) ) )

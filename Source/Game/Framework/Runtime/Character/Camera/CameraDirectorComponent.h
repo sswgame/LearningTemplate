@@ -336,12 +336,12 @@ namespace sw
         Subscription      _photoCut;       ///< 포토 모드가 시퀀스 컷 · 킬캠 위에 쥔 컷 자리(`CameraRegistry::setCutCamera`)
 
         SharedAssetRef<CameraPresetCatalog> _pCatalog; ///< 공유 캐시의 한 벌(`SharedAssetCache<CameraPresetCatalog>`). 경로가 없으면 빈 표다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         CameraDirector _director;
         PROPERTY( Transient )
         CameraImpulseListener _channelImpulse;    ///< 흔들림 채널의 충격. 이 카메라를 뷰 타깃으로 읽는 매니저가 있으면 매니저가 더하므로 쓰지 않는다(두 번 더하지 않는다)
         Subscription          _shakeSubscription; ///< 흔들림 채널 구독(플레이 동안)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore         _restore; ///< 시작 전에 받은 상태. 카탈로그를 읽은 뒤 연다
         const ICameraCollisionProbe* _pExternalProbe;
         PROPERTY( Transient )

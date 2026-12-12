@@ -115,7 +115,7 @@ namespace sw
         BoundAssetRef<RhythmChart> _pChart;
         PROPERTY( Transient )
         TimingJudge _judge; ///< 판이 빌려 쓴다 — 판보다 먼저 선언한다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         RhythmPlaySession _session; ///< 채보 · 판정 창으로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( Transient )
         vector<RhythmEvent> _listEvent;

@@ -164,33 +164,33 @@ namespace sw
         vector<BlackboardKeyDeclaration> _listBlackboardKey;
 
         SharedAssetRef<BehaviorTreeAsset> _pBehaviorTree; ///< 읽은 트리(공유 캐시의 한 벌). 실행기가 그 트리를 가리킨다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         BehaviorTreeRunner _runner;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ControlFrameInterval _thinkSchedule; ///< 판단 차례와 그 사이 모은 시간
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         Blackboard _blackboard;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         hashed_string _stateName; ///< 판단의 지금 상태(`setStateName`)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ControlIntent _pending; ///< 이번 틱에 쌓인 버튼 발동 · 아날로그(아날로그만 싣는다 — 발동은 `_pressedButtonMask` 에서 낸다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float3 _destination;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float3 _focusPoint;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint32 _pressedButtonMask; ///< `pressButton` 으로 이번 틱에 누른 버튼
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint32 _heldButtonMask; ///< `holdButton` 으로 누르고 있는 버튼
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         NavMoveStatus _moveStatus; ///< 내비 에이전트가 없을 때의 상태
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bHasDestination : 1;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bHasFocus : 1;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bDestinationSent : 1; ///< 지금 목적지를 내비 에이전트에 걸었다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bStopPending : 1; ///< 다음 틱에 내비 에이전트를 멈춘다
         PROPERTY( Transient )
         uint8 _bWarnedDriveMode : 1; ///< 내비 에이전트가 SteerOnly 가 아니라고 경고했다
