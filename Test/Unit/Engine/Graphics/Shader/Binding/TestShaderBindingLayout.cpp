@@ -410,7 +410,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     };
 
     expectKey( "g_ShadowMapIndex", "ShadowMap" );
-    expectKey( "g_SwPrevInstanceWorldsIndex", "SwPrevInstanceWorlds" ); // 구조 버퍼 PreviousInstanceWorlds 의 칸 — 키는 열거자 이름이 아니라 선언 이름에서 온다
+    expectKey( "g_SwPrevInstanceWorldsIndex", "g_SwPrevInstanceWorlds" ); // 구조 버퍼 PreviousInstanceWorlds 의 칸 — 키는 선언 이름 그대로다(레지스트리는 열거자로 찾는다)
     expectKey( "g_IndexCount", nullptr );
     expectKey( "g_FirstIndexOffset", nullptr );
     expectKey( "g_Index", nullptr );
@@ -420,8 +420,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 리소스 바인딩 계획: 선언 표에 있는 엔진 구조 버퍼만 레지스트리 키(`shaderslot::getEngineStructuredBufferKey`)로 들어간다
- * @details 표 밖 구조 버퍼(컴퓨트 매개변수 `g_Particles`) · 텍스처 · RW · 샘플러 · CB 는 레지스트리에 등록하는 쪽이 없어 빠진다. 변이: 앞말을 떼어 키를 지으면 `g_Particles` 가 `Particles` 키로 든다.
+ * @brief [ShaderBindingLayoutTest] 리소스 바인딩 계획: 선언 표에 있는 엔진 구조 버퍼만 그 열거자(`ShaderResourceBindOp::_buffer`)로 들어간다
+ * @details 표 밖 구조 버퍼(컴퓨트 매개변수 `g_Particles`) · 텍스처 · RW · 샘플러 · CB 는 레지스트리에 등록하는 쪽이 없어 빠진다. 변이: 구조 버퍼 선언을 모두 받으면 `g_Particles` 가 든다. 진단 이름은 선언 이름 그대로다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffers )
 {
@@ -440,10 +440,12 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
     const vector<ShaderResourceBindOp>& listOp = layout.getResourceBindOps();
     SW_REQUIRE_EQUAL( size_t{ 2 }, listOp.size() );
 
-    SW_EXPECT_TRUE( listOp[0]._lookupKey == Util::name( "SwMaterials" ) );
+    SW_EXPECT_TRUE( listOp[0]._buffer == EngineStructuredBuffer::Materials );
+    SW_EXPECT_TRUE( listOp[0]._lookupKey == Util::name( "g_SwMaterials" ) );
     SW_EXPECT_EQUAL( 5u, listOp[0]._registerIndex );
 
-    SW_EXPECT_TRUE( listOp[1]._lookupKey == hashed_string( shaderslot::getEngineStructuredBufferKey( EngineStructuredBuffer::PreviousInstanceWorlds ) ) );
+    SW_EXPECT_TRUE( listOp[1]._buffer == EngineStructuredBuffer::PreviousInstanceWorlds );
+    SW_EXPECT_TRUE( listOp[1]._lookupKey == Util::name( "g_SwPrevInstanceWorlds" ) );
     SW_EXPECT_EQUAL( 15u, listOp[1]._registerIndex );
     SW_EXPECT_TRUE( layout.usesMaterialData() );
 }

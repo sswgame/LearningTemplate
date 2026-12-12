@@ -179,12 +179,12 @@ namespace sw
         (void)deltaTime;
         SW_PROFILE_SCOPE( "GT.MeshLOD.select" );
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
-        const bool                                bGPUPicks    = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false;
-        const unordered_set<PrimitiveComponent*>& setPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
+        const bool                           bGPUPicks    = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false;
+        const unordered_set<MeshComponent*>& setPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
         _listPrimitive.assign( setPrimitive.begin(), setPrimitive.end() );
-        const vector<PrimitiveComponent*>& listPrimitive = _listPrimitive;
-        const int32                        forcedLOD     = _forcedLOD;
-        const uint32                       count         = static_cast<uint32>( listPrimitive.size() );
+        const vector<MeshComponent*>& listPrimitive = _listPrimitive;
+        const int32                   forcedLOD     = _forcedLOD;
+        const uint32                  count         = static_cast<uint32>( listPrimitive.size() );
         // 고르기(화면 크기 · 판정)는 컴포넌트마다 독립이라 워커로 나누고, 적용(`setLODIndex`)은 이 스레드가 목록 순서로 한다(언리얼 ParallelFor + 게임 스레드 반영).
         // 스레드 안전: 본문은 뷰 · 고정 단계(이 객체, 병렬 동안 바뀌지 않는다) · 컴포넌트의 메시 · 월드 캐시를 읽고 자기 칸 `_listPickedLOD[index]` 에만 쓴다.
         // 적용을 본문에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
@@ -193,14 +193,14 @@ namespace sw
             _manager.flushSceneTransforms();
         _listPickedLOD.resize( count );
         engine::parallelFor( span<LODPick>( _listPickedLOD ), ParallelSchedule::byCost(), [this, &listPrimitive, forcedLOD, bGPUPicks]( uint32 index, LODPick& outPicked )
-        { outPicked = pickLOD( static_cast<const MeshComponent&>( *listPrimitive[index] ), forcedLOD, bGPUPicks ); } );
+        { outPicked = pickLOD( *listPrimitive[index], forcedLOD, bGPUPicks ); } );
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( forcedLOD < 0 )
             fitPickedSkinLODs();
         for ( uint32 index = 0; index < count; ++index )
         {
             if ( _listPickedLOD[index]._lodIndex != kKeepLOD )
-                static_cast<MeshComponent&>( *listPrimitive[index] ).setLODIndex( _listPickedLOD[index]._lodIndex );
+                listPrimitive[index]->setLODIndex( _listPickedLOD[index]._lodIndex );
         }
     }
 
@@ -216,7 +216,7 @@ namespace sw
             const LODPick& pick = _listPickedLOD[index];
             if ( pick._lodIndex == kKeepLOD )
                 continue;
-            const MeshComponent& component = static_cast<const MeshComponent&>( *_listPrimitive[index] );
+            const MeshComponent& component = *_listPrimitive[index];
             const Mesh*          pMesh     = component.getRawMesh();
             const bool           bSkinned  = pMesh != nullptr && pMesh->hasSkin();
             if ( component.getSkinSlot() == constant::invalid_index::kUint32 || bSkinned == false )
@@ -302,7 +302,7 @@ namespace sw
 
     MeshLODSubsystem::LODPick MeshLODSubsystem::pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const
     {
-        // 레지스트리에 들어오는 것은 메시 계열뿐이다(`PrimitiveComponent.h` 의 불변식). LOD 목록에는 메시가 단계 여럿일 때만 든다(`MeshComponent::onMeshAssigned`).
+        // LOD 목록에는 메시가 단계 여럿일 때만 든다(`MeshComponent::onMeshAssigned`).
         const Mesh* pMesh = component.getRawMesh();
         // 구간 컴포넌트는 따르는 주 메시의 단계를 받는다(`MeshComponent::setLODIndex`) — 따로 고르면 경계에서 단계가 갈린다.
         if ( pMesh == nullptr || castTo<MeshSectionComponent>( &component ) != nullptr )

@@ -69,11 +69,9 @@ namespace sw
             }
 
             /** @brief 레지스트리 칸 하나를 지금 값으로 모읍니다. 격자에 칠할 가리개가 아니면(빈 칸 · 가리개 아님 · 격자 밖 · 그릴 구간 없음) 빈 원천입니다. */
-            static SceneVoxelSource makeSource( const PrimitiveComponent* pPrimitive, Material* pSceneDefault, const AABB& gridBounds )
+            static SceneVoxelSource makeSource( const MeshComponent* pMesh, Material* pSceneDefault, const AABB& gridBounds )
             {
                 SceneVoxelSource source{};
-                // 레지스트리의 실제 타입은 메시 컴포넌트 계열뿐이다(PrimitiveComponent.h 의 불변식).
-                const MeshComponent* pMesh = static_cast<const MeshComponent*>( pPrimitive );
                 if ( pMesh == nullptr || isOccluder( *pMesh, pSceneDefault ) == false )
                     return source;
                 AABB worldBox{};
@@ -184,9 +182,9 @@ namespace sw
         const AABB               gridBounds = scene._grid.getBounds();
         vector<SceneVoxelSource> listSource;
         listSource.reserve( primitives.getAll().size() );
-        for ( const PrimitiveComponent* pPrimitive : primitives.getAll() )
+        for ( const MeshComponent* pMesh : primitives.getAll() )
         {
-            listSource.push_back( SceneVoxelizerInternal::makeSource( pPrimitive, pSceneDefault, gridBounds ) );
+            listSource.push_back( SceneVoxelizerInternal::makeSource( pMesh, pSceneDefault, gridBounds ) );
         }
         scene.setStaticSources( std::move( listSource ) );
         scene.rebuildEmissionPalette();
@@ -197,20 +195,20 @@ namespace sw
     {
         if ( inoutScene._grid.isEmpty() )
             return false;
-        using Internal                                   = SceneVoxelizerInternal;
-        const AABB                         gridBounds    = inoutScene._grid.getBounds();
-        const vector<PrimitiveComponent*>& listPrimitive = primitives.getAll();
-        const SceneVoxelSource             emptySource{};
-        vector<SceneVoxelSource>           listStatic; // 정적 층이 바뀔 때만 베낀다
-        bool                               bStaticChanged   = false;
-        bool                               bMovingChanged   = false;
-        bool                               bEmissionChanged = false;
+        using Internal                              = SceneVoxelizerInternal;
+        const AABB                    gridBounds    = inoutScene._grid.getBounds();
+        const vector<MeshComponent*>& listPrimitive = primitives.getAll();
+        const SceneVoxelSource        emptySource{};
+        vector<SceneVoxelSource>      listStatic; // 정적 층이 바뀔 때만 베낀다
+        bool                          bStaticChanged   = false;
+        bool                          bMovingChanged   = false;
+        bool                          bEmissionChanged = false;
         for ( const uint32 slot : listChangedSlot )
         {
-            const PrimitiveComponent* const pPrimitive = slot < listPrimitive.size() ? listPrimitive[slot] : nullptr;
-            SceneVoxelSource                current    = Internal::makeSource( pPrimitive, pSceneDefault, gridBounds );
-            auto                            moving     = std::lower_bound( inoutScene._listMovingSource.begin(), inoutScene._listMovingSource.end(), slot, []( const SceneVoxelMovingSource& entry, uint32 value )
-                                           { return entry._slot < value; } );
+            const MeshComponent* const pMesh   = slot < listPrimitive.size() ? listPrimitive[slot] : nullptr;
+            SceneVoxelSource           current = Internal::makeSource( pMesh, pSceneDefault, gridBounds );
+            auto                       moving  = std::lower_bound( inoutScene._listMovingSource.begin(), inoutScene._listMovingSource.end(), slot, []( const SceneVoxelMovingSource& entry, uint32 value )
+                                   { return entry._slot < value; } );
             if ( moving != inoutScene._listMovingSource.end() && moving->_slot == slot )
             {
                 if ( current.isSamePaint( moving->_source ) == false )
@@ -220,7 +218,7 @@ namespace sw
                     moving->_source  = std::move( current );
                 }
                 // 빈 칸은 움직이는 층에서 나간다 — 다음 물체가 이 칸을 쓰면 정적으로 다시 시작한다. 격자 밖으로 나간 물체는 남는다(드나들 때마다 정적 층을 오가지 않는다).
-                if ( pPrimitive == nullptr )
+                if ( pMesh == nullptr )
                     (void)inoutScene._listMovingSource.erase( moving );
                 continue;
             }

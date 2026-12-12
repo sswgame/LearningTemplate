@@ -6,12 +6,12 @@
  * 레지스트리는 등록 · 해제 · 더티 표시에 번호 하나와 트랜스폼 칸만 씁니다. 그것만 코어에 두면 레지스트리가 메시 헤더를 include 할
  * 이유가 없어집니다(`Object/Component/3D` 는 그래픽스를 알고, 코어가 그것을 include 하면 코어 → 기능 화살표가 생깁니다).
  * 가상 함수를 더하지 않습니다. 트랜스폼 전파가 레지스트리에 더티를 알리는 핫 패스는 지금처럼 슬롯 번호로 가고, 간접 호출이 없습니다
- * (`SceneTransformPage::_arrPrimitiveIndex`). 메시를 읽어야 하는 곳(`GPUSceneBuilder`)은 기능 층 위라서 그쪽에서 `static_cast` 합니다.
+ * (`SceneTransformPage::_arrPrimitiveIndex`). 메시를 읽어야 하는 곳(`GPUSceneBuilder`)은 레지스트리가 내주는 `MeshComponent*` 칸을 그대로 씁니다(`PrimitiveRegistry::getAll`).
  *
  * [불변식: 들어오는 것은 메시 계열뿐]
- * 두 기반의 생성자는 private 이고 friend 는 `MeshComponent` 와 `MeshInstanceBatch` 하나씩입니다. 그래서 레지스트리의 등록 함수가 기반 타입을
- * 받아도 실제 타입은 그 둘(과 그 파생)뿐이고, 빌더의 `static_cast` 가 형식으로 맞습니다. 다른 그릴 것을 더하려면 이 friend 를 바꾸고
- * 빌더가 타입을 가르는 법을 함께 정해야 합니다(조용히 잘못된 캐스트가 되지 않습니다).
+ * 두 기반의 생성자는 private 이고 friend 는 `MeshComponent` 와 `MeshInstanceBatch` 하나씩입니다. 그래서 실제 타입은 그 둘(과 그 파생)뿐이고,
+ * 메시 칸은 등록할 때 받은 `MeshComponent*`(`PrimitiveRegistry::MeshSlot`)로 들려 읽는 쪽에 캐스트가 없습니다. 배치 항목을 읽는 빌더의
+ * `static_cast<MeshInstanceBatch*>` 는 이 불변식으로 맞습니다. 다른 그릴 것을 더하려면 이 friend 를 바꾸고 빌더가 타입을 가르는 법을 함께 정해야 합니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

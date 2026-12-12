@@ -82,13 +82,10 @@ namespace sw
      */
     struct PassConstantNames
     {
-        EnumArray<PassConstant, hashed_string>           _arrConstant{ makeConstantNames() };
-        EnumArray<EngineStructuredBuffer, hashed_string> _arrStructuredBuffer{ makeStructuredBufferKeys() };
+        EnumArray<PassConstant, hashed_string> _arrConstant{ makeConstantNames() };
 
         /** @brief PassCB 필드의 셰이더 이름입니다. */
         const hashed_string& get( PassConstant constant ) const { return _arrConstant[constant]; }
-        /** @brief 엔진 구조 버퍼의 등록 키(셰이더 선언 `g_<이름>` 에서 `g_` 를 뗀 이름)입니다. 바인더가 PassCB `g_<이름>Index` 도 이 키로 채운다. */
-        const hashed_string& get( EngineStructuredBuffer buffer ) const { return _arrStructuredBuffer[buffer]; }
         /** @brief 번호가 붙은 필드 묶음(캐스케이드 · 그레이딩)에서 @p first 부터 @p offset 번째 필드의 이름입니다. 묶음 크기는 부르는 쪽이 `PassConstantInfo::getRunLength` 로 맞춘다. */
         const hashed_string& get( PassConstant first, uint32 offset ) const
         {
@@ -106,15 +103,6 @@ namespace sw
                 arrName[constant] = hashed_string( shaderslot::kPassConstantNames[constant] );
             }
             return arrName;
-        }
-        static EnumArray<EngineStructuredBuffer, hashed_string> makeStructuredBufferKeys()
-        {
-            EnumArray<EngineStructuredBuffer, hashed_string> arrKey{};
-            for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
-            {
-                arrKey[buffer] = hashed_string( shaderslot::getEngineStructuredBufferKey( buffer ) );
-            }
-            return arrKey;
         }
     };
 

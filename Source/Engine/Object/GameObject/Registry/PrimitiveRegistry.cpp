@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    void PrimitiveRegistry::add( PrimitiveComponent* pComp )
+    void PrimitiveRegistry::add( MeshSlot mesh )
     {
+        PrimitiveComponent* const pComp = mesh._pPrimitive;
         if ( pComp == nullptr )
             return;
 
@@ -23,7 +24,7 @@ namespace sw
         // 가리키는데 그대로 믿으면 조용히 미등록으로 남는다(컴포넌트 이동은 막혀 있지만 인덱스를 그대로 믿지 않는다).
         const uint32 existing           = pComp->getPrimitiveIndex();
         const bool   bAlreadyRegistered = existing != PrimitiveComponent::kInvalidPrimitiveIndex && existing < _listPrimitive.size() &&
-                                        _listPrimitive[existing] == pComp;
+                                        _listPrimitive[existing] == mesh._pMesh;
         if ( bAlreadyRegistered )
             return;
 
@@ -32,7 +33,7 @@ namespace sw
             growMeshRegion();
         const uint32 slot = _listFreePrimitiveSlot.back();
         _listFreePrimitiveSlot.pop_back();
-        _listPrimitive[slot]              = pComp;
+        _listPrimitive[slot]              = mesh._pMesh;
         _listPrimitiveTransformSlot[slot] = pComp->getTransformSlot();
         ++_listPrimitiveSerial[slot]; // 다시 쓰는 칸이면 지난 물체의 칸 상태(LOD 전환 · 칸 순 인스턴스)를 이어받지 않게 차례가 바뀐다
         pComp->setPrimitiveIndex( slot );
@@ -125,20 +126,21 @@ namespace sw
         _dirtyFlagCapacity     = capacity;
     }
 
-    void PrimitiveRegistry::remove( PrimitiveComponent* pComp )
+    void PrimitiveRegistry::remove( MeshSlot mesh )
     {
+        PrimitiveComponent* const pComp = mesh._pPrimitive;
         if ( pComp == nullptr )
             return;
 
         ScopedLock<mutex> lock{ _mutex };
         // 에셋을 기다리던 것도 뺀다 — 사라진 컴포넌트의 함수를 부르지 않는다.
         removeAssetWaiterLocked( pComp );
-        (void)_setLODPrimitive.erase( pComp ); // LOD 메시가 아니었으면 목록에 없다
+        (void)_setLODPrimitive.erase( mesh._pMesh ); // LOD 메시가 아니었으면 목록에 없다
         const uint32 slot = pComp->getPrimitiveIndex();
         // 슬롯이 정말 이 레지스트리의 것인지 확인한다. 인덱스는 컴포넌트가 들고 있어서, 다른 레지스트리가
         // 실수로 불리면 남의 목록을 그럴듯한 인덱스로 훼손할 수 있다.
         const bool bSlotNotOwned = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= _listPrimitive.size() ||
-                                   _listPrimitive[slot] != pComp;
+                                   _listPrimitive[slot] != mesh._pMesh;
         if ( bSlotNotOwned )
             return;
 
@@ -199,17 +201,17 @@ namespace sw
             _mapAssetWaiterToIndex.insert_or_assign( _listAssetWaiter[waiterIndex]._pComponent, static_cast<uint32>( waiterIndex ) );
     }
 
-    void PrimitiveRegistry::addLODPrimitive( PrimitiveComponent* pPrimitive )
+    void PrimitiveRegistry::addLODPrimitive( MeshComponent* pMesh )
     {
-        SW_ASSERT( pPrimitive != nullptr );
+        SW_ASSERT( pMesh != nullptr );
         ScopedLock<mutex> lock{ _mutex };
-        (void)_setLODPrimitive.insert( pPrimitive ); // 이미 걸려 있으면 무시한다
+        (void)_setLODPrimitive.insert( pMesh ); // 이미 걸려 있으면 무시한다
     }
 
-    void PrimitiveRegistry::removeLODPrimitive( PrimitiveComponent* pPrimitive )
+    void PrimitiveRegistry::removeLODPrimitive( MeshComponent* pMesh )
     {
         ScopedLock<mutex> lock{ _mutex };
-        (void)_setLODPrimitive.erase( pPrimitive ); // 걸려 있지 않았으면 할 일이 없다
+        (void)_setLODPrimitive.erase( pMesh ); // 걸려 있지 않았으면 할 일이 없다
     }
 
     void PrimitiveRegistry::updateAssetWaiters( float32 deltaSeconds )
@@ -243,13 +245,13 @@ namespace sw
         _bWalkingAssetWaiters = SW_FALSE;
     }
 
-    void PrimitiveRegistry::markDirty( PrimitiveComponent* pComp )
+    void PrimitiveRegistry::markDirty( MeshSlot mesh )
     {
-        if ( pComp == nullptr )
+        if ( mesh._pPrimitive == nullptr )
             return;
-        const vector<PrimitiveComponent*>& listPrimitive     = std::as_const( _listPrimitive );
-        const uint32                       slot              = pComp->getPrimitiveIndex();
-        const bool                         bInvalidDirtySlot = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= listPrimitive.size() || listPrimitive[slot] != pComp;
+        const vector<MeshComponent*>& listPrimitive     = std::as_const( _listPrimitive );
+        const uint32                  slot              = mesh._pPrimitive->getPrimitiveIndex();
+        const bool                    bInvalidDirtySlot = slot == PrimitiveComponent::kInvalidPrimitiveIndex || slot >= listPrimitive.size() || listPrimitive[slot] != mesh._pMesh;
         if ( bInvalidDirtySlot )
             return;
         markSlotDirty( slot );

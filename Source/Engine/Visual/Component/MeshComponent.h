@@ -1,7 +1,7 @@
 /**
  * @file MeshComponent.h
  * @brief 메시를 그리는 SceneComponent 입니다(3D 렌더링). 프리미티브 레지스트리를 거쳐 GPUScene 으로 들어갑니다.
- * @details 레지스트리 번호는 코어 기반 `PrimitiveComponent` 가 가집니다. 레지스트리는 그 기반만 알고, 빌더가 이 타입으로 `static_cast` 합니다.
+ * @details 레지스트리 번호는 코어 기반 `PrimitiveComponent` 가 가집니다. 레지스트리는 그 기반의 멤버만 부르고, 메시 칸은 이 타입의 포인터로 내줍니다(`PrimitiveRegistry::getAll`).
  */
 #pragma once
 #include "Core/Base/Constants.h"

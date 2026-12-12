@@ -13,8 +13,10 @@
  * 것만 가지고 있으면 됩니다. 언리얼이 `UWorld` 안에 `FScene` 과 `FPhysScene` 을 따로 두는 것과 같은
  * 구성입니다.
  *
- * 레지스트리는 기반 타입(`PrimitiveComponent`, `PrimitiveBatch`)만 압니다. 메시 헤더를 include 하지 않으므로 코어가 기능 폴더를
+ * 레지스트리는 기반 타입(`PrimitiveComponent`, `PrimitiveBatch`)의 멤버만 부릅니다. 메시 헤더를 include 하지 않으므로 코어가 기능 폴더를
  * 가리키지 않습니다. 들어오는 타입이 메시 계열뿐이라는 불변식은 기반의 private 생성자가 지킵니다(`PrimitiveComponent.h`).
+ * 메시 칸은 실제 형식(`MeshComponent*`, 앞 선언)으로 들고 내줍니다 — 읽는 쪽(빌더 · 복셀 · 스트리밍)이 칸마다 `static_cast` 하지 않습니다
+ * (언리얼 `FScene` 이 프리미티브를 형식 있는 목록으로 주는 자리). 기반으로 올리는 변환은 메시 형식을 아는 등록 쪽이 합니다(`MeshSlot`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -30,6 +32,7 @@
 namespace sw
 {
     class Component;
+    class MeshComponent;
     class PrimitiveComponent;
     class PrimitiveBatch;
 
@@ -66,6 +69,23 @@ namespace sw
          * @param deltaSeconds 이번 씬 프레임의 시간(초)입니다 — 등장 비율을 올리고 내리는 데 쓴다(`MeshComponent::beginAppearance`).
          */
         using AssetWaitFunction = bool ( * )( Component& component, float32 deltaSeconds );
+        /**
+         * @brief 등록 · 해제 · 더티 표시가 받는 메시 하나입니다. 같은 객체를 실제 형식과 기반 형식 두 포인터로 듭니다.
+         * @details 이 헤더는 메시 헤더를 include 하지 않아 두 형식 사이를 변환하지 못한다. 메시 형식을 아는 부르는 쪽 TU 가 포인터 하나로 만든다(`add( this )`).
+         *          메시 계열이 아닌 포인터(기반 `PrimitiveComponent*` 포함)는 컴파일되지 않는다.
+         */
+        struct MeshSlot
+        {
+            MeshComponent*      _pMesh;
+            PrimitiveComponent* _pPrimitive;
+
+            template <class TMesh>
+            MeshSlot( TMesh* pMesh ) // NOLINT(google-explicit-constructor): 등록 함수가 메시 포인터를 그대로 받는다
+                : _pMesh{ pMesh }
+                , _pPrimitive{ pMesh }
+            {
+            }
+        };
         /** @brief 빈 레지스트리를 만듭니다. */
         PrimitiveRegistry() = default;
         /**
@@ -78,9 +98,9 @@ namespace sw
         PrimitiveRegistry& operator=( const PrimitiveRegistry& ) = delete;
 
         /** @brief 프리미티브를 등록합니다. 붙을 때 한 번 부릅니다. 이미 등록됐으면 무시합니다. */
-        void add( PrimitiveComponent* pPrimitive );
+        void add( MeshSlot mesh );
         /** @brief 프리미티브를 등록 해제합니다. 여러 번 불러도 안전합니다. */
-        void remove( PrimitiveComponent* pPrimitive );
+        void remove( MeshSlot mesh );
 
         /**
          * @brief 이 프리미티브의 렌더 상태가 바뀌었다고 표시합니다. 잠금이 없습니다. 워커 스레드에서 불러도 됩니다.
@@ -92,7 +112,7 @@ namespace sw
          *          `_listPrimitive` 는 잠금 없이 읽는다. add 와 remove 는 게임 스레드가 병렬 구간 밖에서만 부른다
          *          (컴포넌트 추가와 제거는 틱 중에 미뤄진다). 그 전제가 깨지면 컨테이너 레이스 탐지기가 잡는다.
          */
-        void markDirty( PrimitiveComponent* pPrimitive );
+        void markDirty( MeshSlot mesh );
         /**
          * @brief 프리미티브 번호 하나의 월드 행렬만 바뀌었다고 표시합니다. 잠금이 없습니다. 워커에서 불러도 됩니다.
          * @details 트랜스폼 슬롯에 적힌 번호로 표시한다(`SceneTransformPage::_arrPrimitiveIndex`). 틱 뒤 적용이 컴포넌트를 거치지 않고 부르는
@@ -112,11 +132,11 @@ namespace sw
         void markSetDirty() { _setGeneration.fetch_add( 1, std::memory_order_relaxed ); }
 
         /**
-         * @brief 메시 칸 영역입니다. 렌더 스냅샷 수집의 입력입니다(인스턴스 배치 항목은 `getInstanceEntries`). 실제 타입은 `MeshComponent` 계열이고, 빈 칸은 널입니다.
+         * @brief 메시 칸 영역입니다. 렌더 스냅샷 수집의 입력입니다(인스턴스 배치 항목은 `getInstanceEntries`). 빈 칸은 널입니다.
          * @details 칸은 고정이다 — 지우면 그 칸을 비워 프리리스트에 넣고 다음 등록이 다시 쓴다(언리얼 `FScene` 의 영속 프리미티브 칸 · 유니티 GPU Resident Drawer 의 인스턴스 칸).
          *          그래서 하나를 더하거나 지워도 다른 프리미티브의 번호가 그대로이고, GPUScene 은 바뀐 칸만 다시 모은다.
          */
-        const vector<PrimitiveComponent*>& getAll() const { return _listPrimitive; }
+        const vector<MeshComponent*>& getAll() const { return _listPrimitive; }
         /** @brief 집합의 세대입니다. 등록 · 해제 · 정적 여부 바꾸기에 오릅니다(`markSetDirty`). */
         uint64 getSetGeneration() const { return _setGeneration.load( std::memory_order_relaxed ); }
         /**
@@ -214,11 +234,11 @@ namespace sw
          * @brief LOD 단계가 여럿인 메시를 그리는 프리미티브를 겁니다(게임 스레드). 이미 걸려 있으면 무시합니다. 메시 LOD 고르기(`MeshLODSubsystem`)가 이 목록만 돈다.
          * @details 씬의 모든 프리미티브를 프레임마다 훑지 않으려고 따로 둔다. 메시가 바뀔 때 컴포넌트가 걸고 떼며, `remove` 가 같이 뺀다.
          */
-        void addLODPrimitive( PrimitiveComponent* pPrimitive );
+        void addLODPrimitive( MeshComponent* pMesh );
         /** @brief LOD 목록에서 뺍니다. 걸려 있지 않으면 아무 일도 없습니다. */
-        void removeLODPrimitive( PrimitiveComponent* pPrimitive );
+        void removeLODPrimitive( MeshComponent* pMesh );
         /** @brief LOD 단계가 여럿인 메시를 그리는 프리미티브들입니다(게임 스레드). */
-        const unordered_set<PrimitiveComponent*>& getLODPrimitives() const { return _setLODPrimitive; }
+        const unordered_set<MeshComponent*>& getLODPrimitives() const { return _setLODPrimitive; }
 
     private:
         /** @brief 에셋을 기다리는 컴포넌트 하나입니다. */
@@ -289,7 +309,7 @@ namespace sw
 
     private:
         /** @brief 등록된 메시 컴포넌트입니다. 소유하지 않습니다(수명은 GameObject 가 관리합니다). */
-        vector<PrimitiveComponent*> _listPrimitive;
+        vector<MeshComponent*> _listPrimitive;
         /** @brief `_listPrimitive` 와 같은 위치의 트랜스폼 슬롯 번호입니다(`getTransformSlots`). 빈 칸은 무효 번호입니다. */
         vector<uint32>                             _listPrimitiveTransformSlot;
         vector<uint32>                             _listPrimitiveSerial;                           ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
@@ -303,7 +323,7 @@ namespace sw
         /// @brief 컴포넌트 → `_listAssetWaiter` 자리. 씬을 올리는 동안 걸기 · 풀기가 대기자 수만큼 훑지 않는다.
         unordered_map<const Component*, uint32> _mapAssetWaiterToIndex SW_GUARDED_BY( _mutex );
         uint8 _bWalkingAssetWaiters                                    SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다
-        unordered_set<PrimitiveComponent*>                             _setLODPrimitive;                    ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 밀집 배열 집합이라 걸기 · 떼기가 O(1) 이고 씬 로드가 O(N^2) 가 되지 않습니다. 게임 스레드만 씁니다
+        unordered_set<MeshComponent*>                                  _setLODPrimitive;                    ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 밀집 배열 집합이라 걸기 · 떼기가 O(1) 이고 씬 로드가 O(N^2) 가 되지 않습니다. 게임 스레드만 씁니다
         /**
          * @brief 슬롯마다 "바뀌었다" 비트입니다. 워드 하나가 슬롯 64 개입니다. 원자값이라 워커 여럿이 동시에 표시해도 됩니다.
          * @details `consumeDirty` 는 워드마다 exchange 한 번(8000 슬롯이면 125 번)이고 켜진 비트만 골라 순회한다. 슬롯마다 원자 바이트로 두면

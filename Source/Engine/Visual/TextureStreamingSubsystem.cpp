@@ -93,8 +93,8 @@ namespace sw
         // 월드 캐시는 읽기만 해야 한다 — 남은 더티가 있으면 먼저 펼친다(`MeshLODSubsystem::update` 와 같은 규칙).
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();
-        const vector<PrimitiveComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getAll(); // 메시 계열만 든다(`PrimitiveComponent.h` 의 불변식)
-        const uint32                       count         = static_cast<uint32>( listPrimitive.size() );
+        const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getAll();
+        const uint32                  count         = static_cast<uint32>( listPrimitive.size() );
         _listMeshDemand.resize( count );
         engine::parallelFor( span<TextureStreamingDemand>( _listMeshDemand ), ParallelSchedule::byCost(), [&lodSystem, &streaming, &listPrimitive]( uint32 index, TextureStreamingDemand& outDemand )
         {
@@ -106,7 +106,7 @@ namespace sw
                 outDemand = TextureStreamingDemand{};
                 return;
             }
-            const MeshComponent& mesh    = static_cast<const MeshComponent&>( *listPrimitive[index] );
+            const MeshComponent& mesh    = *listPrimitive[index];
             const Mesh* const    pMesh   = mesh.getMesh().get();
             const float32        density = pMesh != nullptr ? pMesh->getUVDensity() / MathUtil::max( pMesh->getBoundingRadius(), MathUtil::kEpsilon ) : 0.0f;
             outDemand._screenSize        = lodSystem.computeScreenSize( mesh ) * density;
@@ -118,7 +118,7 @@ namespace sw
         {
             if ( _listMeshDemand[index]._screenSize <= 0.0f ) // 빈 칸도 여기서 빠진다
                 continue;
-            const Material* pMaterial = static_cast<MeshComponent&>( *listPrimitive[index] ).getMaterial();
+            const Material* pMaterial = listPrimitive[index]->getMaterial();
             if ( pMaterial == nullptr )
                 continue;
             const auto [it, bInserted] = _mapMaterialDemand.emplace( pMaterial, _listMeshDemand[index] );

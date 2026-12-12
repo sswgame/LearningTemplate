@@ -18,13 +18,13 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
 {
@@ -65,11 +65,11 @@ namespace sw
                 if ( pManager == nullptr )
                     return;
                 vector<float4> listSphere;
-                for ( const PrimitiveComponent* pPrimitive : pManager->getPrimitiveRegistry().getAll() )
+                for ( const MeshComponent* pMesh : pManager->getPrimitiveRegistry().getAll() )
                 {
                     float3  center{};
                     float32 radius = 0.0f;
-                    if ( pPrimitive != nullptr && pPrimitive->getWorldBounds( center, radius ) )
+                    if ( pMesh != nullptr && pMesh->getWorldBounds( center, radius ) )
                         listSphere.push_back( float4{ center._x, center._y, center._z, radius } );
                 }
                 const uint32 occludedCount = OcclusionTileStats::countOccludedSpheres( *pSnapshot, vector_reference<const float4>( listSphere ) );
