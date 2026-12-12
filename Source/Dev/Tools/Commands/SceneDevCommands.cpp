@@ -37,8 +37,8 @@ namespace sw
             /** @brief `<object> <x> <y> <z>` 인자를 활성 씬 오브젝트의 루트 트랜스폼과 위치로 풉니다. 못 풀면 까닭을 담은 실패입니다. */
             static expected<SceneComponent*, DevCommandFailure> resolveMoveTarget( const vector<string>& listArgument, float3& outPosition )
             {
-                const bool bInvalidMoveArguments = listArgument.size() != 4 || StringUtil::parseFloat( listArgument[1], outPosition._x ) == false ||
-                                                   StringUtil::parseFloat( listArgument[2], outPosition._y ) == false || StringUtil::parseFloat( listArgument[3], outPosition._z ) == false;
+                const bool bInvalidMoveArguments = StringUtil::parseFloat( listArgument[1], outPosition._x ) == false || StringUtil::parseFloat( listArgument[2], outPosition._y ) == false ||
+                                                   StringUtil::parseFloat( listArgument[3], outPosition._z ) == false;
                 if ( bInvalidMoveArguments )
                     return DevCommandFailure::invalidArguments();
                 GameObject*     pObject   = engine::findActiveObject( hashed_string( listArgument[0] ) );
@@ -82,9 +82,8 @@ namespace sw
              * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
              *        시나리오가 제자리 변화(레이어 · 변수) 뒤 사진을 같은 누적 출발점에서 찍게 한다 — 그리지 않는 프레임에 기대지 않는다(`<AdvanceSimulation>` 은 마지막 프레임을 그린다).
              */
-            static DevCommandResult runCameraCut( const vector<string>& listArgument )
+            static DevCommandResult runCameraCut( const vector<string>& /*listArgument*/ )
             {
-                (void)listArgument;
                 SceneSubsystem*  pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*           pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 CameraComponent* pCamera  = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
@@ -113,8 +112,8 @@ namespace sw
                     }
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
-                const bool bOn  = listArgument.size() == 2 && listArgument[1] == "on";
-                const bool bOff = listArgument.size() == 2 && listArgument[1] == "off";
+                const bool bOn  = listArgument[1] == "on";
+                const bool bOff = listArgument[1] == "off";
                 if ( bOn == false && bOff == false )
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> reply;
@@ -191,7 +190,7 @@ namespace sw
                 float32 z{ 0.0f };
                 if ( listArgument.empty() == false )
                 {
-                    const bool bOffsetRead = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[0], x ) && StringUtil::parseFloat( listArgument[1], z );
+                    const bool bOffsetRead = StringUtil::parseFloat( listArgument[0], x ) && StringUtil::parseFloat( listArgument[1], z );
                     if ( bOffsetRead == false )
                         return DevCommandFailure::invalidArguments();
                     if ( pScene->shiftWorldOrigin( double3{ static_cast<float64>( x ), 0.0, static_cast<float64>( z ) } ) == false )
@@ -207,7 +206,7 @@ namespace sw
 
             static DevCommandResult runTagAdd( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 || listArgument[1].empty() )
+                if ( listArgument[1].empty() )
                     return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 StringBuilder<constant::buffer::kMax256> reply;
@@ -231,10 +230,8 @@ namespace sw
              * @brief `world.cells` — 스트리밍 중이면 올라 있는 셀 수를, 아니면 활성 씬을 쿠커처럼 셀로 나눠 셀 수 · 늘 올라 있는 씬 오브젝트 수를 알립니다.
              * @details 나누지 못하면(셀을 넘는 참조) 쿠커와 같은 오류가 씬 오브젝트마다 로그에 남는다 — 쿠킹 전에 에디터에서 위반을 본다.
              */
-            static DevCommandResult runStreamingCells( const vector<string>& listArgument )
+            static DevCommandResult runStreamingCells( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
@@ -265,7 +262,7 @@ namespace sw
             {
                 constexpr int32 kDefaultMeasuredRounds = 8;
                 int32           measuredRounds         = kDefaultMeasuredRounds;
-                const bool      bInvalidArguments      = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false );
+                const bool      bInvalidArguments      = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false;
                 if ( bInvalidArguments )
                     return DevCommandFailure::invalidArguments();
                 SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
@@ -277,8 +274,6 @@ namespace sw
             /** @brief `timescale [scale]` — 게임 시간 배율을 보이거나 정합니다. */
             static DevCommandResult runTimeScale( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {
                     float32 scale = 1.0f;
@@ -308,14 +303,12 @@ namespace sw
              * @brief `world.streamqueue`: 로드 큐를 보입니다. 올리려는 셀 조각(줄 차례: 우선순위 · 거리 · 단계)과 HLOD 대리 수, 텍스처 밉 줄(우선순위 · 밉)과 읽는 중 · 업로드 중 수.
              * @details 셀과 텍스처가 같은 우선순위(`Priority`)로 줄을 선다 — 둘을 한 화면에 놓아 차례가 어긋났는지 본다. 줄마다 앞 @p kMaxListedEntries 개만 적는다.
              */
-            static DevCommandResult runStreamingQueue( const vector<string>& listArgument )
+            static DevCommandResult runStreamingQueue( const vector<string>& /*listArgument*/ )
             {
                 string           reply;
                 constexpr uint32 kMaxListedEntries = 16;
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
-                SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
-                Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
+                SceneSubsystem*  pManager          = engine::findSubsystem<SceneSubsystem>();
+                Scene*           pScene            = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::make( "no active scene" );
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();

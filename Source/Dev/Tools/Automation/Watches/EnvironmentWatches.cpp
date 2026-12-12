@@ -512,7 +512,7 @@ namespace sw
             static DevCommandResult runProbe( const vector<string>& listArgument )
             {
                 float32    length  = 1.0f;
-                const bool bParsed = ( listArgument.size() == 1 || listArgument.size() == 2 ) && ( listArgument.size() == 1 || StringUtil::parseFloat( listArgument[1], length ) );
+                const bool bParsed = listArgument.size() == 1 || StringUtil::parseFloat( listArgument[1], length );
                 if ( bParsed == false || length <= 0.0f )
                     return DevCommandFailure::invalidArguments();
                 GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );

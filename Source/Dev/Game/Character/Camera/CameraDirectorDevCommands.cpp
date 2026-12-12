@@ -51,8 +51,6 @@ namespace sw
         {
             static DevCommandResult runPreset( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
                 Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
                 GameObjectManager*    pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;

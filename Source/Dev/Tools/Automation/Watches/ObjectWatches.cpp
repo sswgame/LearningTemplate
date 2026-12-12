@@ -217,8 +217,6 @@ namespace sw
             /** @brief `action.trace on|off|clear` — 범용 Action 추적(HUD 섹션 `action`). */
             static DevCommandResult runTrace( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 if ( listArgument[0] == "clear" )
                 {
                     ActionTrace::clear();

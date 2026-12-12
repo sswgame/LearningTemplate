@@ -104,8 +104,6 @@ namespace sw
             /** @brief `reload.status [stale|clear]` — 리로드 결과 표(Output Log · 게임 콘솔이 같다). */
             static DevCommandResult runStatus( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
                 if ( pTracker == nullptr )
                     return DevCommandFailure::make( "reload.status: the reload tracker is not running in this host" );

@@ -48,8 +48,6 @@ namespace sw
             /** @brief `grab.pick <holder> <target>` — 든 쪽이 대상을 집습니다(게임의 집기 입력과 같은 함수). */
             static DevCommandResult runPick( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<GrabberComponent*, DevCommandFailure> grabber = findGrabber( listArgument[0] );
                 if ( grabber.has_value() == false )
                     return unexpected<DevCommandFailure>( grabber.error() );

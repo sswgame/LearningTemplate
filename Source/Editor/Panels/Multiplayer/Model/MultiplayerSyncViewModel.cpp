@@ -166,9 +166,9 @@ namespace sw::editor
              */
             static DevCommandResult runSync( const vector<string>& listArgument )
             {
-                if ( listArgument.size() == 2 && listArgument[0] == "objects" )
+                if ( listArgument[0] == "objects" )
                     return runObjects( listArgument[1] );
-                if ( listArgument.size() == 2 && listArgument[0] == "channel" )
+                if ( listArgument[0] == "channel" )
                 {
                     EditorStateHashCompare& channelCompare = getCompare();
                     if ( channelCompare.setHashChannel( listArgument[1] ) == false )
@@ -177,8 +177,8 @@ namespace sw::editor
                     replyBuilder.appendFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
                     return DevCommandReply::ok( string( replyBuilder.view() ) );
                 }
-                const bool bSave    = listArgument.size() == 2 && listArgument[0] == "save";
-                const bool bCompare = listArgument.size() == 2 && listArgument[0] == "compare";
+                const bool bSave    = listArgument[0] == "save";
+                const bool bCompare = listArgument[0] == "compare";
                 if ( bSave == false && bCompare == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> readFilePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );

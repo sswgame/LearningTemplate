@@ -97,6 +97,9 @@ namespace sw
 
     DevCommandResult DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& listArgument )
     {
+        // 사용법 글이 문법에 맞지 않은 줄은 받는 개수가 없어 여기서 모두 거절된다 — 검사 없이 본문으로 가는 길이 없다.
+        if ( command._argumentCounts.hasCount( listArgument.size() ) == false )
+            return DevCommandFailure::invalidArguments();
         if ( command._pBoundFunc != nullptr )
             return command._pBoundFunc( command, listArgument );
         return command._pSceneFunc != nullptr ? command._pSceneFunc( DevCommandSceneKeyIssuer::getKey(), listArgument ) : command._pFunc( listArgument );
@@ -148,6 +151,13 @@ namespace sw
         { return ( registration._pFunc != nullptr ) + ( registration._pSceneFunc != nullptr ) + ( registration._pBoundFunc != nullptr ) == 1; };
         if ( validateRegistration( pRegistration, "Dev command", getName, hasSingleBody ) == false )
             return false;
+        if ( pRegistration->_argumentCounts.isValid() == false )
+        {
+            // 매크로 등록은 컴파일이 멈추므로 여기는 실행 중에 지은 줄(반사 명령 · 테스트)만 온다.
+            SW_LOG_ERROR_ID( "DevCommand.UsageGrammar", "개발 명령 '%#' 을 등록하지 않는다 - 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts): '%#'", pRegistration->_pName,
+                             pRegistration->_pUsage != nullptr ? pRegistration->_pUsage : "" );
+            return false;
+        }
         return _registration.addLogged( pRegistration, "Dev command", pRegistration->_pName ) == RegistrationResult::Added;
     }
 

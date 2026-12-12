@@ -26,8 +26,6 @@ namespace sw
         {
             static DevCommandResult runOpen( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 FriendList* const  pFriends = game::findSubsystem<FriendList>();
                 UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
                 if ( pFriends == nullptr || pUI == nullptr )

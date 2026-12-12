@@ -178,7 +178,7 @@ namespace sw
             static DevCommandResult runExpression( const vector<string>& listArgument )
             {
                 float32 weight = 0.0f;
-                if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], weight ) == false )
+                if ( StringUtil::parseFloat( listArgument[2], weight ) == false )
                     return DevCommandFailure::invalidArguments();
                 FacialAnimationComponent* pFace = findFace( listArgument[0] );
                 if ( pFace == nullptr )
@@ -196,8 +196,6 @@ namespace sw
             /** @brief `face.speak <object> <audio>` — 얼굴이 음성(비즘 트랙, 없으면 진폭)을 말합니다. */
             static DevCommandResult runSpeak( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 FacialAnimationComponent* pFace = findFace( listArgument[0] );
                 if ( pFace == nullptr )
                     return DevCommandFailure::make( makeNoFaceReply( listArgument[0] ) );

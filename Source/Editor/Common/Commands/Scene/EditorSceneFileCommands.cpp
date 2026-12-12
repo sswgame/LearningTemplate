@@ -330,8 +330,6 @@ namespace sw::editor
         {
             static DevCommandResult runSaveSceneAs( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( readAbsolutePath.has_value() == false )
                     return DevCommandFailure::make( readAbsolutePath.error()._reason );
@@ -349,8 +347,6 @@ namespace sw::editor
 
             static DevCommandResult runOpenScene( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
                 if ( readAbsolutePath.has_value() == false )
                     return DevCommandFailure::make( readAbsolutePath.error()._reason );

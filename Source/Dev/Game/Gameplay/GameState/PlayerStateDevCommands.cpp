@@ -55,7 +55,7 @@ namespace sw
             static DevCommandResult runGive( const vector<string>& listArgument )
             {
                 int32      count                  = 1;
-                const bool bInvalidCountArguments = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, count ) == false );
+                const bool bInvalidCountArguments = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, count ) == false;
                 if ( bInvalidCountArguments )
                     return DevCommandFailure::invalidArguments();
                 const expected<InventoryComponent*, DevCommandFailure> bag = findInActiveScene<InventoryComponent>();
@@ -71,7 +71,7 @@ namespace sw
             static DevCommandResult runMoney( const vector<string>& listArgument )
             {
                 int64      amount                  = 0;
-                const bool bInvalidAmountArguments = listArgument.empty() || listArgument.size() > 2 || DevCommandRegistrySubsystem::readInt64Argument( listArgument[0], 1, MathUtil::kMaxInt64, amount ) == false;
+                const bool bInvalidAmountArguments = DevCommandRegistrySubsystem::readInt64Argument( listArgument[0], 1, MathUtil::kMaxInt64, amount ) == false;
                 if ( bInvalidAmountArguments )
                     return DevCommandFailure::invalidArguments();
                 const expected<WalletComponent*, DevCommandFailure> walletComponent = findInActiveScene<WalletComponent>();

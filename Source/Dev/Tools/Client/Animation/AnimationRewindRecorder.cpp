@@ -199,8 +199,6 @@ namespace sw
 
             static DevCommandResult runAnimationRewind( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;
@@ -252,7 +250,7 @@ namespace sw
             static DevCommandResult runAnimationRewindSeconds( const vector<string>& listArgument )
             {
                 float32    seconds                 = 0.0f;
-                const bool bInvalidWindowArguments = listArgument.size() != 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) == false;
+                const bool bInvalidWindowArguments = DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) == false;
                 if ( bInvalidWindowArguments )
                     return DevCommandFailure::invalidArguments();
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
@@ -276,7 +274,7 @@ namespace sw
                     return DevCommandReply::ok( describeRewind( rewind ) );
                 }
                 float32    secondsAgo              = 0.0f;
-                const bool bInvalidRewindArguments = listArgument.size() != 1 || DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 0.0f, MathUtil::kMaxFloat, secondsAgo ) == false;
+                const bool bInvalidRewindArguments = DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 0.0f, MathUtil::kMaxFloat, secondsAgo ) == false;
                 if ( bInvalidRewindArguments )
                     return DevCommandFailure::invalidArguments();
                 if ( rewind.getTracks().empty() )

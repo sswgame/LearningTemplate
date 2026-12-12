@@ -53,8 +53,6 @@ namespace sw
 
             static DevCommandResult run( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
                 if ( pResult == nullptr )
                     return DevCommandFailure::make( "no game services in this process" );

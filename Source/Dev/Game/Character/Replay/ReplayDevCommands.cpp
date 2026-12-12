@@ -119,8 +119,6 @@ namespace sw
 
             static DevCommandResult runSeek( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
                     return unexpected<DevCommandFailure>( replay.error() );
@@ -142,7 +140,7 @@ namespace sw
             static DevCommandResult runSpeed( const vector<string>& listArgument )
             {
                 uint32 ticksPerFrame = 0;
-                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readCountArgument( listArgument[0], ticksPerFrame ) == false )
+                if ( DevCommandRegistrySubsystem::readCountArgument( listArgument[0], ticksPerFrame ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
@@ -157,8 +155,6 @@ namespace sw
 
             static DevCommandResult runFreeCamera( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 const string_view argument( listArgument[0].c_str(), listArgument[0].size() );
                 const bool        bOn = argument == string_view( "on" );
                 if ( bOn == false && argument != string_view( "off" ) )
@@ -176,8 +172,7 @@ namespace sw
             {
                 float32    seconds = 0.0f;
                 Duration   length;
-                const bool bLengthRead = listArgument.size() == 1 && DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) &&
-                                         Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length );
+                const bool bLengthRead = DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) && Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length );
                 if ( bLengthRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
@@ -196,8 +191,6 @@ namespace sw
 
             static DevCommandResult runDiff( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
                     return unexpected<DevCommandFailure>( replay.error() );

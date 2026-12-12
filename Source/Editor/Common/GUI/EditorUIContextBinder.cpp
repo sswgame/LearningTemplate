@@ -45,8 +45,6 @@ namespace sw::editor
         {
             static DevCommandResult runTheme( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
                 // 적용만 한다 — 설정 파일에 쓰지 않는다(테스트 · 시나리오가 사용자 설정을 바꾸지 않게). 대화상자에서 고르면 저장된다.
                 if ( EditorThemeUtil::applyThemeByName( listArgument[0] ) == false )
                 {
@@ -72,7 +70,7 @@ namespace sw::editor
             {
                 const bool        bEditorActive     = editor::isEditorShellActive();
                 EditorDockLayout* pDock             = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
-                const bool        bSaveLayoutFailed = listArgument.size() != 1 || pDock == nullptr || pDock->saveNamedLayout( listArgument[0] ) == false;
+                const bool        bSaveLayoutFailed = pDock == nullptr || pDock->saveNamedLayout( listArgument[0] ) == false;
                 if ( bSaveLayoutFailed )
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -84,7 +82,7 @@ namespace sw::editor
             {
                 const bool        bEditorActive     = editor::isEditorShellActive();
                 EditorDockLayout* pDock             = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
-                const bool        bLoadLayoutFailed = listArgument.size() != 1 || pDock == nullptr || pDock->requestLoadNamedLayout( listArgument[0] ) == false;
+                const bool        bLoadLayoutFailed = pDock == nullptr || pDock->requestLoadNamedLayout( listArgument[0] ) == false;
                 if ( bLoadLayoutFailed )
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -96,7 +94,7 @@ namespace sw::editor
             static DevCommandResult runPanelFocus( const vector<string>& listArgument )
             {
                 const bool         bEditorActive = editor::isEditorShellActive();
-                const EditorPanel* pPanel        = ( listArgument.size() == 1 && bEditorActive ) ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                const EditorPanel* pPanel        = bEditorActive ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
                 editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
@@ -108,7 +106,7 @@ namespace sw::editor
             static DevCommandResult runPanelFloat( const vector<string>& listArgument )
             {
                 const bool         bEditorActive = editor::isEditorShellActive();
-                const EditorPanel* pPanel        = ( listArgument.size() == 1 && bEditorActive ) ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                const EditorPanel* pPanel        = bEditorActive ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
                 editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
@@ -121,12 +119,12 @@ namespace sw::editor
             static expected<EditorDocumentPanelBase*, DevCommandFailure> findDocumentPanel( const vector<string>& listArgument )
             {
                 const bool               bEditorActive = editor::isEditorShellActive();
-                EditorPanel*             pPanel        = ( listArgument.size() == 1 && bEditorActive ) ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                EditorPanel*             pPanel        = bEditorActive ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 EditorDocumentPanelBase* pDocument     = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
                 if ( pDocument == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "no document panel '%#'", listArgument.empty() ? string_view{} : string_view{ listArgument[0] } );
+                    replyBuilder.appendFormat( "no document panel '%#'", listArgument[0] );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 return pDocument;
@@ -231,10 +229,8 @@ namespace sw::editor
             }
 
             /** @brief `panel.lockSaveFiles` 로 잠근 파일의 쓰기를 다시 허락하고, 글이 그대로인지(없던 파일은 여전히 없는지) 견줍니다. 하나라도 바뀌었으면 실패입니다. */
-            static DevCommandResult runPanelUnlockSaveFiles( const vector<string>& listArgument )
+            static DevCommandResult runPanelUnlockSaveFiles( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 {
                     const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
                     if ( changedPath.has_value() )
@@ -250,7 +246,7 @@ namespace sw::editor
             static DevCommandResult runPanelClose( const vector<string>& listArgument )
             {
                 const bool bEditorActive     = editor::isEditorShellActive();
-                const bool bClosePanelFailed = listArgument.size() != 1 || bEditorActive == false || editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( listArgument[0], false ) == false;
+                const bool bClosePanelFailed = bEditorActive == false || editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( listArgument[0], false ) == false;
                 if ( bClosePanelFailed )
                     return DevCommandFailure::invalidArguments();
                 const EditorPanel*                       pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] );
@@ -260,10 +256,10 @@ namespace sw::editor
             }
 
             /** @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 에디터 확장)을 닫고 새 인스턴스로 바꿉니다 — 새 에디터 세션의 패널 상태로 돌립니다(시나리오 체인의 초기화가 쓴다). */
-            static DevCommandResult runPanelResetOptional( const vector<string>& listArgument )
+            static DevCommandResult runPanelResetOptional( const vector<string>& /*listArgument*/ )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
-                if ( listArgument.empty() == false || bEditorActive == false )
+                if ( bEditorActive == false )
                     return DevCommandFailure::invalidArguments();
                 const uint32                             resetCount = editor::getSubsystem<EditorPanelRegistrySubsystem>().resetOptionalPanels();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -271,11 +267,11 @@ namespace sw::editor
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            static DevCommandResult runLayoutReset( const vector<string>& listArgument )
+            static DevCommandResult runLayoutReset( const vector<string>& /*listArgument*/ )
             {
                 const bool        bEditorActive = editor::isEditorShellActive();
                 EditorDockLayout* pDock         = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
-                if ( listArgument.empty() == false || pDock == nullptr )
+                if ( pDock == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pDock->requestResetDefault();
                 return DevCommandReply::ok( "resetting to the default layout" );

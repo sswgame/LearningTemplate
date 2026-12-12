@@ -245,7 +245,7 @@ namespace sw
             static DevCommandResult runHistory( const vector<string>& listArgument )
             {
                 bool bEnabled = false;
-                if ( listArgument.size() != 1 || StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
+                if ( StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
                     return DevCommandFailure::invalidArguments();
                 CharacterControllerComponent::setStepHistoryEnabled( bEnabled );
                 return DevCommandReply::ok( bEnabled ? "movement.history on" : "movement.history off" );
@@ -270,8 +270,7 @@ namespace sw
             static DevCommandResult runPush( const vector<string>& listArgument )
             {
                 float3     velocity{};
-                const bool bParsed = listArgument.size() == 4 && StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) &&
-                                     StringUtil::parseFloat( listArgument[3], velocity._z );
+                const bool bParsed = StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) && StringUtil::parseFloat( listArgument[3], velocity._z );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );

@@ -45,10 +45,8 @@ namespace sw
                 return pGameMode;
             }
 
-            static DevCommandResult runKill( const SceneIterationKey& key, const vector<string>& listArgument )
+            static DevCommandResult runKill( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 ActionPlatformerGameModeComponent* const pGameMode = findGameMode( key );
                 if ( pGameMode == nullptr )
                     return DevCommandFailure::make( "actionplatformer.kill: no action platformer game mode in the active scene" );

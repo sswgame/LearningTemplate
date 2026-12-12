@@ -89,10 +89,8 @@ namespace sw
             }
 
             /** @brief `cheat.ammo` — 탄 보상과 같이 무기마다 탄창 두 개를 예비 탄에 더합니다. */
-            static DevCommandResult runAmmo( const vector<string>& listArgument )
+            static DevCommandResult runAmmo( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error().message() );
@@ -107,10 +105,8 @@ namespace sw
             }
 
             /** @brief `cheat.shooter.heal` — 살아 있는 슈터 플레이어의 체력을 가득 채웁니다(쓰러진 플레이어는 `HealthStateMachine` 가 회복을 받지 않는다). */
-            static DevCommandResult runHeal( const vector<string>& listArgument )
+            static DevCommandResult runHeal( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error().message() );
@@ -132,10 +128,8 @@ namespace sw
              * @brief `cheat.shooter.god` — 슈터 플레이어의 피해 면역을 뒤집습니다. 첫 플레이어의 지금 값을 기준으로 모두 같은 값이 됩니다.
              * @details `cheat.god`(어빌리티 시스템 태그)은 `HealthStateMachine` 를 쓰는 슈터 플레이어에 닿지 않아 따로 둔다.
              */
-            static DevCommandResult runGod( const vector<string>& listArgument )
+            static DevCommandResult runGod( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error().message() );
@@ -151,10 +145,8 @@ namespace sw
             }
 
             /** @brief `cheat.shooter.down` — 살아 있는 슈터 플레이어를 바로 쓰러뜨립니다(면역은 끈다). 쓰러짐 뒤 판 다시 열기 · 매치 끝내기를 적을 기다리지 않고 보는 시나리오의 손입니다. */
-            static DevCommandResult runDown( const vector<string>& listArgument )
+            static DevCommandResult runDown( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error().message() );
@@ -174,10 +166,8 @@ namespace sw
             }
 
             /** @brief `cheat.shooter.face` — 가장 가까운 남의 몸 가운데를 바라봅니다(접속한 클라이언트). 두 사람이 서로 쏘는 시나리오의 손입니다. */
-            static DevCommandResult runFace( const vector<string>& listArgument )
+            static DevCommandResult runFace( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error().message() );
@@ -206,10 +196,9 @@ namespace sw
              */
             static DevCommandResult runAim( const vector<string>& listArgument )
             {
-                float32    height       = 0.0f;
-                const bool bSizeInRange = listArgument.empty() == false && listArgument.size() <= 2;
-                const bool bBadHeight   = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[1], height ) == false;
-                if ( bSizeInRange == false || bBadHeight )
+                float32    height     = 0.0f;
+                const bool bBadHeight = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[1], height ) == false;
+                if ( bBadHeight )
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
@@ -263,8 +252,6 @@ namespace sw
             /** @brief `cheat.shooter.projectile [id]` — 슈터 플레이어의 지금 무기에 탄을 장전합니다. id 를 빼면 그 무기의 기본 탄입니다(무기 · 탄 조합 시나리오). */
             static DevCommandResult runProjectile( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error().message() );
@@ -324,7 +311,7 @@ namespace sw
     SW_DEV_COMMAND( CheatShooterFace, "cheat.shooter.face", "cheat.shooter.face", "Turn the connected player toward the nearest other player", &ShooterDevCommandsInternal::runFace );
     SW_DEV_COMMAND( CheatShooterAim, "cheat.shooter.aim", "cheat.shooter.aim <object|enemy> [height]",
                     "Turn every shooter player toward a named object (plus height m), or toward the chest of the nearest enemy", &ShooterDevCommandsInternal::runAim );
-    SW_DEV_COMMAND( ShooterProjectile, "cheat.shooter.projectile", "cheat.shooter.projectile [projectile id]",
+    SW_DEV_COMMAND( ShooterProjectile, "cheat.shooter.projectile", "cheat.shooter.projectile [<projectile id>]",
                     "Load a projectile into the current weapon of every shooter player (no id: the weapon's own projectile)", &ShooterDevCommandsInternal::runProjectile );
     SW_AUTOMATION_SCENE_WATCH( shooterEffectsShowing, "Shooter.EffectsShowing", "Hit and flash spheres and tracers showing now (pool instances whose lifetime ran out are hidden)",
                                &ShooterEffectWatchInternal::readEffectsShowing, Simulation );

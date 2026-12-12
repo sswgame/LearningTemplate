@@ -69,7 +69,7 @@ namespace sw
             static DevCommandResult runHang( const vector<string>& listArgument )
             {
                 int32 seconds = 0;
-                if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], seconds ) == false )
+                if ( StringUtil::parseInt( listArgument[0], seconds ) == false )
                     return DevCommandFailure::invalidArguments();
                 const Duration hold     = Duration::fromSeconds( seconds );
                 const bool     bInRange = 1 <= seconds && hold <= kMaxHang;

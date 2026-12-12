@@ -382,7 +382,7 @@ namespace sw::editor
             static DevCommandResult runSelectType( const vector<string>& listArgument )
             {
                 GameObjectManager* pManager               = editor::getActiveObjectManager();
-                const bool         bInvalidSpawnArguments = listArgument.size() != 1 || pManager == nullptr;
+                const bool         bInvalidSpawnArguments = pManager == nullptr;
                 if ( bInvalidSpawnArguments )
                     return DevCommandFailure::invalidArguments();
                 const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( listArgument[0] ) );
@@ -404,7 +404,7 @@ namespace sw::editor
             {
                 // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
                 const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-                if ( listArgument.size() != 1 || pSelection == nullptr )
+                if ( pSelection == nullptr )
                     return DevCommandFailure::invalidArguments();
                 vector<GameObject*> listSelected;
                 pSelection->getSelectedObjects( listSelected );
@@ -425,7 +425,7 @@ namespace sw::editor
             static DevCommandResult runSelectTag( const vector<string>& listArgument )
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
-                if ( listArgument.size() != 1 || pManager == nullptr )
+                if ( pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
                 // 선언되지 않은 태그는 어느 오브젝트에도 붙을 수 없다 — 아무것도 고르지 않고(고른 것을 비운다) 답에 그 까닭을 적는다.
                 const optional<TagID> tag = TagRegistry::find( listArgument[0] );

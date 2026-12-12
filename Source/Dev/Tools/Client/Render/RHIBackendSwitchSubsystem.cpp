@@ -111,8 +111,6 @@ namespace sw
              */
             static DevCommandResult runRemoveDevice( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( listArgument.size() == 1 )
                 {

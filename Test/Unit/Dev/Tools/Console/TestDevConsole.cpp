@@ -42,11 +42,9 @@ namespace
         return DevCommandReply::ok( listArgument.size() == 2 && listArgument[1] == "hunter2" ? "accepted" : "wrong" );
     }
 
-    /** @brief `ok` 면 성공, `fail` 이면 까닭을 담은 실패, 그 밖에는 인자 오류입니다. */
+    /** @brief `ok` 면 성공, `fail` 이면 까닭을 담은 실패입니다. 인자 개수는 보지 않는다 — 사용법 글과 다르면 입구가 본문 전에 거절한다. */
     DevCommandResult runResultCommand( const vector<string>& listArgument )
     {
-        if ( listArgument.size() != 1 )
-            return DevCommandFailure::invalidArguments();
         if ( listArgument[0] == "fail" )
             return DevCommandFailure::make( "boom" );
         return DevCommandReply::ok( "done" );

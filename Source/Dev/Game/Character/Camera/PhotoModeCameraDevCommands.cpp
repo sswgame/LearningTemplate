@@ -50,10 +50,8 @@ namespace sw
                 return bWrongMode ? nullptr : pDirector;
             }
 
-            static DevCommandResult runOn( const vector<string>& listArgument )
+            static DevCommandResult runOn( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 CameraDirectorComponent* pDirector = findDirector( false );
                 // 켜졌는지는 감시 값 `PhotoMode.Active` 가 낸다.
                 if ( pDirector == nullptr )
@@ -65,10 +63,8 @@ namespace sw
                 return DevCommandReply::ok( "photo mode: on (game paused)" );
             }
 
-            static DevCommandResult runOff( const vector<string>& listArgument )
+            static DevCommandResult runOff( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 CameraDirectorComponent* pDirector = findDirector( true );
                 if ( pDirector == nullptr )
                     return DevCommandReply::ok( "photo mode: already off" );
@@ -78,8 +74,6 @@ namespace sw
 
             static DevCommandResult runShot( const vector<string>& listArgument )
             {
-                if ( listArgument.size() > 1 )
-                    return DevCommandFailure::invalidArguments();
                 const DevCommandRegistration* pScreenshot = game::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "screenshot" );
                 if ( pScreenshot == nullptr )
                     return DevCommandFailure::make( "photo mode: the screenshot command is not registered" );

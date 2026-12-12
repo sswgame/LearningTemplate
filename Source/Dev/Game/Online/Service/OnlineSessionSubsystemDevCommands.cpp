@@ -21,10 +21,8 @@ namespace sw
     {
         struct OnlineSessionSubsystemDevCommandsInternal
         {
-            static DevCommandResult runStatus( const vector<string>& listArgument )
+            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "online: no game instance" );

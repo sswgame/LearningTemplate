@@ -33,9 +33,7 @@ namespace sw
 
             static DevCommandResult run( const vector<string>& listArgument )
             {
-                string replyText;
-                if ( listArgument.size() < 5 || listArgument.size() > 7 )
-                    return DevCommandFailure::invalidArguments();
+                string               replyText;
                 NetSessionSubsystem* pSession = game::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "ticketconnect: no game net session service" );

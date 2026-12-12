@@ -65,7 +65,7 @@ namespace sw
             {
                 int32      number     = 1;
                 const bool bBadNumber = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, 2, number ) == false;
-                if ( listArgument.size() > 1 || bBadNumber )
+                if ( bBadNumber )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -84,10 +84,8 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: login sent" );
             }
 
-            static DevCommandResult runListMail( const vector<string>& listArgument )
+            static DevCommandResult runListMail( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
@@ -96,10 +94,8 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: mail list sent" );
             }
 
-            static DevCommandResult runClaimAll( const vector<string>& listArgument )
+            static DevCommandResult runClaimAll( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
@@ -111,7 +107,7 @@ namespace sw
             static DevCommandResult runSubmitKills( const vector<string>& listArgument )
             {
                 int32 kills = 0;
-                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, kills ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, kills ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -124,7 +120,7 @@ namespace sw
             static DevCommandResult runJoinHub( const vector<string>& listArgument )
             {
                 NetAddress address;
-                if ( listArgument.size() != 1 || NetAddress::parse( listArgument[0], 0, address ) == false )
+                if ( NetAddress::parse( listArgument[0], 0, address ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -135,10 +131,8 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: hub ticket sent" );
             }
 
-            static DevCommandResult runTopKills( const vector<string>& listArgument )
+            static DevCommandResult runTopKills( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
@@ -147,10 +141,8 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: top scores sent" );
             }
 
-            static DevCommandResult runLiveEvents( const vector<string>& listArgument )
+            static DevCommandResult runLiveEvents( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
@@ -159,10 +151,8 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: live events sent" );
             }
 
-            static DevCommandResult runServiceStatus( const vector<string>& listArgument )
+            static DevCommandResult runServiceStatus( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )

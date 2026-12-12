@@ -363,7 +363,7 @@ namespace sw::editor
             }
 
             /** @brief `editor.undoCoverageProperties` — 고른 오브젝트와 그 컴포넌트의 깊이 0 프로퍼티마다 `validatePropertyRow`. 실패가 하나라도 있거나 본 것이 없으면 실패입니다. */
-            static DevCommandResult runProperties( [[maybe_unused]] const vector<string>& listArgument )
+            static DevCommandResult runProperties( [[maybe_unused]] const vector<string>& /*listArgument*/ )
             {
                 if ( editor::getActiveObjectManager() == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
@@ -420,7 +420,7 @@ namespace sw::editor
             {
                 GameObjectManager* pManager   = editor::getActiveObjectManager();
                 uint64             count      = 0;
-                const bool         bCountRead = pManager != nullptr && listArgument.size() == 1 && StringUtil::parseUint64( listArgument[0], count ) && count != 0;
+                const bool         bCountRead = pManager != nullptr && StringUtil::parseUint64( listArgument[0], count ) && count != 0;
                 if ( bCountRead == false )
                     return DevCommandFailure::make( "usage: editor.undoScaleScene <count> (needs an edited scene)" );
                 const hashed_string name( "UndoScale" );

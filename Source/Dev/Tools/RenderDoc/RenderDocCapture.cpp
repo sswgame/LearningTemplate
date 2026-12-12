@@ -74,20 +74,16 @@ namespace sw
                 return reinterpret_cast<pRENDERDOC_GetAPI>( renderDoc.findSymbol( "RENDERDOC_GetAPI" ) ); // 모듈이 없으면 nullptr
             }
 
-            static DevCommandResult runCapture( const vector<string>& listArgument )
+            static DevCommandResult runCapture( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 if ( RenderDocCapture::isAvailable() == false )
                     return DevCommandFailure::make( "RenderDoc is not attached - start with -renderdoc or launch from RenderDoc" );
                 RenderDocCapture::triggerCapture();
                 return DevCommandReply::ok( "capturing the next frame" );
             }
 
-            static DevCommandResult runUI( const vector<string>& listArgument )
+            static DevCommandResult runUI( const vector<string>& /*listArgument*/ )
             {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
                 if ( RenderDocCapture::launchReplayUI() == false )
                     return DevCommandFailure::make( "RenderDoc replay UI could not be started" );
                 return DevCommandReply::ok( "RenderDoc replay UI started" );

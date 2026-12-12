@@ -42,8 +42,6 @@ namespace sw
             /** @brief `smartobject.claim <claimant> <object> <tag>` — 태그에 맞는 빈 슬롯을 차지합니다. */
             static DevCommandResult runClaim( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 3 )
-                    return DevCommandFailure::invalidArguments();
                 const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
@@ -69,8 +67,6 @@ namespace sw
             /** @brief `smartobject.release <claimant> <object>` — 차지한 슬롯을 비웁니다. */
             static DevCommandResult runRelease( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 2 )
-                    return DevCommandFailure::invalidArguments();
                 const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
