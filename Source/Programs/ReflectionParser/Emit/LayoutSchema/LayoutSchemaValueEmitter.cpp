@@ -9,7 +9,6 @@
 #include "Core/String/formatString.h"
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
-#include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <cmath>
@@ -701,7 +700,7 @@ namespace sw
                                 if ( bound._bPresent == SW_FALSE || bound._bLiteral == SW_FALSE )
                                     continue;
                                 Duration nanoseconds;
-                                if ( Duration::fromKeyUnit( bound._value, DeclarationValidator::findDurationUnitNanoseconds( prop ), nanoseconds ) == false )
+                                if ( Duration::fromKeyUnit( bound._value, prop.getDurationUnitNanoseconds(), nanoseconds ) == false )
                                 {
                                     state.reportError( prop, "시간 길이 칸의 Min/Max 수가 PROPERTY( Units = … ) 의 시간 단위로 int64 나노초에 들지 않는다" );
                                     return;

@@ -10,7 +10,6 @@
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
-#include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -59,7 +58,7 @@ namespace sw
                 {
                     pLeaf = pLeaf->_element.get();
                 }
-                return pLeaf != nullptr && pLeaf->_bDuration == SW_TRUE ? DeclarationValidator::findDurationUnitNanoseconds( site ) : 0;
+                return pLeaf != nullptr && pLeaf->_bDuration == SW_TRUE ? site.getDurationUnitNanoseconds() : 0;
             }
 
             /** @brief 이 타입이 선언한 프로퍼티 중 C++ 이름이 @p name 인 것입니다. 없으면(기반의 이름 포함) nullptr 입니다. */

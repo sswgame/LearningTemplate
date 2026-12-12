@@ -74,12 +74,6 @@ namespace sw
         static bool isDurationUnitDeclared( const ParsedPropertyInfo& prop, string_view site, string_view owner );
 
         /**
-         * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 생성기(범위 읽기 · 레이아웃 스키마 경계)가 시간 길이 칸의 수를 셀 때 씁니다.
-         * @details 단위 표(`ReflectUnit.h`)를 보는 곳을 이 파일 하나로 둔다(파서는 Core 칸이라 Foundation 헤더는 층 기준선의 이 파일만 본다).
-         */
-        [[nodiscard]] static int64 findDurationUnitNanoseconds( const ParsedPropertyInfo& prop );
-
-        /**
          * @brief `PROPERTY( WriteTarget )` 가 `DataPath` 칸(값 하나 · 한 겹 시퀀스)에 붙었는지 봅니다. 다른 칸이면 알리고 false 입니다.
          * @details 쓰는 자리는 종류 없는 파일 · 폴더다. `AssetRef<T>` 는 있는 에셋을 가리키므로 쓰는 자리가 될 수 없다. `resolveAssetPathProperty` 뒤에 부른다.
          */

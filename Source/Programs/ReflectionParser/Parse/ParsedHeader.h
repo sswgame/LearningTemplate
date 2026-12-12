@@ -8,6 +8,7 @@
 #include "Core/CoreMinimal.h"
 #include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/ReflectionSchema/FunctionNetRole.h"
+#include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
@@ -404,6 +405,12 @@ namespace sw
             , _padding{ 0 }
         {
         }
+
+        /**
+         * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 파서 검사와 생성기(범위 읽기 · 레이아웃 스키마 경계)가 함께 씁니다.
+         * @details 생성기(`ReflectionParserEmit`)는 libclang include 경로가 없어 AST 를 읽는 `DeclarationValidator` 를 include 하지 못한다. 그래서 DTO 에 둔다.
+         */
+        [[nodiscard]] int64 getDurationUnitNanoseconds() const noexcept { return ReflectUnit::getNanosecondsOf( ReflectUnit::getKindOf( _units ) ); }
     };
 } // namespace sw
 
