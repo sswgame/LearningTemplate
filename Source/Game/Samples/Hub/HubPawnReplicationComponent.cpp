@@ -658,11 +658,12 @@ namespace sw
 
     void HubPawnReplicationComponent::updateRemotePawnList( GameObjectManager& manager )
     {
-        _remotePawnTable.beginFrame();
         const GameObject* pLocal         = manager.resolveGameObject( _localPawn );
         const uint8       ownMountNumber = pLocal != nullptr ? findMountNumber( manager, *pLocal ) : 0;
         _listNetObjectScratch.clear();
         _client.collectVisibleNetObjects( _listNetObjectScratch );
+        _remotePawnTable.retainVisible( _listNetObjectScratch, [&manager]( const RemotePawn& remote )
+        { manager.destroyGameObject( remote._object ); } );
         for ( const uint32 netObjectID : _listNetObjectScratch )
         {
             if ( netObjectID == _localAvatarID )
@@ -733,8 +734,6 @@ namespace sw
             if ( yaw != pMovement->getFacingYaw() )
                 pMovement->setFacingYaw( yaw );
         }
-        _remotePawnTable.endFrame( [&manager]( const RemotePawn& remote )
-        { manager.destroyGameObject( remote._object ); } );
     }
 
     // ------------------------------------------------------------------------------

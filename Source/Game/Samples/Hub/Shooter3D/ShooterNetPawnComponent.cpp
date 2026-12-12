@@ -1073,10 +1073,11 @@ namespace sw
         const ShooterPlayerComponent* pSelf = findPlayer();
         if ( _role != NetSessionRole::Client || pSelf == nullptr )
             return;
-        _remotePawnTable.beginFrame();
         _listNetObjectScratch.clear();
         if ( _pawnNetObjectID != 0 ) // 내 몸을 알기 전에는 남을 가리지 못한다
             _client.collectVisibleNetObjects( _listNetObjectScratch );
+        _remotePawnTable.retainVisible( _listNetObjectScratch, [&manager]( const RemotePawn& remote )
+        { ShooterPlayerComponent::destroyBodyObject( manager, remote._object ); } );
         for ( const uint32 netObjectID : _listNetObjectScratch )
         {
             const optional<NetStateSample<ShooterPawnNetState>> sample = netObjectID != _pawnNetObjectID ? _client.sampleState<ShooterPawnNetState>( netObjectID, kPawnTypeID ) : nullopt;
@@ -1104,7 +1105,7 @@ namespace sw
             {
                 const bool bPosed = pArena != nullptr && floorTick.has_value() && pArena->computeFloorPose( floorNumber, static_cast<float64>( *floorTick ) * static_cast<float64>( getTickDeltaTime() ), floorPosition, floorYaw );
                 if ( bPosed == false )
-                    continue; // 이 씬에 없는 바닥이거나 아직 바닥 틱을 모른다 — 보이지 않은 것으로 둔다
+                    continue; // 이 씬에 없는 바닥이거나 아직 바닥 틱을 모른다 — 이번 프레임은 자리를 옮기지 않는다(몸은 복제 id 가 있는 동안 남는다)
                 pose._feet = AbsolutePosition{ ShooterFloorStep::toAbsolute( floorPosition, floorYaw, pose._feet._value ) };
                 pose._yaw  = MathUtil::wrapAngle( pose._yaw + floorYaw );
             }
@@ -1131,8 +1132,6 @@ namespace sw
             pRemote->_weaponIndex = weaponIndex;
             pRemote->_bArmed      = SW_TRUE;
         }
-        _remotePawnTable.endFrame( [&manager]( const RemotePawn& remote )
-        { ShooterPlayerComponent::destroyBodyObject( manager, remote._object ); } );
     }
 
     void ShooterNetPawnComponent::clearRemotePawnList( GameObjectManager& manager )
