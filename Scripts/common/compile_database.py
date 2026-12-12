@@ -1,5 +1,5 @@
 """
-본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 명령(`tidy` · `syntax`)이 함께 쓰는 것 — DB 읽기, 명령 고쳐 쓰기, 바뀐 C++ 파일, 건너뛴 파일 판정, 역 포함 표, 낮은 우선순위.
+본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 명령(`tidy` · `cpp-syntax-check`)이 함께 쓰는 것 — DB 읽기, 명령 고쳐 쓰기, 바뀐 C++ 파일, 건너뛴 파일 판정, 역 포함 표, 낮은 우선순위.
 """
 
 from __future__ import annotations

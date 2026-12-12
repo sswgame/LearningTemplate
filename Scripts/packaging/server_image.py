@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 @file server_image.py
-@brief 리눅스 전용 서버 패키지(`package --target Server` 의 폴더) + 운영 설정 하나를 배포 묶음(tar.gz + systemd 유닛)으로 만든다. 컨테이너 이미지는 선택이다.
+@brief 리눅스 전용 서버 패키지(`build-package --target Server` 의 폴더) + 운영 설정 하나를 배포 묶음(tar.gz + systemd 유닛)으로 만든다. 컨테이너 이미지는 선택이다.
 
 | 단계 | 하는 일 |
 | --- | --- |
@@ -170,7 +170,7 @@ def build_image(project_root: Path, package_dir: Path, tag: str) -> None:
 def make_server_image(package_dir: Path, config_path: Path, game: str, out_dir: Path, image_tag: str | None) -> Path:
     require_game_name(game)
     if (package_dir / SERVER_EXECUTABLE).is_file() is False:
-        raise ServerImageError(f"서버 패키지에 `{SERVER_EXECUTABLE}` 가 없다: {package_dir} — `package --target Server` 의 리눅스 패키지 폴더를 준다")
+        raise ServerImageError(f"서버 패키지에 `{SERVER_EXECUTABLE}` 가 없다: {package_dir} — `build-package --target Server` 의 리눅스 패키지 폴더를 준다")
     config = require_config(config_path)
     stop_seconds = read_stop_seconds(config)
     run_config_check(package_dir, config_path)
@@ -187,7 +187,7 @@ class ServerImageCommand(Command):
     help = "리눅스 서버 패키지 + 운영 설정을 배포 tar.gz(systemd 유닛)로 묶는다 — 묶을 서버로 -check-config 를 먼저 돌린다(--image 면 컨테이너 이미지도)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--package", type=Path, required=True, help="`package --target Server` 가 만든 리눅스 서버 패키지 폴더")
+        parser.add_argument("--package", type=Path, required=True, help="`build-package --target Server` 가 만든 리눅스 서버 패키지 폴더")
         parser.add_argument("--config", type=Path, required=True, help="운영 설정(ServerConfig JSON) — 비밀은 넣지 않는다")
         parser.add_argument("--image", help="docker 이미지 태그 — 주면 deploy/docker/Dockerfile 로 이미지도 짓는다")
 

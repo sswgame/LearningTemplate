@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Test/Integration/Net/CMakeLists.txt
-# @brief 여러 프로세스 네트워크 실행을 CTest 항목으로(`Net.<세션>.<하위 명령>`, 라벨 net) — 전용 서버 · 클라이언트를 띄우는 판정 명령(`Scripts/sessions`)마다 하나다.
+# @brief 여러 프로세스 네트워크 실행을 CTest 항목으로(`Net.<세션>.<하위 명령>`, 라벨 net) — 전용 서버 · 클라이언트를 띄우는 판정 명령(`Scripts/network_sessions`)마다 하나다.
 #        목록이 없다 — `network-test-items` 명령(`Scripts/network_sessions/network_test_items.py`)이 그 폴더의 모듈을 훑어 준다(모듈에 `CTEST_ITEMS` 가 없으면 구성이 멈춘다). 손으로만 돌리던 때 한 번도 통과할 수 없던
 #        기대 · 로그 글이 바뀌어 지는 정규식이 쌓였다.
 # @details 실제 시간으로 도는 창 · GPU 실행이라 혼자 돈다(RUN_SERIAL) — 묶음 검증의 gpu-release(Release ctest 전체)가 돌린다. 포트는 실행마다 빈 것을 받는다. 따로는 `ctest -L net`.
@@ -12,7 +12,7 @@ if(NOT TARGET App OR NOT TARGET Server OR NOT CMAKE_BUILD_TYPE STREQUAL "Release
 	return()
 endif()
 
-file(GLOB list_net_script CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/sessions/*.py")
+file(GLOB list_net_script CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/network_sessions/*.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_net_script})
 execute_process(COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" network-test-items
 	OUTPUT_VARIABLE net_item_text ERROR_VARIABLE net_item_error RESULT_VARIABLE net_item_result OUTPUT_STRIP_TRAILING_WHITESPACE)

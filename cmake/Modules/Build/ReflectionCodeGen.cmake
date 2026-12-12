@@ -648,7 +648,7 @@ function(sw_add_asset_reference_field_list)
 	add_custom_command(
 		OUTPUT "${stamp}"
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" asset-reference-field-list --inputs "${inputs}" --output "${CMAKE_SOURCE_DIR}/Config/Dev/AssetReferenceFields.generated.json" --stamp "${stamp}"
-		DEPENDS ${list_field_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/generate/asset_reference_field_list.py"
+		DEPENDS ${list_field_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/generators/asset_reference_field_list.py"
 		COMMENT "[Reflection] Collecting asset reference fields"
 		VERBATIM
 	)

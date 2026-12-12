@@ -21,7 +21,7 @@ target_link_options(sw_platform_web INTERFACE
 	-sPTHREAD_POOL_SIZE=navigator.hardwareConcurrency
 	# 어댑터 · 장치 요청 · 프레임 펜스(`wgpuInstanceWaitAny` — WebGPURHIDevice::waitForFuture)와 다음 프레임(`WebFrame.js`)을 기다린다. JSPI 가 없는 브라우저면 -sASYNCIFY=1 로 바꾼다.
 	-sJSPI=1
-	# 콘텐츠: 쿠킹한 팩을 가상 파일 시스템에 얹는다(--preload-file 은 패키징 스크립트가 붙인다 — Scripts/package).
+	# 콘텐츠: 쿠킹한 팩을 가상 파일 시스템에 얹는다(--preload-file 은 패키징 스크립트가 붙인다 — Scripts/packaging).
 	-sFORCE_FILESYSTEM=1
 	-lidbfs.js # 세이브 · 설정의 영속 폴더(Host/App/App.cpp 의 IDBFS 마운트)
 	-sEXPORTED_RUNTIME_METHODS=FS # 확인 페이지(py -3 -m Scripts web-package-check)가 IDBFS 표지를 쓰고 읽는다

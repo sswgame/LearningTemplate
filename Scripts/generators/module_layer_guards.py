@@ -122,7 +122,7 @@ def collect_folder_guards(module: str) -> dict[str, tuple[list[str], str]]:
 
 
 def collect_upper_layer_guards(module: str, list_layer: Sequence[int], map_header: dict[int, list[str]], message: str) -> dict[str, tuple[list[str], str]]:
-    """가드 이름(`get_layer_guard_name`) → (그 층보다 위 층의 헤더, `#error` 글). 생성기와 `syntax`(워크트리 표로 다시 만든다)가 같이 쓴다."""
+    """가드 이름(`get_layer_guard_name`) → (그 층보다 위 층의 헤더, `#error` 글). 생성기와 `cpp-syntax-check`(워크트리 표로 다시 만든다)가 같이 쓴다."""
     return {get_layer_guard_name(module, layer): (sorted(header for upper in list_layer if upper > layer for header in map_header.get(upper, [])),
                                                   f"#error \"{message.format(layer=layer)}\"\n")
             for layer in list_layer}
@@ -288,5 +288,5 @@ class ModuleLayerGuardsGenerator(CodeGenerator):
         for table in LIST_LAYER_TABLE:
             generate_module_layer_guards(table._module, output_dir / f"{table._module}Layers.cmake")
         generate_core_layer_guards(output_dir / "CoreLayers.cmake")
-        # 가드 파일은 CMake 대신 여기서 쓴다(타깃 가드와 같은 함수). `syntax` 가 워크트리 표로 같은 가드를 다시 만들 수 있게 판정을 한 곳에 둔다.
+        # 가드 파일은 CMake 대신 여기서 쓴다(타깃 가드와 같은 함수). `cpp-syntax-check` 가 워크트리 표로 같은 가드를 다시 만들 수 있게 판정을 한 곳에 둔다.
         write_guard_set(output_dir.parent, collect_all_module_layer_guards())

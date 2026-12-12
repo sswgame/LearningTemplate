@@ -3,7 +3,7 @@
 Scripts/verify/shader_syntax_check.py
 
 바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 컴파일만 해 본다. 엔진을 짓지 못하는 워크트리에서 셰이더를 고친 뒤 통합 쿠킹 전에 오류를 본다
-(`syntax` 의 셰이더 판. 언리얼 `ShaderCompileWorker` 가 작업 파일을 받아 컴파일하는 자리).
+(`cpp-syntax-check` 의 셰이더 판. 언리얼 `ShaderCompileWorker` 가 작업 파일을 받아 컴파일하는 자리).
 
   py -3 -m Scripts shader-syntax-check --changed [기준]              # 기준(기본 origin/main)과 다른 .hlsl · .hlsli 가 닿는 진입점 셰이더
   py -3 -m Scripts shader-syntax-check --files Content/engine/shaders/post_bloom.hlsl
@@ -12,7 +12,7 @@ Scripts/verify/shader_syntax_check.py
   … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
   py -3 -m Scripts shader-syntax-check --headers [--changed [기준] | --files …]   # 헤더 단독: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(없으면 Content 의 .hlsli 모두)
 
-헤더 단독 모드는 `syntax --headers` 의 셰이더 판이다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
+헤더 단독 모드는 `cpp-syntax-check --headers` 의 셰이더 판이다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
 픽셀 스테이지 · 엔진 define 만 쓰고 요청 define 은 넣지 않는다. 진입점이 먼저 정의할 매크로를 요구해 단독으로 못 쓰는 헤더는 첫 줄 주석에
 `Config/Dev/Verify.json` `_shaderHeaderStandaloneMarker` 표지와 까닭을 적어 뺀다.
 

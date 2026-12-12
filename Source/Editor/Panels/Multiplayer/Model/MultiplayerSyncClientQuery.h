@@ -9,11 +9,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorStateHashCompare.h"
 
 namespace sw::editor
 {
+    class IEditorNetPlayProcesses;
+
     /** @class MultiplayerSyncClientQuery @brief 파일 머리말을 참고하세요. 세션과 비교는 부를 때마다 받습니다(비교는 창을 닫아도 남는 에디터 상태이고, 세션은 에디터 범위의 것입니다). */
     class MultiplayerSyncClientQuery
     {

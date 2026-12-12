@@ -1,7 +1,7 @@
 """
 setup_render_doc 회귀 검사 — 이미 깔린 판은 다시 받지 않고, renderdoc.dll 없는 폴더는 지우지 않고 멈추며, 압축 안에 필수 파일이 빠지면 Tools 에 옮기지 않는다.
 
-실행: python -X utf8 Scripts/setup/tests/test_setup_render_doc.py. 내려받기 · 압축 풀기는 가짜로 바꾸고 임시 폴더에만 쓴다.
+실행: python -X utf8 Scripts/environment_setup/tests/test_setup_render_doc.py. 내려받기 · 압축 풀기는 가짜로 바꾸고 임시 폴더에만 쓴다.
 """
 
 from __future__ import annotations

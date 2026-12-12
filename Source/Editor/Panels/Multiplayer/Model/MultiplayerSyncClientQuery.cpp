@@ -6,6 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+
 namespace sw::editor
 {
     MultiplayerSyncClientQuery::MultiplayerSyncClientQuery()

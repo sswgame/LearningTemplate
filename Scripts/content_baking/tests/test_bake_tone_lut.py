@@ -1,7 +1,7 @@
 """
 bake-tone-lut 회귀 검사. 3D DDS(RGB9E5)를 읽어 띠로 옮기는 차례(가로 = 파랑 조각 × N + 빨강, 세로 = 초록)와 sRGB 부호화, 틀린 DDS 거절을 본다.
 
-실행: python -X utf8 Scripts/content/tests/test_bake_tone_lut.py (CTest 가 Scripts/*/tests/test_*.py 를 모두 돈다). 받은 파일을 읽지 않는다.
+실행: python -X utf8 Scripts/content_baking/tests/test_bake_tone_lut.py (CTest 가 Scripts/*/tests/test_*.py 를 모두 돈다). 받은 파일을 읽지 않는다.
 """
 
 from __future__ import annotations

@@ -235,7 +235,7 @@ def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dic
 
 
 def write_target_guard_folders(guard_dir: Path) -> tuple[dict[str, tuple[list[str], str]], dict[str, list[str]], dict[str, list[str]]]:
-    """표대로 @p guard_dir 에 가드 · `Dev/` 소스의 잇는 파일을 맞춘다. (가드, 가드 → `Dev/` 소스에 여는 헤더, `[allow]`) 를 돌려준다. `syntax` 는 워크트리 전용 폴더에 같은 것을 쓴다."""
+    """표대로 @p guard_dir 에 가드 · `Dev/` 소스의 잇는 파일을 맞춘다. (가드, 가드 → `Dev/` 소스에 여는 헤더, `[allow]`) 를 돌려준다. `cpp-syntax-check` 는 워크트리 전용 폴더에 같은 것을 쓴다."""
     table = require_config(RULE_FILE)
     map_rule = read_guard_rules(table)
     map_allow: dict[str, list[str]] = require_value(table, "allow", dict, RULE_FILE)

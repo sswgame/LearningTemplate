@@ -14,7 +14,7 @@ description: 하위 작업자(Agent)에게 일을 맡기기 전에 일의 무게
    - 위치나 사실 한 줄이 필요하면 `find`(`scout`: 읽기 · 검색 · CodeGraph 만, 결론을 5 줄 이내로 바로 돌려준다), 웹 문서를 읽어야 하면 `web` 이다.
    - 후보 목록 · 보고서(코드를 고치지 않음)는 `survey` 다. 보고서 파일을 써야 해서 쓰기 도구가 없는 `scout` 은 받지 않는다.
    - 표나 스크립트로 기계적으로 바꾸는 일(이전 · 개명 · 주석 다듬기 · .md 정리)은 `mechanical`(에이전트 `mechanical`, sonnet)이다.
-   - 이미 정한 명령 차례를 돌리고 결과만 옮기는 일(병합 뒤 `rename-symbol --reapply`(금지 이름 표의 안내로) · 치환 스크립트 다시 돌리기 · `syntax` · `--ratchet` · 보고 집계)은 `script-run`(에이전트 `mechanical`, haiku)이다. 판단이 필요한 일이나 결과 diff 를 검토하는 일은 여기에 넣지 않는다.
+   - 이미 정한 명령 차례를 돌리고 결과만 옮기는 일(병합 뒤 `rename-symbol --reapply`(금지 이름 표의 안내로) · 치환 스크립트 다시 돌리기 · `cpp-syntax-check` · `--ratchet` · 보고 집계)은 `script-run`(에이전트 `mechanical`, haiku)이다. 판단이 필요한 일이나 결과 diff 를 검토하는 일은 여기에 넣지 않는다.
    - 한 파일 안에서 끝나는 단순 결함 수정은 `fix`(에이전트 `implementer`, sonnet)다. 여러 파일 · 층에 걸치는 결함 수정 · 기능 · 테스트 고치기는 `implement`(opus)다.
    - 구조 개편, 여러 갈래 통합 · 충돌 풀기, 상용 엔진과 견주는 설계는 `restructure`(`implementer` · `integrator`)다.
    - 통합 전 독립 검토는 `review`, 구현 계획은 `plan` 이다.
