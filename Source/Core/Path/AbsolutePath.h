@@ -8,12 +8,23 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Path/DiskPath.h"
 
 namespace sw
 {
+    /**
+     * @class WritablePathKey
+     * @brief 읽기 경로(`DiskPath`)를 쓰는 경로로 여는 열쇠입니다(`AbsolutePath::openWritable`). 위 층의 쓰기 문(`AssetWriteAccess`)이 `KeyIssuer` 로 낸다.
+     */
+    class WritablePathKey : public PassKey
+    {
+        friend class KeyIssuer<WritablePathKey>;
+        WritablePathKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+    };
+
     /**
      * @class AbsolutePath
      * @brief 검증을 지난, 쓸 수 있는 절대 경로 글입니다. 쓰기(`FileUtil::writeFile` · `removeFile` …)는 이 형식만, 읽기는 기반 `DiskPath` 를 받는다.
@@ -40,6 +51,12 @@ namespace sw
          *          정규화는 `tryMake` 와 같다(뿌리 위로 올라가면 빈 값). 그래서 결과에는 포함 판정(`PathText::tryMakePathUnderRoot`)이 거절하는 `..` 가 없다.
          */
         [[nodiscard]] static optional<AbsolutePath> tryResolve( string_view text, const DiskPath& baseFolder );
+        /**
+         * @brief 읽기 경로 @p path 를 같은 글의 쓰는 경로로 엽니다. 열쇠는 쓰기 문만 낸다.
+         * @details `DiskPath` 를 만드는 길(`tryMake` · `join` · `getParent` · `FileUtil` 의 나열)이 모두 이 형식의 정규형을 내므로 다시 검사하지 않는다.
+         *          글로 꺼내 `FileUtil::toDiskPath` 로 다시 올리면 Linux 에서 이름에 든 `\` 를 구분자로 바꿔 다른 파일을 가리킨다.
+         */
+        [[nodiscard]] static AbsolutePath openWritable( const DiskPath& path, const WritablePathKey& /*key*/ ) { return AbsolutePath{ path.str() }; }
 
         /**
          * @brief 이 경로 아래 @p relative 를 이은 경로입니다(언리얼 `FPaths::Combine` · `operator/` 자리). 글로 잇고 다시 `toDiskPath` 로 올리는 왕복이 없다.

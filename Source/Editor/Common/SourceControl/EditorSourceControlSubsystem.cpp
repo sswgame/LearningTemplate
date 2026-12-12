@@ -6,7 +6,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 
@@ -336,7 +335,7 @@ namespace sw::editor
         if ( repositoryPath.empty() )
             return nullptr;
         return VectorUtil::findIf( _listLock, [&]( const SourceControlLock& lock )
-        { return StringUtil::equals( lock._path, repositoryPath, TextCase::IgnoreCase ); } );
+        { return PathText::isSameDiskPath( lock._path, repositoryPath ); } ); // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다
     }
 
     string EditorSourceControlSubsystem::describeStatus( const AbsolutePath& absolutePath, bool bReadOnly ) const

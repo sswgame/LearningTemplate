@@ -10,6 +10,17 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 디스크 비교 규칙의 글자 하나입니다(`\` → `/`, Windows 만 소문자). 접기와 비교가 이 하나를 쓴다. */
+        utf8 foldDiskPathChar( utf8 ch )
+        {
+            if ( ch == '\\' )
+                return '/';
+            return PathRules::kPathsAreCaseInsensitive ? StringUtil::toLowerChar( ch ) : ch;
+        }
+    } // namespace
+
     void PathText::splitPath( string_view fullPath, string_view& outFolderPath, string_view& outFileName )
     {
         const size_t nameStart = PathRules::findFileNameStart( fullPath );
@@ -133,7 +144,17 @@ namespace sw
 
     bool PathText::isSameDiskPath( string_view lhs, string_view rhs )
     {
-        return makeComparableDiskPath( lhs ) == makeComparableDiskPath( rhs );
+        // 접기는 글자마다 1:1 이라 길이가 같다. 접은 글 둘을 만들지 않고 글자마다 접어 견준다(반복문 · 프레임마다 부르는 호출처가 부를 때마다 할당 2 번을 냈다).
+        const string_view left  = PathRules::trimTrailingSlashes( lhs );
+        const string_view right = PathRules::trimTrailingSlashes( rhs );
+        if ( left.size() != right.size() )
+            return false;
+        for ( size_t index = 0; index < left.size(); ++index )
+        {
+            if ( foldDiskPathChar( left[index] ) != foldDiskPathChar( right[index] ) )
+                return false;
+        }
+        return true;
     }
 
     string PathText::trimTrailingSlashes( string_view path )
@@ -222,10 +243,7 @@ namespace sw
         string text{ PathRules::trimTrailingSlashes( path ) };
         for ( utf8& ch : text )
         {
-            if ( ch == '\\' )
-                ch = '/';
-            else if ( PathRules::kPathsAreCaseInsensitive )
-                ch = StringUtil::toLowerChar( ch );
+            ch = foldDiskPathChar( ch );
         }
         return ComparableDiskPath{ std::move( text ) };
     }

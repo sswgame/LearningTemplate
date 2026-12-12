@@ -559,7 +559,7 @@ namespace sw
                 VectorUtil::sort( listNested );
                 for ( const AbsolutePath& nestedPath : listNested )
                 {
-                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) && nestedPath.str() != engineProject.str() )
+                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) && PathText::isSameDiskPath( nestedPath.str(), engineProject.str() ) == false ) // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
                         outListProjectPath.push_back( PathText::normalizeSeparators( nestedPath.str() ) );
                 }
             }

@@ -9,6 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 namespace sw::editor
@@ -85,7 +86,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the lock ledger", ledgerPath.str() } );
         for ( const DiskPath& savePath : listSavePath )
         {
-            const AbsolutePath path = FileUtil::toDiskPath( savePath.str() ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
+            const AbsolutePath path = EditorAssetWriteAccess::toWritablePath( savePath ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
             string             text;
             const bool         bExists = FileUtil::isRegularFile( path );
             if ( bExists && FileUtil::readTextFile( path, text ).has_value() == false )

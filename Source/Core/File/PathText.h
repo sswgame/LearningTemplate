@@ -90,7 +90,8 @@ namespace sw
         static string toNativeSeparators( string_view path );
         /**
          * @brief 두 디스크 경로가 같은지 이 OS 의 규칙(`makeComparableDiskPath` — 구분자 · 끝 구분자 무시, 대소문자는 Windows 만 무시)으로 봅니다.
-         * @details 예전 `pathsEqualNormalized` 는 `normalizePath`(늘 소문자)로 견줘 리눅스에서 대소문자만 다른 두 파일을 같다고 봤다. 에셋 id 끼리는 `normalizePath` 결과를 `==` 로 견준다.
+         * @details 할당하지 않는다(글자마다 접어 견준다). 반복문에서 항목마다 불러도 되고, 한쪽을 `makeComparableDiskPath` 로 미리 접어 둘 까닭이 없다.
+         *          예전 `pathsEqualNormalized` 는 `normalizePath`(늘 소문자)로 견줘 리눅스에서 대소문자만 다른 두 파일을 같다고 봤다. 에셋 id 끼리는 `normalizePath` 결과를 `==` 로 견준다.
          */
         static bool isSameDiskPath( string_view lhs, string_view rhs );
         /**
