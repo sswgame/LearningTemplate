@@ -74,9 +74,9 @@ namespace sw
         void setOffset( float32 offset ) { _offset = offset; }
 
         TimingResult judge( float32 targetTime, float32 pressTime ) const;
-        /** @brief 목표가 지나 가장 넓은 창도 닫혔는가입니다(놓침 처리). */
+        /** @brief 목표가 지나 모든 창의 늦은 쪽이 닫혔는가입니다(놓침 처리). */
         bool hasExpired( float32 targetTime, float32 now ) const;
-        /** @brief 가장 넓은 창의 이른 쪽 폭입니다. 이보다 이르면 누름을 이 목표에 쓰지 않습니다. */
+        /** @brief 창들의 이른 쪽 폭 가운데 가장 넓은 것입니다. 이보다 이르면 누름을 이 목표에 쓰지 않습니다. */
         float32                     getEarliestWidth() const;
         const vector<TimingWindow>& getWindows() const { return _listWindow; }
 
