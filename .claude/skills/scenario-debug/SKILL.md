@@ -75,9 +75,9 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 그림이 틀렸는데 어느 패스 · 드로우인지 모를 때 한 프레임을 RenderDoc 으로 떠서 글로 읽는다. 서드파티 RenderDoc MCP 는 등록하지 않는다.
 
 1. 받기: `py -3 -m Scripts setup --install` 이 메인 작업 폴더 `Tools/RenderDoc` 에 판을 고정해 받는다(Windows. Linux 는 배포판 꾸러미).
-2. 뜨기: 단독 재현 명령줄에 `-renderdoc` 를 붙이고, 볼 프레임 앞 단계에 `<DevCommand line="renderdoc.capture"/>` 를 넣는다(에디터는 뷰포트 명령 `viewport.renderDocCapture`). 다음 Present 하나가 `<빌드>/Bin/Saved/RenderDoc/capture_frame<N>.rdc` 로 떨어진다.
-3. 읽기: `py -3 -m Scripts render-doc-inspect [캡처] [--events] [--png <파일>]`. 캡처를 주지 않으면 `--preset`(기본 Release)의 가장 최근 캡처를 읽는다. 패스(마커) 트리와 마커마다 드로우 수, API · 이벤트 · 드로우 수, 마지막 드로우를 찍는다. `--events` 는 모든 액션을, `--png` 는 마지막 드로우 직후 첫 렌더 타깃을 PNG 로 낸다.
+2. 뜨기: 단독 재현 명령줄에 `-renderdoc` 를 붙이고, 볼 프레임 앞 단계에 `<DevCommand line="renderdoc.capture"/>` 를 넣는다(에디터는 뷰포트 명령 `viewport.renderDocCapture`). 캡처는 다음 Present 에 걸려 `<빌드>/Bin/Saved/RenderDoc/capture_frame<N>.rdc` 로 떨어진다. 무인 실행(`-unattended`)은 화면에 내보내지 않아(`AutomationSessionSubsystem::applyPresentPolicy` 의 간격 0) 캡처가 뜨지 않는다. `-unattended` 를 빼거나 `SW_SHOW_WINDOWS=1` 을 주거나 `watch-scenarios` 로 돌린다.
+3. 읽기: `py -3 -m Scripts render-doc-inspect [캡처] [--events] [--png <파일>]`. 캡처를 주지 않으면 메인 작업 폴더 `build/*/Bin/Saved/RenderDoc` 의 가장 최근 캡처를 읽는다(`--preset` 으로 좁힌다). 패스(마커) 트리와 마커마다 드로우 수, API · 이벤트 · 드로우 수, 마지막 드로우를 찍는다. `--events` 는 모든 액션을, `--png` 는 마지막 드로우 직후 첫 렌더 타깃을 PNG 로 낸다.
 
 - 배포판 RenderDoc 에는 `py -3` 이 import 할 `renderdoc` 모듈이 없다. 모듈은 그것을 지은 파이썬 판에서만 읽힌다([python_module](https://renderdoc.org/docs/python_api/python_module.html)). 그래서 명령은 `qrenderdoc --py <스크립트>` 로 qrenderdoc 의 내장 파이썬(3.8)에서 돈다([faq](https://renderdoc.org/docs/python_api/faq.html#can-i-run-python-scripts-from-the-command-line)). `renderdoccmd` 에는 파이썬을 돌리는 하위 명령이 없다.
-- 이 기계에서 qrenderdoc 을 처음 띄우면 분석 동의 창이 `--py` 보다 먼저 떠서 기다린다. 명령은 `--timeout`(기본 300 초)을 넘기면 그 까닭을 적고 멈춘다. qrenderdoc 을 한 번 열어 답해 둔다.
+- 이 기계에서 qrenderdoc 을 처음 띄우면 분석 동의 창이 `--py` 보다 먼저 떠서 기다린다. 명령은 `--timeout`(기본 300 초)을 넘기면 멈추고 이 창을 까닭 후보로 적는다. qrenderdoc 을 한 번 열어 답해 둔다.
 - 리플레이는 캡처를 뜬 그래픽 API 와 GPU 가 이 기계에 있어야 한다. 없으면 "리플레이할 수 없는 캡처" 로 멈춘다.

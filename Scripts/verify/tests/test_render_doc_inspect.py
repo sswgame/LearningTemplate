@@ -98,15 +98,21 @@ class RenderDocInspectTest(unittest.TestCase):
             with self.assertRaisesRegex(CommandError, "PATH"):
                 find_replay_program(self._root)
 
-    def test_latest_capture(self) -> None:
+    def test_latest_capture_over_presets(self) -> None:
         with self.assertRaisesRegex(CommandError, "-renderdoc"):
-            find_latest_capture(self._root)
-        old, new = self._root / "capture_frame10.rdc", self._root / "capture_frame20.rdc"
+            find_latest_capture(self._root, None)
+        release = self._root / "build" / "Ninja-Release" / "Bin" / "Saved" / "RenderDoc"
+        debug = self._root / "build" / "Ninja-Debug" / "Bin" / "Saved" / "RenderDoc"
+        old, new = release / "capture_frame10.rdc", debug / "capture_frame20.rdc"
         for path, when in ((old, 1000), (new, 2000)):
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"")
             os.utime(path, (when, when))
-        (self._root / "other.rdc").write_bytes(b"")
-        self.assertEqual(find_latest_capture(self._root), new)
+        (debug / "other.rdc").write_bytes(b"")
+        self.assertEqual(find_latest_capture(self._root, None), new)
+        self.assertEqual(find_latest_capture(self._root, "Ninja-Release"), old)
+        with self.assertRaisesRegex(CommandError, "Ninja-Shipping"):
+            find_latest_capture(self._root, "Ninja-Shipping")
 
     def test_missing_capture_file_stops(self) -> None:
         with mock.patch.object(inspect_module, "find_replay_program", return_value=self._root / "qrenderdoc.exe"):
@@ -126,7 +132,7 @@ class RenderDocInspectTest(unittest.TestCase):
             return run_replay(self._root / "qrenderdoc.exe", self._root / "a.rdc", None, 5)
 
     def test_replay_failures_stop(self) -> None:
-        with self.assertRaisesRegex(CommandError, "분석 동의"):
+        with self.assertRaisesRegex(CommandError, "분석 동의 창 같은 UI 창"):
             self._replay_with(ProcessResult(return_code=-1, timed_out=True), None)
         with self.assertRaisesRegex(CommandError, "띄우지 못했다"):
             self._replay_with(ProcessResult(return_code=-1, stderr="실행 파일을 띄우지 못했다", launched=False), None)
@@ -147,11 +153,13 @@ class RenderDocInspectTest(unittest.TestCase):
     def test_replay_script_parses_as_python_3_8(self) -> None:
         ast.parse(REPLAY_SCRIPT, feature_version=(3, 8))   # qrenderdoc 내장 파이썬 판
 
-    def _exec_replay_script(self, controller: mock.MagicMock, png: str) -> dict:
+    def _exec_replay_script(self, controller: mock.MagicMock | None, png: str) -> dict:
+        """controller 가 None 이면 renderdoc 모듈을 import 하지 못하는 qrenderdoc 이다."""
         request = self._root / "request.json"
         result = self._root / "result.json"
         request.write_text(json.dumps({"capture": "a.rdc", "png": png, "result": str(result)}), encoding="utf-8")
-        with mock.patch.dict(sys.modules, {"renderdoc": make_fake_module(controller)}), mock.patch.dict(os.environ, {REQUEST_VARIABLE: str(request)}):
+        module = make_fake_module(controller) if controller is not None else None   # sys.modules 의 None 은 import 를 ImportError 로 막는다
+        with mock.patch.dict(sys.modules, {"renderdoc": module}), mock.patch.dict(os.environ, {REQUEST_VARIABLE: str(request)}):
             with self.assertRaises(SystemExit) as stop:
                 exec(compile(REPLAY_SCRIPT, "replay.py", "exec"), {"__name__": "__main__"})
         self.assertEqual(stop.exception.code, 0)
@@ -183,6 +191,7 @@ class RenderDocInspectTest(unittest.TestCase):
         broken.GetRootActions.side_effect = RuntimeError("부서짐")
         self.assertIn("부서짐", self._exec_replay_script(broken, "")["error"])
         broken.Shutdown.assert_called_once_with()
+        self.assertIn("import of renderdoc", self._exec_replay_script(None, "")["error"])
 
 
 if __name__ == "__main__":

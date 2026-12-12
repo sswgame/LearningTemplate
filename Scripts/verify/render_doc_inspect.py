@@ -1,7 +1,7 @@
 """
 RenderDoc 캡처(.rdc)를 RenderDoc 파이썬 API 로 읽어 패스(마커) 이름 · 드로우 수 · 이벤트 목록을 찍고, 마지막 드로우의 첫 렌더 타깃을 PNG 로 낸다.
 
-  py -3 -m Scripts render-doc-inspect                     # 가장 최근 캡처(메인 작업 폴더 build/<프리셋>/Bin/Saved/RenderDoc/capture_frame*.rdc)
+  py -3 -m Scripts render-doc-inspect                     # 가장 최근 캡처(메인 작업 폴더 build/*/Bin/Saved/RenderDoc/capture_frame*.rdc, --preset 으로 좁힌다)
   py -3 -m Scripts render-doc-inspect <캡처.rdc>
   py -3 -m Scripts render-doc-inspect --events --png out.png
 
@@ -27,8 +27,6 @@ from typing import Any
 
 from common.exit_code import ExitCode
 from common.host_platform import is_windows_host
-from common.project_constants import RELEASE_PRESET
-from common.project_paths import get_build_dir
 from common.run_process import run_process
 from common.script_command import Command, CommandError, ScriptContext
 from common.toolchain_config import load_search_paths
@@ -45,7 +43,7 @@ import os
 import sys
 import traceback
 
-import renderdoc as rd
+rd = None   # main 이 try 안에서 import 한다 — import 실패도 결과 JSON 의 error 로 남긴다
 
 
 def collect_actions(list_action, depth, structured, state):
@@ -121,10 +119,12 @@ def read_capture(request, result):
 
 
 def main():
+    global rd
     with open(os.environ["SW_RENDERDOC_REQUEST"], encoding="utf-8") as stream:
         request = json.load(stream)
     result = {"error": None, "png": None, "png_error": None}
     try:
+        import renderdoc as rd
         read_capture(request, result)
     except Exception:
         result["error"] = traceback.format_exc()
@@ -155,11 +155,15 @@ def find_replay_program(main_root: Path) -> Path:
     return Path(found)
 
 
-def find_latest_capture(folder: Path) -> Path:
-    """folder 의 `capture_frame*.rdc` 가운데 가장 최근 것. 없으면 멈춘다."""
-    list_found = [path for path in folder.glob(CAPTURE_GLOB) if path.is_file()]
+def find_latest_capture(main_root: Path, preset: str | None) -> Path:
+    """
+    메인 작업 폴더 `build/<프리셋>/Bin/Saved/RenderDoc/capture_frame*.rdc` 가운데 가장 최근 것. @p preset 이 없으면 모든 프리셋에서 고른다
+    (단독 재현은 Debug, 체인은 Release 에서 돈다). 없으면 멈춘다.
+    """
+    pattern = f"{preset or '*'}/Bin/Saved/RenderDoc/{CAPTURE_GLOB}"   # get_build_dir 의 `build/<프리셋>` 자리
+    list_found = [path for path in (main_root / "build").glob(pattern) if path.is_file()]
     if not list_found:
-        raise CommandError(f"{folder / CAPTURE_GLOB} 가 없다. App 을 -renderdoc 로 띄워 renderdoc.capture 로 뜨거나 캡처 경로를 준다")
+        raise CommandError(f"{main_root / 'build' / pattern} 가 없다. App 을 -renderdoc 로 띄워 renderdoc.capture 로 뜨거나 캡처 경로를 준다")
     return max(list_found, key=lambda path: path.stat().st_mtime)
 
 
@@ -176,8 +180,8 @@ def run_replay(qrenderdoc: Path, capture: Path, png: Path | None, timeout_second
         process = run_process([qrenderdoc, "--py", script], cwd=work, timeout_seconds=timeout_seconds, environment=environment)
         if process.timed_out:
             # shortcut: 분석 동의 창을 미리 알아내지 않는다(사용자 설정 폴더를 읽고 쓰지 않는다), 무인 체인에 넣을 때 설정을 넘기는 길을 찾는다
-            raise CommandError(f"qrenderdoc 이 {timeout_seconds:g} 초 안에 끝나지 않았다. 처음 띄운 qrenderdoc 은 분석 동의 창을 띄워 기다린다. "
-                               f"{qrenderdoc} 를 한 번 열어 답한 뒤 다시 돌린다")
+            raise CommandError(f"qrenderdoc 이 {timeout_seconds:g} 초 안에 끝나지 않았다. 처음 띄운 qrenderdoc 의 분석 동의 창 같은 UI 창이 기다리고 있을 수 있다. "
+                               f"{qrenderdoc} 를 한 번 열어 창에 답한 뒤 다시 돌린다")
         if not process.launched:
             raise CommandError(process.stderr)
         if not result_path.is_file():
@@ -209,8 +213,8 @@ class RenderDocInspectCommand(Command):
     help = "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --png)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("capture", nargs="?", type=Path, help="읽을 .rdc. 없으면 메인 작업 폴더 build/<프리셋>/Bin/Saved/RenderDoc 의 가장 최근 캡처")
-        parser.add_argument("--preset", default=RELEASE_PRESET, help="캡처를 찾을 빌드 프리셋(capture 를 주지 않았을 때)")
+        parser.add_argument("capture", nargs="?", type=Path, help="읽을 .rdc. 없으면 메인 작업 폴더 build/*/Bin/Saved/RenderDoc 의 가장 최근 캡처")
+        parser.add_argument("--preset", help="capture 를 주지 않았을 때 이 빌드 프리셋의 캡처만 본다")
         parser.add_argument("--events", action="store_true", help="모든 액션(이벤트 id · 이름)을 트리대로 찍는다")
         parser.add_argument("--png", type=Path, help="마지막 드로우 직후의 첫 렌더 타깃을 쓸 PNG")
         parser.add_argument("--timeout", type=float, default=300.0, help="qrenderdoc 을 기다릴 초(큰 캡처는 리플레이를 여는 데 오래 걸린다)")
@@ -222,7 +226,7 @@ class RenderDocInspectCommand(Command):
             self.parser.error(f"--png 는 .png 파일이어야 한다: {args.png}")
         qrenderdoc = find_replay_program(context.main_root)
         if args.capture is None:
-            capture = find_latest_capture(get_build_dir(args.preset, context.main_root) / "Bin" / "Saved" / "RenderDoc")
+            capture = find_latest_capture(context.main_root, args.preset)
         elif args.capture.is_file():
             capture = args.capture.resolve()
         else:
