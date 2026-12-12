@@ -4,6 +4,7 @@
 
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
@@ -286,8 +287,7 @@ namespace sw
                 const size_t texel = _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) );
                 for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
                 {
-                    _splatBytes[texel * SurfaceLayerWeights::kLayerCount + layer] =
-                        static_cast<uint8>( MathUtil::clamp( MathUtil::round( listWeight[texel].get( layer ) * 255.0f ), 0.0f, 255.0f ) );
+                    _splatBytes[texel * SurfaceLayerWeights::kLayerCount + layer] = unorm8::fromFloat( listWeight[texel].get( layer ) ).getRaw();
                 }
             }
         }

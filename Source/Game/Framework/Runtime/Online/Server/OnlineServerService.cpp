@@ -80,10 +80,8 @@ namespace sw
         public:
             static constexpr const utf8* kSubsystemName = "OnlineServer";
 
-            SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
             /** @brief 서버가 멈추기 전에 이 모듈이 내려가는 길에서도 빌린 문맥을 놓는다. 이미 멈췄으면 아무것도 하지 않는다. */
             void              stopSubsystem() override { _service.stopService(); }
-            void              shutdownSubsystem() override {}
             const utf8*       getSubsystemName() const override { return kSubsystemName; }
             SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kServer; }
 

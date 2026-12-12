@@ -914,7 +914,6 @@ namespace sw
         commandListForRecord()->ResourceBarrier( 1, &barrier );
     }
 
-    #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void D3D12RHICommandContext::fullBarrierNative()
     {
         // 레거시 배리어에는 전역 장벽이 없다. 리소스 없는 UAV 배리어("any UAV access could require the barrier")와 리소스 없는 앨리어싱 배리어("any tiled resource could
@@ -928,7 +927,6 @@ namespace sw
         arrBarrier[1].Aliasing.pResourceAfter  = nullptr;
         commandListForRecord()->ResourceBarrier( 2, arrBarrier );
     }
-    #endif
 
     void D3D12RHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {

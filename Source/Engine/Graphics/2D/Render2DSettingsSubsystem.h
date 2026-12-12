@@ -36,7 +36,6 @@ namespace sw
         Render2DSettingsSubsystem& operator=( const Render2DSettingsSubsystem& ) = delete;
 
         SubsystemInitResult     initializeSubsystem() override;
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 

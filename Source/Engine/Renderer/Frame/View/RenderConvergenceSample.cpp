@@ -38,9 +38,7 @@ namespace sw
             store( RenderConvergenceSample{} ); // 올리기 전에 읽어도 기본값이 온다
         }
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         void store( const RenderConvergenceSample& sample )
         {

@@ -256,9 +256,7 @@ namespace sw
         PhysicsPoseStorageSubsystem& operator=( const PhysicsPoseStorageSubsystem& ) = delete;
 
         // Subsystem — 세울 것이 없다(처음 받는 칸부터 페이지를 만든다).
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 차원 @p TDimension 의 칸 저장소입니다. */
         template <typename TDimension>

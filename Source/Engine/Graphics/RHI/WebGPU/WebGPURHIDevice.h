@@ -372,17 +372,15 @@ namespace sw
         [[nodiscard]] WGPUTextureFormat toTextureFormat( RHIFormat format ) const;
 
     protected:
-        bool               waitIdleInternal() override;
-        void               detachCommandRecordingInternal() override;
-        void*              getNativeDevice() const override { return _device; }
-        void*              getNativeContext() const override { return _frameEncoder; }
-        void*              getNativeCommandQueue() const override { return _queue; }
-        void*              getNativeTexturePointer( RHITextureHandle texture ) const override;
-        [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
-        void               beginFrameInternal() override;
-#if !defined( SW_SHIPPING )
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
-#endif
+        bool                         waitIdleInternal() override;
+        void                         detachCommandRecordingInternal() override;
+        void*                        getNativeDevice() const override { return _device; }
+        void*                        getNativeContext() const override { return _frameEncoder; }
+        void*                        getNativeCommandQueue() const override { return _queue; }
+        void*                        getNativeTexturePointer( RHITextureHandle texture ) const override;
+        [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        void                         beginFrameInternal() override;
+        void                         collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
         void                         endFrameInternal( bool vsync, bool bPresent ) override;
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;

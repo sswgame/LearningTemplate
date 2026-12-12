@@ -52,7 +52,6 @@ namespace sw
         DevFeatureRegistrySubsystem();
         ~DevFeatureRegistrySubsystem() override;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         /** @brief 붙은 기능을 모두 풉니다(기능 DLL 이 내려가며 떼지 못한 채 종료하는 길). 그 뒤 빼기는 남은 기능을 다시 붙이지 않는다. */
         void        shutdownSubsystem() override { setEngineRunning( false ); }
         const utf8* getSubsystemName() const override { return kSubsystemName; }

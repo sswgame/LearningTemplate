@@ -44,6 +44,15 @@ namespace sw
         static constexpr uint8 kMaxASCII = 0x7F;
 
         // 판정은 모두 ASCII 만 본다(로캘을 타는 `std::isalpha` 류를 쓰지 않는다). `utf8` · `utf16` · 코드 포인트 모두 받는다.
+        /**
+         * @brief ASCII(0 ~ 0x7F) 글자인지입니다. UTF-8 바이트면 한 바이트 글자이고, 아니면 다중 바이트 글자의 조각입니다.
+         * @details 부호 있는 `utf8` 의 음수(0x80 이상 바이트)는 부호 확장된 큰 값이 되어 false 다. 바이트마다 `< 0x80` 을 손으로 쓰지 않는다.
+         */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isASCII( const CharT ch ) noexcept
+        {
+            return static_cast<uint32>( ch ) <= kMaxASCII;
+        }
         template <typename CharT>
         [[nodiscard]] static constexpr bool isDigit( const CharT ch ) noexcept
         {
@@ -103,7 +112,7 @@ namespace sw
          */
         [[nodiscard]] static constexpr bool isXMLNameStartByte( const utf8 ch ) noexcept
         {
-            return isAlpha( ch ) || ch == '_' || ch == ':' || static_cast<uint8>( ch ) > kMaxASCII;
+            return isAlpha( ch ) || ch == '_' || ch == ':' || isASCII( ch ) == false;
         }
         /** @brief XML 1.0 이름의 바이트(NameChar)인지입니다 — 첫 바이트 집합에 숫자 · `-` · `.` 을 더한다. */
         [[nodiscard]] static constexpr bool isXMLNameByte( const utf8 ch ) noexcept { return isXMLNameStartByte( ch ) || isDigit( ch ) || ch == '-' || ch == '.'; }

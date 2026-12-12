@@ -61,7 +61,7 @@ namespace sw
     {
         const float3  path   = to - from;
         const float32 length = path.getLength();
-        if ( length <= 1.0e-5f )
+        if ( length <= MathUtil::kEpsilon )
             return false;
         Ray ray;
         ray._origin    = from;
@@ -123,7 +123,7 @@ namespace sw
             return Ballistics::computeLaunchDirection( origin, outAimPoint, projectileSpeed, gravityScale, false, outDirection );
         const float3  toAim  = outAimPoint - origin;
         const float32 length = toAim.getLength();
-        if ( length <= 1.0e-5f )
+        if ( length <= MathUtil::kEpsilon )
             return false;
         outDirection = toAim * ( 1.0f / length );
         return true;

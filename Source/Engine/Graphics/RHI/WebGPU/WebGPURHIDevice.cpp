@@ -1385,7 +1385,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 프레임
     // ------------------------------------------------------------------------------
-#if !defined( SW_SHIPPING )
     void WebGPURHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
@@ -1393,7 +1392,6 @@ namespace sw
         out.addReadRegistry( _bufferTable.getOccupancy() );
         out.addUAVRegistry( _uavTable.getOccupancy() );
     }
-#endif
 
     void WebGPURHIDevice::beginFrameInternal()
     {

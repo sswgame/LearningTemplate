@@ -59,9 +59,7 @@ namespace sw
          */
         [[nodiscard]] bool isModuleActive( string_view name ) const { return _resolution.isActive( name ); }
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
     private:
         ModuleTypeLoaderDelegate       _moduleTypeLoader;

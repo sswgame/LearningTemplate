@@ -28,7 +28,6 @@ namespace sw
 
         MemoryExportSubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         /** @brief 남은 쓰기를 기다립니다 — 파일이 반쯤 쓰인 채 프로세스가 끝나지 않게. */
         void        shutdownSubsystem() override;
         const utf8* getSubsystemName() const override { return kSubsystemName; }

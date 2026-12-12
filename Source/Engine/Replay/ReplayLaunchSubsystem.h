@@ -25,14 +25,12 @@ namespace sw
 
         ReplayLaunchSubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         /**
          * @brief 명령줄을 읽어 요청을 채웁니다. 어긋난 인자(재생과 기록을 함께, 재생 없이 `-replayExit`)면 오류를 남기고 false 입니다.
          * @details 게임의 리플레이 세션이 첫 씬에서 한 번 부른다. 기동 단계에는 명령줄 칸이 아직 범위에 걸리지 않아 그때 읽으면 요청이 말없이 비었다
          *          (언리얼도 `-demorec` 을 게임 인스턴스가 시작할 때 읽는다).
          */
         [[nodiscard]] bool readCommandLine();
-        void               shutdownSubsystem() override {}
         const utf8*        getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 틀 리플레이 파일입니다. 요청이 없으면 빈 경로입니다. */

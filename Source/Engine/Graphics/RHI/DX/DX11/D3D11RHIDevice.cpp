@@ -1043,7 +1043,6 @@ namespace sw
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
     }
 
-    #if !defined( SW_SHIPPING )
     void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
@@ -1051,7 +1050,6 @@ namespace sw
         out.addReadRegistry( _bufferRegistry.getOccupancy() );
         out.addUAVRegistry( _uavRegistry.getOccupancy() );
     }
-    #endif
 
     void D3D11RHIDevice::beginFrameInternal()
     {

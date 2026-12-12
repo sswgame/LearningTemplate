@@ -33,7 +33,6 @@ namespace sw
         CrashHandlerSubsystem& operator=( const CrashHandlerSubsystem& ) = delete;
 
         SubsystemInitResult initializeSubsystem() override;
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
         /** @brief 로거 뒤(보고 폴더가 로그 폴더다), 명령줄이 있으면 그 뒤에도 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;

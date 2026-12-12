@@ -101,7 +101,6 @@ namespace sw
                 pHistory->setCapacity( static_cast<uint32>( gv_stateHashHistory ) );
                 return SubsystemInitResult::Succeeded;
             }
-            void        shutdownSubsystem() override {}
             const utf8* getSubsystemName() const override { return kSubsystemName; }
         };
 

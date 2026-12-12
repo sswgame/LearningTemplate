@@ -47,9 +47,7 @@ namespace sw
         DevToolsHostSubsystem( const DevToolsHostSubsystem& )            = delete;
         DevToolsHostSubsystem& operator=( const DevToolsHostSubsystem& ) = delete;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 게임 창 개발 콘솔과 표준 입력 명령 채널을 세웁니다(App 이 호스트 서브시스템 `DevConsole` 자리에서 부른다). @p hostKind 가 Editor 면 입력은 받지 않고 시작 명령만 돌린다.

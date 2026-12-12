@@ -77,9 +77,7 @@ namespace sw
         /** @brief 대입을 금지합니다. */
         RHIBackendRegistrySubsystem& operator=( const RHIBackendRegistrySubsystem& ) = delete;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         // ------------------------------------------------------------------------------
         // 2) 등록, 조회, 생성

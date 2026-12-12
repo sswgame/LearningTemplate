@@ -131,7 +131,7 @@ namespace sw
         CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
         if ( pCamera == nullptr )
             return;
-        const float3 forward = ( _pose._lookAt - _pose._position ).normalizeOr( _playing.getDirection(), 1e-5f );
+        const float3 forward = ( _pose._lookAt - _pose._position ).normalizeOr( _playing.getDirection(), MathUtil::kEpsilon );
         pCamera->setWorldTransform( float4x4::makeWorld( _pose._position, forward, float3::Up ) );
     }
 } // namespace sw

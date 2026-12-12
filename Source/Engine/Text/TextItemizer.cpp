@@ -20,11 +20,8 @@ namespace sw
 
     bool TextItemizer::isNeutral( uint32 codepoint )
     {
-        if ( codepoint < 0x80u )
-        {
-            const bool bLetter = ( 'A' <= codepoint && codepoint <= 'Z' ) || ( 'a' <= codepoint && codepoint <= 'z' );
-            return bLetter == false;
-        }
+        if ( CharUtil::isASCII( codepoint ) )
+            return CharUtil::isAlpha( codepoint ) == false;
         const bool bLatin1Symbol         = ( 0x00A0u <= codepoint && codepoint <= 0x00BFu ) || codepoint == 0x00D7u || codepoint == 0x00F7u;
         const bool bGeneralPunctuation   = 0x2000u <= codepoint && codepoint <= 0x206Fu;
         const bool bCjkSymbol            = 0x3000u <= codepoint && codepoint <= 0x303Fu;

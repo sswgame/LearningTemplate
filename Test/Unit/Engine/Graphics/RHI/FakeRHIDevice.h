@@ -704,9 +704,7 @@ namespace sw::test
         void   copyBufferRegionNative( const RHICheckedBufferCopy& ) override { ++_copyRegionCount; }
         void   uavBarrierNative( const RHICheckedUAVBarrier& ) override { ++_uavBarrierNativeCount; }
         void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override {}
-#endif
         void updateConstantBufferNative( const RHICheckedBufferWrite& ) override { ++_constantWriteCount; }
         bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override { return ( _insideSuspendedPassMask & ( 1u << static_cast<uint32>( command ) ) ) != 0; }
 

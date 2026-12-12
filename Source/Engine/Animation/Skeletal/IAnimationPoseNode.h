@@ -294,7 +294,6 @@ namespace sw
         AnimationPoseNodeRegistrySubsystem();
 
         SubsystemInitResult initializeSubsystem() override { return _bEngineTypesRegistered == SW_TRUE ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 종류를 등록합니다. 이름이나 생성 함수가 없거나 같은 이름이 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */

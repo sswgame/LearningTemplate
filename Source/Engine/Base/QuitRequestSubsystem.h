@@ -25,9 +25,7 @@ namespace sw
 
         QuitRequestSubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 이번 프레임이 끝나면 루프를 끝내라고 요청합니다. 이미 요청이 있으면 처음 것의 코드를 둔다. 코드는 표(`ProcessExitCode`)의 것만 받는다. */
         void request( ProcessExitCode exitCode );

@@ -50,7 +50,6 @@ namespace sw
         MainWindowSubsystem( const MainWindowSubsystem& )            = delete;
         MainWindowSubsystem& operator=( const MainWindowSubsystem& ) = delete;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         /** @brief 창을 파괴합니다(네이티브 핸들을 놓고 객체를 지운다). 창을 쓰는 서브시스템은 이미 내려갔다. */
         void              shutdownSubsystem() override;
         const utf8*       getSubsystemName() const override { return kSubsystemName; }

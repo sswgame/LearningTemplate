@@ -30,9 +30,7 @@ namespace sw
         ObjectIDAllocatorSubsystem();
 
         // Subsystem — 세울 것이 없다.
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 새 오브젝트 id 입니다(0 은 쓰지 않는다). */
         uint64 allocateObjectID() { return _objectIDs.allocate(); }

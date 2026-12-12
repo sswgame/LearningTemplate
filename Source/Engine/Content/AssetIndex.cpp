@@ -62,9 +62,8 @@ namespace sw
         {
         }
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override { (void)replace( AssetIndex{} ); }
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        void        shutdownSubsystem() override { (void)replace( AssetIndex{} ); }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         AssetIndex replace( AssetIndex registry )
         {

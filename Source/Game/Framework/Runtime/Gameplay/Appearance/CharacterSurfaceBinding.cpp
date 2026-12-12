@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
@@ -149,12 +150,11 @@ namespace sw
     {
         const vector<float32>& listTexel = mask.getTexels();
         outListPixel.assign( listTexel.size() * 4, 0 );
-        const float32 scale = maxValue > 0.0f ? 255.0f / maxValue : 0.0f;
+        const float32 inverseMax = maxValue > 0.0f ? 1.0f / maxValue : 0.0f;
         for ( size_t texelIndex = 0; texelIndex < listTexel.size(); ++texelIndex )
         {
-            const float32 scaled             = MathUtil::clamp( listTexel[texelIndex] * scale, 0.0f, 255.0f );
-            outListPixel[texelIndex * 4]     = MathUtil::roundToInt<uint8>( scaled );
-            outListPixel[texelIndex * 4 + 3] = 255;
+            outListPixel[texelIndex * 4]     = unorm8::fromFloat( listTexel[texelIndex] * inverseMax ).getRaw();
+            outListPixel[texelIndex * 4 + 3] = unorm8::kMaxRaw;
         }
     }
 

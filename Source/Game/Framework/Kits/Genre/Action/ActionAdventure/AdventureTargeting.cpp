@@ -99,7 +99,7 @@ namespace sw
         float3        forward = _selector.hasTarget() ? float3{ _targetPosition._x - position._x, 0.0f, _targetPosition._z - position._z }
                                                       : float3{ cameraForward._x, 0.0f, cameraForward._z };
         const float32 length  = forward.getLength();
-        if ( length < 1.0e-5f )
+        if ( length < MathUtil::kEpsilon )
             return float3{};
         forward *= 1.0f / length;
         const float3 right{ forward._z, 0.0f, -forward._x };

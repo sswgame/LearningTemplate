@@ -24,12 +24,7 @@ namespace sw
             static constexpr int32 kFleeDirectionCount = 8;
 
             /** @brief XZ 평면으로 눕혀 길이를 1 로 만듭니다. 너무 짧으면 0 벡터를 반환합니다. */
-            static float3 flatten( const float3& direction )
-            {
-                const float3  flat{ direction._x, 0.0f, direction._z };
-                const float32 length = flat.getLength();
-                return length > 1.0e-5f ? float3{ flat._x / length, 0.0f, flat._z / length } : float3{};
-            }
+            static float3 flatten( const float3& direction ) { return float3{ direction._x, 0.0f, direction._z }.normalizeOr( float3{}, MathUtil::kEpsilon ); }
         };
     } // namespace
 } // namespace sw

@@ -59,13 +59,16 @@ namespace sw
         ~ISceneSubsystem() override = default;
 
         /** @brief 이번 프레임을 진행합니다(게임 스레드, 등록 줄의 단계에서). 매니저가 서브시스템 형식의 할당 태그(`kSubsystemMemoryTag`)를 걸고 부른다. */
-        virtual void update( GameSeconds deltaTime ) = 0;
+        virtual void update( GameSeconds deltaTime ) { (void)deltaTime; }
         /**
          * @brief `update` 가 워커에 넘긴 일을 기다리고 결과를 씁니다(게임 스레드, 등록 줄의 `_completeStep` 단계 본문 앞). 넘기는 일이 없는 서브시스템에는 불리지 않습니다.
          * @details 넘긴 일이 없는 프레임(빈 씬)에도 불린다 — 할 일이 없으면 바로 돌아온다. 씬을 비울 때(`onSceneCleared`)는 서브시스템이 스스로 기다린다.
          */
         virtual void completeFrameJob() {}
-        /** @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다. */
+        /**
+         * @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다.
+         * @details 순수 가상으로 둔다. 빈 기본값이면 씬 객체 핸들 · 캐시를 든 새 서브시스템이 비우기를 잊어도 컴파일되어 앞 씬의 상태가 다음 씬으로 샌다(`EditorSubsystem::resetToFreshEditor` 와 같은 근거).
+         */
         virtual void onSceneCleared() = 0;
         /**
          * @brief 지연 파괴가 오브젝트 @p listObjectID 를 놓았습니다(게임 스레드, `GameObjectManager::processDeferredDestruction` 끝 · 저장소 잠금 밖). 오브젝트 id 를 열쇠로 든 기록을 여기서 지웁니다.
@@ -102,10 +105,6 @@ namespace sw
         virtual void contributeParticles( ISceneParticleSink& sink ) const { (void)sink; }
         // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
 
-        /** @brief 씬 서브시스템은 만들 때(매니저의 생성자) 선다 — 따로 세울 것이 없으면 그대로 둔다. */
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        /** @brief 내릴 것은 소멸자가 놓는다(매니저가 범위를 역순으로 지운다). */
-        void                       shutdownSubsystem() override {}
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Scene;
 
     protected:

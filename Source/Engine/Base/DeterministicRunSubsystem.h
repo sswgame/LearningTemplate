@@ -142,9 +142,7 @@ namespace sw
 
         DeterministicRunSubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 지금 정책입니다. 아무도 채우지 않았으면(배포본) 기본값입니다. */
         [[nodiscard]] const DeterministicRunPolicy& getPolicy() const { return _policy; }

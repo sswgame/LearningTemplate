@@ -206,15 +206,18 @@ namespace sw
         Subsystem( const Subsystem& )            = delete;
         Subsystem& operator=( const Subsystem& ) = delete;
 
-        /** @brief 서브시스템을 세웁니다. 위상 순서로 불리고, 그동안 `getSubsystemMemoryTag` 가 걸립니다. */
-        virtual SubsystemInitResult initializeSubsystem() = 0;
+        /**
+         * @brief 서브시스템을 세웁니다. 위상 순서로 불리고, 그동안 `getSubsystemMemoryTag` 가 걸립니다.
+         * @details 세울 것이 없는 서브시스템이 많아 빈 기본값을 둔다(언리얼 `USubsystem::Initialize` · `Deinitialize` 도 빈 가상이다).
+         */
+        virtual SubsystemInitResult initializeSubsystem() { return SubsystemInitResult::Succeeded; }
         /**
          * @brief 종료 전 단계입니다 — 새 일 받기를 멈추고 남은 일을 비웁니다. 어느 `shutdownSubsystem` 보다도 먼저, 초기화에 성공한 것만 역순으로 불립니다.
          * @details 다른 서브시스템의 남은 일(완료 콜백)이 이 서브시스템을 부를 수 있으면 그 일을 여기서 비우고, 객체를 놓는 것은 `shutdownSubsystem` 에 둡니다.
          */
         virtual void stopSubsystem() {}
         /** @brief 세운 서브시스템을 내립니다. 모든 `stopSubsystem` 뒤에, 초기화에 성공한 것만 역순으로 불립니다. */
-        virtual void shutdownSubsystem() = 0;
+        virtual void shutdownSubsystem() {}
 
         /**
          * @brief 게임 인스턴스 수명의 상태를 비웁니다(`SubsystemLifetime::GameInstance` 만 재정의한다). 게임 스레드에서 초기화의 역순으로 불립니다.

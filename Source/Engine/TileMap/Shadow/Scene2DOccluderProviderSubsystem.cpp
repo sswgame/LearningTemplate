@@ -26,7 +26,6 @@ namespace sw
 
         explicit Scene2DOccluderProviderSubsystem( GameObjectManager& manager );
 
-        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void onSceneCleared() override {}
         void contributeLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const override;
 

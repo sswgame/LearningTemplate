@@ -3,6 +3,7 @@
 #include "Engine/Text/MSDF/MSDFShape.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 
 #include <limits>
 
@@ -536,7 +537,7 @@ namespace sw
                 }
             }
 
-            static uint8 quantize( float32 value ) { return MathUtil::roundToInt<uint8>( MathUtil::clamp( value, 0.0f, 1.0f ) * 255.0f ); }
+            static uint8 quantize( float32 value ) { return unorm8::fromFloat( value ).getRaw(); }
         };
     } // namespace
 } // namespace sw

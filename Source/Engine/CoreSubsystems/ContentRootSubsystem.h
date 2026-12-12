@@ -37,7 +37,6 @@ namespace sw
 
         /** @brief 콘텐츠 루트를 못 찾거나 빌드의 게임을 읽지 못하면 `Failed` 입니다(진단은 로거에 남는다). */
         SubsystemInitResult     initializeSubsystem() override;
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 

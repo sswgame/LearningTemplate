@@ -29,8 +29,6 @@ namespace
             static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
             static constexpr const utf8* kSubsystemName      = "ModuleRegistrarHeadsTestProbe";
 
-            SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-            void                shutdownSubsystem() override {}
             const utf8*         getSubsystemName() const override { return kSubsystemName; }
         };
 
@@ -42,7 +40,6 @@ namespace
             static constexpr const utf8* kSubsystemName      = "ModuleRegistrarHeadsTestFailing";
 
             SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Failed; }
-            void                shutdownSubsystem() override {}
             const utf8*         getSubsystemName() const override { return kSubsystemName; }
         };
 

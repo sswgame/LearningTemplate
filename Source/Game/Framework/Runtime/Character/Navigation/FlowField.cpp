@@ -155,10 +155,8 @@ namespace sw
         if ( direction == kNoDirection )
             return float3{ 0.0f, 0.0f, 0.0f };
         // 다음 칸 가운데를 향한다 — 칸 안의 어디에 있든 칸 사이를 미끄러지지 않고 가운데로 모인다.
-        const float3  toNext = grid.computeCellCenter( getNextCell( cell ) ) - worldPosition;
-        const float3  flat{ toNext._x, 0.0f, toNext._z };
-        const float32 length = flat.getLength();
-        return length > 1.0e-5f ? flat * ( 1.0f / length ) : float3{ 0.0f, 0.0f, 0.0f };
+        const float3 toNext = grid.computeCellCenter( getNextCell( cell ) ) - worldPosition;
+        return float3{ toNext._x, 0.0f, toNext._z }.normalizeOr( float3{}, MathUtil::kEpsilon );
     }
 
     bool FlowField::isStale( const NavGrid& grid ) const

@@ -59,7 +59,6 @@ namespace sw
 
         explicit SceneVFXProviderSubsystem( GameObjectManager& manager );
 
-        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void onSceneCleared() override {}
         void contributeLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const override;
         void contributeParticles( ISceneParticleSink& sink ) const override;

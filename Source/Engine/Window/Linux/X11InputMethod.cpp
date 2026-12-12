@@ -315,7 +315,7 @@ namespace sw
         KeySym           keySym{ 0 };
         const int32      byteCount = XLookupString( pEvent, arrBytes, static_cast<int32>( sizeof( arrBytes ) ), &keySym, nullptr );
         // ASCII 는 로캘과 무관하게 같은 바이트다(제어 문자 포함 - Win32 의 WM_CHAR 처럼 받는 쪽이 고른다). 그 밖의 바이트는 로캘 인코딩이라 키심으로 읽는다.
-        if ( byteCount == 1 && static_cast<uint8>( arrBytes[0] ) < 0x80 )
+        if ( byteCount == 1 && CharUtil::isASCII( arrBytes[0] ) )
         {
             _textSink( WindowTextInputKind::Commit, string_view( arrBytes, 1 ) );
             return;

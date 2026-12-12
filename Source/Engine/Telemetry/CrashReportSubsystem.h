@@ -93,9 +93,7 @@ namespace sw
         static constexpr uint64      kMaxLogBytes        = uint64{ 512 } * 1024u;
         static constexpr uint64      kMaxTextFileBytes   = uint64{ 1024 } * 1024u; ///< 컨텍스트 · 빵부스러기 · 매니페스트 읽기 상한(지난 실행이 쓴 디스크 글이다)
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         CrashReportSubsystem();
         ~CrashReportSubsystem() override;

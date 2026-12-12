@@ -316,10 +316,8 @@ namespace sw
          * @details 기본은 알릴 것이 없는 백엔드(SDR 만)의 길이다.
          */
         [[nodiscard]] virtual bool setDisplayMetadataInternal( const RHIDisplayMetadata& /*metadata*/ ) { return true; }
-#if !defined( SW_SHIPPING )
         /** @brief `setForcedHDROutput` 의 백엔드 훅입니다(`supportsForcedHDROutput` 가 참인 백엔드만 불린다). 주 스왑체인이 다음 능력 질의 · 색 공간 바꿈부터 듣는다. */
         virtual void setForcedHDROutputInternal( bool /*bForced*/ ) {}
-#endif
 
         /**
          * @brief `setVSync` 가 값을 기록한 뒤 부릅니다. 동기화를 프레젠트 인자로 고르는 백엔드(DXGI, GL)는 할 일이 없습니다.
@@ -1488,10 +1486,8 @@ namespace sw
         virtual void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) { executeCommandListInternal( pCmdList ); }
         /** @brief `submitAsyncCompute` 의 백엔드 몸통입니다. */
         virtual RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList );
-#if !defined( SW_SHIPPING )
-        /** @brief bindless 등록표의 공간별 점유를 @p out 에 더합니다(배포 제외). 백엔드가 자기 `_bindlessMutex` 아래에서 읽는다. 등록표가 없는 백엔드는 비워 둔다. */
+        /** @brief bindless 등록표의 공간별 점유를 @p out 에 더합니다. 백엔드가 자기 `_bindlessMutex` 아래에서 읽는다. 등록표가 없는 백엔드는 비워 둔다. */
         virtual void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const { (void)out; }
-#endif
 
         /**
          * @brief `initializeInternal` 안에서 단계 하나가 끝났음을 찍습니다(이름은 문자열 상수). `initialize` 가 끝나면 단계별 ms 를 한 줄(`RHI.InitPhasesMs`)로 남긴다.

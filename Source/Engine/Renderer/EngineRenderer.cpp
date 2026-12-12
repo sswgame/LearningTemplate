@@ -550,8 +550,6 @@ namespace sw
         {
         }
 
-        SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         span<const utf8* const> getSubsystemDependencies() const override

@@ -49,9 +49,7 @@ namespace sw
         {
         }
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 든 상태입니다. */
         std::atomic<uint8>& getState() { return _state; }

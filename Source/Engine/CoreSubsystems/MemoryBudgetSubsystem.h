@@ -31,7 +31,6 @@ namespace sw
 
         /** @brief 세울 것이 없다. 예산 표는 첫 프레임 끝에 건다(위 경고). */
         SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 

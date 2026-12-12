@@ -39,11 +39,9 @@ namespace sw
         uint8                                 _bVisible : 1;
         [[maybe_unused]] uint8                _reserved : 7;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
-        void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*         findGameInstanceState() const override;
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8* findGameInstanceState() const override;
 
         DebugOverlaySubsystem()
             : _mapFloat{}

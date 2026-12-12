@@ -67,7 +67,6 @@ namespace sw
         DebugHUDSubsystem( const DebugHUDSubsystem& )            = delete;
         DebugHUDSubsystem& operator=( const DebugHUDSubsystem& ) = delete;
 
-        SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                    shutdownSubsystem() override { shutdown(); }
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
