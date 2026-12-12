@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct GlobalVariableInternal
+        struct GlobalVariableInternal : private KeyIssuer<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
         {
             /** @brief 값 칸(`GlobalValueStorage<TBits>`, `getGlobalVariableData` 가 낸 주소)입니다. */
             template <typename TBits>
@@ -27,6 +27,12 @@ namespace sw
             {
                 return *static_cast<const GlobalValueStorage<TBits>*>( pData );
             }
+            /** @brief 값 칸 @p pData 에 @p bits 를 씁니다. 범위는 부른 쪽이 먼저 본다. */
+            template <typename TBits>
+            static void storeBits( void* pData, TBits bits )
+            {
+                getStorage<TBits>( pData ).storeBits( issueKey(), bits );
+            }
 
             /** @brief enum 칸은 크기가 같은 정수 칸이다(`GlobalValueBits`). */
             static void writeEnumValue( void* pData, uint32 typeSize, int32 assignedValue )
@@ -34,13 +40,13 @@ namespace sw
                 if ( pData == nullptr )
                     return;
                 if ( typeSize == 1 )
-                    getStorage<uint8>( pData ).storeBits( static_cast<uint8>( assignedValue ) );
+                    storeBits( pData, static_cast<uint8>( assignedValue ) );
                 else if ( typeSize == 2 )
-                    getStorage<uint16>( pData ).storeBits( static_cast<uint16>( assignedValue ) );
+                    storeBits( pData, static_cast<uint16>( assignedValue ) );
                 else if ( typeSize == 8 )
-                    getStorage<int64>( pData ).storeBits( static_cast<int64>( assignedValue ) );
+                    storeBits( pData, static_cast<int64>( assignedValue ) );
                 else
-                    getStorage<int32>( pData ).storeBits( assignedValue );
+                    storeBits( pData, assignedValue );
             }
 
             static int32 readEnumValue( const void* pData, uint32 typeSize )
@@ -135,7 +141,7 @@ namespace sw
                     bParsed = StringUtil::parseFloat( text, value );
                 if ( bParsed == false || isOutOfRange( info, value ) )
                     return false;
-                GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( value );
+                GlobalVariableInternal::storeBits<T>( info._pData, value );
                 return true;
             }
 
@@ -151,7 +157,7 @@ namespace sw
             static void writeDefault( GlobalVariableInfo& info )
             {
                 if ( std::holds_alternative<T>( info._defaultValue ) )
-                    GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( std::get<T>( info._defaultValue ) );
+                    GlobalVariableInternal::storeBits<T>( info._pData, std::get<T>( info._defaultValue ) );
             }
 
             static void addCommandLineArgument( CommandLine& commandLine, const GlobalVariableInfo& info )
@@ -171,7 +177,7 @@ namespace sw
                                      info._range._maxValue, formatValue( info ).c_str() );
                     return false;
                 }
-                GlobalVariableInternal::getStorage<T>( info._pData ).storeBits( value );
+                GlobalVariableInternal::storeBits<T>( info._pData, value );
                 return true;
             }
         };
@@ -452,12 +458,12 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Boolean )
                 return false;
-            GlobalVariableInternal::getStorage<bool>( _pData ).storeBits( assignedValue );
+            GlobalVariableInternal::storeBits<bool>( _pData, assignedValue );
         }
         else if constexpr ( std::is_same_v<T, int32> )
         {
             if ( _type == GlobalVariableType::Int32 && GlobalVariableScalarOps<int32>::isOutOfRange( *this, assignedValue ) == false )
-                GlobalVariableInternal::getStorage<int32>( _pData ).storeBits( assignedValue );
+                GlobalVariableInternal::storeBits<int32>( _pData, assignedValue );
             else if ( _type == GlobalVariableType::Enum )
                 GlobalVariableInternal::writeEnumValue( _pData, _typeSize, assignedValue );
             else
@@ -467,7 +473,7 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Float || GlobalVariableScalarOps<float32>::isOutOfRange( *this, assignedValue ) )
                 return false;
-            GlobalVariableInternal::getStorage<float32>( _pData ).storeBits( assignedValue );
+            GlobalVariableInternal::storeBits<float32>( _pData, assignedValue );
         }
         else
         {

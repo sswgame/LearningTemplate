@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -15,9 +16,35 @@ namespace sw
     struct NavMeshState;
     struct SceneTransformWrite;
 
-    class ByteReader;
     class INavCrowd;
     class NavMeshAgentComponent;
+    class StateIO;
+
+    enum class NavMoveStatus : uint8;
+
+    /**
+     * @brief 다음 틱을 바꾸는 에이전트 상태 하나입니다 — 컴포넌트의 이동 결과 칸과 군중 바이트(`INavCrowd::writeAgentState`, 백엔드 몫)입니다.
+     * @details 리플레이 키의 내비게이션 몫이 에이전트마다 싣는다(`SceneNavigationSubsystem::writeSimulationState`). 자리는 절대 좌표다 — 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다.
+     */
+    struct NavAgentSimulationState
+    {
+        float3        _destination{};
+        float3        _agentPosition{};
+        float3        _nextCorner{};
+        float3        _linkStart{};
+        float3        _linkEnd{};
+        float3        _velocity{};
+        float3        _desiredVelocity{};
+        float32       _linkProgress{ 0.0f };
+        uint32        _linkID{ 0 };
+        vector<uint8> _crowdBytes; ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
+        NavMoveStatus _moveStatus{};
+        bool          _bHasDestination{ false };
+        bool          _bOnNavMesh{ false };
+        bool          _bOnOffMeshLink{ false };
+
+        void serializeState( StateIO& io );
+    };
 
     /** @class NavAgentCrowdSync @brief 파일 머리말 참고. 상태가 없는 정적 함수 묶음입니다. */
     class SW_API NavAgentCrowdSync
@@ -38,15 +65,14 @@ namespace sw
         static void recordWrittenTransform( NavMeshAgentComponent& agent );
 
         /**
-         * @brief 다음 틱을 바꾸는 에이전트 상태 — 컴포넌트의 이동 결과 칸(목적지 · 속도 · 상태 · 링크)과 군중 바이트(`INavCrowd::writeAgentState`) — 를 @p outBytes 끝에 붙입니다.
+         * @brief 에이전트의 다음 틱을 바꾸는 상태를 @p outState 에 뜹니다.
          * @param pCrowd 에이전트가 든 군중(아직 들지 않았으면 nullptr — 군중 바이트가 빈다)
          */
-        static void writeAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, vector<uint8>& outBytes );
+        static void captureAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, NavAgentSimulationState& outState );
         /**
-         * @brief `writeAgentState` 의 짝입니다. 컴포넌트 칸은 바로 입히고 군중 바이트는 다음 `syncAgentIntoCrowd` 가 군중에 넣은 직후 입힙니다(목적지를 다시 요청하지 않는다).
-         * @details 군중에 든 에이전트면 부른 쪽이 먼저 군중에서 뺀다(`SceneNavigationSubsystem::releaseAgent`). @p pAgent 가 nullptr 이면 바이트만 읽어 넘긴다.
-         *          바이트가 깨졌으면 false 이고 에이전트는 그대로입니다.
+         * @brief `captureAgentState` 로 뜬 상태를 입힙니다. 컴포넌트 칸은 바로 입히고 군중 바이트는 다음 `syncAgentIntoCrowd` 가 군중에 넣은 직후 입힙니다(목적지를 다시 요청하지 않는다).
+         * @details 군중에 든 에이전트면 부른 쪽이 먼저 군중에서 뺀다(`SceneNavigationSubsystem::releaseAgent`). 값 검사는 읽기(`NavAgentSimulationState::serializeState`)가 마쳤다.
          */
-        [[nodiscard]] static bool readAgentState( NavMeshAgentComponent* pAgent, ByteReader& reader );
+        static void applyAgentState( NavMeshAgentComponent& agent, NavAgentSimulationState&& state );
     };
 } // namespace sw

@@ -8,8 +8,6 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Serialization/ByteReader.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
@@ -22,6 +20,8 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include <limits>
 
@@ -130,6 +130,37 @@ namespace sw
                 return index;
             }
         };
+
+        /** @brief 리플레이 키의 애니메이션 몫입니다(`AnimationSubsystem::writeSimulationState`). 유닛은 (주인 id, 컴포넌트 차례) 차례입니다. */
+        struct AnimationSimulationState
+        {
+            struct Unit
+            {
+                uint64 _objectID{ 0 };
+                uint64 _componentIndex{ 0 };
+                uint32 _phase{ 0 };
+            };
+            uint64       _frameIndex{ 0 };
+            uint64       _updateFrame{ 0 };
+            uint32       _nextUpdatePhase{ 0 };
+            vector<Unit> _listUnit;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void AnimationSimulationState::serializeState( StateIO& io )
+        {
+            io.value( _frameIndex );
+            io.value( _updateFrame );
+            io.value( _nextUpdatePhase );
+            io.list( _listUnit, sizeof( uint64 ) * 2 + sizeof( uint32 ), [&io]( Unit& unit )
+            {
+                io.value( unit._objectID );
+                io.value( unit._componentIndex );
+                io.value( unit._phase );
+            } );
+            io.end();
+        }
     } // namespace
 } // namespace sw
 
@@ -139,10 +170,10 @@ namespace sw
 
     bool AnimationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
-        outBytes.clear();
-        ByteOrderCodec::appendUint64( outBytes, _frameIndex );
-        ByteOrderCodec::appendUint64( outBytes, _updateFrame );
-        ByteOrderCodec::appendUint32( outBytes, _nextUpdatePhase );
+        AnimationSimulationState state;
+        state._frameIndex      = _frameIndex;
+        state._updateFrame     = _updateFrame;
+        state._nextUpdatePhase = _nextUpdatePhase;
         // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 (주인 id, 컴포넌트 차례) 차례로 적는다.
         vector<SkeletalMeshComponent*> listSkeletalMesh = _skeletalMeshList.getItems();
         VectorUtil::sort( listSkeletalMesh, []( const SkeletalMeshComponent* pLhs, const SkeletalMeshComponent* pRhs )
@@ -151,24 +182,26 @@ namespace sw
             const uint64 rhsID = pRhs->getOwner()->getObjectID();
             return lhsID != rhsID ? lhsID < rhsID : AnimationSystemInternal::findComponentIndex( *pLhs ) < AnimationSystemInternal::findComponentIndex( *pRhs );
         } );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listSkeletalMesh.size() ) );
+        state._listUnit.reserve( listSkeletalMesh.size() );
         for ( const SkeletalMeshComponent* pSkeletalMesh : listSkeletalMesh )
         {
-            ByteOrderCodec::appendUint64( outBytes, pSkeletalMesh->getOwner()->getObjectID() );
-            ByteOrderCodec::appendUint64( outBytes, AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ) );
-            ByteOrderCodec::appendUint32( outBytes, pSkeletalMesh->getUpdatePhase() );
+            state._listUnit.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner()->getObjectID(), AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
         }
+        Archive arch;
+        state.writeState( arch );
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         return true;
     }
 
     bool AnimationSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
     {
-        constexpr size_t kUnitBytes = sizeof( uint64 ) * 2 + sizeof( uint32 );
-        ByteReader       reader{ bytes.data(), bytes.size() };
-        const uint64     frameIndex      = reader.readUint64();
-        const uint64     updateFrame     = reader.readUint64();
-        const uint32     nextUpdatePhase = reader.readUint32();
-        const uint32     unitCount       = reader.readCount( kUnitBytes );
+        AnimationSimulationState state;
+        Archive                  arch( bytes.data(), bytes.size() );
+        if ( state.readState( arch ) == false )
+        {
+            SW_LOG_ERROR_ID( "AnimationSubsystem.SimulationStateUnread", "The animation state of the replay key could not be read - the animation is not restored" );
+            return false;
+        }
         // 지금 유닛을 (주인 id, 컴포넌트 차례)로 찾는다. 키의 주인 id 는 복원 표로 옮긴 뒤 짝짓는다.
         unordered_map<uint64, vector<SkeletalMeshComponent*>> mapOwnerUnit;
         for ( SkeletalMeshComponent* pSkeletalMesh : _skeletalMeshList.getItems() )
@@ -180,14 +213,12 @@ namespace sw
             SkeletalMeshComponent* _pSkeletalMesh;
             uint32                 _phase;
         };
-        vector<RestoredPhase> listPhase; // 다 읽고 맞춘 뒤에 입힌다(깨진 키가 반만 바꾸지 않게)
-        listPhase.reserve( unitCount );
-        for ( uint32 unitIndex = 0; unitIndex < unitCount && reader.hasFailed() == false; ++unitIndex )
+        vector<RestoredPhase> listPhase; // 다 맞춘 뒤에 입힌다(없는 유닛이 하나라도 있으면 아무것도 바꾸지 않게)
+        listPhase.reserve( state._listUnit.size() );
+        for ( const AnimationSimulationState::Unit& unit : state._listUnit )
         {
-            const uint64 savedID        = reader.readUint64();
-            const uint64 componentIndex = reader.readUint64();
-            const uint32 phase          = reader.readUint32();
-            const auto   mappedIt       = context._mapObjectID.find( savedID );
+            const uint64 componentIndex = unit._componentIndex;
+            const auto   mappedIt       = context._mapObjectID.find( unit._objectID );
             if ( mappedIt == context._mapObjectID.end() )
                 continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
             SkeletalMeshComponent* pFound  = nullptr;
@@ -205,16 +236,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "AnimationSubsystem.SimulationStateUnitMissing", "The replay key carries a skeletal mesh at component %# of object %# but the restored object has none there - the animation is not restored", componentIndex, mappedIt->second );
                 return false;
             }
-            listPhase.push_back( RestoredPhase{ pFound, phase } );
+            listPhase.push_back( RestoredPhase{ pFound, unit._phase } );
         }
-        if ( reader.isFullyRead() == false )
-        {
-            SW_LOG_ERROR_ID( "AnimationSubsystem.SimulationStateUnread", "The animation state of the replay key could not be read - the animation is not restored" );
-            return false;
-        }
-        _frameIndex      = frameIndex;
-        _updateFrame     = updateFrame;
-        _nextUpdatePhase = nextUpdatePhase;
+        _frameIndex      = state._frameIndex;
+        _updateFrame     = state._updateFrame;
+        _nextUpdatePhase = state._nextUpdatePhase;
         for ( const RestoredPhase& entry : listPhase )
         {
             entry._pSkeletalMesh->restoreUpdatePhase( entry._phase );

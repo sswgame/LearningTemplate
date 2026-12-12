@@ -123,7 +123,8 @@ namespace sw
      *          - 형식 안의 형식은 `io.value( _child )` 로 부른다. 바깥 사본 하나로 원자성이 끝나 안쪽은 사본을 또 만들지 않는다.
      *
      *          바이트 약속: 칸은 `Archive` 의 `<<` · `>>` 그대로 놓이고 개수는 uint32 다. 이름은 길이가 붙은 글자이고 빈 이름은 빈 글이다.
-     *          손으로 `writeState` · `readState` 를 짝지어 쓰는 모양은 린트(`code-patterns` 의 `statePair`)가 막는다.
+     *          손으로 `writeState` · `readState` 를 짝지어 쓰는 모양과, 이름이 다른 상태 바이트 함수(세이브 몫 · 리플레이 키 · 되감기 키)가 `ByteOrderCodec` · `ByteReader` 로
+     *          칸을 손으로 맞추는 모양은 린트(`code-patterns` 의 `statePair`)가 막는다. 그런 함수는 값 형식 하나에 `SW_DECLARE_STATE_IO` 를 달아 싣는다.
      */
     class SW_API StateIO final : public StateIOBase
     {

@@ -45,7 +45,9 @@ namespace sw
 
     void GameTimeScaleSubsystem::set( float32 scale )
     {
-        gv_timeScale = MathUtil::clamp( scale, kMinScale, kMaxScale );
+        // 바깥 입력(에디터 툴바 · 콘솔)은 범위로 자르고 받는다. 자른 뒤에도 범위 밖인 값은 NaN 뿐이다.
+        if ( gv_timeScale.trySet( MathUtil::clamp( scale, kMinScale, kMaxScale ) ) == false )
+            SW_LOG_ERROR_ID( "GameTimeScaleSubsystem.ScaleRefused", "시간 배율 %# 은 수가 아니라 받지 않는다 - 배율은 %# 그대로다", scale, getSetting() );
     }
 
     Subscription GameTimeScaleSubsystem::addPauseRequest( GamePauseReason reason )

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -263,21 +264,35 @@ namespace sw
     };
 
     /**
+     * @brief 관리자(.cpp)가 칸에 값을 바로 쓸 때 내는 열쇠입니다. 관리자는 범위(`GlobalVariableInfo::_range`)를 본 뒤에만 쓴다.
+     * @details 열쇠 없이 쓰는 공개 함수가 있으면 `gv_x.storeBits( v )` 가 범위 변수(`GlobalRangedValue`)의 `trySet` 을 비켜 간다. 열쇠는 관리자 .cpp 의 `KeyIssuer` 한 줄만 낸다.
+     */
+    class GlobalValueStoreKey final : public PassKey
+    {
+        friend class KeyIssuer<GlobalValueStoreKey>;
+
+        GlobalValueStoreKey() {} // NOLINT(modernize-use-equals-default): 사용자 제공 생성자라야 C++17 집합체가 아니다. 집합체면 아무나 `{}` 로 만든다
+    };
+
+    /**
      * @brief 값 전역 변수의 저장 칸 바탕입니다. 관리자(.cpp)는 C++ 형식을 모른 채 이 형식으로만 읽고 쓴다(enum 은 크기별 정수 칸).
      * @details 순서 없는(relaxed) 원자 읽기 · 쓰기다. 변수끼리 순서를 맞출 일이 없고, 4 바이트 relaxed 읽기는 보통 읽기와 같은 명령이다.
+     *          쓰기는 파생 형식(대입 · `trySet`)과 열쇠를 든 관리자만 한다.
      */
     template <typename TBits>
     class GlobalValueStorage
     {
     public:
         [[nodiscard]] TBits loadBits() const { return _bits.load( std::memory_order_relaxed ); }
-        void                storeBits( TBits bits ) { _bits.store( bits, std::memory_order_relaxed ); }
+        /** @brief 관리자의 쓰기입니다. 범위는 부른 쪽이 이미 봤다. */
+        void storeBits( const GlobalValueStoreKey& /*key*/, TBits bits ) { storeBits( bits ); }
 
     protected:
         explicit GlobalValueStorage( TBits bits )
             : _bits{ bits }
         {
         }
+        void storeBits( TBits bits ) { _bits.store( bits, std::memory_order_relaxed ); }
 
     private:
         atomic<TBits> _bits;
@@ -336,6 +351,46 @@ namespace sw
     };
 
     /**
+     * @brief 받는 값의 범위가 있는 int32 · float32 전역 변수(`SW_GLOBAL_VARIABLE_RANGE`)의 C++ 형식입니다. 범위는 이 칸이 들고, 코드가 값을 쓰는 길은 `trySet` 하나다.
+     * @details 대입(`gv_x = 3`)은 컴파일되지 않는다. 대입은 실패를 돌려줄 수 없어서 범위 밖 값을 조용히 넣거나 버리게 된다. 관리자 입구(콘솔 · 명령줄 · 에디터)도 같은 범위로
+     *          거절하고 값을 그대로 둔다(등록자가 이 칸에서 범위를 읽는다). 언리얼 콘솔 변수(`TConsoleVariableData::SetValue`)는 범위 없이 값을 넣어 읽는 쪽마다 자르는데,
+     *          여기서는 범위를 선언 한 곳에 두고 모든 쓰기 길이 그 범위로 거절한다. 범위 없는 변수(`GlobalValue<T>`)의 대입은 그대로다.
+     */
+    template <typename T>
+    class GlobalRangedValue final : public GlobalValueStorage<T>
+    {
+        static_assert( std::is_same_v<T, int32> || std::is_same_v<T, float32>, "GlobalRangedValue takes int32 or float32" );
+
+    public:
+        /** @brief 정의 매크로의 기본값과 범위를 받습니다. 기본값이 범위 안인지는 매크로의 `static_assert` 가 본다. */
+        GlobalRangedValue( T value, const GlobalVariableRange& range )
+            : GlobalValueStorage<T>{ value }
+            , _range{ range }
+        {
+        }
+        GlobalRangedValue( const GlobalRangedValue& )            = delete;
+        GlobalRangedValue& operator=( const GlobalRangedValue& ) = delete;
+        /** @brief 대입은 범위 밖 값을 알릴 길이 없어 막는다. `trySet` 을 쓴다. */
+        GlobalRangedValue& operator=( T value ) = delete;
+
+        /** @brief 지금 값입니다. */
+        operator T() const { return this->loadBits(); } // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
+        /** @brief @p value 가 범위 안이면 쓰고 true 입니다. 범위 밖(NaN 포함)이면 값을 그대로 두고 false 입니다. 변경 콜백은 부르지 않는다. */
+        [[nodiscard]] bool trySet( T value )
+        {
+            if ( _range.contains( static_cast<float64>( value ) ) == false )
+                return false;
+            this->storeBits( value );
+            return true;
+        }
+        /** @brief 선언한 범위입니다. */
+        const GlobalVariableRange& getRange() const { return _range; }
+
+    private:
+        const GlobalVariableRange _range;
+    };
+
+    /**
      * @brief 정의 매크로의 첫 인자(@p T)로 선언할 C++ 형식입니다. 글 형식(`GlobalString` 계열)은 그대로, 나머지는 `GlobalValue<T>` 다.
      * @details 매크로 첫 인자는 `bool` · enum 이름 그대로 둔다. `#type` 이 enum 이름이 되고, 스크립트(`launch-args` · 배포 검사)가 그 글을 읽는다.
      */
@@ -363,6 +418,17 @@ namespace sw
     {
         return &variable;
     }
+    /** @brief 범위 변수의 칸 주소입니다. 관리자는 범위 없는 칸과 같은 바탕(`GlobalValueStorage<T>`)으로 읽고 쓴다. */
+    template <typename T>
+    GlobalValueStorage<T>* getGlobalVariableData( GlobalRangedValue<T>& variable )
+    {
+        return &variable;
+    }
+    template <typename T>
+    const GlobalValueStorage<T>* getGlobalVariableData( const GlobalRangedValue<T>& variable )
+    {
+        return &variable;
+    }
     /** @brief 글 변수의 칸 주소입니다. */
     template <typename T, typename = std::enable_if_t<std::is_base_of_v<GlobalString, std::remove_const_t<T>>>>
     T* getGlobalVariableData( T& variable )
@@ -370,7 +436,19 @@ namespace sw
         return &variable;
     }
 
-    /** @brief 칸 형식(`GlobalValue<T>` · 글 형식)에서 값 형식(`GlobalVariableTraits` 의 키)을 얻습니다. */
+    /** @brief 칸이 선언한 범위입니다. 범위 변수(`GlobalRangedValue`)만 범위가 있고 나머지는 끝이 없다. 등록이 이것으로 읽어 범위는 칸 한 곳에만 있다. */
+    template <typename TStorage>
+    GlobalVariableRange getGlobalVariableRange( const TStorage& /*variable*/ )
+    {
+        return GlobalVariableRange{};
+    }
+    template <typename T>
+    GlobalVariableRange getGlobalVariableRange( const GlobalRangedValue<T>& variable )
+    {
+        return variable.getRange();
+    }
+
+    /** @brief 칸 형식(`GlobalValue<T>` · `GlobalRangedValue<T>` · 글 형식)에서 값 형식(`GlobalVariableTraits` 의 키)을 얻습니다. */
     template <typename TStorage>
     struct GlobalVariableValueOf
     {
@@ -378,6 +456,11 @@ namespace sw
     };
     template <typename T>
     struct GlobalVariableValueOf<GlobalValue<T>>
+    {
+        using Type = T;
+    };
+    template <typename T>
+    struct GlobalVariableValueOf<GlobalRangedValue<T>>
     {
         using Type = T;
     };
@@ -393,7 +476,7 @@ namespace sw
         string                                     _enumType;
         string                                     _moduleName;
         uint32                                     _typeSize{ 4 };
-        GlobalVariableRange                        _range{}; ///< 받는 값의 범위(범위 정의 매크로가 적는다, 없으면 끝이 없다)
+        GlobalVariableRange                        _range{}; ///< 받는 값의 범위. 등록이 칸(`GlobalRangedValue`)에서 옮겨 적는다(범위 없는 칸은 끝이 없다)
         /**
          * @brief 테스트용(`SW_TEST_GLOBAL_VARIABLE`)이면 true 입니다.
          * @details 에디터 목록과 프리셋에서 빠집니다. 실행 인자(`-gv_*`)와 `findVariable` 은 그대로 됩니다.
@@ -537,15 +620,14 @@ namespace sw
         [[nodiscard]] bool applyPendingEnumText();
 
         /**
-         * @brief 새 전역 변수를 등록합니다. 칸은 `GlobalValue<T>` 나 글 형식이고, 저장 형식 · 크기는 칸 형식이 정한다. @p bTestOnly 는 테스트용 매크로로 선언한 변수면 true 입니다.
+         * @brief 새 전역 변수를 등록합니다. 칸은 `GlobalValue<T>` · `GlobalRangedValue<T>` 나 글 형식이고, 저장 형식 · 크기 · 범위는 칸이 정한다. @p bTestOnly 는 테스트용 매크로로 선언한 변수면 true 입니다.
          * @details 맨 `int32` · `bool` 칸은 받지 않는다(컴파일 오류) — 관리자는 칸을 원자로 읽고 쓴다. enum 칸은 @p enumType 에 리플렉션 enum 이름을 준다.
          */
         template <typename TStorage>
-        [[nodiscard]] bool registerVariable( string_view name, TStorage& variable, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType = "", string_view moduleName = "", bool bTestOnly = false,
-                                             const GlobalVariableRange& range = GlobalVariableRange{} )
+        [[nodiscard]] bool registerVariable( string_view name, TStorage& variable, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType = "", string_view moduleName = "", bool bTestOnly = false )
         {
             using Traits = GlobalVariableTraits<typename GlobalVariableValueOf<TStorage>::Type>;
-            return registerStorage( name, Traits::kType, getGlobalVariableData( variable ), defaultValue, description, enumType, moduleName, Traits::kTypeSize, bTestOnly, range );
+            return registerStorage( name, Traits::kType, getGlobalVariableData( variable ), defaultValue, description, enumType, moduleName, Traits::kTypeSize, bTestOnly, getGlobalVariableRange( variable ) );
         }
 
         /**
@@ -673,7 +755,7 @@ namespace sw
         const utf8*                                _pEnumType;
         const utf8*                                _pModuleName; ///< 정의한 대상의 런타임 모듈 이름(`SW_REGISTRAR_MODULE`)
         uint32                                     _typeSize;
-        GlobalVariableRange                        _range;     ///< 범위 정의 매크로가 적은 범위(일반 정의는 끝이 없다)
+        GlobalVariableRange                        _range;     ///< 칸이 선언한 범위(`getGlobalVariableRange`, 범위 없는 칸은 끝이 없다)
         bool                                       _bTestOnly; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         GlobalVariableRegistrar*                   _pNext;
 
@@ -685,13 +767,13 @@ namespace sw
          * @brief 정의 매크로가 부르는 오버로드입니다. 저장 타입과 크기는 `GlobalVariableTraits<T>` 가, 기본값은 지금 @p variable 의 값이 정합니다.
          * @details 매크로가 변수를 기본값으로 초기화한 바로 다음 줄에서 만들어지므로(같은 TU 의 정적 초기화는 선언 순서다) 읽는 값이 곧 기본값이다.
          *          @p pTypeName 은 매크로 첫 인자의 문자열(`#type`)이고 enum 일 때만 남긴다. 에디터와 명령줄이 그 이름으로 리플렉션 enum 테이블을 찾는다.
-         *          @p pModuleName 은 매크로가 넘기는 `SW_REGISTRAR_MODULE` 이다. @p range 는 범위 정의 매크로만 준다.
+         *          @p pModuleName 은 매크로가 넘기는 `SW_REGISTRAR_MODULE` 이다. 범위는 칸(`GlobalRangedValue`)에서 읽는다.
          */
         template <typename TStorage>
-        GlobalVariableRegistrar( const utf8* pName, TStorage& variable, const utf8* pTypeName, const utf8* pDescription, const utf8* pModuleName, bool bTestOnly, const GlobalVariableRange& range = GlobalVariableRange{} )
+        GlobalVariableRegistrar( const utf8* pName, TStorage& variable, const utf8* pTypeName, const utf8* pDescription, const utf8* pModuleName, bool bTestOnly )
             : GlobalVariableRegistrar( pName, GlobalVariableTraits<typename GlobalVariableValueOf<TStorage>::Type>::kType, getGlobalVariableData( variable ), readDefault( variable ), pDescription,
                                        GlobalVariableTraits<typename GlobalVariableValueOf<TStorage>::Type>::kType == GlobalVariableType::Enum ? pTypeName : "", pModuleName,
-                                       GlobalVariableTraits<typename GlobalVariableValueOf<TStorage>::Type>::kTypeSize, bTestOnly, range )
+                                       GlobalVariableTraits<typename GlobalVariableValueOf<TStorage>::Type>::kTypeSize, bTestOnly, getGlobalVariableRange( variable ) )
         {
         }
 
@@ -719,6 +801,7 @@ namespace sw
 // `SW_TEST_GLOBAL_VARIABLE`         테스트용: 벤치 · 자동화 · 진단 스위치. 에디터 목록 · 프리셋에서 빠지고(`_bTestOnly`), **Shipping 에서는
 //                                   등록되지 않아** 기본값으로만 읽힌다(실행 인자로도 에디터로도 못 바꾼다).
 // `SW_EXTERN_GLOBAL_VARIABLE`       다른 TU 에서 참조한다. 종류와 상관없이 같다. 타입이 정의와 어긋나면 안 된다.
+// `SW_GLOBAL_VARIABLE_RANGE`        범위가 있는 int32 · float32(`GlobalRangedValue`). 참조는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE`, 쓰기는 `trySet` 하나다.
 //
 //     SW_GLOBAL_VARIABLE( int32, gv_viewMode, 0, "…" );
 //     SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::DirectX12, "…" );   // enum — `#type` 이 리플렉션 enum 이름이다
@@ -756,16 +839,16 @@ namespace sw
     static_assert( std::is_same_v<type, ::int32> || std::is_same_v<type, ::float32>, #name ": a range is declared only for int32 and float32 variables" ); \
     static_assert( ( minValue ) <= ( defaultValue ) && ( defaultValue ) <= ( maxValue ), #name ": the default value is outside the declared range" )
 
-#define SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, bTestOnly )            \
-    SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue );                                   \
-    extern ::sw::GlobalVariableStorage<type> name;                                                                    \
-    ::sw::GlobalVariableStorage<type>        name = ( defaultValue );                                                 \
-    static ::sw::GlobalVariableRegistrar     sw_reg_##name( #name, name, #type, desc, SW_REGISTRAR_MODULE, bTestOnly, \
-                                                            ::sw::GlobalVariableRange{ static_cast<::float64>( minValue ), static_cast<::float64>( maxValue ) } )
+#define SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, bTestOnly )                                                              \
+    SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue );                                                                                     \
+    extern ::sw::GlobalRangedValue<type> name;                                                                                                                          \
+    ::sw::GlobalRangedValue<type>        name( ( defaultValue ), ::sw::GlobalVariableRange{ static_cast<::float64>( minValue ), static_cast<::float64>( maxValue ) } ); \
+    static ::sw::GlobalVariableRegistrar sw_reg_##name( #name, name, #type, desc, SW_REGISTRAR_MODULE, bTestOnly )
 
 /**
  * @brief 받는 값의 범위(양 끝 포함)가 있는 int32 · float32 전역 변수를 정의합니다: `( type, name, defaultValue, desc, minValue, maxValue )`.
  * @details 값을 받는 입구가 범위 밖 값을 거절하므로(`GlobalVariableRange`) 읽는 쪽은 `MathUtil::clamp` · `max` 로 다시 자르지 않는다. 끝이 없는 쪽은 `MathUtil::kMaxInt32` 를 적는다.
+ *          변수 형식은 `GlobalRangedValue<type>` 이라 코드는 대입하지 못하고 `trySet` 으로 쓴다. 다른 TU 는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE` 로 참조한다.
  *          앞 네 인자의 차례는 `SW_GLOBAL_VARIABLE` 과 같다(실행 인자 도구 `Tools/launch-args` 가 같은 자리에서 읽는다).
  */
 #define SW_GLOBAL_VARIABLE_RANGE( type, name, defaultValue, desc, minValue, maxValue ) SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, false )
@@ -788,6 +871,9 @@ namespace sw
         SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue );         \
         extern const type name;                                                                 \
         const type        name = ( defaultValue )
+    #define SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE( type, name )                    \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE" ); \
+        extern const type name
 #else
     #define SW_TEST_GLOBAL_VARIABLE( type, name, defaultValue, desc ) \
         SW_DEV_REGISTRATION_PATH_CHECK( "SW_TEST_GLOBAL_VARIABLE" );  \
@@ -799,9 +885,18 @@ namespace sw
     #define SW_TEST_GLOBAL_VARIABLE_RANGE( type, name, defaultValue, desc, minValue, maxValue ) \
         SW_DEV_REGISTRATION_PATH_CHECK( "SW_TEST_GLOBAL_VARIABLE_RANGE" );                      \
         SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, true )
+    /** @brief 다른 TU 에서 범위가 있는 테스트용 전역 변수(`SW_TEST_GLOBAL_VARIABLE_RANGE`)를 참조합니다: `( type, name )`. Shipping 에서는 상수 참조다. */
+    #define SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE( type, name )                    \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE" ); \
+        extern ::sw::GlobalRangedValue<type> name
 #endif
 
 // NOLINTEND(bugprone-macro-parentheses)
 
 /** @brief 다른 TU 에서 일반 전역 변수(`SW_GLOBAL_VARIABLE`)를 참조합니다: `( type, name )`. 테스트용 변수는 `SW_EXTERN_TEST_GLOBAL_VARIABLE` 로 참조합니다. */
 #define SW_EXTERN_GLOBAL_VARIABLE( type, name ) extern ::sw::GlobalVariableStorage<type> name
+/**
+ * @brief 다른 TU 에서 범위가 있는 전역 변수(`SW_GLOBAL_VARIABLE_RANGE`)를 참조합니다: `( type, name )`. 정의와 형식(`GlobalRangedValue`)이 같아야 한다.
+ * @details 일반 참조로 적으면 MSVC 는 링크에서 멈추지만(변수 이름에 형식이 든다) Itanium ABI(Linux · Android)는 이름에 형식이 없어 조용히 어긋난다. 정의 TU 가 같은 헤더를 보면 컴파일이 잡는다.
+ */
+#define SW_EXTERN_GLOBAL_VARIABLE_RANGE( type, name ) extern ::sw::GlobalRangedValue<type> name

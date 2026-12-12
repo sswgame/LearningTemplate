@@ -16,6 +16,16 @@
 
 namespace
 {
+    /** @brief 열쇠 없이 칸에 바로 쓰는 `storeBits( bits )` 를 밖에서 부를 수 있는지 봅니다(접근 검사도 대입 실패로 친다). */
+    template <typename TStorage, typename = void>
+    struct HasOpenStoreBits : std::false_type
+    {
+    };
+    template <typename TStorage>
+    struct HasOpenStoreBits<TStorage, std::void_t<decltype( std::declval<TStorage&>().storeBits( std::declval<int32>() ) )>> : std::true_type
+    {
+    };
+
     /**
      * @brief 지역 `GlobalVariableManager` 하나에 네 종류(불리언 · 정수 · 실수 · 문자열) 변수를 등록한 테스트 바탕입니다.
      * @details 프로세스의 매니저(Engine 이 든다)를 쓰지 않으므로 테스트끼리 값을 나누지 않습니다. 정의 매크로가 정적 등록자를 거쳐 기동 때
@@ -585,11 +595,11 @@ SW_TEST_CASE( GlobalSecretTest, TextFormIsMaskedAndMaskIsRejected )
 SW_TEST_CASE( GlobalVariableTest, DeclaredRangeRejectsOutsideValuesAtEveryInput )
 {
     SW_EXPECT_LOG( "GlobalVariableManager.OutOfRange" ); // 엔진 명령줄의 범위 밖 값을 오류로 알린다
-    sw::GlobalVariableManager manager;
-    sw::GlobalValue<int32>    count{ 2 };
-    sw::GlobalValue<float32>  opacity{ 0.5f };
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testRangeCount", count, int32{ 2 }, "", "", "", false, sw::GlobalVariableRange{ 1.0, 4.0 } ) );
-    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testRangeOpacity", opacity, 0.5f, "", "", "", false, sw::GlobalVariableRange{ 0.0, 1.0 } ) );
+    sw::GlobalVariableManager        manager;
+    sw::GlobalRangedValue<int32>   count{ 2, sw::GlobalVariableRange{ 1.0, 4.0 } };
+    sw::GlobalRangedValue<float32> opacity{ 0.5f, sw::GlobalVariableRange{ 0.0, 1.0 } };
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testRangeCount", count, int32{ 2 }, "" ) ); // 범위는 칸에서 읽는다
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testRangeOpacity", opacity, 0.5f, "" ) );
     sw::GlobalVariableInfo* pCount   = manager.findVariable( "gv_testRangeCount" );
     sw::GlobalVariableInfo* pOpacity = manager.findVariable( "gv_testRangeOpacity" );
     SW_REQUIRE_NOT_NULL( pCount );
@@ -622,4 +632,42 @@ SW_TEST_CASE( GlobalVariableTest, DeclaredRangeRejectsOutsideValuesAtEveryInput 
     cmd.parse( 2, argv, makeGlobalVariableTestBaseFolder() );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( count ) );
+}
+
+// 범위 변수는 대입이 컴파일되지 않는다(쓰기는 `trySet` 하나). 범위 없는 변수의 대입은 그대로다.
+static_assert( std::is_assignable_v<sw::GlobalRangedValue<int32>&, int32> == false, "a ranged global variable must not take a plain assignment" );
+static_assert( std::is_assignable_v<sw::GlobalRangedValue<float32>&, float32> == false, "a ranged global variable must not take a plain assignment" );
+static_assert( std::is_assignable_v<sw::GlobalValue<int32>&, int32>, "an unranged global variable keeps its assignment" );
+// 칸 바탕의 열쇠 없는 쓰기가 열려 있으면 `gv_x.storeBits( v )` 가 `trySet` 의 범위 검사를 비켜 간다. 쓰기 열쇠는 관리자 .cpp 만 낸다.
+static_assert( HasOpenStoreBits<sw::GlobalRangedValue<int32>>::value == false, "a ranged global variable must not take a key-less store" );
+static_assert( HasOpenStoreBits<sw::GlobalValueStorage<int32>>::value == false, "the storage base must not take a key-less store" );
+static_assert( std::is_constructible_v<sw::GlobalValueStoreKey> == false, "only the manager issues the store key" );
+
+/**
+ * @brief 코드가 범위 변수에 쓰는 길(`trySet`)은 범위 밖 값과 NaN 을 거절하고 값을 그대로 둔다. 양 끝 값은 받고, 등록한 정보도 칸의 범위를 읽는다
+ * @details 대입(`gv_x = 값`)이 열려 있으면 코드가 입구의 범위 검사를 비켜 간다. 변이: `trySet` 이 범위를 보지 않으면 첫 거절 단언이 진다.
+ */
+SW_TEST_CASE( GlobalVariableTest, RangedValueSetRejectsOutsideValues )
+{
+    sw::GlobalRangedValue<int32>   count{ 2, sw::GlobalVariableRange{ 1.0, 4.0 } };
+    sw::GlobalRangedValue<float32> opacity{ 0.5f, sw::GlobalVariableRange{ 0.0, 1.0 } };
+
+    SW_EXPECT_FALSE( count.trySet( 0 ) );
+    SW_EXPECT_FALSE( count.trySet( 5 ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( count ) );
+    SW_EXPECT_TRUE( count.trySet( 4 ) );
+    SW_EXPECT_EQUAL( 4, static_cast<int32>( count ) );
+
+    SW_EXPECT_FALSE( opacity.trySet( 1.5f ) );
+    SW_EXPECT_FALSE( opacity.trySet( std::numeric_limits<float32>::quiet_NaN() ) );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( opacity ), 1e-6f );
+    SW_EXPECT_TRUE( opacity.trySet( 0.0f ) );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( opacity ), 1e-6f );
+
+    sw::GlobalVariableManager manager;
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testRangedSet", count, int32{ 2 }, "" ) );
+    const sw::GlobalVariableInfo* pInfo = manager.findVariableOf( count );
+    SW_REQUIRE_NOT_NULL( pInfo );
+    SW_EXPECT_NEAR( 1.0, pInfo->_range._minValue, 1e-9 );
+    SW_EXPECT_NEAR( 4.0, pInfo->_range._maxValue, 1e-9 );
 }

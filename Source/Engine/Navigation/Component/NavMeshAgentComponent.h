@@ -212,7 +212,7 @@ namespace sw
         PROPERTY( Transient )
         float3 _routeTarget; ///< 먼 경로 — 군중에 건 중간 목표
         PROPERTY( Transient )
-        vector<uint8> _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`NavAgentCrowdSync::readAgentState`)
+        vector<uint8> _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`NavAgentCrowdSync::applyAgentState`)
         PROPERTY( Transient )
         NavCrowdAgentID _crowdAgentID;
         PROPERTY( Transient )

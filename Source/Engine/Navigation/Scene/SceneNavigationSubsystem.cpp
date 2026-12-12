@@ -6,8 +6,6 @@
 #include "Core/File/ByteRange.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
@@ -37,14 +35,39 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
     namespace
     {
         constexpr float32 kNavIndexCellPerTile = 0.25f; ///< 기하 색인 셀은 타일보다 잘게 나눈다 — 타일 하나가 몇 셀만 훑게
-        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다. 에이전트 칸(`NavAgentCrowdSync::writeAgentState`)을 바꾸면 판을 올린다 — 옛 키는 읽지 않고 거절한다. */
+        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다. 에이전트 칸(`NavAgentSimulationState`)을 바꾸면 판을 올린다 — 옛 키는 읽지 않고 거절한다. */
         constexpr FormatDesc kSimulationStateFormat{ "SWNS" };
+
+        /** @brief 리플레이 키의 내비게이션 몫입니다. 에이전트는 주인 id 차례입니다. */
+        struct NavSimulationState
+        {
+            struct Agent
+            {
+                uint64                  _objectID{ 0 };
+                NavAgentSimulationState _state;
+            };
+            vector<Agent> _listAgent;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void NavSimulationState::serializeState( StateIO& io )
+        {
+            io.list( _listAgent, sizeof( uint64 ), [&io]( Agent& agent )
+            {
+                io.value( agent._objectID );
+                io.value( agent._state );
+            } );
+            io.end();
+        }
     } // namespace
 } // namespace sw
 
@@ -125,14 +148,19 @@ namespace sw
         vector<NavMeshAgentComponent*> listAgent = _listAgent;
         VectorUtil::sort( listAgent, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
         { return pLhs->getOwner()->getObjectID() < pRhs->getOwner()->getObjectID(); } );
-        kSimulationStateFormat.write( outBytes );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listAgent.size() ) );
+        NavSimulationState state;
+        state._listAgent.reserve( listAgent.size() );
         for ( const NavMeshAgentComponent* pAgent : listAgent )
         {
-            const INavCrowd* pCrowd = pAgent->_crowdIndex < _listRuntime.size() ? _listRuntime[pAgent->_crowdIndex]->_pCrowd.get() : nullptr;
-            ByteOrderCodec::appendUint64( outBytes, pAgent->getOwner()->getObjectID() );
-            NavAgentCrowdSync::writeAgentState( *pAgent, pCrowd, outBytes );
+            const INavCrowd*           pCrowd = pAgent->_crowdIndex < _listRuntime.size() ? _listRuntime[pAgent->_crowdIndex]->_pCrowd.get() : nullptr;
+            NavSimulationState::Agent& entry  = state._listAgent.emplace_back();
+            entry._objectID                   = pAgent->getOwner()->getObjectID();
+            NavAgentCrowdSync::captureAgentState( *pAgent, pCrowd, entry._state );
         }
+        Archive arch;
+        arch.writeFormatHead( kSimulationStateFormat );
+        state.writeState( arch );
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         restartCrowdPathSearches();
         _bFinishTileJobs = SW_TRUE;
         return true;
@@ -156,34 +184,40 @@ namespace sw
         {
             mapAgent.emplace( pAgent->getOwner()->getObjectID(), pAgent );
         }
-        // 두 번 읽는다. 첫 번은 에이전트 없이 끝까지 읽어 보기만 하고, 다 맞을 때만 둘째 번이 입힌다 — 가운데 에이전트에서 깨지면 앞 에이전트만 바뀐 채 남는다.
-        for ( const bool bApply : { false, true } )
+        // 끝까지 읽고 에이전트를 모두 짝지은 뒤에만 입힌다 — 가운데 에이전트에서 깨지면 앞 에이전트만 바뀐 채 남는다.
+        Archive arch( bytes.data(), bytes.size() );
+        if ( arch.readFormatHead( kSimulationStateFormat, "navigation state of the replay key" ) == false )
+            return false;
+        NavSimulationState state;
+        if ( state.readState( arch ) == false )
         {
-            ByteReader reader{ bytes.data(), bytes.size() };
-            if ( kSimulationStateFormat.read( reader, "navigation state of the replay key" ) == false )
-                return false;
-            const uint32 agentCount = reader.readUint32();
-            for ( uint32 agentIndex = 0; agentIndex < agentCount && reader.hasFailed() == false; ++agentIndex )
+            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateUnread", "The navigation state of the replay key could not be read - the navigation is not restored" );
+            return false;
+        }
+        struct MatchedAgent
+        {
+            NavMeshAgentComponent*   _pAgent;
+            NavAgentSimulationState* _pState;
+        };
+        vector<MatchedAgent> listMatched;
+        listMatched.reserve( state._listAgent.size() );
+        for ( NavSimulationState::Agent& entry : state._listAgent )
+        {
+            const auto mappedIt = mapObjectID.find( entry._objectID );
+            if ( mappedIt == mapObjectID.end() )
+                continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
+            const auto agentIt = mapAgent.find( mappedIt->second );
+            if ( agentIt == mapAgent.end() )
             {
-                const uint64 savedID  = reader.readUint64();
-                const auto   mappedIt = mapObjectID.find( savedID );
-                const auto   agentIt  = mappedIt != mapObjectID.end() ? mapAgent.find( mappedIt->second ) : mapAgent.end();
-                if ( mappedIt != mapObjectID.end() && agentIt == mapAgent.end() )
-                {
-                    SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateAgentMissing", "The replay key carries a navmesh agent for object %# but the restored object has none - the navigation is not restored", mappedIt->second );
-                    return false;
-                }
-                // 표에 없는 주인은 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다 — 바이트만 넘긴다.
-                NavMeshAgentComponent* const pAgent = bApply && agentIt != mapAgent.end() ? agentIt->second : nullptr;
-                releaseAgent( pAgent ); // 군중에 든 채면 빼고, 다음 갱신이 다시 넣으며 상태를 입힌다
-                if ( NavAgentCrowdSync::readAgentState( pAgent, reader ) == false )
-                    break;
-            }
-            if ( reader.isFullyRead() == false )
-            {
-                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateUnread", "The navigation state of the replay key could not be read - the navigation is not restored" );
+                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateAgentMissing", "The replay key carries a navmesh agent for object %# but the restored object has none - the navigation is not restored", mappedIt->second );
                 return false;
             }
+            listMatched.push_back( MatchedAgent{ agentIt->second, &entry._state } );
+        }
+        for ( const MatchedAgent& matched : listMatched )
+        {
+            releaseAgent( matched._pAgent ); // 군중에 든 채면 빼고, 다음 갱신이 다시 넣으며 상태를 입힌다
+            NavAgentCrowdSync::applyAgentState( *matched._pAgent, std::move( *matched._pState ) );
         }
         restartCrowdPathSearches();
         _bFinishTileJobs = SW_TRUE;
