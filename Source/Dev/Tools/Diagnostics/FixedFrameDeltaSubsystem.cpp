@@ -28,12 +28,19 @@ namespace sw
         {
             static constexpr const utf8* kVariableName = "gv_fixedFrameDelta";
 
-            /** @brief 지금 값을 정책에 옮깁니다. */
+            /** @brief 지금 값을 정책에 옮깁니다. 나노초 범위를 넘는 값은 오류로 알리고 정책을 그대로 둡니다. */
             static void applyToPolicy()
             {
+                // 명령줄 · 콘솔 값이라 경계 변환을 쓴다. `fromSeconds` 는 범위를 보지 않아 1e30 초가 int64 로 넘치는 미정의 변환이 된다.
+                Duration delta;
+                if ( Duration::fromKeyUnit( static_cast<float32>( gv_fixedFrameDelta ), constant::time::kNanosecondsPerSecond, delta ) == false )
+                {
+                    SW_LOG_ERROR_ID( "FixedFrameDeltaSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( gv_fixedFrameDelta ) );
+                    return;
+                }
                 DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
                 DeterministicRunPolicy     policy = run.getPolicy();
-                policy.setFixedFrameDelta( Duration::fromSeconds( static_cast<float32>( gv_fixedFrameDelta ) ) );
+                policy.setFixedFrameDelta( delta );
                 run.setPolicy( policy );
             }
 

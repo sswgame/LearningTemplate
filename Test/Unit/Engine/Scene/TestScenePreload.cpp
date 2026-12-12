@@ -34,6 +34,30 @@ SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
     sceneManager.setWorldPlaying( false );
 }
 
+/**
+ * @brief [SceneManagerTest] 플레이 중에 매니저를 내리면 끝 알림이 한 번 오고 영속 표시도 잊는다.
+ *        결함이면 종료가 플레이 칸만 직접 내려 구독자가 끝을 못 듣고, 남은 표시가 다시 연 매니저의 새 씬에서 같은 id 의 오브젝트를 옮겼다
+ */
+SW_TEST_CASE( SceneManagerTest, ShutdownWhilePlayingBroadcastsTheEndAndForgetsMarks )
+{
+    SceneSubsystem sceneManager;
+    vector<int32>  listPlaying;
+    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
+      { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
+    Scene* const pScene = sceneManager.createEmptyActiveScene( "Playing" );
+    SW_REQUIRE_TRUE( pScene != nullptr );
+    GameObject* const pRoot = pScene->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
+    sceneManager.setWorldPlaying( true );
+    sceneManager.markPersistent( pRoot );
+    SW_REQUIRE_TRUE( sceneManager.findGameInstanceState() != nullptr );
+
+    sceneManager.shutdownSubsystem();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPlaying.size() );
+    SW_EXPECT_EQUAL( 0, listPlaying[1] );
+    SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
+    SW_EXPECT_TRUE( sceneManager.findGameInstanceState() == nullptr );
+}
+
 /** @brief [SceneManagerTest] 씬 핸들은 올라 있는 동안만 풀린다 — 내려간 씬의 핸들은 뒤에 연 씬으로 풀리지 않는다 */
 SW_TEST_CASE( SceneManagerTest, HandleOfAnUnloadedSceneDoesNotResolve )
 {

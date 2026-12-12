@@ -260,12 +260,18 @@ namespace sw
             /** @brief `ExpectVisited` 입니다. `is`(그 값을 한 번이라도 거쳤다) 또는 `sequence`(쉼표로 적은 값을 이 순서로 거쳤다) 하나와 `since`(프레임) 입니다. */
             static expected<void> validateExpectVisited( const AutomationStep& step )
             {
-                const expected<void> read = step.readProperties<AutomationExpectVisitedParams>().and_then( [&]( const AutomationExpectVisitedParams& )
-                { return validateWatchReference( step ); } );
-                if ( read.has_value() == false )
-                    return read;
+                const expected<AutomationExpectVisitedParams> params = step.readProperties<AutomationExpectVisitedParams>();
+                if ( params.has_value() == false )
+                    return unexpected( params.error() );
+                const expected<void> watch = validateWatchReference( step );
+                if ( watch.has_value() == false )
+                    return watch;
                 if ( countComparisons( step, { "is", "sequence" } ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of is · sequence" } );
+                // 값이 하나도 없는 sequence 는 늘 맞는다(거칠 값이 없다) - 실행이 아니라 읽기에서 진다.
+                const bool bEmptySequence = step.findAttribute( "sequence" ) != nullptr && StringUtil::split( params->_sequence, ",", { ._bTrim = true, ._bDropEmpty = true } ).empty();
+                if ( bEmptySequence )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "sequence lists no value", params->_sequence } );
                 return {};
             }
 

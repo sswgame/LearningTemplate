@@ -626,7 +626,7 @@ namespace sw
                     if ( kind.findSetting( "Default" ) != nullptr )
                         field._defaultValue = readSettingText( kind, node, "Default" );
                     if ( kind.findSetting( "Min" ) != nullptr )
-                        (void)StringUtil::parseFloat( readSettingText( kind, node, "Min" ), field._min ); // 등록과 값은 `expandSettings` 가 수치인지 함께 본다
+                        (void)StringUtil::parseFloat( readSettingText( kind, node, "Min" ), field._min ); // 수치가 아니면 앞의 `validateNumericSettings` 가 문제로 남겨 컴파일이 진다
                     if ( kind.findSetting( "Max" ) != nullptr )
                         (void)StringUtil::parseFloat( readSettingText( kind, node, "Max" ), field._max );
                     if ( kind.findSetting( "SRGB" ) != nullptr )
@@ -1123,7 +1123,18 @@ namespace sw
                     if ( node.findLink( "Mask" ) != nullptr || node.findValue( "Mask" ) != nullptr )
                     {
                         const Value value = resolveInput( graph, listResult, node, "Mask", MaterialGraphValueKind::Float, {}, scope );
-                        return value._type == MaterialGraphValueKind::Invalid ? string{} : value._expression;
+                        if ( value._type == MaterialGraphValueKind::Invalid )
+                            return {};
+                        // 링크는 앞 노드의 형식 그대로 온다 — 벡터를 `const float` 에 넣으면 HLSL 이 조용히 첫 칸만 남긴다.
+                        string expression;
+                        if ( coerce( value, MaterialGraphValueKind::Float, expression ) == false )
+                        {
+                            string message{ "pin 'Mask' wants float but got " };
+                            message.append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
+                            report( scope, node._name, "TypeMismatch", std::move( message ) );
+                            return {};
+                        }
+                        return expression;
                     }
                     const string channel = readSettingText( kind, node, "MaskChannel" );
                     if ( channel == "None" )

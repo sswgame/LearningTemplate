@@ -154,6 +154,7 @@ namespace sw
         uint8                      _bReported                  : 1; ///< 보고를 이미 냈다 — 프레임마다 다시 찍지 않는다
         uint8                      _bWarmedUp                  : 1; ///< 워밍업 구간을 이미 버렸다
         uint8                      _bAllocationTrackingStarted : 1; ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
+        uint8                      _bTraceRecordingStarted     : 1; ///< 측정 창의 트레이스 기록(`-gv_profileTracePath`)을 이 세션이 열었다(보고 때 그것만 닫는다)
         uint8                      _bExitOnCompletion          : 1; ///< 보고를 낸 프레임에 종료 코드(통과)를 낸다(`setExitOnCompletion`)
     };
 } // namespace sw

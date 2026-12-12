@@ -39,15 +39,18 @@ namespace sw
     /** @brief `AdvanceGameTime` 칸의 "적지 않음" 입니다 — `Min` 은 적힌 값만 보므로 음수 초기값이 곧 적지 않음입니다. */
     inline constexpr float32 kAdvanceGameTimeUnset = -1.0f;
 
-    /** @brief `AdvanceGameTime` 의 인자입니다. 셋 중 정확히 하나를 적습니다. */
+    /**
+     * @brief `AdvanceGameTime` 의 인자입니다. 셋 중 정확히 하나를 적습니다.
+     * @details 감기는 한 해(366 일)까지다. `WorldClock::advanceGameSeconds` 는 시 경계마다 한 번 돌며 알림을 쌓으므로, 상한이 없으면 `hours="1e9"` 같은 오타가 한 단계 안에서 끝나지 않는다.
+     */
     REFLECT()
     struct AdvanceGameTimeParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Max = 527040 )
         float32 _minutes{ kAdvanceGameTimeUnset };
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Max = 8784 )
         float32 _hours{ kAdvanceGameTimeUnset };
         PROPERTY( Min = 0, Max = 24 )
         float32 _toHour{ kAdvanceGameTimeUnset };

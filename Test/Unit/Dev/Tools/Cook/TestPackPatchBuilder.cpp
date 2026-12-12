@@ -162,6 +162,31 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 }
 
+/** @brief [PackPatchBuilderTest] 패치 팩을 쓴 뒤 목록을 쓰지 못하면 팩을 지운다 — 목록 없는 patch_ 팩이 출력 폴더에 남지 않는다 */
+SW_TEST_CASE( PackPatchBuilderTest, FailedListWriteRemovesThePatchPack )
+{
+    SW_EXPECT_LOG( "File.WriteFailed" );
+    SW_EXPECT_LOG( "PackPatchBuilder.PatchFilesCouldNot" );
+    const AbsolutePath root       = test::makeScratchPath( "ListBlocked" );
+    const AbsolutePath oldFolder  = root.join( "old" );
+    const AbsolutePath newFolder  = root.join( "new" );
+    const AbsolutePath output     = root.join( "out" );
+    const AbsolutePath recordPath = root.join( "1.packbuild.xml" );
+    SW_REQUIRE_TRUE( Util::writePack( oldFolder, "game.pack", "game", {
+                                                                          { "a.txt", "old" }
+    } ) );
+    SW_REQUIRE_TRUE( Util::writePack( newFolder, "game.pack", "game", {
+                                                                          { "a.txt", "new" }
+    } ) );
+    SW_REQUIRE_TRUE( PackPatchBuilder::writeBuildRecord( oldFolder, "1", recordPath ) );
+    // 목록 자리에 폴더를 두어 목록 쓰기만 실패하게 한다(팩 쓰기는 끝난 뒤다).
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ).join( "child" ) ).has_value() );
+
+    SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( newFolder, recordPath, output, "2" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( output.join( PackPatchBuilder::makePatchPackFileName( "2" ) ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( output.join( "2.packbuild.xml" ) ) );
+}
+
 /** @brief [PackPatchBuilderTest] 내용이 같으면 패치를 만들지 않는다 — 빈 패치는 배포할 이유가 없다 */
 SW_TEST_CASE( PackPatchBuilderTest, SameContentIsRejected )
 {

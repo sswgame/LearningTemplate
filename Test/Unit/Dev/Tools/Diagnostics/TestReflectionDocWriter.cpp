@@ -46,3 +46,19 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( secondDir.join( pageName ), secondPage ).has_value() );
     SW_EXPECT_TRUE( page == secondPage );
 }
+
+/**
+ * @brief [ReflectionDocWriterTest] 모듈 문서 한 장을 못 쓰면 실패(0)다 — 목록의 타입 링크가 없는 파일을 가리킨 채 명령이 성공하지 않는다
+ */
+SW_TEST_CASE( ReflectionDocWriterTest, OneUnwrittenPageFailsTheWrite )
+{
+    SW_EXPECT_LOG( "File.WriteFailed" );
+    SW_EXPECT_LOG( "ReflectionDocWriter.SomeFilesNotWritten" );
+    const sw::AbsolutePath  outputDir = sw::test::makeScratchPath( "docs_blocked" );
+    const sw::TypeRegistry& registry  = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeInfo*     pType     = sw::InvokeDemoSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    // 모듈 문서 자리에 폴더를 두어 그 한 장만 쓰지 못하게 한다(목록과 다른 모듈 문서는 써진다).
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outputDir.join( sw::ReflectionDocWriter::makeModuleFileName( pType->_moduleName ) ).join( "child" ) ).has_value() );
+    SW_EXPECT_EQUAL( uint32( 0 ), sw::ReflectionDocWriter::writeMarkdown( registry, outputDir ) );
+}

@@ -57,15 +57,25 @@ namespace sw
                 switch ( pDef->_kind )
                 {
                     case StatKind::Counter:
-                        bChanged = stats.increment( statID, static_cast<int64>( amount ) );
+                    {
+                        // 카운터는 정수로 읽는다. 실수를 int64 로 바꾸면 범위 밖(1e30)은 미정의이고 소수는 말없이 잘린다.
+                        int64 count = 0;
+                        if ( StringUtil::parseInt64( listArgument[1], count ) == false )
+                            return DevCommandFailure::invalidArguments();
+                        bChanged = stats.increment( statID, count );
                         break;
+                    }
                     case StatKind::Max:
                     case StatKind::Min:
+                    {
                         bChanged = stats.submit( statID, amount );
                         break;
+                    }
                     case StatKind::Time:
+                    {
                         bChanged = stats.addTime( statID, amount );
                         break;
+                    }
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "stats: %# = %# (%#)", listArgument[0].c_str(), stats.getValue( statID ), bChanged ? "changed" : "unchanged" );

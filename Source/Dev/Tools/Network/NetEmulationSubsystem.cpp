@@ -76,12 +76,24 @@ namespace sw
             {
                 NetSessionSubsystem* const   pSession = engine::findSubsystem<NetSessionSubsystem>();
                 NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
+                // 묻기(인자 없음 · stats)는 없다는 답으로 끝나고, 바꾸기는 진다 — 성공 답이면 걸지 않은 조건을 건 것으로 읽는다.
+                const bool bQuery = listArgument.empty() || listArgument[0] == "stats";
                 if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
-                    return DevCommandReply::ok( "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)" );
+                {
+                    constexpr const utf8* kNoSession = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
+                    if ( bQuery )
+                        return DevCommandReply::ok( kNoSession );
+                    return DevCommandFailure::make( kNoSession );
+                }
                 // 샤드마다 흉내가 하나씩이고 모두 같은 조건이다 — 첫 샤드에서 읽고, 바꿀 때는 모두에 건다.
                 NetEmulationTransport* pEmulation = pTool->find( *pSession, 0 );
                 if ( pEmulation == nullptr )
-                    return DevCommandReply::ok( "net emulation: the session opened before the emulation was installed" );
+                {
+                    constexpr const utf8* kNotInstalled = "net emulation: the session opened before the emulation was installed";
+                    if ( bQuery )
+                        return DevCommandReply::ok( kNotInstalled );
+                    return DevCommandFailure::make( kNotInstalled );
+                }
                 if ( listArgument.empty() )
                     return DevCommandReply::ok( describeEmulation( *pEmulation ) );
                 const string& verb = listArgument[0];
@@ -95,7 +107,9 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                     {
-                        pTool->find( *pSession, shardIndex )->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
+                        NetEmulationTransport* const pShardEmulation = pTool->find( *pSession, shardIndex );
+                        if ( pShardEmulation != nullptr ) // 흉내를 건 뒤에 다시 연 세션의 샤드는 감싸지 않았다
+                            pShardEmulation->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
                     }
                     StringBuilder<constant::buffer::kMax128> reply;
                     reply.appendFormat( "net emulation spike %# s", listArgument[1] );
@@ -122,7 +136,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax512> reply;
                         reply.appendFormat( "unknown preset '%#' (%#)", listArgument[1], presetTable.makePresetNames() );
-                        return DevCommandReply::ok( string( reply.view() ) );
+                        return DevCommandFailure::make( reply.view() );
                     }
                     overrideStart = 2;
                 }
@@ -139,11 +153,13 @@ namespace sw
                     const Error&                             error = upConditions.has_value() ? downConditions.error() : upConditions.error();
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "net.emulation: %# '%#'", error.message(), error.detail() );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                 {
                     NetEmulationTransport* pShardEmulation = pTool->find( *pSession, shardIndex );
+                    if ( pShardEmulation == nullptr ) // 흉내를 건 뒤에 다시 연 세션의 샤드는 감싸지 않았다
+                        continue;
                     if ( bUp )
                         pShardEmulation->setDefaultConditions( *upConditions );
                     if ( bDown )
@@ -156,7 +172,7 @@ namespace sw
 
     NetEmulationSubsystem::NetEmulationSubsystem( NetSessionSubsystem& session )
         : _pSession{ &session }
-        , _arrIssued{}
+        , _listIssued{}
     {
     }
 
@@ -181,7 +197,7 @@ namespace sw
 
     unique_ptr<INetTransport> NetEmulationSubsystem::decorate( int32 shardIndex, INetTransport& inner )
     {
-        if ( shardIndex < 0 || kMaxShardCount <= shardIndex )
+        if ( shardIndex < 0 )
             return nullptr;
         NetEmulationConditions conditions = NetEmulationSubsystemInternal::makeConditionsFromGlobalVariables();
         if ( gv_netEmulationPreset.get().empty() == false )
@@ -194,17 +210,21 @@ namespace sw
         }
         unique_ptr<NetEmulationTransport> emulation = make_unique<NetEmulationTransport>( &inner );
         emulation->setDefaultConditions( conditions );
-        _arrIssued[shardIndex] = emulation.get();
+        // 샤드 수에 상한을 두지 않는다 — 상한 뒤 샤드를 감싸지 않으면 샤드마다 도는 명령이 흉내 없는 샤드를 만난다.
+        const size_t index = static_cast<size_t>( shardIndex );
+        if ( _listIssued.size() <= index )
+            _listIssued.resize( index + 1, nullptr );
+        _listIssued[index] = emulation.get();
         return emulation;
     }
 
     NetEmulationTransport* NetEmulationSubsystem::find( NetSessionSubsystem& session, int32 shardIndex ) const
     {
-        if ( shardIndex < 0 || kMaxShardCount <= shardIndex )
+        if ( shardIndex < 0 || _listIssued.size() <= static_cast<size_t>( shardIndex ) )
             return nullptr;
         // 세션이 지금 든 데코레이터가 이 서브시스템이 마지막으로 만든 것일 때만 흉내다(형식을 짐작해 바꾸지 않는다).
         const INetTransport* const   pDecorator = session.findTransportDecorator( shardIndex );
-        NetEmulationTransport* const pIssued    = _arrIssued[shardIndex];
+        NetEmulationTransport* const pIssued    = _listIssued[static_cast<size_t>( shardIndex )];
         return pDecorator != nullptr && pIssued == pDecorator ? pIssued : nullptr;
     }
 

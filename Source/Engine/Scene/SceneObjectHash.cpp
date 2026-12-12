@@ -393,7 +393,7 @@ namespace sw
         return true;
     }
 
-    void StateHashHistorySubsystem::Ring::collect( uint32 capacity, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::Ring::collect( uint32 capacity, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
     {
         outListSample.clear();
         const size_t size  = _listSample.size();
@@ -438,7 +438,7 @@ namespace sw
         return _scene.tryGetLatest( _capacity, outSample );
     }
 
-    void StateHashHistorySubsystem::collect( uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
     {
         _scene.collect( _capacity, fromTick, count, outListSample );
     }
@@ -530,7 +530,7 @@ namespace sw
         return pChannel != nullptr && pChannel->_ring.tryGetLatest( _capacity, outSample );
     }
 
-    void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
     {
         outListSample.clear();
         if ( name == kSceneChannelName )

@@ -82,7 +82,8 @@ namespace sw
         if ( amount <= 0 || currency.empty() )
             return;
         WalletBalance& balance = getOrCreateBalance( currency );
-        balance._amount += amount;
+        // int64 끝에 붙는다 — 넘치는 부호 정수 덧셈은 미정의라 큰 보상(`cheat.money` 9223372036854775807)이 잔액을 음수로 만들었다.
+        balance._amount = MathUtil::kMaxInt64 - amount < balance._amount ? MathUtil::kMaxInt64 : balance._amount + amount;
         ++_revision;
         _eventBuffer.push( WalletEvent{ currency, amount, balance._amount } );
     }
@@ -107,7 +108,7 @@ namespace sw
         if ( amount <= 0 || currency.empty() )
             return;
         WalletBalance& balance = getOrCreateBalance( currency );
-        balance._amount -= amount;
+        balance._amount        = balance._amount < MathUtil::kMinInt64 + amount ? MathUtil::kMinInt64 : balance._amount - amount; // 빚도 int64 끝에 붙는다
         ++_revision;
         _eventBuffer.push( WalletEvent{ currency, -amount, balance._amount } );
     }

@@ -1031,7 +1031,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 도메인 리다이렉트 표의 정체성 대체 줄을 팩 색인에 더합니다. 읽지 못했거나 틀렸으면 이유가 남고 false 입니다. */
             /**
              * @brief 도메인에 담는 머티리얼마다 태그 줄(셰이더 경로 · define)을 만든 색인 글입니다. 셰이더가 없는 구성(전용 서버)은 빈 색인이다(그리지 않는다).
              * @details 줄은 런타임 소스 실행과 같은 함수로 만든다(`MaterialTagIndex::makeEntry` — 머티리얼을 읽은 define). 열쇠는 팩 색인과 같은 규칙의 참조 글이다
@@ -1056,6 +1055,7 @@ namespace sw
                 return index.makeText();
             }
 
+            /** @brief 도메인 리다이렉트 표의 정체성 대체 줄을 팩 색인에 더합니다. 읽지 못했거나 틀렸으면 이유가 남고 false 입니다. */
             [[nodiscard]] static bool addIdentityRedirects( const PackItem& item, AssetPackIndex& inoutIndex )
             {
                 string text;

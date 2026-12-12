@@ -208,6 +208,27 @@ SW_TEST_CASE( HousingLayoutTest, FreePlacementNeedsPlotAndPart )
     SW_EXPECT_EQUAL( 3, free._cellMax._x );
 }
 
+// 범위 없는 날 변환(개발 명령 · 지면 투영의 먼 자리 · 큰 요): 칸 좌표는 int32 로 바꾸기 전에 잘려 부지 밖이 되고, 요는 [0, 2π) 로 접힌다.
+// 옛 접기(몫을 floor 로 곱해 빼기)는 요 1.5213715e7 라디안을 -1 로 접어 자유 배치가 범위 밖 요를 저장했다.
+SW_TEST_CASE( HousingLayoutTest, HugeRawTransformIsRefusedOrFolded )
+{
+    HousingFixture rig( true );
+    rig.layFloors( 4 );
+    SW_EXPECT_TRUE( rig.place( "floor", 1.0e30f, 0.5f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( rig.place( "floor", -1.0e30f, -1.0e30f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( rig.place( "table", 1.0e30f, 2.0f, 0, 0.0f, HousingPlacementMode::Free ) == HousingPlaceResult::OutOfPlot );
+
+    HousingCandidate freeCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f, HousingPlacementMode::Free );
+    freeCandidate._transform._yaw  = 1.5213715e7f;
+    const HousingPlaceCheck free   = rig._layout.evaluate( freeCandidate );
+    SW_EXPECT_TRUE( 0.0f <= free._transform._yaw && free._transform._yaw < MathUtil::kTwoPi );
+
+    HousingCandidate gridCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f );
+    gridCandidate._transform._yaw  = 1.0e30f;
+    const HousingPlaceCheck grid   = rig._layout.evaluate( gridCandidate );
+    SW_EXPECT_TRUE( 0.0f <= grid._transform._yaw && grid._transform._yaw < MathUtil::kTwoPi );
+}
+
 // ---- 배치 불가 까닭 ----
 
 SW_TEST_CASE( HousingLayoutTest, RefusalsNameTheReason )

@@ -327,3 +327,27 @@ SW_TEST_CASE( StateHashReportLineTest, KitChannelsRecordPerHostTickAndKeepHistor
     history.collectChannel( "destruction", 0, 10, afterRelease );
     SW_EXPECT_EQUAL( size_t( 4 ), afterRelease.size() );
 }
+
+/**
+ * @brief [StateHashReportLineTest] 개수 인자가 32 비트를 넘어도 남은 샘플을 모두 준다.
+ *        결함이면 `state.hashes 0 4294967296` 의 개수가 u32 로 좁혀져 0 이 되고, 이력이 있는데 빈 답이 나왔다
+ */
+SW_TEST_CASE( StateHashReportLineTest, CountAbove32BitsCollectsEverySample )
+{
+    StateHashHistorySubsystem history;
+    history.setCapacity( 4 );
+    history.record( 1, 0x11u );
+    history.record( 2, 0x22u );
+    history.record( 3, 0x33u );
+    constexpr uint64 kCount = uint64{ 1 } << 32;
+
+    vector<StateHashSample> listScene;
+    history.collectChannel( StateHashHistorySubsystem::kSceneChannelName, 0, kCount, listScene );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listScene.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listScene[0]._tick );
+    SW_EXPECT_EQUAL( uint64( 3 ), listScene[2]._tick );
+
+    vector<StateHashSample> listFrom;
+    history.collect( 2, kCount + 1, listFrom );
+    SW_EXPECT_EQUAL( size_t( 2 ), listFrom.size() );
+}

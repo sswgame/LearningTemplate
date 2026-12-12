@@ -66,7 +66,7 @@ namespace sw
 
         /**
          * @brief 한 단위가 @p unitNanoseconds 나노초인 수 @p value 의 길이입니다. 바깥 데이터(설정 · 글 · 와이어 · 명령줄)의 수를 길이로 바꾸는 경계는 모두 이것을 쓴다.
-         * @details `fromSeconds` 같은 단위 생성은 코드 안 상수용이라 범위를 보지 않는다(곱이 int64 를 넘으면 값이 감긴다). 정수는 나눗셈으로 정확히 보고, 실수는 곱을 견준다.
+         * @details `fromSeconds` 같은 단위 생성은 코드 안 상수용이라 값을 거절하지 않는다(정수 곱은 int64 를 넘으면 감기고, 실수는 끝값으로 묶인다). 정수는 나눗셈으로 정확히 보고, 실수는 곱을 견준다.
          *          칸의 단위(`PropertyInfo::getDurationKeyUnit`)로 읽는 길도 이것이다.
          * @return 단위가 0 이하이거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 부르는 쪽이 오류로 멈춘다.
          */
@@ -164,7 +164,9 @@ namespace sw
 
         /**
          * @brief @p value 단위(한 단위가 @p unitNanoseconds 나노초)의 길이입니다. 정수는 곱하기만 하고 실수는 반올림한다.
-         * @details 버리면 0.3 초가 299999999 ns 가 되고(0.3 * 1e9 의 float64 값이 그 아래다) 0.5 ms 를 정수로 받으면 0 이 된다. NaN · 범위 밖 실수는 부르는 쪽이 거른다(바깥 글은 `parseKeyUnit`).
+         * @details 버리면 0.3 초가 299999999 ns 가 되고(0.3 * 1e9 의 float64 값이 그 아래다) 0.5 ms 를 정수로 받으면 0 이 된다.
+         *          범위 밖 실수는 int64 끝값 가까이로 묶고 NaN 은 0 이다. 그대로 바꾸면 미정의 변환인데, 콘솔 변수(`gv_uiTooltipDelay` …)를 이 길로 바꾸는 자리가 여럿이었다.
+         *          값을 거절해야 하는 바깥 글은 `fromKeyUnit` · `parseKeyUnit` 을 쓴다.
          */
         template <typename TNumber>
         static constexpr Duration fromUnits( TNumber value, int64 unitNanoseconds ) noexcept
@@ -176,7 +178,10 @@ namespace sw
             }
             else
             {
-                const float64 nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
+                constexpr float64 kLimit      = 9.2e18; // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다(`fromKeyUnit` 과 같은 끝)
+                const float64     nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
+                if ( ( -kLimit < nanoseconds && nanoseconds < kLimit ) == false ) // NaN 은 비교가 모두 거짓이라 여기로 온다
+                    return Duration{ nanoseconds >= kLimit ? static_cast<int64>( kLimit ) : ( nanoseconds <= -kLimit ? -static_cast<int64>( kLimit ) : 0 ) };
                 return Duration{ static_cast<int64>( nanoseconds >= 0.0 ? nanoseconds + 0.5 : nanoseconds - 0.5 ) };
             }
         }

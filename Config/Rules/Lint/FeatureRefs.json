@@ -18,7 +18,6 @@
         "Render.ExposureErrorEv": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderAutoExposure)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다"
     },
     "_devCommands": {
-        "automation.hang": "게임 스레드를 일부러 멈춰 멈춤 감시를 보는 명령 - 체인을 죽인다. 혼자 돌려야 한다",
         "input.xtest": "Linux X11 XTEST 입력 - linux-verify 절차가 손으로 쓴다. Windows 체인에 없다",
         "net.serverOverlay": "-gv_serverPoseOverlayPort 로 띄운 클라이언트에서만 답한다(꺼져 있으면 명령 실패)",
         "replay.diff": "시나리오는 단계 ExpectReplayHashes 를 쓴다. 이 명령은 손으로 두 기록을 견주는 길이다",

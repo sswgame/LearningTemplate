@@ -77,7 +77,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandFailure::make( replyBuilder.view() ); // 성공 답이면 행 감시 시나리오가 멈추지 않은 실행을 멈춘 것으로 읽는다
                 }
                 SystemMonotonicClock::sleep( hold );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

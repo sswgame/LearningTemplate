@@ -19,5 +19,8 @@
 	<DevCommand line="stats.add best_wave 1"/>
 	<WaitUntil watch="Stats.PlatformAchievementCount" atLeast="2" timeoutFrames="10"/>
 	<Expect watch="Stats.Value" key="best_wave" atLeast="3"/>
+	<!-- 카운터는 정수만 받는다: int64 범위 밖 · 소수는 잘라 더하지 않고 거절한다 -->
+	<DevCommand line="stats.add enemies_killed 1e30" expect="Failed"/>
+	<DevCommand line="stats.add enemies_killed 1.5" expect="Failed"/>
 	<Pass/>
 </Scenario>

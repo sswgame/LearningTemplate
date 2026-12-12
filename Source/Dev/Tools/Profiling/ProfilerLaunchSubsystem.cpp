@@ -57,6 +57,8 @@ namespace sw
     {
         // 서비스 · 프로파일러가 아직 있다(기동 단계가 서비스보다 먼저 내려간다). 외부 출력은 프로세스 끝까지 켜져 있다 — 여기서는 요약 줄만 남긴다.
         TracyProfilerBackend::logSummary();
+        // 끝나기 전에 내려가는 긴 기록(`profile.trace record` · 측정 창의 `-gv_profileTracePath`)도 모은 데까지 쓴다. 두지 않으면 파일 없이 사라진다.
+        (void)ProfilerTraceExport::finishRecording( engine::getSubsystem<FrameProfilerSubsystem>() ); // 결과는 finishRecording 이 로그로 남긴다
         if ( gv_traceSaveOnExit.get().empty() == false )
             ProfilerTraceExport::finishExitCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath(), getProcessName() );
         const AssetLoadProfilerSubsystem* const pAssetLoadProfiler = gv_assetLoadReport != 0 ? engine::findSubsystem<AssetLoadProfilerSubsystem>() : nullptr;
