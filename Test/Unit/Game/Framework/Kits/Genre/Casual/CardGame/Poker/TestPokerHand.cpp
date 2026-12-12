@@ -370,3 +370,25 @@ SW_TEST_CASE( PokerTableTest, ReinitializedTableMatchesAFreshOne )
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( table, fresh ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::roundTrips( table, restored ) );
 }
+
+/**
+ * @brief [PokerTableTest] 네트워크에서 온 가장 작은 레이즈 값은 칩을 건드리지 않고 거절된다 — 블라인드를 낸 자리에서 빼기 전에 막는다(UBSan 빌드가 넘침을 잡는다)
+ */
+SW_TEST_CASE( PokerTableTest, MinimumIntRaiseIsRefused )
+{
+    sw::PokerRules settings;
+    settings._smallBlind = 10;
+    settings._bigBlind   = 20;
+    sw::PokerTable table;
+    SW_REQUIRE_TRUE( table.initialize( settings, { 100, 100 } ) );
+    sw::GameRandom random( 7u );
+    SW_REQUIRE_TRUE( table.startHand( random ) );
+    const int32 seat = table.getCurrentSeat();
+    SW_REQUIRE_TRUE( table.getSeat( seat )._committed > 0 );
+    const int32 stack = table.getSeat( seat )._stack;
+
+    SW_EXPECT_FALSE( table.act( seat, sw::PokerActionKind::Raise, std::numeric_limits<int32>::min() ) );
+    SW_EXPECT_EQUAL( seat, table.getCurrentSeat() );
+    SW_EXPECT_EQUAL( stack, table.getSeat( seat )._stack );
+    SW_EXPECT_TRUE( table.act( seat, sw::PokerActionKind::Raise, table.getMinRaiseTo() ) );
+}

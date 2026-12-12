@@ -1,4 +1,4 @@
-// CardBattleGameModeTest — 덱 전투 디렉터: 열기 전 명령 거절, 없는 덱 거절, 카드 · 턴 명령과 상태 왕복, 이긴 판의 상금 · 끝내기, 카탈로그의 덱 · 상대 읽기(nogpu).
+// CardBattleGameModeTest — 덱 전투 디렉터: 열기 전 명령 거절, 없는 덱 거절, 카드 · 턴 명령과 상태 왕복, 이긴 판의 상금 · 끝내기, 카탈로그의 덱 · 상대 읽기, 음수 효과 양 거절(nogpu).
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -150,4 +150,23 @@ SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
     SW_EXPECT_EQUAL( int64{ 30 }, listValue[0]._amount );
     _manager.endPlay();
+}
+
+/** @brief [CardBattleGameModeTest] 카드 효과 · 상대 의도의 음수 양은 `_amount` 의 Min 밖이라 카탈로그를 읽지 않는다(음수 공격은 방어를 채우고, 음수 방어 · 기력은 상태 읽기가 거절한다) */
+SW_TEST_CASE( CardBattleGameModeTest, NegativeEffectAmountIsRefused )
+{
+    SW_EXPECT_LOG( "CardBattle.CardUnreadableEffect" );
+    CardBattleCatalog negativeCard;
+    SW_EXPECT_FALSE( negativeCard.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+        <Card id="leech" name="Leech" cost="0" effects="Block:-5"/></CardBattleCatalog>)",
+                                                         "NegativeEffectAmountIsRefused" ) );
+    SW_EXPECT_FALSE( negativeCard.findIndex( hashed_string( "strike" ) ).has_value() ); // 틀린 원소가 있으면 카탈로그는 비어 있다
+
+    CardBattleCatalog negativeIntent;
+    SW_EXPECT_FALSE( negativeIntent.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+        <Enemy id="medic" name="Medic" hp="30" intents="Damage:-3"/></CardBattleCatalog>)",
+                                                           "NegativeEffectAmountIsRefused" ) );
+
+    CardBattleCatalog zeroAmount; // 경계: 0 은 받는다
+    SW_EXPECT_TRUE( zeroAmount.loadFromDetachedText( R"(<CardBattleCatalog><Card id="wait" name="Wait" cost="0" effects="Block:0"/></CardBattleCatalog>)", "NegativeEffectAmountIsRefused" ) );
 }

@@ -11,6 +11,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -49,13 +50,14 @@ namespace sw
                     CardBattleEffect effect;
                     const bool       bKind = parseEffectKind( kindName, effect._kind );
                     effect._amount         = amount;
-                    if ( bKind && bAmount )
+                    // 이 목록은 칸 읽기(readProperties)를 거치지 않으므로 `_amount` 의 `PROPERTY( Min )` 을 여기서 본다. 음수 공격은 상대 방어를 채운다.
+                    if ( bKind && bAmount && ConfigRangeUtil::describeRangeErrors( effect ).empty() )
                     {
                         outListEffect.push_back( effect );
                     }
                     else
                     {
-                        context.addError( "CardBattle.CardUnreadableEffect", "'%#' has an unreadable effect '%#'", id.c_str(), token );
+                        context.addError( "CardBattle.CardUnreadableEffect", "'%#' has an unreadable or out-of-range effect '%#'", id.c_str(), token );
                         bValid = false;
                     }
                 } );

@@ -83,6 +83,17 @@ namespace sw
         PROPERTY()
         HidingGhostState _state{ HidingGhostState::Hiding };
     };
+
+    /** @brief 밝히지 못한 방에서 잡아 동전을 준 유령 하나입니다. 저택의 상태 칸(`GhostMansion::_listCaughtRoomGhost`) 원소로 실린다. */
+    REFLECT()
+    struct SW_KIT_API CaughtRoomGhost
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        hashed_string _room{};
+        PROPERTY()
+        hashed_string _ghost{}; ///< 유령 정의 id 다. 같은 정의는 동전 · 행동이 같아 방의 몇 번째 자리였는지는 싣지 않는다
+    };
 } // namespace sw
 
 namespace sw
@@ -131,7 +142,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed );
 
-        /** @brief 방에 들어갑니다. 불이 꺼진 방이면 그 방의 유령이 숨은 채로 나옵니다. 나온 유령 수를 반환하고, 없는 방이면 -1 입니다. */
+        /** @brief 방에 들어갑니다. 불이 꺼진 방이면 앞서 잡지 않은 그 방의 유령이 숨은 채로 나옵니다. 나온 유령 수를 반환하고, 없는 방이면 -1 입니다. */
         int32 enterRoom( const hashed_string& roomID );
         /** @brief 시간을 진행합니다. 싸움, 잡은 유령 세기, 불 켜기, 들킨 부의 탈출 시간을 처리합니다. */
         void update( GameSeconds frameTime );
@@ -181,6 +192,8 @@ namespace sw
         vector<hashed_string> _listPendingKeyRoom{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
         PROPERTY( RuntimeState )
         vector<uint32> _listRewardedGhost{}; ///< 지금 방에서 잡아 동전을 준 유령의 번호이다. 이벤트로 세면 잡은 뒤 `update` 앞의 저장이 동전과 불을 잃는다
+        PROPERTY( RuntimeState )
+        vector<CaughtRoomGhost> _listCaughtRoomGhost{}; ///< 아직 어두운 방에서 잡은 유령이다. 다시 들어가도 나오지 않아 동전을 두 번 주지 않는다. 방이 밝아지면 지운다
         SW_TRANSIENT NotificationBuffer<GhostMansionEvent> _eventBuffer;
         SW_TRANSIENT vector<GhostEvent> _listGhostEvent; ///< 게임에 넘길 싸움 이벤트이다
         PROPERTY( RuntimeState )

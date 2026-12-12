@@ -36,6 +36,7 @@ namespace
     constexpr const utf8* kSurvivalGameModeItemsXML = R"(<ItemCatalog>
   <Item id="keyRed"><SurvivalHorrorItem kind="Key"/></Item>
   <Item id="herb" maxStack="2"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
+  <Item id="ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kSurvivalGameModeAreas = R"(<AreaGraph><Area id="hall" region="House" x="0" y="0" w="8" h="8"/><Area id="cellar" region="Dark" x="8" y="0" w="8" h="8"/>
@@ -221,5 +222,61 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, LockedDoorStopsThePlayer )
     SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );
     SW_EXPECT_TRUE( pDirector->getPlayerX() < 8.0f );
     SW_EXPECT_FALSE( pDirector->isInDarkness() );
+    manager.endPlay();
+}
+
+/** @brief [SurvivalHorrorGameModeTest] 조사자 값이 틀려 전투가 거절되면 탄약을 쓰지 않는다 */
+SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
+{
+    SW_EXPECT_LOG( "SurvivalHorrorEncounter.RefusedInvestigator" );
+    SurvivalGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope scopedScope( bench._scope );
+    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorSpot    ammo;
+    ammo._item     = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
+    ammo._area     = "hall";
+    ammo._position = float2{ 4.5f, 4.0f }; // 시작 자리(4,4)에서 열쇠보다 가깝다 — 첫 누름이 줍는다
+    ammo._count    = 3;
+    stage._listSpot.push_back( ammo );
+    GameObjectManager                manager;
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    SW_REQUIRE_TRUE( SurvivalGameModeBench::setProperty( *pDirector, "_ammoStrength", "1" ) );
+    *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_ammoItem" )->getValuePointer<CatalogKey<ItemDef>>( pDirector ) = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
+    SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_investigator" )->getValuePointer<SurvivalHorrorInvestigator>( pDirector )->_speed = 0.0f; // 전투가 거절하는 값이다
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 탄약
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 열쇠
+    const hashed_string ammoID( "ammo" );
+    SW_REQUIRE_EQUAL( 3, pDirector->getSession().getInventory().getItemCount( ammoID ) );
+    SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );
+    SW_REQUIRE_TRUE( pDirector->isInDarkness() ); // 지하실의 괴물 곁이다
+    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SW_EXPECT_FALSE( pDirector->isFighting() );
+    SW_EXPECT_EQUAL( 3, pDirector->getSession().getInventory().getItemCount( ammoID ) );
+    manager.endPlay();
+}
+
+/** @brief [SurvivalHorrorGameModeTest] 가방에 다 들어가지 않으면 줍지 않고 자리에 둔다 */
+SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
+{
+    SurvivalGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope scopedScope( bench._scope );
+    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
+    stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
+    stage._listSpot[0]._count   = 20; // 두 개씩 겹치는 약초 20 개는 열 칸인데 가방은 4 x 2 다
+    GameObjectManager                manager;
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+
+    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SW_EXPECT_EQUAL( 0, pDirector->getItemCount() );
+    SW_EXPECT_FALSE( pDirector->isSpotUsed( 0 ) );
     manager.endPlay();
 }

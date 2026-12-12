@@ -111,6 +111,19 @@ SW_TEST_CASE( RhythmChartTest, MeasureLinesFollowMeasureChanges )
 }
 
 /**
+ * @brief [RhythmChartTest] 마디 길이가 그 박의 float 간격보다 짧으면 마디선이 거기서 멈춘다 — 박 40000 에서 0.001 을 더해도 박이 그대로라 끝없이 돌았다
+ */
+SW_TEST_CASE( RhythmChartTest, MeasureLinesStopWhenTheBeatCannotAdvance )
+{
+    sw::RhythmChart chart;
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( R"(<Chart lanes="1"><Measure beat="40000" beatsPerMeasure="0.001"/><Note lane="0" beat="1"/></Chart>)", "test" ) );
+    sw::vector<float32> listBeat;
+    chart.fillMeasureLineBeats( 40001.0f, listBeat );
+    SW_REQUIRE_EQUAL( size_t( 10001 ), listBeat.size() ); // 0, 4, ..., 40000
+    SW_EXPECT_NEAR( 40000.0f, listBeat.back(), kTolerance );
+}
+
+/**
  * @brief [RhythmChartTest] `<Bpm>` 이 없으면 루트 bpm(기본 120)이 끝까지의 빠르기다
  */
 SW_TEST_CASE( RhythmChartTest, RootBpmIsUsedWithoutBpmElements )
