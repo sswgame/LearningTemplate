@@ -9,6 +9,7 @@
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanOwned.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 #include "Engine/GraphicsCore/RHIFormat.h"
 
@@ -78,8 +79,8 @@ namespace sw
          */
         [[nodiscard]] bool createSurface( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiKind wsiKind );
 
-        /** @brief 서피스를 파괴합니다. 스왑체인을 먼저 파괴한 뒤에 불러야 합니다. */
-        void destroySurface( VkInstance instance );
+        /** @brief 서피스를 파괴합니다. 스왑체인을 먼저 파괴한 뒤에 불러야 합니다(VUID-vkDestroySurfaceKHR-surface-01266). 인스턴스보다 먼저 부릅니다. */
+        void destroySurface();
 
         /** @brief 백버퍼 포맷과 개수 요청값을 기억합니다. 서피스 능력으로 제한될 수 있습니다. */
         void setRequested( RHIFormat format, uint32 bufferCount );
@@ -104,23 +105,23 @@ namespace sw
         /** @brief 이 스왑체인의 포맷으로 만든 렌더 패스에 맞는 프레임버퍼를 이미지마다 만듭니다. 렌더 패스는 없거나 포맷이 바뀌었으면 여기서 다시 짓는다(GPU 가 쉬는 자리에서만 부른다). */
         [[nodiscard]] bool createFramebuffers( VkDevice device );
         /** @brief 렌더 패스 둘을 파괴합니다. 스왑체인을 아주 버릴 때(창 닫기 · 장치 종료)만 부릅니다 — 다시 만들 때는 포맷이 같으면 그대로 쓴다. */
-        void destroyRenderPasses( VkDevice device );
+        void destroyRenderPasses();
 
         /** @brief acquire · renderFinished 세마포어를 만듭니다. `create` 로 이미지 수가 정해진 뒤에 부릅니다. */
         [[nodiscard]] bool createSemaphores( VkDevice device, uint32 frameCountInFlight );
 
         /** @brief 세마포어를 파괴합니다. 스왑체인을 다시 만들 때 이미지 수가 바뀔 수 있어 함께 갱신합니다. */
-        void destroySemaphores( VkDevice device );
+        void destroySemaphores();
 
-        /** @brief 프레임버퍼, 이미지 뷰, 스왑체인을 파괴합니다(서피스는 남습니다). 물려줄 옛 스왑체인(`retireForRecreate`)도 놓는다. */
-        void destroy( VkDevice device );
+        /** @brief 프레임버퍼, 이미지 뷰, 스왑체인을 파괴합니다(서피스는 남습니다). 물려줄 옛 스왑체인(`retireForRecreate`)도 놓는다. 논리 장치보다 먼저 부릅니다. */
+        void destroy();
 
         /**
          * @brief 다시 만들기 전에 프레임버퍼 · 이미지 뷰를 놓고 스왑체인 핸들은 다음 `create` 의 `oldSwapchain` 으로 물려줍니다(R-8).
          * @details 명세상 옛 스왑체인을 넘기면 표시 엔진이 자원을 넘겨받아 깜빡임 없이 바꾸고, 넘긴 옛 스왑체인은 생성이 실패해도 은퇴한다 — `create` 가 그 뒤 파괴한다.
          *          언리얼 `FVulkanSwapChain` 재생성과 같다.
          */
-        void retireForRecreate( VkDevice device );
+        void retireForRecreate();
 
         /**
          * @brief 이번 프레임에 그릴 이미지를 받아 옵니다. 성공하면 `getImageIndex()` 가 갱신됩니다.
@@ -162,7 +163,7 @@ namespace sw
          */
         [[nodiscard]] bool hasSurfaceChanged( VkPhysicalDevice physicalDevice ) const;
 
-        bool isValid() const { return _swapChain != nullptr; }
+        bool isValid() const { return _swapChain.isValid(); }
         /** @brief 마지막 `create` 가 서피스 크기 0(최소화나 종료 중)이라 물러났는지입니다. 오류가 아니라 기다릴 상태입니다. */
         bool isSurfaceEmpty() const { return _bSurfaceEmpty; }
 
@@ -186,9 +187,9 @@ namespace sw
         /** @brief 표면 포맷을 다시 읽어 출력 능력을 고칩니다(창이 다른 모니터로 옮겨졌을 때). 읽지 못하면 앞 값을 둔다 — 잃은 표면은 다음 `create` 가 다룬다. */
         void refreshDisplayOutputSupport( VkPhysicalDevice physicalDevice );
 
-        VkSurfaceKHR getSurface() const { return _surface; }
+        VkSurfaceKHR getSurface() const { return _surface.get(); }
         /** @brief 스왑체인 핸들입니다(HDR 마스터링 값 알리기 — `vkSetHdrMetadataEXT`). 없으면 VK_NULL_HANDLE 입니다. */
-        VkSwapchainKHR getSwapChain() const { return _swapChain; }
+        VkSwapchainKHR getSwapChain() const { return _swapChain.get(); }
 
         /** @brief 현재 이미지입니다. 준비 안 됐으면 nullptr 입니다. */
         VkImage getCurrentImage() const;
@@ -199,9 +200,9 @@ namespace sw
          * @details 창마다 자기 포맷의 렌더 패스를 든다 — 주 창이 HDR 이어도 다른 창(에디터 도구 창)은 SDR 포맷 그대로 열리고 그려진다. 예전에는 주 창의 렌더 패스 하나를 나눠 써
          *          HDR 인 동안 새 창을 거절했고, HDR 로 바꾸면 열려 있던 창의 프레임버퍼가 어긋났다.
          */
-        VkRenderPass getRenderPass() const { return _renderPass; }
+        VkRenderPass getRenderPass() const { return _renderPass.get(); }
         /** @brief 같은 첨부의 loadOp = LOAD 변형입니다 — 한 프레임에 백버퍼를 두 번 이상 여는 길이 앞의 그림을 지우지 않게 고른다. */
-        VkRenderPass getLoadRenderPass() const { return _renderPassLoad; }
+        VkRenderPass getLoadRenderPass() const { return _renderPassLoad.get(); }
         /** @brief 현재 이미지의 renderFinished 세마포어입니다. 마지막 제출이 이것을 신호합니다. */
         VkSemaphore getRenderFinishedSemaphore() const;
 
@@ -213,21 +214,24 @@ namespace sw
         /** @brief 이미지마다 뷰를 만듭니다. `create` 안에서만 부릅니다. */
         [[nodiscard]] bool createImageViews( VkDevice device );
         /** @brief 프레임버퍼 · 이미지 뷰와 지금 스왑체인을 놓습니다(물려줄 옛 스왑체인은 남긴다). `destroy` · `retireForRecreate` 가 함께 쓴다. */
-        void destroyCurrent( VkDevice device );
+        void destroyCurrent();
+        /** @brief 이 플랫폼의 창 시스템 호출로 서피스 핸들을 만듭니다. 소유는 `createSurface` 가 받습니다(플랫폼 갈래마다 돌아가는 자리가 여럿이라 만들기와 소유 받기를 나눈다). */
+        [[nodiscard]] static bool createSurfaceHandle( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiKind wsiKind, VkSurfaceKHR& outSurface );
 
     private:
-        VkSurfaceKHR   _surface;
-        VkSwapchainKHR _swapChain;
-        VkSwapchainKHR _retiredSwapChain{ nullptr }; ///< 다음 `create` 가 `oldSwapchain` 으로 넘기고 파괴할 옛 스왑체인(`retireForRecreate`)
+        // 소유 핸들은 먼저 만든 것(부모 쪽)이 위다 — 이 객체가 사라질 때 선언의 역순(렌더 패스 · 세마포어 · 프레임버퍼 · 뷰 · 스왑체인 · 서피스)으로 놓인다.
+        VulkanOwned<VkSurfaceKHR, VkInstance> _surface;
+        VulkanOwned<VkSwapchainKHR>           _swapChain;
+        VulkanOwned<VkSwapchainKHR>           _retiredSwapChain; ///< 다음 `create` 가 `oldSwapchain` 으로 넘기고 파괴할 옛 스왑체인(`retireForRecreate`)
 
-        vector<VkImage>       _listImage;
-        vector<VkImageView>   _listImageView;
-        vector<VkFramebuffer> _listFramebuffer;
+        vector<VkImage>                    _listImage; ///< 스왑체인이 소유한 이미지(핸들만 든다)
+        vector<VulkanOwned<VkImageView>>   _listImageView;
+        vector<VulkanOwned<VkFramebuffer>> _listFramebuffer;
 
         /// @brief 인플라이트 프레임 슬롯으로 셉니다.
-        vector<VkSemaphore> _listImageAvailableSemaphore;
+        vector<VulkanOwned<VkSemaphore>> _listImageAvailableSemaphore;
         /// @brief 스왑체인 이미지 인덱스로 셉니다.
-        vector<VkSemaphore> _listRenderFinishedSemaphore;
+        vector<VulkanOwned<VkSemaphore>> _listRenderFinishedSemaphore;
         /// @brief 이미지 인덱스별로, 그 이미지를 마지막으로 쓴 디바이스 인플라이트 펜스입니다(소유하지 않는 사본).
         vector<VkFence> _listImageFence;
         /// @brief 이미지 인덱스별로, 이 스왑체인에서 한 번이라도 PRESENT_SRC 로 옮겼는지입니다(`takeCurrentImageFirstUse`).
@@ -235,9 +239,9 @@ namespace sw
         /// @brief 방금 획득해 이 프레임의 첫 제출이 기다릴 세마포어입니다(`takeAcquireWait`).
         VkSemaphore _acquireWait;
 
-        VkRenderPass _renderPass;            ///< loadOp = CLEAR
-        VkRenderPass _renderPassLoad;        ///< loadOp = LOAD
-        uint32       _renderPassImageFormat; ///< 두 렌더 패스를 만든 이미지 포맷(VkFormat)
+        VulkanOwned<VkRenderPass> _renderPass;            ///< loadOp = CLEAR
+        VulkanOwned<VkRenderPass> _renderPassLoad;        ///< loadOp = LOAD
+        uint32                    _renderPassImageFormat; ///< 두 렌더 패스를 만든 이미지 포맷(VkFormat)
 
         uint32 _imageFormat;
         /// @brief 스왑체인의 preTransform(엔진 값, Identity 면 엔진이 돌리지 않는다)과 서피스의 currentExtent(논리 크기)입니다. 이미지 크기는 여기서 구한다(다른 백엔드와 같은 칸 하나).

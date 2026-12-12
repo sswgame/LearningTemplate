@@ -188,12 +188,12 @@ namespace sw
         ScopedLock<mutex> lock{ _pipelineMutex };
         const auto        existing = _mapPipelineRenderPass.find( key );
         if ( existing != _mapPipelineRenderPass.end() )
-            return existing->second;
+            return existing->second.get();
 
         VkRenderPass renderPass = createFromKey( device, passKey );
         if ( renderPass == VK_NULL_HANDLE )
             return VK_NULL_HANDLE;
-        _mapPipelineRenderPass.emplace( key, renderPass );
+        _mapPipelineRenderPass[key].attach( device, renderPass );
         return renderPass;
     }
 
@@ -205,40 +205,41 @@ namespace sw
         const auto        existing = _mapComposite.find( key );
         if ( existing != _mapComposite.end() )
         {
-            outRecord = existing->second;
+            outRecord = existing->second.makeRecord();
             return outRecord._framebuffer != VK_NULL_HANDLE && outRecord._renderPass != VK_NULL_HANDLE;
         }
         const bool bInvalidCompositeRequest = device == nullptr || attachmentCount == 0 || pAttachmentView == nullptr;
         if ( bInvalidCompositeRequest )
             return false;
 
-        CompositeRecord record{};
-        record._renderPass = createFromKey( device, passKey );
-        if ( record._renderPass == VK_NULL_HANDLE )
+        // 프레임버퍼를 만들지 못하면 `entry` 가 사라지며 렌더패스를 놓는다.
+        CompositeEntry     entry{};
+        const VkRenderPass renderPass = createFromKey( device, passKey );
+        if ( renderPass == VK_NULL_HANDLE )
             return false;
+        entry._renderPass.attach( device, renderPass );
 
         VkFramebufferCreateInfo fbInfo{};
         fbInfo.sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-        fbInfo.renderPass      = record._renderPass;
+        fbInfo.renderPass      = renderPass;
         fbInfo.attachmentCount = attachmentCount;
         fbInfo.pAttachments    = pAttachmentView;
         fbInfo.width           = width;
         fbInfo.height          = height;
         fbInfo.layers          = 1;
 
-        if ( vkCreateFramebuffer( device, &fbInfo, nullptr, &record._framebuffer ) != VK_SUCCESS )
-        {
-            vkDestroyRenderPass( device, record._renderPass, nullptr );
+        VkFramebuffer framebuffer{ VK_NULL_HANDLE };
+        if ( vkCreateFramebuffer( device, &fbInfo, nullptr, &framebuffer ) != VK_SUCCESS )
             return false;
-        }
-        record._width  = width;
-        record._height = height;
-        _mapComposite.emplace( key, record );
-        outRecord = record;
+        entry._framebuffer.attach( device, framebuffer );
+        entry._width  = width;
+        entry._height = height;
+        outRecord     = entry.makeRecord();
+        _mapComposite.emplace( key, std::move( entry ) );
         return true;
     }
 
-    void VulkanRHIRenderPassCache::detachCompositesUsing( RHITextureHandle texture, vector<CompositeRecord>& outListDetached )
+    void VulkanRHIRenderPassCache::detachCompositesUsing( RHITextureHandle texture, vector<CompositeEntry>& outListDetached )
     {
         if ( texture == nullptr )
             return;
@@ -252,7 +253,7 @@ namespace sw
             }
             if ( bUses )
             {
-                outListDetached.push_back( it->second );
+                outListDetached.push_back( std::move( it->second ) );
                 it = _mapComposite.erase( it );
             }
             else
@@ -262,26 +263,15 @@ namespace sw
         }
     }
 
-    void VulkanRHIRenderPassCache::destroyAll( VkDevice device )
+    void VulkanRHIRenderPassCache::destroyAll()
     {
+        // 맵을 비우면 원소가 든 핸들이 함께 놓인다.
         {
             ScopedLock<mutex> lock{ _compositeMutex };
-            for ( auto& pair : _mapComposite )
-            {
-                if ( pair.second._framebuffer != VK_NULL_HANDLE )
-                    vkDestroyFramebuffer( device, pair.second._framebuffer, nullptr );
-                if ( pair.second._renderPass != VK_NULL_HANDLE )
-                    vkDestroyRenderPass( device, pair.second._renderPass, nullptr );
-            }
             _mapComposite.clear();
         }
         {
             ScopedLock<mutex> lock{ _pipelineMutex };
-            for ( auto& pair : _mapPipelineRenderPass )
-            {
-                if ( pair.second != VK_NULL_HANDLE )
-                    vkDestroyRenderPass( device, pair.second, nullptr );
-            }
             _mapPipelineRenderPass.clear();
         }
     }

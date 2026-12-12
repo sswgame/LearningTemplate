@@ -601,7 +601,7 @@ namespace sw
     {
         const bool      bCompute = point == RHIBindPoint::Compute;
         VkCommandBuffer cmd      = commandBuffer();
-        if ( _pDevice->_pipelineLayout == VK_NULL_HANDLE )
+        if ( _pDevice->_objects._pipelineLayout.get() == VK_NULL_HANDLE )
             return false;
 
         namespace vk       = shaderslot::vk;
@@ -612,8 +612,8 @@ namespace sw
         const VkDescriptorSet textureSet = _pDevice->getTextureSet( _pDevice->getFrameSlot() );
         if ( _pState->_bTextureSetBound == SW_FALSE && textureSet != VK_NULL_HANDLE )
         {
-            vkCmdBindDescriptorSets( cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pDevice->_pipelineLayout, bindless::kVkTextureSet, 1, &textureSet, 0, nullptr );
-            vkCmdBindDescriptorSets( cmd, VK_PIPELINE_BIND_POINT_COMPUTE, _pDevice->_pipelineLayout, bindless::kVkTextureSet, 1, &textureSet, 0, nullptr );
+            vkCmdBindDescriptorSets( cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pDevice->_objects._pipelineLayout.get(), bindless::kVkTextureSet, 1, &textureSet, 0, nullptr );
+            vkCmdBindDescriptorSets( cmd, VK_PIPELINE_BIND_POINT_COMPUTE, _pDevice->_objects._pipelineLayout.get(), bindless::kVkTextureSet, 1, &textureSet, 0, nullptr );
             _pState->_bTextureSetBound = SW_TRUE;
         }
 
@@ -625,7 +625,7 @@ namespace sw
         {
             const uint32 first = constants._dirtyBegin;
             const uint32 count = constants._dirtyEnd - constants._dirtyBegin;
-            vkCmdPushConstants( cmd, _pDevice->_pipelineLayout, _pDevice->getAllShaderStages(), first * 4u, count * 4u, constants._arrDword + first );
+            vkCmdPushConstants( cmd, _pDevice->_objects._pipelineLayout.get(), _pDevice->getAllShaderStages(), first * 4u, count * 4u, constants._arrDword + first );
             constants.markFlushed();
             _pState->_lastPushPoint = point;
         }
@@ -661,7 +661,7 @@ namespace sw
             if ( ( state._slotSetMask & ( uint64{ 1 } << bindingIndex ) ) != 0 )
                 arrDynamicOffset[slot] = static_cast<uint32>( state._arrSlot[bindingIndex]._offset );
         }
-        vkCmdBindDescriptorSets( cmd, bCompute ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS, _pDevice->_pipelineLayout, 0, 1, &state._set,
+        vkCmdBindDescriptorSets( cmd, bCompute ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS, _pDevice->_objects._pipelineLayout.get(), 0, 1, &state._set,
                                  shaderslot::kConstantBufferSlotCount, arrDynamicOffset );
         state._bDirty       = SW_FALSE;
         state._bOffsetDirty = SW_FALSE;
@@ -743,16 +743,16 @@ namespace sw
     bool VulkanRHICommandContext::prepareDraw( bool bIndexed )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( _pDevice->_pipelineLayout == VK_NULL_HANDLE )
+        if ( _pDevice->_objects._pipelineLayout.get() == VK_NULL_HANDLE )
             return false;
         // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 기본 파이프라인으로 대신 그리지 않는다 — PSO 가 0 이면
         // 부르는 쪽이 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우).
         const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        if ( pRecord == nullptr || pRecord->_pipeline == VK_NULL_HANDLE )
+        if ( pRecord == nullptr || pRecord->_pipeline.get() == VK_NULL_HANDLE )
             reportFatalError( "Vulkan draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
         if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
         {
-            vkCmdBindPipeline( cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pRecord->_pipeline );
+            vkCmdBindPipeline( cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pRecord->_pipeline.get() );
             _pState->_boundNativeGraphicsPSO = _bindings._graphicsPSO;
         }
         // 세트를 걸지 못한 드로우는 버린다. 내면 세트 없이 또는 앞 드로우의 세트로 그린다.
@@ -777,11 +777,11 @@ namespace sw
         // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 앞 디스패치의 파이프라인으로 대신 돌지 않고 조용히 건너뛰지도 않는다 — PSO 가 0 이면
         // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
         const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pRecord == nullptr || pRecord->_pipeline == VK_NULL_HANDLE )
+        if ( pRecord == nullptr || pRecord->_pipeline.get() == VK_NULL_HANDLE )
             reportFatalError( "Vulkan dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
         if ( _pState->_boundNativeComputePSO != _bindings._computePSO )
         {
-            vkCmdBindPipeline( commandBuffer(), VK_PIPELINE_BIND_POINT_COMPUTE, pRecord->_pipeline );
+            vkCmdBindPipeline( commandBuffer(), VK_PIPELINE_BIND_POINT_COMPUTE, pRecord->_pipeline.get() );
             _pState->_boundNativeComputePSO = _bindings._computePSO;
         }
         return flushBindings( RHIBindPoint::Compute );
