@@ -22,11 +22,23 @@ namespace sw
         {
             static constexpr int32 kLayerCount = 3; ///< `HousingPartLayer` 의 수
 
-            /** @brief 요를 [0, 2π) 로 접습니다. 같은 각이 같은 바이트로 저장되게 한다. */
+            /**
+             * @brief 요를 [0, 2π) 로 접습니다. 같은 각이 같은 바이트로 저장되게 한다.
+             * @details 나머지(fmod)는 요의 크기와 무관하게 정확하다. 몫을 floor 로 곱해 빼면 큰 날 요(1.5e7 라디안)에서 -1 같은 범위 밖 값이 나왔다. -0 도 0 으로 접는다.
+             */
             static float32 wrapYaw( float32 yaw )
             {
-                float32 wrapped = yaw - MathUtil::kTwoPi * MathUtil::floor( yaw / MathUtil::kTwoPi );
-                return wrapped >= MathUtil::kTwoPi ? 0.0f : wrapped;
+                float32 wrapped = MathUtil::fmod( yaw, MathUtil::kTwoPi );
+                if ( wrapped < 0.0f )
+                    wrapped += MathUtil::kTwoPi;
+                return wrapped >= MathUtil::kTwoPi || wrapped == 0.0f ? 0.0f : wrapped;
+            }
+
+            /** @brief 내린 칸 좌표를 정수로 바꿉니다. 날 자리(자유 배치 · 지면 투영 · 개발 명령)는 범위가 없어 int32 로 넘치지 않게 부지 한 칸 밖까지로 먼저 자른다(그래도 `OutOfPlot`). NaN 은 -1 이다. */
+            static int32 toCellCoordinate( float32 cell, int32 cellCount )
+            {
+                const float32 upper = static_cast<float32>( cellCount );
+                return static_cast<int32>( cell >= -1.0f ? ( cell <= upper ? cell : upper ) : -1.0f );
             }
 
             /**
@@ -210,7 +222,7 @@ namespace sw
             return check;
         }
         // 격자: 90 도로 맞추고, 돌린 점유 칸의 왼쪽 아래 칸을 반올림해 가운데를 칸에 맞춘다.
-        const int32   quarterTurns = ( MathUtil::roundToInt<int32>( check._transform._yaw / MathUtil::kHalfPi ) % 4 + 4 ) % 4;
+        const int32   quarterTurns = MathUtil::roundToInt<int32>( Internal::wrapYaw( check._transform._yaw ) / MathUtil::kHalfPi ) % 4; // 접은 요라 반올림이 int32 안이다
         const bool    bSwapped     = ( quarterTurns % 2 ) == 1;
         const float32 sizeX        = static_cast<float32>( bSwapped ? part._sizeZ : part._sizeX );
         const float32 sizeZ        = static_cast<float32>( bSwapped ? part._sizeX : part._sizeZ );
@@ -232,10 +244,10 @@ namespace sw
         const float32 extentX  = c * halfX + s * halfZ;
         const float32 extentZ  = s * halfX + c * halfZ;
         const float2& center   = transform._position;
-        outMin                 = int2{ static_cast<int32>( MathUtil::floor( ( center._x - extentX ) / cellSize + MathUtil::kCoarseEpsilon ) ),
-                       static_cast<int32>( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ) ) };
-        outMax                 = int2{ static_cast<int32>( MathUtil::floor( ( center._x + extentX ) / cellSize - MathUtil::kCoarseEpsilon ) ),
-                       static_cast<int32>( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ) ) };
+        outMin                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x - extentX ) / cellSize + MathUtil::kCoarseEpsilon ), _settings._sizeX ),
+                       Internal::toCellCoordinate( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
+        outMax                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x + extentX ) / cellSize - MathUtil::kCoarseEpsilon ), _settings._sizeX ),
+                       Internal::toCellCoordinate( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
     }
 
     size_t HousingLayout::computeCellIndex( HousingPartLayer layer, int32 level, int32 x, int32 z ) const
