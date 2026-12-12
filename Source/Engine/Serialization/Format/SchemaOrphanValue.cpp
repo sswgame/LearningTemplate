@@ -32,8 +32,9 @@ namespace sw
              */
             static const FunctionInfo* findPairedCtor( const TypeInfo& typeInfo )
             {
-                const FunctionInfo* pCtor = typeInfo.findMethod( hashed_string( "$ctor" ) );
-                if ( pCtor == nullptr || pCtor->_invoker.isBound() == false || typeInfo._destroyInstance == nullptr )
+                const FunctionInfo* pCtor   = typeInfo.findMethod( hashed_string( "$ctor" ) );
+                const bool          bNoCtor = pCtor == nullptr || pCtor->_invoker.isBound() == false;
+                if ( bNoCtor || typeInfo._destroyInstance == nullptr )
                     return nullptr;
                 return pCtor;
             }

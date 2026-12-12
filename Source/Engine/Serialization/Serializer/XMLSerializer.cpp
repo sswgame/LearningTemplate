@@ -314,7 +314,8 @@ namespace sw
                     else if ( prop._bIsContainer && prop.hasContainerWrapper() )
                     {
                         // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
-                        if ( prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false && prop._containerWrapper->getSize( propValue.get() ) == 0 )
+                        const bool bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
+                        if ( bSkipsEmpty && prop._containerWrapper->getSize( propValue.get() ) == 0 )
                             return ReflectVisitFlow::Continue; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
                         backend.beginMap( prop._name.c_str() );
                         const NestedContainerInfo shape = prop.getContainerShape();
@@ -342,7 +343,8 @@ namespace sw
 
                             // 기본은 "모두 쓴다" 이다. 그래야 파일에 없음과 명시적으로 비어 있음이
                             // 구분된다. 생략해도 좋다고 스키마가 선언한 필드만 비었을 때 뺀다.
-                            if ( prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false && ss.size() == 0 )
+                            const bool bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
+                            if ( bSkipsEmpty && ss.size() == 0 )
                                 return ReflectVisitFlow::Continue;
 
                             backend.writeAttribute( prop._name.c_str(), ss.c_str() );

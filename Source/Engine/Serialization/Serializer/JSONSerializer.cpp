@@ -429,10 +429,11 @@ namespace sw
                 {
                     // 모르는 이름 · 값이면 쓰지 않고 실패한다(XML 과 같다 — `EnumInfo::tryParseText`).
                     int64                 parsedValue{ 0 };
-                    const optional<int64> number = source.isNumber() ? source.read<int64>() : nullopt;
-                    const string          text   = source.isString() ? string( source.asString() ) : number.has_value() ? sw::to_string( *number )
-                                                                                                                        : source.describe(); // 아래 경고에만 쓰인다
-                    if ( ( source.isString() || number.has_value() ) && pEnumInfo->tryParseText( text, parsedValue ) )
+                    const optional<int64> number        = source.isNumber() ? source.read<int64>() : nullopt;
+                    const string          text          = source.isString() ? string( source.asString() ) : number.has_value() ? sw::to_string( *number )
+                                                                                                                               : source.describe(); // 아래 경고에만 쓰인다
+                    const bool            bTextOrNumber = source.isString() || number.has_value();
+                    if ( bTextOrNumber && pEnumInfo->tryParseText( text, parsedValue ) )
                     {
                         pEnumInfo->writeValueToMemory( pValuePointer, parsedValue );
                         return FieldReadResult::Read;

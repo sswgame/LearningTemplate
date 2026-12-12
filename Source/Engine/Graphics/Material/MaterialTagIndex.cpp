@@ -42,8 +42,9 @@ namespace sw
             {
                 for ( size_t index = 0; index < listSorted.size(); ++index )
                 {
-                    const string& reference = listSorted[index]._reference;
-                    if ( reference.empty() || ( AssetIndex::isReferenceText( reference ) && AssetIndex::parseReferenceText( reference ).has_value() == false ) )
+                    const string& reference       = listSorted[index]._reference;
+                    const bool    bUnreadableGUID = AssetIndex::isReferenceText( reference ) && AssetIndex::parseReferenceText( reference ).has_value() == false;
+                    if ( reference.empty() || bUnreadableGUID )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line has no asset reference (guid:<32 hex> or an import output path)", sourceName } );
                     if ( index > 0 && reference == listSorted[index - 1]._reference )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two material index lines carry the same asset reference", sourceName } );

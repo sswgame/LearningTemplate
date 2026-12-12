@@ -121,7 +121,8 @@ namespace sw
     void SceneTransformHierarchy::registerRoot( SceneComponent* pComp )
     {
         // 컴포넌트는 더티로 태어난다. 루트가 되는 순간 플러시 목록에 올라야 첫 플러시가 월드 캐시를 만든다.
-        if ( pComp != nullptr && ( pComp->isTransformDirty() || pComp->hasDirtyDescendant() ) )
+        const bool bNeedsFlush = pComp != nullptr && ( pComp->isTransformDirty() || pComp->hasDirtyDescendant() );
+        if ( bNeedsFlush )
             queueDirtyRoot( pComp );
     }
 

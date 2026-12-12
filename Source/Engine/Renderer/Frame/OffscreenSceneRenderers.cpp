@@ -35,7 +35,8 @@ namespace sw
         const bool          bCanRender       = mainRenderer.isReady() && pDevice != nullptr && packet._bValid == SW_TRUE;
         const bool          bIsOffscreenView = packet._sceneKey.isActive() == false && packet._outputRenderTarget != nullptr;
         IRHICommandContext* pFrameStream     = pDevice != nullptr ? pDevice->getFrameStreamContext() : nullptr;
-        if ( bCanRender == false || bIsOffscreenView == false || pFrameStream == nullptr )
+        const bool          bOffscreenPacket = bCanRender && bIsOffscreenView;
+        if ( bOffscreenPacket == false || pFrameStream == nullptr )
             return nullptr;
 
         // 타깃의 열기 · 읽기 전환은 게임 뷰(`RenderThread::executeFrameBody`)와 같은 규칙이다. 그리지 못해도 타깃은 지운 색 · 읽기 상태로 남는다.

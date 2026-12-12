@@ -266,7 +266,8 @@ namespace sw
             uint32              group = 0;
             WebGPUShaderBinding binding{};
             // Tint 는 `@group(0) @binding(N)` 순서로 쓴다(기억) — 다른 순서는 바인딩으로 보지 않는다.
-            if ( Internal::readAttribute( cursor, kGroup, group ) && group == 0 && Internal::readAttribute( cursor, "@binding", binding._binding ) )
+            const bool bGroupZero = Internal::readAttribute( cursor, kGroup, group ) && group == 0;
+            if ( bGroupZero && Internal::readAttribute( cursor, "@binding", binding._binding ) )
             {
                 if ( Internal::readDeclaration( cursor, binding ) == false )
                     return unexpected( cursor.makeError( "the WGSL group 0 binding is not a known buffer, sampler or texture declaration" ) );

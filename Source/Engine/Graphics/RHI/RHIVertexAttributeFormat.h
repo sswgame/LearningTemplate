@@ -143,9 +143,10 @@ namespace sw
         {
             for ( uint32 index = 0; index < kVertexAttributeCount; ++index )
             {
-                const RHIVertexAttribute& packed = arrPackedMeshVertexAttribute[index];
-                const RHIVertexAttribute& full   = arrHighPrecisionMeshVertexAttribute[index];
-                if ( packed._location != full._location || packed._inputSlot != full._inputSlot || packed._bPerInstance != full._bPerInstance || packed._location != index )
+                const RHIVertexAttribute& packed       = arrPackedMeshVertexAttribute[index];
+                const RHIVertexAttribute& full         = arrHighPrecisionMeshVertexAttribute[index];
+                const bool                bSameBinding = packed._location == full._location && packed._inputSlot == full._inputSlot && packed._bPerInstance == full._bPerInstance;
+                if ( bSameBinding == false || packed._location != index )
                     return false;
             }
             return true;

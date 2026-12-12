@@ -205,7 +205,8 @@ namespace sw
         { return a._name == b._name && a._format == b._format; } );
         const bool bSameShader  = _listCheckedShader == desc._listExtensionShader;
         const bool bSameTexture = FrameExtensionHostInternal::isSameTextureNames( _listCheckedTexture, _listTexture );
-        if ( bSameAttachment && bSameShader && bSameTexture )
+        const bool bSameInputs  = bSameShader && bSameTexture;
+        if ( bSameAttachment && bSameInputs )
             return;
         _listPassCheck.clear();
         _listCheckedAttachment = desc._listAttachment;

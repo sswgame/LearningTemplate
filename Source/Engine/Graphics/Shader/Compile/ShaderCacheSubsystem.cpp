@@ -59,8 +59,9 @@ namespace sw
         {
             // 이 로드 작업의 칸일 때만 뺀다(캐시를 비운 뒤 같은 요청이 새 로드 작업을 넣었을 수 있다).
             ScopedLock<mutex> lock{ _pCache->_mutexCache };
-            const auto        it = _pCache->_mapLoading.find( _cacheKey );
-            if ( it != _pCache->_mapLoading.end() && ( it->second.expired() || it->second.lock().get() == this ) )
+            const auto        it       = _pCache->_mapLoading.find( _cacheKey );
+            const bool        bOwnSlot = it != _pCache->_mapLoading.end() && ( it->second.expired() || it->second.lock().get() == this );
+            if ( bOwnSlot )
                 _pCache->_mapLoading.erase( it );
             // 읽는 동안 재컴파일이 이 항목을 바꿨다(핫 리로드) — 이 로드는 옛 소스를 읽었을 수 있어 바뀐 항목을 답으로 쓴다. 칸을 빼는 것과 한 잠금이라 합류한 요청도 새 답을 받는다.
             const auto entryIt = _pCache->_mapCache.find( _cacheKey );
@@ -354,7 +355,8 @@ namespace sw
             // 마지막 성공 판이 없는 실패만 묻는다(있으면 아래가 그 판으로 그린다). 창이 떠 있는 시간도 컴파일 시간으로 센다 — 행 감시 · 자동화 시한이 이 몫을 뺀다.
             if constexpr ( build::kShipping == false )
             {
-                if ( result._bSuccess == false && ( bCached == false || cachedEntry._result._bSuccess == false ) )
+                const bool bNoLastSuccess = bCached == false || cachedEntry._result._bSuccess == false;
+                if ( result._bSuccess == false && bNoLastSuccess )
                     result = retryFailedCompile( provider, desc, cacheKey, std::move( result ) );
             }
         }

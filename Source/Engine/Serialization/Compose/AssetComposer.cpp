@@ -252,7 +252,9 @@ namespace sw
             {
                 for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( DataInheritance::isWhenElement( child ) || ( child.isElement() && hasConditions( child ) ) )
+                    if ( DataInheritance::isWhenElement( child ) )
+                        return true;
+                    if ( child.isElement() && hasConditions( child ) )
                         return true;
                 }
                 return false;
@@ -319,8 +321,9 @@ namespace sw
                     {
                         if ( listUsed[index] == SW_TRUE || string_view( listTarget[index].getName() ) != name )
                             continue;
-                        const uint32 score = countSameAttributes( source._node, listTarget[index] );
-                        if ( bestIndex < 0 ? ( score > 0u || bOnlyPair || bNoValues ) : score > bestScore )
+                        const uint32 score           = countSameAttributes( source._node, listTarget[index] );
+                        const bool   bFirstCandidate = score > 0u || bOnlyPair || bNoValues;
+                        if ( bestIndex < 0 ? bFirstCandidate : score > bestScore )
                         {
                             bestIndex = static_cast<int32>( index );
                             bestScore = score;
@@ -899,7 +902,8 @@ namespace sw
         if ( sourceDoc.parse( sourceText, id ) == false || Internal::hasConditions( sourceDoc.getRoot() ) == false )
             return true; // 깨진 원본에는 지킬 조건이 없다 - 글자 `_when` 이 주석 · 값에 있었을 뿐이어도 여기로 온다
         XMLDocument savedDoc;
-        if ( savedDoc.parse( savedText, id ) == false || savedDoc.getRoot().isValid() == false || string_view( savedDoc.getRoot().getName() ) != string_view( sourceDoc.getRoot().getName() ) )
+        const bool  bSavedHasRoot = savedDoc.parse( savedText, id ) && savedDoc.getRoot().isValid();
+        if ( bSavedHasRoot == false || string_view( savedDoc.getRoot().getName() ) != string_view( sourceDoc.getRoot().getName() ) )
         {
             SW_LOG_ERROR_ID( "AssetCondition.SaveShapeChanged", "'%#' holds asset conditions but the text to save has another root - not saved, the conditions would be lost", id );
             return false;

@@ -481,11 +481,12 @@ namespace sw
             /** @brief 이름 · 데코레이션 명령어 하나를 표에 넣습니다. 그런 명령어가 아니면 false 입니다. */
             [[nodiscard]] static bool parseAnnotation( const uint32* pInst, uint32 wordCount, SPIRVOp opcode, SPIRVModule& module )
             {
+                const bool bLocalSizeMode = opcode == SPIRVOp::ExecutionMode && wordCount >= 6 && static_cast<SPIRVExecutionMode>( pInst[2] ) == SPIRVExecutionMode::LocalSize;
                 if ( opcode == SPIRVOp::EntryPoint && wordCount >= 3 )
                 {
                     module._executionModel = static_cast<SPIRVExecutionModel>( pInst[1] );
                 }
-                else if ( opcode == SPIRVOp::ExecutionMode && wordCount >= 6 && static_cast<SPIRVExecutionMode>( pInst[2] ) == SPIRVExecutionMode::LocalSize )
+                else if ( bLocalSizeMode )
                 {
                     module._groupSize = RHIThreadGroupSize{ pInst[3], pInst[4], pInst[5] };
                 }
@@ -771,7 +772,14 @@ namespace sw
             offset += count;
 
             RHIDeviceFeature feature{};
-            if ( op == SPIRVOp::Capability && count >= 2 && ShaderReflectionSPIRVInternal::findCapabilityFeature( static_cast<SPIRVCapability>( pInst[1] ), feature ) )
+            // 사슬의 조건은 모두 낱말 수를 먼저 보고 그 안의 낱말만 읽는 싼 비교라 사슬 앞에서 이름을 붙인다.
+            const bool bCapability     = op == SPIRVOp::Capability && count >= 2;
+            const bool bBufferBlock    = op == SPIRVOp::Decorate && count >= 3 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BufferBlock;
+            const bool bUniformPointer = op == SPIRVOp::TypePointer && count >= 4 && static_cast<SPIRVStorageClass>( pInst[2] ) == SPIRVStorageClass::Uniform;
+            const bool bArrayType      = ( op == SPIRVOp::TypeArray && count >= 4 ) || ( op == SPIRVOp::TypeRuntimeArray && count >= 3 );
+            const bool bDerivedPointer = ( op == SPIRVOp::AccessChain || op == SPIRVOp::InBoundsAccessChain || op == SPIRVOp::PtrAccessChain || op == SPIRVOp::CopyObject ) && count >= 4;
+            const bool bPointerStore   = ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2;
+            if ( bCapability && ShaderReflectionSPIRVInternal::findCapabilityFeature( static_cast<SPIRVCapability>( pInst[1] ), feature ) )
             {
                 features |= RHIDeviceFeatureTable::makeBit( feature );
             }
@@ -779,15 +787,15 @@ namespace sw
             {
                 listExecutionModel.push_back( static_cast<SPIRVExecutionModel>( pInst[1] ) );
             }
-            else if ( op == SPIRVOp::Decorate && count >= 3 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BufferBlock )
+            else if ( bBufferBlock )
             {
                 uniqueBufferBlock.insert( pInst[1] );
             }
-            else if ( op == SPIRVOp::TypePointer && count >= 4 && static_cast<SPIRVStorageClass>( pInst[2] ) == SPIRVStorageClass::Uniform )
+            else if ( bUniformPointer )
             {
                 mapUniformPointee[pInst[1]] = pInst[3];
             }
-            else if ( ( op == SPIRVOp::TypeArray && count >= 4 ) || ( op == SPIRVOp::TypeRuntimeArray && count >= 3 ) )
+            else if ( bArrayType )
             {
                 mapArrayElement[pInst[1]] = pInst[2];
             }
@@ -809,7 +817,7 @@ namespace sw
                 if ( bStorage )
                     uniqueStoragePointer.insert( pInst[2] );
             }
-            else if ( ( op == SPIRVOp::AccessChain || op == SPIRVOp::InBoundsAccessChain || op == SPIRVOp::PtrAccessChain || op == SPIRVOp::CopyObject ) && count >= 4 )
+            else if ( bDerivedPointer )
             {
                 if ( isStorage( pInst[3] ) ) // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
                     uniqueStoragePointer.insert( pInst[2] );
@@ -822,7 +830,7 @@ namespace sw
             {
                 bStores = true;
             }
-            else if ( ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2 )
+            else if ( bPointerStore )
             {
                 bStores = bStores || isStorage( pInst[1] ); // (포인터, …)
             }

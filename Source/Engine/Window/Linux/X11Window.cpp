@@ -208,7 +208,8 @@ namespace sw
                 const Atom      wanted        = XInternAtom( pDisplay, "_NET_REQUEST_FRAME_EXTENTS", 0 );
                 const int32     result        = XGetWindowProperty( pDisplay, root, XInternAtom( pDisplay, "_NET_SUPPORTED", 0 ), 0, kMaxAtomCount, 0, XA_ATOM, &type, &format, &itemCount, &bytesAfter, &pData );
                 bool            bFound        = false;
-                if ( result == 0 && type == XA_ATOM && pData != nullptr )
+                const bool      bAtomList     = result == 0 && type == XA_ATOM;
+                if ( bAtomList && pData != nullptr )
                 {
                     const Atom* pAtom = reinterpret_cast<const Atom*>( pData );
                     for ( uint64 index = 0; index < itemCount && bFound == false; ++index )
@@ -686,7 +687,8 @@ namespace sw
                 _inputMethod.onFocusChanged( static_cast<uint64>( event.xany.window ), event.type == FocusIn );
 
             // 선택 이벤트는 입력이 아니다 — 외부 처리기(ImGui)가 먹기 전에 답한다. 답하지 않으면 붙여넣는 프로그램이 시간 제한까지 기다린다. 끌어 놓기도 같다(원천이 답을 기다린다).
-            if ( handleDragAndDropEvent( &event ) || handleSelectionEvent( &event ) || handleIncrPropertyEvent( &event ) )
+            const bool bDropOrSelection = handleDragAndDropEvent( &event ) || handleSelectionEvent( &event );
+            if ( bDropOrSelection || handleIncrPropertyEvent( &event ) )
                 continue;
 
             bool bConsumed = false;
@@ -775,7 +777,8 @@ namespace sw
                 unsigned char* pData{ nullptr };
                 const int32    result = XGetWindowProperty( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, 0, kXdndMaxListWords, kDeletePropertyAfterRead, AnyPropertyType,
                                                             &type, &format, &itemCount, &bytesAfter, &pData );
-                if ( result == 0 && pData != nullptr && format == kTextPropertyFormat )
+                const bool     bRead  = result == 0 && pData != nullptr;
+                if ( bRead && format == kTextPropertyFormat )
                 {
                     (void)WindowFileDropEvent::parseURIList( string_view( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( itemCount ) ), drop._listPath );
                     bRead = true;
@@ -808,7 +811,8 @@ namespace sw
                 unsigned char* pData{ nullptr };
                 const int32    result = XGetWindowProperty( pDisplay, static_cast<Window>( _xdndSource ), XInternAtom( pDisplay, "XdndTypeList", 0 ), 0, kXdndMaxTypeCount, 0, XA_ATOM,
                                                             &type, &format, &itemCount, &bytesAfter, &pData );
-                if ( result == 0 && pData != nullptr && format == kAtomPropertyFormat )
+                const bool     bRead  = result == 0 && pData != nullptr;
+                if ( bRead && format == kAtomPropertyFormat )
                 {
                     const Atom* pTypeList = reinterpret_cast<const Atom*>( pData );
                     for ( unsigned long index = 0; index < itemCount; ++index )

@@ -77,7 +77,8 @@ namespace sw
                         return;
                     }
                     const ISequenceContainerWrapper* const pSequence = prop.hasContainerWrapper() ? prop._containerWrapper->asSequence() : nullptr;
-                    if ( pSequence == nullptr || pValue == nullptr || pSequence->allowsInPlaceElementWrite() == false )
+                    const bool                             bNoList   = pSequence == nullptr || pValue == nullptr;
+                    if ( bNoList || pSequence->allowsInPlaceElementWrite() == false )
                         return;
                     const ReflectValueFacts elementFacts = prop.resolveElementFacts( registry ); // 칸마다 한 번
                     for ( size_t index = 0; index < pSequence->getSize( pValue ); ++index )

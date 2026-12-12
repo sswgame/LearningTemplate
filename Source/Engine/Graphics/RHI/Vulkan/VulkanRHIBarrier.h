@@ -369,8 +369,9 @@ namespace sw
             {
                 for ( uint32 index = 0; index < _count; ++index )
                 {
-                    const Entry& entry = _arrEntry[index];
-                    if ( entry._pResource == pResource && ( entry._subresource == subresource || entry._subresource == kWholeResource || subresource == kWholeResource ) )
+                    const Entry& entry                = _arrEntry[index];
+                    const bool   bSubresourceOverlaps = entry._subresource == subresource || entry._subresource == kWholeResource || subresource == kWholeResource;
+                    if ( entry._pResource == pResource && bSubresourceOverlaps )
                         return true;
                 }
                 return false;

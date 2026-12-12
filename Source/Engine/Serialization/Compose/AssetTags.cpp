@@ -155,8 +155,9 @@ namespace sw
 
     const AssetTagAxis* AssetTags::findAxisOfTag( string_view tag )
     {
-        const size_t separator = tag.find( kSeparator );
-        if ( separator == string_view::npos || separator == 0 || separator + 1 >= tag.size() )
+        const size_t separator   = tag.find( kSeparator );
+        const bool   bNoAxisName = separator == string_view::npos || separator == 0;
+        if ( bNoAxisName || separator + 1 >= tag.size() )
             return nullptr;
         return findAxis( tag.substr( 0, separator ) );
     }

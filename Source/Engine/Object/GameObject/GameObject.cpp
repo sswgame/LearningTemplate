@@ -832,9 +832,10 @@ namespace sw
         const optional<size_t> found = VectorUtil::findIndex( _listComponent, pComp );
         if ( found.has_value() == false )
             return false;
-        const size_t index  = *found;
-        const size_t target = direction < 0 ? index - 1 : index + 1;
-        if ( ( direction < 0 && index == 0 ) || target >= _listComponent.size() )
+        const size_t index        = *found;
+        const size_t target       = direction < 0 ? index - 1 : index + 1;
+        const bool   bBeforeFirst = direction < 0 && index == 0;
+        if ( bBeforeFirst || target >= _listComponent.size() )
             return false;
         const Component* pPrimary = getPrimarySceneComponent();
         if ( _listComponent[index] == pPrimary || _listComponent[target] == pPrimary )

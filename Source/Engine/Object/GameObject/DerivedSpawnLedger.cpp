@@ -67,10 +67,11 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapDerivedSpawn )
         {
-            const GameObject* const pDerived = _registry.resolveGameObject( entry.second._object );
-            const Component* const  pSpawner = pDerived != nullptr ? _registry.resolveComponent( entry.second._spawner ) : nullptr;
-            const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive();
-            if ( bLive && pSpawner != nullptr && pSpawner->isPendingDestroy() == false )
+            const GameObject* const pDerived     = _registry.resolveGameObject( entry.second._object );
+            const Component* const  pSpawner     = pDerived != nullptr ? _registry.resolveComponent( entry.second._spawner ) : nullptr;
+            const bool              bLive        = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive();
+            const bool              bSpawnerLive = pSpawner != nullptr && pSpawner->isPendingDestroy() == false;
+            if ( bLive && bSpawnerLive )
                 outListRecord.push_back( entry.second );
         }
     }
@@ -89,7 +90,8 @@ namespace sw
                 if ( record == _mapDerivedSpawn.end() || record->second._spawner != spawner )
                     continue; // 다른 주인이 다시 꺼냈다
                 const GameObject* const pDerived = _registry.resolveGameObject( record->second._object );
-                if ( pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive() )
+                const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive();
+                if ( bLive )
                     outListRecord.push_back( record->second );
             }
         }
@@ -157,8 +159,9 @@ namespace sw
                 outListMatched.push_back( MatchedState{ restored._object, std::move( restored._state ) } );
                 continue;
             }
-            const Component* const pSpawner = _registry.resolveComponent( restored._spawner );
-            if ( pSpawner == nullptr || pSpawner->isPendingDestroy() || pSpawner->hasBegunPlay() )
+            const Component* const pSpawner     = _registry.resolveComponent( restored._spawner );
+            const bool             bSpawnerGone = pSpawner == nullptr || pSpawner->isPendingDestroy();
+            if ( bSpawnerGone || pSpawner->hasBegunPlay() )
                 continue; // 주인이 시작했는데 그 열쇠를 다시 세우지 않았다(저장 뒤 사라진 몸)
             if ( keptCount != index )
                 _listRestored[keptCount] = std::move( restored );

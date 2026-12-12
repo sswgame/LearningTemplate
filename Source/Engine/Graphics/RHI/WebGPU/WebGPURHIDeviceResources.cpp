@@ -290,7 +290,8 @@ namespace sw
         uint32     dynamicCount = 0;
         const auto markDynamic  = [&dynamicCount]( WGPUBindGroupLayoutEntry& entry )
         {
-            if ( entry.buffer.type != WGPUBufferBindingType_Uniform || entry.buffer.hasDynamicOffset != 0 || dynamicCount >= WebGPUPipelineRecord::kMaxDynamicUniformBuffers )
+            const bool bStaticUniform = entry.buffer.type == WGPUBufferBindingType_Uniform && entry.buffer.hasDynamicOffset == 0;
+            if ( bStaticUniform == false || dynamicCount >= WebGPUPipelineRecord::kMaxDynamicUniformBuffers )
                 return;
             entry.buffer.hasDynamicOffset = 1;
             ++dynamicCount;
@@ -337,10 +338,11 @@ namespace sw
 
         WebGPUPipelineRecord             record{};
         vector<WGPUBindGroupLayoutEntry> listLayoutEntry;
-        const WGPUShaderModule           vsModule = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, listLayoutEntry );
-        const bool                       bPixel   = stages._bHasPixelShader != SW_FALSE;
-        const WGPUShaderModule           psModule = bPixel && vsModule != nullptr ? createShaderModule( stages._pixel._bytecode, desc._pixelShaderPath.c_str(), WGPUShaderStage_Fragment, listLayoutEntry ) : nullptr;
-        if ( vsModule == nullptr || ( bPixel && psModule == nullptr ) )
+        const WGPUShaderModule           vsModule      = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, listLayoutEntry );
+        const bool                       bPixel        = stages._bHasPixelShader != SW_FALSE;
+        const WGPUShaderModule           psModule      = bPixel && vsModule != nullptr ? createShaderModule( stages._pixel._bytecode, desc._pixelShaderPath.c_str(), WGPUShaderStage_Fragment, listLayoutEntry ) : nullptr;
+        const bool                       bPixelMissing = bPixel && psModule == nullptr;
+        if ( vsModule == nullptr || bPixelMissing )
         {
             if ( vsModule != nullptr )
                 wgpuShaderModuleRelease( vsModule );
@@ -744,7 +746,8 @@ namespace sw
             record._listSliceView.push_back( wgpuTextureCreateView( record._texture, &sliceDesc ) );
         }
         // 셰이더가 읽는 깊이는 R32 실수 사본으로 읽는다 — WGSL 은 깊이 텍스처를 `texture_depth_*` 로만 받는데 엔진 셰이더는 실수 텍스처로 읽는다(`createDepthSampleCopy`).
-        if ( bDepth && desc._bIsShaderResource != SW_FALSE && createDepthSampleCopy( record ) == false )
+        const bool bSampledDepth = bDepth && desc._bIsShaderResource != SW_FALSE;
+        if ( bSampledDepth && createDepthSampleCopy( record ) == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.DepthSampleCopyFailed", "WebGPU: the R32 float copy of a %#x%# depth texture could not be created", desc._width, desc._height );
             WebGPUTextureRecord failed = std::move( record );
@@ -869,9 +872,10 @@ namespace sw
         if ( pRecord == nullptr || isDeviceLost() )
             return RHITransferSubmit::rejected();
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이 형식이 복사 원본이 되는지는 이 백엔드의 제약이라 여기서 본다.
-        const RHITextureDesc& textureDesc = pRecord->_desc;
-        const bool            bDepth      = checked.isDepth();
-        if ( bDepth && pRecord->_wgpuFormat != WGPUTextureFormat_Depth32FloatStencil8 && pRecord->_wgpuFormat != WGPUTextureFormat_Depth32Float )
+        const RHITextureDesc& textureDesc    = pRecord->_desc;
+        const bool            bDepth         = checked.isDepth();
+        const bool            bCopyableDepth = pRecord->_wgpuFormat == WGPUTextureFormat_Depth32FloatStencil8 || pRecord->_wgpuFormat == WGPUTextureFormat_Depth32Float;
+        if ( bDepth && bCopyableDepth == false )
         {
             // depth24plus 는 복사 원본이 될 수 없다(명세) — 이 장치는 depth32float-stencil8 이 없다(docs/agents/Platform.md).
             SW_LOG_ERROR_ID( "WebGPU.DepthReadbackUnsupported", "WebGPU: depth readback needs depth32float-stencil8, which this device lacks" );
@@ -936,9 +940,10 @@ namespace sw
         WebGPURHIDevice* const     pDevice = pProbe->_pDevice;
         const uint64               serial  = pProbe->_serial;
         WebGPUTextureReadback      payload{};
-        const bool                 bFound  = pDevice->_readbackTable.take( serial, payload );
-        const bool                 bLive   = bFound && payload._bDiscarded == SW_FALSE;
-        bool                       bFailed = status != WGPUMapAsyncStatus_Success;
+        const bool                 bFound         = pDevice->_readbackTable.take( serial, payload );
+        const bool                 bLive          = bFound && payload._bDiscarded == SW_FALSE;
+        bool                       bFailed        = status != WGPUMapAsyncStatus_Success;
+        const bool                 bLiveMapFailed = bLive && bFailed && status != WGPUMapAsyncStatus_CallbackCancelled;
         if ( bLive && status == WGPUMapAsyncStatus_Success )
         {
             const RHITextureMipSpan& layout   = payload._layout;
@@ -960,7 +965,7 @@ namespace sw
             }
             wgpuBufferUnmap( payload._buffer );
         }
-        else if ( bLive && bFailed && status != WGPUMapAsyncStatus_CallbackCancelled ) // 취소는 종료가 인스턴스를 놓은 것이다(`shutdownInternal`)
+        else if ( bLiveMapFailed ) // 취소는 종료가 인스턴스를 놓은 것이다(`shutdownInternal`)
         {
             SW_LOG_ERROR_ID( "WebGPU.ReadbackMapFailed", "WebGPU: readback mapping failed (status %#): %#", static_cast<uint32>( status ), WebGPURHIUtil::fromStringView( message ) );
         }

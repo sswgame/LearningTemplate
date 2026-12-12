@@ -122,7 +122,8 @@ namespace sw
     template <typename T>
     bool XMLReadUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, T& inoutValue )
     {
-        using Internal = XMLReadUtilInternal;
+        using Internal              = XMLReadUtilInternal;
+        constexpr bool bFloatVector = std::is_same_v<T, float2> || std::is_same_v<T, float3> || std::is_same_v<T, float4>;
         if constexpr ( std::is_same_v<T, hashed_string> || std::is_same_v<T, vector<hashed_string>> )
         {
             const string_view text = StringUtil::trim( node.getAttributeText( pAttribute ) );
@@ -160,7 +161,7 @@ namespace sw
             inoutValue = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian );
             return true;
         }
-        else if constexpr ( std::is_same_v<T, float2> || std::is_same_v<T, float3> || std::is_same_v<T, float4> )
+        else if constexpr ( bFloatVector )
         {
             return Internal::readVector( node, pAttribute, Internal::getShape( inoutValue ), requirement, context, inoutValue );
         }

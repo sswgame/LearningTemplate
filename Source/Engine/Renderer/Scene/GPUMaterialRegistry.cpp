@@ -333,9 +333,10 @@ namespace sw
     {
         // 입력은 맞추기 전에 읽는다 — 맞추는 중에 오른 번호(인스턴스가 부모의 레이아웃을 맞춤 · 묶음 값을 다시 패킹)는 다음 빌드가 한 번 더 맞춰 수렴한다.
         // 뒤에 읽으면 앞 원소(부모)가 옛 사본을 든 채 건너뛸 수 있다.
-        const MaterialRenderInputs inputs      = MaterialRenderInputs::capture();
-        const bool                 bInputsSame = inputs.isSame( _lastRefreshInputs );
-        if ( _bAllElementsStale == SW_FALSE && bInputsSame && _listNewElement.empty() )
+        const MaterialRenderInputs inputs        = MaterialRenderInputs::capture();
+        const bool                 bInputsSame   = inputs.isSame( _lastRefreshInputs );
+        const bool                 bNothingStale = _bAllElementsStale == SW_FALSE && bInputsSame;
+        if ( bNothingStale && _listNewElement.empty() )
             return;
         // 바뀐 주인만 맞출 수 있는가 — 레이아웃이 그대로이고 변경 기록이 지난 맞추기 뒤를 모두 덮으며 주인을 모르는 변경이 없어야 한다.
         bool bTargeted = _bAllElementsStale == SW_FALSE && inputs._bKnown == SW_TRUE && _lastRefreshInputs._bKnown == SW_TRUE &&

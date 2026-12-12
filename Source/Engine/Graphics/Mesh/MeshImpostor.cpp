@@ -54,7 +54,8 @@ namespace sw
             /** @brief sRGB 텍셀을 반복(wrap) 최근접으로 읽어 선형 색으로 냅니다. 텍스처가 없으면 흰색이다. */
             static float4 sampleSurface( const MeshImpostorSurface& surface, float32 u, float32 v )
             {
-                if ( surface._listTexel.empty() || surface._width == 0 || surface._height == 0 )
+                const bool bNoTexture = surface._listTexel.empty() || surface._width == 0 || surface._height == 0;
+                if ( bNoTexture )
                     return float4{ 1.0f, 1.0f, 1.0f, 1.0f };
                 const float32 wrappedU = u - MathUtil::floor( u );
                 const float32 wrappedV = v - MathUtil::floor( v );
@@ -127,10 +128,11 @@ namespace sw
                             const float32 pixelX = static_cast<float32>( x ) + 0.5f;
                             const float32 pixelY = static_cast<float32>( y ) + 0.5f;
                             // 감김 방향과 상관없이 넓이로 나눈 무게라 셋 다 0 이상이면 안이다.
-                            const float32 w0 = ( ( arrX[1] - pixelX ) * ( arrY[2] - pixelY ) - ( arrX[2] - pixelX ) * ( arrY[1] - pixelY ) ) * inverseArea;
-                            const float32 w1 = ( ( arrX[2] - pixelX ) * ( arrY[0] - pixelY ) - ( arrX[0] - pixelX ) * ( arrY[2] - pixelY ) ) * inverseArea;
-                            const float32 w2 = 1.0f - w0 - w1;
-                            if ( w0 < 0.0f || w1 < 0.0f || w2 < 0.0f )
+                            const float32 w0               = ( ( arrX[1] - pixelX ) * ( arrY[2] - pixelY ) - ( arrX[2] - pixelX ) * ( arrY[1] - pixelY ) ) * inverseArea;
+                            const float32 w1               = ( ( arrX[2] - pixelX ) * ( arrY[0] - pixelY ) - ( arrX[0] - pixelX ) * ( arrY[2] - pixelY ) ) * inverseArea;
+                            const float32 w2               = 1.0f - w0 - w1;
+                            const bool    bOutsideTriangle = w0 < 0.0f || w1 < 0.0f || w2 < 0.0f;
+                            if ( bOutsideTriangle )
                                 continue;
                             Texel&        texel = inoutListTexel[static_cast<size_t>( y ) * resolution + static_cast<size_t>( x )];
                             const float32 depth = arrZ[0] * w0 + arrZ[1] * w1 + arrZ[2] * w2;
@@ -209,9 +211,10 @@ namespace sw
                             {
                                 for ( int32 offsetX = -1; offsetX <= 1; ++offsetX )
                                 {
-                                    const int32 nx = static_cast<int32>( x ) + offsetX;
-                                    const int32 ny = static_cast<int32>( y ) + offsetY;
-                                    if ( nx < 0 || ny < 0 || nx >= static_cast<int32>( resolution ) || ny >= static_cast<int32>( resolution ) )
+                                    const int32 nx            = static_cast<int32>( x ) + offsetX;
+                                    const int32 ny            = static_cast<int32>( y ) + offsetY;
+                                    const bool  bOutsideFrame = nx < 0 || ny < 0 || nx >= static_cast<int32>( resolution ) || ny >= static_cast<int32>( resolution );
+                                    if ( bOutsideFrame )
                                         continue;
                                     const size_t neighbor = static_cast<size_t>( ny ) * resolution + static_cast<size_t>( nx );
                                     if ( listFilled[neighbor] == SW_FALSE )
@@ -399,7 +402,8 @@ namespace sw
         outImpostor                       = MeshImpostor{};
         outAtlas                          = MeshImpostorAtlas{};
         const size_t expectedSurfaceCount = data._listSection.empty() ? 1u : data._listSection.size();
-        if ( data._listVertex.empty() || data._listIndex.empty() || listSurface.size() != expectedSurfaceCount )
+        const bool   bNoGeometry          = data._listVertex.empty() || data._listIndex.empty();
+        if ( bNoGeometry || listSurface.size() != expectedSurfaceCount )
         {
             SW_LOG_ERROR_ID( "MeshImpostor.BakeInput", "Impostor bake needs vertices, indices and one surface per section (%# surfaces for %# sections)", static_cast<uint32>( listSurface.size() ),
                              static_cast<uint32>( data._listSection.size() ) );

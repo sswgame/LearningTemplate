@@ -351,8 +351,9 @@ namespace sw
                 continue;
             const FrameViewHistory*                 pHistory = view.findAttachmentHistory( output._attachment );
             const RenderGraphTextureCopyDestination historyResource{ output._historyResource };
-            const RHITextureHandle                  texture = findTransient( output._attachment );
-            if ( pHistory == nullptr || texture == nullptr || context._pGraphPass->isRegistered( historyResource ) == false )
+            const RHITextureHandle                  texture    = findTransient( output._attachment );
+            const bool                              bNoTexture = pHistory == nullptr || texture == nullptr;
+            if ( bNoTexture || context._pGraphPass->isRegistered( historyResource ) == false )
                 continue;
             context._pCmd->blitTexture( texture, pHistory->getCurrent()._texture );
             context._pGraphPass->transition( historyResource, RenderGraphAccess::ShaderRead ); // 복사는 기록을 렌더 타깃 상태로 남긴다 — 다음 프레임이 그대로 샘플하지 않게
@@ -539,7 +540,8 @@ namespace sw
         const FrameViewTarget&                         view         = *_pActiveView;
         const RenderGraphPassDesc::ResolvedAttachment* pAlbedoInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::GBufferAlbedo );
         // 분류를 돌릴 수 있는 뷰만 등록했다(`registerViewResources` · `isTiledLightingReady`) — 판정을 다시 하지 않는다. 둘은 레벨 콜백이 UAV 로 옮겼다(이 패스의 선언).
-        if ( graphPass.isRegistered( ViewGraphResource::deferredTileArgs() ) == false || graphPass.isRegistered( ViewGraphResource::deferredTileList() ) == false || pAlbedoInput == nullptr )
+        const bool bTileBuffersRegistered = graphPass.isRegistered( ViewGraphResource::deferredTileArgs() ) && graphPass.isRegistered( ViewGraphResource::deferredTileList() );
+        if ( bTileBuffersRegistered == false || pAlbedoInput == nullptr )
             return false;
         const TransientAttachmentPool::Attachment albedo = activePool().find( pAlbedoInput->_attachment );
         RootConstants                             constants{};
@@ -549,7 +551,8 @@ namespace sw
         const uint32 columns = MathUtil::divideAndRoundUp( constants._width, kDeferredTileSize );
         const uint32 rows    = MathUtil::divideAndRoundUp( constants._height, kDeferredTileSize );
         // 목록은 풀 크기로 만들었다 — 사각형은 풀 안이라 넘지 않는다. 넘는다면(풀을 다시 만들기 전 한 프레임) 그 프레임은 풀스크린으로 그린다.
-        if ( albedo._srv == kInvalidDescriptorIndex || columns * rows > view._deferredTileCapacity || columns == 0 || rows == 0 )
+        const bool bTileCountUnusable = columns * rows > view._deferredTileCapacity || columns == 0 || rows == 0;
+        if ( albedo._srv == kInvalidDescriptorIndex || bTileCountUnusable )
             return false;
 
         // 1) 분류 — 간접 인자를 지우고(그룹 하나) 타일마다 그룹 하나. 렌더 패스 밖이다. G버퍼 알베도는 그래프가 이 패스의 입력으로 셰이더 읽기 상태로 옮겨 두었다.
@@ -1167,10 +1170,11 @@ namespace sw
         // 톤맵 앞 · 뒤 자리에 그릴 것이 없는 뷰는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection`) — 기록하지 않는다.
         if ( bReplaces == false && activePool().isForwarded( target ) )
             return;
-        const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = _pActiveView->_listPostProcessMaterialPass;
-        const bool                                              bHasDraw = VectorUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
-                                                     { return draw._location == location && draw._pso != nullptr; } );
-        if ( bReplaces && ( bHasDraw == false || _pActiveView->_settings.usesPostProcess() == false ) )
+        const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw        = _pActiveView->_listPostProcessMaterialPass;
+        const bool                                              bHasDraw        = VectorUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
+                                                            { return draw._location == location && draw._pso != nullptr; } );
+        const bool                                              bNoMaterialDraw = bHasDraw == false || _pActiveView->_settings.usesPostProcess() == false;
+        if ( bReplaces && bNoMaterialDraw )
             return; // 톤맵 출력이 이미 맞다
         FramePassContext&                              context      = input._context;
         const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SourceColor );
@@ -1193,7 +1197,8 @@ namespace sw
         const RHITextureHandle targetTexture = findTransient( target );
         for ( const FrameViewTarget::PostProcessMaterialPass& draw : listDraw )
         {
-            if ( draw._location != location || draw._pso == nullptr || draw._buffer == nullptr || draw._srv == kInvalidDescriptorIndex )
+            const bool bNotDrawable = draw._pso == nullptr || draw._buffer == nullptr || draw._srv == kInvalidDescriptorIndex;
+            if ( draw._location != location || bNotDrawable )
                 continue;
             // 둘째부터는 앞 결과를 읽는다 — 출력을 뷰의 사본으로 옮기고 원본 역할을 그 사본으로 바꾼다(그리는 동안 같은 텍스처를 읽을 수 없다).
             // 원본 번호는 루트 상수(g_SwDrawSource)라 다시 등록해도 PassCB 칸은 그대로다.
@@ -1245,9 +1250,10 @@ namespace sw
             return;
         // 데칼 원소는 셋업이 구조 버퍼 하나에 올렸다(`FrameRenderer::uploadFrameDecals`) — 묶음마다 인스턴스 그리기 하나다. 인스턴스는 차례대로 래스터되므로
         // 프리멀티플라이 쌓기의 순서가 데칼마다 그리던 때와 같다. 에뮬 백엔드는 텍스처를 머티리얼 칸에 걸어야 해서 텍스처가 같은 이웃끼리만 묶는다(네이티브 bindless 는 모두 하나).
-        const uint32 decalCount   = static_cast<uint32>( listDecal.size() );
-        const bool   bDecalBuffer = _state._decalBuffer._buffer != nullptr && _state._decalBuffer._srv != kInvalidDescriptorIndex;
-        if ( pso != nullptr && bDecalBuffer && decalCount > 0 )
+        const uint32 decalCount     = static_cast<uint32>( listDecal.size() );
+        const bool   bDecalBuffer   = _state._decalBuffer._buffer != nullptr && _state._decalBuffer._srv != kInvalidDescriptorIndex;
+        const bool   bCanDrawDecals = pso != nullptr && bDecalBuffer;
+        if ( bCanDrawDecals && decalCount > 0 )
         {
             const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Decals, _state._decalBuffer );
@@ -1450,8 +1456,9 @@ namespace sw
             if ( shouldDrawCaptureOnScreen( target ) )
                 drawTo( resolveScreenTarget( target ) );
         }
-        const bool bLastWriter = isLastSwapchainWriter( input._passDesc );
-        if ( target._bCaptureToBack == SW_TRUE && bLastWriter && shouldDrawCaptureOnScreen( target ) == false )
+        const bool bLastWriter   = isLastSwapchainWriter( input._passDesc );
+        const bool bCaptureAtEnd = target._bCaptureToBack == SW_TRUE && bLastWriter;
+        if ( bCaptureAtEnd && shouldDrawCaptureOnScreen( target ) == false )
             context._pCmd->blitTexture( target._texture, getScreenTarget() );
         if ( target._bCaptureFromOutput == SW_TRUE && bLastWriter )
             _pCapture->copyPresentFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );

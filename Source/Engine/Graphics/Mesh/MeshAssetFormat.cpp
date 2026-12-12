@@ -217,13 +217,14 @@ namespace sw
             [[nodiscard]] static bool readImpostorChunk( ByteReader& chunk, MeshImpostor& outImpostor )
             {
                 MeshImpostor impostor{};
-                impostor._framesPerAxis   = chunk.readUint32();
-                impostor._frameResolution = chunk.readUint32();
-                impostor._center._x       = chunk.readFloat32();
-                impostor._center._y       = chunk.readFloat32();
-                impostor._center._z       = chunk.readFloat32();
-                impostor._radius          = chunk.readFloat32();
-                if ( chunk.hasFailed() || chunk.isFullyRead() == false || impostor.isValid() == false )
+                impostor._framesPerAxis    = chunk.readUint32();
+                impostor._frameResolution  = chunk.readUint32();
+                impostor._center._x        = chunk.readFloat32();
+                impostor._center._y        = chunk.readFloat32();
+                impostor._center._z        = chunk.readFloat32();
+                impostor._radius           = chunk.readFloat32();
+                const bool bReadWholeChunk = chunk.hasFailed() == false && chunk.isFullyRead();
+                if ( bReadWholeChunk == false || impostor.isValid() == false )
                     return false;
                 outImpostor = impostor;
                 return true;
@@ -360,8 +361,9 @@ namespace sw
              */
             [[nodiscard]] static bool readLODSkinChunk( ByteReader& chunk, uint32 skinBoneCount, vector<MeshLODLevel>& ioListLevel )
             {
-                const uint32 levelCount = chunk.readUint32();
-                if ( chunk.hasFailed() || skinBoneCount == 0 || levelCount != ioListLevel.size() )
+                const uint32 levelCount      = chunk.readUint32();
+                const bool   bNoSkinToAttach = skinBoneCount == 0 || levelCount != ioListLevel.size();
+                if ( chunk.hasFailed() || bNoSkinToAttach )
                     return false;
                 for ( MeshLODLevel& level : ioListLevel )
                 {
@@ -528,7 +530,9 @@ namespace sw
                     const uint32 flags = reader.readUint32();
                     const bool   bSeam = ( flags & kFlagSeam ) != 0u;
                     // 모르는 비트 · 이음매가 아닌데 변 묶음이 있는 정점은 이 형식이 쓰지 않는다.
-                    if ( ( flags & ~( kFlagBitangentNegative | kFlagSeam | kSeamEdgeMaskBits ) ) != 0u || ( bSeam == false && ( flags & kSeamEdgeMaskBits ) != 0u ) )
+                    const bool bUnknownBits         = ( flags & ~( kFlagBitangentNegative | kFlagSeam | kSeamEdgeMaskBits ) ) != 0u;
+                    const bool bEdgeMaskWithoutSeam = bSeam == false && ( flags & kSeamEdgeMaskBits ) != 0u;
+                    if ( bUnknownBits || bEdgeMaskWithoutSeam )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetUnknownVertex", "Mesh asset has unknown vertex flags %# - re-import the model", flags );
                         return false;
@@ -646,7 +650,8 @@ namespace sw
                     ByteReader chunk{ pChunk, chunkLength };
                     if ( bImpostor )
                     {
-                        if ( ioData._impostor._framesPerAxis != 0u || chunkLength != kImpostorChunkSize || readImpostorChunk( chunk, ioData._impostor ) == false )
+                        const bool bFirstFullChunk = ioData._impostor._framesPerAxis == 0u && chunkLength == kImpostorChunkSize;
+                        if ( bFirstFullChunk == false || readImpostorChunk( chunk, ioData._impostor ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedImpostor", "Mesh asset has a malformed impostor chunk" );
                             return false;
@@ -665,7 +670,8 @@ namespace sw
                     if ( bLOD )
                     {
                         // float 색 덩어리는 LOD 정점까지 덮으므로 LOD 덩어리가 먼저 온다.
-                        if ( ioData._listLOD.empty() == false || ioData._colorEncoding == MeshVertexColorEncoding::Float32 || readLODChunk( chunk, uvBounds, ioData._listLOD ) == false )
+                        const bool bOutOfOrder = ioData._listLOD.empty() == false || ioData._colorEncoding == MeshVertexColorEncoding::Float32;
+                        if ( bOutOfOrder || readLODChunk( chunk, uvBounds, ioData._listLOD ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedLOD", "Mesh asset has a malformed LOD chunk" );
                             return false;

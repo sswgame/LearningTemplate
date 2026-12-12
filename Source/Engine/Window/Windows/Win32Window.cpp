@@ -56,7 +56,8 @@ namespace sw
                 UINT            dpiX             = 0;
                 UINT            dpiY             = 0;
                 constexpr int32 kMdtEffectiveDpi = 0; // MDT_EFFECTIVE_DPI(shellscalingapi.h 를 끌어오지 않는다)
-                if ( s_pfnGetDpiForMonitor != nullptr && SUCCEEDED( s_pfnGetDpiForMonitor( hMonitor, kMdtEffectiveDpi, &dpiX, &dpiY ) ) && dpiX > 0 )
+                const bool      bGotDPI          = s_pfnGetDpiForMonitor != nullptr && SUCCEEDED( s_pfnGetDpiForMonitor( hMonitor, kMdtEffectiveDpi, &dpiX, &dpiY ) );
+                if ( bGotDPI && dpiX > 0 )
                     monitor._contentScale = static_cast<float32>( dpiX ) / GenericWindow::kReferenceDPI;
 
                 DEVMODEW mode{};
@@ -369,6 +370,8 @@ namespace sw
 
     void Win32Window::trackActivityMessage( UINT windowMessage, WPARAM wParam )
     {
+        const bool bWorkAreaChanged = windowMessage == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA;
+        const bool bMonitorsChanged = windowMessage == WM_DISPLAYCHANGE || windowMessage == WM_DPICHANGED || bWorkAreaChanged;
         if ( windowMessage == WM_SIZE )
         {
             // SIZE_MAXHIDE · SIZE_MAXSHOW 는 다른 창의 소식이라 상태를 바꾸지 않는다.
@@ -381,7 +384,7 @@ namespace sw
         {
             setFocusState( wParam != FALSE );
         }
-        else if ( windowMessage == WM_DISPLAYCHANGE || windowMessage == WM_DPICHANGED || ( windowMessage == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA ) )
+        else if ( bMonitorsChanged )
         {
             notifyMonitorsChanged();
         }

@@ -374,8 +374,9 @@ namespace sw
             }
             else
             {
-                const VulkanRHISwapChain* pSwapChain = _pDevice->useSwapChain( beginInfo._pSwapChain, cmd );
-                if ( pSwapChain == nullptr || pSwapChain->getRenderPass() == VK_NULL_HANDLE || pSwapChain->getCurrentFramebuffer() == VK_NULL_HANDLE )
+                const VulkanRHISwapChain* pSwapChain    = _pDevice->useSwapChain( beginInfo._pSwapChain, cmd );
+                const bool                bNoRenderPass = pSwapChain == nullptr || pSwapChain->getRenderPass() == VK_NULL_HANDLE;
+                if ( bNoRenderPass || pSwapChain->getCurrentFramebuffer() == VK_NULL_HANDLE )
                     return RHIRenderPassBeginResult::NoBackBuffer; // 그릴 백버퍼가 없다(최소화 · 스왑체인 재생성 중) — 이 패스의 드로우는 알리지 않고 버린다
                 framebuffer = pSwapChain->getCurrentFramebuffer();
                 extent      = { pSwapChain->getImageExtent()._width, pSwapChain->getImageExtent()._height };
@@ -418,7 +419,8 @@ namespace sw
         if ( texture == nullptr )
             return;
         VulkanRHIDevice::VulkanTextureRecord* pResolved = _pDevice->resolveTexture( texture );
-        if ( pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_heapMemory == nullptr )
+        const bool                            bNoImage  = pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE;
+        if ( bNoImage || pResolved->_heapMemory == nullptr )
             return; // 겹쳐 놓지 않은 텍스처는 같은 바이트를 쓴 앞 이미지가 없다
         const uint32 aspect = pResolved->_bDepthStencil != SW_FALSE ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
         _pDevice->beginImageAlias( cmd, *pResolved, aspect );
@@ -457,7 +459,8 @@ namespace sw
     {
         VkCommandBuffer                             cmd       = commandBuffer();
         const VulkanRHIDevice::VulkanTextureRecord* pResolved = _pDevice->resolveTexture( texture );
-        if ( pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_bDepthStencil != SW_FALSE )
+        const bool                                  bNoImage  = pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE;
+        if ( bNoImage || pResolved->_bDepthStencil != SW_FALSE )
             return;
         // RW 텍스처는 GENERAL 그대로다(`transitionTexturesNative` 의 UAV) — 레이아웃 전이가 아니라 앞 쓰기의 가시성만 맞춘다(버퍼 판과 같은 접근 · 단계).
         constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnorderedAccess, VulkanRHIBarrier::kUnorderedAccess );
@@ -515,10 +518,11 @@ namespace sw
 
     void VulkanRHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
-        VkCommandBuffer                      cmd     = commandBuffer();
-        VulkanRHIDevice::VulkanBufferRecord* pSource = _pDevice->resolveAllocatedBuffer( copy.getSource() );
-        VulkanRHIDevice::VulkanBufferRecord* pTarget = _pDevice->resolveAllocatedBuffer( copy.getDestination() );
-        if ( pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE )
+        VkCommandBuffer                      cmd       = commandBuffer();
+        VulkanRHIDevice::VulkanBufferRecord* pSource   = _pDevice->resolveAllocatedBuffer( copy.getSource() );
+        VulkanRHIDevice::VulkanBufferRecord* pTarget   = _pDevice->resolveAllocatedBuffer( copy.getDestination() );
+        const bool                           bNoBuffer = pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE;
+        if ( bNoBuffer )
             return;
         // 원본 TRANSFER_READ · 도착 TRANSFER_WRITE 배리어는 부르는 쪽의 전이(CopySource · CopyDestination)가 걸었다.
         VkBufferCopy region{};
@@ -535,7 +539,9 @@ namespace sw
         const bool   bConstant    = kind == RHIShaderSlotKind::ConstantBuffer;
         const uint32 bindingIndex = slot + ( bConstant ? vk::kBShift : ( bUAV ? vk::kUShift : vk::kTShift ) );
         // 텍스처 칸(t16..)과 RW 텍스처 칸(u5..)은 에뮬 백엔드의 것이다 — 여기서는 네이티브 bindless 세트(set 1)를 셰이더가 번호로 읽는다.
-        if ( ( bUAV && slot >= shaderslot::kComputeUAVSlotCount ) || ( bConstant == false && bUAV == false && slot >= shaderslot::kSRVSlotCount ) )
+        const bool bUAVOutside = bUAV && slot >= shaderslot::kComputeUAVSlotCount;
+        const bool bSRVOutside = bConstant == false && bUAV == false && slot >= shaderslot::kSRVSlotCount;
+        if ( bUAVOutside || bSRVOutside )
             return;
 
         VulkanSlotBinding candidate{};
@@ -788,7 +794,8 @@ namespace sw
 
     void VulkanRHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        if ( vertexCount == 0 || instanceCount == 0 || prepareDraw( false ) == false )
+        const bool bEmptyDraw = vertexCount == 0 || instanceCount == 0;
+        if ( bEmptyDraw || prepareDraw( false ) == false )
             return;
         vkCmdDraw( commandBuffer(), vertexCount, instanceCount, startVertex, startInstance );
     }
@@ -834,7 +841,8 @@ namespace sw
 
     void VulkanRHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        if ( indexCount == 0 || instanceCount == 0 || prepareDraw( true ) == false )
+        const bool bEmptyDraw = indexCount == 0 || instanceCount == 0;
+        if ( bEmptyDraw || prepareDraw( true ) == false )
             return;
         vkCmdDrawIndexed( commandBuffer(), indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
@@ -864,7 +872,8 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "Vulkan.IndirectCountBufferDestroyed", "Vulkan indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
             return;
         }
-        if ( pArgs == nullptr || pArgs->_buffer == VK_NULL_HANDLE || prepareDraw( bIndexed ) == false ) // 커맨드 버퍼가 없어도 prepareDraw 가 거짓이다
+        const bool bNoArguments = pArgs == nullptr || pArgs->_buffer == VK_NULL_HANDLE;
+        if ( bNoArguments || prepareDraw( bIndexed ) == false ) // 커맨드 버퍼가 없어도 prepareDraw 가 거짓이다
             return;
         // 인덱스 판과 비인덱스 판은 매개변수가 같아 함수만 고른다(https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDrawIndirectCount.html ·
         // vkCmdDrawIndexedIndirectCount.html · vkCmdDrawIndirect.html · vkCmdDrawIndexedIndirect.html).
@@ -891,9 +900,10 @@ namespace sw
 
     void VulkanRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        VkCommandBuffer                            cmd     = commandBuffer();
-        const VulkanRHIDevice::VulkanBufferRecord* pRecord = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
-        if ( pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || prepareDispatch() == false )
+        VkCommandBuffer                            cmd          = commandBuffer();
+        const VulkanRHIDevice::VulkanBufferRecord* pRecord      = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
+        const bool                                 bNoArguments = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE;
+        if ( bNoArguments || prepareDispatch() == false )
             return;
         vkCmdDispatchIndirect( cmd, pRecord->_buffer, args.getArgumentOffset() );
     }

@@ -42,7 +42,8 @@ namespace sw
     {
         if ( _pendingClientWidth == 0 )
             return true;
-        if ( _window == nullptr || _window->getWidth() != _pendingClientWidth || _window->getHeight() != _pendingClientHeight )
+        const bool bSizeApplied = _window != nullptr && _window->getWidth() == _pendingClientWidth && _window->getHeight() == _pendingClientHeight;
+        if ( bSizeApplied == false )
             return false;
         _pendingClientWidth  = 0;
         _pendingClientHeight = 0;

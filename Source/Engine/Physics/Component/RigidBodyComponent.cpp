@@ -246,9 +246,11 @@ namespace sw
 
     void RigidBodyComponent::serializeState( StateIO& io )
     {
-        float3 linear  = getLinearVelocity();
-        float3 angular = getAngularVelocity();
-        if ( io.isWriting() && ( _bodyType != PhysicsBodyType::Dynamic || ( linear.getLengthSquared() == 0.0f && angular.getLengthSquared() == 0.0f ) ) )
+        float3     linear      = getLinearVelocity();
+        float3     angular     = getAngularVelocity();
+        const bool bAtRest     = linear.getLengthSquared() == 0.0f && angular.getLengthSquared() == 0.0f;
+        const bool bNoVelocity = _bodyType != PhysicsBodyType::Dynamic || bAtRest;
+        if ( io.isWriting() && bNoVelocity )
             return; // 멈춘 바디는 실을 것이 없다 — 큰 씬의 정적 바디마다 칸을 쓰지 않는다
         io.header( RigidBodyComponentInternal::kStateFormat );
         io.value( linear );
@@ -545,7 +547,8 @@ namespace sw
             scene.setAngularVelocity( body, command._angularVelocity );
         if ( command._impulse.getLengthSquared() > 0.0f )
             scene.addImpulse( body, command._impulse );
-        if ( command._bWake || ( _bodyType == PhysicsBodyType::Dynamic && _frameField.hasEffect() ) )
+        const bool bInField = _bodyType == PhysicsBodyType::Dynamic && _frameField.hasEffect();
+        if ( command._bWake || bInField )
             scene.wakeBody( body ); // 잠든 바디는 힘을 받지 않는다 — 필드 안에서는 깨어 있어야 뜨고 흐른다
     }
 

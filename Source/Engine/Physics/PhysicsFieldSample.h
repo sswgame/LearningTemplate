@@ -65,7 +65,8 @@ namespace sw
         /** @brief 부력 가속의 크기입니다(중력 크기 @p gravityLength, 바디 밀도 @p bodyDensity — 물 = 1). 잠긴 부피만큼 유체가 민다. */
         float32 computeBuoyancy( float32 gravityLength, float32 bodyDensity ) const
         {
-            if ( _fluidDensity <= 0.0f || _immersion <= 0.0f || bodyDensity <= 0.0f )
+            const bool bNoFluid = _fluidDensity <= 0.0f || _immersion <= 0.0f;
+            if ( bNoFluid || bodyDensity <= 0.0f )
                 return 0.0f;
             return gravityLength * _immersion * _fluidDensity / bodyDensity;
         }

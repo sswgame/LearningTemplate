@@ -11,7 +11,8 @@ namespace sw
     RHICheckedBufferWrite RHICheckedBufferWrite::check( RHIBufferHandle buffer, uint64 writableBytes, uint32 offset, const void* pData, uint32 size, const utf8* pCaller )
     {
         RHICheckedBufferWrite write;
-        if ( buffer == nullptr || size == 0 || writableBytes == 0 )
+        const bool            bNothingToWrite = buffer == nullptr || size == 0 || writableBytes == 0;
+        if ( bNothingToWrite )
             return write;
         if ( pData == nullptr )
         {
@@ -35,7 +36,8 @@ namespace sw
                                                             uint32 regionCount, const utf8* pCaller )
     {
         RHICheckedBufferRegions regions;
-        if ( buffer == nullptr || pRegions == nullptr || regionCount == 0 || bufferBytes == 0 )
+        const bool              bNothingToWrite = buffer == nullptr || pRegions == nullptr || regionCount == 0 || bufferBytes == 0;
+        if ( bNothingToWrite )
             return regions;
         if ( pBaseSource == nullptr )
         {
@@ -78,7 +80,8 @@ namespace sw
     RHICheckedBufferReadback RHICheckedBufferReadback::check( RHIBufferHandle source, uint64 sourceBytes, RHIBufferHandle readback, uint64 readbackBytes, uint32 sizeBytes, const utf8* pCaller )
     {
         RHICheckedBufferReadback copy;
-        if ( source == nullptr || readback == nullptr || sizeBytes == 0 || sourceBytes == 0 || readbackBytes == 0 )
+        const bool               bNothingToCopy = source == nullptr || readback == nullptr || sizeBytes == 0 || sourceBytes == 0 || readbackBytes == 0;
+        if ( bNothingToCopy )
             return copy;
         if ( source == readback )
         {
@@ -103,7 +106,8 @@ namespace sw
                                                       uint64 sizeBytes, const utf8* pCaller )
     {
         RHICheckedBufferCopy copy;
-        if ( sizeBytes == 0 || destination == nullptr || source == nullptr || destination == source || sourceBytes == 0 || destinationBytes == 0 )
+        const bool           bNothingToCopy = sizeBytes == 0 || destination == nullptr || source == nullptr || destination == source || sourceBytes == 0 || destinationBytes == 0;
+        if ( bNothingToCopy )
             return copy;
         const bool bSourceInside      = sizeBytes <= sourceBytes && sourceOffset <= sourceBytes - sizeBytes;
         const bool bDestinationInside = sizeBytes <= destinationBytes && destinationOffset <= destinationBytes - sizeBytes;
@@ -113,7 +117,8 @@ namespace sw
                              destinationOffset, destinationBytes );
             return copy;
         }
-        if ( sourceOffset % kRHIBufferCopyAlignment != 0 || destinationOffset % kRHIBufferCopyAlignment != 0 || sizeBytes % kRHIBufferCopyAlignment != 0 )
+        const bool bUnaligned = sourceOffset % kRHIBufferCopyAlignment != 0 || destinationOffset % kRHIBufferCopyAlignment != 0 || sizeBytes % kRHIBufferCopyAlignment != 0;
+        if ( bUnaligned )
         {
             SW_LOG_ERROR_ID( "RHI.CopyBufferRegionUnaligned", "%#: offsets and size must be multiples of %# (src %#, dst %#, size %#); skipped", pCaller, kRHIBufferCopyAlignment, sourceOffset,
                              destinationOffset, sizeBytes );
@@ -139,18 +144,22 @@ namespace sw
                                                           RHIBufferHandle countBuffer, uint64 countBytes, uint32 countOffset, const utf8* pCaller )
     {
         RHICheckedIndirectArgs args;
-        const bool             bCounted = countBuffer != nullptr;
-        if ( argumentBuffer == nullptr || commandCount == 0 || argumentBytes == 0 || ( bCounted && countBytes == 0 ) )
+        const bool             bCounted      = countBuffer != nullptr;
+        const bool             bNoArguments  = argumentBuffer == nullptr || commandCount == 0 || argumentBytes == 0;
+        const bool             bNoCountBytes = bCounted && countBytes == 0;
+        if ( bNoArguments || bNoCountBytes )
             return args;
-        if ( argumentOffset % kRHIBufferCopyAlignment != 0 || ( bCounted && countOffset % kRHIBufferCopyAlignment != 0 ) )
+        const bool bCountUnaligned = bCounted && countOffset % kRHIBufferCopyAlignment != 0;
+        if ( argumentOffset % kRHIBufferCopyAlignment != 0 || bCountUnaligned )
         {
             SW_LOG_ERROR_ID( "RHI.IndirectArgsUnaligned", "%#: argument offset %# or count offset %# of buffer %# is not %#-byte aligned; skipped", pCaller, argumentOffset, countOffset,
                              argumentBuffer.getPacked(), kRHIBufferCopyAlignment );
             return args;
         }
-        const uint64 argumentEnd = static_cast<uint64>( argumentOffset ) + static_cast<uint64>( commandCount ) * commandBytes;
-        const uint64 countEnd    = static_cast<uint64>( countOffset ) + kCountBytes;
-        if ( argumentEnd > argumentBytes || ( bCounted && countEnd > countBytes ) )
+        const uint64 argumentEnd   = static_cast<uint64>( argumentOffset ) + static_cast<uint64>( commandCount ) * commandBytes;
+        const uint64 countEnd      = static_cast<uint64>( countOffset ) + kCountBytes;
+        const bool   bCountOutside = bCounted && countEnd > countBytes;
+        if ( argumentEnd > argumentBytes || bCountOutside )
         {
             SW_LOG_ERROR_ID( "RHI.IndirectArgsOutside", "%#: %# commands of %# bytes at %# in a %#-byte argument buffer (count at %# in a %#-byte buffer) are outside a buffer; skipped", pCaller,
                              commandCount, commandBytes, argumentOffset, argumentBytes, countOffset, countBytes );

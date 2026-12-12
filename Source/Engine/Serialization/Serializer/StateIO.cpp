@@ -409,7 +409,8 @@ namespace sw
         float32 fraction = 0.0f;
         archive >> fraction;
         // 정수가 된 몫은 그때그때 빼 간다. 터무니없는 값은 `takeOne` 고리가 끝나지 않는다(1e30 - 1 == 1e30). NaN 은 비교가 모두 거짓이라 범위 안쪽 비교로 거른다.
-        if ( archive.isError() || ( 0.0f <= fraction && fraction < 1.0f ) == false )
+        const bool bUnitFraction = 0.0f <= fraction && fraction < 1.0f;
+        if ( archive.isError() || bUnitFraction == false )
             return false;
         outAccumulator._fraction = fraction;
         return true;

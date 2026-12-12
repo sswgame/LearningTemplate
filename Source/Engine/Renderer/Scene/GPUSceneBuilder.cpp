@@ -525,8 +525,9 @@ namespace sw
             const bool   bInOpaque = order < opaqueInstanceCount && _listInstanceSourceIndex[order] == candidateIndex && candidateIndex < listPrevious.size();
             if ( bInOpaque == false )
                 return false;
-            const uint32 batchIndex = listPrevious[candidateIndex]._meshBatchIndex;
-            if ( batchIndex >= opaqueBatchCount || _listScratchBatchCount[batchIndex] == 0u || isRankTieKey( _opaqueBatchKey[batchIndex] ) )
+            const uint32 batchIndex   = listPrevious[candidateIndex]._meshBatchIndex;
+            const bool   bNoBatchLeft = batchIndex >= opaqueBatchCount || _listScratchBatchCount[batchIndex] == 0u;
+            if ( bNoBatchLeft || isRankTieKey( _opaqueBatchKey[batchIndex] ) )
                 return false;
             --_listScratchBatchCount[batchIndex];
             _membershipPatch.markLeave( candidateIndex );
@@ -662,7 +663,8 @@ namespace sw
         // 꼬리 재방출이 투명 칸의 회전 수를 다시 센다 — 지금 든 몫을 먼저 뺀다.
         for ( const uint32 candidateIndex : _listBuiltTransparentIndex )
         {
-            if ( candidateIndex < pendingJob.size() && pendingJob[candidateIndex]._spinSeed != 0u && _snapshot._spinInstanceCount > 0u )
+            const bool bHasSpinSeed = candidateIndex < pendingJob.size() && pendingJob[candidateIndex]._spinSeed != 0u;
+            if ( bHasSpinSeed && _snapshot._spinInstanceCount > 0u )
                 --_snapshot._spinInstanceCount;
         }
         rebuildTransparentTail();
@@ -765,8 +767,9 @@ namespace sw
             return CandidateFillResult::Excluded;
         // 배치를 가진 컴포넌트를 끄면(자기 비트나 소유 오브젝트의 계층 활성) 빠진다. `fillCandidateFromPrimitive` 와 같은 규칙이다.
         const Component* pOwnerComponent = pBatch->getOwnerComponent();
-        if ( pOwnerComponent != nullptr && ( pOwnerComponent->isActive() == false ||
-                                             ( pOwnerComponent->getOwner() != nullptr && pOwnerComponent->getOwner()->isRenderHidden() ) ) )
+        const bool       bOwnerHidden    = pOwnerComponent != nullptr && ( pOwnerComponent->isActive() == false ||
+                                                                  ( pOwnerComponent->getOwner() != nullptr && pOwnerComponent->getOwner()->isRenderHidden() ) );
+        if ( bOwnerHidden )
             return CandidateFillResult::Excluded;
         Mesh* pMesh = pBatch->getRawMesh();
         if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
@@ -1470,8 +1473,9 @@ namespace sw
                 bAllContentSame                 = bAllContentSame && bWasIncluded == false;
                 _listPrimitiveToCandidate[slot] = kInvalidCandidateIndex;
                 // 채우다 만 칸이 든 소유권을 여기(게임 스레드)서 놓는다. 워커에서 놓으면 마지막 참조일 때 메시가 워커에서 소멸한다.
-                DrawCandidate& hole = _listScratchCandidate[slot];
-                if ( hole._mesh != nullptr || hole._material != nullptr || hole._instance != nullptr )
+                DrawCandidate& hole            = _listScratchCandidate[slot];
+                const bool     bHoldsReference = hole._mesh != nullptr || hole._material != nullptr || hole._instance != nullptr;
+                if ( bHoldsReference )
                     hole = DrawCandidate{};
                 continue;
             }
@@ -2247,7 +2251,8 @@ namespace sw
             // 구성원 고치기가 이미 쓴 칸(들어옴 · 빠짐)은 건너뛴다.
             if ( pSkipFlag != nullptr && pSkipFlag[candidateIndex] != 0u )
                 continue;
-            if ( candidateIndex >= slotCount || candidateIndex >= rawCount || candidateIndex >= listPublishedInstance.size() )
+            const bool bOutsideTables = candidateIndex >= slotCount || candidateIndex >= rawCount || candidateIndex >= listPublishedInstance.size();
+            if ( bOutsideTables )
                 return false;
             const size_t slot = candidateIndex;
 

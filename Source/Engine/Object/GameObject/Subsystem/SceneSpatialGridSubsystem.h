@@ -130,7 +130,8 @@ namespace sw
             {
                 for ( T* pCandidate : viewAll )
                 {
-                    if ( pCandidate->isActive() && pCandidate->isPendingDestroy() == false && isMatch( static_cast<const T&>( *pCandidate ) ) )
+                    const bool bLive = pCandidate->isActive() && pCandidate->isPendingDestroy() == false;
+                    if ( bLive && isMatch( static_cast<const T&>( *pCandidate ) ) )
                         return pCandidate;
                 }
                 return nullptr;

@@ -25,7 +25,8 @@ namespace sw
 
     RHIBufferSRVIndex MaterialRenderProxy::sync( IRHIDevice* pDevice, const shared_ptr<const MaterialRenderSnapshot>& data )
     {
-        if ( pDevice == nullptr || data == nullptr || data->_bytes.empty() )
+        const bool bNoBytes = data == nullptr || data->_bytes.empty();
+        if ( pDevice == nullptr || bNoBytes )
             return kInvalidDescriptorIndex;
         pDevice->assumeRenderThreadRole(); // 이 객체는 렌더 스레드만 고친다
         // 백엔드가 바뀌었으면 구간은 옛 디바이스 것이다 — `write` 가 새 구간으로 바꾸며 옛 디바이스에 돌려준다(죽은 디바이스면 통보가 먼저 와서 잊게 했다).

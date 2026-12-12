@@ -102,8 +102,9 @@ namespace sw
          */
         [[nodiscard]] bool writeLocalValue( uint32 pageIndex, uint8 bit, const float3& value )
         {
-            float3& current = getLocalValueRef( pageIndex, bit );
-            if ( current._x == value._x && current._y == value._y && current._z == value._z ) // `float3::operator==` 는 허용치 비교다
+            float3&    current   = getLocalValueRef( pageIndex, bit );
+            const bool bSameBits = current._x == value._x && current._y == value._y && current._z == value._z; // `float3::operator==` 는 허용치 비교다
+            if ( bSameBits )
                 return false;
             current = value;
             return true;

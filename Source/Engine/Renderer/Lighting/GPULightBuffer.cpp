@@ -414,14 +414,16 @@ namespace sw
                 if ( LightKindTable::hasAbility( lightType, LightAbility::AreaLTC ) && pOutProbeElement != nullptr )
                     light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
                 // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호 · 정체 · 조명 채널(캐스터를 거른다)만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
-                if ( pOutListShadowLight != nullptr && LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) && pLight->castsShadow() )
+                const bool bShadowKind = pOutListShadowLight != nullptr && LightKindTable::hasAbility( lightType, LightAbility::LocalShadow );
+                if ( bShadowKind && pLight->castsShadow() )
                     pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID(), pLight->getLightingChannels() } );
                 // 빛별 옵션(조명 채널 · 쿠키 · IES)은 빛 원소 바로 뒤의 확장 원소에 싣는다. 옵션이 기본값인 빛은 원소를 붙이지 않는다.
                 // IES 표는 프로브 버퍼에 붙으므로 프로브 원소를 모으지 않는 경로(베이크)에서는 그 빛이 프로필 없이 들어간다.
                 GPULightExtension extension{};
                 if ( LightKindTable::hasAbility( lightType, LightAbility::Extension ) )
                     pLight->writeGPULightExtension( extension );
-                if ( LightKindTable::hasAbility( lightType, LightAbility::LightProfile ) && pOutProbeElement != nullptr && pLight->getIESProfilePath().empty() == false )
+                const bool bProfileKind = LightKindTable::hasAbility( lightType, LightAbility::LightProfile ) && pOutProbeElement != nullptr;
+                if ( bProfileKind && pLight->getIESProfilePath().empty() == false )
                     extension._profileBase = pOutProbeElement->appendLightProfile( pLight->getIESProfilePath() );
                 const bool   bExtension = LightKindTable::hasAbility( lightType, LightAbility::Extension ) && extension.isDefault() == false;
                 const uint32 headIndex  = static_cast<uint32>( outList.size() );
@@ -600,11 +602,12 @@ namespace sw
             const GPULight& head      = inoutListLight[first];
             const uint32    lightType = MathUtil::roundToInt<uint32>( head._directionType._w );
             float32         importance{ kAfterLights };
+            const bool      bLightHead = lightType != shaderslot::kLightTypeShadow2D && lightType != shaderslot::kLightTypeFreeform2DEdge && lightType != shaderslot::kLightTypeExtension;
             if ( lightType == shaderslot::kLightTypeDirectional || lightType == shaderslot::kLightTypeGlobal2D )
             {
                 importance = kAlwaysKept;
             }
-            else if ( lightType != shaderslot::kLightTypeShadow2D && lightType != shaderslot::kLightTypeFreeform2DEdge && lightType != shaderslot::kLightTypeExtension )
+            else if ( bLightHead )
             {
                 const float3  center{ head._positionRadius._x, head._positionRadius._y, head._positionRadius._z };
                 const float32 radius  = MathUtil::max( head._positionRadius._w, 0.0f );
@@ -765,7 +768,9 @@ namespace sw
         const bool bWritable = _bProbeWritable == SW_TRUE;
         // 컴퓨트가 쓰지 않는 버퍼에 이미 같은 묶음이 들어 있으면 올리지 않는다(베이크 프로브만 있는 씬은 내용이 바뀔 때만 올린다).
         // 컴퓨트가 쓰는 프레임은 예전처럼 올린다 — 0 자리를 다시 까는 흐름을 바꾸지 않는다.
-        if ( bWritable == false && _pUploadedProbeElements == _pProbeElements && _probeBuffer.isValid() && _uploadedProbeBufferGeneration == _probeBuffer._generation )
+        const bool bSameElements = bWritable == false && _pUploadedProbeElements == _pProbeElements;
+        const bool bSameBuffer   = _probeBuffer.isValid() && _uploadedProbeBufferGeneration == _probeBuffer._generation;
+        if ( bSameElements && bSameBuffer )
         {
             _probeElementCount = probeElementCount;
             return;

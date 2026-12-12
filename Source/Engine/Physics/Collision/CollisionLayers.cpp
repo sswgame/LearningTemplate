@@ -34,7 +34,8 @@ namespace sw
 
     CollisionResponse CollisionLayers::getResponse( uint8 layerA, uint8 layerB ) const
     {
-        if ( layerA >= kLayerCount || layerB >= kLayerCount || ( _arrMatrix[layerA] & ( 1u << layerB ) ) == 0 )
+        const bool bLayerOutside = layerA >= kLayerCount || layerB >= kLayerCount;
+        if ( bLayerOutside || ( _arrMatrix[layerA] & ( 1u << layerB ) ) == 0 )
             return CollisionResponse::Ignore;
         return ( _arrOverlap[layerA] & ( 1u << layerB ) ) != 0 ? CollisionResponse::Overlap : CollisionResponse::Block;
     }

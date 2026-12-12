@@ -113,7 +113,8 @@ namespace sw
                     uint64 savedKey = 0;
                     arch >> savedKey >> outListBody[index]._bytes;
                     outListBody[index]._key = DerivedKey::fromSavedValue( savedKey );
-                    if ( arch.isError() || ( index > 0 && ( outListBody[index]._key < outListBody[index - 1]._key || outListBody[index]._key == outListBody[index - 1]._key ) ) )
+                    const bool bOutOfOrder  = index > 0 && ( outListBody[index]._key < outListBody[index - 1]._key || outListBody[index]._key == outListBody[index - 1]._key );
+                    if ( arch.isError() || bOutOfOrder )
                         return false;
                 }
                 return arch.getRemainingBytes() == 0;
@@ -162,13 +163,15 @@ namespace sw
                 Component* pSpawner = nullptr;
                 for ( Component* pComponent : object.getComponents() )
                 {
-                    const bool bCandidate = pComponent != nullptr && pComponent->isTransient() == false && pComponent->isPendingDestroy() == false;
-                    if ( pSpawner == nullptr && bCandidate && ComponentStableKey::matchesKey( pComponent, stableKey ) )
+                    const bool bCandidate      = pComponent != nullptr && pComponent->isTransient() == false && pComponent->isPendingDestroy() == false;
+                    const bool bFirstCandidate = pSpawner == nullptr && bCandidate;
+                    if ( bFirstCandidate && ComponentStableKey::matchesKey( pComponent, stableKey ) )
                         pSpawner = pComponent;
                 }
                 GameObjectManager* const pManager = object.getMutableManager();
                 vector<DerivedBodyState> listBody;
-                if ( pSpawner == nullptr || pManager == nullptr || readDerivedBodies( stateBytes, listBody ) == false )
+                const bool               bNoTarget = pSpawner == nullptr || pManager == nullptr;
+                if ( bNoTarget || readDerivedBodies( stateBytes, listBody ) == false )
                 {
                     SW_LOG_WARNING_ID( "ComponentStateCodec.DerivedBodiesUnreadable", "The saved state of the bodies spawned by component '%#' on '%#' has no spawner to go to or does not read - they start fresh",
                                        stableKey, object.getName().c_str() );
@@ -357,13 +360,15 @@ namespace sw
             const ComponentStateCodec* pFound = nullptr;
             for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
-                if ( pFound == nullptr && pCodec->_pRestore != nullptr && typeName == pCodec->_pTypeName )
+                const bool bFirstWithRestore = pFound == nullptr && pCodec->_pRestore != nullptr;
+                if ( bFirstWithRestore && typeName == pCodec->_pTypeName )
                     pFound = pCodec;
             }
             Component* pTarget = nullptr;
             for ( Component* pComponent : object.getComponents() )
             {
-                if ( pFound != nullptr && pTarget == nullptr && ComponentStateCodecInternal::matchesCodec( pComponent, *pFound ) && ComponentStableKey::matchesKey( pComponent, stableKey ) )
+                const bool bCodecMatch = pFound != nullptr && pTarget == nullptr && ComponentStateCodecInternal::matchesCodec( pComponent, *pFound );
+                if ( bCodecMatch && ComponentStableKey::matchesKey( pComponent, stableKey ) )
                     pTarget = pComponent;
             }
             if ( pTarget == nullptr )

@@ -114,7 +114,8 @@ namespace sw
 
     bool ShadowCache::ensureLayer( IRHIDevice* pDevice, RHIFormat atlasFormat, uint32 atlasResolution )
     {
-        if ( pDevice == nullptr || atlasResolution == 0 || atlasFormat == RHIFormat::Unknown )
+        const bool bNoAtlas = atlasResolution == 0 || atlasFormat == RHIFormat::Unknown;
+        if ( pDevice == nullptr || bNoAtlas )
             return false;
         const bool bRecreate = _layerResolution != atlasResolution || _layerFormat != atlasFormat;
         if ( bRecreate )

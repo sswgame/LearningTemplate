@@ -375,9 +375,11 @@ namespace sw
         /** @brief 이번 사각형 / 풀 배율입니다. 풀이나 사각형이 없으면 1 입니다. */
         float2 computeRectScale() const
         {
-            const uint32 poolW = _transientPool.getWidth();
-            const uint32 poolH = _transientPool.getHeight();
-            if ( poolW == 0 || poolH == 0 || _rect._width == 0 || _rect._height == 0 )
+            const uint32 poolW   = _transientPool.getWidth();
+            const uint32 poolH   = _transientPool.getHeight();
+            const bool   bNoPool = poolW == 0 || poolH == 0;
+            const bool   bNoRect = _rect._width == 0 || _rect._height == 0;
+            if ( bNoPool || bNoRect )
                 return float2::UnitScale;
             return float2{ static_cast<float32>( _rect._width ) / static_cast<float32>( poolW ), static_cast<float32>( _rect._height ) / static_cast<float32>( poolH ) };
         }
@@ -397,10 +399,11 @@ namespace sw
         }
         uint32 scaleToRect( uint32 attachmentExtent, bool bViewSized, RenderResolutionSpace space, bool bHorizontal ) const
         {
-            const RenderViewRect& spaceRect = space == RenderResolutionSpace::Output ? _outputRect : _rect;
-            const uint32          pool      = _transientPool.getExtent( space, bHorizontal );
-            const uint32          rect      = bHorizontal ? spaceRect._width : spaceRect._height;
-            if ( bViewSized == false || pool == 0 || rect == 0 || rect >= pool )
+            const RenderViewRect& spaceRect  = space == RenderResolutionSpace::Output ? _outputRect : _rect;
+            const uint32          pool       = _transientPool.getExtent( space, bHorizontal );
+            const uint32          rect       = bHorizontal ? spaceRect._width : spaceRect._height;
+            const bool            bWholePool = pool == 0 || rect == 0 || rect >= pool;
+            if ( bViewSized == false || bWholePool )
                 return attachmentExtent;
             const uint64 scaled = MathUtil::divideAndRoundUp<uint64>( static_cast<uint64>( attachmentExtent ) * rect, pool );
             return scaled < 1u ? 1u : static_cast<uint32>( scaled );

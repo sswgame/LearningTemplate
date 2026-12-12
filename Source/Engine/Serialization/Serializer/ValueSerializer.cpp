@@ -821,7 +821,8 @@ namespace sw
         if ( codecs._pStateValue != nullptr )
         {
             string_view hexText = StringUtil::trim( valueString );
-            if ( hexText.size() >= 2 && hexText.front() == '"' && hexText.back() == '"' )
+            const bool  bQuoted = hexText.size() >= 2 && hexText.front() == '"' && hexText.back() == '"';
+            if ( bQuoted )
                 hexText = hexText.substr( 1, hexText.size() - 2 );
             vector<uint8> bytes;
             return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( codecs._pStateValue, pValuePointer, bytes.data(), bytes.size() );

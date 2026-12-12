@@ -196,7 +196,8 @@ namespace sw
             return false;
         }
         // 원시 버퍼는 어느 용도든 같은 생성 길이다(D3D11 은 ALLOW_RAW_VIEWS 와 BUFFER_STRUCTURED 를 함께 주지 못한다). RAW 뷰는 32 비트 단어로 짚어 크기가 4 의 배수여야 한다.
-        if ( bRaw && ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Structured ) || desc._sizeBytes % 4u != 0 ) )
+        const bool bNotRawShape = EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Structured ) || desc._sizeBytes % 4u != 0;
+        if ( bRaw && bNotRawShape )
         {
             SW_LOG_ERROR_ID( "RHI.BufferDescRawShape", "%#: a raw buffer cannot also be structured and needs a size in whole 32-bit words (usage %#, %# bytes)", pCaller,
                              static_cast<uint32>( desc._usage ), desc._sizeBytes );

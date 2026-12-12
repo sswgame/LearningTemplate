@@ -292,8 +292,8 @@ namespace sw
         }
         Display* const    pDpy = static_cast<Display*>( _pDisplay );
         XWindowAttributes windowAttributes{};
-        if ( XGetWindowAttributes( pDpy, static_cast<Window>( reinterpret_cast<uintptr_t>( desc._pWindowHandle ) ), &windowAttributes ) == 0 || windowAttributes.visual == nullptr ||
-             static_cast<uint64>( XVisualIDFromVisual( windowAttributes.visual ) ) != _visualID )
+        const bool        bNoVisual = XGetWindowAttributes( pDpy, static_cast<Window>( reinterpret_cast<uintptr_t>( desc._pWindowHandle ) ), &windowAttributes ) == 0 || windowAttributes.visual == nullptr;
+        if ( bNoVisual || static_cast<uint64>( XVisualIDFromVisual( windowAttributes.visual ) ) != _visualID )
         {
             SW_LOG_ERROR_ID( "OpenGL.WindowSurfaceVisualMismatch", "A GLX window surface needs the main window's visual (%#) - create the window with the default visual", _visualID );
             return nullptr;

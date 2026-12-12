@@ -304,7 +304,8 @@ namespace sw
             return;
         }
         // 키는 서술체 지문이다(투명 패스의 렌더 상태 + 입자 셰이더). 투명 서술이 없던 투명 PSO 는 지문 0 으로 기억해 오류를 되풀이하지 않는다.
-        if ( transparentPSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ) != nullptr ) )
+        const bool bPSOCurrent = transparentPSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ) != nullptr );
+        if ( bPSOCurrent )
             return;
         _psoSource   = transparentPSO;
         _psoDescHash = 0;

@@ -23,7 +23,9 @@ namespace sw
             _srv = factory.registerBindlessTexture( _texture );
         if ( bWantsUAV )
             _uav = factory.registerBindlessTextureUAV( _texture );
-        if ( ( bWantsSRV && _srv == kInvalidDescriptorIndex ) || ( bWantsUAV && _uav == kInvalidDescriptorIndex ) )
+        const bool bSRVMissing = bWantsSRV && _srv == kInvalidDescriptorIndex;
+        const bool bUAVMissing = bWantsUAV && _uav == kInvalidDescriptorIndex;
+        if ( bSRVMissing || bUAVMissing )
         {
             release( &device );
             return RHITextureEnsureResult::Failed;

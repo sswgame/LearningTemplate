@@ -487,8 +487,9 @@ namespace sw
         {
             const Mesh& mesh = *span._mesh;
             _listIndexScratch.insert( _listIndexScratch.end(), mesh.getIndices().begin(), mesh.getIndices().end() );
-            MeshRenderData& renderData = mesh.getRenderData();
-            if ( renderData.isRHIValid() == false && mesh.isDynamic() == false && bCreateMissingMeshes )
+            MeshRenderData& renderData        = mesh.getRenderData();
+            const bool      bStaticWithoutRHI = renderData.isRHIValid() == false && mesh.isDynamic() == false;
+            if ( bStaticWithoutRHI && bCreateMissingMeshes )
                 (void)renderData.initRHI( pDevice ); // 실패하면 아래에서 알린다
             const uint32 byteOffset = span._firstVertex * constant::render::kMeshPositionStride;
             const uint32 byteCount  = mesh.getVertexCount() * constant::render::kMeshPositionStride;

@@ -710,7 +710,8 @@ namespace sw
         for ( Component* pComp : pObject->_listComponent )
         {
             // 나눠 짓는 셀의 컴포넌트는 틱에 들지 않는다 — 드러날 때(`GameObjectManager::releaseStagedGameObjects`) 항목을 다시 만든다.
-            if ( pComp == nullptr || pComp->isPendingDestroy() || pComp->isStaged() )
+            const bool bOutsideTick = pComp == nullptr || pComp->isPendingDestroy() || pComp->isStaged();
+            if ( bOutsideTick )
                 continue;
             if ( pComp->canEverTick() )
             {

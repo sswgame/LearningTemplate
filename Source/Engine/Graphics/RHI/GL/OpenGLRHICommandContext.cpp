@@ -247,8 +247,9 @@ namespace sw
         const bool bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
         const bool bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
         // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
-        const OpenGLRHISwapChain* const pMainWindow = ( bSourceBack || bDestinationBack ) ? _pDevice->useSwapChain( nullptr ) : nullptr;
-        if ( ( bSourceBack || bDestinationBack ) && pMainWindow == nullptr )
+        const bool                      bUsesBackBuffer = bSourceBack || bDestinationBack;
+        const OpenGLRHISwapChain* const pMainWindow     = bUsesBackBuffer ? _pDevice->useSwapChain( nullptr ) : nullptr;
+        if ( bUsesBackBuffer && pMainWindow == nullptr )
             return;
         // 강제 회전 중이면 메인 창의 백버퍼는 돌린 크기의 FBO 다. FBO 는 0 행이 위라 뒤집지 않는다.
         const GLuint backFbo          = pMainWindow != nullptr ? _pDevice->getBackBufferFramebuffer( *pMainWindow ) : 0;
@@ -260,9 +261,11 @@ namespace sw
             const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
             return pRecord != nullptr ? pRecord->_fbo : 0;
         };
-        const GLuint sourceFbo      = bSourceBack ? backFbo : findFbo( blit.getSource() );
-        const GLuint destinationFbo = bDestinationBack ? backFbo : findFbo( blit.getDestination() );
-        if ( ( bSourceBack == false && sourceFbo == 0 ) || ( bDestinationBack == false && destinationFbo == 0 ) )
+        const GLuint sourceFbo           = bSourceBack ? backFbo : findFbo( blit.getSource() );
+        const GLuint destinationFbo      = bDestinationBack ? backFbo : findFbo( blit.getDestination() );
+        const bool   bSourceMissing      = bSourceBack == false && sourceFbo == 0;
+        const bool   bDestinationMissing = bDestinationBack == false && destinationFbo == 0;
+        if ( bSourceMissing || bDestinationMissing )
             return;
 
         // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
@@ -420,7 +423,8 @@ namespace sw
                 glClearBufferfv( GL_COLOR, static_cast<GLint>( attachmentIndex ), arrClearValue );
             }
         }
-        if ( ( bHasDepth || bDepthOnly ) && beginInfo._depthLoadOp == RHIRenderPassLoadOp::Clear )
+        const bool bDepthAttached = bHasDepth || bDepthOnly;
+        if ( bDepthAttached && beginInfo._depthLoadOp == RHIRenderPassLoadOp::Clear )
         {
             glDepthMask( GL_TRUE );
             glStencilMask( 0xFFu ); // 쓰기 마스크는 지우기에도 걸린다(위 컬러와 같다)

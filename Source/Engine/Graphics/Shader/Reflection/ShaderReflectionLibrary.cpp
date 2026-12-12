@@ -48,7 +48,8 @@ namespace sw
             archive >> scalar;
             archive >> outVariable._rows;
             archive >> outVariable._columns;
-            if ( scalar >= static_cast<uint8>( ShaderScalarKind::Count ) || outVariable._rows == 0 || outVariable._columns == 0 )
+            const bool bEmptyShape = outVariable._rows == 0 || outVariable._columns == 0;
+            if ( scalar >= static_cast<uint8>( ShaderScalarKind::Count ) || bEmptyShape )
                 return false;
             outVariable._scalar = static_cast<ShaderScalarKind>( scalar );
             return true;

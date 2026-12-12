@@ -297,7 +297,8 @@ namespace sw
     const ISequenceContainerWrapper* PropertySerializer::findTextList( const PropertyInfo& prop, const SerializeContext& context )
     {
         const bool bSequence = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr && ( prop._nestedContainer == nullptr || prop._nestedContainer->_elementNested == nullptr );
-        if ( bSequence == false || findOptional( prop ) != nullptr || ValueSerializer::canCarryValueType( prop._elementTypeName, context ) == false )
+        const bool bNotList  = bSequence == false || findOptional( prop ) != nullptr;
+        if ( bNotList || ValueSerializer::canCarryValueType( prop._elementTypeName, context ) == false )
             return nullptr; // optional 은 목록이 아니라 값 하나다(`applyPropertyText`)
         return prop._containerWrapper->asSequence();
     }

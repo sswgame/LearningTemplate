@@ -248,9 +248,10 @@ namespace sw
 
     void CharacterControllerComponent::onWorldOriginShifted( const float3& delta )
     {
-        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
-        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
-        if ( pScene == nullptr || _character.isValid() == false || absorbWorldOriginShift( delta ) == false )
+        ScenePhysicsSubsystem* const pPhysics     = getScenePhysics();
+        IPhysicsScene3D* const       pScene       = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        const bool                   bNoCharacter = pScene == nullptr || _character.isValid() == false;
+        if ( bNoCharacter || absorbWorldOriginShift( delta ) == false )
             return;
         _state._position += delta;
         _previousPosition += delta;
@@ -263,7 +264,8 @@ namespace sw
         if ( isSimulated() == false || isSuspended() )
         {
             releasePhysics( physics );
-            if ( hasBegunPlay() && ( isActive() == false || isSuspended() ) )
+            const bool bStoppedAfterBegin = hasBegunPlay() && ( isActive() == false || isSuspended() );
+            if ( bStoppedAfterBegin )
                 discardPendingCommands(); // 시작 전 · 스트리밍이 붙잡은 동안의 요청은 첫 걸음의 것이라 남긴다
             return;
         }
@@ -328,8 +330,9 @@ namespace sw
         }
         // 캡슐은 지을 때 배율을 굽는다. 배율이 바뀌면 캐릭터는 두고 크기만 간다(속 바디의 접촉 · 세로 속도가 이어진다. 강체 `applyScaledShape` 와 같다, 감사 S-4).
         // 줄인 키도 같은 길이다 — 캐릭터를 두고 크기만 바꾼다(언리얼 `SetCapsuleHalfHeight`).
-        _appliedHeightReduction = requestedReduction;
-        if ( bCreate == false && ( isShapeScaleStale( _worldScale ) || bResize ) )
+        _appliedHeightReduction  = requestedReduction;
+        const bool bShapeChanged = bCreate == false && ( isShapeScaleStale( _worldScale ) || bResize );
+        if ( bShapeChanged )
         {
             const PhysicsShapeDesc3D capsule = getScaledCapsule();
             if ( pScene->setCharacterSize( _character, capsule._radius, capsule._halfHeight ) == false )
@@ -382,8 +385,9 @@ namespace sw
         const uint32           stepIndex      = context.getStepIndex();
         const uint32           stepCount      = context.getStepCount();
         _physicsStep.assumeHeld(); // 물리 스텝은 이 컴포넌트마다 한 번에 한 스레드가 돈다
-        IPhysicsScene3D* pScene = physics.findScene3D();
-        if ( pScene == nullptr || _character.isValid() == false || _bManualSimulation == SW_TRUE )
+        IPhysicsScene3D* pScene       = physics.findScene3D();
+        const bool       bNoCharacter = pScene == nullptr || _character.isValid() == false;
+        if ( bNoCharacter || _bManualSimulation == SW_TRUE )
             return;
         // 입력 칸에서 꺼낸다(잠금 안에서는 복사 · 비우기만). 루트 모션 · 면 속도 · 이동 계수는 프레임의 첫 스텝에만 꺼낸다.
         CharacterCommand3D command{};
@@ -484,10 +488,11 @@ namespace sw
     {
         ScenePhysicsSubsystem& physics = context.getPhysics();
         _physicsStep.assumeHeld(); // `onPrePhysicsStep` 과 같은 스레드 규칙이다
-        const float32 fixedDeltaTime  = _queuedStepSeconds;
-        _queuedStepSeconds            = 0.0f;
-        const IPhysicsScene3D* pScene = physics.findScene3D();
-        if ( fixedDeltaTime <= 0.0f || pScene == nullptr || pScene->getCharacterState( _character, _state ) == false )
+        const float32 fixedDeltaTime   = _queuedStepSeconds;
+        _queuedStepSeconds             = 0.0f;
+        const IPhysicsScene3D* pScene  = physics.findScene3D();
+        const bool             bNoStep = fixedDeltaTime <= 0.0f || pScene == nullptr;
+        if ( bNoStep || pScene->getCharacterState( _character, _state ) == false )
             return; // 이번 스텝에 넣은 이동이 없다
         finishStep( fixedDeltaTime );
     }
@@ -609,9 +614,10 @@ namespace sw
     {
         SW_ASSERT( _bManualSimulation == SW_TRUE ); // 고정 스텝이 함께 옮기면 한 프레임에 두 번 걷는다
         _physicsStep.assumeHeld();                  // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
-        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
-        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
-        if ( pScene == nullptr || _character.isValid() == false || deltaTime <= 0.0f )
+        ScenePhysicsSubsystem* const pPhysics     = getScenePhysics();
+        IPhysicsScene3D* const       pScene       = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        const bool                   bNoCharacter = pScene == nullptr || _character.isValid() == false;
+        if ( bNoCharacter || deltaTime <= 0.0f )
             return state;
         setMotionState( state );
         CharacterCommand3D command{};

@@ -20,7 +20,8 @@ namespace sw
     void PhysicsSettings::validate( ValidationContext& context ) const
     {
         // 채널 · 프로필 · 재질 표는 데이터가 정한다. 비었다고 코드가 `Default` 를 채우지 않는다 — 빈 표는 데이터 오류다.
-        if ( _listChannel.empty() || _listProfile.empty() || _listMaterial.empty() )
+        const bool bEmptyTable = _listChannel.empty() || _listProfile.empty() || _listMaterial.empty();
+        if ( bEmptyTable )
             context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers", "Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required", _listChannel.size(), _listProfile.size(), _listMaterial.size() );
         if ( _listProfile.size() > kMaxLayerCount || _listChannel.size() > kMaxChannelCount )
             context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "Physics settings declare %# collision profiles and %# channels - at most %# of each are supported", _listProfile.size(), _listChannel.size(), kMaxLayerCount );
@@ -28,12 +29,14 @@ namespace sw
             context.addError( "PhysicsSettings.PhysicsSettingsNeedPositive", "Physics settings need a positive fixed step, at least one step per frame and one 2D sub-step" );
         if ( _workerCount2D == 0 || _workerCount2D > kMaxWorkerCount2D )
             context.addError( "PhysicsSettings.PhysicsSettingsAskD", "Physics settings ask for %# 2D workers - use 1 to %#", _workerCount2D, kMaxWorkerCount2D );
-        if ( _characterChunkCount == 0 || _characterChunkCount > kMaxCharacterChunkCount || _characterChunkTempBytes == 0 )
+        const bool bChunkCountInvalid = _characterChunkCount == 0 || _characterChunkCount > kMaxCharacterChunkCount;
+        if ( bChunkCountInvalid || _characterChunkTempBytes == 0 )
             context.addError( "PhysicsSettings.CharacterChunks", "Physics settings ask for %# character chunks of %# bytes - use 1 to %# chunks and a positive size", _characterChunkCount, _characterChunkTempBytes, kMaxCharacterChunkCount );
         // 3D 씬 용량은 데이터가 정한다 — 코드 기본값으로 채우지 않는다(감사 S-2).
         if ( _streamingFloorProbeDistance <= 0.0f )
             context.addError( "PhysicsSettings.StreamingFloorProbeMissing", "Physics settings need a positive _streamingFloorProbeDistance (%#) - the sweep that finds support under bodies over unloaded streaming cells", _streamingFloorProbeDistance );
-        if ( _maxBodyCount == 0 || _maxBodyPairCount == 0 || _maxContactCount == 0 || _tempAllocatorBytes == 0 || _maxDebrisBodyCount == 0 )
+        const bool bCapacityMissing = _maxBodyCount == 0 || _maxBodyPairCount == 0 || _maxContactCount == 0 || _tempAllocatorBytes == 0 || _maxDebrisBodyCount == 0;
+        if ( bCapacityMissing )
             context.addError( "PhysicsSettings.PhysicsSettingsNeedCapacity", "Physics settings need positive _maxBodyCount (%#), _maxBodyPairCount (%#), _maxContactCount (%#), _tempAllocatorBytes (%#) and _maxDebrisBodyCount (%#)", _maxBodyCount, _maxBodyPairCount, _maxContactCount, _tempAllocatorBytes, _maxDebrisBodyCount );
         for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
         {

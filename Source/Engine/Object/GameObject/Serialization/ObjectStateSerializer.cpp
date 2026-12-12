@@ -251,8 +251,9 @@ namespace sw
             /** @brief 저장할 컴포넌트의 타입입니다. 곧 사라질 것과 파생 컴포넌트(`Component::isTransient`)는 없음이다 — 세 형식의 쓰기가 모두 이것으로 건너뛴다. */
             static const TypeInfo* getComponentRuntimeTypeInfo( const void* pInstance )
             {
-                const Component* pComp = static_cast<const Component*>( pInstance );
-                if ( pComp == nullptr || pComp->isPendingDestroy() || pComp->isTransient() )
+                const Component* pComp     = static_cast<const Component*>( pInstance );
+                const bool       bNotSaved = pComp == nullptr || pComp->isPendingDestroy() || pComp->isTransient();
+                if ( bNotSaved )
                     return nullptr;
                 return pComp->getTypeInfo();
             }
@@ -347,7 +348,9 @@ namespace sw
                         }
                         const ReflectVisitFlow flow = remapVisitor( field );
                         // 고칠 수 없는 잎은 그것을 품은 최상위 칸의 이름으로 한 번 알린다.
-                        if ( remapVisitor.takeRemapFailed() && idSpace == ObjectIDSpace::Saved && bTopReported == false )
+                        const bool bRemapFailed = remapVisitor.takeRemapFailed();
+                        const bool bReportsNow  = idSpace == ObjectIDSpace::Saved && bTopReported == false;
+                        if ( bRemapFailed && bReportsNow )
                         {
                             SW_LOG_ERROR_ID( "Object.PropertyCannotRemap", "Property '%#::%#' of '%#' holds %# a load batch cannot remap (inside a set element or a map key that is a struct or "
                                                                            "container, or a copy failed) - the load fails",
@@ -631,7 +634,8 @@ namespace sw
         // 빈 오브젝트(씬 · 셀 짓기가 막 만든 것)는 비울 것이 없어 받는다.
         const GameObjectManager* pManager       = pGameObject->getManager();
         const bool               bHasComponents = pGameObject->getComponents().empty() == false;
-        if ( pManager != nullptr && ( pManager->isStructuralMutationFrozen() || ( bHasComponents && pManager->isComponentDestroyDeferred() ) ) )
+        const bool               bLoadBlocked   = pManager != nullptr && ( pManager->isStructuralMutationFrozen() || ( bHasComponents && pManager->isComponentDestroyDeferred() ) );
+        if ( bLoadBlocked )
         {
             SW_LOG_ERROR_ID( "ObjectStateSerializer.StateCannotLoadedDuring", "State of '%#' cannot be loaded during the component tick - defer it (executeOrDeferPostTick)", pGameObject->getName().c_str() );
             return false;
@@ -818,7 +822,8 @@ namespace sw
         identity._listComponent.reserve( pGameObject->getComponents().size() );
         for ( const Component* pComp : pGameObject->getComponents() )
         {
-            if ( pComp == nullptr || pComp->isPendingDestroy() || pComp->isTransient() )
+            const bool bNotSaved = pComp == nullptr || pComp->isPendingDestroy() || pComp->isTransient();
+            if ( bNotSaved )
                 continue;
             // 타입 FQN 으로 적는다. 복원할 때(`takeRestoredComponentID`) 새 컴포넌트의 타입 FQN 과 비교한다. 컴포넌트 이름을 적으면 이름을 붙인
             // 컴포넌트는 id 를 되찾지 못해 되돌리기 뒤 핸들이 끊기고, 짧은 타입 이름을 적으면 이름이 같은 다른 타입이 id 를 가져간다.
@@ -1046,7 +1051,8 @@ namespace sw
         {
             GameObject* pTargetObject = savedHandle.objectID() == 0 ? entry._pObject : findBySavedID( savedHandle.objectID() ^ entry._savedIDScope );
             // 같은 실행의 상태면 배치 밖도 런타임 id 로 찾는다(부착의 `findAttachOwner` 와 같은 규칙). 풀지 못해 남긴 참조가 스냅샷을 지나면 런타임 id 로 온다.
-            if ( pTargetObject == nullptr && _idSpace == ObjectIDSpace::Live && entry._pObject->getManager() != nullptr )
+            const bool bLiveLookup = _idSpace == ObjectIDSpace::Live && entry._pObject->getManager() != nullptr;
+            if ( pTargetObject == nullptr && bLiveLookup )
                 pTargetObject = entry._pObject->getMutableManager()->findGameObjectByID( savedHandle.objectID() );
             if ( pTargetObject == nullptr )
                 return ComponentHandle{}; // 파일 밖(또는 이 배치에 없는) 오브젝트다. 약한 참조라서 사라진 대상은 정상 값이다

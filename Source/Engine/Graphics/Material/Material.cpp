@@ -343,8 +343,9 @@ namespace sw
     {
         for ( size_t index = 0; index < _listTextureLoad.size(); ++index )
         {
-            const TextureHandle& load = _listTextureLoad[index];
-            if ( load.isValid() && _listBorrowedTexturePath[index].empty() && Texture2D::isAwaitingColorSpace( _listAcquiredTexturePath[index], load.getOperation()->getTexture() ) )
+            const TextureHandle& load        = _listTextureLoad[index];
+            const bool           bOwnTexture = load.isValid() && _listBorrowedTexturePath[index].empty();
+            if ( bOwnTexture && Texture2D::isAwaitingColorSpace( _listAcquiredTexturePath[index], load.getOperation()->getTexture() ) )
                 return true;
         }
         return false;
@@ -511,7 +512,8 @@ namespace sw
                                               : bVector                                          ? 4u
                                                                                                  : 0u;
             }
-            if ( pValue == nullptr || count == 0 || binding._collection->isGlobal( binding._parameter ) )
+            const bool bNoFloatValue = pValue == nullptr || count == 0;
+            if ( bNoFloatValue || binding._collection->isGlobal( binding._parameter ) )
             {
                 SW_LOG_ERROR_ID( "Material.CollectionBindingInvalid", "Material '%#': property '%#' binds '%#' of '%#' - no such parameter, a shader global (the shader reads it from PassCB), or the property is not a float, vector or colour", _desc._name, binding._property.c_str(), binding._parameter.c_str(), binding._path );
                 binding._bFailed = SW_TRUE;

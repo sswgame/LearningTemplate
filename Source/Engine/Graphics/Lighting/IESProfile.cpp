@@ -58,7 +58,8 @@ namespace sw
             {
                 for ( size_t index = 0; index < listAngle.size(); ++index )
                 {
-                    if ( MathUtil::isFinite( listAngle[index] ) == false || ( index > 0 && listAngle[index] <= listAngle[index - 1] ) )
+                    const bool bNotAbovePrevious = index > 0 && listAngle[index] <= listAngle[index - 1];
+                    if ( MathUtil::isFinite( listAngle[index] ) == false || bNotAbovePrevious )
                         return false;
                 }
                 return true;
@@ -70,7 +71,8 @@ namespace sw
                 constexpr string_view kTilt = "TILT=";
                 for ( size_t position = text.find( kTilt ); position != string_view::npos; position = text.find( kTilt, position + 1 ) )
                 {
-                    if ( position == 0 || text[position - 1] == '\n' || text[position - 1] == '\r' )
+                    const bool bAtLineStart = position == 0 || text[position - 1] == '\n' || text[position - 1] == '\r';
+                    if ( bAtLineStart )
                         return position;
                 }
                 return string_view::npos;
@@ -107,7 +109,8 @@ namespace sw
         if ( tiltValue == "INCLUDE" )
         {
             // 램프-기구 배치 · 기울기 각 수 · 각 · 배율. 기울기 보정은 쓰지 않는다.
-            if ( listNumber.size() < 2 || listNumber[1] < 0.0f || listNumber[1] > Internal::kMaxAngleCount )
+            const bool bTiltCountUnusable = listNumber.size() < 2 || listNumber[1] < 0.0f || listNumber[1] > Internal::kMaxAngleCount;
+            if ( bTiltCountUnusable )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "IES TILT=INCLUDE data is truncated" } );
             cursor = 2 + 2 * static_cast<size_t>( listNumber[1] );
         }
@@ -123,8 +126,10 @@ namespace sw
         const float32 horizontalCount = listNumber[cursor + Internal::kHorizontalIndex];
         if ( listNumber[cursor + Internal::kPhotometricIndex] != Internal::kPhotometricTypeC )
             return unexpected( Error{ ErrorKind::Unsupported, "IES photometric type is not Type C" } );
-        if ( verticalCount < 1.0f || horizontalCount < 1.0f || verticalCount > Internal::kMaxAngleCount || horizontalCount > Internal::kMaxAngleCount ||
-             verticalCount != MathUtil::floor( verticalCount ) || horizontalCount != MathUtil::floor( horizontalCount ) || multiplier < 0.0f )
+        const bool bCountOutOfRange = verticalCount < 1.0f || horizontalCount < 1.0f || verticalCount > Internal::kMaxAngleCount || horizontalCount > Internal::kMaxAngleCount;
+        const bool bCountFractional = verticalCount != MathUtil::floor( verticalCount ) || horizontalCount != MathUtil::floor( horizontalCount );
+        const bool bCountInvalid    = bCountOutOfRange || bCountFractional;
+        if ( bCountInvalid || multiplier < 0.0f )
             return unexpected( Error{ ErrorKind::InvalidArgument, "IES angle counts or candela multiplier are out of range" } );
         cursor += Internal::kHeaderNumberCount;
 

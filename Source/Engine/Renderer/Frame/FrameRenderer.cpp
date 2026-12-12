@@ -527,7 +527,8 @@ namespace sw
         // 그리지 않고 진행하는 프레임(`SimulationOnlyFrameCounterSubsystem`) — 다음 패킷이 이어 쓸 상태만 받는다. 기록 · 제출하지 않는다.
         // 받는 것: GPU 장면의 CPU 사본과 고친 구간 업로드(빠뜨리면 다음에 그릴 때 인스턴스가 옛 값이다).
         // 받지 않는 것: 라이트 · 그림자 · 안개 · 캔버스 · 데칼 · 추가 뷰 · 입자 — 다음 패킷이 통째로 다시 싣는 값이다. GPU 입자는 누적 단계 요청이라 다음에 그릴 때 따라잡는다.
-        if ( isReady() == false || pDevice == nullptr || packet._bValid == SW_FALSE )
+        const bool bNoDevice = isReady() == false || pDevice == nullptr;
+        if ( bNoDevice || packet._bValid == SW_FALSE )
             return;
         SW_PROFILE_SCOPE( "RT.SimulationOnly" );
         _state._settings = packet._settings;
@@ -606,9 +607,11 @@ namespace sw
         for ( const DecalDrawData& decal : _state._listFrameDecal )
         {
             // 텍스처를 적었는데 아직 읽는 중이면 이 프레임은 그 데칼을 빼고 그린다(흰색 · 평평한 노멀로 대신 그리지 않는다).
-            const Texture2D* pAlbedo = decal._albedoTexture.isSet() ? _state._pathTextures.requestReady( decal._albedoTexture, "decal albedo" ) : nullptr;
-            const Texture2D* pNormal = decal._normalTexture.isSet() ? _state._pathTextures.requestReady( decal._normalTexture, "decal normal" ) : nullptr;
-            if ( ( decal._albedoTexture.isSet() && pAlbedo == nullptr ) || ( decal._normalTexture.isSet() && pNormal == nullptr ) )
+            const Texture2D* pAlbedo        = decal._albedoTexture.isSet() ? _state._pathTextures.requestReady( decal._albedoTexture, "decal albedo" ) : nullptr;
+            const Texture2D* pNormal        = decal._normalTexture.isSet() ? _state._pathTextures.requestReady( decal._normalTexture, "decal normal" ) : nullptr;
+            const bool       bAlbedoPending = decal._albedoTexture.isSet() && pAlbedo == nullptr;
+            const bool       bNormalPending = decal._normalTexture.isSet() && pNormal == nullptr;
+            if ( bAlbedoPending || bNormalPending )
                 continue;
             FrameRenderState::FrameDecalDraw draw;
             draw._element._world        = decal._world;
@@ -688,7 +691,8 @@ namespace sw
                 rectMin = float2{ 0.0f, 0.0f };
                 rectMax = float2{ 1.0f, 1.0f };
             }
-            if ( rectMax._x < 0.0f || rectMax._y < 0.0f || rectMin._x > 1.0f || rectMin._y > 1.0f )
+            const bool bOffScreen = rectMax._x < 0.0f || rectMax._y < 0.0f || rectMin._x > 1.0f || rectMin._y > 1.0f;
+            if ( bOffScreen )
                 continue; // 화면 밖
             if ( _state._listLocalFogVolumeUploadScratch.size() >= maxCount )
             {
@@ -1548,7 +1552,8 @@ namespace sw
         const bool bCullCb       = view._cullInput._cullCb.isValid() || view._cullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
         const bool bSortCb       = view._cullInput._sortCb.isValid() || view._cullInput._sortCb.create( _pDevice, sizeof( GPUSortParams ) );
         const bool bShadowCullCb = view._shadowCullInput._cullCb.isValid() || view._shadowCullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
-        if ( bCullCb && bSortCb && bShadowCullCb )
+        const bool bAllBuffers   = bCullCb && bSortCb && bShadowCullCb;
+        if ( bAllBuffers )
             return true;
         SW_LOG_ERROR_ONCE_ID( "FrameRenderer.FailedCreateCullSort", "Failed to create the cull / sort constant buffers of view %# - it is not culled on the GPU (an extra view is not drawn)", view._viewID );
         return false;

@@ -270,7 +270,8 @@ namespace sw
         {
             const bool bCandidate = pComponent->needsStreamingFloor(); // 강체의 종류는 실행 중에 바뀐다 — 목록은 자리만 본다
             bool       bSupported = false;
-            if ( bCandidate && pSettings != nullptr && pQuery != nullptr )
+            const bool bCanProbe  = pSettings != nullptr && pQuery != nullptr;
+            if ( bCandidate && bCanProbe )
             {
                 float3     bodyPosition{};
                 quaternion bodyRotation{};
@@ -1100,7 +1101,8 @@ namespace sw
     {
         for ( const SpawnedObject& spawned : _listSpawnedObject )
         {
-            if ( spawned._objectID == objectID && spawned._stepCount + 1u == step && step <= _stepCount )
+            const bool bStepMatches = spawned._stepCount + 1u == step && step <= _stepCount;
+            if ( spawned._objectID == objectID && bStepMatches )
                 return true;
         }
         return false;

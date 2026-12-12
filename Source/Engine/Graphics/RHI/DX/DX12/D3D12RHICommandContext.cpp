@@ -462,9 +462,10 @@ namespace sw
 
     uint32 D3D12RHICommandContext::appendTextureBarriers( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range )
     {
-        const D3D12_RESOURCE_STATES          newState = toQueueState( requestedState );
-        D3D12RHIDevice::TextureRecord* const pRecord  = _pDevice->findTextureRecord( texture );
-        if ( pRecord == nullptr || pRecord->_resource == nullptr || pRecord->_bOffscreen == SW_FALSE )
+        const D3D12_RESOURCE_STATES          newState    = toQueueState( requestedState );
+        D3D12RHIDevice::TextureRecord* const pRecord     = _pDevice->findTextureRecord( texture );
+        const bool                           bNoResource = pRecord == nullptr || pRecord->_resource == nullptr;
+        if ( bNoResource || pRecord->_bOffscreen == SW_FALSE )
             return 0;
         // 상태 확인과 상태 바꾸기가 한 덩어리여야 한다. RenderGraph::executeParallel 이 같은 레벨의 패스 콜백을 여러 스레드에서 돌리는데,
         // 둘이 같은 텍스처를 전이하면 둘 다 같은 "이전 상태" 를 보고 각자 배리어를 쏴서 두 번째가 before==after 가 된다(검증 오류 → 디바이스 제거).
@@ -938,9 +939,10 @@ namespace sw
         uint32                 barrierCount = 0;
         for ( uint32 index = 0; index < count; ++index )
         {
-            const RHIBufferHandle               buffer  = pTransition[index]._buffer;
-            D3D12RHIDevice::BufferRecord* const pRecord = buffer != nullptr ? _pDevice->findBufferRecord( buffer ) : nullptr;
-            if ( pRecord == nullptr || pRecord->_resource == nullptr || pRecord->_bTrackedState == SW_FALSE )
+            const RHIBufferHandle               buffer      = pTransition[index]._buffer;
+            D3D12RHIDevice::BufferRecord* const pRecord     = buffer != nullptr ? _pDevice->findBufferRecord( buffer ) : nullptr;
+            const bool                          bNoResource = pRecord == nullptr || pRecord->_resource == nullptr;
+            if ( bNoResource || pRecord->_bTrackedState == SW_FALSE )
                 continue;
             ID3D12Resource* const       pResource  = pRecord->_resource.Get();
             const D3D12_RESOURCE_STATES stateAfter = toQueueState( kArrD3D12BufferState[pTransition[index]._state] );

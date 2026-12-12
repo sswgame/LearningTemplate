@@ -85,7 +85,8 @@ namespace sw
             if ( length == 0 || offset + length > wordCount )
                 return;
             // OpExecutionMode <진입점> <모드>
-            if ( opcode == SPIRVOp::ExecutionMode && length >= 3 && static_cast<SPIRVExecutionMode>( pWord[offset + 2] ) == SPIRVExecutionMode::OriginUpperLeft )
+            const bool bOriginUpperLeft = length >= 3 && static_cast<SPIRVExecutionMode>( pWord[offset + 2] ) == SPIRVExecutionMode::OriginUpperLeft;
+            if ( opcode == SPIRVOp::ExecutionMode && bOriginUpperLeft )
                 pWord[offset + 2] = static_cast<uint32>( SPIRVExecutionMode::OriginLowerLeft );
             offset += length;
         }

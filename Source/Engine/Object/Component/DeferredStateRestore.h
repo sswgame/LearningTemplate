@@ -106,7 +106,8 @@ namespace sw
          */
         [[nodiscard]] bool writeHeldBytes( StateIO& io ) const
         {
-            if ( io.isReading() || _bOpen == SW_TRUE || _heldBytes.empty() )
+            const bool bNothingHeld = _bOpen == SW_TRUE || _heldBytes.empty();
+            if ( io.isReading() || bNothingHeld )
                 return false;
             io.getArchive().writeBytes( _heldBytes.data(), _heldBytes.size() );
             return true;

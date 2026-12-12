@@ -190,7 +190,8 @@ namespace sw
                     uint32       valueSize = 0;
                     const uint8* pValue    = values.find( member._valueKey, valueSize );
                     uint32       autoIndex = kInvalidDescriptorIndex;
-                    if ( ( pValue == nullptr || valueSize == 0 ) && member._autoIndexKey.empty() == false )
+                    const bool   bNoValue  = pValue == nullptr || valueSize == 0;
+                    if ( bNoValue && member._autoIndexKey.empty() == false )
                     {
                         if ( pSkipAutoIndexKey != nullptr && member._autoIndexKey == *pSkipAutoIndexKey )
                             continue; // 셰이더가 이 칸을 읽지 않는다(부르는 쪽이 루트 상수로 싣는다) — 비교용 바이트에서 뺀다

@@ -85,7 +85,8 @@ namespace sw
         template <typename... TArgs>
         jobject callObject( jobject object, jmethodID method, TArgs... args ) const
         {
-            if ( _pEnv == nullptr || object == nullptr || method == nullptr )
+            const bool bNoTarget = object == nullptr || method == nullptr;
+            if ( _pEnv == nullptr || bNoTarget )
                 return nullptr;
             const jobject result = _pEnv->CallObjectMethod( object, method, args... );
             return takeException() ? nullptr : result;
@@ -93,7 +94,8 @@ namespace sw
         template <typename... TArgs>
         jobject callStaticObject( jclass classObject, jmethodID method, TArgs... args ) const
         {
-            if ( _pEnv == nullptr || classObject == nullptr || method == nullptr )
+            const bool bNoTarget = classObject == nullptr || method == nullptr;
+            if ( _pEnv == nullptr || bNoTarget )
                 return nullptr;
             const jobject result = _pEnv->CallStaticObjectMethod( classObject, method, args... );
             return takeException() ? nullptr : result;
@@ -101,7 +103,8 @@ namespace sw
         template <typename... TArgs>
         jobject newObject( jclass classObject, jmethodID constructor, TArgs... args ) const
         {
-            if ( _pEnv == nullptr || classObject == nullptr || constructor == nullptr )
+            const bool bNoTarget = classObject == nullptr || constructor == nullptr;
+            if ( _pEnv == nullptr || bNoTarget )
                 return nullptr;
             const jobject result = _pEnv->NewObject( classObject, constructor, args... );
             return takeException() ? nullptr : result;
@@ -110,7 +113,8 @@ namespace sw
         template <typename... TArgs>
         optional<jint> callInt( jobject object, jmethodID method, TArgs... args ) const
         {
-            if ( _pEnv == nullptr || object == nullptr || method == nullptr )
+            const bool bNoTarget = object == nullptr || method == nullptr;
+            if ( _pEnv == nullptr || bNoTarget )
                 return nullopt;
             const jint result = _pEnv->CallIntMethod( object, method, args... );
             if ( takeException() )
@@ -121,7 +125,8 @@ namespace sw
         template <typename... TArgs>
         bool callVoid( jobject object, jmethodID method, TArgs... args ) const
         {
-            if ( _pEnv == nullptr || object == nullptr || method == nullptr )
+            const bool bNoTarget = object == nullptr || method == nullptr;
+            if ( _pEnv == nullptr || bNoTarget )
                 return false;
             _pEnv->CallVoidMethod( object, method, args... );
             return takeException() == false;

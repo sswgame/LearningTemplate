@@ -34,7 +34,8 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 디스플레이 · 설정 · 윈도 서피스 · 컨텍스트 생성의 순서가 곧 의미라 나누지 않는다. 실패마다 만든 것을 `destroy` 가 되돌린다.
     bool EGLPlatformContext::initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles )
     {
-        if ( desc._surfaceKind != NativeSurfaceKind::Wayland || desc._pWindowDisplay == nullptr || desc._pWindowHandle == nullptr )
+        const bool bNoWindow = desc._pWindowDisplay == nullptr || desc._pWindowHandle == nullptr;
+        if ( desc._surfaceKind != NativeSurfaceKind::Wayland || bNoWindow )
         {
             SW_LOG_ERROR_ID( "OpenGL.EGLNeedsWaylandSurface", "EGL needs a Wayland surface (wl_display and wl_surface)" );
             return false;
@@ -83,7 +84,8 @@ namespace sw
             EGLint     blueSize{ 0 };
             const bool bRead = eglGetConfigAttrib( display, candidate, EGL_RED_SIZE, &redSize ) != EGL_FALSE && eglGetConfigAttrib( display, candidate, EGL_GREEN_SIZE, &greenSize ) != EGL_FALSE &&
                                eglGetConfigAttrib( display, candidate, EGL_BLUE_SIZE, &blueSize ) != EGL_FALSE;
-            if ( bRead && redSize == 8 && greenSize == 8 && blueSize == 8 )
+            const bool bByteChannels = redSize == 8 && greenSize == 8 && blueSize == 8;
+            if ( bRead && bByteChannels )
             {
                 config = candidate;
                 break;

@@ -64,10 +64,11 @@ namespace sw
             {
                 if ( pProp == nullptr )
                     return true;
-                const MaterialPropertyKind shaderType = pProp->_shaderType;
-                const bool                 bIsScalar  = shaderType == MaterialPropertyKind::Float;
-                const bool                 bIsVector  = shaderType == MaterialPropertyKind::Float2 || shaderType == MaterialPropertyKind::Float3 || shaderType == MaterialPropertyKind::Float4;
-                if ( ( bScalar && bIsVector ) || ( bScalar == false && bIsScalar ) )
+                const MaterialPropertyKind shaderType     = pProp->_shaderType;
+                const bool                 bIsScalar      = shaderType == MaterialPropertyKind::Float;
+                const bool                 bIsVector      = shaderType == MaterialPropertyKind::Float2 || shaderType == MaterialPropertyKind::Float3 || shaderType == MaterialPropertyKind::Float4;
+                const bool                 bShapeMismatch = bScalar ? bIsVector : bIsScalar;
+                if ( bShapeMismatch )
                 {
                     SW_LOG_ERROR_ID( "Material.ParameterShapeMismatch", "Material parameter '%#' is %# and cannot take a %# value", pProp->_name, MaterialPacking::typeToString( shaderType ),
                                      bScalar ? "scalar" : "vector" );
@@ -169,7 +170,8 @@ namespace sw
     {
         for ( const TextureOverride& texture : _listTextureOverride )
         {
-            if ( texture._load.isValid() && texture._load.isReady() == false && texture._load.hasFailed() == false )
+            const bool bLoadComplete = texture._load.isReady() || texture._load.hasFailed();
+            if ( texture._load.isValid() && bLoadComplete == false )
                 return true;
             // 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌렸다. 색 공간이 알려지면 표시 신호 표지를 다시 정해 담는다(`syncTextureOverrides`).
             if ( Texture2D::isAwaitingColorSpace( texture._assetPath, MaterialInstanceInternal::findLoadedTexture( texture._load ) ) )
@@ -205,7 +207,9 @@ namespace sw
         // 부모의 값 변경과 다시 맞춘 레이아웃을 놓친다.
         const bool bParentChanged   = _parentBufferGeneration != _pParentMaterial->getBufferGeneration();
         const bool bOverrideChanged = _overrideRevision.get() != _renderDataOverrideRevision;
-        if ( bTextureChanged || bParentChanged || _bRebuildAll == SW_TRUE || _renderData == nullptr )
+        const bool bInputsChanged   = bTextureChanged || bParentChanged;
+        const bool bNoCurrentData   = _bRebuildAll == SW_TRUE || _renderData == nullptr;
+        if ( bInputsChanged || bNoCurrentData )
             rebuildRenderData( pDevice );
         else if ( bOverrideChanged )
             patchRenderData();

@@ -100,8 +100,9 @@ namespace sw
                     uint8      bAttached  = SW_FALSE;
                     while ( cursor.isAtEnd() == false )
                     {
-                        const utf8 character = cursor.peek();
-                        if ( character == '\n' || character == ' ' || character == '\t' || character == '\r' )
+                        const utf8 character   = cursor.peek();
+                        const bool bWhitespace = character == '\n' || character == '\r' || isBlank( character );
+                        if ( bWhitespace )
                         {
                             bLineStart = bLineStart || character == '\n';
                             bAttached  = SW_FALSE;
@@ -134,7 +135,8 @@ namespace sw
                         { return CharUtil::isIdentifierChar( ch ); } );
                         return TokenKind::Identifier;
                     }
-                    if ( CharUtil::isDigit( character ) || ( character == '.' && CharUtil::isDigit( cursor.peek( 1 ) ) ) )
+                    const bool bLeadingDot = character == '.' && CharUtil::isDigit( cursor.peek( 1 ) );
+                    if ( CharUtil::isDigit( character ) || bLeadingDot )
                     {
                         // 지수의 부호(`1e-5`)는 바로 앞 글자가 e 일 때만 수에 든다.
                         utf8 previous = '\0';
@@ -155,14 +157,17 @@ namespace sw
                     return TokenKind::String;
                 }
 
+                static bool isBlank( utf8 character ) { return character == ' ' || character == '\t'; }
+                static bool isLineTail( utf8 character ) { return character == '\r' || isBlank( character ); }
+
                 void addDirective( string_view line )
                 {
-                    while ( line.empty() == false && ( line.back() == '\r' || line.back() == ' ' || line.back() == '\t' ) )
+                    while ( line.empty() == false && isLineTail( line.back() ) )
                     {
                         line.remove_suffix( 1 );
                     }
                     size_t name = 1;
-                    while ( name < line.size() && ( line[name] == ' ' || line[name] == '\t' ) )
+                    while ( name < line.size() && isBlank( line[name] ) )
                     {
                         ++name;
                     }
@@ -199,8 +204,9 @@ namespace sw
                 {
                     for ( uint32 index = begin; index < end && index < begin + 3; ++index )
                     {
-                        const string_view text = getText( index );
-                        if ( isStructWord( text ) || isConstantBufferWord( text ) || text == "enum" )
+                        const string_view text           = getText( index );
+                        const bool        bAggregateWord = isStructWord( text ) || isConstantBufferWord( text ) || text == "enum";
+                        if ( bAggregateWord )
                             return true;
                     }
                     return false;
@@ -259,7 +265,8 @@ namespace sw
                         {
                             case '(':
                             {
-                                if ( bOuter && statement._firstParen == kNoName && statement._bAssignment == SW_FALSE )
+                                const bool bFirstParen = statement._firstParen == kNoName && statement._bAssignment == SW_FALSE;
+                                if ( bOuter && bFirstParen )
                                     statement._firstParen = index - 1;
                                 ++parenDepth;
                                 break;
@@ -328,8 +335,9 @@ namespace sw
                 /** @brief 문장이 함수(정의 · 선언)면 이름 토큰의 자리, 아니면 `kNoName` 입니다. */
                 uint32 findFunctionName( uint32 begin, const Statement& statement ) const
                 {
-                    const uint32 paren = statement._firstParen;
-                    if ( paren == kNoName || paren <= begin || statement._bAssignment == SW_TRUE || isIdentifier( paren - 1 ) == false )
+                    const uint32 paren        = statement._firstParen;
+                    const bool   bNoCallParen = paren == kNoName || paren <= begin || statement._bAssignment == SW_TRUE;
+                    if ( bNoCallParen || isIdentifier( paren - 1 ) == false )
                         return kNoName;
                     const string_view name       = getText( paren - 1 );
                     const bool        bPlacement = name == "register" || name == "packoffset"; // 자원의 자리 적기다

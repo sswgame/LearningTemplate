@@ -252,8 +252,9 @@ namespace sw
                     if ( wrapElement( entry, _entrySchema, out, false, false, baseID ) == false )
                         return false;
                     // 다른 파일 항목의 `_base` 는 그 파일 기준이다 — 이 문서에서 찾지 않게 파일을 붙인다.
-                    const string_view grandParent = out.getAttributeText( DataInheritance::kBaseAttribute );
-                    if ( bOtherFile && grandParent.empty() == false && grandParent.find( DataCatalogInheritance::kFileSeparator ) == string_view::npos )
+                    const string_view grandParent      = out.getAttributeText( DataInheritance::kBaseAttribute );
+                    const bool        bBaseWithoutFile = grandParent.empty() == false && grandParent.find( DataCatalogInheritance::kFileSeparator ) == string_view::npos;
+                    if ( bOtherFile && bBaseWithoutFile )
                     {
                         string qualified{ filePart };
                         qualified += DataCatalogInheritance::kFileSeparator;
@@ -308,9 +309,10 @@ namespace sw
                 bool bValid = true;
                 for ( XMLNode element = node.findChild( pChildName ); element.isValid(); element = element.findNextSibling( pChildName ) )
                 {
-                    const string_view name = element.getAttributeText( "name" );
-                    const string_view key  = element.getAttributeText( "key" );
-                    if ( name.empty() || ( bKeyRequired && key.empty() ) )
+                    const string_view name        = element.getAttributeText( "name" );
+                    const string_view key         = element.getAttributeText( "key" );
+                    const bool        bKeyMissing = bKeyRequired && key.empty();
+                    if ( name.empty() || bKeyMissing )
                     {
                         SW_LOG_ERROR_ID( "DataCatalogInheritance.RuleInvalid", "%#: a rule of <%#> has no name or no key", DataCatalogInheritance::kTableAssetID, out._name );
                         bValid = false;

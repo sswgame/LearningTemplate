@@ -290,7 +290,8 @@ namespace sw
                 _pRenderThread->waitIdle( RHIWaitIdleReason::WindowSwapChain );
             _pRHI->getDevice().releaseSurface();
         }
-        if ( bHasDevice && event == WindowLifecycleEvent::SurfaceRestored && _pRHI->getDevice().restoreSurface() == false )
+        const bool bSurfaceRestored = bHasDevice && event == WindowLifecycleEvent::SurfaceRestored;
+        if ( bSurfaceRestored && _pRHI->getDevice().restoreSurface() == false )
             SW_LOG_ERROR_ID( "Render.SurfaceRestoreFailed", "The native surface came back but the RHI could not rebuild its swap chain - the screen stays black" );
     }
 
@@ -307,7 +308,8 @@ namespace sw
         const uint32               monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
         const bool                 bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
         const bool                 bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
-        if ( _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce && requested.isSameOutput( _displayRequest ) )
+        const bool                 bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
+        if ( bSameInputs && requested.isSameOutput( _displayRequest ) )
             return _appliedDisplayOutput;
         IRHIDevice& device = _pRHI->getDevice();
         // SDR 요청에 SDR 장치면 스왑체인을 건드리지 않는다(기다릴 것도 능력을 물을 것도 없다).
@@ -349,7 +351,8 @@ namespace sw
     void EngineRenderer::submitFrame( const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
     {
         // 장치를 잃었으면 검은 화면으로 계속 돌지 않는다 — 렌더 스레드가 잃은 프레임을 Present 한 다음 게임 스레드 프레임에서 정책대로 끝낸다.
-        if ( _pRHI != nullptr && _pRHI->hasDevice() && _bDeviceLostHandled == SW_FALSE )
+        const bool bDeviceCreated = _pRHI != nullptr && _pRHI->hasDevice();
+        if ( bDeviceCreated && _bDeviceLostHandled == SW_FALSE )
         {
             const RHIDeviceLostPolicy           policy   = _deviceLostPolicyOverride != RHIDeviceLostPolicy::None ? _deviceLostPolicyOverride : _deviceLostPolicy;
             const optional<RHIDeviceLostPolicy> response = decideDeviceLostResponse( _pRHI->getDevice(), _pRHI->getCommittedBackend(), policy );

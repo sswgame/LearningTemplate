@@ -653,7 +653,8 @@ namespace sw
         // HDR 백버퍼에 내는 길(UI RT 합성 · 인코딩)은 렌더러에 있다. 렌더러가 서지 않았으면(파이프라인 바꾸기 실패) 이 프레임을 열기 전에 장치를 SDR 로 내린다.
         // 게임 스레드도 같은 규칙으로 SDR 을 요청하지만(`EngineRenderer::applyDisplayOutput`) 그 요청은 링에 든 패킷 뒤에 오므로, 그 사이 프레임의 UI 가 HDR 백버퍼에 SDR 형식 PSO 로 그렸다.
         // 렌더러가 다시 서면 게임 스레드의 요청이 HDR 로 되돌린다. 열린 프레임이 없는 자리라 스왑체인을 다시 만들 수 있다(강제 회전과 같다).
-        if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false && _pDevice->getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear )
+        const bool bRendererNotReady = _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false;
+        if ( bRendererNotReady && _pDevice->getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear )
             (void)_pDevice->setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} );
         {
             // 여기가 GPU 백프레셔다. 백엔드의 `beginFrame` 은 이번 프레임이 쓸 커맨드
@@ -781,7 +782,8 @@ namespace sw
             pWrite->_name                                                = screenshot.getPath().str();
             // 그래프가 그리지 않은 프레임의 캡처 텍스처에는 지난 프레임의 그림이 있다 — 이 프레임의 사진으로 쓰지 않는다(시나리오가 앞 씬의 그림을 통과로 봤을 자리).
             // 읽지 못하면 의무는 여기 남아 `executePacket` 을 나갈 때 "쓰지 못함" 으로 알린다.
-            if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, bBackBufferScreenshot, pWrite->_bytes, pWrite->_layout, pWrite->_format ) )
+            const bool bFrameDrawn = bGraphDrew && _pFrameRenderer != nullptr;
+            if ( bFrameDrawn && readPresentedBytes( pWrite->_name, bBackBufferScreenshot, pWrite->_bytes, pWrite->_layout, pWrite->_format ) )
             {
                 pWrite->_layout._pData    = nullptr;
                 pWrite->_packetScreenshot = std::move( screenshot );

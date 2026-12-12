@@ -29,10 +29,11 @@ namespace sw
         float32 arrDepthRow[4];
         float32 scaleY{ 0.0f };
         computeProjectionTerms( view._viewProj, arrDepthRow, scaleY );
-        const float32 clipW      = center._x * arrDepthRow[0] + center._y * arrDepthRow[1] + center._z * arrDepthRow[2] + arrDepthRow[3];
-        const float3  toEye      = center - view._position;
-        const bool    bEyeInside = toEye.getLengthSquared() <= radius * radius;
-        if ( bEyeInside || clipW <= MathUtil::kEpsilon || scaleY <= 0.0f )
+        const float32 clipW         = center._x * arrDepthRow[0] + center._y * arrDepthRow[1] + center._z * arrDepthRow[2] + arrDepthRow[3];
+        const float3  toEye         = center - view._position;
+        const bool    bEyeInside    = toEye.getLengthSquared() <= radius * radius;
+        const bool    bNoProjection = clipW <= MathUtil::kEpsilon || scaleY <= 0.0f;
+        if ( bEyeInside || bNoProjection )
             return 0.0f;
         return errorNDC * clipW / scaleY;
     }

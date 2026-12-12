@@ -743,7 +743,8 @@ namespace sw
 
     bool D3D11RHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        if ( _swapChain.isValid() == false || ( extent._width == 0 && extent._height == 0 ) )
+        const bool bZeroExtent = extent._width == 0 && extent._height == 0;
+        if ( _swapChain.isValid() == false || bZeroExtent )
             return true; // 창 없는 장치 · 최소화는 바꿀 버퍼가 없다
         // 이미지는 실제 크기다(개발 강제 회전이면 너비 · 높이가 맞바뀐다). DXGI 가 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH).
         return resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );

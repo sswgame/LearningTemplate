@@ -684,7 +684,8 @@ namespace sw
         const bool          bWhole       = firstConstant == D3D11ConstantBufferBindings::kWholeBuffer;
         const bool          bShadowed    = slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
         ID3D11Buffer* const shadowBuffer = bShadowed ? _pState->_constantBuffers._arrBuffer[stage][slot] : nullptr;
-        if ( bShadowed && shadowBuffer == pCb && pCb != nullptr && _pState->_constantBuffers._arrFirstConstant[stage][slot] == firstConstant )
+        const bool          bSameBuffer  = bShadowed && shadowBuffer == pCb && pCb != nullptr;
+        if ( bSameBuffer && _pState->_constantBuffers._arrFirstConstant[stage][slot] == firstConstant )
             return;
         if ( bWhole == false && _context1 == nullptr )
             return; // QueryInterface 실패는 만들 때 오류로 남겼다
@@ -920,7 +921,8 @@ namespace sw
     {
         // D3D11 은 상태를 전이하지 않는다. 대신 같은 리소스가 입력과 출력에 함께 걸리면 OMSetRenderTargets 가 SRV 쪽을 NULL 로
         // 강제한다(해저드 경고). 첨부로 쓰기 전에 이 텍스처가 걸린 PS SRV 슬롯만 뗀다. 백버퍼는 SRV 로 걸리지 않는다.
-        if ( _pContext == nullptr || texture == kRHIBackBufferTexture || _pState->_pixelSRVMask == 0 )
+        const bool bNeverBoundAsSRV = _pContext == nullptr || texture == kRHIBackBufferTexture;
+        if ( bNeverBoundAsSRV || _pState->_pixelSRVMask == 0 )
             return;
         for ( uint32 slot = 0; slot < RHIShaderSlots::kShaderResourceCount; ++slot )
         {

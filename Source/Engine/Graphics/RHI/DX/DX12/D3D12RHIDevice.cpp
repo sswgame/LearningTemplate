@@ -613,7 +613,8 @@ namespace sw
 
     #if defined( SW_DO_CHECKS )
         Microsoft::WRL::ComPtr<ID3D12InfoQueue> infoQueue;
-        if ( _bValidationLayer != SW_FALSE && SUCCEEDED( _device.As( &infoQueue ) ) && infoQueue != nullptr )
+        const bool                              bQueriedInfoQueue = _bValidationLayer != SW_FALSE && SUCCEEDED( _device.As( &infoQueue ) );
+        if ( bQueriedInfoQueue && infoQueue != nullptr )
         {
             const uint64 messageCount = infoQueue->GetNumStoredMessages();
             for ( uint64 messageIndex = 0; messageIndex < messageCount; ++messageIndex )
@@ -1399,7 +1400,8 @@ namespace sw
 
     bool D3D12RHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        if ( _swapChain.isValid() == false || ( extent._width == 0 && extent._height == 0 ) )
+        const bool bZeroExtent = extent._width == 0 && extent._height == 0;
+        if ( _swapChain.isValid() == false || bZeroExtent )
             return true; // 창 없는 장치 · 최소화는 바꿀 버퍼가 없다
         // 이미지는 실제 크기다(개발 강제 회전이면 너비 · 높이가 맞바뀐다). DXGI 가 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH).
         return resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );
@@ -1820,7 +1822,8 @@ namespace sw
 
     bool D3D12RHIDevice::waitForPreviousFrame()
     {
-        if ( _commandQueue == nullptr || _fence == nullptr || _idleFence == nullptr )
+        const bool bNoFence = _fence == nullptr || _idleFence == nullptr;
+        if ( _commandQueue == nullptr || bNoFence )
             return false;
 
         if ( pollDeviceRemoved() )
@@ -2092,7 +2095,8 @@ namespace sw
 
     bool D3D12RHIDevice::measureComputeQueueClock( uint64 directFrequency )
     {
-        if ( _computeQueue == nullptr || _commandQueue == nullptr || directFrequency == 0 )
+        const bool bNoQueue = _computeQueue == nullptr || _commandQueue == nullptr;
+        if ( bNoQueue || directFrequency == 0 )
             return false;
         // 표본의 중앙값에 남는 호출 잡음보다 넉넉한 어긋남은 같은 시계로 본다 — 잡음을 패스 시간에 더하지 않는다.
         constexpr Duration kSameClockTolerance = Duration::fromMicroseconds( 100 );
@@ -2421,8 +2425,9 @@ namespace sw
 
     void D3D12RHIDevice::writeConstantBufferSlot( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size )
     {
-        const BufferRecord* const pRecord = findBufferRecord( buffer );
-        if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr || pRecord->_resource == nullptr || pData == nullptr )
+        const BufferRecord* const pRecord    = findBufferRecord( buffer );
+        const bool                bNotMapped = pRecord == nullptr || pRecord->_pConstantMapped == nullptr || pRecord->_resource == nullptr;
+        if ( bNotMapped || pData == nullptr )
             return;
         // 칸 밖 쓰기는 자르지 않고 거절한다(Vulkan 과 같은 검사). 잘라 쓰면 상수 일부만 갱신된 채 그려진다.
         uint64 writeOffset{ 0 };

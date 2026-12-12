@@ -647,7 +647,8 @@ namespace sw
 
     void IRHICommandContext::dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ )
     {
-        if ( threadCountX == 0 || threadCountY == 0 || threadCountZ == 0 )
+        const bool bEmptyDispatch = threadCountX == 0 || threadCountY == 0 || threadCountZ == 0;
+        if ( bEmptyDispatch )
             return;
         const bool bNoPipeline = _computeGroupSize.isValid() == false;
         if ( bNoPipeline )
@@ -742,7 +743,8 @@ namespace sw
 
     void IRHICommandContext::transitionTextures( const RHITextureTransition* pTransition, uint32 count )
     {
-        if ( pTransition == nullptr || count == 0 || isRecordable( "transitionTextures" ) == false )
+        const bool bNoTransition = pTransition == nullptr || count == 0;
+        if ( bNoTransition || isRecordable( "transitionTextures" ) == false )
             return;
         endRenderPassBefore( "transitionTextures", RHIOutOfPassCommand::Transition );
         for ( uint32 index = 0; index < count; ++index )
@@ -765,7 +767,8 @@ namespace sw
 
     void IRHICommandContext::blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture )
     {
-        if ( isRecordable( "blitTexture" ) == false || isTextureHandleValid( sourceTexture, "blitTexture(src)" ) == false || isTextureHandleValid( destinationTexture, "blitTexture(dst)" ) == false )
+        const bool bSourceUsable = isRecordable( "blitTexture" ) && isTextureHandleValid( sourceTexture, "blitTexture(src)" );
+        if ( bSourceUsable == false || isTextureHandleValid( destinationTexture, "blitTexture(dst)" ) == false )
             return;
         // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식과 지금 쥔 스왑체인 이미지의 크기다.
         // 미리 돌린 서피스(Android · 개발 강제 회전)의 이미지에는 복사로 쓰지 않는다. 복사는 돌리지 못해 그림이 눕는다. 읽기(사본 뜨기)는 이미지 그대로라 받는다.
@@ -823,7 +826,8 @@ namespace sw
 
     void IRHICommandContext::transitionBuffers( const RHIBufferTransition* pTransition, uint32 count )
     {
-        if ( pTransition == nullptr || count == 0 || isRecordable( "transitionBuffers" ) == false )
+        const bool bNoTransition = pTransition == nullptr || count == 0;
+        if ( bNoTransition || isRecordable( "transitionBuffers" ) == false )
             return;
         endRenderPassBefore( "transitionBuffers", RHIOutOfPassCommand::Transition );
         for ( uint32 index = 0; index < count; ++index )
@@ -855,9 +859,9 @@ namespace sw
             return;
         const RHICheckedBufferCopy copy =
             RHICheckedBufferCopy::check( destination, findBufferBytes( destination ), destinationOffset, source, findBufferBytes( source ), sourceOffset, sizeBytes, "copyBufferRegion" );
-        using Internal = RHICommandContextInternal;
-        if ( copy.isEmpty() || validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false ||
-             validateBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
+        using Internal             = RHICommandContextInternal;
+        const bool bSourceRejected = copy.isEmpty() || validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false;
+        if ( bSourceRejected || validateBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
             return;
         endRenderPassBefore( "copyBufferRegion", RHIOutOfPassCommand::Copy );
         recordBufferUse( destination );

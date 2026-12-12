@@ -152,9 +152,11 @@ namespace sw
                         return false; // sRGB 형식에는 선형 짝이 늘 있다
                     continue;
                 }
-                const RHIFormatInfo& pair       = kArrRow[row._colorSpacePair];
-                const bool           bSameBlock = row._block._blockWidth == pair._block._blockWidth && row._block._blockHeight == pair._block._blockHeight && row._block._blockBytes == pair._block._blockBytes;
-                if ( pair._colorSpacePair != format || row._bSRGB == pair._bSRGB || bSameBlock == false || ( row._bSRGB != 0 && row._bRenderable != 0 ) )
+                const RHIFormatInfo& pair            = kArrRow[row._colorSpacePair];
+                const bool           bSameBlock      = row._block._blockWidth == pair._block._blockWidth && row._block._blockHeight == pair._block._blockHeight && row._block._blockBytes == pair._block._blockBytes;
+                const bool           bPairMismatch   = pair._colorSpacePair != format || row._bSRGB == pair._bSRGB || bSameBlock == false;
+                const bool           bRenderableSRGB = row._bSRGB != 0 && row._bRenderable != 0;
+                if ( bPairMismatch || bRenderableSRGB )
                     return false;
             }
             return true;

@@ -538,7 +538,8 @@ namespace sw
         _listDeformProgramGeneration.clear();
 
         // 들어온 메시(예산 때문에 못 들어간 메시의 다시 시도 포함)에 구간과 칸을 준다. 하나라도 자리가 없으면 새 버퍼로 다시 채운다.
-        if ( bRepack || _rest.isValid() == false || placeAddedMorphMeshes( pDevice ) == false )
+        const bool bNeedsRepack = bRepack || _rest.isValid() == false;
+        if ( bNeedsRepack || placeAddedMorphMeshes( pDevice ) == false )
             repackMorph( phase );
         return true;
     }

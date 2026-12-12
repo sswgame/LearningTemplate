@@ -97,7 +97,9 @@ namespace sw
                         return; // 프레임마다 묻는 자리다 - 대개 여기서 끝난다
                     for ( const auto& [assetID, record] : state._mapRecord )
                     {
-                        if ( record._revision > inoutRevision && ( bVaryingOnly == false || record.isComparedBetweenPeers() ) )
+                        if ( record._revision <= inoutRevision )
+                            continue;
+                        if ( bVaryingOnly == false || record.isComparedBetweenPeers() )
                             outListEntry.push_back( AssetDigestEntry{ assetID, record._hash } );
                     }
                     inoutRevision = state._revision;

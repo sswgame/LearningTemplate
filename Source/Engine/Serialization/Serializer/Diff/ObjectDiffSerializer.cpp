@@ -28,7 +28,8 @@ namespace sw
                 return ReflectVisitFlow::Continue;
             const void* pCdoPtr        = prop.getRawPointer( pCdoInstance );
             const void* pModifiedValue = prop.getRawPointer( pModifiedInstance );
-            if ( prop._bIsBitField == SW_FALSE && ( pCdoPtr == nullptr || pModifiedValue == nullptr ) )
+            const bool  bNoValue       = pCdoPtr == nullptr || pModifiedValue == nullptr;
+            if ( prop._bIsBitField == SW_FALSE && bNoValue )
                 return ReflectVisitFlow::Continue;
 
             if ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pCdoInstance }, ObjectAddress{ pModifiedInstance }, context ) )

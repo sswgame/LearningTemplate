@@ -115,14 +115,16 @@ namespace sw
             _spans.clear();
             return;
         }
-        if ( bChanged == false && _table.isValid() && bUploadRetry == false )
+        const bool bTableCurrent = bChanged == false && _table.isValid();
+        if ( bTableCurrent && bUploadRetry == false )
             return;
 
         // 새로 들어온 테이블(예산 때문에 못 들어간 것의 다시 시도 포함)의 구간만 올린다. 자리가 모자라거나 미룬 업로드가 있으면 새 버퍼에 전부 다시 올린다
         // (어느 테이블을 못 올렸는지 따로 들지 않는다 — 모프 풀과 같은 규칙).
         const auto onPlaced = [this, &phase]( const IdentityToken&, const Entry& entry )
         { uploadEntry( phase, *entry._payload._pAnimation, entry._arrBase[0] ); };
-        if ( bUploadRetry || _table.isValid() == false || _spans.placeAdded( onPlaced ) == false )
+        const bool bNeedsRepack = bUploadRetry || _table.isValid() == false;
+        if ( bNeedsRepack || _spans.placeAdded( onPlaced ) == false )
             repack( phase );
     }
 

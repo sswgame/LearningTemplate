@@ -155,7 +155,9 @@ namespace sw
                 const string&       attributeName = listAttributeName[propIndex];
                 const bool          bHandRead     = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( attributeName.c_str() ) );
                 const bool          bOptional     = PropertySerializer::findOptional( prop ) != nullptr;
-                if ( listWritten[propIndex] != 0 || bHandRead || ( prop._bIsContainer == SW_TRUE && bOptional == false ) )
+                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || bHandRead;
+                const bool          bList         = prop._bIsContainer == SW_TRUE && bOptional == false;
+                if ( bAlreadyRead || bList )
                     continue;
                 if ( PropertySerializer::restorePropertyValue( prop, ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, serializeContext ) == false )
                 {
@@ -226,7 +228,8 @@ namespace sw
         {
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
-            if ( ( prop._bIsContainer == SW_TRUE && bOptional == false ) || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
+            const bool bList     = prop._bIsContainer == SW_TRUE && bOptional == false;
+            if ( bList || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
                 continue;
             if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;

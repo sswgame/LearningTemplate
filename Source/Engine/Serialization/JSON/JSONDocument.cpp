@@ -120,10 +120,12 @@ namespace sw
                         {
                             if ( listKeyCount.empty() == false )
                             {
-                                if ( parsed.is_object() && listKeyCount.back() > parsed.size() && outProblem.empty() )
+                                const bool bKeyRepeated = parsed.is_object() && listKeyCount.back() > parsed.size();
+                                if ( bKeyRepeated && outProblem.empty() )
                                     outProblem = "an object repeats a key (the later value would silently win)";
                                 listKeyCount.pop_back();
-                                if ( bRejectCaseVariant && parsed.is_object() && parsed.size() > 1 && outProblem.empty() )
+                                const bool bCheckKeyCase = bRejectCaseVariant && parsed.is_object() && parsed.size() > 1;
+                                if ( bCheckKeyCase && outProblem.empty() )
                                 {
                                     listKeyName.clear();
                                     for ( auto it = parsed.cbegin(); it != parsed.cend(); ++it )

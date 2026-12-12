@@ -251,9 +251,11 @@ namespace sw
              */
             static uint32 findDrawRunEnd( const vector<FrameDecalDraw>& listDecal, uint32 first, uint32 viewLayerMask, bool bShareTextures )
             {
-                const uint32 decalCount = static_cast<uint32>( listDecal.size() );
-                uint32       end        = first + 1u;
-                while ( end < decalCount && listDecal[end].isInLayers( viewLayerMask ) && ( bShareTextures || hasSameTextures( listDecal[first], listDecal[end] ) ) )
+                const uint32 decalCount   = static_cast<uint32>( listDecal.size() );
+                uint32       end          = first + 1u;
+                const auto   continuesRun = [&]( uint32 index )
+                { return listDecal[index].isInLayers( viewLayerMask ) && ( bShareTextures || hasSameTextures( listDecal[first], listDecal[index] ) ); };
+                while ( end < decalCount && continuesRun( end ) )
                 {
                     ++end;
                 }

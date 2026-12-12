@@ -98,7 +98,8 @@ namespace sw
         const float32 beginMicro = listMicro[GPUTimestampSlotLayout::kFrameBegin];
         const float32 endMicro   = listMicro[GPUTimestampSlotLayout::kFrameEnd];
         // 음수는 그 프레임에 기록되지 않았다는 표시다(백엔드 약속). 한쪽만 음수여도 구간이 서지 않는다.
-        if ( beginMicro < 0.0f || endMicro < 0.0f || endMicro < beginMicro )
+        const bool bNotRecorded = beginMicro < 0.0f || endMicro < 0.0f;
+        if ( bNotRecorded || endMicro < beginMicro )
             return false;
         const float32 gpuMs = ( endMicro - beginMicro ) / static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
         _packedSample.store( packSample( _nextSerial, gpuMs ), std::memory_order_release );

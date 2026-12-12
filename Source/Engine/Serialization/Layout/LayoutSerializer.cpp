@@ -116,8 +116,9 @@ namespace sw
 
     bool LayoutFieldCodec::writeBoundedFloat32( BitWriter& writer, const float32 value, const float64 minValue, const float64 maxValue )
     {
-        const float64 widened = static_cast<float64>( value );
-        if ( MathUtil::isFinite( value ) == false || ( minValue <= widened && widened <= maxValue ) == false )
+        const float64 widened  = static_cast<float64>( value );
+        const bool    bInRange = minValue <= widened && widened <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return false;
         writer.writeFloat( value );
         return true;
@@ -126,9 +127,10 @@ namespace sw
     LayoutReadResult LayoutFieldCodec::readBoundedFloat32( BitReader& reader, const float64 minValue, const float64 maxValue, float32& outValue )
     {
         // 한쪽 경계만 적은 칸은 다른 쪽이 무한대라 범위 비교가 무한대를 통과시킨다 — 유한 검사를 따로 한다.
-        const float32 value   = reader.readFloatBits();
-        const float64 widened = static_cast<float64>( value );
-        if ( MathUtil::isFinite( value ) == false || ( minValue <= widened && widened <= maxValue ) == false )
+        const float32 value    = reader.readFloatBits();
+        const float64 widened  = static_cast<float64>( value );
+        const bool    bInRange = minValue <= widened && widened <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return LayoutReadResult::OutOfRange;
         outValue = value;
         return LayoutReadResult::Ok;
@@ -146,7 +148,8 @@ namespace sw
 
     bool LayoutFieldCodec::writeBoundedFloat64( BitWriter& writer, const float64 value, const float64 minValue, const float64 maxValue )
     {
-        if ( MathUtil::isFinite( value ) == false || ( minValue <= value && value <= maxValue ) == false )
+        const bool bInRange = minValue <= value && value <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return false;
         writeFloat64( writer, value );
         return true;
@@ -154,8 +157,9 @@ namespace sw
 
     LayoutReadResult LayoutFieldCodec::readBoundedFloat64( BitReader& reader, const float64 minValue, const float64 maxValue, float64& outValue )
     {
-        const float64 value = readFloat64( reader );
-        if ( MathUtil::isFinite( value ) == false || ( minValue <= value && value <= maxValue ) == false )
+        const float64 value    = readFloat64( reader );
+        const bool    bInRange = minValue <= value && value <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return LayoutReadResult::OutOfRange;
         outValue = value;
         return LayoutReadResult::Ok;

@@ -98,8 +98,9 @@ namespace sw
 
     VkRenderPass VulkanRHIRenderPassCache::createFromKey( VkDevice device, const VulkanRenderPassKey& passKey )
     {
-        const bool bHasDepth = passKey._depthFormat != 0;
-        if ( device == nullptr || ( passKey._colorCount == 0 && bHasDepth == false ) )
+        const bool bHasDepth     = passKey._depthFormat != 0;
+        const bool bNoAttachment = passKey._colorCount == 0 && bHasDepth == false;
+        if ( device == nullptr || bNoAttachment )
             return VK_NULL_HANDLE;
 
         VkAttachmentDescription arrAttachment[kMaxColorAttachments + 1]{};

@@ -390,8 +390,9 @@ namespace sw
         // 실패한 프레임도 다시 묻지 않는다. 다시 물으면 낡은 표면을 프레임 중간에 다시 구성하고 뒤 패스만 그린 반쪽 프레임을 표시한다.
         if ( _bAcquireTried != SW_FALSE )
             return _currentView != nullptr;
-        _bAcquireTried = SW_TRUE;
-        if ( _surface == nullptr || _bConfigured == SW_FALSE || getImageExtent().isEmpty() )
+        _bAcquireTried        = SW_TRUE;
+        const bool bNoSurface = _surface == nullptr || _bConfigured == SW_FALSE;
+        if ( bNoSurface || getImageExtent().isEmpty() )
             return false;
         WGPUSurfaceTexture surfaceTexture{};
         wgpuSurfaceGetCurrentTexture( _surface, &surfaceTexture );
