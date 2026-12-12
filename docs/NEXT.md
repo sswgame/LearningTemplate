@@ -10,7 +10,7 @@
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다. `AppearanceSelection` 을 반사 형식으로 옮겨 칸 셈 대신 직렬화 크기로 센다.
   - Cooked 정책 개발 실행은 raw/… 를 못 읽는다. 임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조한다.
   - 쓰는 자리 칸(`_listWriteTargetField`)이 손으로 쓴 이름 표다 → 리플렉션 메타데이터(PROPERTY 인자 → 파서 표 → 생성 표 `AssetReferenceFields.generated.json` → C++ · 파이썬 읽기)로 한 빌드에서 함께 옮긴다.
-  - 팩 목록: `ContentPackList::loadCached` 가 목록을 값으로 돌려줘 부를 때마다 복사한다(측정에서 걸리면 `shared_ptr<const>`). TextureImportConfig 패턴은 산출물 이름에만 맞는 것이 있어(avatarsample_d) 빈 패턴 검사를 켤 수 없다(1 절 다시 임포트가 산출물을 만든 뒤 켠다).
+  - 팩 목록: 전체 다시 임포트 뒤 AssetReferenceFields.json 의 TextureImportConfig `_bMayMatchNothing` 을 false 로 바꾼다.
 - Content 배치 재설계 남은 것(L7 이전 `migrate-content-layout` 뒤 — 게임마다 팩 `Content/game/<게임>/`, 허브 `game/hub` 가 게임 프리셋 팩 루트): ④ 옮긴 원본 149 개와 허브 정리가 옮긴 원본(testhead · avatarsample_d · vrm 텍스처 · valley 높이 · Space Kit 16)의 산출물은 1 절의 전체 다시 임포트가 만든다. ⑦ 이전 명령 `migrate-content-layout` 은 열린 작업 갈래가 모두 새 배치로 합쳐진 뒤 지운다(그 전에 git 이 추적하지 않는 빈 옛 playground 팩 폴더 트리도 지우게 한다 — 남은 빈 트리를 쿠커가 도메인으로 잡는다).
   - L1(w-d4-01) 남은 것: L2 — 임포터 · ImportedAssetStore · AssetImportDigestUtil(`syncOutputTable` 이 옛 배치 id 로 원본을 찾음, `/Content_Raw/` 표지 판정)을 새 자리 · `makeImportStampID` 로, TestImportedAssetStore id. L3 — PackCooker `readPackedIdentity` 는 `AssetIdentityRules::readIdentity` 사본(읽기 함수를 인자로 받는 한 형식), 팩 포함 원본 제외의 폴더 이름 판정, TestPackReachableSet · TestAnimationSet 의 `common/models/…`. D4-01 빠진 것 — `CookInput::_contentHash` 0 = 없음 표지(기록 판 올림), 임포트 장부 · 자동 저장 원본 해시가 읽기 실패를 0 으로 접음, 쿠커 이름 `CookerId` 열거 · `CookJobDesc` 생성자 비공개.
 - 이름 판정 제거 물결 2 ~ 5(약 33 갈래): 2-1 Duration `PROPERTY(Units=)` 필수 · 2-2 머티리얼 텍스처 번호 · 채움 칸(셰이더 형식 아님 — 리플렉션이 typedef 를 버림, C++ 선언 표 + 매크로) · 2-3 텍스처 `.meta` kind(이름 제안 없음) · 2-4 `Bin/SourceTree.json` · 2-5 에셋 종류 판정 · 2-6 EnumInfo::tryParseText · 2-7 줄 키 표 · DevCommandReply 원격 트리 · 2-8 · 2-9 · 2-10 · 2-11 의도 트랙 kind(옛 기록은 끊고 다시 녹화) · 2-12 · 2-13 에디터 잠금 · 복구의 pid 이름(→ FileSession) · 3-1 자동화 단계 속성 · 3-2 동반 경로 · 3-3 쿠킹 범위 · 3-4 첨부 `_role` 필수 + 첨부 이름 형식(RenderPipelineAsset 대소문자 6 곳) · 3-5 ~ 3-10 · 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨) · 4-1 AutomationTarget · 4-2 편집기 핸들 · 4-3 에셋 위치(Content 재설계와 합침) · 4-4 HandRead · 4-5 · 4-6 · 4-7 카탈로그 칸(`isGradientChannel` 포함) · 5-1 파서 계약 · 5-2 팩 priority/patchOf(낸 팩 없음, 호환 코드 없이). 계획 원문은 각 물결 착수 때 naming-rules 보고에서 다시 뽑는다.
@@ -58,7 +58,6 @@
 
 - 통합 빌드 뒤 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
-- 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
 - XML · JSON 문서 입구(`XMLDocument` · `JSONDocument` · `XMLBinary`)에 개수 · 바이트 상한을 `ReadLimits` 로 둔다. 가장 큰 자산을 먼저 재서 값을 정한다(메인 폴더). 파일 서빙 입구(`FileServeContentSource` · `FileServeDeviceSource`)가 소켓으로 받은 콘텐츠도 이 입구로 들어온다.
 
 ## 4. 리플레이
