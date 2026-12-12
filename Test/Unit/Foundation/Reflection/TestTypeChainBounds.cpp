@@ -13,7 +13,7 @@ using namespace sw;
  */
 SW_TEST_CASE( TypeChainBoundsTest, IndexPastCountIsChecked )
 {
-    static_assert( constant::reflection::kMaxParentChainDepth >= 2 );
+    static_assert( constant::reflection::kParentChainLimits._maxDepth >= 2 );
     TypeChain chain;
     chain._count = 1; // 칸 [0] 만 담았다(값은 nullptr — 색인 검사만 본다)
     {

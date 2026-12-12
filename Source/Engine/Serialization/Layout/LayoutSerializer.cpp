@@ -27,7 +27,7 @@ namespace sw
         struct LayoutSerializerInternal
         {
             /** @brief 의존 확인이 따라 내려가는 깊이 상한입니다. 서로를 담는 타입이 끝없이 돌지 않게 합니다. */
-            static constexpr int32 kMaxDependencyDepth = 32;
+            static constexpr ReadLimits kDependencyLimits = ReadLimits::depthOnly( 32 );
 
             /** @brief 스키마 해시 @p hash 에 정수를 낮은 바이트부터 이어 접습니다. 호스트 바이트 순서와 무관합니다. */
             static uint64 appendHashInteger( const uint64 hash, const uint64 value ) noexcept { return Hasher{ hash }.add( value ).finish(); }
@@ -42,7 +42,7 @@ namespace sw
                     return {};
                 if ( VectorUtil::contains( listVisited, &schema ) )
                     return {};
-                if ( static_cast<int32>( listVisited.size() ) >= kMaxDependencyDepth )
+                if ( listVisited.size() >= kDependencyLimits._maxDepth )
                     return unexpected( Error{ ErrorKind::Unsupported, "layout schema dependencies nest too deeply" } );
                 listVisited.push_back( &schema );
 

@@ -7,6 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -82,9 +83,6 @@ namespace sw
                 return it != pObject->end() ? &( *it ) : nullptr;
             }
 
-            /** @brief 받는 객체 · 배열 중첩 깊이의 상한입니다. 값을 걷는 쪽(직렬화 · 상속 합치기)이 재귀라 끝없는 중첩은 C 스택을 넘긴다. */
-            static constexpr int32 kMaxValueDepth = 256;
-
             /**
              * @brief 엄격 읽기 — 같은 객체 안의 중복 키, 대소문자만 다른 두 키, 너무 깊은 중첩을 실패로 봅니다. 문제가 없으면 빈 글입니다.
              * @details nlohmann 은 중복 키를 받아 나중 값으로 덮는다 — 손으로 고친 데이터의 두 번째 칸이 조용히 이긴다. 파서 콜백이 객체마다 받은 키 수를 세고,
@@ -104,8 +102,14 @@ namespace sw
                         case JSONImpl::parse_event_t::object_start:
                         case JSONImpl::parse_event_t::array_start:
                         {
-                            if ( depth > kMaxValueDepth && outProblem.empty() )
-                                outProblem = "nesting deeper than 256 levels";
+                            // 값을 걷는 쪽(직렬화 · 상속 합치기)이 재귀라 끝없는 중첩은 C 스택을 넘긴다. 파서가 주는 깊이는 0 이상이다.
+                            const bool bTooDeep = static_cast<uint32>( depth ) > ReadLimits::kMaxDocumentDepth;
+                            if ( bTooDeep && outProblem.empty() )
+                            {
+                                StringBuilder<constant::buffer::kMax64> message;
+                                message.appendFormat( "nesting deeper than %# levels", ReadLimits::kMaxDocumentDepth );
+                                outProblem = sw::string( message.view() );
+                            }
                             if ( event == JSONImpl::parse_event_t::object_start )
                                 listKeyCount.push_back( 0 );
                             break;

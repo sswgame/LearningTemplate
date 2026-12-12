@@ -29,7 +29,7 @@ namespace sw
         const ConditionNameResolver* _pNames{ nullptr };
         ConditionExpr*               _pExpr{ nullptr };
         string                       _error{};
-        int32                        _depth{ 0 };
+        uint32                       _depth{ 0 };
 
         static bool isNameChar( utf8 value )
         {
@@ -205,7 +205,7 @@ namespace sw
         {
             if ( consume( "(" ) )
             {
-                if ( ++_depth > ConditionExpr::kMaxDepth )
+                if ( ++_depth > ConditionExpr::kDepthLimits._maxDepth )
                 {
                     fail( "the expression nests too deep" );
                     return;
@@ -277,7 +277,7 @@ namespace sw
 
         void parseUnary()
         {
-            if ( ++_depth > ConditionExpr::kMaxDepth )
+            if ( ++_depth > ConditionExpr::kDepthLimits._maxDepth )
             {
                 fail( "the expression nests too deep" );
                 return;

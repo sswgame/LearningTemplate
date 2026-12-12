@@ -90,7 +90,7 @@ namespace sw::editor
         [[nodiscard]] bool moveChild( uint32 id, int32 delta );
         /**
          * @brief 노드와 그 아래를 @p newParentID 의 맨 뒤 자식으로 옮깁니다(캔버스에서 링크를 새로 이을 때). 루트, 제 자손 아래, 잎이나 이미 찬 데코레이터 아래,
-         *        깊이 한도(`BehaviorTreeNames::kMaxDepth`)를 넘는 자리, 지금과 같은 부모는 거절하고 false 입니다.
+         *        깊이 한도(`BehaviorTreeNames::kDepthLimits`)를 넘는 자리, 지금과 같은 부모는 거절하고 false 입니다.
          */
         [[nodiscard]] bool reparent( uint32 id, uint32 newParentID );
         /** @brief 노드 @p id 를 루트로 한 하위 트리를 파일 글로 씁니다(`write` 와 같은 모양 — 복사 버퍼가 이 글을 둔다). 없는 번호면 빈 트리 글입니다. */

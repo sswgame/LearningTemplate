@@ -203,7 +203,7 @@ SW_TEST_CASE( AnimationSetTest, TooManyChainedSetsStopWithAnError )
     const test::ScopedScratchDomain          domain;
     StringBuilder<constant::buffer::kMax4096> xml;
     xml.append( "<AnimationSet formatVersion=\"0\">" );
-    for ( uint32 index = 0; index <= AnimationSet::kMaxChainedSets; ++index )
+    for ( uint64 index = 0; index <= AnimationSet::kChainLimits._maxCount; ++index )
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "part%#.animset.xml", index );

@@ -3,6 +3,7 @@
 #include "Engine/Serialization/XML/XMLBinary.h"
 
 #include "Core/Container/unordered_map.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -180,7 +181,7 @@ namespace sw
             const bool bLinksFree = bValid && claim( listNodeUsed, node._firstChild ) && claim( listNodeUsed, node._nextSibling );
             if ( bLinksFree == false || claim( listAttributeUsed, node._firstAttribute ) == false )
                 return false;
-            if ( listDepth[index] > XMLDocument::kMaxDepth )
+            if ( listDepth[index] > ReadLimits::kMaxDocumentDepth )
                 return false;
             if ( node._firstChild != kNone )
                 listDepth[node._firstChild] = listDepth[index] + 1;

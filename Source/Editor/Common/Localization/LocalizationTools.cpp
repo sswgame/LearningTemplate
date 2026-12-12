@@ -77,11 +77,8 @@ namespace sw
 
             static void applyAssetRule( const LocalizationAssetRule& rule, const XMLNode& node, TextGatherer& gatherer, string_view origin, uint32 depth )
             {
-                if ( depth > 64 )
-                {
-                    gatherer.addIssue( origin, "XML is nested deeper than 64 levels - the deeper text was not gathered", LogLevel::Error );
+                if ( gatherer.allowsXMLDepth( origin, depth ) == false )
                     return;
-                }
                 const utf8* pName = node.getName();
                 for ( const string& element : rule._listElement )
                 {

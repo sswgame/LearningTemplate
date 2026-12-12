@@ -36,18 +36,18 @@ namespace sw
     {
         struct UIDocumentAssetInternal
         {
-            static constexpr utf8   kScreenDescElement[]     = "UIScreenDef";
-            static constexpr utf8   kStyleSheetListElement[] = "_listStyleSheet";
-            static constexpr utf8   kAnimationListElement[]  = "_listAnimation";
-            static constexpr utf8   kItemElement[]           = "item";
-            static constexpr utf8   kFragmentProperty[]      = "_document";
-            static constexpr uint32 kMaxFragmentDepth        = 16; ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
+            static constexpr utf8       kScreenDescElement[]     = "UIScreenDef";
+            static constexpr utf8       kStyleSheetListElement[] = "_listStyleSheet";
+            static constexpr utf8       kAnimationListElement[]  = "_listAnimation";
+            static constexpr utf8       kItemElement[]           = "item";
+            static constexpr utf8       kFragmentProperty[]      = "_document";
+            static constexpr ReadLimits kFragmentLimits          = ReadLimits::depthOnly( 16 ); ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
             /**
              * 문서 한 장의 상한입니다. 개수는 위젯 수(노드마다 속성 XML 사본을 만든다), 바이트는 펼친 글(가장 큰 엔진 문서는 8 KB), 깊이는 요소 중첩(루트 위젯이 1)이다.
              * 파서 · 스타일 · 레이아웃 · 그리기가 중첩 깊이만큼 재귀하므로 모드 · 외부 팩 문서는 스택을 다 쓰기 전에 읽기 오류로 멈춘다.
              * 조각을 이은 트리 전체의 깊이는 만들 때(`InstantiateContext`) 같은 수로 다시 본다.
              */
-            static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, Widget::kMaxTreeDepth };
+            static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, Widget::kTreeLimits._maxDepth };
 
             /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
             struct ParseContext
@@ -320,10 +320,10 @@ namespace sw
                 {
                     unique_ptr<Widget>    widget;
                     const UIDocumentNode& node = document._listNode[nodeIndex];
-                    if ( depth > Widget::kMaxTreeDepth )
+                    if ( Widget::kTreeLimits.allowsDepth( depth ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kMaxTreeDepth );
+                        message.assignFormatTruncated( "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
                         widget = failInstantiate( document, node, message );
                         return widget;
                     }
@@ -390,7 +390,7 @@ namespace sw
                         }
                         vector<string>& listStack  = _listFragmentStack;
                         const bool      bRecursive = VectorUtil::contains( listStack, node._fragment );
-                        const bool      bTooDeep   = listStack.size() >= kMaxFragmentDepth;
+                        const bool      bTooDeep   = listStack.size() >= kFragmentLimits._maxDepth;
                         if ( bRecursive || bTooDeep )
                         {
                             StringBuilder<constant::buffer::kMax256> chain;

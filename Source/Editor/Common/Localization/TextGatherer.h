@@ -15,6 +15,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogRecord.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -96,6 +97,8 @@ namespace sw
          * @details 언리얼은 블루프린트 노드의 FText 핀 기본값을 에셋 수집이 모은다. 여기서는 동작 칸 구조체의 PROPERTY 가 그 스키마이고, 맥락은 `동작이름.칸이름` 이다.
          */
         static constexpr const utf8* kMetaGameActionList = "GameActionList";
+        /** @brief 글을 모으며 걷는 XML 원소 깊이 상한입니다(리플렉션 XML · 에셋 규칙 둘 다). 넘는 원소 아래는 모으지 않고 오류로 적는다(`allowsXMLDepth`). */
+        static constexpr ReadLimits kXMLLimits = ReadLimits::depthOnly( 64 );
 
         TextGatherer();
 
@@ -111,6 +114,8 @@ namespace sw
         void addTextOrKey( string_view textOrKey, string_view context, string_view origin, uint32 maxLength = 0 );
         void addKeyReference( string_view key, string_view origin );
         void addIssue( string_view location, string_view message, LogLevel severity );
+        /** @brief 걷는 XML 깊이 @p depth 가 `kXMLLimits` 안이면 true 입니다. 넘으면 @p location 에 오류를 적고 false 입니다(그 아래 글은 모으지 않는다). */
+        [[nodiscard]] bool allowsXMLDepth( string_view location, uint32 depth );
         /** @brief 훑은 파일 수를 셉니다(보고용). */
         void recordScannedFile() { ++_fileCount; }
 

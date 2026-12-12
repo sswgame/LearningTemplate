@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
@@ -332,7 +333,7 @@ namespace sw
 
             static const ActionRow& getRow( LoadBotAction action ) { return kArrAction[action]; }
 
-            static constexpr int32 kMaxRepeatDepth = 8;
+            static constexpr ReadLimits kRepeatLimits = ReadLimits::depthOnly( 8 ); ///< `repeat` · `pick` 이 단계 목록을 품는 중첩 상한
 
             /** @brief 첫 칸 값이 그 동작이 받는 값인지 봅니다. 허용 목록이 없거나 값이 비면(기본) 참입니다. */
             static bool isAllowedText( const ActionRow& row, string_view value )
@@ -348,8 +349,8 @@ namespace sw
             }
 
             /** @brief 단계 하나를 읽습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
-            [[nodiscard]] static expected<void> readStep( const JSONValue& value, LoadBotStep& outStep, int32 depth, bool bWeighted );
-            [[nodiscard]] static expected<void> readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, int32 depth, bool bWeighted );
+            [[nodiscard]] static expected<void> readStep( const JSONValue& value, LoadBotStep& outStep, uint32 depth, bool bWeighted );
+            [[nodiscard]] static expected<void> readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted );
             /** @brief 실행기 칸(`_executor` · `_arrivalRatePerSecond` · `_gracefulStopMs`)을 읽습니다 — 숨은 기본값 없이 시나리오가 정한다. */
             [[nodiscard]] static expected<void> readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario );
         };
@@ -366,7 +367,7 @@ namespace sw
         return LoadBotScenarioInternal::getRow( action )._name.data();
     }
 
-    expected<void> LoadBotScenarioInternal::readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, int32 depth, bool bWeighted )
+    expected<void> LoadBotScenarioInternal::readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted )
     {
         if ( listValue.isArray() == false || listValue.size() == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_listStep must be a non-empty array" } );
@@ -379,10 +380,12 @@ namespace sw
         return {};
     }
 
-    expected<void> LoadBotScenarioInternal::readStep( const JSONValue& value, LoadBotStep& outStep, int32 depth, bool bWeighted )
+    expected<void> LoadBotScenarioInternal::readStep( const JSONValue& value, LoadBotStep& outStep, uint32 depth, bool bWeighted )
     {
-        if ( depth > kMaxRepeatDepth || value.isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "step must be an object (repeat nesting up to 8)" } );
+        if ( kRepeatLimits.allowsDepth( depth ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "repeat and pick nest too deep" } );
+        if ( value.isObject() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "step must be an object" } );
         const string actionName = value.get( "_action" ).asString();
         bool         bFound     = false;
         for ( const LoadBotAction action : EnumRange<LoadBotAction>{} )

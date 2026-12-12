@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
@@ -175,18 +176,18 @@ SW_TEST_CASE( XMLBinaryTest, TooDeepDocumentsAreRefused )
         return text;
     };
     XMLDocument limit;
-    SW_REQUIRE_TRUE( limit.parse( makeNested( XMLDocument::kMaxDepth ) ) );
+    SW_REQUIRE_TRUE( limit.parse( makeNested( ReadLimits::kMaxDocumentDepth ) ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( XMLBinary::encode( limit.getRoot(), bytes ) );
     SW_EXPECT_TRUE( XMLBinary::validate( viewBytes( bytes ) ) );
 
     SW_EXPECT_LOG( "Xml.TooDeep" );
     XMLDocument deep;
-    SW_EXPECT_FALSE( deep.parse( makeNested( XMLDocument::kMaxDepth + 1 ) ) );
+    SW_EXPECT_FALSE( deep.parse( makeNested( ReadLimits::kMaxDocumentDepth + 1 ) ) );
     SW_EXPECT_FALSE( deep.getRoot().isValid() );
 
     // 쿠킹본은 글에서 만들 수 없는 깊이라 손으로 잇는다 — 앞 순서 레코드마다 다음 레코드가 첫 자식이다.
-    const uint32          nodeCount = XMLDocument::kMaxDepth + 1;
+    const uint32          nodeCount = ReadLimits::kMaxDocumentDepth + 1;
     const XMLBinaryHeader header{ XMLBinary::kFormat._tag, XMLBinary::kFormat._version, nodeCount, 0, 2 };
     vector<uint8>         chain( sizeof( header ) + nodeCount * sizeof( XMLBinaryNode ) + header._stringBytes, uint8{ 0 } );
     std::memcpy( chain.data(), &header, sizeof( header ) );

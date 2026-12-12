@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -435,14 +436,14 @@ namespace sw
                 return pugi::xml_node{};
             }
 
-            /** @brief 원소 중첩이 상한(`XMLDocument::kMaxDepth`)을 넘으면 true 입니다. 부모 포인터로 돌아 스택 · 할당이 없다. */
+            /** @brief 원소 중첩(루트가 1)이 문서 입구 상한(`ReadLimits::kMaxDocumentDepth`)을 넘으면 true 입니다. 부모 포인터로 돌아 스택 · 할당이 없다. */
             [[nodiscard]] static bool isTooDeep( const pugi::xml_node& document )
             {
                 uint32         depth = 0;
                 pugi::xml_node node  = document;
                 while ( true )
                 {
-                    if ( depth > XMLDocument::kMaxDepth && node.type() == pugi::node_element )
+                    if ( depth > ReadLimits::kMaxDocumentDepth && node.type() == pugi::node_element )
                         return true;
                     if ( const pugi::xml_node child = node.first_child() )
                     {
@@ -1063,7 +1064,7 @@ namespace sw
         if ( XMLDocumentInternal::isTooDeep( doc ) )
         {
             StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: elements nest deeper than %#", source, kMaxDepth );
+            error.appendFormat( "%#: elements nest deeper than %#", source, ReadLimits::kMaxDocumentDepth );
             _lastError = LastError{ string( error.view() ) };
             SW_LOG_ERROR_ID( "Xml.TooDeep", "%#", _lastError._message );
             return false;

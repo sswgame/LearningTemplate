@@ -694,7 +694,7 @@ namespace sw
             }
             if ( chain._bLoop != SW_FALSE )
                 break;
-            if ( chain._count == constant::reflection::kMaxParentChainDepth )
+            if ( chain._count == constant::reflection::kParentChainLimits._maxDepth )
             {
                 chain._bCapped = SW_TRUE;
                 break;

@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Serialization/ReadLimits.h"
 
 namespace sw
 {
@@ -25,9 +26,6 @@ namespace sw
     class SW_API XMLWriter
     {
     public:
-        /** @brief 중첩 깊이 한도입니다. 고정 배열이라 할당하지 않는다. */
-        static constexpr uint32 kMaxDepth = 32;
-
         /** @brief 쓰기기가 가진 버퍼에 씁니다. 다 쓴 조각을 다른 쓰기기에 `fragment` 로 옮길 때 쓴다. */
         XMLWriter();
         /** @brief @p outXML 끝에 덧붙여 씁니다. */
@@ -83,7 +81,7 @@ namespace sw
     private:
         string      _ownedText; ///< `XMLWriter()` 가 쓰는 버퍼
         string*     _pString;
-        OpenElement _arrOpen[kMaxDepth];
+        OpenElement _arrOpen[WriteLimits::kMaxWriterDepth];
         size_t      _startSize;
         uint32      _depth;
         uint8       _bStartTagOpen : 1;

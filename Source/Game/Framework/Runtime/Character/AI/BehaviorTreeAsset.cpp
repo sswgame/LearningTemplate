@@ -229,9 +229,9 @@ namespace sw
 
         bool BehaviorTreeReader::readNode( const XMLNode& node, const optional<int32>& parent, uint32 depth )
         {
-            if ( depth > BehaviorTreeNames::kMaxDepth )
+            if ( BehaviorTreeNames::kDepthLimits.allowsDepth( depth ) == false )
             {
-                _context.addError( "BehaviorTreeAsset.NestedDeeperLevels", "<%#> is nested deeper than %# levels", node.getName(), BehaviorTreeNames::kMaxDepth );
+                _context.addError( "BehaviorTreeAsset.NestedDeeperLevels", "<%#> is nested deeper than %# levels", node.getName(), BehaviorTreeNames::kDepthLimits._maxDepth );
                 return false;
             }
             BehaviorNodeKind type{};

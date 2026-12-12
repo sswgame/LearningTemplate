@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -70,7 +71,7 @@ namespace sw
          * @details 문서는 읽을 때(요소 중첩)와 만들 때(조각을 이은 깊이, 붙일 패널의 깊이 포함) 거절한다. 코드가 붙인 위젯이 넘으면 `attachToTree` 가 멈춘다.
          *          언리얼 Slate · Godot 은 상한 없이 재귀하지만 모드 · 외부 팩 문서가 스택을 다 쓰지 못하게 문서 상한과 같은 수로 묶는다.
          */
-        static constexpr uint32 kMaxTreeDepth = 64;
+        static constexpr ReadLimits kTreeLimits = ReadLimits::depthOnly( 64 );
 
         WidgetID             getID() const { return _id; }
         const hashed_string& getName() const { return _name; }
@@ -311,7 +312,7 @@ namespace sw
 
         /**
          * @brief 이 위젯과 자손을 @p pTree 에 붙입니다. 번호를 이름에 연결하고 밀려 있던 무효화를 트리에 넘깁니다. @p depth 는 이 위젯의 깊이(루트가 1)다.
-         * @details `kMaxTreeDepth` 를 넘으면 멈춘다. 문서는 만들 때 이미 거절하므로 여기에 닿는 것은 코드가 붙인 위젯이다.
+         * @details `kTreeLimits` 깊이를 넘으면 멈춘다. 문서는 만들 때 이미 거절하므로 여기에 닿는 것은 코드가 붙인 위젯이다.
          */
         void attachToTree( WidgetTree* pTree, PanelWidget* pParent, uint32 depth );
         /** @brief 이 위젯과 자손을 트리에서 뗍니다(자손 먼저). 부모 링크는 그대로 둡니다. */

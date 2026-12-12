@@ -129,7 +129,7 @@ namespace sw
 
     void XMLWriter::beginElement( string_view name )
     {
-        const bool bPlaceable = XMLWriterInternal::isValidName( name ) && _depth < kMaxDepth;
+        const bool bPlaceable = XMLWriterInternal::isValidName( name ) && _depth < WriteLimits::kMaxWriterDepth;
         if ( bPlaceable == false )
         {
             fail();

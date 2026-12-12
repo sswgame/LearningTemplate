@@ -131,14 +131,14 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationSet.ChainLoop", "Animation set 'set' chain comes back to '%#' - the set is not loaded", path );
             return nullptr;
         }
-        if ( depth >= kMaxChainDepth )
+        if ( depth >= kChainLimits._maxDepth )
         {
-            SW_LOG_ERROR_ID( "AnimationSet.ChainTooDeep", "Animation set 'set' chain is deeper than %# at '%#' - the set is not loaded", kMaxChainDepth, path );
+            SW_LOG_ERROR_ID( "AnimationSet.ChainTooDeep", "Animation set 'set' chain is deeper than %# at '%#' - the set is not loaded", kChainLimits._maxDepth, path );
             return nullptr;
         }
-        if ( chain._mapLoaded.size() + chain._listLoading.size() >= kMaxChainedSets )
+        if ( chain._mapLoaded.size() + chain._listLoading.size() >= kChainLimits._maxCount )
         {
-            SW_LOG_ERROR_ID( "AnimationSet.TooManyChainedSets", "Animation set reaches more than %# sets through 'set' at '%#' - the set is not loaded", kMaxChainedSets, path );
+            SW_LOG_ERROR_ID( "AnimationSet.TooManyChainedSets", "Animation set reaches more than %# sets through 'set' at '%#' - the set is not loaded", kChainLimits._maxCount, path );
             return nullptr;
         }
         const AssetID assetID{ path };
