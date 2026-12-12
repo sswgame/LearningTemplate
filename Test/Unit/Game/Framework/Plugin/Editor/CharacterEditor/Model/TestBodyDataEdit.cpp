@@ -2,7 +2,9 @@
 // 몸 표면 집기가 지금 포즈 · 부품 표면까지 보고 맞은 구간 · UV 를 고른다, 배치 층이 집은 UV 로 옮겨진다(nogpu).
 #include "pch.h"
 
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
@@ -55,7 +57,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     BodyDataEditModel profiles{ profilesStack, SW_DELEGATE_LAMBDA( BodyDataEditModel::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
     SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
-    const string opened = profiles.getText();
+    const string opened = profiles.syncText();
     SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_EXPECT_TRUE( opened.find( "설명 주석" ) != string::npos ); // 주석을 남긴 채 읽는다
 
@@ -72,7 +74,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
     SW_EXPECT_EQUAL( string( "0.35" ), profiles.readAttribute( arrBase, "stiffness" ) ); // 부모는 그대로다
     SW_EXPECT_TRUE( profiles.isUnsaved() );
-    SW_EXPECT_TRUE( profiles.getText().find( "설명 주석" ) != string::npos );
+    SW_EXPECT_TRUE( profiles.syncText().find( "설명 주석" ) != string::npos );
     // 같은 값은 기록하지 않는다.
     SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f ) );
 
@@ -82,10 +84,73 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_EQUAL( size_t{ 1 }, profilesStack.getCommandCount() );
     SW_REQUIRE_TRUE( profilesStack.undo() ); // 끈 두 값이 한 단계다
     SW_EXPECT_FALSE( profiles.hasElement( arrHero ) );
-    SW_EXPECT_EQUAL( opened, profiles.getText() );
+    SW_EXPECT_EQUAL( opened, profiles.syncText() );
     SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_REQUIRE_TRUE( profilesStack.redo() );
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
+}
+
+/**
+ * @brief [BodyDataEditTest] 끄는 동안 글을 읽지 않아도(글을 굳히지 않은 편집) 놓은 뒤 되돌리기 · 다시 하기가 편집 전 · 후 글을 돌려준다
+ * @details 글은 단계를 올리거나 읽을 때 굳힌다(`BodyDataEditModel::syncText`). 위 케이스는 끄는 중에 `syncText` 를 불러 굳힌 길만 본다.
+ */
+SW_TEST_CASE( BodyDataEditTest, HeldEditsWithoutTextReadUndoAndRedo )
+{
+    CommandStack      profilesStack{ kTestLimit };
+    EditInteraction   interaction{ EditInteraction::Continuous };
+    BodyDataEditModel profiles{ profilesStack, SW_DELEGATE_LAMBDA( BodyDataEditModel::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
+    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    const string opened = profiles.syncText();
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.75f ) );
+    interaction = EditInteraction::Commit;
+    profiles.flushEdit();
+    SW_REQUIRE_TRUE( profilesStack.undo() );
+    SW_EXPECT_EQUAL( opened, profiles.syncText() );
+    SW_REQUIRE_TRUE( profilesStack.redo() );
+    SW_EXPECT_TRUE( profiles.syncText().find( "0.75" ) != string::npos );
+    SW_EXPECT_TRUE( profiles.syncText().find( "설명 주석" ) != string::npos );
+
+    // 끌기 없는 편집 하나 뒤에 되돌리면 그 편집 전 글(위의 다시 하기 결과)이다.
+    const string afterRedo = profiles.syncText();
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.25f ) );
+    SW_REQUIRE_TRUE( profilesStack.undo() );
+    SW_EXPECT_EQUAL( afterRedo, profiles.syncText() );
+}
+
+/**
+ * @brief [BodyDataEditBench] 큰 몸 프로필 파일에서 슬라이더 끌기 한 번(120 프레임 편집 → 놓기 → 되돌리기)의 시간입니다. 글은 단계를 올릴 때만 굳힌다.
+ * @details 값만 로그로 남긴다(문턱은 통합이 정한다). 편집마다 글을 굳히던 판과 같은 명령으로 견준다.
+ */
+SW_TEST_CASE( BodyDataEditBench, HeldDragCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    static constexpr uint32 kProfileCount = 400;
+    static constexpr uint32 kFrameCount   = 120;
+    string                  text          = "<BodyProfileCatalog>\n";
+    for ( uint32 index = 0; index < kProfileCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax256> line;
+        line.appendFormat( "  <BodyProfile id=\"P%#\"><Jiggle group=\"Torso\" stiffness=\"0.35\" damping=\"0.2\"/><Jiggle group=\"Hair\" stiffness=\"0.1\"/></BodyProfile>\n", index );
+        text += string( line.view() );
+    }
+    text += "</BodyProfileCatalog>";
+
+    CommandStack      profilesStack{ kTestLimit };
+    EditInteraction   interaction{ EditInteraction::Continuous };
+    BodyDataEditModel profiles{ profilesStack, SW_DELEGATE_LAMBDA( BodyDataEditModel::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
+    SW_REQUIRE_TRUE( profiles.openText( text, {} ) );
+    const Stopwatch watch;
+    for ( uint32 frame = 0; frame < kFrameCount; ++frame )
+    {
+        (void)BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "P7" ), hashed_string( "Torso" ), "stiffness", 0.4f + 0.001f * static_cast<float32>( frame ) );
+    }
+    interaction = EditInteraction::Commit;
+    profiles.flushEdit();
+    SW_REQUIRE_TRUE( profilesStack.undo() );
+    SW_LOG_INFO_ID( "BodyDataEditBench.HeldDragCost", "%# profiles, %# held edits + flush + undo: %# us (last serialize %# us, text %# bytes)", kProfileCount, kFrameCount,
+                    watch.getElapsed().toMicroseconds(), profiles.getLastSerializeMicros(), profiles.syncText().size() );
 }
 
 /**

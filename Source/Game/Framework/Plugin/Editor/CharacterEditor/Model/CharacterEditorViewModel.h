@@ -337,7 +337,7 @@ namespace sw::editor
         /** @brief 고친 몸 데이터 파일을 쓰고 외형 데이터를 다시 읽습니다(미리보기 몸이 새 값으로 다시 입는다). 하나라도 못 쓰면 false 이고 상태 줄에 까닭이 있다. */
         [[nodiscard]] bool saveBodyData( AssetWriter& writer );
         bool               isBodyDataUnsaved() const { return _bodyShapes.isUnsaved() || _bodyProfiles.isUnsaved() || _visuals.isUnsaved(); }
-        /** @brief 세 몸 데이터 파일 가운데 마지막 편집이 글을 다시 쓰는 데 가장 오래 걸린 시간(마이크로초)입니다(`BodyDataEditModel::getLastSerializeMicros`). */
+        /** @brief 세 몸 데이터 파일 가운데 마지막으로 글을 다시 쓰는 데 가장 오래 걸린 시간(마이크로초)입니다(`BodyDataEditModel::getLastSerializeMicros`). */
         uint32 getBodyDataSerializeMicros() const;
 
         /** @brief 여섯 편집 모델의 쥔 끄는 구간을 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */

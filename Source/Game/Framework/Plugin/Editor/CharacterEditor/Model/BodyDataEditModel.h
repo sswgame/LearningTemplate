@@ -55,14 +55,18 @@ namespace sw::editor
         [[nodiscard]] bool save( AssetWriter& writer );
         void               close();
 
-        bool            isOpen() const { return _doc.getRoot().isValid(); }
-        bool            isUnsaved() const { return _state.isUnsaved(); } ///< 이 파일의 편집 단계로 본다(창 스택의 다른 파일 편집과 가른다)
-        const string&   getText() const { return _text; }
+        bool isOpen() const { return _doc.getRoot().isValid(); }
+        bool isUnsaved() const { return _state.isUnsaved(); } ///< 이 파일의 편집 단계로 본다(창 스택의 다른 파일 편집과 가른다)
+        /**
+         * @brief 글이 낡았으면 문서를 글로 굳히고 지금 문서의 글을 돌려줍니다. 스냅숏 · 저장도 이것을 부른다.
+         * @details 끄는 구간(슬라이더)은 프레임마다 고치지만 글은 단계를 올릴 때 한 번만 있으면 된다. 편집마다 굳히면 끄는 동안 프레임마다 파일 전체를 쓴다.
+         */
+        const string&   syncText();
         const DiskPath& getDiskPath() const { return _diskPath; }
         const string&   getError() const { return _error; }
         /** @brief 편집 · 되돌리기마다 오르는 번호입니다(화면이 다시 읽을지 가른다). */
         uint32 getRevision() const { return _revision; }
-        /** @brief 마지막 편집이 문서를 글로 굳히는 데 든 시간(마이크로초)입니다. 편집마다 글 전체를 다시 쓰므로 감시 값(`Editor.CharacterEditorBodyDataSerializeMicros`)으로 본다. */
+        /** @brief 마지막으로 문서를 글로 굳히는 데 든 시간(마이크로초)입니다. 글 전체를 다시 쓰므로 감시 값(`Editor.CharacterEditorBodyDataSerializeMicros`)으로 본다. */
         uint32 getLastSerializeMicros() const { return _lastSerializeMicros; }
 
         /** @brief 경로의 원소가 있으면 true 입니다. */
@@ -82,7 +86,7 @@ namespace sw::editor
     private:
         /** @brief 경로 원소입니다. @p bCreate 면 없는 칸을 만들며 걷는다(문서를 고친다 — 부르는 쪽이 기록한다). */
         XMLNode findElement( vector_reference<const BodyDataElementKey> path, bool bCreate ) const;
-        /** @brief 편집 창구로 @p mutate(문서 원소를 고친다)를 부르고 문서를 글로 굳힙니다. 부르는 쪽이 바뀔 것을 먼저 가렸다. */
+        /** @brief 편집 창구로 @p mutate(문서 원소를 고친다)를 부르고 글을 낡음으로 둡니다. 부르는 쪽이 바뀔 것을 먼저 가렸다. */
         template <typename TMutate>
         void commitEdit( string_view label, TMutate&& mutate );
         /** @brief 글 @p text 로 문서를 다시 읽습니다(되돌리기 · 다시 하기). */
@@ -100,5 +104,7 @@ namespace sw::editor
         EditorDocumentState<string> _state;
         uint32                      _revision;
         uint32                      _lastSerializeMicros; ///< `getLastSerializeMicros`
+        uint8                       _bTextStale : 1;      ///< 문서를 고친 뒤 `_text` 를 아직 굳히지 않았다
+        [[maybe_unused]] uint8      _reserved   : 7;
     };
 } // namespace sw::editor

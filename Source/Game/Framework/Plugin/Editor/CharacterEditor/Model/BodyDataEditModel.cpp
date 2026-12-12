@@ -19,11 +19,14 @@ namespace sw::editor
         , _state{ stack }
         , _revision{ 0 }
         , _lastSerializeMicros{ 0 }
+        , _bTextStale{ SW_FALSE }
+        , _reserved{ 0 }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
-        { return _text; } ),
+        { return syncText(); } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
         {
+            (void)syncText(); // 실패하면 이 글로 되돌아간다 — 다시 읽기 전에 지금 문서를 굳힌다
             // 스스로 쓴 글이라 드물다. 읽지 못하면 지금 글로 다시 읽어 문서와 글을 맞추고 거절한다(이유는 `_error`).
             if ( reparse( snapshot ) == false )
             {
@@ -42,12 +45,21 @@ namespace sw::editor
         (void)_state.getEditRecorder().edit( label, [this, &mutate]()
         {
             mutate();
-            const MonotonicNanoseconds start = MonotonicClock::now();
-            _text                            = _doc.saveToString(); // 편집마다 글 전체를 다시 쓴다 — 그 시간을 감시 값으로 둔다
-            _lastSerializeMicros             = static_cast<uint32>( ( MonotonicClock::now() - start ).toMicroseconds() );
+            _bTextStale = SW_TRUE;
             ++_revision;
             return true;
         } );
+    }
+
+    const string& BodyDataEditModel::syncText()
+    {
+        if ( _bTextStale == SW_FALSE )
+            return _text;
+        const MonotonicNanoseconds start = MonotonicClock::now();
+        _text                            = _doc.saveToString(); // 글 전체를 다시 쓴다 — 그 시간을 감시 값으로 둔다
+        _lastSerializeMicros             = static_cast<uint32>( ( MonotonicClock::now() - start ).toMicroseconds() );
+        _bTextStale                      = SW_FALSE;
+        return _text;
     }
 
     bool BodyDataEditModel::openText( string_view text, const DiskPath& diskPath )
@@ -58,7 +70,8 @@ namespace sw::editor
             close();
             return false;
         }
-        _text     = _doc.saveToString(); // 저장 모양으로 맞춘 글이 기준이다 — 읽기만 해서는 미저장이 아니다
+        _bTextStale = SW_TRUE; // 저장 모양으로 맞춘 글이 기준이다 — 읽기만 해서는 미저장이 아니다
+        (void)syncText();
         _diskPath = diskPath;
         _error.clear();
         _state.reset( _text );
@@ -87,7 +100,7 @@ namespace sw::editor
     {
         if ( isOpen() == false || _diskPath.empty() )
             return false;
-        if ( writer.writeText( _diskPath, _text ) != AssetWriteResult::Written )
+        if ( writer.writeText( _diskPath, syncText() ) != AssetWriteResult::Written )
         {
             StringBuilder<constant::buffer::kMax512> error;
             error.appendFormat( "%#: cannot write the file", _diskPath.str() );
@@ -103,7 +116,8 @@ namespace sw::editor
     {
         _doc.clear();
         _text.clear();
-        _diskPath = {};
+        _bTextStale = SW_FALSE;
+        _diskPath   = {};
         _state.reset( string{} );
         ++_revision;
     }
