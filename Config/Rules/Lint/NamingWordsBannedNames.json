@@ -7725,6 +7725,9 @@
     "removeHiddenViews": "SimulationViewSync::endCollect — 이번에 보이지 않은 슬롯은 정본이 비운다",
     "readPackedIdentity": "AssetIdentityRules::readIdentity( absPath, assetID, &AssetIO::readTextFile ) — 넘기기만 하는 래퍼였다. 디스크 입구를 호출처가 직접 넘긴다",
     "kSourceTreeMarker": "config::kFileSourceTree — 위쪽 폴더의 빌드 파일 이름(CMakeLists.txt)으로 소스 트리를 짐작하지 않는다. configure 가 Bin 에 쓴 소스 트리 파일을 읽는다(ProcessRoots::findSourceTreeRoot)",
+    "resolveRenderPassInputRole": "RenderPassAttachment::_resolvedRole — 첨부는 `_role` 을 필수로 적고 로드가 tryParseAttachmentRole 로 한 번 푼다. 이름 · 포맷으로 역할을 짐작하지 않는다",
+    "s_arrFixedRoleName": "RenderPassAttachment::_role — 이름이 곧 역할인 표는 없다. 첨부가 역할을 선언한다",
+    "FixedRoleName": "RenderPassAttachment::_role — 이름이 곧 역할인 표는 없다. 첨부가 역할을 선언한다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

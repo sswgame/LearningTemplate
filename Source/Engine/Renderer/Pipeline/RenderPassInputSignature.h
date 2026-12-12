@@ -36,13 +36,6 @@ namespace sw
     [[nodiscard]] SW_API bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole );
 
     /**
-     * @brief 첨부의 역할을 정합니다. 첨부가 선언한 역할(`RenderPassAttachment::_role`)이 먼저입니다.
-     * @details 선언이 없거나 모르는 문자열이면(검증이 오류로 알립니다) 고정 역할 이름(GBufferAlbedo, GBufferNormal, GBufferMaterial, GBufferCustomData, AOColor, BloomBright, SceneColorCopy, SceneDepthCopy)은 그 역할,
-     *          그 밖의 깊이 포맷은 SceneDepth, 나머지 컬러는 SourceColor 입니다. 그림자 역할(ShadowMap · LocalShadowMap)은 이름으로 짐작하지 않는다 — 첨부가 `_role` 로 적는다(검증 `PassShadowDepthRole`).
-     */
-    SW_API EngineTextureRole resolveRenderPassInputRole( string_view attachmentName, bool bDepthFormat, string_view declaredRole );
-
-    /**
      * @struct RenderPassInputSignature
      * @brief 패스 타입 하나가 읽는 역할 목록입니다. 필수가 빠지면 검증 오류이고, 목록에 없는 역할을 선언해도 오류입니다.
      * @details 패스 타입마다의 계약은 `RenderPassKindInfo::_inputContract` 에 있습니다.

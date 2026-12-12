@@ -16,7 +16,7 @@
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
 		<RenderPassAttachment _name="TAAColor" _op="Remove" />
-		<RenderPassAttachment _name="BloomBright" _op="Remove" />
+		<RenderPassAttachment _name="BloomBright" _role="BloomBright" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip2" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip3" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip4" _op="Remove" />

@@ -5,59 +5,59 @@
 		<item>ScreenSpaceGI</item>
 	</_listUnsupportedFeature>
 	<_listAttachment>
-		<RenderPassAttachment _name="GBufferAlbedo" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<RenderPassAttachment _name="GBufferAlbedo" _role="GBufferAlbedo" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- G버퍼 노멀 칸 — 옥타헤드럴 좌표 snorm16 둘(binding.hlsli Octahedral::encode). 클리어 (0, 0) 은 +z 로 풀린다. -->
-		<RenderPassAttachment _name="GBufferNormal" _format="R16G16_SNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<RenderPassAttachment _name="GBufferNormal" _role="GBufferNormal" _format="R16G16_SNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- G버퍼 머티리얼 칸 — r 금속도, g 거칠기, b 반사율(Specular), a 머티리얼 가림(binding_output.hlsli SurfaceOutput::encodeGbufferMaterial). 그려짐은 알베도 알파의 셰이딩 모델 번호(0 = 클리어)다. -->
-		<RenderPassAttachment _name="GBufferMaterial" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<RenderPassAttachment _name="GBufferMaterial" _role="GBufferMaterial" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- G버퍼 속도 칸 — 이번 UV - 지난 UV(R16G16 실수, 명세 판 2 의 넷째 MRT — binding_output.hlsli SurfaceOutput). 포워드 전용 불투명도 같은 첨부에 쓴다. TAA · 모션 블러가 읽는다.
 		     클리어 0 은 "움직임 없음" 이고 하늘(깊이 1)은 읽는 쪽이 카메라 재투영으로 대신한다. -->
-		<RenderPassAttachment _name="SceneVelocity" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<RenderPassAttachment _name="SceneVelocity" _role="Velocity" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- G버퍼 사용자 칸 — 셰이딩 모델 번호마다의 값(shading_model_ids.hlsli 표: 피부 감쌈 · 천 시엔 · 코트 · 눈 · 투과 · 비등방). RGBA8 한 장(픽셀당 4 바이트)을 더한 까닭:
 		     머티리얼 칸의 b · a 는 반사율 · 가림이 쓰고, 노멀 칸에 접어 넣으면 snorm16 두 칸을 8 비트로 쪼개는 부호 · 정밀도 문제가 생긴다 — 언리얼 GBufferD(CustomData)와 같은 선택. -->
-		<RenderPassAttachment _name="GBufferCustomData" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<RenderPassAttachment _name="GBufferCustomData" _role="GBufferCustomData" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 장면 색 — G버퍼 패스가 처음 열어(배경색으로 지우고) 자체 발광을 적고, 디퍼드 조명(Shading)이 그 위에 더한다.
 		     배경색은 sRGB 로 적고 선형 장면 색이라 지울 때 푼다(_bClearColorSRGB). 톤맵 뒤 첨부(TonemapColor 류)는 화면 신호라 적은 값 그대로 지운다. -->
-		<RenderPassAttachment _name="LitColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" />
+		<RenderPassAttachment _name="LitColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" />
 		<!-- r = 가림(1 = 없음), gba = 굽은 노멀 0.5 + 0.5 × n(0.5 = 0 벡터, 굽은 노멀 없음 — binding_texture.hlsli PassTexture::sampleAmbientOcclusion) -->
-		<RenderPassAttachment _name="AOColor" _format="R8G8B8A8_UNORM" _clearColor="1,0.5,0.5,0.5" _loadOp="Clear" />
+		<RenderPassAttachment _name="AOColor" _role="AmbientOcclusion" _format="R8G8B8A8_UNORM" _clearColor="1,0.5,0.5,0.5" _loadOp="Clear" />
 		<!-- 접촉 그림자 마스크 — 채널 넷이 접촉 그림자를 켠 빛 넷이다(1 빛 받음 · 0 가림). 켠 빛이 없으면 패스가 돌지 않아 만들지도 않는다. -->
-		<RenderPassAttachment _name="ContactShadowMask" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="ContactShadowMask" _role="ContactShadow" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
 		<!-- DBuffer 데칼 셋(decal.hlsl 머리말 — 언리얼 DBufferA · B · C 와 같은 RGBA8) — rgb 덮인 값의 합, a 남은 비율. 클리어 (0, 0, 0, 1)이 "덮지 않음" 이다.
 		     데칼이 없는 뷰는 데칼 패스가 빠져 만들지도 않는다(G버퍼 패스는 걸지 않는다). -->
-		<RenderPassAttachment _name="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
-		<RenderPassAttachment _name="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
-		<RenderPassAttachment _name="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferA" _role="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferB" _role="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferC" _role="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<!-- 블룸 피라미드(forwardpipeline.xml 과 같은 여섯 단계, post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고 PostBloom 이 업샘플해 더한다. -->
-		<RenderPassAttachment _name="BloomBright"
+		<RenderPassAttachment _name="BloomBright" _role="BloomBright"
 		                      _format="R16G16B16A16_FLOAT"
 		                      _clearColor="0,0,0,1"
 		                      _loadOp="Clear"
 		                      _resolutionDivisor="2" />
-		<RenderPassAttachment _name="BloomMip2" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
-		<RenderPassAttachment _name="BloomMip3" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
-		<RenderPassAttachment _name="BloomMip4" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
-		<RenderPassAttachment _name="BloomMip5" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
-		<RenderPassAttachment _name="BloomMip6" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" />
-		<RenderPassAttachment _name="BloomColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="BloomMip2" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
+		<RenderPassAttachment _name="BloomMip3" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
+		<RenderPassAttachment _name="BloomMip4" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
+		<RenderPassAttachment _name="BloomMip5" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
+		<RenderPassAttachment _name="BloomMip6" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" />
+		<RenderPassAttachment _name="BloomColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<!-- 해상도 공간 — TAA 출력과 그 뒤 후처리 색은 출력 해상도(_resolutionSpace="Output")다. 시간 업스케일(EngineConfig _render._temporalUpscaleRenderScale < 1)이 켜지면 장면은 렌더 해상도로
 		     그리고 TAA 가 출력 해상도로 키운다(언리얼 1 차 · 2 차 화면 배율). 모션 블러 타일은 속도에서 나와 렌더 공간에 둔다. 배율 1 이면 두 공간이 같은 크기다. -->
-		<RenderPassAttachment _name="TAAColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" _history="Adaptive" />
-		<RenderPassAttachment _name="DepthOfFieldColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
-		<RenderPassAttachment _name="MotionBlurColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="TAAColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" _history="Adaptive" />
+		<RenderPassAttachment _name="DepthOfFieldColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="MotionBlurColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
 		<!-- 모션 블러 타일(16² 픽셀) 속도 — 타일 최대(MotionBlurTileMax) · 이웃 최대(MotionBlurNeighborMax). 나눗수는 motion_blur_tile_max.hlsl 의 kMotionBlurTileSize 와 같다. -->
-		<RenderPassAttachment _name="VelocityTileMax" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" _resolutionDivisor="16" />
-		<RenderPassAttachment _name="VelocityNeighborMax" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" _resolutionDivisor="16" />
+		<RenderPassAttachment _name="VelocityTileMax" _role="SourceColor" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" _resolutionDivisor="16" />
+		<RenderPassAttachment _name="VelocityNeighborMax" _role="VelocityNeighborMax" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" _resolutionDivisor="16" />
 		<!-- 외곽선은 톤맵 앞의 HDR 색에 그린다 — 원본(BloomColor)과 같은 형식이어야 꺼진 뷰에서 출력이 원본을 가리킬 수 있다(RGBA8 이면 TAA · 톤맵 앞에서 1 이 넘는 색이 잘렸다). -->
-		<RenderPassAttachment _name="OutlineColor"
+		<RenderPassAttachment _name="OutlineColor" _role="SourceColor"
 		                      _format="R16G16B16A16_FLOAT"
 		                      _clearColor="0.12,0.15,0.18,1"
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear" />
-		<RenderPassAttachment _name="TonemapColor" _format="R8G8B8A8_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="TonemapColor" _role="SourceColor" _format="R8G8B8A8_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
 		<!-- 후처리 머티리얼(블렌더블) 출력 — 톤맵 앞은 원본(MotionBlurColor)과, 톤맵 뒤는 원본(TonemapColor)과 같은 형식이어야 그릴 머티리얼이 없는 뷰에서 출력이 원본을 가리킨다(검증 3-6). -->
-		<RenderPassAttachment _name="PostMaterialHDRColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
-		<RenderPassAttachment _name="PostMaterialLDRColor" _format="R8G8B8A8_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="PostMaterialHDRColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="PostMaterialLDRColor" _role="SourceColor" _format="R8G8B8A8_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="Shadow"

@@ -122,7 +122,6 @@ SW_TEST_CASE( GBufferLayoutTest, VelocityIsTheFourthSlot )
     SW_EXPECT_EQUAL( 6u, GBufferLayout::kAttachmentCount ); // 사용자 칸 · 장면 색이 뒤를 잇는다
     SW_EXPECT_TRUE( velocity._role == EngineTextureRole::Velocity );
     SW_EXPECT_TRUE( velocity._format == RHIFormat::R16G16_FLOAT );
-    SW_EXPECT_TRUE( resolveRenderPassInputRole( velocity._pName, false, "" ) == EngineTextureRole::Velocity ); // 이름이 곧 역할이다
     vector<GBufferDecodedValue> listValue;
     GBufferLayout::decodeTexel( velocity, float4{ 0.125f, -0.25f, 0.0f, 0.0f }, listValue );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listValue.size() ) );

@@ -977,10 +977,11 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     const sw::ShadowAtlasCell spotCell    = frame._listLocalTile[0]._cell;
     SW_EXPECT_TRUE( Internal::overlaps( cascadeCell, spotCell ) ); // 좌표는 겹친다 — 다른 텍스처라서 성립한다
 
-    // 그림자 역할은 첨부가 적은 칸이 정한다 — 이름만으로는 장면 깊이다(이름을 바꾼 그림자 첨부가 조용히 화면 크기가 되지 않게 로드가 역할을 요구한다).
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "ShadowMap" ) == sw::EngineTextureRole::ShadowMap );
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "AnyAtlas", true, "LocalShadowMap" ) == sw::EngineTextureRole::LocalShadowMap );
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "" ) == sw::EngineTextureRole::SceneDepth );
+    // 그림자 역할은 첨부가 적은 `_role` 이 정한다(로드가 모든 첨부에 역할을 요구한다). 두 역할 글은 첨부 역할로 읽힌다.
+    sw::EngineTextureRole directionalRole{ sw::EngineTextureRole::Invalid };
+    sw::EngineTextureRole localRole{ sw::EngineTextureRole::Invalid };
+    SW_EXPECT_TRUE( sw::tryParseAttachmentRole( "ShadowMap", directionalRole ) && directionalRole == sw::EngineTextureRole::ShadowMap );
+    SW_EXPECT_TRUE( sw::tryParseAttachmentRole( "LocalShadowMap", localRole ) && localRole == sw::EngineTextureRole::LocalShadowMap );
     // 두 그림자 역할은 에뮬 엔진 칸도 따로 쓴다(셰이더의 g_<이름>Index 가 다른 칸에서 읽는다).
     SW_EXPECT_TRUE( sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::ShadowMap ) != sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::LocalShadowMap ) );
 }
