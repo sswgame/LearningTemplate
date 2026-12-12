@@ -546,7 +546,7 @@ namespace sw
     {
         outStats = MailboxSweepStats{};
         // 정리하지 못한 줄(깨진 키 · 실패)은 인덱스에 남는다. 앞 maxCount 개만 읽으면 그런 줄이 쌓인 머리가 뒤의 만료를 영영 막고, 가득 찬 쪽이라 `_bMore` 로 매 틱 다시 돌았다.
-        // 그래서 쪽을 넘기며 정리한 수만 세고, maxCount 개를 정리했을 때만 `_bMore` 다.
+        // 그래서 쪽을 넘기며 정리한 수만 세고, maxCount 개를 정리한 뒤에도 정리할 줄이 남았을 때만 `_bMore` 다.
         int32                    sweptCount = 0;
         const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, ServiceMail::getExpiryTable(), "", maxCount, [&]( const ServiceRecord& index ) -> bool
            {
@@ -559,6 +559,11 @@ namespace sw
             }
             if ( expires > now )
                 return false; // 인덱스가 시각 순서이므로 나머지는 아직 정리할 때가 아니다
+            if ( sweptCount >= maxCount )
+            {
+                outStats._bMore = SW_TRUE; // 상한을 채운 뒤에도 정리할 줄이 남아 있을 때만 켠다
+                return false;
+            }
             ServiceTransaction           transaction;
             bool                         bReturned  = false;
             bool                         bDiscarded = false;
@@ -580,10 +585,7 @@ namespace sw
             else
                 ++outStats._removedCount;
             ++sweptCount;
-            if ( sweptCount < maxCount )
-                return true;
-            outStats._bMore = SW_TRUE;
-            return false;
+            return true;
         } );
         if ( visited != ServiceStoreResult::Ok )
             ++outStats._failedCount;
