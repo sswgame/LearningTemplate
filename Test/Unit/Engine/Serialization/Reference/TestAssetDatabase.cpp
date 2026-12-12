@@ -25,7 +25,7 @@ namespace
         {
             AssetIdentityRules rules;
             rules._listHeaderSuffix   = { ".xml", ".material" };
-            rules._listSkipPattern    = { "*/golden/*", "*.md" };
+            rules._listSkipPattern    = { "*/golden/*", "*.md", "*/_store/*", "*/_skeletons/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
             rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},

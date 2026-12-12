@@ -5,12 +5,14 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Scene/EditorPrefabIsolation.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Panels/Prefab/Model/PrefabEditorViewModel.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -89,22 +91,30 @@ SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
                                           "<Prefab formatVersion=\"0\" name=\"Stage\"><GameObject _schemaVersion=\"0\" _name=\"Stage\" _bActive=\"true\"><_listComponent>"
                                           "</_listComponent></GameObject></Prefab>" )
                          .has_value() );
-    const string             prefabPath = test::ScopedScratchDomain::makeID( "stage.prefab.xml" ).str();
-    Scene                    scene{ "PrefabStage" };
-    EditorSelectionSubsystem selection;
-    PrefabEditorViewModel    model;
-    SW_REQUIRE_TRUE( model.rebuildRoot( &scene, selection, prefabPath ) );
-    SW_REQUIRE_TRUE( model.isIsolating() );
-    GameObject* const pRoot = scene.getObjectManager()->findGameObjectByName( hashed_string( "Stage" ) );
-    SW_REQUIRE_NOT_NULL( pRoot );
+    const string prefabPath = test::ScopedScratchDomain::makeID( "stage.prefab.xml" ).str();
+    // 프리팹 창처럼 미리보기 씬에 띄운다 — 등록하지 않은 지역 씬이면 스폰한 루트의 프리팹 경로를 기록할 씬을 찾지 못한다(`EditorWorkspaceSubsystem::setPlacedPrefabPath`)
+    SW_REQUIRE_TRUE( editor::isEditorShellActive() );
+    SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    Scene* const pScene = pSceneManager->createPreviewScene( "PrefabStage" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    {
+        EditorSelectionSubsystem selection;
+        PrefabEditorViewModel    model;
+        SW_REQUIRE_TRUE( model.rebuildRoot( pScene, selection, prefabPath ) );
+        SW_REQUIRE_TRUE( model.isIsolating() );
+        GameObject* const pRoot = pScene->getObjectManager()->findGameObjectByName( hashed_string( "Stage" ) );
+        SW_REQUIRE_NOT_NULL( pRoot );
 
-    scene.getObjectManager()->destroyGameObject( pRoot );
-    AssetWriter writer;
-    SW_EXPECT_LOG( "PrefabEditorPanel.PrefabWindowCouldNot" );
-    SW_EXPECT_TRUE( model.exitFrame( writer, &scene, selection, true ) == PrefabFrameExit::Failed );
-    SW_EXPECT_TRUE( model.isIsolating() );
-    SW_EXPECT_TRUE( model.getPrefabPath() == prefabPath );
-    SW_EXPECT_FALSE( model.getStatus().empty() );
+        pScene->getObjectManager()->destroyGameObject( pRoot );
+        AssetWriter writer;
+        SW_EXPECT_LOG( "PrefabEditorPanel.PrefabWindowCouldNot" );
+        SW_EXPECT_TRUE( model.exitFrame( writer, pScene, selection, true ) == PrefabFrameExit::Failed );
+        SW_EXPECT_TRUE( model.isIsolating() );
+        SW_EXPECT_TRUE( model.getPrefabPath() == prefabPath );
+        SW_EXPECT_FALSE( model.getStatus().empty() );
+    }
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
 
 /** @brief [PrefabEditorViewModelTest] 격리 중인 프리팹 파일을 옮기면 그 단계의 저장 자리가 새 자리다 — 옛 자리면 저장이 옛 파일을 되살린다 */

@@ -191,6 +191,28 @@
             }
         },
         {
+            "_name": "output-place-file-with-its-own-header-wins-over-the-table-row",
+            "_listFile": [
+                {
+                    "_assetID": "game/x/models/tree.skeleton.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef0000000000000020\"?>\n<Skeleton/>\n"
+                },
+                {
+                    "_assetID": "raw/game/x/models/tree.glb",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "raw/game/x/models/tree.glb.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000021\" _source=\"tree.glb\">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=\".skeleton.xml\" _guid=\"0123456789abcdef0000000000000022\" />\n\t</_listOutput>\n</AssetMeta>"
+                }
+            ],
+            "_listIssue": [],
+            "_mapGUID": {
+                "0123456789abcdef0000000000000020": "game/x/models/tree.skeleton.xml",
+                "0123456789abcdef0000000000000021": "raw/game/x/models/tree.glb"
+            }
+        },
+        {
             "_name": "redirect-table-identity-rows",
             "_listFile": [
                 {

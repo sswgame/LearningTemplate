@@ -470,7 +470,8 @@ SW_TEST_CASE( ReplayPlayerTest, RefusesKeysOutsideTheRecordedTicks )
  */
 SW_TEST_CASE( ReplayPlayerTest, RefusesInfiniteOrOverlongFrameDeltas )
 {
-    SW_EXPECT_LOG( "ReplayPlayer.FrameDeltaTooLong" );
+    SW_EXPECT_LOG( "ReplayPlayer.FrameDeltaMalformed" ); // +inf
+    SW_EXPECT_LOG( "ReplayPlayer.FrameDeltaTooLong" );   // 합이 넘친다
     CounterReplayWorld keyWorld;
     vector<uint8>      key;
     SW_REQUIRE_TRUE( keyWorld.captureKey( key ) );
@@ -486,7 +487,7 @@ SW_TEST_CASE( ReplayPlayerTest, RefusesInfiniteOrOverlongFrameDeltas )
         file.addChunk( ReplayTrack::FrameDelta, 1, second );
         return file;
     };
-    const ReplayFile infinite = makeFile( 1.0f / 60.0f, BitUtil::bitsToFloat( 0x7f80'0000u ) ); // +inf 는 `seconds > 0` 을 지난다
+    const ReplayFile infinite = makeFile( 1.0f / 60.0f, BitUtil::bitsToFloat( 0x7f80'0000u ) ); // +inf 는 f32 읽기(`ByteReader`)가 유한하지 않은 값으로 거절한다
     const ReplayFile overlong = makeFile( 6.0e7f, 6.0e7f );                                     // 하나씩은 유한해도 합이 상한을 넘는다
     const ReplayFile fine     = makeFile( 1.0f / 60.0f, 1.0f / 30.0f );
 

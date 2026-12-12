@@ -56,6 +56,14 @@ namespace sw
             /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
             static string_view toSourceID( string_view sidecarID ) { return sidecarID.substr( 0, sidecarID.size() - AssetMeta::kExtension.size() ); }
 
+            /** @brief 원본 `.meta` 산출물 표의 한 줄입니다. `build` 가 머리 · 서술을 모두 올린 뒤에 올린다. */
+            struct OutputRow
+            {
+                AssetGUID _guid;
+                string    _assetID;
+                string    _metaID; ///< 줄을 적은 `.meta` 의 에셋 id(자리가 겹치면 이 서술의 결함이다)
+            };
+
             /**
              * @brief @p guid 를 @p assetID 로 올립니다. GUID 가 이미 있으면 겹침을, 에셋 id 에 이미 다른 정체성이 있으면 @p pathTaken 을 결함으로 남기고 올리지 않습니다.
              * @details 한 에셋 id 에 GUID 가 둘이면 색인 층에 같은 id 가 두 번 들어 엔진 기동이 멈춘다(`AssetIndex::merge`). 먼저 오른 쪽이 이긴다.
@@ -796,6 +804,7 @@ namespace sw
         AssetDatabase                        database;
         vector<AssetIdentityIssue>           listOutputCandidate; // 자기 정체성이 없는 파일 — 원본이 모두 오른 뒤에 산출물인지 보고, 아니면 이 결함이다
         unordered_map<AssetIDKey, AssetMeta> mapSourceMeta;       // 원본 에셋 id(접은 열쇠) → 그 `.meta`(산출물 표를 본다)
+        vector<Internal::OutputRow>          listOutputRow;       // 산출물 표의 줄 — 머리 · 서술이 모두 오른 뒤에 올린다
         for ( const AssetIdentityFile* pFile : listSorted )
         {
             const string& assetID = pFile->_assetID;
@@ -876,11 +885,10 @@ namespace sw
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
                         break;
                     }
-                    const AssetIdentityIssue metaTaken{ AssetIdentityIssueKind::InvalidMeta, assetID, {} };
-                    Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, sourceID, metaTaken, outListIssue );
+                    Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, sourceID, AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} }, outListIssue );
                     for ( size_t rowIndex = 0; rowIndex < listRowID.size(); ++rowIndex )
                     {
-                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *AssetGUID::tryParse( meta._listOutput[rowIndex]._guid ), listRowID[rowIndex], metaTaken, outListIssue );
+                        listOutputRow.push_back( Internal::OutputRow{ *AssetGUID::tryParse( meta._listOutput[rowIndex]._guid ), std::move( listRowID[rowIndex] ), assetID } );
                     }
                     mapSourceMeta.insert_or_assign( AssetIDKey( sourceID ), std::move( meta ) );
                     break;
@@ -892,6 +900,14 @@ namespace sw
                     break;
                 }
             }
+        }
+        // 산출물 자리에 자기 정체성(머리 · 곁 `.meta`)을 든 파일이 있으면 그 파일이 정체성이고 표 줄은 오르지 않는다(`AssetIdentityRules::hasOwnIdentity`).
+        // 줄을 머리 · 서술 뒤에 따로 올려야 에셋 id 순서(머리가 `.meta` 앞인지 뒤인지)와 무관하게 같은 답이 나온다. 표 줄끼리 겹치는 자리는 그 `.meta` 의 결함이다.
+        (void)VectorUtil::removeIf( listOutputRow, [&database]( const Internal::OutputRow& row )
+        { return ContainerUtil::contains( database._mapPathToGUID, AssetIDKey( row._assetID ) ); } );
+        for ( const Internal::OutputRow& row : listOutputRow )
+        {
+            Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, row._guid, row._assetID, AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, row._metaID, {} }, outListIssue );
         }
         vector<AssetImportedSource> listSource;
         for ( AssetIdentityIssue& candidate : listOutputCandidate )
@@ -905,7 +921,7 @@ namespace sw
                 outListIssue.push_back( std::move( candidate ) ); // 내는 원본이 없다 — 머리 · `.meta` 가 빠진 사람이 적는 에셋이거나 원본을 잃은 산출물이다
                 continue;
             }
-            // 표의 줄은 서술을 읽을 때 이미 올렸다. 줄이 없는 산출물(표를 아직 커밋하지 않은 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
+            // 표의 줄은 위에서 이미 올렸다. 줄이 없는 산출물(표를 아직 커밋하지 않은 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
             const AssetMeta&          meta        = mapSourceMeta.find( AssetIDKey( itSource->_sourceID ) )->second;
             const optional<AssetGUID> derivedGUID = meta.findOutputGUID( itSource->_outputName );
             if ( meta.hasOutputRow( itSource->_outputName ) == false && derivedGUID.has_value() )

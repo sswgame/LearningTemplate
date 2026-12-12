@@ -235,7 +235,8 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
 /** @brief [MeshModifierEditorSubsystemTest] 곁의 사이드카를 읽지 못하면 대상을 잡지 않는다 — 빈 스택을 저장된 상태로 두면 다음 저장이 그 문서를 덮는다 */
 SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnreadableSidecarRefusesTheTarget )
 {
-    const AbsolutePath folder      = AssetPaths::getScratchFolderPath().join( "meshmod_broken_sidecar" );
+    SW_EXPECT_LOG( "JSON.ParseError" ); // 고치다 만 사이드카를 읽는다
+    const AbsolutePath folder     = AssetPaths::getScratchFolderPath().join( "meshmod_broken_sidecar" );
     const AbsolutePath sidecarPath = folder.join( "cube.modifiers.json" );
     const string       brokenText  = "{ \"version\": 0, \"modifiers\": [ "; // 사람이 고치다 만 문서
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );

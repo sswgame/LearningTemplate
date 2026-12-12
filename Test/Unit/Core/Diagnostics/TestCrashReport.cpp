@@ -254,7 +254,10 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
     SW_EXPECT_TRUE( text.find( "event 8\n" ) == string::npos );
     SW_EXPECT_TRUE( text.find( "event 9\n" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "event 9\n" ) < text.find( "event 39\n" ) );
-    string truncatedLine( CrashBreadcrumbRing::kMaxLength - 1, 'z' ); // 긴 줄은 칸(널 포함)에 맞게 잘린다
+    // 긴 줄은 칸 길이에 맞게 잘리고 끝에 잘림 표지가 붙는다(`assignTruncated`). 앞뒤 줄바꿈까지 대조해 z 수가 정확한지 본다.
+    string truncatedLine( 1, '\n' );
+    truncatedLine.append( CrashBreadcrumbRing::kMaxLength - FormatString::kEllipsis.size(), 'z' );
+    truncatedLine.append( FormatString::kEllipsis.data(), FormatString::kEllipsis.size() );
     truncatedLine += '\n';
     SW_EXPECT_TRUE( text.find( truncatedLine ) != string::npos );
     uint32 lineCount = 0;
