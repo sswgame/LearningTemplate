@@ -1,11 +1,12 @@
 /**
  * @file DeclaredNamePropertyDrawer.cpp
- * @brief 선언된 이름 칸(`TagID` · `FlagName`)의 그리기 확장과, 그 칸 · CallInEditor 인자 입력란이 함께 쓰는 콤보(`DeclaredNameCombo`)입니다.
+ * @brief 선언된 이름 칸(`TagID` · `FlagName`)의 그리기 확장과, 그 칸 · CallInEditor 인자 입력란이 함께 쓰는 콤보(`DeclaredNameCombo`)입니다. 태그는 나무, 플래그는 목록이다.
  * @details 글로 치는 칸은 표에 없는 이름을 넣어 볼 수 있어 읽기에서야 오류가 났다. 고르는 목록이 곧 표라서 선언되지 않은 이름은 칸에 들어가지 않는다.
  *          속성 칸의 값은 모델에 글로 넣어(`setPropertyText`) 직렬화 처리기가 표로 다시 풀고 되돌리기 한 단계가 된다.
  */
 #include "pch.h"
 
+#include "Core/Container/unordered_map.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 
@@ -38,11 +39,13 @@ namespace sw::editor
                 _openID = constant::invalid_index::kUint32;
             return false;
         }
-        if ( _openID != comboID )
+        const bool bOpenedNow = _openID != comboID;
+        if ( bOpenedNow )
         {
             _openID = comboID;
             _search.clear();
             TName::Registry::collectAll( _listName );
+            collectTree();
         }
         (void)EditorWidgets::drawSearchField( "##search", _search );
         bool bPicked = false;
@@ -53,6 +56,12 @@ namespace sw::editor
         }
         if ( _listName.empty() )
             EditorWidgets::drawEmptyHint( "Nothing is declared - add names to <pack>/data/tags.xml or data/flags.xml" );
+        // 검색 글이 있으면 맞는 전체 이름의 목록이다 — 나무로 거르면 맞는 이름의 조상을 모두 펴야 하고, 목록은 `Ammo.Arrow` 처럼 자리까지 보인다.
+        if ( _listTreeRow.empty() == false && _search.empty() )
+        {
+            const bool bTreePicked = drawTree( current, bOpenedNow, outPicked );
+            return bPicked || bTreePicked;
+        }
         const EditorListFilter filter{ _search.c_str() };
         for ( const TName& name : _listName )
         {
@@ -66,6 +75,98 @@ namespace sw::editor
                 bPicked   = true;
             }
             EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
+        }
+        return bPicked;
+    }
+
+    template <typename TName>
+    void DeclaredNameCombo<TName>::collectTree()
+    {
+        _listTreeRow.clear();
+        if constexpr ( std::is_same_v<TName, TagID> )
+        {
+            const uint32                  count = static_cast<uint32>( _listName.size() );
+            unordered_map<uint64, uint32> mapIndex; // 이름 id → `_listName` 자리
+            mapIndex.reserve( count );
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                mapIndex.emplace( _listName[index].getID(), index );
+            }
+            // 뒤에서부터 넣어 자식 목록 · 뿌리 더미가 이름 역순이다 — 더미에서 꺼내면 이름순이 된다.
+            vector<vector<uint32>> listChild( count );
+            vector<uint32>         listDepth( count, 0 );
+            vector<uint32>         stack;
+            for ( uint32 index = count; index > 0; --index )
+            {
+                const TName parent  = TName::Registry::getParent( _listName[index - 1] );
+                const auto  itFound = parent.isValid() ? mapIndex.find( parent.getID() ) : mapIndex.end();
+                if ( itFound == mapIndex.end() )
+                    stack.push_back( index - 1 ); // 뿌리(부모가 목록에 없으면 뿌리로 보인다)
+                else
+                    listChild[itFound->second].push_back( index - 1 );
+            }
+            _listTreeRow.reserve( count );
+            while ( stack.empty() == false )
+            {
+                const uint32 index = stack.back();
+                stack.pop_back();
+                const string_view fullName{ _listName[index].getString() };
+                const size_t      lastDot = fullName.rfind( '.' );
+                _listTreeRow.push_back( TreeRow{ _listName[index], listDepth[index], lastDot == string_view::npos ? 0u : static_cast<uint32>( lastDot + 1 ),
+                                                 listChild[index].empty() == false } );
+                for ( const uint32 child : listChild[index] )
+                {
+                    listDepth[child] = listDepth[index] + 1;
+                    stack.push_back( child );
+                }
+            }
+        }
+    }
+
+    template <typename TName>
+    bool DeclaredNameCombo<TName>::drawTree( string_view current, bool bRevealCurrent, TName& outPicked )
+    {
+        bool bPicked = false;
+        if constexpr ( std::is_same_v<TName, TagID> )
+        {
+            const optional<TName>       currentName = bRevealCurrent ? TName::Registry::find( current ) : nullopt;
+            constexpr uint32            kNoSkip     = constant::invalid_index::kUint32;
+            vector<EditorTreeNodeScope> listOpenNode;        // 연 노드(깊이만큼). 빼면 그 노드가 닫힌다
+            uint32                      skipDepth = kNoSkip; // 접힌 노드의 깊이 — 그보다 깊은 줄은 건너뛴다
+            for ( const TreeRow& row : _listTreeRow )
+            {
+                if ( skipDepth != kNoSkip && row._depth > skipDepth )
+                    continue;
+                skipDepth = kNoSkip;
+                while ( listOpenNode.size() > row._depth )
+                {
+                    listOpenNode.pop_back();
+                }
+                // 노드는 화살표만 그리고(이름표 없음, 펼침은 ImGui 가 전체 이름 id 로 기억한다) 이름은 그 뒤의 고르기 줄이다.
+                // 화살표 누름은 펴고 접기만 하고, 이름 누름은 고르고 콤보를 닫는다.
+                const utf8*        pName = row._name.getString();
+                EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, "", EditorTreeNodeFlags::None, pName };
+                desc._bLeaf                   = row._bHasChildren == false;
+                const bool bAncestorOfCurrent = currentName.has_value() && currentName->getID() != row._name.getID() && currentName->isSubtagOf( row._name );
+                if ( desc._bLeaf == false && bAncestorOfCurrent )
+                    desc._setOpen = true; // 연 프레임에 한 번 — 지금 값까지 펴 보인다
+                EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+                ImGui::SameLine();
+                const bool bSelected = current == string_view( pName );
+                {
+                    const EditorIDScope rowID( pName ); // 부모와 자식의 마지막 마디가 같아도(`Ammo.Ammo`) 고르기 줄 id 가 겹치지 않게
+                    if ( EditorWidgets::drawSelectable( { pName + row._leafOffset, bSelected } ) && bSelected == false )
+                    {
+                        outPicked = row._name;
+                        bPicked   = true;
+                    }
+                }
+                EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
+                if ( node.isOpen() )
+                    listOpenNode.push_back( std::move( node ) ); // 잎도 쌓는다(깊이를 넣지 않아 빼도 닫을 것이 없다) — 형제 줄이 같은 깊이로 맞는다
+                else
+                    skipDepth = row._depth;
+            }
         }
         return bPicked;
     }
