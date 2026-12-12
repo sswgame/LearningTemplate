@@ -104,6 +104,12 @@ namespace sw
          */
         [[nodiscard]] static optional<uint32> findRebindSlotIndex( BindingKind kind );
         /**
+         * @brief 이 종류의 슬롯이 `slot` 의 장치를 담을 수 있으면 true 입니다.
+         * @details 조합 키 · 단축키 · 2D 합성은 키보드 키만, 가상 조이스틱은 마우스 버튼만 받는다. 파일 형식이 그 슬롯을 키 · 마우스 버튼 이름으로 적으므로
+         *          리바인드가 패드 버튼을 넣으면 저장이 엉뚱한 키로 바뀐다. 리바인드와 저장(`InputMapXML`)이 이 판정 하나를 쓴다.
+         */
+        [[nodiscard]] static bool canHoldSlot( BindingKind kind, const InputSlot& slot );
+        /**
          * @brief 이번 프레임의 이동량을 내는 종류(마우스 이동, 휠)인지 묻습니다.
          * @details 이동량은 [-1, 1] 로 묶지 않고, 액션 값 단계의 전역 축 반전(`InputAccessibilitySettings::_bInvertX/Y`)도 걸지 않는다.
          *          휠 두 칸은 2 이고, 시점 반전이 확대나 핫바 방향을 뒤집지도 않는다.
@@ -289,6 +295,22 @@ namespace sw
             , _bNegate{ SW_FALSE }
             , _bJoystickAnchored{ SW_FALSE }
         {
+        }
+
+        /**
+         * @brief 맵 정의로서 같은 바인딩이면 true 입니다(재배치 판정, `InputMap::isActionRemapped`).
+         * @details 평가가 바꾸는 칸(`mutable` 앵커 · 캐시한 레이어 번호)은 보지 않는다. 칸을 더하면 여기에도 더한다.
+         */
+        bool hasSameDefinition( const ActionBinding& other ) const
+        {
+            bool bSame = _layer == other._layer && _kind == other._kind && _trigger == other._trigger && _deviceIndex == other._deviceIndex && _modifierMask == other._modifierMask;
+            for ( uint32 slotIndex = 0; bSame && slotIndex < SW_COUNT_OF( _arrSlot ); ++slotIndex )
+            {
+                bSame = _arrSlot[slotIndex] == other._arrSlot[slotIndex];
+            }
+            bSame = bSame && _stick == other._stick && _stickAxis == other._stickAxis && _deadzone == other._deadzone && _stickDeadzone == other._stickDeadzone;
+            bSame = bSame && _outerDeadzone == other._outerDeadzone && _responseExponent == other._responseExponent && _scale == other._scale && _axisScale == other._axisScale;
+            return bSame && _bScaleByDelta == other._bScaleByDelta && _bNegate == other._bNegate && _triggerSeconds == other._triggerSeconds && _tapCount == other._tapCount;
         }
 
         /**

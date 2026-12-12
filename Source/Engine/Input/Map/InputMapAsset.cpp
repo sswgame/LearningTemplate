@@ -299,9 +299,9 @@ namespace sw
     void InputMap::shadowActionDefinition( const ActionEntry& entry, const hashed_string& action )
     {
         SourceActionSnapshot snapshot;
-        snapshot._action      = action;
-        snapshot._valueType   = entry._definition._valueType;
-        snapshot._listBinding = entry._definition._listBinding;
+        snapshot._action    = action;
+        snapshot._valueType = entry._definition._valueType;
+        collectBindings( entry, snapshot._listBinding );
         _def._listSource[entry._definition._sourceIndex]._listShadowed.push_back( std::move( snapshot ) );
     }
 
@@ -316,10 +316,8 @@ namespace sw
         }
         shadowActionDefinition( *pEntry, action );
         // `layer` 를 적지 않은 덮기는 덮는 액션의 레이어에 남는다 — 차이는 키만 적으면 된다.
-        const hashed_string inheritedLayer = pEntry->_definition._listBinding.empty() ? hashed_string{} : pEntry->_definition._listBinding.front()._layer;
-        pEntry->_definition._listBinding.clear();
-        pEntry->_definition._listDefaultBinding.clear();
-        pEntry->_state._listBindingState.clear();
+        const hashed_string inheritedLayer = pEntry->_listBinding.empty() ? hashed_string{} : pEntry->_listBinding.front()._binding._layer;
+        pEntry->_listBinding.clear();
         pEntry->_definition._sourceIndex = _def._currentSourceIndex;
         pEntry->_definition._bOverride   = SW_TRUE;
         outListLoadedAction.push_back( action );
@@ -374,13 +372,13 @@ namespace sw
         if ( pEntry == nullptr )
             return 0;
         uint32 conflictCount = 0;
-        for ( uint32 bindIndex = 0; bindIndex < static_cast<uint32>( pEntry->_definition._listBinding.size() ); ++bindIndex )
+        for ( uint32 bindIndex = 0; bindIndex < static_cast<uint32>( pEntry->_listBinding.size() ); ++bindIndex )
         {
             hashed_string otherName{};
             if ( findSameLayerInputConflict( action, bindIndex, otherName ) == false )
                 continue;
             SW_LOG_ERROR_ID( "InputMap.InputMapActionUsesSame", "InputMap %#: action '%#' uses the same input as '%#' in layer '%#' - one press would fire both", sourceName, action.c_str(), otherName.c_str(),
-                             pEntry->_definition._listBinding[bindIndex]._layer.c_str() );
+                             pEntry->_listBinding[bindIndex]._binding._layer.c_str() );
             ++conflictCount;
         }
         return conflictCount;
@@ -394,33 +392,13 @@ namespace sw
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
                 continue;
-            for ( const ActionBinding& binding : pEntry->_definition._listBinding )
+            for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
             {
-                if ( reportVirtualCursorConflict( sourceName, actionName, binding ) )
+                if ( reportVirtualCursorConflict( sourceName, actionName, bindingEntry._binding ) )
                     ++conflictCount;
             }
         }
         return conflictCount;
-    }
-
-    uint32 InputMap::removeVirtualCursorConflicts( string_view sourceName, const hashed_string& action, uint32 firstIndex )
-    {
-        ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr )
-            return 0;
-        uint32 removedCount = 0;
-        for ( uint32 bindIndex = static_cast<uint32>( pEntry->_definition._listBinding.size() ); bindIndex > firstIndex; --bindIndex )
-        {
-            const uint32 removeIndex = bindIndex - 1;
-            if ( reportVirtualCursorConflict( sourceName, action, pEntry->_definition._listBinding[removeIndex] ) == false )
-                continue;
-            pEntry->_definition._listBinding.erase( pEntry->_definition._listBinding.begin() + removeIndex );
-            ++_bindingRevision;
-            pEntry->_definition._listDefaultBinding.erase( pEntry->_definition._listDefaultBinding.begin() + removeIndex );
-            pEntry->_state._listBindingState.erase( pEntry->_state._listBindingState.begin() + removeIndex );
-            ++removedCount;
-        }
-        return removedCount;
     }
 
     bool InputMap::reportVirtualCursorConflict( string_view sourceName, const hashed_string& action, const ActionBinding& binding ) const
@@ -443,10 +421,11 @@ namespace sw
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
                 continue;
-            for ( const ActionBinding& binding : pEntry->_definition._listBinding )
+            for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
             {
-                const LayerDef* pLayer = findLayer( binding._layer );
-                const bool      bFires = VectorUtil::contains( listLayer, binding._layer ) || ( pLayer != nullptr && pLayer->_bAlwaysOn == SW_TRUE );
+                const ActionBinding& binding = bindingEntry._binding;
+                const LayerDef*      pLayer  = findLayer( binding._layer );
+                const bool           bFires  = VectorUtil::contains( listLayer, binding._layer ) || ( pLayer != nullptr && pLayer->_bAlwaysOn == SW_TRUE );
                 if ( bFires && reportCursorBinding( cursor, sourceName, actionName, binding ) )
                     ++conflictCount;
             }
@@ -568,13 +547,16 @@ namespace sw
         }
 
         // 원래 차례대로 — 자기 정의(지금 맵에 있는 것, 뒤 파일이 덮거나 지운 것), 덮기, 지우기.
-        bool bAllWritten = true;
+        bool                  bAllWritten = true;
+        vector<ActionBinding> listBinding;
         for ( const hashed_string& actionName : _def._listActionName )
         {
             const ActionEntry* pEntry      = findAction( actionName );
             const bool         bFromSource = pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex;
-            if ( bFromSource && pEntry->_definition._bOverride == SW_FALSE )
-                bAllWritten = InputMapXML::writeActionElement( root, "action", actionName, pEntry->_definition._valueType, pEntry->_definition._listBinding ) && bAllWritten;
+            if ( bFromSource == false || pEntry->_definition._bOverride == SW_TRUE )
+                continue;
+            collectBindings( *pEntry, listBinding );
+            bAllWritten = InputMapXML::writeActionElement( root, "action", actionName, pEntry->_definition._valueType, listBinding ) && bAllWritten;
         }
         for ( const SourceActionSnapshot& snapshot : source._listShadowed )
         {
@@ -584,8 +566,10 @@ namespace sw
         {
             const ActionEntry* pEntry      = findAction( actionName );
             const bool         bFromSource = pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex;
-            if ( bFromSource && pEntry->_definition._bOverride == SW_TRUE )
-                bAllWritten = InputMapXML::writeActionElement( root, "override", actionName, pEntry->_definition._valueType, pEntry->_definition._listBinding ) && bAllWritten;
+            if ( bFromSource == false || pEntry->_definition._bOverride == SW_FALSE )
+                continue;
+            collectBindings( *pEntry, listBinding );
+            bAllWritten = InputMapXML::writeActionElement( root, "override", actionName, pEntry->_definition._valueType, listBinding ) && bAllWritten;
         }
         for ( const hashed_string& actionName : source._listRemove )
         {
