@@ -232,17 +232,20 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // panels.everyPanelDraws: 등록된 패널(에디터 확장 · 키트 패널 포함)을 하나씩 앞으로 꺼내 그 프레임에 창이 그려지는지 본다. 시나리오도 자체 테스트도 없는
             // 패널이 생겨도 한 번은 열려 그려진다 — 빈 상태로 열 때의 오류 로그 · 크래시를 시나리오 로그 게이트가 잡는다(언리얼 자동화의 "모든 에디터 열기" 연기 검사).
-            // 열려 있지 않던 패널은 다시 닫는다. 패널마다 kStepsPerPanel 단계다(꺼내기 요청 → 정지 대기 → 확인). 앞으로 꺼낸 탭이 다른 탭을 가리므로
-            // 순번을 맨 끝에 둔다 — 뒤에 도는 자체 테스트(콘솔 줄이 보이는지 보는 console.*)가 가려진 탭을 보지 않게.
+            // 열려 있지 않던 패널은 다시 닫는다. 단계 하나가 앞 패널을 확인 · 닫고 다음 패널의 꺼내기를 요청한 뒤 정지를 기다린다(패널마다 정지 대기 한 번).
+            // 확인과 다음 꺼내기를 다른 단계로 나누면 패널마다 프레임 하나가 더 들고, 패널이 수십 개라 케이스가 체인 시한의 큰 몫을 먹었다.
+            // 앞으로 꺼낸 탭이 다른 탭을 가리므로 순번을 맨 끝에 둔다 — 뒤에 도는 자체 테스트(콘솔 줄이 보이는지 보는 console.*)가 가려진 탭을 보지 않게.
             // ------------------------------------------------------------------------------
             struct EveryPanelTestState
             {
                 static test::TestStep runEveryPanelDraws( test::TestStepContext& context )
                 {
-                    static constexpr uint32       kStepsPerPanel = 2; // 꺼내기 요청(뒤에 정지 대기) → 확인
-                    EditorPanelRegistrySubsystem& panels         = editor::getSubsystem<EditorPanelRegistrySubsystem>();
-                    EveryPanelTestState&          probe          = context.getTestState<EveryPanelTestState>();
-                    if ( context.getStepIndex() == 0 )
+                    EditorPanelRegistrySubsystem& panels    = editor::getSubsystem<EditorPanelRegistrySubsystem>();
+                    EveryPanelTestState&          probe     = context.getTestState<EveryPanelTestState>();
+                    const uint32                  stepIndex = context.getStepIndex();
+                    if ( stepIndex > probe._listItem.size() )
+                        return test::TestStep::Done;
+                    if ( stepIndex == 0 )
                     {
                         for ( const EditorPanelEntry& entry : panels.getPanels() )
                         {
@@ -252,26 +255,23 @@ namespace sw::editor
                         if ( context.expect( probe._listItem.empty() == false, "no editor panel is registered" ) == false )
                             return test::TestStep::Done;
                     }
-                    const uint32 itemIndex = context.getStepIndex() / kStepsPerPanel;
-                    if ( itemIndex >= probe._listItem.size() )
-                        return test::TestStep::Done;
-                    const EveryPanelTestState::Item& item  = probe._listItem[itemIndex];
-                    const uint32                     phase = context.getStepIndex() % kStepsPerPanel;
-                    if ( phase == 0 )
+                    else
                     {
-                        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( item._id );
-                        return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
+                        // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
+                        const EveryPanelTestState::Item&         shown   = probe._listItem[stepIndex - 1];
+                        const ImGuiWindow*                       pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( shown._title.c_str() ).c_str() );
+                        const bool                               bDrew   = pWindow != nullptr && pWindow->LastFrameActive >= ImGui::GetFrameCount() - 1 && pWindow->DrawList->VtxBuffer.Size > 0;
+                        StringBuilder<constant::buffer::kMax256> whatBuilder;
+                        whatBuilder.appendFormat( "panel did not draw when brought to the front: %#", shown._id );
+                        const string what( whatBuilder.view() );
+                        (void)context.expect( bDrew, what.c_str() );
+                        if ( shown._bWasOpen == false )
+                            (void)panels.setPanelOpen( shown._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다
                     }
-                    // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
-                    const ImGuiWindow*                       pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( item._title.c_str() ).c_str() );
-                    const bool                               bDrew   = pWindow != nullptr && pWindow->LastFrameActive >= ImGui::GetFrameCount() - 1 && pWindow->DrawList->VtxBuffer.Size > 0;
-                    StringBuilder<constant::buffer::kMax256> whatBuilder;
-                    whatBuilder.appendFormat( "panel did not draw when brought to the front: %#", item._id );
-                    const string what( whatBuilder.view() );
-                    (void)context.expect( bDrew, what.c_str() );
-                    if ( item._bWasOpen == false )
-                        (void)panels.setPanelOpen( item._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다
-                    return test::TestStep::Continue;
+                    if ( stepIndex == probe._listItem.size() )
+                        return test::TestStep::Continue; // 마지막 패널을 닫은 프레임을 그린 뒤 끝낸다
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( probe._listItem[stepIndex]._id );
+                    return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                 }
 
             private:

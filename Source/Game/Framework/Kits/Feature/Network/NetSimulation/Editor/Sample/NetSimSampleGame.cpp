@@ -10,6 +10,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
@@ -192,6 +193,23 @@ namespace sw
                 }
                 if ( _stateWriter.writeMessage<NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::StateMessage>( body ) )
                     (void)_stateWriter.send( world.getPeers(), NetSendTarget::all() ); // 보낸 수는 쓰지 않는다 — 못 보낸 틱은 다음 틱이 덮는다
+            }
+
+            /**
+             * @brief `MovingAvatars` 는 마지막 입력이 0 이 아닌 연결 수입니다. 0 이면 서버의 위치가 멈췄다 — 시나리오가 틱 수 대신 이 값으로 멈춤을 기다린다(`editor.netsim`).
+             */
+            bool readValue( string_view key, AutomationWatchValue& outValue ) const override
+            {
+                if ( key != "MovingAvatars" )
+                    return false;
+                uint32 movingCount = 0;
+                for ( const PendingMove& pending : _listPendingMove )
+                {
+                    const bool bMoving = pending._move._x != 0.0f || pending._move._y != 0.0f;
+                    movingCount += bMoving ? 1u : 0u;
+                }
+                outValue.setNumber( static_cast<float64>( movingCount ) );
+                return true;
             }
 
         private:
