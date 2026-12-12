@@ -269,14 +269,21 @@ namespace sw
         const bool bCanDeliver = 0 < count && inventory.hasItem( itemID, count );
         if ( bCanDeliver == false )
             return 0;
-        const int32 progressedCount = _pQuestLog->notify( CreatureTownInternal::makeDeliverKind(), itemID, count );
-        if ( progressedCount > 0 )
+        // 하나씩 이 마을의 부탁에 건넨다. 물건 하나는 부탁 하나만 세고, 목표가 세지 않은 나머지는 가방에 남는다.
+        const hashed_string deliverKind = CreatureTownInternal::makeDeliverKind();
+        int32               givenCount  = 0;
+        for ( size_t requestIndex = 0; requestIndex < _listOpenRequest.size(); ++requestIndex )
         {
-            if ( inventory.consumeItem( itemID, count ) == false )
-                SW_LOG_WARNING_ID( "CreatureTown.InventoryLostBetweenHasItem", "inventory lost '%#' between hasItem and consumeItem", itemID.c_str() );
+            const hashed_string questID = _listOpenRequest[requestIndex];
+            while ( givenCount < count && _pQuestLog->notifyQuest( questID, deliverKind, itemID, 1 ) > 0 )
+            {
+                ++givenCount;
+            }
         }
+        if ( givenCount > 0 && inventory.consumeItem( itemID, givenCount ) == false )
+            SW_LOG_WARNING_ID( "CreatureTown.InventoryLostBetweenHasItem", "inventory lost '%#' between hasItem and consumeItem", itemID.c_str() );
         collectCompletedRequests();
-        return progressedCount;
+        return givenCount;
     }
 
     CreatureAbilityResult CreatureTown::useAbility( const hashed_string& speciesID, const hashed_string& abilityID, int32 x, int32 y, Inventory& yieldInventory )

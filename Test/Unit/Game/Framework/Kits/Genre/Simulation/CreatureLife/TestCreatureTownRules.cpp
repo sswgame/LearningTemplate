@@ -5,6 +5,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
@@ -23,7 +24,7 @@ namespace
     <Key symbol="T" object="tree"/>
     <Row cells="T"/>
   </Habitat>
-  <Species id="sprout" name="Sprout" habitats="grove" chance="1" abilities="plant"/>
+  <Species id="sprout" name="Sprout" habitats="grove" chance="1" abilities="plant" requests="berries,more_berries"/>
   <Ability id="plant" uses="2"><Rule from="empty" to="tree"/></Ability>
   <Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal>
 </CreatureLifeCatalog>)";
@@ -134,6 +135,42 @@ SW_TEST_CASE_F( CreatureTownRulesTest, GiftTakesOneItemOncePerDay )
     // 빌린 평판의 카탈로그에 이 종의 세력이 없으면 호감도 단계도 없다(값을 지어내지 않는다)
     SW_EXPECT_TRUE( _town.getFriendshipTier( kSprout ).empty() );
     SW_EXPECT_EQUAL( 10, _town.getFriendship( kSprout ) ); // 선물 하나
+}
+
+/**
+ * @brief [CreatureTownRulesTest] 결함: 건넨 수를 모두 가방에서 뺐고(목표가 셋이어도 다섯을 뺐다) 물건 하나가 열린 부탁 모두를 세었다. 부탁마다 목표가 센 개수만 뺀다
+ */
+SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
+{
+    sw::QuestCatalog quests;
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="berries"><Stage id="bring" next="end"><Objective kind="Deliver" target="berry" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="more_berries"><Stage id="bring" next="end"><Objective kind="Deliver" target="berry" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                  "CreatureTownRulesTest" ) );
+    _questLog.initialize( quests );
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
+    sw::Inventory inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( items, 10 ) );
+    const sw::hashed_string deliveredItem{ "berry" };
+    SW_REQUIRE_EQUAL( 7, inventory.addItem( deliveredItem, 7 ) );
+    attractSprout();
+    SW_REQUIRE_TRUE( _town.startRequest( kSprout, "berries" ) == sw::CreatureRequestResult::Ok );
+    SW_REQUIRE_TRUE( _town.startRequest( kSprout, "more_berries" ) == sw::CreatureRequestResult::Ok );
+
+    // 두 개는 먼저 받은 부탁 하나만 센다.
+    SW_EXPECT_EQUAL( 2, _town.deliverItem( deliveredItem, 2, inventory ) );
+    SW_EXPECT_EQUAL( 5, inventory.getItemCount( deliveredItem ) );
+    SW_EXPECT_TRUE( _questLog.getStatus( "berries" ) == sw::QuestStatus::Completed );
+    SW_EXPECT_TRUE( _questLog.getStatus( "more_berries" ) == sw::QuestStatus::Active );
+
+    // 다섯을 내밀어도 남은 부탁이 세는 셋만 뺀다.
+    SW_EXPECT_EQUAL( 3, _town.deliverItem( deliveredItem, 5, inventory ) );
+    SW_EXPECT_EQUAL( 2, inventory.getItemCount( deliveredItem ) );
+    SW_EXPECT_TRUE( _questLog.getStatus( "more_berries" ) == sw::QuestStatus::Completed );
+    SW_EXPECT_EQUAL( 0, _town.deliverItem( deliveredItem, 2, inventory ) ); // 열린 부탁이 없다
+    SW_EXPECT_EQUAL( 2, inventory.getItemCount( deliveredItem ) );
 }
 
 namespace

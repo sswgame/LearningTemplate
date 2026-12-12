@@ -212,8 +212,8 @@ namespace sw
         CreatureInteractResult giveGift( const hashed_string& speciesID, const hashed_string& itemID, Inventory& inventory );
         CreatureRequestResult  startRequest( const hashed_string& speciesID, const hashed_string& questID );
         /**
-         * @brief 부탁의 `Deliver` 목표에 아이템을 건넵니다. 목표가 그것을 세었을 때만 @p inventory 에서 뺍니다.
-         * @return 진행한 목표 수이다(0 이면 아무것도 빼지 않았다).
+         * @brief 이 마을이 받은 부탁의 `Deliver` 목표에 아이템을 하나씩 건넵니다. 목표가 센 개수만 @p inventory 에서 빼고, 하나는 부탁 하나만 센다.
+         * @return 건넨 개수이다(0 이면 아무것도 빼지 않았다).
          */
         int32 deliverItem( const hashed_string& itemID, int32 count, Inventory& inventory );
         /** @brief 능력으로 셀을 바꿉니다. 얻은 아이템은 @p yieldInventory 에 넣습니다. */
