@@ -39,7 +39,7 @@ namespace sw
         void startSession();
 
     private:
-        PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Tooltip = "Seconds the session may stay ended before the next one starts" )
+        PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Tooltip = "Seconds the session may stay ended before the next one starts", Units = s )
         Duration _restartDelaySeconds;
 
         PROPERTY( Transient )

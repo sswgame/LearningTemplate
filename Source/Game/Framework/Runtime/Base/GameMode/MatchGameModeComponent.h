@@ -70,7 +70,7 @@ namespace sw
         void finishMinigame();
 
     private:
-        PROPERTY( Category = "Match", DisplayName = "Result Hold", Tooltip = "Seconds the result stays on screen before the minigame finishes", Min = 0.0 )
+        PROPERTY( Category = "Match", DisplayName = "Result Hold", Tooltip = "Seconds the result stays on screen before the minigame finishes", Min = 0.0, Units = s )
         Duration _resultHoldSeconds;
 
         PROPERTY( RuntimeState )

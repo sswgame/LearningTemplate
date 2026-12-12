@@ -57,7 +57,7 @@ from refactor.rename_scan import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
 )
-from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
+from refactor.serialized_rename import add_duration_units, collect_reflected_properties, plan_serialized_rename, replace_serialized_name
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN, is_reflection_input
 from lint.rules.naming_words import get_banned_new_name
 
@@ -596,8 +596,11 @@ class RenameSymbolCommand(Command):
         parser.add_argument("--allow-common-name", action="store_true", help="짧거나 흔한 이름도 바꾼다")
         parser.add_argument("--include-shader-code", action="store_true", help="셰이더(.hlsl · .hlsli) 코드의 같은 철자도 C++ 와 같은 이름으로 보고 바꾼다")
         parser.add_argument("--no-ban", action="store_true", help="옛 이름을 금지 이름 표에 올리지 않는다(지역 변수 — 옛 철자가 다른 뜻으로 다시 쓰일 수 있다)")
+        parser.add_argument("--add-duration-units", action="store_true", help="일회용 이전: Duration 칸 PROPERTY 에 이름 접미의 Units 를 더한다(쌍을 받지 않는다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        if args.add_duration_units:
+            return add_all_duration_units(context.root, args.dry_run)
         list_pair: list[dict] = read_pair_table(Path(args.pairs), [context.root, context.main_root]) if args.pairs else []
         for text in args.pair:
             old, separator, new = text.partition("=")
@@ -612,6 +615,31 @@ class RenameSymbolCommand(Command):
         if not list_pair:
             self.parser.error("Old=New 쌍이나 --pairs 표(저장소 밖)를 주거나, 금지 이름 표로 다시 돌릴 때는 --reapply 만 준다")
         return rename_all(context.root, list_pair, args, load_external_index(context.main_root))
+
+
+def add_all_duration_units(root: Path, dry_run: bool) -> int:
+    """리플렉션 입력마다 `add_duration_units` 를 적용한다. 고칠 수 없는 칸이 하나라도 있으면 아무것도 쓰지 않고 멈춘다."""
+    map_write: dict[Path, str] = {}
+    count_added = 0
+    list_problem: list[str] = []
+    for path in list_tracked_text(root, CPP_SUFFIX):
+        raw = read_text(path)
+        text, list_added, list_bad = add_duration_units(raw)
+        relative = path.relative_to(root).as_posix()
+        list_problem += [f"{relative}:{entry}" for entry in list_bad]
+        count_added += len(list_added)
+        if text != raw:
+            map_write[path] = text
+    for problem in list_problem:
+        print(f"{TAG} {problem}", file=sys.stderr)
+    print(f"{TAG} Duration 칸 {count_added} 개 · 파일 {len(map_write)} 개에 Units 를 더한다, 고칠 수 없는 칸 {len(list_problem)} 개")
+    if list_problem:
+        return ExitCode.FAILURE
+    if dry_run:
+        return ExitCode.PASSED
+    for path, text in map_write.items():
+        write_text(path, text)
+    return format_changed(root, sorted(map_write))
 
 
 def read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:

@@ -38,7 +38,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{}; ///< 미니 게임 이름이다(게임이 읽는다)
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _timeLimitSeconds{}; ///< 0 이면 제한이 없다
         PROPERTY( Min = 0 )
         int32 _scoreLimit{ 0 }; ///< 0 이면 제한이 없다

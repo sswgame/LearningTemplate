@@ -24,21 +24,21 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 0.05, Max = 2.0, Tooltip = "Longest gap between the two presses of a double click (also the DoubleTap and MultiTap window of a binding without its own time)" )
+        PROPERTY( Required, Min = 0.05, Max = 2.0, Tooltip = "Longest gap between the two presses of a double click (also the DoubleTap and MultiTap window of a binding without its own time)", Units = s )
         Duration _doubleClickSeconds{};
         PROPERTY( Required, Min = 0.0, Max = 64.0, Tooltip = "Pointer travel in pixels allowed between the two presses of a mouse double click" )
         float32 _doubleClickMaxDistance{ 0.0f };
         PROPERTY( Required, Min = 0.0, Max = 64.0, Tooltip = "Pointer travel in pixels that turns a press into a drag (Click and Drag triggers, editor UI)" )
         float32 _dragThreshold{ 0.0f };
-        PROPERTY( Required, Min = 0.05, Max = 10.0, Tooltip = "Hold time of HoldThreshold and HoldAndRelease bindings without their own time" )
+        PROPERTY( Required, Min = 0.05, Max = 10.0, Tooltip = "Hold time of HoldThreshold and HoldAndRelease bindings without their own time", Units = s )
         Duration _holdThresholdSeconds{};
-        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Longest press that still counts as a Tap for a binding without its own time" )
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Longest press that still counts as a Tap for a binding without its own time", Units = s )
         Duration _tapMaxSeconds{};
-        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Interval between Pulse fires for a binding without its own time" )
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Interval between Pulse fires for a binding without its own time", Units = s )
         Duration _pulseIntervalSeconds{};
-        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Delay before a held Repeat binding starts repeating (UI navigation)" )
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Delay before a held Repeat binding starts repeating (UI navigation)", Units = s )
         Duration _navRepeatDelaySeconds{};
-        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Interval between Repeat fires once repeating" )
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Interval between Repeat fires once repeating", Units = s )
         Duration _navRepeatRateSeconds{};
         PROPERTY( Required, Min = 0.0, Max = 0.9, Tooltip = "Inner deadzone of a gamepad stick binding that does not write its own deadzone" )
         float32 _stickDeadzone{ 0.0f };

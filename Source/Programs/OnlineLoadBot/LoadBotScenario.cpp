@@ -14,7 +14,7 @@
 #include <iterator>
 
 // 단계의 칸은 동작 종류마다 리플렉션 구조체 하나다. 받는 키 · 필수 · 범위는 그 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
-// 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸은 C++ 이름도 단위 접미(`Ms`)로 끝난다 — 리플렉션이 그 접미로 단위를 정한다.
+// 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
 namespace sw
 {
     /** @brief `login` · `matchmaking_queue` 의 칸입니다. 로그인 방식의 허용 값은 동작 표가 본다. */
@@ -33,9 +33,9 @@ namespace sw
     struct LoadBotWaitParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_minMs" )
+        PROPERTY( Required, ExternalKey = "_minMs", Units = ms )
         Duration _minMs{};
-        PROPERTY( ExternalKey = "_maxMs" )
+        PROPERTY( ExternalKey = "_maxMs", Units = ms )
         optional<Duration> _maxMs{};
 
         void applyTo( LoadBotStep& outStep ) const
@@ -151,7 +151,7 @@ namespace sw
     struct LoadBotTimeoutParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_timeoutMs" )
+        PROPERTY( Required, ExternalKey = "_timeoutMs", Units = ms )
         Duration _timeoutMs{};
 
         void applyTo( LoadBotStep& outStep ) const
@@ -192,7 +192,7 @@ namespace sw
         string _asset{};
         PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
         int64 _amount{ 1 };
-        PROPERTY( Required, ExternalKey = "_timeoutMs" )
+        PROPERTY( Required, ExternalKey = "_timeoutMs", Units = ms )
         Duration _timeoutMs{};
 
         void applyTo( LoadBotStep& outStep ) const
@@ -259,7 +259,7 @@ namespace sw
         string _executor{};
         PROPERTY( ExternalKey = "_arrivalRatePerSecond" )
         optional<int32> _arrivalRatePerSecond{};
-        PROPERTY( ExternalKey = "_gracefulStopMs" )
+        PROPERTY( ExternalKey = "_gracefulStopMs", Units = ms )
         optional<Duration> _gracefulStopMs{};
     };
 } // namespace sw

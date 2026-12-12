@@ -111,7 +111,7 @@ namespace sw
         int32 _botCount{ 2 };
         PROPERTY( Category = "Match", DisplayName = "Round Limit", Tooltip = "The series ends after this many rounds even without a winner", Min = 1 )
         int32 _roundLimit{ 5 };
-        PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1 )
+        PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1, Units = s )
         Duration _intermissionSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Match", DisplayName = "Seed" )
         uint32 _seed{ GameRandom::kDefaultSeed };

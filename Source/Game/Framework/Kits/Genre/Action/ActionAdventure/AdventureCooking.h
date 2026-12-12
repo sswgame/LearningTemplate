@@ -43,7 +43,7 @@ namespace sw
         float32 _tier2Potency{ 4.0f }; ///< 세기 합이 이만큼이면 2단계
         PROPERTY( Name = "tier3", Min = "_tier2Potency" )
         float32 _tier3Potency{ 7.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _maxDurationSeconds{ Duration::fromSeconds( 1800 ) };
     };
 } // namespace sw
@@ -65,7 +65,7 @@ namespace sw
         hashed_string _effect{};
         PROPERTY( Min = 0.0 )
         float32 _potency{ 0.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _durationSeconds{};
         PROPERTY( Name = "hearts", Min = 0 )
         int32 _heartQuarters{ 0 };
@@ -88,7 +88,7 @@ namespace sw
         hashed_string _dubiousDish{ "dubiousFood" }; ///< 서로 다른 효과가 섞였을 때의 요리
         PROPERTY( Min = 0.0 )
         float32 _heartScale{ 2.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _durationPerIngredientSeconds{ Duration::fromSeconds( 30 ) }; ///< 효과 요리에서 재료 하나마다 더하는 시간
         PROPERTY( Name = "maxIngredients", Min = 1 )
         int32 _maxIngredientCount{ 5 };

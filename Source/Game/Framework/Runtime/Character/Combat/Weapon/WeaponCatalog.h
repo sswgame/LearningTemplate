@@ -70,9 +70,9 @@ namespace sw
         hashed_string _reloadSound{}; ///< 재장전을 시작할 때
         PROPERTY()
         hashed_string _emptySound{}; ///< 탄창도 예비탄도 없는 총의 방아쇠를 새로 당겼을 때
-        PROPERTY( Min = 0.01 )
+        PROPERTY( Min = 0.01, Units = s )
         Duration _fireIntervalSeconds{ Duration::fromSeconds( 0.1 ) }; ///< 발사 사이 최소 간격
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _reloadTimeSeconds{ Duration::fromSeconds( 1.8 ) };
         PROPERTY( Min = 0.0 )
         Radians _minSpread{ Radians::fromDegrees( 0.5f ) }; ///< 가만히 쏠 때의 원뿔 반각. 데이터 · 범위는 도다(`Radians`)

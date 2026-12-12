@@ -92,7 +92,7 @@ namespace sw
         PROPERTY()
         string _onlineHubServerID; ///< 매치를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름(서버 조립 `gameConnect` 의 `_serverName`). 접속한 허브가 없는 게임은 적지 않는다
 
-        PROPERTY()
+        PROPERTY( Units = s )
         Duration _onlineHubReconnectSeconds{ Duration::zero() }; ///< 허브 서버에 다시 붙기를 기다리는 최대 초(잃은 허브 · 매치에서 돌아오는 길). 넘으면 서버의 월드를 떠난다. 0 이면 다시 붙지 않는다
 
         PROPERTY()

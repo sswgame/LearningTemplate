@@ -210,9 +210,9 @@ namespace sw
         JRPGBattleRules _battleSettings{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Windows", Tooltip = "Windows that count as a timed hit or block; empty = rounds run without timing" )
         vector<TimingWindow> _listTimingWindow{};
-        PROPERTY( Category = "Timing", DisplayName = "Timing Target", Tooltip = "Time after a swing starts at which to press", Min = 0.0 )
+        PROPERTY( Category = "Timing", DisplayName = "Timing Target", Tooltip = "Time after a swing starts at which to press", Min = 0.0, Units = s )
         Duration _timingTargetSeconds{ Duration::fromMilliseconds( 400 ) };
-        PROPERTY( Category = "Timing", DisplayName = "Timing Duration", Tooltip = "Time one swing waits for the press", Min = 0.1 )
+        PROPERTY( Category = "Timing", DisplayName = "Timing Duration", Tooltip = "Time one swing waits for the press", Min = 0.1, Units = s )
         Duration _timingDurationSeconds{ Duration::fromMilliseconds( 700 ) };
         PROPERTY( Category = "Battle", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };

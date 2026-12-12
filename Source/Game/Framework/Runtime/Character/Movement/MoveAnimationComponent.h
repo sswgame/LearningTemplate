@@ -56,7 +56,7 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Animation", DisplayName = "Speed Parameter", Tooltip = "Animator float parameter that receives the horizontal speed (m/s)" )
         hashed_string _speedParameter{};
-        PROPERTY( Category = "Animation", DisplayName = "Smoothing", Tooltip = "Time constant of the speed smoothing; 0 uses each frame's speed", Min = 0.0 )
+        PROPERTY( Category = "Animation", DisplayName = "Smoothing", Tooltip = "Time constant of the speed smoothing; 0 uses each frame's speed", Min = 0.0, Units = s )
         Duration _smoothingSeconds{ Duration::fromSeconds( 0.15 ) };
         PROPERTY( Category = "Facing", DisplayName = "Face Min Speed", Tooltip = "Turns toward the motion above this speed; slower keeps the facing", Min = 0.0, Units = m )
         float32 _faceMinSpeed{ 0.2f };

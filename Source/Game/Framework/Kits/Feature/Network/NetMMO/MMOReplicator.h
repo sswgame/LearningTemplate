@@ -438,7 +438,7 @@ namespace sw
     struct SW_KIT_API MMOClientViewDesc
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _cellHoldTimeoutSeconds{}; ///< 셀이 오르기를 기다리며 복제 객체를 보류하는 최대 시간. 넘으면 경고하고 동적 복제 객체는 보이고 정적 복제 객체는 사라짐이 올 때까지 계속 보류한다
     };
 } // namespace sw

@@ -201,7 +201,7 @@ namespace sw
         float32 _playerPoiseDamage{ 10.0f };
         PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _playerReach{ 2.0f };
-        PROPERTY( Category = "Player", DisplayName = "Attack Interval", Min = 0.05 )
+        PROPERTY( Category = "Player", DisplayName = "Attack Interval", Min = 0.05, Units = s )
         Duration _playerAttackIntervalSeconds{ Duration::fromMilliseconds( 350 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Min = 0.0 )
         float32 _enemyDamage{ 10.0f };
@@ -211,11 +211,11 @@ namespace sw
         float32 _bossDamageTakenScale{ 0.4f };
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _enemyReach{ 1.8f };
-        PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05 )
+        PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05, Units = s )
         Duration _enemyStartupSeconds{ Duration::fromMilliseconds( 500 ) };
-        PROPERTY( Category = "Enemy", DisplayName = "Interval", Min = 0.05 )
+        PROPERTY( Category = "Enemy", DisplayName = "Interval", Min = 0.05, Units = s )
         Duration _enemyIntervalSeconds{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Category = "Result", DisplayName = "Respawn Delay", Min = 0.05 )
+        PROPERTY( Category = "Result", DisplayName = "Respawn Delay", Min = 0.05, Units = s )
         Duration _respawnDelaySeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
         uint32 _seed{ 7 };

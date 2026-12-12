@@ -77,7 +77,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
 - **래칫**(`Config/Rules/Lint/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
-- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 시간은 `GameSeconds` · `RealSeconds` · `StepSeconds`(`Core/Time/TimeSeconds.h`). 리플렉션 `Duration` 칸은 이름에 단위 꼬리를 둔다(정수 · 실수 칸은 단위가 섞여도 ms · 초 혼동을 컴파일이 못 잡는다).
+- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 시간은 `GameSeconds` · `RealSeconds` · `StepSeconds`(`Core/Time/TimeSeconds.h`). 리플렉션 `Duration` 칸(값 · 컨테이너 원소)은 `PROPERTY( Units = ns | us | ms | s | min | h )` 로 데이터 · 인스펙터의 수가 무슨 단위인지 적는다(없으면 파서 오류, 언리얼 `ForceUnits`). 칸 이름에서 단위를 짐작하지 않는다.
 
 ## Errors
 

@@ -37,8 +37,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "GPU frame time budget in ms (> 0)" )
-        Duration _budgetMs{}; ///< 설정 글은 칸 이름의 단위(ms)로 센 수다(`PropertySerializer::readKeyUnitDuration`)
+        PROPERTY( Required, Tooltip = "GPU frame time budget in ms (> 0)", Units = ms )
+        Duration _budgetMs{}; ///< 설정 글은 `Units`(ms)로 센 수다(`PropertySerializer::readKeyUnitDuration`)
         PROPERTY( Required, Tooltip = "Lowest auto render scale, in (0, 1]" )
         float32 _minScale{ 0.0f };
         PROPERTY( Required, Tooltip = "Scale removed per step when the budget is broken (> 0)" )

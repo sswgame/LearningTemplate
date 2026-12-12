@@ -7725,6 +7725,13 @@
     "removeHiddenViews": "SimulationViewSync::endCollect — 이번에 보이지 않은 슬롯은 정본이 비운다",
     "readPackedIdentity": "AssetIdentityRules::readIdentity( absPath, assetID, &AssetIO::readTextFile ) — 넘기기만 하는 래퍼였다. 디스크 입구를 호출처가 직접 넘긴다",
     "kSourceTreeMarker": "config::kFileSourceTree — 위쪽 폴더의 빌드 파일 이름(CMakeLists.txt)으로 소스 트리를 짐작하지 않는다. configure 가 Bin 에 쓴 소스 트리 파일을 읽는다(ProcessRoots::findSourceTreeRoot)",
+    "isDurationNameAllowed": "DeclarationValidator::isDurationUnitDeclared — Duration 칸의 단위는 이름 접미가 아니라 PROPERTY( Units = … ) 가 정한다(언리얼 ForceUnits)",
+    "findKeyUnitNanoseconds": "ReflectUnit::getNanosecondsOf — 이름 접미에서 시간 단위를 짐작하지 않는다. 리플렉션 칸은 PropertyMetadata::_unit, 손으로 읽는 키는 부르는 쪽이 단위를 적는다",
+    "parseKeyUnit": "Duration::fromKeyUnit — 키 이름이 아니라 부르는 쪽이 준 단위(나노초 수)로 읽는다",
+    "findSiteKeyUnitNanoseconds": "findSiteDurationUnitNanoseconds — 범위를 받는 칸의 Units 로 센다(CodeGeneratorProperty)",
+    "kIsReadableMember": "kIsReadableValue — JSON 멤버의 Duration 은 단위를 받는 readMember( key, requirement, unitNanoseconds, Duration& ) 로 읽는다",
+    "findDurationKeyUnit": "PropertyInfo::getDurationKeyUnit — 등록 때 이름을 보지 않고 메타데이터의 Units 를 읽는다",
+    "_durationKeyUnit": "PropertyInfo::getDurationKeyUnit — 단위는 PropertyMetadata::_unit 하나에 둔다(원소 칸 사본도 같은 단위)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

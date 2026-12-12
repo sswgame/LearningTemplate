@@ -360,7 +360,7 @@ namespace sw
         float2 _regionSize{ 0.0f, 0.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Cell Size", Min = 4.0, Units = m, Tooltip = "Culling cell (one instance batch per mesh and cell)" )
         float32 _cellSize{ 32.0f };
-        PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut" )
+        PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut", Units = s )
         Duration _regrowSeconds{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags;

@@ -35,7 +35,7 @@ namespace sw
         string _keySecretEnvironment{};
         PROPERTY()
         bool _bSandbox{ false };
-        PROPERTY( Min = 60 )
+        PROPERTY( Min = 60, Units = s )
         Duration _reportPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         PROPERTY( Required )
         string _buyerBinding{};
@@ -56,7 +56,7 @@ namespace sw
         string _serviceAccountEnvironment{};
         PROPERTY( Name = "tokenUrl" )
         string _tokenURL{};
-        PROPERTY( Min = 60 )
+        PROPERTY( Min = 60, Units = s )
         Duration _voidedPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         PROPERTY( Required )
         string _buyerBinding{};
@@ -83,7 +83,7 @@ namespace sw
         string _rootCertificateFile{};
         PROPERTY()
         bool _bSandbox{ false };
-        PROPERTY( Min = 60 )
+        PROPERTY( Min = 60, Units = s )
         Duration _historyPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         PROPERTY( Required )
         string _buyerBinding{};

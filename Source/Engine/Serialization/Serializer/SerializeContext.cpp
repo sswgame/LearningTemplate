@@ -221,7 +221,7 @@ namespace sw
 
             /**
              * @brief 칸 이름이 없는 시간 길이 글은 단위를 붙인 정수 나노초(`1500000ns`)입니다. 단위 없는 수는 거절한다 — 몇 단위인지 짐작하지 않는다.
-             * @details JSON · XML 의 칸은 이 처리기 대신 칸 이름의 단위로 읽고 쓴다(`PropertySerializer::readKeyUnitDuration`).
+             * @details JSON · XML 의 칸은 이 처리기 대신 칸의 `Units` 로 읽고 쓴다(`PropertySerializer::readKeyUnitDuration`).
              */
             static string writeDurationText( const void* pPointer )
             {
@@ -245,7 +245,7 @@ namespace sw
 
             /**
              * @brief 시각 글은 틱 수 정수입니다(`1700000000000`). int64 칸과 같은 글이라 int64 에서 시각 형식으로 옮긴 칸의 JSON · XML 이 그대로 읽힌다.
-             * @details 단위는 형식(`UnixMilliseconds` · `MonotonicNanoseconds`)이 든다 — 칸 이름 접미로 고르는 길이(`readKeyUnitDuration`)는 시간 길이에만 있다.
+             * @details 단위는 형식(`UnixMilliseconds` · `MonotonicNanoseconds`)이 든다 — 칸의 `Units` 로 고르는 길(`readKeyUnitDuration`)은 시간 길이에만 있다.
              */
             template <typename T>
             static string writeTimePointText( const void* pPointer )

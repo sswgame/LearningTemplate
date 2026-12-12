@@ -115,10 +115,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Units = ms )
         Duration _reopenFirstDelayMs{}; ///< 첫 다시 열기 간격의 위 끝(ms) — 첫 시도는 [0, 이 값] 안이다
 
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Units = ms )
         Duration _reopenMaxDelayMs{}; ///< 다시 열기 간격의 상한(ms). `_reopenFirstDelayMs` 이상이어야 한다(`validate`)
 
         /**
@@ -129,7 +129,7 @@ namespace sw
         uint32 _clipCacheMegabytes{};
 
         /** @brief 음악을 다른 곡으로 바꿀 때 앞 곡이 사라지고 새 곡이 들어오는 시간(초)입니다. 0 이면 바로 끊고 바꾼다. */
-        PROPERTY( Required, Min = 0.0, Max = 60.0 )
+        PROPERTY( Required, Min = 0.0, Max = 60.0, Units = s )
         Duration _musicCrossfadeSeconds{};
 
         /** @brief 한 프레임에 가림을 다시 측정하는 에미터 수입니다(레이 셋씩). 에미터가 더 많으면 프레임마다 돌아가며 잰다. */
@@ -173,11 +173,11 @@ namespace sw
         float32 _rollMinSpeed{};
         PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "A body rolls while the slip speed stays below this share of its speed along the surface (angular speed x radius ~ speed)" )
         float32 _rollMaxSlipRatio{};
-        PROPERTY( Required, Min = 0.0, Tooltip = "Shortest time between two Impact reactions of the same body pair" )
+        PROPERTY( Required, Min = 0.0, Tooltip = "Shortest time between two Impact reactions of the same body pair", Units = s )
         Duration _repeatIntervalSeconds{};
         PROPERTY( Required, Min = 1, Max = 256, Tooltip = "Slide and Roll loop voices held at once; contacts beyond this stay silent" )
         uint32 _maxLoopVoices{};
-        PROPERTY( Required, Min = 0.0, Tooltip = "Fade of a Slide or Roll loop when its contact ends" )
+        PROPERTY( Required, Min = 0.0, Tooltip = "Fade of a Slide or Roll loop when its contact ends", Units = s )
         Duration _loopFadeSeconds{};
         PROPERTY( Required, Tooltip = "Sound parameter the loop events map to volume and pitch (contact speed in m/s)" )
         hashed_string _speedParameter{};
@@ -239,11 +239,11 @@ namespace sw
         uint32 _maxVisibleLineCount{};
 
         /** @brief 한 줄이 보이는 최소 시간(초)입니다. 짧은 대사 · 빨리 끝난 음성도 이만큼은 읽게 둔다. */
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _minDisplaySeconds{};
 
         /** @brief 글자(코드 포인트) 하나의 읽기 시간(초)입니다. 읽기 시간은 max( 최소 표시 시간, 글자 수 × 이 값 ) 이다. */
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _readingPerCharacterSeconds{};
 
         /** @brief 크기 설정 칸 수입니다 — 사용자 설정 `accessibility.subtitleSize` 의 선택지(작게 · 보통 · 크게)와 같다. */
@@ -290,7 +290,7 @@ namespace sw
 
         PROPERTY( Min = 1 )
         uint32 _stackDepthLimit{}; ///< 쌓을 수 있는 미니게임 칸 수. 0 이면(키가 없다) 진입이 오류로 진다 — 기본값으로 메우지 않는다
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _subLevelReadySeconds{}; ///< 넷 세션의 서버가 하위 레벨 미니게임을 짓기 전에 클라이언트가 맵을 다 읽기를 기다리는 한도(초) — 답하지 않는 연결 하나가 서버를 붙잡지 못한다. 0 이면(키가 없다) 세션 중 진입이 오류로 진다
 
         SW_SUBSYSTEM_SLOT_CONST( MinigameSettings, Required );
@@ -314,7 +314,7 @@ namespace sw
         uint32 _maxResponseHeaderBytes{}; ///< 상태 줄 + 헤더(빈 줄까지)의 바이트 상한 — chunked 의 구간 머리 · 트레일러에도 같은 상한
         PROPERTY( Min = 1 )
         uint32 _maxResponseBodyBytes{}; ///< 본문 바이트 상한(Content-Length · chunked 합 · 닫힘까지 모두)
-        PROPERTY( Min = 1, Max = 600000 )
+        PROPERTY( Min = 1, Max = 600000, Units = ms )
         Duration _requestTimeoutMs{}; ///< 잇기부터 응답 끝까지의 시한(요청 하나, 10 분까지 — 기다림 함수의 int32 ms 안)
     };
 } // namespace sw
@@ -889,14 +889,14 @@ namespace sw
         uint32 _uploadMegabytesPerFrame{};
 
         /** @brief 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary`)를 디스크에 저장하는 주기(초)입니다. 종료 전에 죽어도 그 주기 앞까지의 컴파일이 남는다(R-13). */
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Units = s )
         Duration _pipelineCacheSaveIntervalSeconds{};
 
         /**
          * @brief GPU 대기 하나(펜스 · 이벤트 쿼리 · 퓨처)의 제한 시간(초)입니다. 넘기면 GPU 가 멈춘 것으로 보고 장치 소실 경로로 넘긴다(`IRHIDevice::waitForGPU`).
          * @details Windows TDR 기본값(2 초)보다 넉넉히 둔다. 소프트웨어 래스터라이저(WARP · lavapipe)의 무거운 프레임도 넘지 않는 길이다.
          */
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Units = s )
         Duration _gpuWaitTimeoutSeconds{};
 
         /**
@@ -1133,14 +1133,14 @@ namespace sw
          * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`TimeRolloverUtil::fold`).
          * @details 셰이더 칸이 float32 라 접지 않으면 긴 실행에서 시간이 끊긴다(감사 C-12). 주기마다 한 번 시간이 0 으로 돌아간다 — Godot `time_rollover_secs` 와 같은 값이다.
          */
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Units = s )
         Duration _shaderTimeRolloverSeconds{};
 
         /**
          * @brief 모듈 언로드 · 종료 앞에서 남은 태스크를 기다리는 한도(초)입니다(`GameHostLoop::flushRenderWorkers`).
          * @details 넘기면 남은 태스크 수와 이름 하나를 적고 프로세스를 멈춘다. 그대로 언로드하면 도는 태스크가 해제된 모듈 코드를 실행하고, 끝없이 기다리면 말없이 매달린다.
          */
-        PROPERTY( Min = 1, Max = 3600 )
+        PROPERTY( Min = 1, Max = 3600, Units = s )
         Duration _moduleUnloadTaskWaitSeconds{};
 
         /**

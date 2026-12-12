@@ -49,10 +49,10 @@ namespace sw
         PROPERTY( Required )
         ServiceTTLConfig _closedSessionTTL{};
         /** @brief 신청이 답을 기다리는 시간입니다. 지나면 거래가 닫힌다. */
-        PROPERTY( Required, Min = 1000, Max = 600000 )
+        PROPERTY( Required, Min = 1000, Max = 600000, Units = ms )
         Duration _inviteTimeoutMs{};
         /** @brief 수락한 거래가 움직임 없이 열려 있을 수 있는 시간입니다. 지나면 거래가 닫힌다. */
-        PROPERTY( Required, Min = 1000, Max = 3600000 )
+        PROPERTY( Required, Min = 1000, Max = 3600000, Units = ms )
         Duration _idleTimeoutMs{};
     };
 

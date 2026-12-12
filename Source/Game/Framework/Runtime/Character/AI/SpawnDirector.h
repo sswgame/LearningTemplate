@@ -48,7 +48,7 @@ namespace sw
         float32 _cost{ 1.0f };
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _minTimeSeconds{}; ///< 이 시각 전에는 내지 않는다
         /** @brief `_max` 가 이 값이면 동시에 살아 있는 수에 상한이 없다. */
         static constexpr int32 kUnlimitedAlive = -1;
@@ -96,9 +96,9 @@ namespace sw
         float32 _startBudget{ 0.0f };
         PROPERTY()
         bool _bRefund{ SW_FALSE };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _minIntervalSeconds{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Min = "_minIntervalSeconds" )
+        PROPERTY( Min = "_minIntervalSeconds", Units = s )
         Duration _maxIntervalSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = -1 )
         int32 _maxAlive{ SpawnEntryDef::kUnlimitedAlive }; ///< 모든 항목을 합친 동시 상한(`kUnlimitedAlive` 이면 없음)

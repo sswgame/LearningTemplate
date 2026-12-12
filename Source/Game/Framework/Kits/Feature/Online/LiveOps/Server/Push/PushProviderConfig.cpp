@@ -51,7 +51,7 @@ namespace sw
         string _topic{};
         PROPERTY( Name = "sendUrl" )
         string _sendBaseURL{};
-        PROPERTY( Required, Min = 1200, Max = 2400 )
+        PROPERTY( Required, Min = 1200, Max = 2400, Units = s )
         Duration _tokenRefreshMinSeconds{};
     };
 

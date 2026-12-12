@@ -86,9 +86,9 @@ namespace sw
         FloatCurve _opacityOverLife{};
         PROPERTY( Category = "Afterimage", DisplayName = "Color", Tooltip = "Tint and starting alpha" )
         SRGBColor _color{ 1.0f, 1.0f, 1.0f, 0.5f };
-        PROPERTY( Category = "Afterimage", DisplayName = "Capture Period", Min = 0.01, Tooltip = "Time between afterimages while capturing" )
+        PROPERTY( Category = "Afterimage", DisplayName = "Capture Period", Min = 0.01, Tooltip = "Time between afterimages while capturing", Units = s )
         Duration _capturePeriodSeconds{ Duration::fromMilliseconds( 100 ) };
-        PROPERTY( Category = "Afterimage", DisplayName = "Lifetime", Min = 0.05, Tooltip = "Time an afterimage takes to fade out" )
+        PROPERTY( Category = "Afterimage", DisplayName = "Lifetime", Min = 0.05, Tooltip = "Time an afterimage takes to fade out", Units = s )
         Duration _lifetimeSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Afterimage", DisplayName = "Max Ghosts", Min = 1, Max = 16, Tooltip = "Afterimages alive at once (pool size; the oldest is reused)" )
         uint32 _maxGhosts{ 6 };

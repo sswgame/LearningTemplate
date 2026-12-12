@@ -139,28 +139,36 @@ SW_TEST_CASE( JSONDocumentTest, TypedReadsRefuseWrongValues )
     SW_EXPECT_EQUAL( sw::string( "kept" ), text ); // 읽지 못한 칸은 값을 바꾸지 않는다
 }
 /**
- * @brief [JSONDocumentTest] 시간 길이 멤버는 키의 단위 접미로 읽고, int64 나노초를 넘거나 접미가 없으면 값을 감지 않고 오류로 거절한다
+ * @brief [JSONDocumentTest] 시간 길이 멤버는 부르는 쪽이 준 단위로 읽고(키 이름은 단위를 정하지 않는다), int64 나노초를 넘으면 값을 감지 않고 오류로 거절한다
  */
 SW_TEST_CASE( JSONDocumentTest, DurationReadRefusesNanosecondOverflow )
 {
+    constexpr int64  kSecond      = sw::constant::time::kNanosecondsPerSecond;
+    constexpr int64  kMillisecond = sw::constant::time::kNanosecondsPerMillisecond;
     sw::JSONDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"({"pollSeconds": 3600, "halfMs": 0.5, "negativeSeconds": -2, "maxSeconds": 9000000000, "hugeSeconds": 9300000000, "hugeNegativeSeconds": -9300000000, "plain": 5})" ) );
+    SW_REQUIRE_TRUE( document.parse( R"({"poll": 3600, "half": 0.5, "negative": -2, "max": 9000000000, "huge": 9300000000, "hugeNegative": -9300000000, "text": "5"})" ) );
     const sw::JSONValue root = document.getRoot();
     sw::Duration        duration;
-    SW_REQUIRE_TRUE( root.readMember( "pollSeconds", sw::Requirement::Required, duration ) );
+    SW_REQUIRE_TRUE( root.readMember( "poll", sw::Requirement::Required, kSecond, duration ) );
     SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( 3600 ) );
-    SW_REQUIRE_TRUE( root.readMember( "halfMs", sw::Requirement::Required, duration ) );
+    SW_REQUIRE_TRUE( root.readMember( "poll", sw::Requirement::Required, kMillisecond, duration ) ); // 같은 수라도 단위가 다르면 다른 길이다
+    SW_EXPECT_TRUE( duration == sw::Duration::fromMilliseconds( 3600 ) );
+    SW_REQUIRE_TRUE( root.readMember( "half", sw::Requirement::Required, kMillisecond, duration ) );
     SW_EXPECT_EQUAL( int64( 500'000 ), duration.toNanoseconds() );
-    SW_REQUIRE_TRUE( root.readMember( "negativeSeconds", sw::Requirement::Required, duration ) );
+    SW_REQUIRE_TRUE( root.readMember( "negative", sw::Requirement::Required, kSecond, duration ) );
     SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( -2 ) );
-    SW_REQUIRE_TRUE( root.readMember( "maxSeconds", sw::Requirement::Required, duration ) );
+    SW_REQUIRE_TRUE( root.readMember( "max", sw::Requirement::Required, kSecond, duration ) );
     SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( int64( 9'000'000'000 ) ) );
+    SW_EXPECT_TRUE( root.readMember( "absent", sw::Requirement::Optional, kSecond, duration ) ); // 없으면 넣어 둔 값을 두고 true
 
     const sw::Duration before = duration;
     SW_EXPECT_LOG( "JSON.DurationOutOfRange" );
-    SW_EXPECT_FALSE( root.readMember( "hugeSeconds", sw::Requirement::Required, duration ) );
-    SW_EXPECT_FALSE( root.readMember( "hugeNegativeSeconds", sw::Requirement::Optional, duration ) );
-    SW_EXPECT_FALSE( root.readMember( "plain", sw::Requirement::Required, duration ) ); // 단위 접미가 없다
+    SW_EXPECT_FALSE( root.readMember( "huge", sw::Requirement::Required, kSecond, duration ) );
+    SW_EXPECT_FALSE( root.readMember( "hugeNegative", sw::Requirement::Optional, kSecond, duration ) );
+    SW_EXPECT_LOG( "JSON.WrongType" );
+    SW_EXPECT_FALSE( root.readMember( "text", sw::Requirement::Required, kSecond, duration ) );
+    SW_EXPECT_LOG( "JSON.MissingRequired" );
+    SW_EXPECT_FALSE( root.readMember( "absent", sw::Requirement::Required, kSecond, duration ) );
     SW_EXPECT_TRUE( duration == before );
 }
 

@@ -125,7 +125,7 @@ namespace sw
         float3 _pullCenterOffset{};
         PROPERTY( Category = "Shape", DisplayName = "Flow Points", Units = m, Tooltip = "Path of the flow relative to the owner (Flow fields follow the nearest segment)", Meta = "Shape=Points,ShapeScale=Transform" )
         vector<float3> _listFlowPoint{};
-        PROPERTY( Category = "Runtime", DisplayName = "Lifetime", Min = 0.0, Tooltip = "Seconds before the volume's object is destroyed (0: stays) - spread gas, temporary fields" )
+        PROPERTY( Category = "Runtime", DisplayName = "Lifetime", Min = 0.0, Tooltip = "Seconds before the volume's object is destroyed (0: stays) - spread gas, temporary fields", Units = s )
         Duration _lifetimeSeconds{};
         PROPERTY( Category = "Runtime", DisplayName = "Growth Rate", Min = 0.0, Units = "m/s", Tooltip = "How fast the size grows (added to the half extents and radius)" )
         float32 _growthRate{ 0.0f };

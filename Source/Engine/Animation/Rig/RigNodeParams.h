@@ -127,7 +127,7 @@ namespace sw
         hashed_string _bone{};
         PROPERTY( Name = "initial" )
         uint32 _initial{ 0 };
-        PROPERTY( Name = "settleSeconds", Min = 0.0 )
+        PROPERTY( Name = "settleSeconds", Min = 0.0, Units = s )
         Duration _settleSeconds{};
     };
 
@@ -418,7 +418,7 @@ namespace sw
         float32 _gravityScale{ RigSpringSettings{}._gravityScale };
         PROPERTY( Name = "particle_radius", Min = 0.0, Units = m )
         float32 _particleRadius{ RigSpringSettings{}._particleRadius };
-        PROPERTY( Name = "fixedStepSeconds", Min = 0.0001 )
+        PROPERTY( Name = "fixedStepSeconds", Min = 0.0001, Units = s )
         Duration _fixedStepSeconds{ Duration::fromSeconds( RigSpringSettings{}._fixedStep ) };
         PROPERTY( Name = "max_substeps", Min = 1 )
         uint32 _maxSubsteps{ RigSpringSettings{}._maxSubStep };

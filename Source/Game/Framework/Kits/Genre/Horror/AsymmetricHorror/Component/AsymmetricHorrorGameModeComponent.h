@@ -109,7 +109,7 @@ namespace sw
         float32 _fixedStep{ 1.0f / 30.0f };
         PROPERTY( Category = "Match", DisplayName = "Seed" )
         uint32 _seed{ 7 };
-        PROPERTY( Category = "Match", DisplayName = "Killer Release", Tooltip = "The killer stands still this long after the match opens", Min = 0.0 )
+        PROPERTY( Category = "Match", DisplayName = "Killer Release", Tooltip = "The killer stands still this long after the match opens", Min = 0.0, Units = s )
         Duration _killerReleaseSeconds{};
         PROPERTY( Category = "Match", DisplayName = "Stage" )
         AsymmetricHorrorStage _stage{};

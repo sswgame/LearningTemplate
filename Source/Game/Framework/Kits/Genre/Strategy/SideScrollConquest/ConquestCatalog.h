@@ -63,7 +63,7 @@ namespace sw
         hashed_string _produces{}; ///< 만드는 자원이다(비어 있으면 생산하지 않는다)
         PROPERTY( Name = "trains" )
         vector<hashed_string> _listTrainable{}; ///< 훈련할 수 있는 병종
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _cycleTimeSeconds{ Duration::fromSeconds( 10 ) }; ///< 생산 한 주기의 길이
         PROPERTY( Name = "amount", Min = 0 )
         int32 _amountPerWorker{ 1 }; ///< 주기마다 일꾼 한 명이 만드는 양
@@ -91,11 +91,11 @@ namespace sw
         float32 _damage{ 5.0f };
         PROPERTY( Min = 0.5 )
         float32 _range{ 1.0f }; ///< 1.5 이하이면 근접, 더 길면 원거리이다. 성문 앞 0.5 에서 멈추므로 그보다 짧으면 성문을 영원히 때리지 못한다
-        PROPERTY( Min = 0.05 )
+        PROPERTY( Min = 0.05, Units = s )
         Duration _attackIntervalSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _speed{ 2.0f }; ///< 초당 이동하는 x 거리
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _trainSeconds{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
         float32 _structureScale{ 0.2f }; ///< 성문과 성벽에 주는 피해 배율이다(충차는 크다)
@@ -162,9 +162,9 @@ namespace sw
         hashed_string _waveUnit{}; ///< 반격 웨이브를 이루는 병종
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _fixedStep{ 0.1f };
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _incomeIntervalSeconds{ Duration::fromSeconds( 10 ) };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _captureTimeSeconds{ Duration::fromSeconds( 3 ) }; ///< 지키는 편 없이 이만큼 머물면 점령한다
         PROPERTY( Min = 0.0 )
         float32 _moraleRadius{ 6.0f }; ///< 지휘관에게서 이 거리 안의 부대원이 사기 버프를 받는다
@@ -182,9 +182,9 @@ namespace sw
         float32 _commanderRange{ 1.5f }; ///< 병종 사거리와 같은 하한이다(성문 앞 0.5)
         PROPERTY( Min = 0.0 )
         float32 _commanderSpeed{ 4.0f };
-        PROPERTY( Min = 0.05 )
+        PROPERTY( Min = 0.05, Units = s )
         Duration _commanderAttackIntervalSeconds{ Duration::fromMilliseconds( 800 ) };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _commanderRespawnSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.1 )
         float32 _formationSpacing{ 1.0f }; ///< 부대원 사이의 간격
@@ -192,7 +192,7 @@ namespace sw
         float32 _followLeash{ 8.0f }; ///< 따라오기 상태에서 지휘관에게서 이 거리까지만 적을 쫓는다
         PROPERTY( Min = 0.0 )
         float32 _aggroRange{ 8.0f }; ///< 이 거리 안의 적을 알아챈다
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _waveIntervalSeconds{ Duration::fromSeconds( 60 ) };
         PROPERTY( Min = 0.0 )
         float32 _waveCountPerMinute{ 1.0f }; ///< 지난 분마다 웨이브에 더하는 수

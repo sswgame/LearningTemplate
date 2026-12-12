@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( RuntimeState )
         LoopMode _loopMode{ LoopMode::Loop }; ///< `PingPong` 은 `addLayer` 가 거절한다
         /** @brief 다시 시작(`restartLayer`)할 때 끊긴 레이어 포즈에서 이어 갈 inertialization 반감기입니다. 0 이면 즉시 새 포즈입니다(뒤에 두어 기존 집합 초기화가 그대로 맞습니다). */
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Units = s )
         Duration _halfLifeSeconds{};
     };
 
@@ -647,7 +647,7 @@ namespace sw
         vector<AnimationLayerPlayback> _listCodeLayerPlayback; ///< 코드 레이어(`_listLayer`)의 되살릴 값 — 같은 차례라 레이어 번호를 쥔 쪽(래그돌 움찔)이 그대로 잇는다
         PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed multiplier", Min = 0.0, Max = 10.0 )
         float32 _playRate{ 1.0f };
-        PROPERTY( Category = "Playback", DisplayName = "Blend Seconds", Tooltip = "Default crossfade length for transitions", Min = 0.0, Max = 5.0 )
+        PROPERTY( Category = "Playback", DisplayName = "Blend Seconds", Tooltip = "Default crossfade length for transitions", Min = 0.0, Max = 5.0, Units = s )
         Duration _blendSeconds{ Duration::fromMilliseconds( 200 ) };
         PROPERTY( Category = "Sync", DisplayName = "Sync Group", Tooltip = "Units in the same sync group follow the heaviest one's phase" )
         hashed_string _syncGroup{};

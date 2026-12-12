@@ -75,11 +75,11 @@ namespace sw
         REFLECT_BODY();
 
         float3 _center{};
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _minIntervalSeconds{ Duration::fromSeconds( 4 ) };
-        PROPERTY( Min = "_minIntervalSeconds" )
+        PROPERTY( Min = "_minIntervalSeconds", Units = s )
         Duration _maxIntervalSeconds{ Duration::fromSeconds( 8 ) };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _lifetimeSeconds{ Duration::fromSeconds( 10 ) }; ///< 0 이면 주울 때까지 남는다
         PROPERTY( Name = "radius", Min = 0.0 )
         float32 _spawnRadius{ 6.0f }; ///< 가운데에서 이 반지름의 원판 안에 고르게 나온다

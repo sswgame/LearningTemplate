@@ -106,7 +106,7 @@ namespace
         // 길이가 무한이다
         {                                                                                                                                                                                                                                                R"(<PairedAnimation durationSeconds="inf"><Role name="A" anchor="true" required="true" clip="X" enterBlendSeconds="0" exitState="Idle" exitBlendSeconds="0"/></PairedAnimation>)",
          { "XMLFields.ValueUnreadable", "Character.PairedDurationInvalid", "Character.PairedRoleAfterEnd" }                               },
-        // 옛 속성 이름 `duration` 은 받지 않는다 — 길이는 단위 접미가 붙은 `durationSeconds` 로만 읽는다
+        // 옛 속성 이름 `duration` 은 받지 않는다 — 길이는 `durationSeconds`(초) 로만 읽는다
         {                                                                                                                                                                                                                                                         R"(<PairedAnimation duration="1"><Role name="A" anchor="true" required="true" clip="X" enterBlendSeconds="0" exitState="Idle" exitBlendSeconds="0"/></PairedAnimation>)",
          { "XMLFields.UnknownField", "XMLFields.RequiredFieldMissing", "Character.PairedDurationInvalid", "Character.PairedRoleAfterEnd" }},
         // 모르는 속성(오타)

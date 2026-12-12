@@ -36,7 +36,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _reportTimeSeconds{ Duration::fromSeconds( 15 ) }; ///< 시민 목격자가 신고하기까지 걸리는 시간. 보안관은 그 자리에서 신고한다
         PROPERTY( Min = 0 )
         int32 _bounty{ 5 }; ///< 신고되면 그 지역 현상금에 더하는 금액(달러)
@@ -57,7 +57,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _wantedCooldownSeconds{ Duration::fromSeconds( 60 ) }; ///< 법에 보이지 않고 이 시간이 지나면 수배 단계가 하나 내려간다
         PROPERTY( Min = 1.0 )
         float32 _disguiseScale{ 2.0f }; ///< 변장(옷 바꾸기)하면 수배가 이 배수만큼 빨리 식는다
@@ -153,11 +153,11 @@ namespace sw
         float32 _buckChanceScale{ 0.8f }; ///< 저항이 0일 때 탄 사람을 떨어뜨릴 확률
         PROPERTY( Name = "healthRegenRatio", Required, Min = 0.0 )
         float32 _healthRegenRatio{ 0.0f }; ///< 초당 회복하는 체력(최대 체력의 비율)
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _healthRegenDelaySeconds{}; ///< 다친 뒤 회복이 다시 시작하기까지
         PROPERTY( Name = "staminaRegenRatio", Required, Min = 0.0 )
         float32 _staminaRegenRatio{ 0.0f }; ///< 초당 회복하는 스태미나(최대의 비율)
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _staminaRegenDelaySeconds{}; ///< 쓴 뒤 회복이 다시 시작하기까지
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
@@ -285,11 +285,11 @@ namespace sw
         float32 _deadEyeDrain{ 20.0f }; ///< 데드아이를 켜 둔 동안 초당 소모량
         PROPERTY( Min = 0.0 )
         float32 _deadEyeMinimum{ 10.0f }; ///< 이만큼 있어야 켤 수 있다
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _healthRegenDelaySeconds{}; ///< 다친 뒤 체력 회복이 다시 시작하기까지
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _staminaRegenDelaySeconds{}; ///< 쓴 뒤 스태미나 회복이 다시 시작하기까지
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _deadEyeRegenDelaySeconds{}; ///< 끈 뒤 데드아이 회복이 다시 시작하기까지
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다

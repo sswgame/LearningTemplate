@@ -397,7 +397,7 @@ namespace sw
         /** @brief 실루엣 강조(`setSilhouette`)입니다. `_highlight` 가 None 일 때 그린다. 저장하지 않습니다. */
         PROPERTY( Transient )
         InstanceHighlight _silhouette;
-        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginDisappearance); 0 shows it at once", Min = 0.0, Max = 5.0 )
+        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginDisappearance); 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
         Duration _appearSeconds{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Transient )
         float32 _appearance; ///< 등장 비율(0 ~ 1, 저장하지 않음). `getAppearance`

@@ -822,7 +822,7 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
 
 /**
  * @brief [ReflectionContainersTest] 파서가 `optional<T>` 칸을 원소 0 · 1 개인 시퀀스(`OptionalWrapper`)로 등록한다
- * @details 원소 형식은 별칭을 벗긴 T 이고, 시간 길이 원소는 칸 이름의 단위를 받는다.
+ * @details 원소 형식은 별칭을 벗긴 T 이고, 시간 길이 원소는 칸의 `Units` 를 받는다.
  */
 SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSequence )
 {

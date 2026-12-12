@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -10,6 +9,7 @@
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
+#include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -48,19 +48,19 @@ namespace sw
                 // 단위 인자는 시간 길이 경계를 받는 칸의 단위로 세게 한다. 한쪽만 시간 길이면 `toRangeNumber` 의 static_assert 가 멈춘다.
                 StringBuilder<constant::buffer::kMax512> b;
                 b.appendFormat( "[]( const void* pInstance ) -> ::float64 { return %#PropertyMetadata::toRangeNumber< %# >( static_cast<const Self*>( pInstance )->%#%# ); }",
-                                bNegate ? "-" : "", findSiteKeyUnitNanoseconds( site ), pField->_memberName, pField->_bIsAccessor == SW_TRUE ? "()" : "" );
+                                bNegate ? "-" : "", findSiteDurationUnitNanoseconds( site ), pField->_memberName, pField->_bIsAccessor == SW_TRUE ? "()" : "" );
                 return string( b.view() );
             }
 
-            /** @brief 범위를 받는 칸 @p site 가 시간 길이(컨테이너면 원소)이면 칸 이름 단위의 나노초 수이고, 아니면 0 입니다. */
-            static int64 findSiteKeyUnitNanoseconds( const ParsedPropertyInfo& site )
+            /** @brief 범위를 받는 칸 @p site 가 시간 길이(컨테이너면 원소)이면 `Units` 한 단위의 나노초 수이고, 아니면 0 입니다. */
+            static int64 findSiteDurationUnitNanoseconds( const ParsedPropertyInfo& site )
             {
                 const ParsedLayoutType* pLeaf = site._layoutType != nullptr ? &*site._layoutType : nullptr;
                 while ( pLeaf != nullptr && pLeaf->_element != nullptr )
                 {
                     pLeaf = pLeaf->_element.get();
                 }
-                return pLeaf != nullptr && pLeaf->_bDuration == SW_TRUE ? Duration::findKeyUnitNanoseconds( site._name ) : 0;
+                return pLeaf != nullptr && pLeaf->_bDuration == SW_TRUE ? DeclarationValidator::findDurationUnitNanoseconds( site ) : 0;
             }
 
             /** @brief 이 타입이 선언한 프로퍼티 중 C++ 이름이 @p name 인 것입니다. 없으면(기반의 이름 포함) nullptr 입니다. */

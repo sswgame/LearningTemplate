@@ -67,11 +67,11 @@ namespace sw
         float32 _arenaHalfSize{ 200.0f }; ///< 위치는 이 범위 안으로 자른다(직렬화 양자화 범위)
         PROPERTY( Min = 1.0, Max = 100000.0 )
         float32 _ceiling{ 60.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _respawnDelaySeconds{ Duration::fromSeconds( 5 ) };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _respawnInvulnerableSeconds{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _timeLimitSeconds{}; ///< 0이면 제한 없음. 시간이 끝나면 남은 게이지가 많은 팀이 이긴다
         PROPERTY( Min = 0.0 )
         float32 _gaugeScale{ 2.0f }; ///< `_teamGauge` 가 0이면 팀 게이지는 팀원 첫 기체의 코스트 합에 이 값을 곱한 값이다

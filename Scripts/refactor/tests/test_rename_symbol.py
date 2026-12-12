@@ -31,7 +31,7 @@ from common import script_command as command  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
 from refactor.rename_scan import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
-from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
+from refactor.serialized_rename import add_duration_units, collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
 from environment_setup import toolchain_detect  # noqa: E402
 
@@ -145,6 +145,30 @@ class RenameRuleTest(unittest.TestCase):
         common = collect_reflected_properties({"T.h": "PROPERTY()\nfloat32 _tolerance;"})
         pair, problems = plan_serialized_rename(common, {"a.xml": '<Expect tolerance="1"/>'}, "_tolerance", "_errorMargin")
         assert pair is None and len(problems) == 1, problems
+
+    def test_add_duration_units(self) -> None:
+        header = (
+            "struct Shot\n{\n"
+            "    PROPERTY()\n    Duration _waitMs{};\n"
+            "    PROPERTY( Required, Tooltip = \"닫는 괄호 ) 와 // 가 든 글\" )\n    Duration _reopenSeconds{ Duration::fromSeconds( 1 ) };\n"
+            "    PROPERTY( Name = \"frameNs\" )\n    optional<Duration> _frame{};\n"
+            "    PROPERTY( Min = 0 )\n    vector<Duration> _listStepMilliseconds{};\n"
+            "    PROPERTY( Units = s )\n    Duration _limitSeconds{};\n"
+            "    PROPERTY( Transient )\n    Duration _cache;\n"
+            "    PROPERTY()\n    EffectDurationPolicy _policy{};\n"
+            "    // PROPERTY()\n    Duration _plainMs;\n};\n"
+        )
+        text, list_added, list_problem = add_duration_units(header)
+        assert list_problem == [], list_problem
+        assert [entry.split(": ")[1] for entry in list_added] == ["_waitMs → ms", "_reopenSeconds → s", "frameNs → ns", "_listStepMilliseconds → ms"], list_added
+        assert "PROPERTY( Units = ms )\n    Duration _waitMs" in text, text
+        assert "가 든 글\", Units = s )\n    Duration _reopenSeconds" in text, text
+        assert "PROPERTY( Name = \"frameNs\", Units = ns )" in text and "PROPERTY( Min = 0, Units = ms )" in text, text
+        assert "PROPERTY( Units = s )\n    Duration _limitSeconds" in text and "PROPERTY( Transient )\n    Duration _cache" in text, text
+        assert "PROPERTY()\n    EffectDurationPolicy" in text and "// PROPERTY()\n    Duration _plainMs" in text, text
+        # 접미가 없거나 이름과 다른 Units 를 적은 칸은 고치지 않고 알린다
+        _, list_added, list_problem = add_duration_units("PROPERTY()\nDuration _timeout;\nPROPERTY( Units = ms )\nDuration _waitSeconds;\n")
+        assert list_added == [] and len(list_problem) == 2, list_problem
 
 
 class RenameSymbolTest(unittest.TestCase):

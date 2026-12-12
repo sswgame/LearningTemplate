@@ -73,7 +73,7 @@ namespace sw
     private:
         PROPERTY( Category = "Home", DisplayName = "Build Steps", Tooltip = "Parts the autoplay places on the plot, in order" )
         vector<MeadowBuildStep> _listStep{};
-        PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps" )
+        PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps", Units = s )
         Duration _stepIntervalSeconds;
 
         PROPERTY( Transient )

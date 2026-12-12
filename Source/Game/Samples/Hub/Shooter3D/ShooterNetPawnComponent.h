@@ -361,9 +361,9 @@ namespace sw
         optional<int64> findDisplayFloorTick() const;
 
     private:
-        PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; server simulation and client prediction use the same step" )
+        PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; server simulation and client prediction use the same step", Units = s )
         Duration _tickIntervalSeconds;
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen" )
+        PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen", Units = s )
         Duration _smoothingHalfLifeSeconds;
         PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
         float32 _smoothingSnapDistance{ 2.0f };

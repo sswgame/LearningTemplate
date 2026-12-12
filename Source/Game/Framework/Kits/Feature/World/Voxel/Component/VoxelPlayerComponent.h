@@ -136,7 +136,7 @@ namespace sw
     private:
         PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m )
         float32 _reachDistance{ 6.0f };
-        PROPERTY( Category = "Player", DisplayName = "Place Interval", Tooltip = "Seconds between placements while the button is held", Min = 0.0 )
+        PROPERTY( Category = "Player", DisplayName = "Place Interval", Tooltip = "Seconds between placements while the button is held", Min = 0.0, Units = s )
         Duration _placeIntervalSeconds{ Duration::fromSeconds( 0.25 ) };
         PROPERTY( Category = "Player", DisplayName = "Start Yaw" )
         Radians _startYaw{ Radians::fromRadians( 0.6f ) };

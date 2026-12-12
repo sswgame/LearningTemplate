@@ -47,9 +47,9 @@ namespace sw
         float32 _brakeAngle{ 0.0f }; ///< 이보다(라디안) 급한 곡선에서는 페달을 늦춘다
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _brakeThrottle{ 0.0f }; ///< 급한 곡선에서 밟는 페달(0..1)
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _itemUseDelaySeconds{}; ///< 아이템을 받고 이 시간(초) 동안은 들고 있는다
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _itemMaxHoldSeconds{}; ///< 이 시간(초)보다 오래 들고 있지 않는다
         PROPERTY( Min = 0.0, Units = m )
         float32 _shellRange{ 0.0f }; ///< 앞 차가 이 거리(m) 안에 있으면 껍질을 쏜다

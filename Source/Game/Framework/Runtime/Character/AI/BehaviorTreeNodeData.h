@@ -49,7 +49,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 0.0, Tooltip = "Seconds of a Cooldown, TimeLimit or Wait" )
+        PROPERTY( Required, Min = 0.0, Tooltip = "Seconds of a Cooldown, TimeLimit or Wait", Units = s )
         Duration _durationSeconds{ Duration::fromSeconds( 1 ) };
     };
 

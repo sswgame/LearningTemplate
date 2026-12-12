@@ -117,9 +117,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "coolTimeSeconds", Min = 0.0 )
+        PROPERTY( Name = "coolTimeSeconds", Min = 0.0, Units = s )
         Duration _attackCoolTimeSeconds{ Duration::fromMilliseconds( 1500 ) }; ///< 공격 간격. `<Shot>` 이 있는 종은 0 보다 커야 한다
-        PROPERTY( Name = "firstDelaySeconds", Min = 0.0 )
+        PROPERTY( Name = "firstDelaySeconds", Min = 0.0, Units = s )
         Duration _firstAttackDelaySeconds{}; ///< 나타나서 첫 공격까지의 시간
     };
 } // namespace sw

@@ -88,7 +88,7 @@ namespace sw
         float32 _airAcceleration{ 40.0f };
         PROPERTY( Required, Min = 0.0 )
         float32 _jumpHeight{ 3.2f };
-        PROPERTY( Required, Min = 0.001 )
+        PROPERTY( Required, Min = 0.001, Units = s )
         Duration _timeToApexSeconds{ Duration::fromSeconds( 0.38 ) }; ///< 중력 · 점프 초속을 이 값(초)으로 나눈다 — 0 은 받지 않는다
         PROPERTY( Required, Min = 0.0 )
         float32 _fallGravityScale{ 1.6f }; ///< 내려올 때 더 빨리(떠 있는 느낌을 줄인다)
@@ -96,9 +96,9 @@ namespace sw
         float32 _jumpCutRatio{ 0.45f }; ///< 오르는 중 점프를 떼면 위 속도를 이만큼으로(짧은 점프)
         PROPERTY( Required, Min = 0.0 )
         float32 _maxFallSpeed{ 18.0f };
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _coyoteTimeSeconds{ Duration::fromMilliseconds( 100 ) };
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _jumpBufferTimeSeconds{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Required, Min = 0.0 )
         float32 _wallSlideSpeed{ 2.5f };
@@ -106,17 +106,17 @@ namespace sw
         float32 _wallJumpSpeedX{ 7.5f };
         PROPERTY( Required, Min = 0.0 )
         float32 _wallJumpSpeedY{ 12.0f };
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _wallJumpLockTimeSeconds{ Duration::fromMilliseconds( 150 ) }; ///< 벽 점프 직후 이 시간은 좌우 입력을 줄인다(같은 벽으로 바로 붙지 않게)
         PROPERTY( Required, Min = 0.0 )
         float32 _dashSpeed{ 18.0f };
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _dashDurationSeconds{ Duration::fromMilliseconds( 150 ) };
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _dashCooldownSeconds{ Duration::fromMilliseconds( 300 ) };
         PROPERTY( Required, Min = 0.0 )
         float32 _climbSpeed{ 4.0f };
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _dropThroughTimeSeconds{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _dashEndSpeedScale{ 0.4f }; ///< 대시 끝에 남기는 속도 비율

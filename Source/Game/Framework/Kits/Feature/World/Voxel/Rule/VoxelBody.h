@@ -44,7 +44,7 @@ namespace sw
         float32 _airAcceleration{ 0.0f };
         PROPERTY( Required, Min = 0.0 )
         float32 _swimSpeed{ 0.0f };
-        PROPERTY( Required, Min = 0.001 )
+        PROPERTY( Required, Min = 0.001, Units = s )
         Duration _maxStepSeconds{}; ///< 한 걸음의 최대 시간이다. 빠르게 떨어져도 블록을 뚫지 않게 한다
     };
 } // namespace sw

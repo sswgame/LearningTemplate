@@ -97,7 +97,7 @@ namespace sw
         PROPERTY()
         hashed_string _layer{};
         /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _timeSeconds{};
         PROPERTY()
         bool _bNegate{ SW_FALSE };
@@ -130,7 +130,7 @@ namespace sw
         PROPERTY()
         hashed_string _layer{};
         /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _timeSeconds{};
         PROPERTY()
         bool _bNegate{ SW_FALSE };
@@ -158,7 +158,7 @@ namespace sw
         PROPERTY()
         hashed_string _layer{};
         /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _timeSeconds{};
         PROPERTY()
         bool _bNegate{ SW_FALSE };

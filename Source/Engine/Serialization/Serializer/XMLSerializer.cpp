@@ -334,7 +334,7 @@ namespace sw
                         }
                         else if ( PropertySerializer::isKeyUnitDuration( prop ) )
                         {
-                            backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatKeyUnitDuration( prop, instance ).c_str() ); // 칸 이름의 단위로 센 수
+                            backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatKeyUnitDuration( prop, instance ).c_str() ); // 칸의 `Units` 로 센 수
                         }
                         else
                         {
@@ -485,7 +485,7 @@ namespace sw
                     if ( _session.beginField( prop ) == false )
                         return;
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
-                    // 비트필드 · 시간 길이 칸(칸 이름의 단위로 읽는다) · optional 칸(원소 하나)은 칸째 읽기를 탄다.
+                    // 비트필드 · 시간 길이 칸(칸의 `Units` 로 읽는다) · optional 칸(원소 하나)은 칸째 읽기를 탄다.
                     const bool bWholeField = prop._bIsBitField == SW_TRUE || PropertySerializer::isKeyUnitDuration( prop ) || PropertySerializer::findOptional( prop ) != nullptr;
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
                                                          : parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );

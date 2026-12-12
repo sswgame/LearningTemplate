@@ -340,10 +340,13 @@ namespace sw
 
         // ------------------------------------------------------------------------------
         // 수로 읽고 쓰기 — 칸 이름 없이 값을 수로 다루는 길(범위 검사 · 인스펙터 · 값 트랙 · UI 바인딩 · 감시 값 · JSON · XML)이 모두 이것을 쓴다.
-        // 시간 길이(`Duration`) 칸은 칸 이름 접미의 단위로 센 수다. Min · Max 와 데이터 글이 그 단위로 적히기 때문이다(언리얼 `ForceUnits` 처럼 단위는 칸의 사실이다).
+        // 시간 길이(`Duration`) 칸은 `PROPERTY( Units = … )` 로 선언한 단위로 센 수다. Min · Max 와 데이터 글이 그 단위로 적히기 때문이다(언리얼 `ForceUnits` 처럼 단위는 칸의 사실이다).
         // ------------------------------------------------------------------------------
-        /** @brief 시간 길이 칸(값 · 시퀀스 원소)의 한 단위 나노초입니다. 등록 때 칸 이름 접미(…Ms · …Seconds)로 정한다(`Duration::findKeyUnitNanoseconds`). 시간 길이 칸이 아니거나 접미가 없으면 0 입니다. */
-        [[nodiscard]] int64 getDurationKeyUnit() const noexcept { return _durationKeyUnit; }
+        /**
+         * @brief 시간 길이 칸(값 · 시퀀스 원소)의 한 단위 나노초입니다. 선언한 단위(`PropertyMetadata::_unit`)에서 읽는다. 시간 길이 칸이 아니면 0 입니다.
+         * @details 칸에 들고 있지 않고 메타데이터에서 구한다. 원소 프로퍼티 사본(`PropertyGridLayout::makeElementProperty`)도 메타데이터만 옮기면 같은 단위가 된다.
+         */
+        [[nodiscard]] int64 getDurationKeyUnit() const noexcept;
         /** @brief 이 칸의 값 · 원소(@p builtinIndex 형식)가 수로 읽히면 true 입니다 — Number 갈래이거나 단위가 정해진 시간 길이. */
         [[nodiscard]] bool isNumber( ReflectBuiltinIndex builtinIndex ) const;
         /**
@@ -420,7 +423,6 @@ namespace sw
          */
         size_t _offset;
         uint8  _bitMask;
-        int64  _durationKeyUnit; ///< 한 단위의 나노초. 생성자가 형식 · 이름으로 한 번 정한다(`getDurationKeyUnit`)
     };
 
     /**

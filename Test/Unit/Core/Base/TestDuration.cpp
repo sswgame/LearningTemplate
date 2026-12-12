@@ -28,43 +28,37 @@ SW_TEST_CASE( DurationTest, NaNSecondsMakeZero )
     SW_EXPECT_TRUE( sw::Duration::fromMilliseconds( std::numeric_limits<float32>::quiet_NaN() ) == sw::Duration::zero() );
 }
 /**
- * @brief [DurationTest] 키 단위로 쓴 수를 다시 읽으면 같은 길이다(Config 를 저장하고 다시 읽는 왕복)
+ * @brief [DurationTest] 칸 단위로 쓴 수를 다시 읽으면 같은 길이다(Config 를 저장하고 다시 읽는 왕복)
  */
 SW_TEST_CASE( DurationTest, KeyUnitWriteReadsBackTheSameDuration )
 {
     const sw::Duration written = sw::Duration::fromMilliseconds( 1500 );
-    SW_EXPECT_EQUAL( 1500.0, written.toKeyUnit( sw::Duration::findKeyUnitNanoseconds( "_requestTimeoutMs" ) ) );
-    const float64 number = written.toKeyUnit( sw::Duration::findKeyUnitNanoseconds( "_fixedFrameDeltaSeconds" ) );
+    SW_EXPECT_EQUAL( 1500.0, written.toKeyUnit( sw::constant::time::kNanosecondsPerMillisecond ) );
+    const float64 number = written.toKeyUnit( sw::constant::time::kNanosecondsPerSecond );
     SW_EXPECT_EQUAL( 1.5, number );
     sw::Duration read;
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_fixedFrameDeltaSeconds", number, read ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( number, sw::constant::time::kNanosecondsPerSecond, read ) );
     SW_EXPECT_TRUE( read == written );
-    SW_EXPECT_EQUAL( int64( 0 ), sw::Duration::findKeyUnitNanoseconds( "_timeout" ) );
 }
 /**
- * @brief [DurationTest] 바깥 글의 숫자는 키 이름의 단위 접미로 읽고, 접미가 없거나 값이 범위 밖이면 거절한다(단위를 짐작하지 않는다)
+ * @brief [DurationTest] 바깥 글의 숫자는 부르는 쪽이 준 단위로 읽고, 단위가 없거나(0) 값이 범위 밖이면 거절한다(단위를 짐작하지 않는다)
  */
-SW_TEST_CASE( DurationTest, ParseUnitSuffixedReadsTheKeyUnitAndRejectsTheRest )
+SW_TEST_CASE( DurationTest, FromKeyUnitReadsTheGivenUnitAndRejectsTheRest )
 {
     sw::Duration duration;
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_reopenFirstDelayMs", 1000.0, duration ) );
-    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( 1 ) );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_budgetMs", 16.7, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( 16.7, sw::constant::time::kNanosecondsPerMillisecond, duration ) );
     SW_EXPECT_EQUAL( int64( 16'700'000 ), duration.toNanoseconds() );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_quietMilliseconds", 200.0, duration ) );
-    SW_EXPECT_EQUAL( int64( 200 ), duration.toMilliseconds() );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_psoBuildBudgetMicroseconds", 2000.0, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( 2000.0, sw::constant::time::kNanosecondsPerMicrosecond, duration ) );
     SW_EXPECT_EQUAL( int64( 2 ), duration.toMilliseconds() );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_maxQueueDelaySeconds", 0.1, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( 0.1, sw::constant::time::kNanosecondsPerSecond, duration ) );
     SW_EXPECT_EQUAL( int64( 100'000'000 ), duration.toNanoseconds() );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_frameNs", 5.0, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( 5.0, 1, duration ) );
     SW_EXPECT_EQUAL( int64( 5 ), duration.toNanoseconds() );
 
     const sw::Duration before = duration;
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_timeout", 5.0, duration ) );
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "Seconds", 5.0, duration ) ); // 접미뿐인 키는 이름이 없다
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_waitSeconds", 1.0e12, duration ) );
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_waitSeconds", std::numeric_limits<float64>::quiet_NaN(), duration ) );
+    SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( 5.0, 0, duration ) );
+    SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( 1.0e12, sw::constant::time::kNanosecondsPerSecond, duration ) );
+    SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( std::numeric_limits<float64>::quiet_NaN(), sw::constant::time::kNanosecondsPerSecond, duration ) );
     SW_EXPECT_TRUE( duration == before );
 }
 /**
@@ -73,22 +67,24 @@ SW_TEST_CASE( DurationTest, ParseUnitSuffixedReadsTheKeyUnitAndRejectsTheRest )
 SW_TEST_CASE( DurationTest, KeyUnitIntegerRejectsNanosecondOverflow )
 {
     constexpr int64 kMaxNanoseconds  = std::numeric_limits<int64>::max();
-    constexpr int64 kMaxSeconds      = kMaxNanoseconds / sw::constant::time::kNanosecondsPerSecond;
-    constexpr int64 kMaxMilliseconds = kMaxNanoseconds / sw::constant::time::kNanosecondsPerMillisecond;
+    constexpr int64 kSecond          = sw::constant::time::kNanosecondsPerSecond;
+    constexpr int64 kMillisecond     = sw::constant::time::kNanosecondsPerMillisecond;
+    constexpr int64 kMaxSeconds      = kMaxNanoseconds / kSecond;
+    constexpr int64 kMaxMilliseconds = kMaxNanoseconds / kMillisecond;
     sw::Duration    duration;
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_waitSeconds", kMaxSeconds, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( kMaxSeconds, kSecond, duration ) );
     SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( kMaxSeconds ) );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_waitSeconds", -kMaxSeconds, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( -kMaxSeconds, kSecond, duration ) );
     SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( -kMaxSeconds ) );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "timeoutMs", kMaxMilliseconds, duration ) );
-    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_frameNs", kMaxNanoseconds, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( kMaxMilliseconds, kMillisecond, duration ) );
+    SW_REQUIRE_TRUE( sw::Duration::fromKeyUnit( kMaxNanoseconds, 1, duration ) );
     SW_EXPECT_EQUAL( kMaxNanoseconds, duration.toNanoseconds() );
 
     const sw::Duration before = duration;
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_waitSeconds", kMaxSeconds + 1, duration ) );
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_waitSeconds", -kMaxSeconds - 1, duration ) );
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "timeoutMs", kMaxMilliseconds + 1, duration ) );
-    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_waitSeconds", std::numeric_limits<uint64>::max(), duration ) );
+    SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( kMaxSeconds + 1, kSecond, duration ) );
+    SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( -kMaxSeconds - 1, kSecond, duration ) );
+    SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( kMaxMilliseconds + 1, kMillisecond, duration ) );
+    SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( std::numeric_limits<uint64>::max(), kSecond, duration ) );
     SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( int64( 1 ), 0, duration ) );
     SW_EXPECT_TRUE( duration == before );
 }

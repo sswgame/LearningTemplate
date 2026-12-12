@@ -39,13 +39,13 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 16 )
         int32 _pushMaxRetry{ 0 };
         /** @brief 첫 재시도까지의 대기입니다. 시도마다 두 배가 됩니다. */
-        PROPERTY( Required, Min = 1, Max = 60000 )
+        PROPERTY( Required, Min = 1, Max = 60000, Units = ms )
         Duration _pushFirstBackoffMs{};
         /** @brief 계정마다 한꺼번에 보낼 수 있는 알림 수입니다(도배 제한). */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _pushAccountBurst{ 0 };
         /** @brief 계정마다 알림 하나가 다시 차는 간격입니다. */
-        PROPERTY( Required, Min = 1000 )
+        PROPERTY( Required, Min = 1000, Units = ms )
         Duration _pushAccountRefillIntervalMs{};
         /** @brief 도배 제한이 보관하는 계정 수의 상한입니다. */
         PROPERTY( Required, Min = 1, Max = 10000000 )

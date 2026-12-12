@@ -52,7 +52,7 @@ namespace sw
         void applyAlphaToSprites();
 
     private:
-        PROPERTY( Category = "Effect", DisplayName = "Duration", Tooltip = "Seconds until the effect has faded out; 0 keeps it", Min = 0.0 )
+        PROPERTY( Category = "Effect", DisplayName = "Duration", Tooltip = "Seconds until the effect has faded out; 0 keeps it", Min = 0.0, Units = s )
         Duration _durationSeconds{};
         PROPERTY( Category = "Effect", DisplayName = "Current Timer", Tooltip = "Seconds since the effect started", ReadOnly, Units = s )
         float32 _currentTimer{ 0.0f };

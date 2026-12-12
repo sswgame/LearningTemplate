@@ -37,7 +37,7 @@ namespace sw
          * @brief 벽시계 감시 값(`SW_AUTOMATION_WALL_WATCH`)을 기다리는 `<WaitUntil timeoutWallSeconds>` 는 그 활동 수가 이만큼의 초(컴파일을 뺀 시계 · `gv_scenarioWallScale` 배율) 동안 그대로면 `WaitStalled` 로 진다(1 이상).
          * @details 바깥 일은 프레임이 실시간보다 빨리 돌아 프레임으로 셀 수 없다. 시한(`timeoutWallSeconds`)은 나아가고 있는 일의 상한으로만 남는다.
          */
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = s )
         Duration _stallWallSeconds{};
         /** @brief 한 체인에서 같은 대기 실패(종류 + 단계 + 감시 값 · 조건 이름)가 이만큼 나오면 체인을 `RepeatedFailure` 로 멈춘다(1 이상). */
         PROPERTY( Required, Min = 1 )

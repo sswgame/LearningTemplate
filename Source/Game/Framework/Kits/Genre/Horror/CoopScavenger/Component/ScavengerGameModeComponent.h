@@ -214,13 +214,13 @@ namespace sw
         int32 _cyclesToWin{ 1 };
         PROPERTY( Category = "Expedition", DisplayName = "Ship Storage Slots", Min = 1 )
         int32 _storageSlotCount{ 8 };
-        PROPERTY( Category = "Crew", DisplayName = "Step Time", Tooltip = "Time one area takes to cross with empty hands", Min = 0.01 )
+        PROPERTY( Category = "Crew", DisplayName = "Step Time", Tooltip = "Time one area takes to cross with empty hands", Min = 0.01, Units = s )
         Duration _stepSeconds{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Category = "Crew", DisplayName = "Area Spacing", Tooltip = "Distance between neighbouring areas of the layout", Min = 0.1, Units = m )
         float32 _areaSpacing{ 6.0f };
-        PROPERTY( Category = "Threat", DisplayName = "Threat Step Time", Min = 0.01 )
+        PROPERTY( Category = "Threat", DisplayName = "Threat Step Time", Min = 0.01, Units = s )
         Duration _threatStepSeconds{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01 )
+        PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01, Units = s )
         Duration _threatLifeSeconds{ Duration::fromSeconds( 60 ) };
         PROPERTY( Category = "Threat", DisplayName = "Threat Damage", Tooltip = "Health a crew member loses when a threat steps into the same area", Min = 0.0 )
         float32 _threatDamage{ 25.0f };

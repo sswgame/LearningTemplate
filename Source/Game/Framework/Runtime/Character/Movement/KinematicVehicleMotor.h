@@ -99,9 +99,9 @@ namespace sw
         float32 _steerBonus{ 0.5f };
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Least speed to start and keep a drift" )
         float32 _minSpeed{ 10.0f };
-        PROPERTY( Tooltip = "Drift time to reach each mini-turbo tier" )
+        PROPERTY( Tooltip = "Drift time to reach each mini-turbo tier", Units = s )
         Duration _arrMiniTurboTimeSeconds[kVehicleMiniTurboTierCount]{ Duration::fromSeconds( 0.6 ), Duration::fromSeconds( 1.3 ), Duration::fromSeconds( 2.2 ) };
-        PROPERTY( Tooltip = "Boost time each tier gives" )
+        PROPERTY( Tooltip = "Boost time each tier gives", Units = s )
         Duration _arrMiniTurboBoostSeconds[kVehicleMiniTurboTierCount]{ Duration::fromSeconds( 0.5 ), Duration::fromSeconds( 1.0 ), Duration::fromSeconds( 1.6 ) };
         PROPERTY( Min = 0.0, Tooltip = "Nitro gauge filled per drift second (1 = one nitro)" )
         float32 _nitroFillPerSecond{ 0.35f };
@@ -123,7 +123,7 @@ namespace sw
         float32 _acceleration{ 45.0f };
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Forward speed added at once when a boost starts" )
         float32 _impulse{ 3.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Boost time of one nitro" )
+        PROPERTY( Min = 0.0, Tooltip = "Boost time of one nitro", Units = s )
         Duration _nitroBoostTimeSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Tooltip = "No off-road slowdown while boosting" )
         bool _bIgnoresOffroad{ true };

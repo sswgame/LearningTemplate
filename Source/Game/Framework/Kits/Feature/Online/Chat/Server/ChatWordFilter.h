@@ -124,10 +124,10 @@ namespace sw
     {
         REFLECT_BODY();
         /** @brief 토큰 하나가 다시 차는 간격입니다. */
-        PROPERTY( Required, Min = 1, Max = 3600000 )
+        PROPERTY( Required, Min = 1, Max = 3600000, Units = ms )
         Duration _refillIntervalMs{};
         /** @brief 같은 글 반복을 세는 창입니다. */
-        PROPERTY( Required, Min = 1, Max = 3600000 )
+        PROPERTY( Required, Min = 1, Max = 3600000, Units = ms )
         Duration _repeatWindowMs{};
         /** @brief 한꺼번에 보낼 수 있는 글 수(버킷 크기)입니다. */
         PROPERTY( Required, Min = 1, Max = 1000 )

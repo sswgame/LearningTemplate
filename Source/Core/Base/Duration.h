@@ -3,7 +3,7 @@
  * @brief 시간 길이 하나를 정수 나노초로 드는 값 형식(`Duration`)입니다. 인자 · 칸의 단위를 이름 접미(…Ms · …Ns · …Seconds)로 고르지 않고 형식이 든다.
  * @details 언리얼 `FTimespan`(int64 100 ns 틱)과 `std::chrono::nanoseconds`(int64 ns)를 따랐다. 크기는 int64 하나이고 모든 연산이 인라인 constexpr 이다.
  *          단위 생성(`fromNanoseconds` · `fromMicroseconds` · `fromMilliseconds` · `fromSeconds`)은 정수면 곱하기만 하고 실수면 가장 가까운 나노초로 반올림한다(0.5 ms 가 0 이 되지 않는다).
- *          단위 생성은 범위를 보지 않는다(코드 안 상수용). 바깥 데이터의 수는 범위를 보는 `fromKeyUnit` · `parseKeyUnit`(키 이름의 단위 접미)으로 바꾼다.
+ *          단위 생성은 범위를 보지 않는다(코드 안 상수용). 바깥 데이터의 수는 범위를 보는 `fromKeyUnit`(단위는 부르는 쪽이 적는다)으로 바꾼다.
  *          시각(시계의 한 점)은 `TimePoint`(`IClock::now` 가 돌려준다)이고 이 형식은 둘의 차이 · 시한 길이다.
  *          스레드 잠들기(`ThreadUtil::sleep`, Concurrency 층)도 받으므로 시계 폴더(Core/Time)가 아니라 바닥 층에 둔다.
  */
@@ -54,20 +54,9 @@ namespace sw
         }
 
         /**
-         * @brief Config JSON 같은 바깥 글의 숫자 @p value 를 키 이름 @p keyName 의 단위 접미로 읽습니다. 바깥 글에서 시간 길이를 읽는 경계는 이것 하나입니다.
-         * @details 접미는 `Nanoseconds` · `Ns`, `Microseconds`, `Milliseconds` · `Ms`, `Seconds` 이고 철자 그대로 견준다. @p keyName 은 글의 철자가 아니라 칸의 정본 이름(리플렉션 칸 이름)을 넘긴다(JSON 키는 대소문자를 무시해 찾으므로 글의 철자는 다를 수 있다). 키 이름은 바꾸지 않는다.
-         * @return 접미가 없거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 단위를 짐작해 채우지 않는다.
-         */
-        template <typename TNumber>
-        [[nodiscard]] static constexpr bool parseKeyUnit( string_view keyName, TNumber value, Duration& outDuration ) noexcept
-        {
-            return fromKeyUnit( value, findKeyUnitNanoseconds( keyName ), outDuration );
-        }
-
-        /**
          * @brief 한 단위가 @p unitNanoseconds 나노초인 수 @p value 의 길이입니다. 바깥 데이터(설정 · 글 · 와이어 · 명령줄)의 수를 길이로 바꾸는 경계는 모두 이것을 쓴다.
          * @details `fromSeconds` 같은 단위 생성은 코드 안 상수용이라 값을 거절하지 않는다(정수 곱은 int64 를 넘으면 감기고, 실수는 끝값으로 묶인다). 정수는 나눗셈으로 정확히 보고, 실수는 곱을 견준다.
-         *          칸의 단위(`PropertyInfo::getDurationKeyUnit`)로 읽는 길도 이것이다.
+         *          단위는 부르는 쪽이 적는다. 리플렉션 칸은 `PROPERTY( Units = … )` 로 선언한 단위다(`PropertyInfo::getDurationKeyUnit`). 키 이름에서 단위를 짐작하지 않는다.
          * @return 단위가 0 이하이거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 부르는 쪽이 오류로 멈춘다.
          */
         template <typename TNumber>
@@ -99,25 +88,6 @@ namespace sw
 
         /** @brief 이 길이를 한 단위가 @p unitNanoseconds 나노초인 수로 셉니다. `fromKeyUnit` 의 짝이고 단위는 0 보다 커야 한다. */
         [[nodiscard]] constexpr float64 toKeyUnit( int64 unitNanoseconds ) const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( unitNanoseconds ); }
-
-        /**
-         * @brief 키 이름의 단위 접미가 뜻하는 나노초 수입니다. 모르는 접미는 0 입니다. 긴 철자를 먼저 본다(`Milliseconds` 가 `Seconds` 로 끝난다).
-         * @details 접미는 `Nanoseconds` · `Ns`, `Microseconds`, `Milliseconds` · `Ms`, `Seconds` 이고 철자 그대로 견준다. 리플렉션 칸은 등록 때 한 번 부른다(`PropertyInfo`).
-         */
-        [[nodiscard]] static constexpr int64 findKeyUnitNanoseconds( string_view keyName ) noexcept
-        {
-            const auto endsWith = [keyName]( string_view suffix )
-            { return keyName.size() > suffix.size() && keyName.substr( keyName.size() - suffix.size() ) == suffix; };
-            if ( endsWith( "Nanoseconds" ) || endsWith( "Ns" ) )
-                return 1;
-            if ( endsWith( "Microseconds" ) )
-                return constant::time::kNanosecondsPerMicrosecond;
-            if ( endsWith( "Milliseconds" ) || endsWith( "Ms" ) )
-                return constant::time::kNanosecondsPerMillisecond;
-            if ( endsWith( "Seconds" ) )
-                return constant::time::kNanosecondsPerSecond;
-            return 0;
-        }
 
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
@@ -166,7 +136,7 @@ namespace sw
          * @brief @p value 단위(한 단위가 @p unitNanoseconds 나노초)의 길이입니다. 정수는 곱하기만 하고 실수는 반올림한다.
          * @details 버리면 0.3 초가 299999999 ns 가 되고(0.3 * 1e9 의 float64 값이 그 아래다) 0.5 ms 를 정수로 받으면 0 이 된다.
          *          범위 밖 실수는 int64 끝값 가까이로 묶고 NaN 은 0 이다. 그대로 바꾸면 미정의 변환인데, 콘솔 변수(`gv_uiTooltipDelay` …)를 이 길로 바꾸는 자리가 여럿이었다.
-         *          값을 거절해야 하는 바깥 글은 `fromKeyUnit` · `parseKeyUnit` 을 쓴다.
+         *          값을 거절해야 하는 바깥 글은 `fromKeyUnit` 을 쓴다.
          */
         template <typename TNumber>
         static constexpr Duration fromUnits( TNumber value, int64 unitNanoseconds ) noexcept

@@ -38,7 +38,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Max = LeaderboardLimit::kMaxPage )
         int32 _maxAroundRadius{ 0 };
         /** @brief 표시 이름 캐시의 시한입니다. */
-        PROPERTY( Required, Min = 1000 )
+        PROPERTY( Required, Min = 1000, Units = ms )
         Duration _nameCacheTTLMs{};
     };
 } // namespace sw

@@ -74,9 +74,9 @@ namespace sw
     private:
         PROPERTY( Category = "Path", DisplayName = "Waypoints", Tooltip = "Offsets from the start position, visited in order", Units = m, Meta = "Shape=Points,ShapeAxes=World" )
         vector<float3> _listWaypoint{};
-        PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints" )
+        PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints", Units = s )
         Duration _segmentSeconds{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Path", DisplayName = "Tick Length", Min = 0.001, Tooltip = "Seconds per network tick (the fixed step)" )
+        PROPERTY( Category = "Path", DisplayName = "Tick Length", Min = 0.001, Tooltip = "Seconds per network tick (the fixed step)", Units = s )
         Duration _tickSeconds{ Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds ) };
         PROPERTY( Category = "Path", DisplayName = "Loop Mode", Tooltip = "Once stops at the last waypoint, Loop returns to the start, PingPong goes back along the path" )
         LoopMode _loopMode{ LoopMode::PingPong };
@@ -92,7 +92,7 @@ namespace sw
          * @brief 마지막으로 자리를 정한 시각입니다(서버 틱으로 잰 시간). 없으면 음수다. 다음 시각이 한두 틱 뒤면 이어서 움직이고, 아니면(첫 자리 · 이어 하기 · 늦게 든 월드) 순간이동한다.
          * @details 상태라 리플레이 키 복원 뒤에도 기록과 같은 쪽(이동)을 고른다. "이번 플레이에서 섰나" 깃발은 키에 담기지 않아 복원 뒤 순간이동해 키네마틱 바디 속도가 기록과 갈렸다.
          */
-        PROPERTY( RuntimeState, Category = "Path", DisplayName = "Last Applied Seconds", Tooltip = "Runtime: time the platform was last placed at (negative before the first placement)" )
+        PROPERTY( RuntimeState, Category = "Path", DisplayName = "Last Applied Seconds", Tooltip = "Runtime: time the platform was last placed at (negative before the first placement)", Units = s )
         Duration _lastAppliedSeconds{ Duration::fromSeconds( -1.0 ) };
 
         PROPERTY( Transient )

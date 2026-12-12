@@ -37,7 +37,7 @@ namespace sw
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
 
     private:
-        PROPERTY( Category = "Auto Play", DisplayName = "Cycle Seconds", Tooltip = "Length of one walk, break and place cycle", Min = 0.1 )
+        PROPERTY( Category = "Auto Play", DisplayName = "Cycle Seconds", Tooltip = "Length of one walk, break and place cycle", Min = 0.1, Units = s )
         Duration _cycleSeconds{ Duration::fromSeconds( 12 ) };
         PROPERTY( Category = "Auto Play", DisplayName = "Turn Right Rate", Tooltip = "Yaw speed in the first half of the cycle", Units = "rad/s" )
         float32 _turnRightRate{ 0.25f };

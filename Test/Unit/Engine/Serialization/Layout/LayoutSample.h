@@ -183,13 +183,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 범위가 있는 시간 길이 칸입니다. 경계는 칸 이름의 단위(ms)로 적고, 스키마는 int64 나노초로 싣는다(`LayoutSerializerTest.DurationRangeIsInTheFieldNameUnit`). */
+    /** @brief 범위가 있는 시간 길이 칸입니다. 경계는 `Units`(ms)로 적고, 스키마는 int64 나노초로 싣는다(`LayoutSerializerTest.DurationRangeIsInTheDeclaredUnit`). */
     REFLECT()
     struct LayoutDurationSample
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.5, Max = 1500 )
+        PROPERTY( Min = 0.5, Max = 1500, Units = ms )
         Duration _timeoutMs{};
     };
 
@@ -199,10 +199,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0, Max = 60000 )
+        PROPERTY( Min = 0, Max = 60000, Units = ms )
         Duration _minIntervalMs{};
 
-        PROPERTY( Min = _minIntervalMs, Max = 60 )
+        PROPERTY( Min = _minIntervalMs, Max = 60, Units = s )
         Duration _maxIntervalSeconds{};
     };
 

@@ -55,7 +55,7 @@ namespace sw
         AnimationSlotState _current;
         PROPERTY( RuntimeState )
         AnimationSlotState _next;
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Units = s )
         Duration _fadeSeconds{};
         PROPERTY( RuntimeState )
         float32 _fadeElapsed{ 0.0f };

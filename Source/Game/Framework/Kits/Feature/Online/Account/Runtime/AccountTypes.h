@@ -197,7 +197,7 @@ namespace sw
         string _storeURL{}; ///< UpdateRequired 이거나 업데이트 권장일 때 원격 설정에서 가져온 상점 주소이다
         PROPERTY( Name = "_expiresAtMs" )
         UnixMilliseconds _expiresAt{}; ///< 세션의 절대 시한이다
-        PROPERTY()
+        PROPERTY( Units = ms )
         Duration _retryAfterMs{}; ///< RateLimited 일 때 이만큼 뒤에 다시 시도한다
         PROPERTY( Name = "_sanctionUntilMs" )
         UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanent` 이다

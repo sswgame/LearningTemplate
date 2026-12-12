@@ -62,7 +62,7 @@ namespace sw
 
         PROPERTY( Required )
         string _file{};
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Units = s )
         optional<Duration> _seekSeconds{};
         PROPERTY( Min = 1 )
         uint32 _ticksPerFrame{ 1 }; ///< 렌더 프레임마다 도는 기록 틱 수(배속, `replay.speed`)

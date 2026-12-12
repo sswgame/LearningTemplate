@@ -166,11 +166,11 @@ namespace sw
         float32 _pitchMin{ 0.0f };
         PROPERTY( Tooltip = "Random pitch range high end", Meta = "Units=semitones" )
         float32 _pitchMax{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Posts closer together than this are dropped" )
+        PROPERTY( Min = 0.0, Tooltip = "Posts closer together than this are dropped", Units = s )
         Duration _cooldownSeconds{};
-        PROPERTY( Min = 0.0, Tooltip = "Fade in on start" )
+        PROPERTY( Min = 0.0, Tooltip = "Fade in on start", Units = s )
         Duration _fadeInSeconds{};
-        PROPERTY( Min = 0.0, Tooltip = "Fade out on stop and steal" )
+        PROPERTY( Min = 0.0, Tooltip = "Fade out on stop and steal", Units = s )
         Duration _fadeOutSeconds{ Duration::fromMilliseconds( 50 ) };
         PROPERTY( Tooltip = "Most instances alive at once; 0 is unlimited" )
         uint32 _maxInstances{ 0 };

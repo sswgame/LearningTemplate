@@ -12,9 +12,9 @@ namespace sw::fixture
     struct DurationRangeFieldType
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0, Max = 60 )
+        PROPERTY( Min = 0, Max = 60, Units = s )
         Duration _fastSeconds{};
-        PROPERTY( Min = "_fastSeconds", Max = 120 )
+        PROPERTY( Min = "_fastSeconds", Max = 120, Units = s )
         Duration _slowSeconds{};
     };
 } // namespace sw::fixture

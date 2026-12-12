@@ -96,7 +96,7 @@ namespace sw
     private:
         PROPERTY( Category = "Damage", DisplayName = "Damage Value", Tooltip = "Number to show" )
         int32 _damageValue{ 0 };
-        PROPERTY( Category = "Animation", DisplayName = "Life Time", Tooltip = "Seconds until the number fades out and the object is destroyed; 0 keeps it", Min = 0.0 )
+        PROPERTY( Category = "Animation", DisplayName = "Life Time", Tooltip = "Seconds until the number fades out and the object is destroyed; 0 keeps it", Min = 0.0, Units = s )
         Duration _lifeTimeSeconds{ Duration::fromMilliseconds( 900 ) };
         PROPERTY( Category = "Animation", DisplayName = "Current Life", Tooltip = "Seconds since the number appeared", ReadOnly, Units = s )
         float32 _currentLife{ 0.0f };

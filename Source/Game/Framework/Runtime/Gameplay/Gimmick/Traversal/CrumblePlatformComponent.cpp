@@ -46,9 +46,9 @@ namespace sw
         void         setDelays( Duration crumbleDelay, Duration respawnDelay );
 
     private:
-        PROPERTY( Category = "Crumble", DisplayName = "Crumble Delay", Min = 0.0 )
+        PROPERTY( Category = "Crumble", DisplayName = "Crumble Delay", Min = 0.0, Units = s )
         Duration _crumbleDelaySeconds;
-        PROPERTY( Category = "Crumble", DisplayName = "Respawn Delay", Min = 0.0, Tooltip = "0 never respawns" )
+        PROPERTY( Category = "Crumble", DisplayName = "Respawn Delay", Min = 0.0, Tooltip = "0 never respawns", Units = s )
         Duration _respawnDelaySeconds;
         PROPERTY( RuntimeState, Category = "Crumble", DisplayName = "Steps In State", Tooltip = "Runtime" )
         int32 _stepsInState{ 0 };

@@ -71,7 +71,7 @@ namespace sw
         float32 _intensity{};
         PROPERTY( Required, Min = 0, Max = 10 )
         float32 _nausea{};
-        PROPERTY( Required, Min = 5 )
+        PROPERTY( Required, Min = 5, Units = s )
         Duration _cycleTimeSeconds{}; ///< 한 번 도는 시간(태우고 내리기 포함)
         PROPERTY( Required, Min = 1 )
         int32 _capacity{};
@@ -122,7 +122,7 @@ namespace sw
         float32 _heading{ 0.0f }; ///< 스테이션 방향(도)
         PROPERTY( Required, Min = 1 )
         int32 _capacity{};
-        PROPERTY( Required, Min = 0 )
+        PROPERTY( Required, Min = 0, Units = s )
         Duration _loadTimeSeconds{};
         PROPERTY( Required, Min = 0 )
         int32 _cost{};

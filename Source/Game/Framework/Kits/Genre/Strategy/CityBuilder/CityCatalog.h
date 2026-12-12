@@ -128,11 +128,11 @@ namespace sw
         SRGBColor _blockColor{}; ///< 모델이 없는 건물을 그리는 색 상자의 색
         PROPERTY( Name = "goods" )
         vector<hashed_string> _listGood{}; ///< 생산자는 만드는 물자(첫 항목), 창고는 받는 물자, 시장은 파는 물자
-        PROPERTY( Min = 0.5 )
+        PROPERTY( Min = 0.5, Units = s )
         Duration _productionSeconds{ Duration::fromSeconds( 20 ) }; ///< 생산자가 쓴다. 일꾼이 다 찼을 때 물자 하나를 만드는 데 걸리는 시간(초)
         PROPERTY( Min = 0.01, Units = m )
         float32 _blockHeight{ 1.0f }; ///< 모델이 없는 건물을 그리는 색 상자의 높이(집은 빈 땅의 높이 — 사는 집은 단계가 정한다)
-        PROPERTY( Min = 0.5 )
+        PROPERTY( Min = 0.5, Units = s )
         Duration _walkerIntervalSeconds{ Duration::fromSeconds( 6 ) }; ///< 일꾼을 내보내는 간격
         PROPERTY( Min = 1, Max = 6 )
         int32 _size{ 1 };
@@ -207,9 +207,9 @@ namespace sw
         float32 _walkerSpeed{}; ///< 셀 / 초
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _workerRatio{}; ///< 인구 중 일하는 사람의 비율
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _serviceDurationSeconds{}; ///< 서비스를 받은 뒤 그 효과가 남아 있는 시간
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _immigrationIntervalSeconds{}; ///< 빈 집 하나에 한 사람이 들어오는 간격
         PROPERTY( Required, Min = 0 )
         int32 _immigrationJobMargin{}; ///< 일할 사람이 일자리 + 이 수보다 적으면 사람이 온다
@@ -221,7 +221,7 @@ namespace sw
         float32 _floodFertilityMin{}; ///< 범람 한 번이 정하는 땅 힘의 하한
         PROPERTY( Required, Min = 0.0 )
         float32 _floodFertilityMax{}; ///< 범람 한 번이 정하는 땅 힘의 상한
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _evolveDelaySeconds{}; ///< 조건이 이만큼 이어져야 집 단계가 오르내린다
         PROPERTY( Required, Min = 0.0 )
         float32 _wagePerWorkerPerMonth{};

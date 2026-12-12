@@ -128,10 +128,10 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = GuildLimit::kMaxStorageGrant )
         int32 _maxStorageGrant{ 0 };
         /** @brief 초대가 살아 있는 시간입니다. */
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _inviteLifetimeMs{};
         /** @brief 가입 신청이 살아 있는 시간입니다. */
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _applicationLifetimeMs{};
     };
 } // namespace sw

@@ -114,7 +114,7 @@ namespace sw
         float32 _turnSpeed{ MathUtil::kPi };
         PROPERTY( Category = "Turret", DisplayName = "Aim Tolerance", Min = 0.0 )
         Radians _aimTolerance{ Radians::fromDegrees( 5.0f ) };
-        PROPERTY( Category = "Turret", DisplayName = "Fire Interval", Min = 0.01 )
+        PROPERTY( Category = "Turret", DisplayName = "Fire Interval", Min = 0.01, Units = s )
         Duration _fireIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Turret", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 10.0f };

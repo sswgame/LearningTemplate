@@ -5,6 +5,7 @@
  *          적힌 글(`"150 cm"`)을 받으면 이 표로 저장 단위로 바꿉니다. 같은 차원끼리만 바뀝니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
@@ -44,6 +45,8 @@ namespace sw
         Kilometer,
         Degree,
         Radian,
+        Nanosecond,
+        Microsecond,
         Millisecond,
         Second,
         Minute,
@@ -85,6 +88,11 @@ namespace sw
         static constexpr ReflectUnitKind getRequiredKindOf( string_view name ) noexcept;
         /** @brief `getRequiredKindOf` 가 모르는 철자에서 부르는 상수가 아닌 함수입니다 — 컴파일 오류에 이 이름이 보인다. */
         static void failUnknownUnitInConstant() noexcept {}
+        /**
+         * @brief 시간 단위 @p kind 한 단위의 나노초입니다. 시간 단위가 아니면 0 입니다.
+         * @details `Duration` 칸은 데이터 글(JSON · XML) · 인스펙터 · Min · Max 의 수를 이 단위로 센다(`PropertyInfo::getDurationKeyUnit`). 정수 상수로 바꿔 `_toBase` 실수 곱의 반올림을 거치지 않는다.
+         */
+        static constexpr int64 getNanosecondsOf( ReflectUnitKind kind ) noexcept;
 
         /** @brief 받는 철자를 `a, b, c` 꼴 한 줄로 씁니다(오류 메시지용). */
         static string makeUnitList();
@@ -113,6 +121,8 @@ namespace sw
         {            ReflectUnitKind::Kilometer,      "km",       ReflectUnitDimension::Length,                  1000.0},
         {               ReflectUnitKind::Degree,     "deg",        ReflectUnitDimension::Angle, MathUtil::kPi64 / 180.0},
         {               ReflectUnitKind::Radian,     "rad",        ReflectUnitDimension::Angle,                     1.0},
+        {           ReflectUnitKind::Nanosecond,      "ns",         ReflectUnitDimension::Time,                    1e-9},
+        {          ReflectUnitKind::Microsecond,      "us",         ReflectUnitDimension::Time,                    1e-6},
         {          ReflectUnitKind::Millisecond,      "ms",         ReflectUnitDimension::Time,                   0.001},
         {               ReflectUnitKind::Second,       "s",         ReflectUnitDimension::Time,                     1.0},
         {               ReflectUnitKind::Minute,     "min",         ReflectUnitDimension::Time,                    60.0},
@@ -162,6 +172,23 @@ namespace sw
         if ( kind == ReflectUnitKind::None )
             failUnknownUnitInConstant();
         return kind;
+    }
+
+    constexpr int64 ReflectUnit::getNanosecondsOf( const ReflectUnitKind kind ) noexcept
+    {
+        if ( kind == ReflectUnitKind::Nanosecond )
+            return 1;
+        if ( kind == ReflectUnitKind::Microsecond )
+            return constant::time::kNanosecondsPerMicrosecond;
+        if ( kind == ReflectUnitKind::Millisecond )
+            return constant::time::kNanosecondsPerMillisecond;
+        if ( kind == ReflectUnitKind::Second )
+            return constant::time::kNanosecondsPerSecond;
+        if ( kind == ReflectUnitKind::Minute )
+            return constant::time::kNanosecondsPerSecond * constant::time::kSecondsPerMinute;
+        if ( kind == ReflectUnitKind::Hour )
+            return constant::time::kNanosecondsPerSecond * constant::time::kSecondsPerHour;
+        return 0;
     }
 
     inline const ReflectUnit* ReflectUnit::findUnit( const ReflectUnitKind kind ) noexcept

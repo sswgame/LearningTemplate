@@ -160,7 +160,8 @@ REGISTER_ANNOTATION_FIELD_FN( Property, MaxCount, _maxCount, applyMaxCount, Manu
 // 인스펙터 슬라이더 · 드래그 범위(허용 범위 Min/Max 와 따로). 둘 다 적으면 슬라이더로 그리고, 값은 여전히 Min/Max 로 막는다
 REGISTER_ANNOTATION_FIELD_FN( Property, UIMin, _uiMinRange, applyUIMinRange, Manual )
 REGISTER_ANNOTATION_FIELD_FN( Property, UIMax, _uiMaxRange, applyUIMaxRange, Manual )
-// 저장된 값의 단위 — ReflectionUnits.h 의 표(mm cm m km deg rad ms s min h percent ratio m/s km/h deg/s rad/s m/s2 Hz fps g kg N). 표에 없으면 파서 오류
+// 저장된 값의 단위 — ReflectUnit.h 의 표(mm cm m km deg rad ns us ms s min h percent ratio m/s km/h deg/s rad/s m/s2 Hz fps g kg N). 표에 없으면 파서 오류.
+// `Duration` 칸(값 · 컨테이너 원소)은 시간 단위(ns us ms s min h)를 반드시 적는다. JSON · XML · 인스펙터 · Min · Max 의 수가 이 단위다(언리얼 `ForceUnits`). 칸 이름은 단위를 정하지 않는다
 REGISTER_ANNOTATION_FIELD( Property, Units, _units, Manual )
 // 여러 개면 Alias="hp, HitPoints" (따옴표가 필요하다. 그래야 콤마가 토큰 구분자로 읽히지 않는다)
 REGISTER_ANNOTATION_FIELD_FN( Property, Alias, _listAlias, appendAlias, Manual )

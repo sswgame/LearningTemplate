@@ -113,7 +113,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, Units = s )
         Duration _durationSeconds{};
     };
 
@@ -141,9 +141,9 @@ namespace sw
         bool _bAnchor{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         PROPERTY( Units = s )
         float32 _start{ 0.0f };
-        PROPERTY( Required )
+        PROPERTY( Required, Units = s )
         Duration _enterBlendSeconds{};
-        PROPERTY( Required )
+        PROPERTY( Required, Units = s )
         Duration _exitBlendSeconds{};
         PROPERTY()
         string _align{};

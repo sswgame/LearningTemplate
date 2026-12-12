@@ -32,9 +32,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "waitSeconds", Min = 0.0 )
+        PROPERTY( Name = "waitSeconds", Min = 0.0, Units = s )
         Duration _waitTimeSeconds{ Duration::fromSeconds( 60 ) }; ///< 다음 원이 드러난 뒤 줄기 시작할 때까지의 시간
-        PROPERTY( Name = "shrinkSeconds", Min = 0.0 )
+        PROPERTY( Name = "shrinkSeconds", Min = 0.0, Units = s )
         Duration _shrinkTimeSeconds{ Duration::fromSeconds( 30 ) }; ///< 지금 원에서 다음 원으로 보간하는 시간
         PROPERTY( Name = "ratio", Min = 0.0, Max = 1.0 )
         float32 _radiusRatio{ 0.5f }; ///< 다음 원 반지름은 지금 원 반지름에 이 비율을 곱한 값이다
@@ -115,7 +115,7 @@ namespace sw
         float32 _downedHealth{ 100.0f };
         PROPERTY( Name = "bleedout", Min = 0.0 )
         float32 _bleedoutRate{ 10.0f };
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _reviveTimeSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _reviveHealthRatio{ 0.1f };

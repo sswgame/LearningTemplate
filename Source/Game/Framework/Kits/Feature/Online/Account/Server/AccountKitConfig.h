@@ -21,21 +21,21 @@ namespace sw
     struct SW_KIT_SERVER_API LoginPolicy
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _sessionLifetimeMs{}; ///< 세션의 절대 수명이다. 지나면 비밀번호로 다시 로그인해야 한다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _reconnectGraceMs{}; ///< 연결이 끊긴 뒤 토큰으로 돌아올 수 있는 시간이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _tombstoneLifetimeMs{}; ///< 밀려난 세션이 `Revoked` 로 응답하는 시간이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _ticketLifetimeMs{}; ///< 게임 접속 티켓의 시한이다. 새 UDP 연결만 막는다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _lockoutMs{}; ///< (이름, 주소) 쌍 시도 창의 길이다. 창 안에서 `_maxFailedCount` 를 넘으면 창이 끝날 때까지 `kRateLimited` 다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _attemptRefillMs{}; ///< 연결(주소)마다 시도 횟수 하나가 채워지는 간격이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _deletionGraceMs{}; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _revocationScanMs{}; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
         PROPERTY( Required, Min = 1 )
         int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
@@ -48,9 +48,9 @@ namespace sw
     struct SW_KIT_SERVER_API CacheAccountPresenceConfig
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _ttlMs{}; ///< 캐시 키의 시한이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _refreshIntervalMs{}; ///< 캐시에 다시 기록하는 간격이다. 시한의 절반이다
     };
 
@@ -59,9 +59,9 @@ namespace sw
     struct SW_KIT_SERVER_API AccountServicePolicy
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _deleteIntervalMs{}; ///< 유예가 지난 탈퇴 계정을 지우는 간격이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _refreshIntervalMs{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
         PROPERTY( Required, Min = 1 )
         int32 _refreshCount{ 0 };
@@ -112,10 +112,10 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 100000000 )
         int32 _sharedAttemptLimit{ 0 };
         /** @brief 위 시도 창의 길이(초)입니다. */
-        PROPERTY( Required, Min = 1, Max = 86400 )
+        PROPERTY( Required, Min = 1, Max = 86400, Units = s )
         Duration _sharedAttemptWindowSeconds{};
         /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). */
-        PROPERTY( Required, Min = 1, Max = 3600 )
+        PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _loginNonceLifetimeSeconds{};
         /** @brief 가벼운 Argon2id 를 씁니다(테스트 · 부하 봇 — DevOnline 단위만, 실제 비용을 재려면 끕니다). */
         PROPERTY()
