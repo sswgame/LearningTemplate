@@ -1559,7 +1559,7 @@ namespace sw
             retireFinishedTransfers();
             return true;
         }
-        const bool bBorrowed = tryMakeCurrentAndRecordOwner();
+        const bool bBorrowed = tryMakeCurrentAndRecordOwner() == ContextAcquireResult::Acquired;
         if ( bBorrowed == false )
             return false;
         retireFinishedTransfers();
