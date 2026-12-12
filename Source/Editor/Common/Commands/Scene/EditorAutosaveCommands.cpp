@@ -45,6 +45,9 @@ namespace sw::editor
             static constexpr const utf8* kSceneSuffix = ".scene.xml";
             static constexpr const utf8* kMetaSuffix  = ".meta";
 
+            /** @brief 사본 폴더를 붙이는 디스크 도메인 이름입니다(`<도메인>/<세션>/<씬 칸>/<세대>.scene.xml`). */
+            static string_view getDomain() { return AssetPaths::getDomainName( AssetDomainRole::Autosave ); }
+
             /** @brief 세션 하나의 자동 저장 상태입니다. 에디터 상태 저장소가 소유한다(UI 스레드만). */
             struct State
             {
@@ -146,7 +149,7 @@ namespace sw::editor
                     entry._snapshotAbs = makeSnapshotPath( slotFolder, newest );
                     StringBuilder<constant::buffer::kMax256> snapshotIDBuilder;
                     const string                             sessionName{ PathText::getFileNamePart( PathText::getFolderPart( slotFolder.str() ) ) };
-                    snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", EditorAutosaveCommands::kDomain, sessionName, PathText::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
+                    snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", getDomain(), sessionName, PathText::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
                     entry._snapshotID                           = string( snapshotIDBuilder.view() );
                     entry._sourceReference                      = EditorAutosaveCommands::findMetaValue( metaText, "source" );
                     const expected<AssetReferenceTarget> source = AssetIndex::readReferenceText( entry._sourceReference );
@@ -217,7 +220,7 @@ namespace sw::editor
                         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kRecoveredScene.getView() );
                     }
                 }
-                state._bMounted = editor::getSubsystem<AssetPaths>().mountDiskDomain( EditorAutosaveCommands::kDomain, folder ); // 거절하면 이유를 로그로 남긴다(복원만 막힌다)
+                state._bMounted = editor::getSubsystem<AssetPaths>().mountDiskDomain( getDomain(), folder ); // 거절하면 이유를 로그로 남긴다(복원만 막힌다)
             }
 
             /** @brief 세션 폴더들의 문서 사본을 복구 후보로 모읍니다(다른 프로젝트 · 바뀐 원본은 거절 이유를 단다). 원본 해시는 `EditorAutosaveCommands::computeDocumentSourceHash` 다. */
@@ -246,7 +249,7 @@ namespace sw::editor
                 if ( pScene == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
                     return false;
                 const string sourceID = pScene->getSourcePath();
-                if ( AssetPaths::isUnderDomain( sourceID, EditorAutosaveCommands::kDomain ) )
+                if ( AssetPaths::isUnderDomain( sourceID, getDomain() ) )
                     return false; // 복원 중인 사본 자신이다
                 State& state = getState();
                 if ( state._sessionFolder.empty() )
@@ -337,7 +340,7 @@ namespace sw::editor
                 }
                 if ( state._bMounted == false )
                 {
-                    SW_LOG_ERROR_ID( "EditorAutosaveCommands.DomainNotMounted", "Autosave: the copy folder is not mounted as '%#' - '%#' cannot be opened", EditorAutosaveCommands::kDomain,
+                    SW_LOG_ERROR_ID( "EditorAutosaveCommands.DomainNotMounted", "Autosave: the copy folder is not mounted as '%#' - '%#' cannot be opened", getDomain(),
                                      entry._sourceID );
                     return false;
                 }
@@ -470,9 +473,10 @@ namespace sw::editor
         // 저장하지 않은 일은 종료 확인에서 사용자가 이미 골랐다(언리얼 FPackageAutoSaver 도 정상 종료 뒤에는 복원 파일을 묻지 않는다).
         if ( reason == EditorAutosaveSessionEnd::EditorExit && folder.empty() == false )
             EditorAutosaveSession{ FileSession::get().getID() }.removeOwned( folder, FileSession::getDefaultRoot() );
-        AssetPaths* pAssetPaths = editor::findSubsystem<AssetPaths>();
-        if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( AssetPaths::makeAssetID( kDomain, "session" ) ) )
-            (void)pAssetPaths->unmountDiskDomain( kDomain );
+        AssetPaths*       pAssetPaths = editor::findSubsystem<AssetPaths>();
+        const string_view domain      = EditorAutosaveCommandsInternal::getDomain();
+        if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( AssetPaths::makeAssetID( domain, "session" ) ) )
+            (void)pAssetPaths->unmountDiskDomain( domain );
     }
 
     bool EditorAutosaveCommands::writeSnapshotNow()

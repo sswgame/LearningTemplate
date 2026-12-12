@@ -383,8 +383,9 @@ namespace sw
                 // 에셋 id 구간 판정은 접은 키 형식으로 한다(`PathKey` — 이미 접은 글이라 다시 접어도 같다).
                 const PathKey key = PathText::normalizePath( lowerRel );
                 // 작업 도메인은 실행 뿌리 아래다(`getScratchFolderPath`) — 처음 쓸 때 생기는 폴더라 아직 없어도 도메인이다(빈 트리의 첫 쓰기가 상대 키로 거절되지 않게).
-                if ( bAssetID && key.isAtOrUnderComponent( AssetPaths::kScratchDomain ) )
-                    return DomainLocation{ AssetPaths::getScratchFolderPath(), key.getSuffixAfterComponent( AssetPaths::kScratchDomain ) };
+                const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
+                if ( bAssetID && key.isAtOrUnderComponent( scratchDomain ) )
+                    return DomainLocation{ AssetPaths::getScratchFolderPath(), key.getSuffixAfterComponent( scratchDomain ) };
 
                 const AbsolutePath& contentRoot       = getTable( state )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
                 const bool          bUnresolvablePath = contentRoot.empty() || lowerRel.empty() || PathText::isAbsolutePath( lowerRel );
@@ -557,9 +558,32 @@ namespace sw
 
             /** @brief 프로젝트 @p project 아래 @p kind 뿌리의 폴더입니다. */
             [[nodiscard]] static AbsolutePath makeRootFolder( const AbsolutePath& project, ContentRootKind kind ) { return project.join( getRow( kind )._folder ); }
+
+            /** @brief 도메인 역할 표(`SW_ASSET_DOMAIN_ROLE_TABLE` — `ContentFolders.json` 의 `_domainRoles` · `_roots`)의 줄입니다. 줄 순서가 `AssetDomainRole` 값이다. */
+            struct RoleRow
+            {
+                AssetDomainRole _role;
+                string_view     _name; ///< 도메인 이름(소문자, 마디는 `/`)
+            };
+
+#define SW_ASSET_DOMAIN_ROLE_ROW( role, name ) RoleRow{ AssetDomainRole::role, name },
+            static constexpr RoleRow kArrRoleRow[] = { SW_ASSET_DOMAIN_ROLE_TABLE( SW_ASSET_DOMAIN_ROLE_ROW ) };
+#undef SW_ASSET_DOMAIN_ROLE_ROW
+
+            static constexpr bool isOrderedByRole()
+            {
+                for ( size_t index = 0; index < SW_COUNT_OF( kArrRoleRow ); ++index )
+                {
+                    if ( kArrRoleRow[index]._role != static_cast<AssetDomainRole>( index ) )
+                        return false;
+                }
+                return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole>;
+            }
         };
         static_assert( AssetPathsRootInternal::isOrderedByKind(), "SW_CONTENT_ROOT_TABLE needs one row per ContentRootKind in enum order (ContentFolders.json _roots)" );
-        static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._domain == string_view{ AssetPaths::kImportSourceDomain }, "kImportSourceDomain must match the source root of ContentFolders.json _roots" );
+        static_assert( AssetPathsRootInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
+        static_assert( AssetPathsRootInternal::kArrRoleRow[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsRootInternal::getRow( ContentRootKind::Source )._domain,
+                       "the ImportSource role must name the source root of ContentFolders.json _roots" );
         // Core 는 엔진 표를 읽기 전에 이 폴더로 소스 트리를 찾는다(`ProcessRoots::findSourceTreeRoot`).
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Authored )._folder == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match the authored root of ContentFolders.json _roots" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._folder == string_view{ constant::path::kContentRawFolder }, "kContentRawFolder must match the source root of ContentFolders.json _roots" );
@@ -640,9 +664,16 @@ namespace sw
         { return isUnderDomain( path, domain ); } );
     }
 
+    string_view AssetPaths::getDomainName( AssetDomainRole role )
+    {
+        SW_ASSERT( static_cast<size_t>( role ) < SW_COUNT_OF( AssetPathsRootInternal::kArrRoleRow ) );
+        return AssetPathsRootInternal::kArrRoleRow[static_cast<size_t>( role )]._name;
+    }
+
     bool AssetPaths::isScratchAssetID( string_view assetID )
     {
-        return StringUtil::equals( assetID, kScratchDomain, TextCase::IgnoreCase ) || isUnderDomain( assetID, kScratchDomain );
+        const string_view scratchDomain = getDomainName( AssetDomainRole::Scratch );
+        return StringUtil::equals( assetID, scratchDomain, TextCase::IgnoreCase ) || isUnderDomain( assetID, scratchDomain );
     }
 
     string AssetPaths::toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath )
@@ -650,7 +681,7 @@ namespace sw
         string              relative;
         const AbsolutePath& scratchFolder = getScratchFolderPath();
         if ( scratchFolder.empty() == false && PathText::tryMakePathUnderRoot( scratchFolder.str(), diskPath, relative ) )
-            return PathText::joinPath( kScratchDomain, relative );
+            return PathText::joinPath( getDomainName( AssetDomainRole::Scratch ), relative );
         if ( contentRoot.empty() )
             return {};
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
@@ -701,7 +732,7 @@ namespace sw
     ContentRootKind AssetPaths::findRootKind( string_view assetID )
     {
         using Internal                = AssetPathsRootInternal;
-        const string_view scratchRest = findUnderDomain( assetID, kScratchDomain );
+        const string_view scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
         const string_view inside      = scratchRest.empty() ? assetID : scratchRest;
         for ( const Internal::Row& row : Internal::kArrRow )
         {
@@ -715,7 +746,7 @@ namespace sw
     AbsolutePath AssetPaths::joinContentPath( const AbsolutePath& contentRoot, string_view assetID )
     {
         if ( isScratchAssetID( assetID ) )
-            return getScratchFolderPath().join( findUnderDomain( assetID, kScratchDomain ) );
+            return getScratchFolderPath().join( findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) ) );
         // 원본 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것만 여기서 푼다.
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
         {
@@ -740,7 +771,7 @@ namespace sw
         using Internal         = AssetPathsRootInternal;
         string_view tail       = assetID;
         string_view rootFolder = {};
-        if ( findUnderDomain( assetID, kScratchDomain ).empty() )
+        if ( findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) ).empty() )
         {
             for ( const Internal::Row& row : Internal::kArrRow )
             {
@@ -848,7 +879,7 @@ namespace sw
         if ( roots._bSourceTree )
         {
             const AbsolutePath sourceRoot = AssetPathsRootInternal::makeRootFolder( roots._project, ContentRootKind::Source );
-            if ( FileUtil::isFolder( sourceRoot ) && mountDiskDomain( kImportSourceDomain, sourceRoot ) == false )
+            if ( FileUtil::isFolder( sourceRoot ) && mountDiskDomain( getDomainName( AssetDomainRole::ImportSource ), sourceRoot ) == false )
                 return false;
         }
 
@@ -939,7 +970,7 @@ namespace sw
         // 작업 도메인이 먼저다 — 그 폴더는 실행 산출물 폴더 아래라 시나리오가 붙인 `saved` 도메인(`Saved/`)도 품는다.
         string underScratch;
         if ( PathText::tryMakePathUnderRoot( getScratchFolderPath().str(), absolutePath.str(), underScratch ) )
-            return makeAssetID( kScratchDomain, underScratch );
+            return makeAssetID( getDomainName( AssetDomainRole::Scratch ), underScratch );
         string domainID;
         // 붙인 디스크 도메인(시나리오의 `Saved/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
         if ( AssetPathsInternal::findDiskDomainID( *_pState, absolutePath, domainID ) )
@@ -949,7 +980,7 @@ namespace sw
         if ( root.empty() || FileUtil::makeRelativePath( root, absolutePath, underRoot ) == false )
             return {};
         // 콘텐츠 트리 안의 `scratch/` 는 작업 도메인의 옛 자리에 남은 찌꺼기다 — 그 id 는 실행 뿌리의 사본을 가리키므로 돌려주지 않는다(디스크 경로라 OS 규칙으로 견준다).
-        if ( PathText::isPathUnderRoot( root.join( kScratchDomain ).str(), absolutePath.str(), RootInclusion::IncludeRoot ) )
+        if ( PathText::isPathUnderRoot( root.join( getDomainName( AssetDomainRole::Scratch ) ).str(), absolutePath.str(), RootInclusion::IncludeRoot ) )
             return {};
         return normalizeAssetID( underRoot );
     }
@@ -1137,7 +1168,7 @@ namespace sw
     const AbsolutePath& AssetPaths::getScratchFolderPath()
     {
         // 실행 뿌리는 프로세스 동안 바뀌지 않는다(`ProcessRoots`) — 한 번 잇는다.
-        static const AbsolutePath s_scratchFolderPath = ProcessRoots::get()._run.join( kScratchDomain );
+        static const AbsolutePath s_scratchFolderPath = ProcessRoots::get()._run.join( getDomainName( AssetDomainRole::Scratch ) );
         return s_scratchFolderPath;
     }
 

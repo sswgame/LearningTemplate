@@ -128,7 +128,7 @@ namespace sw
                 }
 
                 // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 임포트 원본 뿌리(`Content_Raw/`, `raw/…`) 둘이다.
-                const AbsolutePath sourceRoot = AssetPaths::joinContentPath( rootPath, AssetPaths::kImportSourceDomain );
+                const AbsolutePath sourceRoot = AssetPaths::joinContentPath( rootPath, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) );
                 if ( reachesFolder( rootPath, RootInclusion::ExcludeRoot ) == false && reachesFolder( sourceRoot, RootInclusion::ExcludeRoot ) == false )
                     return {};
                 // 폴더 이름 판정용 글(OS 규칙으로 접었다) — 글과 푼 자리가 모두 골든 폴더여야 한다(골든 폴더 안 링크로 다른 원본에 쓰지 않게).
@@ -150,7 +150,7 @@ namespace sw
                 const bool bGoldenTarget = bWritesGolden && isGoldenFile( textFolded ) && isGoldenFile( realFolded );
                 if ( bGoldenTarget )
                     return {};
-                return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AutomationScratch::kScratchDomain } );
+                return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
             }
         };
     } // namespace

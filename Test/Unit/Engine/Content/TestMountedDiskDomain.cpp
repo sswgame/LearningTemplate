@@ -160,7 +160,7 @@ SW_TEST_CASE( MountedDiskDomainTest, ContentSiblingRootsFollowTheLooseFilePolicy
     bool bSourceMounted = false;
     for ( const string& domain : listDomain )
     {
-        bSourceMounted = bSourceMounted || string_view( domain ) == AssetPaths::kImportSourceDomain;
+        bSourceMounted = bSourceMounted || string_view( domain ) == AssetPaths::getDomainName( AssetDomainRole::ImportSource );
     }
     SW_REQUIRE_TRUE( bSourceMounted ); // 소스 트리의 테스트 호스트는 원본 뿌리를 붙인다(`AssetPaths::initialize`)
     SW_EXPECT_FALSE( paths.isMountedDiskDomainID( "raw/common/models/probe.gltf" ) );

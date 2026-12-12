@@ -618,12 +618,13 @@ namespace sw
     bool ScenarioRecorder::mountSavedDomain()
     {
         const AbsolutePath savedFolder = ProcessRoots::get()._saved;
+        const string_view  savedDomain = AssetPaths::getDomainName( AssetDomainRole::Saved );
         if ( FileUtil::ensureFolderExists( savedFolder ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Automation.CouldNotCreateDomain", "[Scenario] could not create '%#' for the '%#' domain", savedFolder.c_str(), kSavedDomain );
+            SW_LOG_ERROR_ID( "Automation.CouldNotCreateDomain", "[Scenario] could not create '%#' for the '%#' domain", savedFolder.c_str(), savedDomain );
             return false;
         }
-        return engine::getSubsystem<AssetPaths>().mountDiskDomain( kSavedDomain, savedFolder ); // 거절하면 이유를 로그로 남긴다
+        return engine::getSubsystem<AssetPaths>().mountDiskDomain( savedDomain, savedFolder ); // 거절하면 이유를 로그로 남긴다
     }
 
     string ScenarioRecorder::makeReplayID( string_view outputPath )
@@ -633,7 +634,7 @@ namespace sw
         // `Saved/` 를 도메인 이름으로 바꾼다. 나머지는 표기 그대로 둔다(리눅스는 대소문자를 가린다 — `AssetPaths::findLooseFile` 이 원래 표기로 다시 찾는다).
         const size_t                              firstSlash = outputPath.find( '/' );
         StringBuilder<constant::buffer::kMax1024> replayID;
-        replayID.appendFormat( "%#%#", kSavedDomain, outputPath.substr( firstSlash ) );
+        replayID.appendFormat( "%#%#", AssetPaths::getDomainName( AssetDomainRole::Saved ), outputPath.substr( firstSlash ) );
         return string( replayID.view() );
     }
 

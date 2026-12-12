@@ -39,7 +39,23 @@ namespace sw
     enum class ContentRootKind : uint8
     {
         Authored, ///< 사람이 적는 에셋과 임포트 산출물(`Content/`, 도메인 없는 맨 id)
-        Source,   ///< 임포트 원본(`Content_Raw/`, `raw/` 도메인)
+        Source,   ///< 임포트 원본(`Content_Raw/`, `AssetDomainRole::ImportSource` 도메인)
+        Count
+    };
+
+    /**
+     * @brief 코드가 이름 대신 역할로 묻는 id 도메인입니다. 이름은 `ContentFolders.json` 의 `_domainRoles`(ImportSource 는 `_roots` 의 source 줄) 하나가 정하고 `AssetPaths::getDomainName` 으로 얻는다.
+     * @details 콘텐츠 레이어(`engine` · `common` · `game/<팩>` · `editor`)는 팩으로 굽는 콘텐츠 자리이고, 이 도메인들은 실행 · 도구가 붙이는 자리다(언리얼 `FPackageName::RegisterMountPoint` 의
+     *          마운트 이름, 유니티 · Godot 의 설정에 적는 경로 이름). 표는 생성 헤더로 모든 구성에 구워 실행 때 빠질 수 없고, 줄이 빠지면 configure 가 멈춘다.
+     *          배포 엔진도 푸는 역할은 Scratch · ImportSource 이고(작업 도메인 해석, 원본 id 를 로컬 전용으로 거르기), 나머지는 개발 · 에디터 코드만 묻는다.
+     */
+    enum class AssetDomainRole : uint8
+    {
+        Scratch,       ///< 실행이 쓰고 버리는 작업 도메인. 디스크 자리는 실행 뿌리 아래(`AssetPaths::getScratchFolderPath`)
+        ImportSource,  ///< 임포트 원본 뿌리(`ContentRootKind::Source`)의 도메인
+        ImportScratch, ///< 에디터 가져오기 사본의 그릇(작업 도메인 아래). `asset.import` 가 받는 폴더는 이 아래뿐이다
+        Saved,         ///< 시나리오 기록이 실행 폴더의 `Saved/` 를 붙이는 디스크 도메인
+        Autosave,      ///< 에디터 자동 저장 사본 폴더를 붙이는 디스크 도메인
         Count
     };
 
@@ -52,35 +68,28 @@ namespace sw
     {
     public:
         /**
-         * @brief 실행이 쓰고 버리는 로컬 작업 도메인입니다 — 시나리오 사본 · 편집기 테스트 · 머티리얼 미리보기가 쓴다. 콘텐츠가 아니다.
-         * @details 디스크 자리는 콘텐츠 트리 밖, 이 프로세스의 실행 뿌리 아래다(`getScratchFolderPath`) — 같은 체크아웃에서 나란히 도는 실행의 사본이 이 프로세스의 콘텐츠 트리에
-         *          없어 이름에 pid 꼬리를 달거나 남의 사본을 거를 일이 없다. 언리얼 자동화의 임시 마운트 지점(`FPackageName::RegisterMountPoint`)과 같은 자리다.
-         *          예전 자리(`Content/scratch/`, .gitignore)에 남은 것은 찌꺼기다 — 쿠킹 · 기동 색인 · 에디터 훑기가 그 폴더를 뺀다. 이름은 여기 하나다(`AutomationScratch` 가 이것을 가리킨다).
+         * @brief 역할 @p role 의 도메인 이름(소문자, 마디는 `/` 로 잇는다)입니다. 도메인 이름을 코드에 적지 않고 이것으로만 얻는다(`AssetDomainRole`).
+         * @details 작업 도메인(Scratch)은 시나리오 사본 · 편집기 테스트 · 머티리얼 미리보기가 쓰고 버리는 자리이고, 디스크 자리는 콘텐츠 트리 밖 실행 뿌리 아래다
+         *          (`getScratchFolderPath`). 같은 체크아웃에서 나란히 도는 실행의 사본이 이 프로세스의 콘텐츠 트리에 없어 pid 꼬리를 달 일이 없다. 옛 자리(`Content/<작업 도메인>/`,
+         *          .gitignore)에 남은 것은 찌꺼기라 쿠킹 · 기동 색인 · 에디터 훑기가 뺀다. 원본 도메인(ImportSource)은 소스 트리에서 뜬 프로세스의 `initialize` 가 원본 뿌리를
+         *          붙이는 이름이고, 원본 id 는 `<원본 도메인>/<콘텐츠 상대 경로>` 다(원본 ↔ 산출물 계산은 `AssetIdentityRules`). 배포 패키지에는 원본 폴더가 없어 붙지 않는다.
          */
-        static constexpr const utf8* kScratchDomain = "scratch";
-        /** @brief 작업 도메인 id 의 앞머리(`scratch/`)입니다. 글로 잇는 쪽(사본 폴더 안내 · 오류 글)이 쓰고, 판정은 `isScratchAssetID` 하나다. */
-        static constexpr string_view kScratchPrefix = "scratch/";
-        /** @brief 에셋 id @p assetID 가 작업 도메인 자신이거나 그 아래(`scratch` · `scratch/…`, 대소문자 무시)면 true 입니다. */
+        [[nodiscard]] static string_view getDomainName( AssetDomainRole role );
+        /** @brief 에셋 id @p assetID 가 작업 도메인 자신이거나 그 아래(대소문자 무시)면 true 입니다. */
         [[nodiscard]] static bool isScratchAssetID( string_view assetID );
         /**
-         * @brief 작업 도메인(`kScratchDomain`)의 디스크 폴더(`<실행 뿌리>/scratch` — `ProcessRoots::_run`)입니다. 프로세스 동안 바뀌지 않는다.
+         * @brief 작업 도메인(`AssetDomainRole::Scratch`)의 디스크 폴더(`<실행 뿌리>/<작업 도메인>` — `ProcessRoots::_run`)입니다. 프로세스 동안 바뀌지 않는다.
          * @details 폴더는 처음 쓸 때 생긴다(없어도 도메인이다 — 배포 실행이 기동마다 폴더를 만들지 않게).
          */
         [[nodiscard]] static const AbsolutePath& getScratchFolderPath();
         /**
-         * @brief 임포트 원본 도메인(`ContentRootKind::Source`)입니다. 소스 트리에서 뜬 프로세스의 `initialize` 가 그 뿌리 폴더를 이 이름으로 붙인다(`mountDiskDomain`).
-         * @details 값은 뿌리 표(`_roots`)와 같아야 한다(.cpp 가 `static_assert` 로 묶는다). 원본 id 는 `raw/<콘텐츠 상대 경로>` 다. 원본 ↔ 산출물 계산은 `AssetIdentityRules` 한 곳이다.
-         *          배포 패키지에는 원본 폴더가 없어 붙지 않는다. 언리얼 `AssetImportData` 의 원본 경로, Godot 의 `res://` 원본 자리와 같다.
-         */
-        static constexpr const utf8* kImportSourceDomain = "raw";
-        /**
-         * @brief 에셋 id @p assetID 의 뿌리 종류입니다. 첫 마디가 뿌리 표의 도메인(`raw`)이면 그 종류, 아니면 `Authored` 입니다(도메인 이름은 대소문자 무시).
-         * @details 작업 도메인 사본은 그 안에 같은 뿌리를 둔다(`scratch/raw/…`). 표 조회이고 폴더 이름은 보지 않는다.
+         * @brief 에셋 id @p assetID 의 뿌리 종류입니다. 첫 마디가 뿌리 표의 도메인(원본 도메인)이면 그 종류, 아니면 `Authored` 입니다(도메인 이름은 대소문자 무시).
+         * @details 작업 도메인 사본은 그 안에 같은 뿌리를 둔다(`<작업 도메인>/<원본 도메인>/…`). 표 조회이고 폴더 이름은 보지 않는다.
          */
         [[nodiscard]] static ContentRootKind findRootKind( string_view assetID );
 
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다 — 작업 도메인(`kScratchDomain`)은 뺀다.
+         * @brief 콘텐츠 뿌리 @p contentRoot 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다 — 작업 도메인(`AssetDomainRole::Scratch`)은 뺀다.
          * @details 콘텐츠 전체를 훑는 쿠커 · 임포터는 `FileUtil::collectFiles` 대신 이것을 쓴다. 실패하면(목록을 끝까지 못 읽음) 이유를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile );
@@ -122,7 +131,7 @@ namespace sw
          */
         [[nodiscard]] static optional<AbsolutePath> findContentRootOf( const DiskPath& diskPath );
         /**
-         * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`kScratchDomain`)은 `getScratchFolderPath` 아래,
+         * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`AssetDomainRole::Scratch`)은 `getScratchFolderPath` 아래,
          *        뿌리 표의 도메인(`raw`)은 @p contentRoot 의 부모(프로젝트) 아래 그 뿌리 폴더(`Content_Raw`)입니다(도메인 이름만이면 그 폴더 자신).
          * @details 도메인 아래 부분은 원래 표기대로 잇는다. 접은 키로 자르면 Linux 에서 다른 파일이 된다. 그 밖의 붙인 디스크 도메인과 검색 순서는 보지 않으니 그런 id 는 `toDiskPath` 로 푼다.
          *          서비스를 찾지 않고 루트만 받은 쪽(에디터 에셋 색인의 작업 스레드)이 쓴다.
@@ -156,7 +165,7 @@ namespace sw
 
         /**
          * @brief 실행 파일 위치로 정한 루트(`ProcessRoots`)에서 도메인 루트와 검색 루트를 채웁니다. `Content/` 가 없으면(패키지) 느슨한 콘텐츠 루트는 빈다.
-         *        소스 트리면 원본 뿌리(있을 때만)를 `kImportSourceDomain` 으로 붙입니다.
+         *        소스 트리면 원본 뿌리(있을 때만)를 원본 도메인(`AssetDomainRole::ImportSource`)으로 붙입니다.
          * @param listBasePriority 설정을 읽기 전의 검색 우선순위(구성 때 베이크한 `EngineConfig.json` 사본의 값). 소유자가 읽어 넘긴다. 이미 우선순위가 있으면 쓰지 않는다.
          * @return 실패는 우선순위가 빈 경우 하나이고 그 까닭(`AssetPaths.SearchPriorityMissing`)을 남긴 뒤 false 입니다. 이미 성공했으면 다시 채우지 않고 true 입니다.
          * @warning 소유자가 직렬 구간(기동)에서 한 번 부른다. 읽는 쪽과 겹치지 않는다.

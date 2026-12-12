@@ -99,11 +99,10 @@ namespace sw
         /** @brief 상대 경로이고 `Saved/Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
         static bool isAllowedOutputPath( string_view path );
         /**
-         * @brief 작업 폴더의 `Saved` 를 붙이는 디스크 도메인입니다. 녹화는 디스크 경로 `Saved/Automation/a.scenario.xml` 로 쓰고 id `saved/Automation/a.scenario.xml` 로 다시 읽습니다.
-         * @details 시나리오 입구는 에셋 id 만 받는다. Godot 의 `user://` 처럼 사용자 데이터 폴더를 도메인으로 붙인 자리다.
+         * @brief 이 실행의 저장 폴더(`ProcessRoots::_saved`)를 디스크 도메인 `AssetDomainRole::Saved` 로 붙입니다(없으면 만든다). 못 붙이면 오류를 남기고 false 입니다.
+         * @details 녹화는 디스크 경로 `Saved/Automation/a.scenario.xml` 로 쓰고 그 도메인 아래 id 로 다시 읽는다. 시나리오 입구는 에셋 id 만 받는다.
+         *          Godot 의 `user://` 처럼 사용자 데이터 폴더를 도메인으로 붙인 자리다.
          */
-        static constexpr string_view kSavedDomain = "saved";
-        /** @brief @p workingFolder 아래 `Saved` 를 `kSavedDomain` 으로 붙입니다(없으면 만든다). 못 붙이면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool mountSavedDomain();
         /** @brief 녹화 경로(`isAllowedOutputPath`)를 다시 돌릴 때의 에셋 id 로 바꿉니다. 허락되지 않은 경로면 빈 문자열입니다. */
         static string makeReplayID( string_view outputPath );

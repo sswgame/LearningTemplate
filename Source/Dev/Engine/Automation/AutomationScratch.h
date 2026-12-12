@@ -36,15 +36,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 시나리오 사본 폴더의 id 규칙(도메인 이름 · 글 안의 id 바꾸기)입니다. 상태가 없습니다. 선언 검사는 `AutomationScratchFolder::validate` 다.
-     * @details 시나리오 형식(`AutomationScenario` — 엔진)이 읽을 때 쓰는 규칙만 둔다. 사본을 실제로 만들고 쓰기 문을 세우는 일은 개발 도구의 실행기 쪽
-     *          `AutomationScratchWorkspace`(`Dev/Tools/Client/Automation`) — 배포 구성에는 실행기가 없다.
+     * @brief 시나리오 사본 폴더의 id 규칙(글 안의 id 바꾸기)입니다. 상태가 없습니다. 선언 검사는 `AutomationScratchFolder::validate` 다.
+     * @details 시나리오 형식(`AutomationScenario` — 엔진)이 읽을 때 쓰는 규칙만 둔다. 사본이 사는 도메인 이름은 `AssetPaths::getDomainName`(`AssetDomainRole::Scratch` ·
+     *          `ImportScratch`)이다. 사본을 실제로 만들고 쓰기 문을 세우는 일은 개발 도구의 실행기 쪽 `AutomationScratchWorkspace`(`Dev/Tools/Client/Automation`) — 배포 구성에는 실행기가 없다.
      */
     struct SW_DEV_ENGINE_API AutomationScratch
     {
-        static constexpr const utf8* kScratchDomain = AssetPaths::kScratchDomain; ///< 사본이 사는 도메인(실행 뿌리 아래 — `AssetPaths::getScratchFolderPath`)
-        static constexpr const utf8* kImportDomain  = "scratch/import";           ///< 에디터 가져오기 사본의 그릇(`scratch/import/<이름>`) — `asset.import` 가 받는 폴더는 이 아래뿐이다
-
         /**
          * @brief 글 @p text 안의 @p fromID 를 @p toID 로 바꿉니다. id 경계에서만 바꿉니다 — 앞은 id 글자가 아니고, 뒤는 글 끝 · `/` · id 글자가 아닌 곳이다.
          * @details 뒤 경계가 없으면 `scratch/a` 가 `scratch/ab/…` · `scratch/a_b/…` 의 앞머리도 바꿔 다른 폴더를 가리키게 된다.

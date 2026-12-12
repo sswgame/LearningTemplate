@@ -58,13 +58,16 @@ namespace sw::editor
         struct EditorAutomationAssetCommandsInternal
         {
             /**
-             * @brief `asset.import` 가 받는 임시 에셋 폴더(에셋 id)입니다. 사본 도메인(`AutomationScratch::kScratchDomain` — 실행 뿌리 아래, 콘텐츠 트리 밖)이라
+             * @brief `asset.import` 가 받는 임시 에셋 폴더(에셋 id)입니다. 사본 도메인(`AssetDomainRole::Scratch`, 실행 뿌리 아래 · 콘텐츠 트리 밖) 아래라
              *        자동화 쓰기 게이트가 막지 않고 저장소에 남지 않는다. 자동화가 쓰는 에셋 폴더는 이 도메인 하나다(결정 5-11).
              */
-            static constexpr const utf8* kImportTempFolder = AutomationScratch::kImportDomain;
+            [[nodiscard]] static string_view getImportTempFolder() { return AssetPaths::getDomainName( AssetDomainRole::ImportScratch ); }
+
+            /** @brief 사본 도메인 이름입니다(`asset.*Scratch` 명령의 오류 글이 쓴다). */
+            [[nodiscard]] static string_view getScratchDomain() { return AssetPaths::getDomainName( AssetDomainRole::Scratch ); }
 
             /** @brief 명령 인자 @p id 가 작업 도메인 아래 id 이고 `..` 로 올라가지 않으면 true 입니다(`asset.*Scratch` 명령의 문지기). */
-            [[nodiscard]] static bool isScratchArgument( string_view id ) { return AssetPaths::isUnderDomain( id, AssetPaths::kScratchDomain ) && PathText::hasParentComponent( id ) == false; }
+            [[nodiscard]] static bool isScratchArgument( string_view id ) { return AssetPaths::isUnderDomain( id, getScratchDomain() ) && PathText::hasParentComponent( id ) == false; }
 
             /** @brief `asset.snapshotScratch` 가 붙잡은 사본 파일의 글입니다(id → 글). 에디터 범위의 상태 저장소가 소유한다. */
             struct ScratchSnapshotState
@@ -151,7 +154,7 @@ namespace sw::editor
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "asset.openScratch takes one asset id under %#", AssetPaths::kScratchPrefix );
+                    replyBuilder.appendFormat( "asset.openScratch takes one asset id under %#/", getScratchDomain() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
@@ -184,7 +187,7 @@ namespace sw::editor
                 if ( bScratchPair == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "asset.overwriteScratch takes two asset ids under %# (source, target)", AssetPaths::kScratchPrefix );
+                    replyBuilder.appendFormat( "asset.overwriteScratch takes two asset ids under %#/ (source, target)", getScratchDomain() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const AssetPaths&        assetPaths = editor::getSubsystem<AssetPaths>();
@@ -229,7 +232,7 @@ namespace sw::editor
             {
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( AssetPaths::kScratchPrefix ) );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( getScratchDomain() ).appendDetail( "/" ) );
                 const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 string                   text;
                 if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ).has_value() == false )
@@ -305,7 +308,7 @@ namespace sw::editor
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "asset.expectScratchMissing takes one asset id under %#", AssetPaths::kScratchPrefix );
+                    replyBuilder.appendFormat( "asset.expectScratchMissing takes one asset id under %#/", getScratchDomain() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 if ( editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() ).has_value() )
@@ -448,16 +451,16 @@ namespace sw::editor
             }
 
             /**
-             * @brief 임포트 대상 폴더(에셋 id)를 절대 경로로 바꿉니다. 임시 에셋 폴더(`kImportTempFolder`) 아래일 때만 true 입니다.
+             * @brief 임포트 대상 폴더(에셋 id)를 절대 경로로 바꿉니다. 임시 에셋 폴더(`getImportTempFolder`) 아래일 때만 true 입니다.
              * @details 임포트한 에셋은 에셋 id 가 있어야 씬이 쓸 수 있다 — 작업 도메인의 가져오기 그릇 하나만 받는다.
              *          시나리오가 처음과 끝에 지운다(`asset.removeImportFolder`). 이 검사가 저장소 에셋을 지킨다.
              */
             [[nodiscard]] static expected<AbsolutePath> resolveImportFolder( const string& folderID )
             {
                 const PathKey folderKey        = PathText::normalizePath( folderID );
-                const bool    bOutsideTempArea = folderKey.isAtOrUnderComponent( kImportTempFolder ) == false || folderKey.view().find( ".." ) != string_view::npos; // 에셋 id 끼리(소문자)
+                const bool    bOutsideTempArea = folderKey.isAtOrUnderComponent( getImportTempFolder() ) == false || folderKey.view().find( ".." ) != string_view::npos; // 에셋 id 끼리(소문자)
                 if ( bOutsideTempArea )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary asset folder", kImportTempFolder }.appendDetail( "/: " ).appendDetail( folderID ) );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary asset folder", getImportTempFolder() }.appendDetail( "/: " ).appendDetail( folderID ) );
                 // 작업 도메인은 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath`) — 콘텐츠 루트에 id 를 붙이지 않고 도메인 규칙으로 푼다.
                 const optional<AbsolutePath> folder = EditorAssetFileCommands::makeOperationPath( folderKey.str() );
                 if ( folder.has_value() == false )
@@ -491,7 +494,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 임시 에셋 폴더(`kImportTempFolder`)의 에셋 하나의 내용을 원본 파일로 바꾸고 GUID 가 그대로인지 봅니다 — 에디터 "내용 바꾸기"
+             * @brief 임시 에셋 폴더(`getImportTempFolder`)의 에셋 하나의 내용을 원본 파일로 바꾸고 GUID 가 그대로인지 봅니다 — 에디터 "내용 바꾸기"
              *        (`EditorAssetFileCommands::replaceAssetContent`)와 같은 길이다. 대상은 임시 폴더만 받는다(추적 중인 에셋을 시나리오가 고치지 않게).
              * @details 바꾸기 전에 GUID 가 없으면 실패다 — 가져오기(`asset.import`)가 새 GUID 를 줬는지도 함께 본다.
              */
@@ -503,10 +506,10 @@ namespace sw::editor
                 const AbsolutePath& sourcePath = *readSourcePath;
                 const PathKey       targetKey  = PathText::normalizePath( listArgument[0] );
                 const string        targetID   = targetKey.str();
-                if ( targetKey.isAtOrUnderComponent( kImportTempFolder ) == false || targetID.find( ".." ) != string::npos )
+                if ( targetKey.isAtOrUnderComponent( getImportTempFolder() ) == false || targetID.find( ".." ) != string::npos )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "asset.replaceContent takes a target under %#/", kImportTempFolder );
+                    replyBuilder.appendFormat( "asset.replaceContent takes a target under %#/", getImportTempFolder() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );

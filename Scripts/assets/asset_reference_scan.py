@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from common.config_file import require_config, require_value
+from common.content_roots import SCRATCH, load_domain_roles
 from common.git import list_tracked_files, read_blobs
 from assets.asset_guid import CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
 
@@ -97,7 +98,9 @@ def load_config(project_root: Path) -> FieldConfig:
     list_bad_kind = [entry.kind for entry in list_config_pattern if entry.kind not in PATTERN_KINDS]
     if list_bad_kind:
         raise ValueError(f"{CONFIG_PATH}: _listConfigPattern 의 _kind {list_bad_kind} 는 {PATTERN_KINDS} 가운데 하나여야 한다")
-    return FieldConfig(tuple(require_value(document, "_listDomain", list, config_path)), tuple(require_value(document, "_listUncheckedDomain", list, config_path)),
+    # 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(C++ `AssetReferenceFields::load` 와 같다).
+    scratch_domain = load_domain_roles(project_root)[SCRATCH]
+    return FieldConfig((*require_value(document, "_listDomain", list, config_path), scratch_domain), (*require_value(document, "_listUncheckedDomain", list, config_path), scratch_domain),
                        tuple(require_value(document, "_listTextExtension", list, config_path)), frozenset(set_field), rules.list_imported,
                        tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)), rules.list_pack_domain,
                        tuple(require_value(document, "_listTagAttribute", list, config_path)), tuple(require_value(document, "_listConfigFile", list, config_path)), list_config_pattern,

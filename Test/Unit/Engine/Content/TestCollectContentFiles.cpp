@@ -12,11 +12,12 @@ using namespace sw;
 
 SW_TEST_CASE( CollectContentFilesTest, LeavesTheScratchDomainOut )
 {
-    const AbsolutePath root = test::makeScratchPath( "Content" );
+    const AbsolutePath root          = test::makeScratchPath( "Content" );
+    const string_view  scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/hub/maps" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( AssetPaths::kScratchDomain ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( scratchDomain ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/hub/maps/a.scene.xml" ), "<Scene/>" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetPaths::kScratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( scratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
 
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( root, ".xml", listFile ) );

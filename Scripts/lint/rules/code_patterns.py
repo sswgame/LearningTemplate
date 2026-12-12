@@ -8,6 +8,7 @@ Scripts/lint/rules/code_patterns.py
 - `mutableStatics`: 주인 객체 밖의 가변 정적 저장소(감춘 싱글턴)
 - `threadOwners`: 표준 · OS 함수로 스레드를 바로 만드는 파일(엔진 스레드는 ThreadCreationKey 가 막는다)
 - `platformChains`: 빠진 플랫폼을 컴파일 오류로 내지 않는 #if 사슬
+- `domainNames`: id 도메인 이름(`ContentFolders.json` 의 `_roots` · `_domainRoles`)을 글자로 적은 C++ · 파이썬 리터럴
 
   py -3 -m Scripts lint code-patterns [--self-check]
 """
@@ -15,6 +16,7 @@ Scripts/lint/rules/code_patterns.py
 from __future__ import annotations
 
 from common.host_platform import PLATFORM_FOLDER_RULE
+from lint.code_patterns.domain_names import DomainNamesPart
 from lint.code_patterns.hand_written_patterns import HandWrittenPart
 from lint.code_patterns.mutable_statics import MutableStaticsPart
 from lint.code_patterns.platform_chains import PlatformChainsPart
@@ -27,8 +29,12 @@ class CodePatternsRule(LintRule):
     id = "code-patterns"
     group = "모양"
     blocks = ("손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손 짝 writeState · readState · 프레임 함수 안의 리터럴 이름 …) · std::optional · string& outError · "
-              "주인 밖 가변 정적 · 표준 · OS 스레드 직접 만들기 · 빠진 플랫폼을 오류로 내지 않는 #if 사슬")
-    why_not_type = "칸 이름 · switch 글자 · 부른 함수 · 언어가 주는 모양 · 합법인 정적 · 우리가 정의하지 않은 표준 · OS 이름 · 전처리 갈래는 형식이 말하지 못한다"
+              "주인 밖 가변 정적 · 표준 · OS 스레드 직접 만들기 · 빠진 플랫폼을 오류로 내지 않는 #if 사슬 · 도메인 이름 리터럴")
+    why_not_type = ("칸 이름 · switch 글자 · 부른 함수 · 언어가 주는 모양 · 합법인 정적 · 우리가 정의하지 않은 표준 · OS 이름 · 전처리 갈래 · "
+                    "어느 리터럴이 도메인 이름인지는 형식이 말하지 못한다")
     tables = ("",)
-    inputs = (PLATFORM_FOLDER_RULE.as_posix(),)   # 플랫폼 폴더 목록은 빌드 규칙에서 읽는다
-    parts = (HandWrittenPart, ResultTypesPart, MutableStaticsPart, ThreadOwnersPart, PlatformChainsPart)
+    # 플랫폼 폴더 목록은 빌드 규칙에서 읽는다. domainNames 갈래도 ContentFolders.json 을 읽지만 입력으로 선언하지 않는다(lint-shape: 표 하나는 규칙 하나의 입력,
+    # 주인은 assets). 그래서 표만 바꾼 커밋의 바뀐 범위 실행은 이 갈래를 다시 돌리지 않는다
+    # shortcut: 선언 없는 입력, assets 규칙이 예외 표를 갖게 되면 이 갈래를 그쪽으로 옮긴다
+    inputs = (PLATFORM_FOLDER_RULE.as_posix(),)
+    parts = (HandWrittenPart, ResultTypesPart, MutableStaticsPart, ThreadOwnersPart, PlatformChainsPart, DomainNamesPart)

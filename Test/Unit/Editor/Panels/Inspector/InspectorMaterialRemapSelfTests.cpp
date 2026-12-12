@@ -78,7 +78,7 @@ namespace sw::editor
                 test::TestStep start( test::TestStepContext& context )
                 {
                     const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
-                    _sourcePath                 = scratch.join( "raw" ).join( kDomain ).join( "models/pair.gltf" );
+                    _sourcePath                 = scratch.join( AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ).join( kDomain ).join( "models/pair.gltf" );
                     const AbsolutePath meshPath = ModelImporter::makeImportedModelPath( AssetPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath );
                     _sideFolder                 = ModelImporter::makeImportedSideFolder( meshPath );
                     if ( context.expect( writeSource(), "could not write the probe glTF" ) == false )
@@ -133,7 +133,7 @@ namespace sw::editor
                 test::TestStep finish() const
                 {
                     const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
-                    (void)FileUtil::removeFolder( scratch.join( "raw" ).join( kDomain ) ); // 지우지 못한 작업 도메인은 다음 실행의 정리가 지운다
+                    (void)FileUtil::removeFolder( scratch.join( AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ).join( kDomain ) ); // 지우지 못한 작업 도메인은 다음 실행의 정리가 지운다
                     (void)FileUtil::removeFolder( scratch.join( kDomain ) );
                     return test::TestStep::Done;
                 }

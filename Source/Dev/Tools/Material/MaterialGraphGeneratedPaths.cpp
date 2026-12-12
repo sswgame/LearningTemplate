@@ -241,10 +241,10 @@ namespace sw
     MaterialGraphGeneratedPaths MaterialGraphGeneratedPaths::makePreviewPaths( const MaterialGraphGeneratedPaths& paths )
     {
         MaterialGraphGeneratedPaths preview;
-        preview._shadersFolder = string{ AssetPaths::kScratchDomain };
+        preview._shadersFolder = string{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
         preview._shadersFolder.append( "/shaders/matgraph" );
         preview._stem         = paths._stem;
-        preview._materialPath = string{ AssetPaths::kScratchDomain };
+        preview._materialPath = string{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
         preview._materialPath.append( "/materials/matgraph/" ).append( paths._stem ).append( ".preview.material" );
         return preview;
     }
