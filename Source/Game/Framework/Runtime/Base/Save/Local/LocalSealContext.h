@@ -33,6 +33,8 @@ namespace sw
         // 봉투를 만들고 엽니다. 쓰는 인터페이스들이 스레드 안전하므로 아무 스레드에서나 부를 수 있습니다.
         static constexpr uint8  kEnvelopeVersion = 0;
         static constexpr size_t kHeaderSize      = 36;
+        /** @brief 봉투가 가질 수 있는 가장 큰 크기입니다. 몸은 원래 크기를 넘지 않고(줄지 않으면 원문), 꼬리는 nonce 12 · 태그 16 이 CRC 4 보다 길다. 저장소가 읽기 전에 본다. */
+        static constexpr size_t kMaxEnvelopeSize = kHeaderSize + static_cast<size_t>( ILocalStore::kMaxSlotSize ) + 12 + 16;
 
         static LocalStoreResult seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& params,
                                       vector<uint8>& outEnvelopeBytes );

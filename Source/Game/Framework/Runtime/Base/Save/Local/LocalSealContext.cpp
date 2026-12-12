@@ -131,6 +131,10 @@ namespace sw
 
 namespace sw
 {
+    static_assert( LocalSealContext::kMaxEnvelopeSize ==
+                       LocalSealContext::kHeaderSize + static_cast<size_t>( ILocalStore::kMaxSlotSize ) + NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize,
+                   "the envelope bound is the largest sealed body plus its nonce and tag" );
+
     LocalStoreResult LocalSealContext::seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& params,
                                              vector<uint8>& outEnvelopeBytes )
     {
@@ -219,7 +223,8 @@ namespace sw
         header._originalSize  = headerReader.readUint64();
         header._bodySize      = headerReader.readUint64();
         header._keyID         = headerReader.readUint64();
-        const bool bSizesSane = header._originalSize <= static_cast<uint64>( ILocalStore::kMaxSlotSize ) && header._bodySize <= envelopeByteCount;
+        // `seal` 은 줄어든 압축만 남기므로 몸은 원래 크기를 넘지 않는다. 이 상한이 아래 AEAD 길이(int32)를 지킨다 — 몸 크기만 봉투에 맞추면 2 GiB 넘는 파일에서 잘린다.
+        const bool bSizesSane = header._originalSize <= static_cast<uint64>( ILocalStore::kMaxSlotSize ) && header._bodySize <= header._originalSize && header._bodySize <= envelopeByteCount;
         if ( bSizesSane == false )
             return LocalStoreResult::Corrupt;
         const size_t  bodySize = static_cast<size_t>( header._bodySize );
