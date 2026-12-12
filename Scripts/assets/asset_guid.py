@@ -620,7 +620,8 @@ def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
     커밋 전 참조 검사는 이 표를 "있는 산출물" 로 친다(산출물을 원본보다 늦게 커밋해도 참조가 풀린다). 원본이 있다는 것만으로 산출물을 치면 원본에서 나오지 않는 이름도 통과했다.
     """
     map_key = get_index_keys(project_root)
-    list_meta = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
+    # 접미사를 먼저 본다 — 곁 서술은 `.meta` 로 끝나므로 같은 결과이고, 저장소 경로 2 만 개마다 건너뛰는 패턴(fnmatch)을 돌리지 않는다.
+    list_meta = [path for path in map_key if path.lower().endswith(META_EXTENSION) and (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
     return open_facts(project_root, "assets-outputs", [__file__, str(project_root / RULES_PATH)], list_meta,
                       lambda path, text: read_output_ids((find_asset_id(path) or "")[:-len(META_EXTENSION)], text, rules), map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
