@@ -712,6 +712,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     SW_EXPECT_FALSE( rules.makeOutputID( "game/x/sfx/line.wav", ".visemes.xml" ).has_value() );
     SW_EXPECT_FALSE( rules.makeOutputID( "game/x/voices/line.wav", ".visemes.xml" ).has_value() );
     SW_EXPECT_EQUAL( string( "voice/line.visemes.xml" ), AssetImportedFolder::makePackedOutputID( "Voice/Line.WAV", "voice", ".wav", ".visemes.xml" ) );
+    SW_EXPECT_TRUE( AssetImportedFolder::makePackedOutputID( "RAW/x/voice/line.wav", "voice", ".wav", ".visemes.xml" ).empty() );
 
     const AbsolutePath contentRoot = sw::test::makeScratchPath( "Content" );
     SW_EXPECT_TRUE( AssetIdentityRules::makeImportSourceRoot( contentRoot ) == sw::test::makeScratchPath( "Content_Raw" ) );

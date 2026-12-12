@@ -242,6 +242,9 @@ SW_TEST_CASE( LipSyncTest, TrackPathSitsBesideTheVoice )
     SW_EXPECT_EQUAL( VisemeTrack::makePathForAudio( "scratch/lip/voice/line.wav" ), string( "scratch/lip/voice/line.visemes.xml" ) );
     SW_EXPECT_TRUE( VisemeTrack::makePathForAudio( "game/a/sfx/line.wav" ).empty() );
     SW_EXPECT_TRUE( VisemeTrack::makePathForAudio( "game/a/voice/line.txt" ).empty() );
+    // 원본 도메인(raw)의 같은 자리는 팩에 담기는 음성이 아니다
+    SW_EXPECT_TRUE( VisemeTrack::makePathForAudio( "raw/game/a/voice/line.wav" ).empty() );
+    SW_EXPECT_TRUE( VisemeTrack::makePathForAudio( "scratch/raw/lip/voice/line.wav" ).empty() );
 }
 
 SW_TEST_CASE( LipSyncTest, OpennessMapsRmsBetweenSilenceAndFull )

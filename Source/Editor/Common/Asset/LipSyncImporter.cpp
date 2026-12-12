@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
+#include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Presentation/IVoiceDecoder.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
@@ -46,6 +47,13 @@ namespace sw::editor
              */
             [[nodiscard]] string find()
             {
+                if ( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityRules::getProjectRules() ) == false )
+                {
+                    StringBuilder<constant::buffer::kMax512> problemBuilder;
+                    problemBuilder.appendFormat( "%# 의 '%#' 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(AudioClipAssetKind)와 다릅니다 - 비즘 트랙을 임포트하지 않습니다", AssetIdentityRules::kConfigFile,
+                                                 VisemeTrack::kVoiceFolder );
+                    return string( problemBuilder.view() );
+                }
                 _pDecoder = IVoiceDecoder::find();
                 if ( _pDecoder == nullptr )
                     return "Lip sync import needs the audio decoder - this build has no audio (the client build imports)";
@@ -153,6 +161,25 @@ namespace sw::editor
     bool LipSyncImporter::isRawVoicePath( string_view path )
     {
         return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportDigestUtil::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
+    }
+
+    bool LipSyncImporter::hasDecodableVoiceExtensions( const AssetIdentityRules& rules )
+    {
+        uint32 ruleCount     = 0;
+        bool   bAllDecodable = true;
+        rules.forEachSourceExtension( VisemeTrack::kVoiceFolder, [&ruleCount, &bAllDecodable]( string_view extension )
+        {
+            ++ruleCount;
+            bAllDecodable = bAllDecodable && AudioClipAssetKind::isDecodable( extension );
+        } );
+        uint32 decodableCount = 0;
+        for ( const AssetSuffix& suffix : AudioClipAssetKind::kArrAssetSuffix )
+        {
+            if ( AudioClipAssetKind::isDecodable( suffix._text ) )
+                ++decodableCount;
+        }
+        // 규칙 줄이 모두 디코더 접미사이고 수가 같으면 같은 집합이다(규칙 줄에 겹친 확장자가 없다).
+        return bAllDecodable && ruleCount == decodableCount;
     }
 
     void LipSyncImporter::importChangedSources( AssetSourceBatch& batch )
