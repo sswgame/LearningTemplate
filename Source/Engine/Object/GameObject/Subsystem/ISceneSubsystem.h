@@ -57,13 +57,16 @@ namespace sw
         ~ISceneSubsystem() override = default;
 
         /** @brief 이번 프레임을 진행합니다(게임 스레드, 등록 줄의 단계에서). 매니저가 서브시스템 형식의 할당 태그(`kSubsystemMemoryTag`)를 걸고 부른다. */
-        virtual void update( GameSeconds deltaTime ) = 0;
+        virtual void update( GameSeconds deltaTime ) { (void)deltaTime; }
         /**
          * @brief `update` 가 워커에 넘긴 일을 기다리고 결과를 씁니다(게임 스레드, 등록 줄의 `_completeStep` 단계 본문 앞). 넘기는 일이 없는 서브시스템에는 불리지 않습니다.
          * @details 넘긴 일이 없는 프레임(빈 씬)에도 불린다 — 할 일이 없으면 바로 돌아온다. 씬을 비울 때(`onSceneCleared`)는 서브시스템이 스스로 기다린다.
          */
         virtual void completeFrameJob() {}
-        /** @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다. */
+        /**
+         * @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다.
+         * @details 순수 가상으로 둔다. 빈 기본값이면 씬 객체 핸들 · 캐시를 든 새 서브시스템이 비우기를 잊어도 컴파일되어 앞 씬의 상태가 다음 씬으로 샌다(`EditorSubsystem::resetToFreshEditor` 와 같은 근거).
+         */
         virtual void onSceneCleared() = 0;
 
         // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneSubsystem`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
