@@ -160,9 +160,10 @@ namespace sw
          */
         [[nodiscard]] static ServiceRecordPage readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outListAccountID );
         /**
-         * @brief 소각 대기의 계정을 @p maxCount 개까지 골라 남은 잔액을 모두 소각합니다. 다 소각한 계정은 대기에서 뺍니다.
+         * @brief 소각 대기의 계정을 키 순으로 훑어 @p maxCount 개를 다 소각할 때까지 남은 잔액을 소각합니다. 다 소각한 계정은 대기에서 뺍니다.
          * @details 분개 하나에 자산 `kMaxPostingCount` 개씩, 분개 키는 `acct.<16 진>/delete.<첫 자산>` 이다. 인스턴스 아이템은 상태 레코드(`item_state`)도 지운다.
          *          커밋이 지면 다음 회차가 다시 읽어 남은 것만 소각하므로 두 번 소각하지 않는다.
+         *          태우지 못한 항목(깨진 키 · 거절 · 이어진 충돌)은 대기에 남고 세지 않는다. 앞 @p maxCount 개만 읽으면 그런 항목이 쌓인 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다.
          * @return 저장소에 문제가 생기면 그 결과로 멈춥니다. 다 소각한 계정 수는 @p outBurnedCount 입니다.
          */
         [[nodiscard]] static ServiceStoreResult burnDeletedAccounts( IServiceStoreConnection& connection, int64 timeMs, int32 maxCount, int32& outBurnedCount );

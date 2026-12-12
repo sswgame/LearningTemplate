@@ -623,24 +623,25 @@ namespace sw
         outBurnedCount = 0;
         if ( maxCount <= 0 )
             return ServiceStoreResult::Ok;
-        vector<ServiceRecord>    listQueued;
-        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getDeletionQueueTable(), "", "", maxCount, SortOrder::Ascending, listQueued )._result;
-        if ( listed != ServiceStoreResult::Ok )
-            return listed;
-        for ( const ServiceRecord& queued : listQueued )
-        {
+        ServiceStoreResult       burnResult = ServiceStoreResult::Ok;
+        const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, getDeletionQueueTable(), "", maxCount, [&]( const ServiceRecord& queued ) -> bool
+           {
             const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( queued._key );
             if ( holder.has_value() == false || holder->_kind != LedgerHolderKind::Account )
             {
                 SW_LOG_WARNING_ID( "Ledger.DeletionQueueKeyMalformed", "Ledger deletion queue key '%#' is malformed", queued._key.c_str() );
-                continue;
+                return true;
             }
             const ServiceStoreResult burned = LedgerInternal::burnAccount( connection, holder->_accountID, timeMs );
             if ( burned == ServiceStoreResult::Unavailable )
-                return burned;
+            {
+                burnResult = burned;
+                return false;
+            }
             outBurnedCount += burned == ServiceStoreResult::Ok ? 1 : 0; // 충돌 · 거절은 대기에 남아 다음 회차가 다시 본다
-        }
-        return ServiceStoreResult::Ok;
+            return outBurnedCount < maxCount;
+        } );
+        return visited != ServiceStoreResult::Ok ? visited : burnResult;
     }
 
     ServiceTTLRule Ledger::makeJournalTTLRule( Duration retention )

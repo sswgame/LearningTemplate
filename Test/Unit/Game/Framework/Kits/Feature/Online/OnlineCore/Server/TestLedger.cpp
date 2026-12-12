@@ -334,3 +334,30 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
     SW_EXPECT_EQUAL( int64( 5 ), readGold( database, kBob ) );
     expectAuditBalanced( database );
 }
+
+/**
+ * @brief [LedgerTest] 소각 대기 머리에 태울 수 없는 항목(깨진 키)이 상한만큼 있어도 뒤의 지운 계정을 태운다
+ * @details 변이: 앞 `maxCount` 개만 읽으면(옛 코드) 깨진 키 하나가 상한 1 의 회차를 모두 채워 Alice 를 영영 태우지 못한다.
+ */
+SW_TEST_CASE( LedgerTest, BurnQueueSkipsStuckHeadEntries )
+{
+    sw::MemoryServiceDatabase database;
+    sw::LedgerTransferResult  result;
+    SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 9, "test/grant.alice" ), result ) == sw::LedgerResult::Ok );
+    sw::ServiceTransaction deletion;
+    sw::Ledger::stageAccountDeletion( kAlice, 1700000001000ll, deletion );
+    deletion.put( sw::Ledger::getDeletionQueueTable(), "aaa.malformed" ); // `acct.` 보다 앞에 놓인다
+    SW_REQUIRE_TRUE( database.commit( deletion ) == sw::ServiceStoreResult::Ok );
+
+    int32 burnedCount = 0;
+    SW_REQUIRE_TRUE( sw::Ledger::burnDeletedAccounts( database, 1700000002000ll, 1, burnedCount ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, burnedCount );
+    sw::vector<sw::LedgerBalance> listBalance;
+    SW_REQUIRE_TRUE( sw::Ledger::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), listBalance ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listBalance.empty() );
+    sw::vector<sw::ServiceRecord> listQueued;
+    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getDeletionQueueTable(), { "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listQueued.size() ); // 깨진 키는 남아 로그로 알린다
+    SW_EXPECT_EQUAL( sw::string( "aaa.malformed" ), listQueued[0]._key );
+    expectAuditBalanced( database );
+}

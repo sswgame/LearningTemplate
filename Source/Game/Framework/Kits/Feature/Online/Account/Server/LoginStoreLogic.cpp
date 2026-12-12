@@ -1166,11 +1166,9 @@ namespace sw
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
             return 0;
-        vector<ServiceRecord> listDue;
-        if ( ServiceRecordReader::readPage( _connection, Internal::getDeletionTable(), "", "", maxCount, SortOrder::Ascending, listDue )._result != ServiceStoreResult::Ok )
-            return 0;
+        // 지우지 못한 항목(깨진 키 · 실패)은 대기열에 남고 세지 않는다. 앞 maxCount 개만 읽으면 그런 항목이 쌓인 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다
         int32 deletedCount = 0;
-        for ( const ServiceRecord& due : listDue )
+        (void)ServiceRecordReader::visitAll( _connection, Internal::getDeletionTable(), "", maxCount, [&]( const ServiceRecord& due ) -> bool
         {
             uint64       dueMs     = 0;
             uint64       accountID = 0;
@@ -1180,15 +1178,16 @@ namespace sw
             if ( bParsed == false )
             {
                 SW_LOG_WARNING_ID( "LoginStoreLogic.AccountDeletionKeyMalformed", "account deletion key '%#' is malformed", due._key.c_str() );
-                continue;
+                return true;
             }
             if ( static_cast<int64>( dueMs ) > now.count() )
-                break; // 키 순서가 예약 시각 순서이므로 뒤의 항목은 모두 아직 지울 때가 아니다
+                return false; // 키 순서가 예약 시각 순서이므로 뒤의 항목은 모두 아직 지울 때가 아니다
             const LoginServiceResult deleted = deleteAccount( accountID, due._key, now );
             if ( deleted.hasError( OnlineError::kUnavailable ) )
-                break;
+                return false;
             deletedCount += deleted == LoginResult::Ok ? 1 : 0;
-        }
+            return deletedCount < maxCount;
+        } ); // 읽기 실패면 이번 회차는 여기까지다 — 대기열은 그대로 남아 다음 회차가 다시 본다
         runAfterDeleteAccount( now, maxCount, listAfterDeleteAccount );
         // 지운 계정의 잔액을 소각한다. 이번 회차에 지운 계정과 지난 회차에 다 태우지 못한 계정을 함께 본다
         int32 burnedCount = 0;
@@ -1234,32 +1233,33 @@ namespace sw
     void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
-        vector<ServiceRecord> listQueued;
-        if ( ServiceRecordReader::readPage( _connection, Internal::getAfterDeleteTable(), "", "", maxCount, SortOrder::Ascending, listQueued )._result != ServiceStoreResult::Ok )
-            return;
-        for ( const ServiceRecord& queued : listQueued )
+        // 끝내지 못한 계정(깨진 키 · 덜 지운 훅)은 대기열에 남고 세지 않는다 — 앞 maxCount 개만 읽으면 그런 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다
+        int32 doneCount = 0;
+        (void)ServiceRecordReader::visitAll( _connection, Internal::getAfterDeleteTable(), "", maxCount, [&]( const ServiceRecord& queued ) -> bool
         {
             uint64 accountID = 0;
             if ( LoginAccountKey::tryParse( queued._key, accountID ) == false || accountID == 0 )
             {
                 SW_LOG_WARNING_ID( "LoginStoreLogic.AfterDeleteKeyMalformed", "account after-delete key '%#' is malformed", queued._key.c_str() );
-                continue;
+                return true;
             }
             bool bDone = true;
             for ( const AfterDeleteAccountEntry& entry : listAfterDeleteAccount )
             {
                 const ServiceStoreResult result = entry._pHook->afterDeleteAccount( _connection, accountID, now );
                 if ( result == ServiceStoreResult::Unavailable )
-                    return; // 저장소가 아프다 — 다음 회차에 처음부터 다시 본다(훅은 멱등)
+                    return false; // 저장소가 아프다 — 다음 회차에 처음부터 다시 본다(훅은 멱등)
                 bDone = bDone && result == ServiceStoreResult::Ok;
             }
             if ( bDone == false )
-                continue;
+                return true;
             ServiceTransaction done;
             done.erase( Internal::getAfterDeleteTable(), queued._key, queued._version );
             if ( ServiceCommitRunner::commitOnce( _connection, done ) == ServiceStoreResult::Unavailable )
-                return;
-        }
+                return false;
+            ++doneCount;
+            return doneCount < maxCount;
+        } ); // 읽기 실패면 대기열은 그대로 남아 다음 회차가 다시 본다
     }
 
     LoginServiceResult LoginStoreLogic::deleteAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now )
