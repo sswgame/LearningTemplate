@@ -160,6 +160,8 @@ namespace sw
             uint8                _bLoaded{ SW_FALSE };
             uint8                _bLoading{ SW_FALSE };
             uint8                _bReloadPending{ SW_FALSE }; ///< 읽는 도중 관계가 바뀌었다. 끝나면 다시 읽는다
+            uint8                _bLoadFailed{ SW_FALSE };    ///< 마지막 읽기가 실패했다. `update` 가 `_loadRetryAt` 부터 다시 읽는다(첫 읽기면 차단 조회가 Unknown 에 머물고, 다시 읽기면 막음이 빠진 옛 목록이 남는다)
+            UnixMilliseconds     _loadRetryAt{};              ///< 실패한 읽기를 다시 맡길 수 있는 시각
         };
 
         struct PresenceQuery

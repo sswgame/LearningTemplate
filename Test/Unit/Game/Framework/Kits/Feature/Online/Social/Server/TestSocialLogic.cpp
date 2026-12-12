@@ -341,6 +341,33 @@ SW_TEST_CASE( SocialLogicTest, StoreFailures )
     SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
 }
 
+/**
+ * @brief [SocialLogicTest] 로그인 때 건 관계 읽기가 실패하면 `update` 가 다시 읽는다 — 차단 조회가 Unknown 에 머물면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
+ * @details 변이: 실패 표시(`_bLoadFailed`)를 세우지 않거나 `update` 의 다시 읽기를 빼면 마지막 조회가 Unknown 이라 진다. 다시 읽기 간격 안의 두 번째 `update` 는 새 읽기를 맡기지 않는다.
+ */
+SW_TEST_CASE( SocialLogicTest, FailedLoginLoadIsRetriedByUpdate )
+{
+    SocialWorld    world;
+    SocialFixture& rig = world._rig;
+    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    rig._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
+    (void)rig.takeAll();
+
+    world._database.armFault( ServiceStoreFault::RejectRead );
+    rig._service.attachAccount( kAlice );
+    rig.poll();
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown ); // 읽기가 실패했다
+
+    rig._service.update( kNow );
+    SW_EXPECT_EQUAL( 1, rig._service.getPendingCount() );
+    rig._service.update( kNow ); // 읽는 중에는 또 맡기지 않는다
+    SW_EXPECT_EQUAL( 1, rig._service.getPendingCount() );
+    rig.poll();
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    rig._service.update( kNow + Duration::fromSeconds( 60 ) ); // 읽은 뒤에는 다시 읽지 않는다
+    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+}
+
 /** @brief [SocialLogicTest] 접속 상태: 친구에게 알리고, 친구가 아니면 안 알린다. 조회는 이 서버 계정은 메모리, 다른 서버 계정은 캐시에서 읽는다. 틀린 값은 Invalid 다 */
 SW_TEST_CASE( SocialLogicTest, PresenceReachesFriends )
 {

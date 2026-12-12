@@ -57,6 +57,7 @@ namespace sw
         {
             static constexpr Duration kPresenceTTL     = Duration::fromMilliseconds( 90000 );
             static constexpr Duration kPresenceRefresh = Duration::fromMilliseconds( 30000 );
+            static constexpr Duration kLinkLoadRetry   = Duration::fromMilliseconds( 5000 ); ///< 실패한 관계 읽기를 다시 맡기는 간격(저장소 장애 동안 틱마다 계정 수만큼 읽지 않게)
 
             static SocialLinkStoreRecord encodeLink( SocialLinkState state, UnixMilliseconds since )
             {
@@ -405,13 +406,24 @@ namespace sw
 
     void SocialLogic::update( UnixMilliseconds now )
     {
+        vector<AccountID> listReload;
         for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
         {
+            // 실패한 관계 읽기는 여기서만 다시 맡긴다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못하고, 그대로 두면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
+            if ( local._bLoadFailed == SW_TRUE && local._bLoading == SW_FALSE && now >= local._loadRetryAt )
+            {
+                local._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
+                listReload.push_back( accountID );
+            }
             if ( local._status == SocialPresenceStatus::Offline || now - local._presenceWritten < SocialLogicInternal::kPresenceRefresh )
                 continue;
             local._presenceWritten = now;
             if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )
                 SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
+        }
+        for ( const AccountID accountID : listReload )
+        {
+            startLoad( accountID, 0 );
         }
         vector<SocialLinkChanged> listDeletedLink;
         _deletedLinkQueue.takeAll( listDeletedLink );
@@ -574,7 +586,8 @@ namespace sw
         const auto localIt = _mapAccountToLocal.find( accountID );
         if ( localIt != _mapAccountToLocal.end() )
         {
-            localIt->second._bLoading = SW_FALSE;
+            localIt->second._bLoading    = SW_FALSE;
+            localIt->second._bLoadFailed = bReadOk ? SW_FALSE : SW_TRUE;
             if ( bReadOk )
             {
                 replaceLinks( accountID, localIt->second, listLink );
