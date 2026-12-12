@@ -409,7 +409,8 @@ namespace sw
         // 검증 스위치(EngineConfig _rhi)는 검증 레이어를 켠 실행에서만 듣는다. 끈 실행에서 켜 두었으면 듣지 않는다고 알린다.
         _bGPUAssistedValidationRequested     = deviceDesc._bGPUBasedValidation ? SW_TRUE : SW_FALSE;
         _bSynchronizationValidationRequested = deviceDesc._bSynchronizationValidation ? SW_TRUE : SW_FALSE;
-        if ( _bEnableValidationLayers == SW_FALSE && ( deviceDesc._bGPUBasedValidation || deviceDesc._bSynchronizationValidation ) )
+        const bool bValidationSwitchOn       = deviceDesc._bGPUBasedValidation || deviceDesc._bSynchronizationValidation;
+        if ( _bEnableValidationLayers == SW_FALSE && bValidationSwitchOn )
             SW_LOG_WARNING_ID( "Vulkan.ValidationSwitchWithoutLayer", "EngineConfig _rhi asks for GPU-assisted or synchronization validation, but the Vulkan validation layer is off (_rhi._validationLayer, -rhi-validation) - ignored" );
 
         // 백버퍼 포맷 · 개수는 백엔드 간 계약값이다. 스왑체인 재생성 때도 같은 요청을 써야 하므로 보관한다.
@@ -536,7 +537,8 @@ namespace sw
     {
         VulkanBufferRecord* pRecord = resolveAllocatedBuffer( buffer );
         // 버퍼가 그사이 놓였으면(미러가 채우는 길) 쓸 곳이 없다.
-        if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 || pRecord->_memory._pMapped == nullptr || pData == nullptr )
+        const bool bNotMapped = pRecord == nullptr || pRecord->_cbSlotSize == 0 || pRecord->_memory._pMapped == nullptr;
+        if ( bNotMapped || pData == nullptr )
             return;
         uint64 writeOffset{ 0 };
         if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_cbSlotSize, slot, offset, size, pRecord->_sizeBytes, writeOffset ) == false )
@@ -1789,7 +1791,8 @@ namespace sw
         }
         // VK_AMD_buffer_marker(진단 전용): NV 체크포인트가 없는 드라이버(AMD · 인텔 Mesa)의 GPU 브레드크럼 — 패스 id 를 호스트 보임 버퍼에 쓰고 소실 뒤 매핑으로 읽는다.
         // https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdWriteBufferMarkerAMD.html (dstOffset 은 4 의 배수, 버퍼는 TRANSFER_DST 용도)
-        if ( isGPUBreadcrumbsEnabled() && _breadcrumbMode == VulkanBreadcrumbMode::None && VulkanRHIUtil::hasExtension( listAvailableExt, VK_AMD_BUFFER_MARKER_EXTENSION_NAME ) )
+        const bool bBreadcrumbModeOpen = isGPUBreadcrumbsEnabled() && _breadcrumbMode == VulkanBreadcrumbMode::None;
+        if ( bBreadcrumbModeOpen && VulkanRHIUtil::hasExtension( listAvailableExt, VK_AMD_BUFFER_MARKER_EXTENSION_NAME ) )
         {
             listDeviceExtension.push_back( VK_AMD_BUFFER_MARKER_EXTENSION_NAME );
             _breadcrumbMode = VulkanBreadcrumbMode::AMDBufferMarker;
@@ -2024,7 +2027,8 @@ namespace sw
     void VulkanRHIDevice::applyHDRMetadata()
     {
         // 확장이 없으면 표시 엔진의 기본값이다(알릴 길이 없다 — 능력이 정한 길). 스왑체인을 다시 만들면 메타데이터가 사라지므로 재생성마다 부른다.
-        if ( _swapChain.getColorSpace() != RHIColorSpace::HDR10ST2084 || _pSetHDRMetadata == nullptr || _swapChain.isValid() == false )
+        const bool bNoMetadataPath = _swapChain.getColorSpace() != RHIColorSpace::HDR10ST2084 || _pSetHDRMetadata == nullptr;
+        if ( bNoMetadataPath || _swapChain.isValid() == false )
             return;
         VkHdrMetadataEXT hdrMetadata{};
         hdrMetadata.sType                     = VK_STRUCTURE_TYPE_HDR_METADATA_EXT;
@@ -2045,7 +2049,8 @@ namespace sw
         // 서피스 확장은 인스턴스를 만들 때 메인 창의 창 시스템으로 골랐다 — 다른 창 시스템의 핸들은 그 확장으로 읽지 못한다.
         const bool bSameWindowSystem = ( desc._surfaceKind == NativeSurfaceKind::Win32 ) == ( _wsiKind == VulkanWsiKind::Win32 ) &&
                                        ( desc._surfaceKind == NativeSurfaceKind::Wayland ) == ( _wsiKind == VulkanWsiKind::Wayland );
-        if ( bSameWindowSystem == false || _device == nullptr || isDeviceLost() )
+        const bool bNoDeviceForWindow = bSameWindowSystem == false || _device == nullptr;
+        if ( bNoDeviceForWindow || isDeviceLost() )
             return nullptr;
         // 다른 창은 주 창이 HDR 이어도 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다(D3D12 와 같다).
         const RHIFormat                windowFormat = getUITargetFormat();
@@ -2346,7 +2351,8 @@ namespace sw
 
     void VulkanRHIDevice::savePipelineCacheIfDue()
     {
-        if ( _device == VK_NULL_HANDLE || _pipelineCache == VK_NULL_HANDLE || _pipelineCacheFile.isIntervalPassed() == false )
+        const bool bNoCache = _device == VK_NULL_HANDLE || _pipelineCache == VK_NULL_HANDLE;
+        if ( bNoCache || _pipelineCacheFile.isIntervalPassed() == false )
             return;
         // 크기만 묻는다(버퍼 없이) — 새 파이프라인이 없으면 디스크를 건드리지 않는다. 캐시는 내부 동기화라 워커의 파이프라인 생성과 겹쳐도 된다(외부 동기화 깃발을 쓰지 않는다).
         size_t cacheBytes{ 0 };
@@ -2983,11 +2989,13 @@ namespace sw
         if ( bPresent && isDeviceLost() == false )
         {
             const VulkanSwapChainStatus presentStatus = _swapChain.present( _graphicsQueue ); // 큐 락 안(위의 queueLock)
+            // 서피스 질의는 Suboptimal 일 때만 한다(사슬 앞에 두어도 DeviceLost · OutOfDate 에서는 부르지 않는다).
+            const bool bSuboptimalSurfaceChanged = presentStatus == VulkanSwapChainStatus::Suboptimal && _swapChain.hasSurfaceChanged( _physicalDevice );
             if ( presentStatus == VulkanSwapChainStatus::DeviceLost )
             {
                 reportQueueResult( static_cast<int32>( VK_ERROR_DEVICE_LOST ), "endFrame: vkQueuePresentKHR" );
             }
-            else if ( presentStatus == VulkanSwapChainStatus::OutOfDate || ( presentStatus == VulkanSwapChainStatus::Suboptimal && _swapChain.hasSurfaceChanged( _physicalDevice ) ) )
+            else if ( presentStatus == VulkanSwapChainStatus::OutOfDate || bSuboptimalSurfaceChanged )
             {
                 // 다음 beginFrame 에서 스왑체인을 다시 만든다.
                 _bSwapChainDirty = 1;
@@ -3269,8 +3277,10 @@ namespace sw
 
     void VulkanRHIDevice::recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes )
     {
-        VulkanBufferRecord* const pTarget = resolveAllocatedBuffer( destination );
-        if ( cmd == VK_NULL_HANDLE || source == VK_NULL_HANDLE || pTarget == nullptr || pTarget->_buffer == VK_NULL_HANDLE )
+        VulkanBufferRecord* const pTarget   = resolveAllocatedBuffer( destination );
+        const bool                bNoSource = cmd == VK_NULL_HANDLE || source == VK_NULL_HANDLE;
+        const bool                bNoTarget = pTarget == nullptr || pTarget->_buffer == VK_NULL_HANDLE;
+        if ( bNoSource || bNoTarget )
             return; // 도착이 그사이 놓였다 — 올릴 곳이 없다
         // 앞 프레임의 읽기가 끝난 뒤 쓰고, 쓴 뒤에 읽는다. 상태를 추적하지 않는 복사라 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 입력 · 셰이더 · 간접 인자 · 풀 복사의 원본).
         constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
@@ -3300,7 +3310,8 @@ namespace sw
 
     bool VulkanRHIDevice::recordUploadCopy( const void* pData, uint64 sizeBytes, RHIBufferHandle destination, uint64 destinationOffset )
     {
-        if ( pData == nullptr || sizeBytes == 0 || _uploadCommandPool == VK_NULL_HANDLE )
+        const bool bNoData = pData == nullptr || sizeBytes == 0;
+        if ( bNoData || _uploadCommandPool == VK_NULL_HANDLE )
             return false;
         // 스테이징을 쓰기 전에 도착 구간을 본다. 넘는 복사는 VUID-vkCmdCopyBuffer-size-00116 위반이다(https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdCopyBuffer.html).
         const VulkanBufferRecord* const pTarget = resolveAllocatedBuffer( destination );
@@ -4360,7 +4371,8 @@ namespace sw
     bool VulkanRHIDevice::findBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout )
     {
         VulkanTextureRecord* const pResolved = texture != nullptr ? resolveTexture( texture ) : nullptr;
-        if ( pResolved == nullptr || pResolved->_imageView == VK_NULL_HANDLE || pResolved->_dimension != RHITextureDimension::Texture2D )
+        const bool                 bNoView   = pResolved == nullptr || pResolved->_imageView == VK_NULL_HANDLE;
+        if ( bNoView || pResolved->_dimension != RHITextureDimension::Texture2D )
             return false;
         const bool bDepth = pResolved->_bDepthStencil != SW_FALSE;
         outView           = bDepth ? pResolved->_sampleView : pResolved->_imageView;
@@ -4387,7 +4399,8 @@ namespace sw
             const UAVEntry* const            pEntry     = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
             const VulkanTextureRecord* const pTexture   = pEntry != nullptr && pEntry->_texture != nullptr ? resolveTexture( pEntry->_texture ) : nullptr;
             const VkDescriptorSet            textureSet = getTextureSet( slot );
-            if ( pTexture == nullptr || pTexture->_imageView == VK_NULL_HANDLE || textureSet == VK_NULL_HANDLE )
+            const bool                       bNoView    = pTexture == nullptr || pTexture->_imageView == VK_NULL_HANDLE;
+            if ( bNoView || textureSet == VK_NULL_HANDLE )
                 return; // 놓인 RW 원소는 쓰지 않는다 — PARTIALLY_BOUND 라 동적으로 쓰지 않는 원소는 무효여도 된다
             VkDescriptorImageInfo imageInfo{};
             imageInfo.imageView   = pTexture->_imageView;
@@ -4775,7 +4788,8 @@ namespace sw
 
     void VulkanRHIDevice::enqueueFramebufferRelease( VkFramebuffer framebuffer, VkRenderPass ownedRenderPass )
     {
-        if ( _device == nullptr || ( framebuffer == VK_NULL_HANDLE && ownedRenderPass == VK_NULL_HANDLE ) )
+        const bool bNothingToRelease = framebuffer == VK_NULL_HANDLE && ownedRenderPass == VK_NULL_HANDLE;
+        if ( _device == nullptr || bNothingToRelease )
             return;
 
         VkDevice dev = _device;

@@ -311,8 +311,9 @@ namespace sw
                     return false;
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    if ( _arrColor[colorIndex] != other._arrColor[colorIndex] || _arrColorSlice[colorIndex] != other._arrColorSlice[colorIndex] ||
-                         _arrColorMip[colorIndex] != other._arrColorMip[colorIndex] )
+                    const bool bColorMismatch = _arrColor[colorIndex] != other._arrColor[colorIndex] || _arrColorSlice[colorIndex] != other._arrColorSlice[colorIndex] ||
+                                                _arrColorMip[colorIndex] != other._arrColorMip[colorIndex];
+                    if ( bColorMismatch )
                         return false;
                 }
                 return true;

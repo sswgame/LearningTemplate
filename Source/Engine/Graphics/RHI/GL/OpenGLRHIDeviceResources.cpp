@@ -193,7 +193,8 @@ namespace sw
         const RHIFormat linear = RHIFormatInfo::toLinear( format ); // sRGB 짝은 선형 짝과 같은 확장(KHR_texture_compression_astc_ldr) · 판(GL 4.3 ETC2)에 든다
         if ( linear == RHIFormat::ASTC_4x4_UNORM )
             return _bTextureASTC != SW_FALSE;
-        if ( linear == RHIFormat::ETC2_RGBA8_UNORM || linear == RHIFormat::EAC_R11_UNORM || linear == RHIFormat::EAC_RG11_UNORM )
+        const bool bETC2Family = linear == RHIFormat::ETC2_RGBA8_UNORM || linear == RHIFormat::EAC_R11_UNORM || linear == RHIFormat::EAC_RG11_UNORM;
+        if ( bETC2Family )
             return _bTextureETC2 != SW_FALSE;
         return findFormatRow( format )._internalFormat != 0;
     }
@@ -913,7 +914,9 @@ namespace sw
             if ( bHasPixelShader )
                 glGetShaderiv( pixelShader, GL_COMPILE_STATUS, &psCompiled );
 
-            if ( bOptionalReady && vsCompiled == GL_TRUE && ( bHasPixelShader == false || psCompiled == GL_TRUE ) )
+            const bool bPixelCompiled   = bHasPixelShader == false || psCompiled == GL_TRUE;
+            const bool bShadersCompiled = vsCompiled == GL_TRUE && bPixelCompiled;
+            if ( bOptionalReady && bShadersCompiled )
             {
                 GLuint program = glCreateProgram();
                 glAttachShader( program, vertexShader );

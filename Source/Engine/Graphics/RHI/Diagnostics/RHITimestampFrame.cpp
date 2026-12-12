@@ -48,7 +48,8 @@ namespace sw
 
     int64 RHITimestampFrame::computeComputeQueueTickOffset( const vector<RHIQueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance )
     {
-        if ( listSample.empty() || gpuFrequency == 0 || cpuFrequency == 0 )
+        const bool bNoFrequency = gpuFrequency == 0 || cpuFrequency == 0;
+        if ( listSample.empty() || bNoFrequency )
             return 0;
         vector<int64> listOffset;
         listOffset.reserve( listSample.size() );

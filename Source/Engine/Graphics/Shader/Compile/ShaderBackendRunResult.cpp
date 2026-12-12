@@ -712,7 +712,8 @@ namespace sw
         listRequestDefine.reserve( desc._listDefine.size() );
         for ( const ShaderMacroDefine& def : desc._listDefine )
         {
-            if ( def._name.empty() || ( bNoWaveIsFixed && def._name == ShaderCompilerBackendInternal::kNoWaveOperationsMacro ) )
+            const bool bFixedNoWaveDefine = bNoWaveIsFixed && def._name == ShaderCompilerBackendInternal::kNoWaveOperationsMacro;
+            if ( def._name.empty() || bFixedNoWaveDefine )
                 continue;
             listRequestDefine.push_back( def );
         }

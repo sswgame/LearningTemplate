@@ -27,7 +27,8 @@ namespace sw
     bool D3D11RHISwapChain::createLike( ID3D11Device* pDevice, const D3D11RHISwapChain& source, HWND hWnd, RHILogicalExtent extent )
     {
         DXGI_SWAP_CHAIN_DESC desc{};
-        if ( pDevice == nullptr || source.isValid() == false || isHrSuccess( source.getNative()->GetDesc( &desc ), "IDXGISwapChain::GetDesc" ) == false )
+        const bool           bNoSource = pDevice == nullptr || source.isValid() == false;
+        if ( bNoSource || isHrSuccess( source.getNative()->GetDesc( &desc ), "IDXGISwapChain::GetDesc" ) == false )
             return false;
         desc.OutputWindow      = hWnd;
         desc.BufferDesc.Width  = extent._width; // 다른 창은 돌리지 않아 이미지 크기가 논리 크기다

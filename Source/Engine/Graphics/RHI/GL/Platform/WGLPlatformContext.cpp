@@ -215,8 +215,9 @@ namespace sw
 
     void* WGLPlatformContext::createWindowSurface( const RHISwapChainDesc& desc )
     {
-        void* pWindowHandle{ nullptr };
-        if ( _pDeviceContext == nullptr || desc.tryGetWin32Handle( pWindowHandle ) == false || pWindowHandle == nullptr )
+        void*      pWindowHandle{ nullptr };
+        const bool bNoWin32Surface = _pDeviceContext == nullptr || desc.tryGetWin32Handle( pWindowHandle ) == false;
+        if ( bNoWin32Surface || pWindowHandle == nullptr )
         {
             SW_LOG_ERROR_ID( "OpenGL.WindowSurfaceNeedsWin32", "A WGL window surface needs a Win32 window" );
             return nullptr;

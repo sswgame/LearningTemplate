@@ -919,7 +919,8 @@ namespace sw
                         report( label, "정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 없는 정점 입력입니다 — 정점을 받는 셰이더는 VertexInput 을 쓸 것" );
                         continue;
                     }
-                    if ( ( _bVulkan || _bOpenGl ) && input._location != pAttribute->_location )
+                    const bool bLocationByDeclaration = _bVulkan || _bOpenGl;
+                    if ( bLocationByDeclaration && input._location != pAttribute->_location )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "location 이 정점 레이아웃 표와 다릅니다 — 기대 %#, 리플렉션 %# (Vulkan·GL 은 선언 순서로 location 을 매긴다 — VertexInput 을 쓸 것)", pAttribute->_location,

@@ -553,7 +553,9 @@ namespace sw
     void WebGPURHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
         const bool bNothingToDraw = _state._renderPass == nullptr || indexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw() == false || prepareIndexBuffer() == false )
+        if ( bNothingToDraw || prepareDraw() == false )
+            return;
+        if ( prepareIndexBuffer() == false )
             return;
         wgpuRenderPassEncoderDrawIndexed( _state._renderPass, indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
@@ -563,8 +565,9 @@ namespace sw
         // 멀티 드로우 · count 버퍼가 없다(`_bMultiDrawIndirect` 거짓) — 인자마다 한 번씩 낸다(DX11 의 루프와 같다). count 버퍼를 넘긴 호출은 능력을 무시한 결함이다.
         if ( args.getCountBuffer() != nullptr )
             reportFatalError( "WebGPU drawIndirect with a count buffer - the backend reports no multi-draw-indirect" );
-        const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( args.getArgumentBuffer() );
-        if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false )
+        const WebGPUBufferRecord* pArgs     = _pDevice->findBuffer( args.getArgumentBuffer() );
+        const bool                bNoTarget = _state._renderPass == nullptr || pArgs == nullptr;
+        if ( bNoTarget || prepareDraw() == false )
             return;
         for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
         {
@@ -576,8 +579,11 @@ namespace sw
     {
         if ( args.getCountBuffer() != nullptr )
             reportFatalError( "WebGPU drawIndexedIndirect with a count buffer - the backend reports no multi-draw-indirect" );
-        const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( args.getArgumentBuffer() );
-        if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false || prepareIndexBuffer() == false )
+        const WebGPUBufferRecord* pArgs     = _pDevice->findBuffer( args.getArgumentBuffer() );
+        const bool                bNoTarget = _state._renderPass == nullptr || pArgs == nullptr;
+        if ( bNoTarget || prepareDraw() == false )
+            return;
+        if ( prepareIndexBuffer() == false )
             return;
         for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
         {

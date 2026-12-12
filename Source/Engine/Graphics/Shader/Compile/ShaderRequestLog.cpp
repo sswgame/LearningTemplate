@@ -98,9 +98,10 @@ namespace sw
         const bool                bWellSized = listField.size() >= Internal::kFixedFieldCount;
         if ( bWellSized == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
-        const optional<RHIBackend>  format = Internal::findFormat( listField[0] );
-        const optional<ShaderStage> stage  = Internal::findStage( listField[1] );
-        if ( format.has_value() == false || stage.has_value() == false || listField[2].empty() )
+        const optional<RHIBackend>  format       = Internal::findFormat( listField[0] );
+        const optional<ShaderStage> stage        = Internal::findStage( listField[1] );
+        const bool                  bKnownTarget = format.has_value() && stage.has_value();
+        if ( bKnownTarget == false || listField[2].empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
         ShaderCompileDesc desc{};
         desc._targetFormat = *format;

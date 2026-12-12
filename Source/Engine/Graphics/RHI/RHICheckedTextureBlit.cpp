@@ -81,7 +81,8 @@ namespace sw
             return blit;
         }
         const bool bFormatAllowed = isFormatPairAllowed( pSourceInfo->_format, pDestinationInfo->_format, bChannelSwizzle );
-        if ( bFormatAllowed == false || pSourceInfo->_width != pDestinationInfo->_width || pSourceInfo->_height != pDestinationInfo->_height )
+        const bool bSameSize      = pSourceInfo->_width == pDestinationInfo->_width && pSourceInfo->_height == pDestinationInfo->_height;
+        if ( bFormatAllowed == false || bSameSize == false )
         {
             SW_LOG_ERROR_ID( "RHI.BlitNotAllowed",
                              "%#: blit %# -> %# needs the same size and the same format (or RGBA8 <-> BGRA8 where the device swizzles: %#) (format %# %#x%# -> format %# %#x%#); skipped", pCaller,

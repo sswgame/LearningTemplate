@@ -52,8 +52,9 @@ namespace sw
                              static_cast<uint32>( pInfo->_format ) );
             return upload;
         }
-        const uint32 mipCount = desc._mipLevels == 0 ? pInfo->_mipLevels : desc._mipLevels;
-        if ( desc._arraySlice >= pInfo->_arraySize || mipCount == 0 || mipCount > pInfo->_mipLevels || mipCount > constant::render::kMaxTextureMipCount )
+        const uint32 mipCount         = desc._mipLevels == 0 ? pInfo->_mipLevels : desc._mipLevels;
+        const bool   bMipCountInvalid = mipCount == 0 || mipCount > pInfo->_mipLevels || mipCount > constant::render::kMaxTextureMipCount;
+        if ( desc._arraySlice >= pInfo->_arraySize || bMipCountInvalid )
         {
             SW_LOG_ERROR_ID( "RHI.TextureUploadRejected", "%#: slice %# of %#, %# mips of %# is out of range for texture %#", pCaller, desc._arraySlice, pInfo->_arraySize, mipCount, pInfo->_mipLevels,
                              texture.getPacked() );
@@ -122,7 +123,8 @@ namespace sw
         uint64     sizeBytes = 0;
         const bool bFits     = ByteReader::tryMultiplyCounts( { desc._width, bytesPerPixel }, rowBytes ) && ByteReader::tryMultiplyCounts( { rowBytes, desc._height }, sizeBytes ) &&
                            sizeBytes <= RHICheckedTextureUploadInternal::kMaxUint32;
-        if ( bFits == false || desc._pData == nullptr || desc._sizeBytes < sizeBytes )
+        const bool bSourceTooSmall = desc._pData == nullptr || desc._sizeBytes < sizeBytes;
+        if ( bFits == false || bSourceTooSmall )
         {
             SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "%#: %# bytes for %# rows of %# bytes", pCaller, desc._sizeBytes, desc._height, rowBytes );
             return upload;
@@ -152,8 +154,8 @@ namespace sw
         // 깊이는 백엔드가 고른 네이티브 형식(D24S8 · D32 · typeless)과 상관없이 깊이 성분만 float32 로 낸다.
         const RHIFormat          layoutFormat = pInfo->_bDepthStencil != SW_FALSE ? kRHIDepthReadbackFormat : pInfo->_format;
         const RHIFormatBlockInfo block        = RHIFormatInfo::getBlockInfo( layoutFormat );
-        if ( block._blockBytes == 0 || pInfo->_width == 0 || pInfo->_height == 0 ||
-             RHICheckedTextureUploadInternal::computeMip( block, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )
+        const bool               bNoTexels    = block._blockBytes == 0 || pInfo->_width == 0 || pInfo->_height == 0;
+        if ( bNoTexels || RHICheckedTextureUploadInternal::computeMip( block, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )
         {
             SW_LOG_ERROR_ID( "RHI.TextureReadbackRejected", "%#: format %# (%#x%# mip %#) of texture %# has no readable layout", pCaller, static_cast<uint32>( pInfo->_format ), pInfo->_width,
                              pInfo->_height, mip, texture.getPacked() );

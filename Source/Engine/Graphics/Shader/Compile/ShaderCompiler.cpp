@@ -275,8 +275,9 @@ namespace sw
             /** @brief 결과에 작업의 기록을 달고, 동작을 캐시할 수 있으면 기록을 DDC 에 씁니다(바이트코드 항목을 쓴 뒤다 — 기록이 있으면 항목이 있다). 못 쓰면 경고하고 넘어갑니다(다음에 다시 컴파일한다). */
             static void writeRecord( const CompileSetup& setup, const CookJob& job, uint64 bytecodeHash, ShaderCompileResult& inoutResult )
             {
-                inoutResult._record = CookRecord::make( job, bytecodeHash );
-                if ( setup._action._bUseCache && setup._bWriteRecord && setup._pCache->writeRecord( setup._action._actionKey, inoutResult._record ) == false )
+                inoutResult._record      = CookRecord::make( job, bytecodeHash );
+                const bool bRecordWanted = setup._action._bUseCache && setup._bWriteRecord;
+                if ( bRecordWanted && setup._pCache->writeRecord( setup._action._actionKey, inoutResult._record ) == false )
                     SW_LOG_WARNING_ID( "ShaderCompiler.CouldNotWriteShader", "Could not write the shader DDC entry or record of key %#", setup._action._actionKey );
             }
 
@@ -511,9 +512,14 @@ namespace sw
             /** @brief 세운 순서 @p listOrder 의 @p begin 에서 시작하는 무리(같은 소스 · 형식)의 끝입니다. */
             static size_t findGroupEnd( const vector<ShaderCompileDesc>& listDesc, const vector<uint32>& listOrder, size_t begin )
             {
-                const ShaderCompileDesc& first = listDesc[listOrder[begin]];
-                size_t                   end   = begin + 1;
-                while ( end < listOrder.size() && listDesc[listOrder[end]]._targetFormat == first._targetFormat && listDesc[listOrder[end]]._source.str() == first._source.str() )
+                const ShaderCompileDesc& first     = listDesc[listOrder[begin]];
+                size_t                   end       = begin + 1;
+                const auto               isInGroup = [&]( size_t index )
+                {
+                    const ShaderCompileDesc& desc = listDesc[listOrder[index]];
+                    return desc._targetFormat == first._targetFormat && desc._source.str() == first._source.str();
+                };
+                while ( end < listOrder.size() && isInGroup( end ) )
                 {
                     ++end;
                 }
@@ -698,9 +704,10 @@ namespace sw
                         group._end   = findGroupEnd( _listDesc, _listRequest, begin );
                         for ( size_t index = group._begin; index < group._end; ++index )
                         {
-                            _listGroupIndex[index]              = static_cast<uint32>( _listGroup.size() );
-                            const optional<CompileSetup>& setup = _slotSetup[index];
-                            if ( group._source._description.empty() && setup.has_value() && setup->_action._bUseCache )
+                            _listGroupIndex[index]                   = static_cast<uint32>( _listGroup.size() );
+                            const optional<CompileSetup>& setup      = _slotSetup[index];
+                            const bool                    bUsesCache = setup.has_value() && setup->_action._bUseCache;
+                            if ( group._source._description.empty() && bUsesCache )
                                 group._source = findSourceRecord( *setup->_pCache, setup->_call._desc, setup->_action, _session );
                         }
                         _listGroup.push_back( std::move( group ) );
@@ -835,7 +842,8 @@ namespace sw
                         }
                         vector<uint8> bytes;
                         record.write( bytes );
-                        if ( bChanged && group._source._description.empty() == false && cache.has_value() && cache->store( group._source.getKey(), group._source._description, bytes ) == false )
+                        const bool bStoreWanted = bChanged && group._source._description.empty() == false && cache.has_value();
+                        if ( bStoreWanted && cache->store( group._source.getKey(), group._source._description, bytes ) == false )
                             SW_LOG_WARNING_ID( "ShaderCompiler.CouldNotWriteShader", "Could not write the shader DDC entry or record of key %#", group._source.getKey() );
                     }
                 }

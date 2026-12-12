@@ -77,7 +77,9 @@ namespace sw
         if ( bNeedsUAV )
             _uav = pDevice->registerBindlessBufferUAV( _buffer );
         // 값이 있으면 요청한 뷰가 모두 있다(`RHITextureSlot` 과 같은 규칙). 뷰 없는 버퍼를 돌려주면 셰이더가 무효 번호를 읽는다.
-        if ( ( bNeedsSRV && _srv == kInvalidDescriptorIndex ) || ( bNeedsUAV && _uav == kInvalidDescriptorIndex ) )
+        const bool bSRVMissing = bNeedsSRV && _srv == kInvalidDescriptorIndex;
+        const bool bUAVMissing = bNeedsUAV && _uav == kInvalidDescriptorIndex;
+        if ( bSRVMissing || bUAVMissing )
         {
             release( pDevice );
             return false;
@@ -87,8 +89,8 @@ namespace sw
         _generation       = RHIStructuredBufferInternal::takeNextGeneration();
         // 키운 버퍼의 첫 내용을 못 올리면 만들기 실패다(내용이 정해지지 않은 버퍼를 돌려주지 않는다). 부르는 쪽은 다음 프레임에 다시 묻는다.
         // 방금 만든 버퍼라 아직 어느 프레임도 읽지 않는다 — 만들 때 넣는 내용과 같은 자리라 업로드 토큰 없이 팩토리로 바로 낸다.
-        if ( bExactSize == false && pInitialData != nullptr &&
-             pDevice->updateBufferRange( _buffer, pInitialData, elementSize * elementCount, 0 ) != RHISubmitResult::Accepted )
+        const bool bUploadsInitialData = bExactSize == false && pInitialData != nullptr;
+        if ( bUploadsInitialData && pDevice->updateBufferRange( _buffer, pInitialData, elementSize * elementCount, 0 ) != RHISubmitResult::Accepted )
         {
             release( pDevice );
             return false;
@@ -126,7 +128,8 @@ namespace sw
                                                      uint32 mergeGapElements, vector<RHIBufferCopyRegion>& outListRegion )
     {
         outListRegion.clear();
-        if ( pCurrent == nullptr || currentCount == 0 || stride == 0 )
+        const bool bNoElements = currentCount == 0 || stride == 0;
+        if ( pCurrent == nullptr || bNoElements )
             return;
         const uint8* const pPreviousByte = static_cast<const uint8*>( pPrevious );
         const uint8* const pCurrentByte  = static_cast<const uint8*>( pCurrent );

@@ -192,7 +192,8 @@ namespace sw
 
     bool D3D12RHIDevice::beginUploadPeriod( uint32 slotIndex )
     {
-        if ( _device == nullptr || _commandQueue == nullptr || _fence == nullptr )
+        const bool bNoQueue = _commandQueue == nullptr || _fence == nullptr;
+        if ( _device == nullptr || bNoQueue )
             return false;
         D3D12RHIDevice::StructuredUploadSlot& slot = _arrStructuredUploadSlot[slotIndex];
         // 프레임 스트림에 기록한 복사가 아직 나가지 않았으면 그 구간이 이어진다 — 프레임 도중의 장치 대기가 펜스 값을 올려도 스테이징을 되감지 않는다.
@@ -613,7 +614,8 @@ namespace sw
             const D3D12_RANGE                 readRange{ static_cast<SIZE_T>( record._footprint.Offset ),
                                          static_cast<SIZE_T>( record._footprint.Offset + static_cast<uint64>( record._footprint.Footprint.RowPitch ) * record._rowCount ) };
             void*                             pMapped{ nullptr };
-            if ( pBuffer == nullptr || isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" ) == false || pMapped == nullptr )
+            const bool                        bMapSucceeded = pBuffer != nullptr && isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" );
+            if ( bMapSucceeded == false || pMapped == nullptr )
             {
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.TakeTextureReadbackFailedMapReadback", "takeTextureReadback: failed to map the readback buffer of ticket %#", ticket._serial );
                 RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );

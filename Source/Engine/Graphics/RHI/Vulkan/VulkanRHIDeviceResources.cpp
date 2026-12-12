@@ -578,7 +578,8 @@ namespace sw
         // 면이 여럿이거나 밉이 여럿이면 렌더 패스 첨부는 밉 하나 · 면 하나짜리 2D 뷰여야 한다(배열 · 큐브 · 밉 체인 뷰는 첨부가 될 수 없다 — R-10).
         // 칸은 `mip * 면 수 + slice` 다(`VulkanTextureRecord::findAttachmentView`).
         const bool bPerSubresourceAttachment = bSliced || imageInfo.mipLevels > 1;
-        if ( bPerSubresourceAttachment && ( desc._bIsRenderTarget || desc._bIsDepthStencil ) )
+        const bool bAttachment               = desc._bIsRenderTarget || desc._bIsDepthStencil;
+        if ( bPerSubresourceAttachment && bAttachment )
         {
             for ( uint32 viewIndex = 0; viewIndex < imageInfo.mipLevels * desc._arraySize; ++viewIndex )
             {

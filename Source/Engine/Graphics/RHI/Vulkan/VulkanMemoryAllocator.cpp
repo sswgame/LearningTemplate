@@ -201,7 +201,8 @@ namespace sw
         const bool bTypeAccepted = ( requirements.memoryTypeBits & ( 1u << heapInfo.memoryType ) ) != 0;
         const bool bAligned      = requirements.alignment == 0 || ( heapInfo.offset + offsetBytes ) % requirements.alignment == 0;
         const bool bFits         = offsetBytes <= heapInfo.size && heapInfo.size - offsetBytes >= requirements.size;
-        if ( bTypeAccepted == false || bAligned == false || bFits == false )
+        const bool bPlaceable    = bTypeAccepted && bAligned && bFits;
+        if ( bPlaceable == false )
         {
             vkDestroyImage( _device, image, nullptr );
             SW_LOG_ERROR_ID( "Vulkan.AliasingImageRejected", "A %#x%# image does not fit the heap (type accepted %#, offset %# aligned %#, size %# of %#)", info.extent.width, info.extent.height, bTypeAccepted,

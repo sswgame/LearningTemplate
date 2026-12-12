@@ -84,7 +84,8 @@ namespace sw
 
     bool OpenGLRHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget )
     {
-        if ( _bInitialized == SW_FALSE || ( _bNvxMemoryInfo == SW_FALSE && _bAtiMemoryInfo == SW_FALSE ) )
+        const bool bNoMemoryInfo = _bNvxMemoryInfo == SW_FALSE && _bAtiMemoryInfo == SW_FALSE;
+        if ( _bInitialized == SW_FALSE || bNoMemoryInfo )
             return false;
 
         // 확장 값은 KB 단위이고, 다른 프로세스가 쓰는 양까지 포함한 디바이스 전체 값이다. 그래서 추적기를 빼 "엔진 밖"을 내지 않는다(Scope Device).
@@ -157,7 +158,8 @@ namespace sw
         const bool bFullData = pData != nullptr && dataBytes == sizeBytes;
         glBindBuffer( GL_COPY_WRITE_BUFFER, name );
         glBufferData( GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>( sizeBytes ), bFullData ? pData : nullptr, static_cast<GLenum>( usage ) );
-        if ( pData != nullptr && dataBytes > 0 && bFullData == false )
+        const bool bHasData = pData != nullptr && dataBytes > 0;
+        if ( bHasData && bFullData == false )
             glBufferSubData( GL_COPY_WRITE_BUFFER, 0, static_cast<GLsizeiptr>( dataBytes ), pData );
         glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
         return name;
@@ -1051,8 +1053,9 @@ namespace sw
             glDeleteRenderbuffers( 1, &color );
             _rotatedBackBufferColor = 0;
         }
-        const RHIPhysicalExtent image = rotation.getPhysicalExtent();
-        if ( rotation.isIdentity() || image._width == 0 || image._height == 0 )
+        const RHIPhysicalExtent image       = rotation.getPhysicalExtent();
+        const bool              bEmptyImage = image._width == 0 || image._height == 0;
+        if ( rotation.isIdentity() || bEmptyImage )
             return;
         // 백버퍼 형식은 계약값 R8G8B8A8_UNORM 이다(GL 은 다른 형식을 채택하지 않는다, `getBackBufferFormat`).
         GLuint color{ 0 };
