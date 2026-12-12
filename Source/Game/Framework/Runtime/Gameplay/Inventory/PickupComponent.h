@@ -38,7 +38,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr const utf8* kSpawnedName = "Pickup"; ///< `spawn` 이 만든 오브젝트의 이름(같은 이름이면 저장소가 `_2` 를 붙인다)
-        /** @brief 든 조각을 코덱 상태 바이트로도 싣습니다(`io.reflected`, 조각은 값 코덱 `InventorySlot::serializeState`). */
+        /** @brief 든 조각을 코덱 상태 바이트로만 싣습니다(`io.reflected`, 조각은 값 코덱 `InventorySlot::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
 
         PickupComponent();

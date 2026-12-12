@@ -50,7 +50,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( InventoryComponent );
         REFLECT_INTERFACE( IItemReceiver, _itemReceiverPort );
 
-        /** @brief 가방을 코덱 상태 바이트로도 싣습니다(`io.reflected`, 가방은 제 값 코덱 `Inventory::serializeState` 로 실린다). */
+        /** @brief 가방을 코덱 상태 바이트로만 싣습니다(`io.reflected`, 가방은 제 값 코덱 `Inventory::serializeState` 로 실린다). */
         static constexpr bool kStateBytesRoot = true;
 
         InventoryComponent();

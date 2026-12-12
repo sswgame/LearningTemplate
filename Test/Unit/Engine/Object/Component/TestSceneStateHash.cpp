@@ -23,6 +23,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestStateSamples.h"
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
@@ -361,6 +362,7 @@ namespace
             return false;
         }
         // 리플렉션 밖 값 형식(Countdown)은 자기 상태 코덱을 낸다. 해시가 그 바이트를 접으므로 코덱이 받는 바이트 하나를 바꿔 읽힌다.
+        // 읽기가 받아도 다시 쓴 바이트가 같으면 값은 그대로라(초기화 전 객체가 머리만 읽는 코덱) 다음 바이트로 간다.
         if ( prop._pStateValue == nullptr )
             return false;
         vector<uint8> bytes;
@@ -370,10 +372,22 @@ namespace
             vector<uint8> changed = bytes;
             changed[byteIndex]    = static_cast<uint8>( changed[byteIndex] ^ 1u );
             if ( StateIO::readStateValue( prop._pStateValue, pValue, changed.data(), changed.size() ) )
-                return true;
+            {
+                vector<uint8> rewritten;
+                StateIO::writeStateValue( prop._pStateValue, pValue, rewritten );
+                if ( rewritten != bytes )
+                    return true;
+            }
             (void)StateIO::readStateValue( prop._pStateValue, pValue, bytes.data(), bytes.size() ); // 거절한 코덱이 반쯤 쓴 값을 되돌린다
         }
-        return false;
+        // 빈 목록 · 초기화 전 객체는 바이트 하나로는 다른 값이 되지 않는다. 그 형식의 테스트가 등록한 견본 값으로 채운다(`SW_TEST_STATE_SAMPLE`).
+        const test::StateSample* pSample = test::findStateSample( typeName.view() );
+        if ( pSample == nullptr )
+            return false;
+        pSample->_pFill( pValue );
+        vector<uint8> sampled;
+        StateIO::writeStateValue( prop._pStateValue, pValue, sampled );
+        return sampled != bytes;
     }
 
     uint64 foldComponentState( const Component& component )

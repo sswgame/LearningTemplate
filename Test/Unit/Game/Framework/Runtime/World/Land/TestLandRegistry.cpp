@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestStateSamples.h"
 
 // LandRegistryTest — 땅 주인 등록의 상한과 그 상한을 넘는 상태 바이트 거절. nogpu.
 
@@ -21,6 +22,17 @@ namespace
         name.appendFormat( "kit%#", index );
         return hashed_string( name.c_str() );
     }
+
+    /** @brief 상태 칸 전수 테스트의 견본입니다. 초기화 전 땅은 크기를 바꿔 읽어도 다시 쓴 바이트가 같아, 연 땅에 주인 하나와 셀 하나를 둔다. */
+    void fillLandRegistrySample( void* pValue )
+    {
+        LandRegistry& land = *static_cast<LandRegistry*>( pValue );
+        land.initialize( 2, 2, 1.0f, AbsolutePosition{ float3{ 0.0f, 0.0f, 0.0f } } );
+        const uint16 owner = land.registerOwner( hashed_string( "Test.StateSample.Owner" ) );
+        (void)land.claimRect( owner, 0, 0, 0, 0, LandClaim::Blocking ); // 견본이 서지 않으면 전수 테스트가 바이트 차이로 알린다
+    }
+
+    SW_TEST_STATE_SAMPLE( LandRegistry, "LandRegistry", &fillLandRegistrySample );
 } // namespace
 
 /**

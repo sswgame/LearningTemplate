@@ -130,20 +130,23 @@ namespace sw
          * @details 표는 `SerializePurpose` 설명에 있다. `Transient` 는 어느 목적도 쓰지 않고, `RuntimeState` 는 저작(Authoring)만 쓰지 않으며,
          *          세이브(SaveGame)는 `SaveGame` 필드가 하나라도 있는 타입(옵트인)이면 그 필드만 쓴다. 읽을 때 이 함수가 false 인 필드는 지금 값 그대로 둔다.
          *          핸들은 대상의 고정 지역 id · 키 해시로 적혀(감사 A-2) 다른 실행의 세이브에서도 같은 대상을 찾는다 — 세이브에서 빼지 않는다.
+         *          상태 바이트 뿌리 컴포넌트(`TypeMetadata::_bStateBytesRoot`)의 `RuntimeState` 칸은 상태 바이트만 싣는다. 오브젝트 상태도 실으면 한 값을 두 곳이 읽고,
+         *          오브젝트 상태 읽기는 컴포넌트가 상태 바이트를 열기(`DeferredStateRestore`) 전이라 초기화 전 값 형식(`LandRegistry`)의 코덱이 거절한다.
          * @param owner 프로퍼티를 가진 타입(상속 목록을 순회하는 그 타입). 옵트인 판정은 상속분까지 봅니다(`TypeInfo::hasSaveGameProperty`).
          */
         static bool shouldSerializeProperty( const TypeInfo& owner, const PropertyInfo& prop, const SerializeContext& context )
         {
             if ( prop._metadata->_bTransient == SW_TRUE )
                 return false;
+            const bool bStateBytesOnly = prop._metadata->_bRuntimeState == SW_TRUE && owner._metadata->_bStateBytesRoot == SW_TRUE;
             switch ( context.getPurpose() )
             {
                 case SerializePurpose::Authoring:
                     return prop._metadata->isAuthored();
                 case SerializePurpose::Snapshot:
-                    return true;
+                    return bStateBytesOnly == false;
                 case SerializePurpose::SaveGame:
-                    return prop._metadata->_bSaveGame == SW_TRUE || owner.hasSaveGameProperty() == false;
+                    return bStateBytesOnly == false && ( prop._metadata->_bSaveGame == SW_TRUE || owner.hasSaveGameProperty() == false );
             }
             return false;
         }
