@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 
@@ -106,6 +107,13 @@ namespace sw
     bool Process::isRunning() const
     {
         return false;
+    }
+
+    bool Process::waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout )
+    {
+        (void)listProcess;
+        (void)timeout;
+        return true; // 띄운 프로세스가 없다
     }
 
     int32 Process::getCurrentProcessID()

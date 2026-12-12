@@ -23,11 +23,14 @@ namespace sw
         /**
          * @brief 이 스레드가 크래시를 보고할 차례를 잡습니다. 잡았으면 true 이고, 보고를 마치면 `releaseReport` 를 부릅니다. 할당 · 잠금이 없어 시그널 안에서 불러도 된다.
          * @details 같은 스레드가 보고하다 또 죽었으면 바로 false 다. 다른 스레드가 보고 중이면 그 보고가 끝날 때까지 기다린 뒤 false 다.
-         *          재우기는 플랫폼이 준다. POSIX 는 시그널 안이라 async-signal-safe 한 `nanosleep` 이어야 한다.
+         *          기다리는 한 걸음(10 ms 이내)은 플랫폼이 준다. POSIX 는 시그널 안이라 async-signal-safe 한 `nanosleep` 이고,
+         *          Windows 는 차례가 놓일 때 깨는 대기다(`isReportClaimed` 를 보고 잠든다).
          */
-        static bool tryClaimReport( uint64 selfThreadID, void ( *pfnSleep10Milliseconds )() );
+        static bool tryClaimReport( uint64 selfThreadID, void ( *pfnWaitStep )() );
         /** @brief `tryClaimReport` 로 잡은 차례를 놓습니다. */
         static void releaseReport();
+        /** @brief 누가 보고 차례를 쥐고 있으면 true 입니다. 플랫폼의 기다리는 걸음이 잠들기 전에 본다 — 할당 · 잠금이 없다. */
+        static bool isReportClaimed();
         /** @brief 행 보고의 플랫폼 몫입니다(Windows 는 스냅샷 미니덤프 — 모든 스레드의 스택, POSIX 는 없음). */
         static void writeHangDump( CrashHandler& handler );
     };

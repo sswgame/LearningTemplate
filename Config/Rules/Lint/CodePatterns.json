@@ -163,6 +163,7 @@
         "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_pendingCrash": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
         "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_pfnMiniDumpWriteDump": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
         "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_previousAbortBehavior": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
+        "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_reportReleaseEpoch": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
         "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_reportThreadID": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
         "Source/Foundation/File/IContentFileSource.cpp|s_pContentFileSource": "파일 IO 바닥 — 콘텐츠 파일 원천 칸은 엔진 없이 도는 도구(쿠커)도 읽는다(엔진이 팩을 걸고 내린다). 서브시스템 범위 밖 프로세스 범위라 서비스로 둘 수 없다.",
         "Source/Core/File/FileUtil.cpp|s_writeCounters": "파일 IO 바닥 — FileUtil · PlatformFileUtil 은 문맥 없는 정적 함수로 모든 층(정적 초기화 · 도구 · 테스트)에서 불린다. 관찰자 칸 · 열기 수 · 임시 파일 번호 · 쓰기 가드는 그 입구가 읽는 프로세스 칸이다(언리얼 IPlatformFile 체인 자리).",

@@ -141,6 +141,46 @@ namespace sw
             return nullopt;
         }
 
+        /**
+         * @brief @p listPid 가운데 하나라도 끝나거나(좀비가 되면 끝난 것이다) @p timeout 이 지날 때까지 잠듭니다. 끝난 것이 있으면 true 입니다(거두지 않는다).
+         * @details pidfd(Linux 5.3)는 그 프로세스가 끝나면 읽을 수 있게 된다. 제 자식이 아니어도(분리 실행한 손자) 열리므로 `kill( pid, 0 )` 을 간격마다 묻지 않는다.
+         *          이미 사라진 pid(ESRCH)는 끝난 것이다. pidfd 를 열지 못한 pid(옛 커널 · seccomp)는 오류를 남기고 빼며, 남은 것이 없으면 시한까지 자고 false 다.
+         */
+        [[nodiscard]] bool waitForAnyProcessExit( const vector<pid_t>& listPid, Duration timeout )
+        {
+            constexpr int64 kMaxPollMilliseconds = 0x7fffffff; // poll 의 시한은 int 다
+            vector<pollfd>  listPoll;
+            listPoll.reserve( listPid.size() );
+            bool bExited = false;
+            for ( const pid_t pid : listPid )
+            {
+                const int32 pidFd = static_cast<int32>( syscall( SYS_pidfd_open, pid, 0 ) );
+                if ( pidFd >= 0 )
+                    listPoll.push_back( pollfd{ pidFd, POLLIN, 0 } );
+                else if ( errno == ESRCH )
+                    bExited = true;
+                else
+                    SW_LOG_ERROR_ID( "PosixProcess.PidfdOpenFailed", "pid %# 의 pidfd 를 열지 못했다(errno %#) - 그 프로세스의 끝을 기다릴 수 없다", static_cast<int32>( pid ), errno );
+            }
+            const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
+            while ( bExited == false )
+            {
+                // 밀리초 아래를 올림한다 — 시한보다 일찍 깨어 다시 도는 일이 없게.
+                const Duration remaining      = deadline - MonotonicClock::now();
+                const int64    remainingMilli = remaining > Duration::zero() ? remaining.toMilliseconds() + 1 : 0;
+                const int32    readyCount     = poll( listPoll.data(), static_cast<nfds_t>( listPoll.size() ), static_cast<int32>( remainingMilli < kMaxPollMilliseconds ? remainingMilli : kMaxPollMilliseconds ) );
+                if ( readyCount > 0 )
+                    bExited = true;
+                else if ( readyCount == 0 || errno != EINTR )
+                    break; // 시한이 지났거나 poll 이 실패했다
+            }
+            for ( const pollfd& entry : listPoll )
+            {
+                close( entry.fd );
+            }
+            return bExited;
+        }
+
         /** @brief fork 전에 만들어 두는 exec 재료입니다 — 찾은 실행 파일 경로와 `execv` 에 줄 인자 포인터 배열(nullptr 로 끝난다). 자식에서는 할당하지 않는다. */
         struct PosixExecImage
         {
@@ -626,18 +666,11 @@ namespace sw
 
     bool Process::waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds )
     {
-        // 손자의 부모는 init 이라 waitpid 로 기다릴 수 없다 — init 이 거두면 kill( pid, 0 ) 이 ESRCH 다.
-        static constexpr int64     kPollMilliseconds = 10;
-        const MonotonicNanoseconds deadline          = MonotonicClock::now() + Duration::fromMilliseconds( timeoutMilliseconds );
-        const pid_t                pid               = static_cast<pid_t>( id._value );
-        while ( kill( pid, 0 ) == 0 || errno != ESRCH )
-        {
-            if ( MonotonicClock::now() >= deadline )
-                return false;
-            const timespec pause{ 0, static_cast<long>( kPollMilliseconds * constant::time::kNanosecondsPerMillisecond ) };
-            nanosleep( &pause, nullptr );
-        }
-        return true;
+        // 손자의 부모는 init 이라 waitpid 로 기다릴 수 없다 — pidfd 가 끝남을 알린다. pidfd 를 열지 못한 실행은 시한 뒤 init 이 거뒀는지(ESRCH)로 답한다.
+        const pid_t pid = static_cast<pid_t>( id._value );
+        if ( waitForAnyProcessExit( { pid }, Duration::fromMilliseconds( timeoutMilliseconds ) ) )
+            return true;
+        return kill( pid, 0 ) != 0 && errno == ESRCH;
     }
 
     bool Process::launchURLPlatform( string_view url )
@@ -764,23 +797,34 @@ namespace sw
     expected<string> Process::requestDump( string_view dumpPath )
     {
         (void)dumpPath; // 남의 프로세스를 할당 없이 덤프할 길이 없다 — 자식의 크래시 처리기가 제 보고를 쓴다(헤더 설명)
-        // 크래시 처리기가 스택을 따라가고 보고를 쓰는 시간 — 넘으면 부른 쪽이 죽인다(보고는 반쯤일 수 있다). 묻는 간격은 50 ms.
+        // 크래시 처리기가 스택을 따라가고 보고를 쓰는 시간 — 넘으면 부른 쪽이 죽인다(보고는 반쯤일 수 있다).
         constexpr Duration kCrashReportWait = Duration::fromSeconds( 15 );
-        constexpr Duration kPoll            = Duration::fromMilliseconds( 50 );
         const pid_t        childPid         = static_cast<pid_t>( _processID.load() ); // `terminate` 와 같은 까닭으로 한 번만 읽는다
         if ( childPid <= 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
         // 그룹이 아니라 자식 하나에만 보낸다 — 손자의 크래시 보고는 이 멈춤과 무관하다.
         if ( kill( childPid, SIGABRT ) != 0 )
             return unexpected( Error{ ErrorKind::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
-        const MonotonicNanoseconds deadline = MonotonicClock::now() + kCrashReportWait;
-        while ( isRunning() && MonotonicClock::now() < deadline )
-        {
-            SystemMonotonicClock::sleep( kPoll );
-        }
+        (void)waitForAnyProcessExit( { childPid }, kCrashReportWait ); // 보고를 쓰고 끝나면 바로 깬다. 시한을 넘긴 자식은 부른 쪽이 죽인다
         return string( "the child's crash report (SIGABRT - see its CrashReports folder and log)" );
     }
         #endif
+
+    bool Process::waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout )
+    {
+        if ( listProcess.empty() )
+            return false;
+        vector<pid_t> listPid;
+        listPid.reserve( listProcess.size() );
+        for ( const Process* pProcess : listProcess )
+        {
+            const pid_t childPid = static_cast<pid_t>( pProcess->_processID.load() );
+            if ( childPid <= 0 )
+                return true; // 띄우지 않았거나 이미 거뒀다
+            listPid.push_back( childPid );
+        }
+        return waitForAnyProcessExit( listPid, timeout );
+    }
 
     bool Process::isRunning() const
     {
@@ -1026,6 +1070,11 @@ namespace sw
             }
             _partialLine.append( arrBuffer, static_cast<size_t>( count ) );
         }
+    }
+
+    void StandardInputReader::cancelReadPlatform()
+    {
+        // 읽기는 `poll` 이 입력이 있다고 한 뒤에만 한다 — 막힌 읽기가 없어 취소할 것이 없고, 멈춤 요청은 `poll` 의 시한마다 본다.
     }
 } // namespace sw
 
