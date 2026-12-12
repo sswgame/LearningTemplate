@@ -40,6 +40,8 @@ namespace sw
             if ( _listOwnerName[index] == ownerName )
                 return static_cast<uint16>( index + 1 );
         }
+        if ( _listOwnerName.size() >= kMaxOwnerCount )
+            return kNoOwner;
         _listOwnerName.push_back( ownerName );
         return static_cast<uint16>( _listOwnerName.size() );
     }
@@ -173,7 +175,10 @@ namespace sw
             {
                 if ( io.isOk() == false || io.check( ownerName.empty() == false ) == false )
                     return;
-                listOwnerMap.push_back( registerOwner( ownerName ) );
+                const uint16 owner = registerOwner( ownerName );
+                if ( io.check( owner != kNoOwner ) == false )
+                    return;
+                listOwnerMap.push_back( owner );
             }
         }
         // 칸마다 주인(2) + 막음(1)

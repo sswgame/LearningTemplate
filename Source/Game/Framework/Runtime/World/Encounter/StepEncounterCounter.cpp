@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
@@ -51,15 +53,17 @@ namespace sw
 
     bool StepEncounterCounter::isPeriodicEncounter( float32 rate, uint32 stepCount )
     {
-        // 0이면 조우가 나지 않는다. 야생 조우를 끄려고 rate 0 을 넣는 경우가 이에 해당한다.
-        if ( rate <= 0.0f )
+        // 0이면 조우가 나지 않는다. 야생 조우를 끄려고 rate 0 을 넣는 경우가 이에 해당한다. NaN 은 아래 두 비교를 모두 지나 정수 변환까지 간다.
+        if ( MathUtil::isFinite( rate ) == false || rate <= 0.0f )
             return false;
         // 1 이상이면 매 걸음 조우한다. 1/rate 를 uint32 로 자르면 그 구간이 통째로 0이 되어
         // "주기 0" 이 된다. 이것을 다른 주기로 바꾸면 높은 확률이 낮은 빈도가 되어 버린다.
         if ( rate >= 1.0f )
             return true;
 
-        const uint32 period = static_cast<uint32>( 1.0f / rate );
+        // 아주 작은 rate 는 1/rate 가 uint32 밖이라 변환이 정의되지 않은 동작이다 — uint32 최댓값(사실상 조우 없음)으로 묶는다
+        // 나누기는 float 로 둔다(0.1f 는 float 에서 10 이지만 double 에서는 9.99… 라 주기가 바뀐다).
+        const uint32 period = static_cast<uint32>( MathUtil::min<float64>( 1.0f / rate, MathUtil::kMaxUInt32 ) );
         return period <= 1u || ( stepCount % period ) == 0u;
     }
 } // namespace sw

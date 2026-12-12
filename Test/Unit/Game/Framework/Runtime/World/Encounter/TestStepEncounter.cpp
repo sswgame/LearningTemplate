@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 // StepEncounterTest — 걸음 조우 한 벌(`StepEncounterCounter`): 주기 방식의 판정(0 이하 끔 · 1 이상 매 걸음 · 1/rate 내림의 배수), 조우 뒤 유예(난수를 쓰지 않음),
 // 확률 방식의 결정성(같은 시드 · 걸음이면 같은 걸음), 세이브 값 되돌리기의 범위 검사. 오버월드와 클래식 JRPG 가 이 셈을 함께 쓴다. nogpu.
 
@@ -26,6 +28,10 @@ SW_TEST_CASE( StepEncounterTest, PeriodicRuleFollowsRate )
     SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 0.3f, 6u ) );
     // 0.6 이면 1/0.6 = 1.67 → 주기 1(매 걸음) — 높은 확률이 낮은 빈도가 되지 않는다
     SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 0.6f, 5u ) );
+    SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 0.1f, 10u ) ); // float 나누기라 주기 10
+    // NaN 은 끄고, 1/rate 가 uint32 밖인 아주 작은 rate 는 주기를 uint32 최댓값으로 묶는다(결함: 정수 변환이 정의되지 않은 동작이었다)
+    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( std::numeric_limits<float32>::quiet_NaN(), 4u ) );
+    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( 1.0e-20f, 7u ) );
 }
 
 /** @brief [StepEncounterTest] 주기 방식의 셈: 걸음을 세어 주기 걸음에서 나고, 조우 뒤 유예 걸음 동안은 나지 않는다 */
