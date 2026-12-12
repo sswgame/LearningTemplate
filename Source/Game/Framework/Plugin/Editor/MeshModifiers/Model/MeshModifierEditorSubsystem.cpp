@@ -406,8 +406,13 @@ namespace sw::editor
         {
             _listSourcePosition.push_back( float3{ vertex._arrPosition } );
         }
-        _sourceBounds = MeshModifierBounds::makeFromPoints( _listSourcePosition );
-        (void)loadSidecar();                         // 사이드카가 없으면 빈 스택으로 시작한다
+        _sourceBounds                = MeshModifierBounds::makeFromPoints( _listSourcePosition );
+        const expected<bool> sidecar = loadSidecar(); // 사이드카가 없으면 빈 스택으로 시작한다
+        if ( sidecar.has_value() == false )
+        {
+            clearTarget();
+            return unexpected( sidecar.error() );
+        }
         _savedStackText = _stack.makeJSONText( -1 ); // 사이드카가 없으면 빈 스택이 저장된 상태다(못 만들면 오류 값 - 저장되지 않은 것으로 본다)
         if ( _savedStackText.has_value() )
             _pDocument->markSaved();
@@ -779,19 +784,17 @@ namespace sw::editor
         return true;
     }
 
-    bool MeshModifierEditorSubsystem::loadSidecar()
+    expected<bool> MeshModifierEditorSubsystem::loadSidecar()
     {
         if ( hasTarget() == false )
             return false;
         const auto path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
         if ( path.has_value() == false )
             return false;
-        _pDocument->getWriter().capture( *path );
+        // 기준은 읽은 뒤에 잡는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
         if ( _stack.loadFromFile( *path ) == false )
-        {
-            SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould2", "Mesh modifier stack %# could not be read", path->c_str() );
-            return false;
-        }
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
+        _pDocument->getWriter().capture( *path );
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
@@ -801,9 +804,12 @@ namespace sw::editor
 
     bool MeshModifierEditorSubsystem::reloadSidecar()
     {
-        bool bLoaded = false;
-        applyEdit( [this, &bLoaded]()
-        { bLoaded = loadSidecar(); } );
+        expected<bool> loaded = false;
+        applyEdit( [this, &loaded]()
+        { loaded = loadSidecar(); } );
+        if ( loaded.has_value() == false )
+            SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould2", "Mesh modifier stack %# could not be read", loaded.error().detail() );
+        const bool bLoaded = loaded.has_value() && *loaded;
         if ( bLoaded && _history.isHolding() == false )
             _pDocument->markSaved(); // 읽기가 저장 지점을 둔 뒤 단계가 올라갔다 — 읽은 스택이 저장 지점이다
         return bLoaded;

@@ -81,7 +81,7 @@ namespace sw::editor
         [[nodiscard]] expected<void> setTarget( GameObject* pObject );
         /**
          * @brief 이미 읽은 메시 데이터 @p sourceData 로 대상을 바꿉니다(`setTarget` 의 읽은 뒤 몫). 절차 메시로 세션을 시험할 때도 쓴다.
-         * @details 저장하지 않은 스택이 있으면 `setTarget` 과 같이 거절한다. @p meshPath 곁의 사이드카가 있으면 스택을 읽는다.
+         * @details 저장하지 않은 스택이 있으면 `setTarget` 과 같이 거절한다. @p meshPath 곁의 사이드카가 있으면 스택을 읽고, 읽지 못하면 대상을 비우고 오류다(`loadSidecar`).
          */
         [[nodiscard]] expected<void> setTargetData( GameObjectHandle target, string_view meshPath, MeshAssetData sourceData );
         void                         clearTarget();
@@ -146,8 +146,11 @@ namespace sw::editor
         AssetWriter& getSidecarWriter();
         /** @brief `saveSidecar` 가 쓸 사이드카의 디스크 경로입니다(메시 파일 곁). 대상이 없거나 메시 자리를 풀지 못하면 빈 값입니다(이유는 `toDiskPath` 가 남긴다). */
         [[nodiscard]] optional<DiskPath> findSidecarPath() const;
-        /** @brief 사이드카 문서에서 스택을 다시 읽습니다. 없으면 false 입니다. 읽으면 그 스택이 저장된 상태가 됩니다. */
-        [[nodiscard]] bool loadSidecar();
+        /**
+         * @brief 사이드카 문서에서 스택을 다시 읽습니다. 읽으면 true 이고 그 스택이 저장된 상태가 됩니다. 문서가 없으면 false 입니다.
+         * @details 문서가 있는데 읽지 못하면 오류이고 스택과 쓰기 기준은 그대로다. 빈 스택을 저장된 상태로 두면 다음 저장이 그 문서를 말없이 덮었다(언리얼도 읽지 못한 패키지에는 저장하지 않는다).
+         */
+        [[nodiscard]] expected<bool> loadSidecar();
         /** @brief `loadSidecar` 를 되돌리기 한 단계로 합니다(Reload). 읽으면 그 단계가 저장 지점이다. */
         [[nodiscard]] bool reloadSidecar();
         /**
