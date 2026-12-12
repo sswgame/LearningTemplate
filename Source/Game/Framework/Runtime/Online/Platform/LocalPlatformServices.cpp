@@ -169,7 +169,7 @@ namespace sw
                 failed._operation = LocalStoreOperation::Read;
                 return failed;
             }
-            SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
+            _store->waitForCompletion( deadline.getRemaining() ); // 저장소가 완료를 쌓으면 깬다
         }
     }
 

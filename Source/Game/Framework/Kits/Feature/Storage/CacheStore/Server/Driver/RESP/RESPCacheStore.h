@@ -33,6 +33,8 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
+#include <condition_variable>
+
 namespace sw
 {
     class IClock;
@@ -156,7 +158,8 @@ namespace sw
         StreamEvents                                _streamEvents; ///< 전송에 넘기는 처리기(`initialize`)
         OnceInit<RESPStoreDesc>                     _settings;
         OnceInit<StreamTransportDesc>               _transportSettings;
-        mutable mutex                               _mutex; ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
+        mutable mutex                               _mutex;             ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
+        std::condition_variable_any                 _subscribeProgress; ///< I/O 스레드의 받기 · 닫힘 콜백이 깨운다 — `waitForSubscriptionAck` 가 `_mutex` 아래에서 잠든다
         RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );
         RESPConnection _subscribeConnection         SW_GUARDED_BY( _mutex );
         EventBuffer<CacheMessage>                   _messageBuffer;

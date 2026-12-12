@@ -556,13 +556,14 @@ namespace sw
         static constexpr Duration kStopDrain = Duration::fromSeconds( 10 );
         /** @brief 서비스 종료 대기(`flushUntilIdle`)의 시간 제한입니다. 넘기면 남은 작업은 호출부가 실패로 정리한다. */
         static constexpr Duration kShutdownWait = Duration::fromSeconds( 5 );
-        /** @brief 회수한 완료가 없을 때 다음 회수까지 쉬는 시간입니다. */
+        /** @brief 저장소에 남은 일이 없는데 @p onPoll 쪽을 기다릴 때 물러나는 시간입니다(`flushUntilIdle`). */
         static constexpr Duration kIdlePollSleep = Duration::fromMilliseconds( 1 );
 
         /**
          * @brief @p isIdle() 이 true 가 되거나 시간 제한(`kShutdownWait`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다.
-         * @details 걸음마다 @p onPoll() 을 먼저 부른 뒤 `pollCompletions` 를 부르고, 회수한 것이 없으면 1 ms 쉰다.
-         *          @p onPoll 은 저장소 완료 말고도 거둘 것이 있는 서비스(영수증 검증 등)가 넘긴다. 남은 작업의 정리와 오류 로그는 호출부가 한다.
+         * @details 걸음마다 @p onPoll() 을 먼저 부른다. 저장소에 남은 일이 있으면 그 완료가 깨울 때까지 기다렸다 거두고(`waitCompletions`),
+         *          남은 일이 없는데도 한가하지 않으면 @p onPoll 쪽(영수증 검증 · 넘긴 완료)을 기다리는 것이라 1 ms 물러난다 — 그쪽은 이 층에 깨울 장치가 없다.
+         *          @p onPoll 은 저장소 완료 말고도 거둘 것이 있는 서비스가 넘긴다. 남은 작업의 정리와 오류 로그는 호출부가 한다.
          */
         template <typename TIsIdle, typename TPoll>
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
@@ -572,7 +573,9 @@ namespace sw
             while ( isIdle() == false && deadline.isExpired() == false )
             {
                 onPoll();
-                if ( pollCompletions() == 0 )
+                if ( getPendingCount() > 0 )
+                    (void)waitCompletions( deadline );
+                else
                     SystemMonotonicClock::sleep( kIdlePollSleep );
             }
         }

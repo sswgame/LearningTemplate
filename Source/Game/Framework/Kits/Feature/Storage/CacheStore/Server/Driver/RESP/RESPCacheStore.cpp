@@ -10,6 +10,7 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <algorithm>
+#include <chrono>
 
 namespace sw
 {
@@ -30,8 +31,6 @@ namespace sw
             static constexpr uint32 kStepCompareExec    = 5;
 
             static bool isWrongType( const RESPValue& value ) { return value.isError() && value.getText().substr( 0, 9 ) == "WRONGTYPE"; }
-
-            static void sleepOneMillisecond() { SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) ); }
         };
     } // namespace
 } // namespace sw
@@ -44,6 +43,7 @@ namespace sw
         , _settings{}
         , _transportSettings{}
         , _mutex{}
+        , _subscribeProgress{}
         , _commandConnection{ false, clock }
         , _subscribeConnection{ true, clock }
         , _messageBuffer{}
@@ -248,20 +248,26 @@ namespace sw
 
     void RESPCacheStore::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-        if ( _commandConnection.handleReceived( *_transport.get(), handle, pData, size ) )
-            return;
-        if ( _subscribeConnection.handleReceived( *_transport.get(), handle, pData, size ) )
-            _subscribeActivityTime = _clock.now();
+        {
+            const ScopedDeferredLog deferredLog;
+            ScopedLock<mutex>       lock{ _mutex };
+            if ( _commandConnection.handleReceived( *_transport.get(), handle, pData, size ) )
+                return;
+            if ( _subscribeConnection.handleReceived( *_transport.get(), handle, pData, size ) )
+                _subscribeActivityTime = _clock.now();
+        }
+        _subscribeProgress.notify_all(); // 구독 연결이 답을 받았다 — 확인을 기다리는 `waitForSubscriptionAck` 가 다시 본다
     }
 
     void RESPCacheStore::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-        if ( _commandConnection.handleClosed( handle, reason ) == false )
-            (void)_subscribeConnection.handleClosed( handle, reason );
+        {
+            const ScopedDeferredLog deferredLog;
+            ScopedLock<mutex>       lock{ _mutex };
+            if ( _commandConnection.handleClosed( handle, reason ) == false )
+                (void)_subscribeConnection.handleClosed( handle, reason );
+        }
+        _subscribeProgress.notify_all(); // 끊긴 연결은 기다리던 확인 수를 0 으로 만든다
     }
 
     void RESPCacheStore::pollTransport()
@@ -744,19 +750,28 @@ namespace sw
     void RESPCacheStore::waitForSubscriptionAck()
     {
         // 실제 소켓의 답을 잠들며 기다린다. 주입 시계(`_clock`, 테스트는 ManualClock)로 재면 답이 오지 않을 때 끝나지 않는다.
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), _settings->_timeout );
+        const Deadline deadline            = Deadline::after( SystemMonotonicClock::get(), _settings->_timeout );
+        const bool     bTransportHasThread = _transportSettings->_ioThreadCount != 0;
         for ( ;; )
         {
             pollTransport();
+            const Duration remaining = deadline.getRemaining();
             {
                 // 확인을 기다리는 수는 연결이 든다 — 끊기면 함께 0 이 되어 오지 않을 확인을 기다리지 않고, 옛 연결의 확인이 새 구독의 확인으로 세어지지 않는다.
-                ScopedLock<mutex> lock{ _mutex };
+                UniqueLock<mutex> lock{ _mutex };
                 if ( _subscribeConnection.getAwaitingCount() == 0 )
                     return;
+                if ( remaining <= Duration::zero() )
+                    break;
+                if ( bTransportHasThread )
+                {
+                    // I/O 스레드의 받기 · 닫힘 콜백이 깨운다(`_subscribeProgress`). 조건은 위에서 잠금 안에서 봤다.
+                    (void)_subscribeProgress.wait_for( lock, std::chrono::nanoseconds( remaining.toNanoseconds() ) );
+                    continue;
+                }
             }
-            if ( deadline.isExpired() )
-                break;
-            RESPCacheStoreInternal::sleepOneMillisecond();
+            // I/O 스레드가 없으면 이 스레드가 전송을 돌린다 — 소켓에 일이 생길 때까지 전송 안에서 기다린다(`HTTPClient::waitForProgress` 와 같다).
+            (void)_transport->pollIO( static_cast<int32>( remaining.toMilliseconds() ) + 1 );
         }
         SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_timeout.toMilliseconds() );
     }

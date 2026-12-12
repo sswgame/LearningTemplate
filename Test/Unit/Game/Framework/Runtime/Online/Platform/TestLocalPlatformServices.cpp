@@ -65,6 +65,7 @@ namespace
             return count;
         }
         int32 getPendingCount() const override { return static_cast<int32>( _listCompletion.size() ); }
+        void  waitForCompletion( Duration /*timeout*/ ) override {} // 맡는 자리에서 답을 쌓는다 — 기다릴 것이 없다
         void  shutdown() override {}
 
     private:

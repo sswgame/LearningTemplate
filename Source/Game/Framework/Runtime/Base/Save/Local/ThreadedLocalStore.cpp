@@ -6,6 +6,8 @@
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
+#include <chrono>
+
 namespace sw
 {
     ThreadedLocalStore::ThreadedLocalStore( unique_ptr<ILocalStoreBackend> storage, const LocalSealContext& sealContext )
@@ -14,6 +16,7 @@ namespace sw
         , _storage{ std::move( storage ) }
         , _worker{}
         , _mutex{}
+        , _completionReady{}
         , _requestIDAllocator{}
         , _pendingCount{ 0 }
     {
@@ -81,6 +84,13 @@ namespace sw
         return _pendingCount;
     }
 
+    void ThreadedLocalStore::waitForCompletion( Duration timeout )
+    {
+        UniqueLock<mutex> lock{ _mutex };
+        (void)_completionReady.wait_for( lock, std::chrono::nanoseconds( timeout.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
+        { return _listCompletion.empty() == false || _pendingCount == 0; } );
+    }
+
     void ThreadedLocalStore::shutdown()
     {
         _worker.stop();
@@ -98,8 +108,11 @@ namespace sw
         if ( _worker.submit( request ) == false )
         {
             // 종료한 뒤에 들어온 요청이다. 실행하지 않고 실패로 끝낸다(거절된 request 는 그대로 남는다).
-            ScopedLock<mutex> lock{ _mutex };
-            _listCompletion.push_back( LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError ) );
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                _listCompletion.push_back( LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError ) );
+            }
+            _completionReady.notify_all();
         }
         return requestID;
     }
@@ -110,7 +123,10 @@ namespace sw
         const bool           bDropped   = bStopping && ( request._operation == LocalStoreOperation::Read || request._operation == LocalStoreOperation::List );
         LocalStoreCompletion completion = bDropped ? LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError )
                                                    : LocalStoreRequest::execute( request, *_storage, _sealContext );
-        ScopedLock<mutex>    lock{ _mutex };
-        _listCompletion.push_back( std::move( completion ) );
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _listCompletion.push_back( std::move( completion ) );
+        }
+        _completionReady.notify_all(); // 완료를 기다리는 `waitForCompletion` 을 깨운다
     }
 } // namespace sw

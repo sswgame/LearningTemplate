@@ -145,6 +145,11 @@ namespace sw
         virtual int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) = 0;
         /** @brief 맡겼지만 `pollCompletions` 로 아직 거두지 않은 요청 수입니다(끝났어도 거두기 전에는 센다). 0 인데 답을 못 받은 요청은 잃은 것이다(`LocalPlatformServices::readSlot`). */
         virtual int32 getPendingCount() const = 0;
+        /**
+         * @brief 거둘 완료가 생기거나 남은 일이 없거나 @p timeout 이 지날 때까지 기다립니다(거두지는 않는다 — 그 뒤에 `pollCompletions` 를 부른다).
+         * @details 완료를 간격마다 묻지 않게 하는 자리다(종료의 `LocalStoreChannel::flush`, 기동의 `LocalPlatformServices::readSlot`). 요청을 그 자리에서 실행하는 구현은 기다릴 것이 없다.
+         */
+        virtual void waitForCompletion( Duration timeout ) = 0;
         /** @brief 남은 쓰기와 지우기를 끝까지 마치고 종료합니다. 종료할 때 세이브를 잃지 않게 하려는 것이며, 남은 읽기와 나열은 IOError 입니다. 그 뒤에 맡긴 일도 IOError 입니다. */
         virtual void shutdown() = 0;
 
