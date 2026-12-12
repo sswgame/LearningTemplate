@@ -172,22 +172,22 @@ namespace sw
         }
     }
 
-    float32 LootCatalog::computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth ) const
+    float32 LootCatalog::computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const
     {
         if ( entry._tableID.empty() == false )
         {
             const LootTableDef* pTable = find( entry._tableID );
-            return pTable != nullptr && depth + 1 < kMaxDepth ? computeTableChance( *pTable, itemID, depth + 1 ) : 0.0f;
+            return pTable != nullptr && depth + 1 < kMaxDepth && inoutSteps.spend() ? computeTableChance( *pTable, itemID, depth + 1, inoutSteps ) : 0.0f;
         }
         return entry._itemID.empty() == false && entry._itemID == itemID && entry._maxCount > 0 ? 1.0f : 0.0f; // 통화 줄은 아이템 id 가 비었다
     }
 
-    float32 LootCatalog::computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth ) const
+    float32 LootCatalog::computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const
     {
         float32 missChance = 1.0f;
         for ( const LootEntry& entry : table._listAlways )
         {
-            missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth );
+            missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth, inoutSteps );
         }
         const float32 entryWeight = GameRandom::sumWeights( table._listEntry, getEntryWeight );
         if ( entryWeight > 0.0f )
@@ -196,7 +196,7 @@ namespace sw
             float32       pickChance  = 0.0f;
             for ( const LootEntry& entry : table._listEntry )
             {
-                pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth );
+                pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth, inoutSteps );
             }
             const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
             missChance *= MathUtil::pow( 1.0f - MathUtil::saturate( pickChance ), rolls );
@@ -207,7 +207,16 @@ namespace sw
     float32 LootCatalog::computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const
     {
         const LootTableDef* pTable = find( tableID );
-        return pTable != nullptr ? computeTableChance( *pTable, itemID, 0 ) : 0.0f;
+        if ( pTable == nullptr )
+            return 0.0f;
+        RollSteps     steps;
+        const float32 chance = computeTableChance( *pTable, itemID, 0, steps );
+        if ( steps._bExceeded )
+        {
+            SW_LOG_ERROR_ID( "LootTable.DropChanceStepLimit", "drop chance of '%#' in loot table '%#' visited more than %# inner tables - deeper tables count as no drop (break the table loop)",
+                             itemID.c_str(), tableID.c_str(), kMaxRollSteps );
+        }
+        return chance;
     }
 } // namespace sw
 

@@ -171,8 +171,9 @@ namespace sw
         bool                         rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
         void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const;
         void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const;
-        float32                      computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth ) const;
-        float32                      computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth ) const;
+        /** @brief 안쪽 표로 들어갈 때마다 @p inoutSteps 를 하나 쓴다. 굴리기와 같은 까닭(서로 부르는 표가 깊이만큼 거듭제곱으로 분다)이다. */
+        float32 computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const;
+        float32 computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<LootCatalog>::acquire` 로 한 벌을 받습니다. */

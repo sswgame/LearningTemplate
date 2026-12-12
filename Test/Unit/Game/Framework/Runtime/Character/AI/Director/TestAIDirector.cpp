@@ -114,6 +114,20 @@ SW_TEST_CASE( AIDirectorTest, NonFiniteStepDoesNotAdvance )
 
 // ---- 긴장도 모델 ----
 
+/**
+ * @brief [AIDirectorIntensityTest] NaN · 무한대 신호와 걸음은 받지 않는다 — 모델은 감독 밖(게임 코드)에서도 직접 불린다
+ * @details 결함: NaN 신호가 clamp 를 지나 스트레스가 NaN 으로 눌러앉고, 긴장도 조건을 단 단계가 다시 열리지 않았다. 변이: 유한 검사를 지우면 스트레스가 바뀐다.
+ */
+SW_TEST_CASE( AIDirectorIntensityTest, NonFiniteSignalsAndStepsAreRefused )
+{
+    DirectorRig               rig;
+    AIDirectorIntensityModel& model = rig._director.getBuiltinIntensityModel();
+    SW_EXPECT_FALSE( model.addSignal( hashed_string( "hit" ), std::numeric_limits<float32>::quiet_NaN() ) );
+    SW_EXPECT_FALSE( model.setSignal( hashed_string( "near" ), std::numeric_limits<float32>::infinity() ) );
+    model.update( std::numeric_limits<float32>::quiet_NaN() );
+    SW_EXPECT_EQUAL( 0.0f, model.getStress() );
+}
+
 SW_TEST_CASE( AIDirectorIntensityTest, ImpulseCapsAndDecaysAfterTheDelay )
 {
     DirectorRig               rig;

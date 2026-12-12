@@ -687,6 +687,26 @@ SW_TEST_CASE( LootCatalogTest, RollStopsAtTheStepLimit )
 }
 
 /**
+ * @brief [LootCatalogTest] 나올 확률 계산도 안쪽 표 방문 수에 상한이 있다 — 자기를 열여섯 번 부르는 표가 16^7 번 방문으로 불지 않는다
+ * @details 결함: 굴리기만 상한을 두고 `computeDropChance` 는 깊이 상한 8 만 봐서 도감 · 툴팁이 게임 스레드를 멈췄다.
+ *          변이: `computeEntryChance` 의 `spend` 를 지우면 이 테스트가 끝나지 않는다.
+ */
+SW_TEST_CASE( LootCatalogTest, DropChanceStopsAtTheStepLimit )
+{
+    SW_EXPECT_LOG( "LootTable.DropChanceStepLimit" );
+    sw::LootCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="loop"><Entry item="gem" weight="1"/>
+<Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/>
+<Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/>
+<Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/>
+<Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/>
+</Table></LootCatalog>)",
+                                                   "LootCatalogTest" ) );
+    const float32 chance = catalog.computeDropChance( sw::hashed_string{ "loop" }, sw::hashed_string{ "gem" } );
+    SW_EXPECT_TRUE( 0.0f < chance && chance <= 1.0f );
+}
+
+/**
  * @brief [ItemStackListTest] int32 를 넘기는 더하기는 하지 않고 false 를 돌려준다 — 결함이면 개수가 음수로 돌았다
  * @details 옮기기의 받는 쪽이 넘치면 보낸 쪽도 그대로다. 결함: 보낸 쪽에서 뺀 뒤 받는 쪽이 거절해 아이템이 사라졌다. 합(`getTotalCount`)은 int32 최댓값에서 멈춘다.
  */
