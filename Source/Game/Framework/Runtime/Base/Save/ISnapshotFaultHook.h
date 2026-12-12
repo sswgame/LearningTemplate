@@ -32,12 +32,6 @@ namespace sw
         static void detach( ISnapshotFaultHook* pFaultHook );
 
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나) — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        struct Registrar final : StaticRegistrar<ISnapshotFaultHook*>
-        {
-            explicit Registrar( ISnapshotFaultHook& faultHook )
-                : StaticRegistrar{ &faultHook, &ISnapshotFaultHook::attach, &ISnapshotFaultHook::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, ISnapshotFaultHook*, &ISnapshotFaultHook::attach, &ISnapshotFaultHook::detach );
     };
 } // namespace sw

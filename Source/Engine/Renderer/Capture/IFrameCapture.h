@@ -115,12 +115,6 @@ namespace sw
         static void detach( const Factory* pFactory );
 
         /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다. 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        struct Registrar final : StaticRegistrar<const Factory*>
-        {
-            explicit Registrar( const Factory& factory )
-                : StaticRegistrar{ &factory, &IFrameCapture::attach, &IFrameCapture::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, const Factory*, &IFrameCapture::attach, &IFrameCapture::detach );
     };
 } // namespace sw

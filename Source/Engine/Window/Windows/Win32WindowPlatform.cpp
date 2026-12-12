@@ -15,6 +15,6 @@ namespace sw
         { return make_unique<Win32SplashBackend>(); },
             []()
         { return true; } };
-        const WindowPlatform::Registrar s_win32WindowRegistrar{ s_win32WindowFactory };
+        const WindowPlatform::Registrar s_win32WindowRegistrar{ &s_win32WindowFactory };
     } // namespace
 } // namespace sw

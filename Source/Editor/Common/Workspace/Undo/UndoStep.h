@@ -184,9 +184,10 @@ namespace sw::editor
     /** @brief `UndoStepFunction` 이 두는 정적 등록자입니다. 처리기 줄을 들고, 만들 때 올리고 사라질 때(그 DLL 이 내려갈 때) 내립니다(공통 틀 `StaticRegistrar`). */
     struct UndoStepRegistrar
     {
-        UndoStepRegistrar( uint64 functionHash, UndoStepInvoker invoker )
+        /** @param site 처리기를 둔 자리입니다. 등록자가 `UndoStepFunction` 템플릿의 정적 멤버라 기본값은 이 헤더의 그 줄이고, 겹친 처리기는 로그의 함수 해시로 가른다 */
+        UndoStepRegistrar( uint64 functionHash, UndoStepInvoker invoker, SourceLocation site = SourceLocation::current() )
             : _handler{ functionHash, invoker }
-            , _registrar{ &_handler, &UndoStepRegistry::add, &UndoStepRegistry::remove }
+            , _registrar{ &_handler, &UndoStepRegistry::add, &UndoStepRegistry::remove, site }
         {
         }
 

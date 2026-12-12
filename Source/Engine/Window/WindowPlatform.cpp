@@ -20,9 +20,13 @@ namespace sw
         return WindowPlatformInternal::getSlot().get();
     }
 
-    WindowPlatform::Registrar::Registrar( const WindowPlatformFactory& factory )
+    bool WindowPlatform::attach( const WindowPlatformFactory* pFactory )
     {
-        [[maybe_unused]] const RegistrationResult result = WindowPlatformInternal::getSlot().setLogged( &factory, "Window platform", "WindowPlatform" );
-        SW_ASSERT( result == RegistrationResult::Added );
+        return WindowPlatformInternal::getSlot().setLogged( pFactory, "Window platform", "WindowPlatform" ) == RegistrationResult::Added;
+    }
+
+    void WindowPlatform::detach( const WindowPlatformFactory* pFactory )
+    {
+        (void)WindowPlatformInternal::getSlot().reset( pFactory );
     }
 } // namespace sw

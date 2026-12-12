@@ -250,7 +250,7 @@ namespace sw
         };
 
         SplineRoadPreview                   s_splineRoadPreview;
-        const ISplineRoadPreview::Registrar s_splineRoadPreviewRegistrar{ s_splineRoadPreview };
+        const ISplineRoadPreview::Registrar s_splineRoadPreviewRegistrar{ &s_splineRoadPreview };
         const SceneCookTransformRegistrar   s_splineRoadCookRegistrar{ SplineRoadBuilder::kCookTransformName, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
                                                                      &SplineRoadBuilder::writeBakedMesh };
         // 대상 타입이 길인 까닭: 프리팹 부품은 이 이름이 상태 글에 있을 때만 짓는다. 깎는 길이 없는 지형 부품은 바꿀 것이 없다.

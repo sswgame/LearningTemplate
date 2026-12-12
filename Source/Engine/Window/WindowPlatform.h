@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/StaticRegistrar.h"
 
 namespace sw
 {
@@ -27,10 +28,12 @@ namespace sw
         /** @brief 등록된 공장입니다. 창이 없는 구성이면 nullptr 입니다. */
         static const WindowPlatformFactory* find();
 
-        /** @brief 플랫폼 폴더의 `.cpp` 가 정적 변수로 둡니다. 한 프로세스에 하나입니다(둘이면 단언). */
-        struct SW_API Registrar
-        {
-            explicit Registrar( const WindowPlatformFactory& factory );
-        };
+        /** @brief 공장을 겁니다(정적 등록자가 부른다). 이미 다른 공장이 걸려 있으면 공용 거절 로그를 남기고 false 입니다(한 프로세스에 하나). */
+        [[nodiscard]] SW_API static bool attach( const WindowPlatformFactory* pFactory );
+        /** @brief 걸린 공장을 뗍니다(건 이미지가 내려갈 때). */
+        SW_API static void detach( const WindowPlatformFactory* pFactory );
+
+        /** @struct Registrar @brief 플랫폼 폴더의 `.cpp` 가 정적 변수로 둡니다. 둘째 등록은 두 자리와 함께 정적 등록 거절로 남아 시작 단계가 멈춘다. */
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, const WindowPlatformFactory*, &WindowPlatform::attach, &WindowPlatform::detach );
     };
 } // namespace sw

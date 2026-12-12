@@ -37,12 +37,6 @@ namespace sw
         static void detach( const IObjectValidator* pValidator );
 
         /** @struct Registrar @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        struct Registrar final : StaticRegistrar<const IObjectValidator*>
-        {
-            explicit Registrar( const IObjectValidator& validator )
-                : StaticRegistrar{ &validator, &IObjectValidator::attach, &IObjectValidator::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, const IObjectValidator*, &IObjectValidator::attach, &IObjectValidator::detach );
     };
 } // namespace sw

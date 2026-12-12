@@ -35,12 +35,6 @@ namespace sw
         static void detach( const IPropertyNameCheck* pCheck );
 
         /** @struct Registrar @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        struct Registrar final : StaticRegistrar<const IPropertyNameCheck*>
-        {
-            explicit Registrar( const IPropertyNameCheck& check )
-                : StaticRegistrar{ &check, &IPropertyNameCheck::attach, &IPropertyNameCheck::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, const IPropertyNameCheck*, &IPropertyNameCheck::attach, &IPropertyNameCheck::detach );
     };
 } // namespace sw

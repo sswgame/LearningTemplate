@@ -34,6 +34,6 @@ namespace sw
         };
 
         AudioVoiceDecoder              s_audioVoiceDecoder;
-        const IVoiceDecoder::Registrar s_audioVoiceDecoderRegistrar{ s_audioVoiceDecoder };
+        const IVoiceDecoder::Registrar s_audioVoiceDecoderRegistrar{ &s_audioVoiceDecoder };
     } // namespace
 } // namespace sw

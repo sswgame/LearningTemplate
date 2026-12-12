@@ -506,6 +506,6 @@ namespace sw
         };
 
         DevToolsClient                       s_devToolsClient;
-        const IDevToolsClientPart::Registrar s_devToolsClientRegistrar{ s_devToolsClient };
+        const IDevToolsClientPart::Registrar s_devToolsClientRegistrar{ &s_devToolsClient };
     } // namespace
 } // namespace sw

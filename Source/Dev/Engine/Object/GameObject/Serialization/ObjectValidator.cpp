@@ -123,7 +123,7 @@ namespace sw
         };
 
         const ObjectValidator             s_objectValidator{};
-        const IObjectValidator::Registrar s_objectValidatorRegistrar{ s_objectValidator };
+        const IObjectValidator::Registrar s_objectValidatorRegistrar{ &s_objectValidator };
     } // namespace
 
     SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )

@@ -140,13 +140,7 @@ namespace sw
         static void detach( ISplineRoadPreview* pPreview );
 
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        struct Registrar final : StaticRegistrar<ISplineRoadPreview*>
-        {
-            explicit Registrar( ISplineRoadPreview& preview )
-                : StaticRegistrar{ &preview, &ISplineRoadPreview::attach, &ISplineRoadPreview::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, ISplineRoadPreview*, &ISplineRoadPreview::attach, &ISplineRoadPreview::detach );
     };
 } // namespace sw
 

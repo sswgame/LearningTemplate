@@ -125,6 +125,6 @@ namespace sw
         };
 
         const PropertyNameCheck             s_propertyNameCheck{};
-        const IPropertyNameCheck::Registrar s_propertyNameCheckRegistrar{ s_propertyNameCheck };
+        const IPropertyNameCheck::Registrar s_propertyNameCheckRegistrar{ &s_propertyNameCheck };
     } // namespace
 } // namespace sw

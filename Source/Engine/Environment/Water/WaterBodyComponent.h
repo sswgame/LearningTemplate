@@ -70,13 +70,7 @@ namespace sw
         static void detach( IWaterSurfacePreview* pPreview );
 
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        struct Registrar final : StaticRegistrar<IWaterSurfacePreview*>
-        {
-            explicit Registrar( IWaterSurfacePreview& preview )
-                : StaticRegistrar{ &preview, &IWaterSurfacePreview::attach, &IWaterSurfacePreview::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, IWaterSurfacePreview*, &IWaterSurfacePreview::attach, &IWaterSurfacePreview::detach );
     };
 } // namespace sw
 

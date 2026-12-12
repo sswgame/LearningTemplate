@@ -98,13 +98,7 @@ namespace sw
         static void detach( const Factory* pFactory );
 
         /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        struct Registrar final : StaticRegistrar<const Factory*>
-        {
-            explicit Registrar( const Factory& factory )
-                : StaticRegistrar{ &factory, &IRenderDebugChecks::attach, &IRenderDebugChecks::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, const Factory*, &IRenderDebugChecks::attach, &IRenderDebugChecks::detach );
     };
 
     /** @brief 프레임 디버거의 멈춤 지점입니다. 주 시점의 씬 드로우에만 듣는다(렌더 타깃 창이 보는 풀과 같다). */

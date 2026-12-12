@@ -261,6 +261,6 @@ namespace sw
         };
 
         const IFrameCapture::Factory   s_frameCaptureFactory{ &FrameCapture::create };
-        const IFrameCapture::Registrar s_frameCaptureRegistrar{ s_frameCaptureFactory };
+        const IFrameCapture::Registrar s_frameCaptureRegistrar{ &s_frameCaptureFactory };
     } // namespace
 } // namespace sw

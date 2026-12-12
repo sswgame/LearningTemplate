@@ -106,6 +106,6 @@ namespace sw
         };
 
         const FileServeMount             s_fileServeMount{};
-        const IFileServeMount::Registrar s_fileServeMountRegistrar{ s_fileServeMount };
+        const IFileServeMount::Registrar s_fileServeMountRegistrar{ &s_fileServeMount };
     } // namespace
 } // namespace sw
