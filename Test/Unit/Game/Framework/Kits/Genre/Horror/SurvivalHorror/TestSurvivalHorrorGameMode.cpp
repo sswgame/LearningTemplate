@@ -259,3 +259,24 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     SW_EXPECT_EQUAL( 3, pDirector->getSession().getInventory().getItemCount( ammoID ) );
     manager.endPlay();
 }
+
+/** @brief [SurvivalHorrorGameModeTest] 가방에 다 들어가지 않으면 줍지 않고 자리에 둔다 */
+SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
+{
+    SurvivalGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope scopedScope( bench._scope );
+    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
+    stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
+    stage._listSpot[0]._count   = 20; // 두 개씩 겹치는 약초 20 개는 열 칸인데 가방은 4 x 2 다
+    GameObjectManager                manager;
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+
+    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SW_EXPECT_EQUAL( 0, pDirector->getItemCount() );
+    SW_EXPECT_FALSE( pDirector->isSpotUsed( 0 ) );
+    manager.endPlay();
+}

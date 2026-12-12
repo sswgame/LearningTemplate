@@ -148,11 +148,16 @@ namespace sw
         {
             case SurvivalHorrorSpotKind::Pickup:
             {
-                if ( _session.getInventory().addItem( spot._item.key(), spot._count ) > 0 )
+                // 다 들어가야 줍는다. 일부만 넣고 자리를 쓰면 넘친 만큼이 사라진다(가방을 통째로 되돌리는 것은 `combineItems` 와 같다).
+                GridInventory&      bag    = _session.getInventory();
+                const GridInventory before = bag;
+                if ( bag.addItem( spot._item.key(), spot._count ) < spot._count )
                 {
-                    _listUsedSpot[spotIndex] = SW_TRUE;
-                    getSoundQueue().queueEvent( _pickupSound );
+                    bag = before;
+                    break;
                 }
+                _listUsedSpot[spotIndex] = SW_TRUE;
+                getSoundQueue().queueEvent( _pickupSound );
                 break;
             }
             case SurvivalHorrorSpotKind::Document:
