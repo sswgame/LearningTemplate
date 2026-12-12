@@ -305,6 +305,35 @@ SW_TEST_CASE( ScheduleSimulationTest, WidenedReservationHoldsTheWholeWindow )
 }
 
 /**
+ * @brief [ScheduleSimulationTest] 깨진 저장의 예약 id(0 · 겹침)는 복원하지 않는다 — 남으면 `release` 가 지우지 못해 그날 자리를 끝까지 쥔다
+ * @details 변이: `restoreState` 의 id 검사를 지우면 예약이 셋 남고 반납 뒤에도 둘이 남는다.
+ */
+SW_TEST_CASE( ScheduleSimulationTest, RestoreDropsReservationsWithABrokenID )
+{
+    sw::ScheduleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" kind="Bench" position="1 0 0"/>
+  <NPC id="a" home="home" speed="10"/></Schedules>)",
+                                                   "BrokenReservationID" ) );
+    sw::ScheduleSpotLocator locator;
+    locator.initialize( catalog );
+
+    sw::ScheduleReservationSaveState saved;
+    saved._spot        = sw::hashed_string( "bench" );
+    saved._npc         = sw::hashed_string( "a" );
+    saved._kind        = sw::hashed_string( "Bench" );
+    saved._id          = 5;
+    saved._startMinute = 9 * kHour;
+    saved._endMinute   = 10 * kHour;
+    sw::ScheduleReservationSaveState zeroID = saved;
+    zeroID._id                              = 0;
+    locator.restoreState( { saved, saved, zeroID } );
+    SW_EXPECT_EQUAL( size_t{ 1 }, locator.getReservationCount() );
+
+    locator.release( 5 );
+    SW_EXPECT_EQUAL( size_t{ 0 }, locator.getReservationCount() );
+}
+
+/**
  * @brief [ScheduleSimulationTest] 슬롯 제공자를 바꾸면 예약을 준 제공자에 돌려주고, 새 제공자의 번호를 지우지 않는다
  */
 SW_TEST_CASE( ScheduleSimulationTest, SwappingTheLocatorReturnsReservationsToTheirOwner )

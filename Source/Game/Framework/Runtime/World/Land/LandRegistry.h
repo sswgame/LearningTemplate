@@ -43,12 +43,17 @@ namespace sw
     public:
         static constexpr FormatDesc kStateFormat{ "LAND" };
         static constexpr uint16     kNoOwner = 0;
+        /**
+         * @brief 등록할 수 있는 주인 수의 상한입니다. 주인은 땅을 나눠 쓰는 키트라 한 자리 수다.
+         * @details 세이브의 주인 수는 바이트 길이만 묶어서, 상한이 없으면 번호(uint16)가 0 · 앞 번호로 돌아 남의 칸을 쥐고, 이름 찾기(앞에서부터)가 개수의 제곱으로 분다.
+         */
+        static constexpr uint16 kMaxOwnerCount = 1024;
 
         LandRegistry();
 
         /** @brief 땅을 초기화합니다. 모든 셀이 빈 땅이 되고 주인 등록도 비웁니다. 셀 크기는 0 보다 커야 합니다(전제 조건이며 맞추지 않습니다. 판 상태는 `GameStateDesc::_landCellSize` 의 `Min` 으로 받을 때 거절합니다). */
         void initialize( int32 width, int32 height, float32 cellSize, const AbsolutePosition& origin );
-        /** @brief 주인(키트) 하나를 등록하고 번호를 줍니다. 같은 이름이면 같은 번호이며, 빈 이름이거나 땅이 안 열렸으면 `kNoOwner` 입니다. */
+        /** @brief 주인(키트) 하나를 등록하고 번호를 줍니다. 같은 이름이면 같은 번호이며, 빈 이름이거나 땅이 안 열렸거나 이미 `kMaxOwnerCount` 명이면 `kNoOwner` 입니다. */
         uint16 registerOwner( const hashed_string& ownerName );
 
         /** @brief 사각(양 끝 포함)을 모두 차지합니다. 밖이거나 다른 주인의 셀이 하나라도 있으면 아무것도 바꾸지 않고 false 입니다. 내 셀은 막힘만 새로 씁니다. */

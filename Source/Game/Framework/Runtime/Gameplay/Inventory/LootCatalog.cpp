@@ -120,17 +120,20 @@ namespace sw
         const LootTableDef* pTable = find( tableID );
         if ( pTable == nullptr )
             return false;
-        rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( 0.01f, luck ), 0 );
+        RollSteps steps;
+        rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( 0.01f, luck ), 0, steps );
+        if ( steps._bExceeded )
+            SW_LOG_ERROR_ID( "LootTable.RollStepLimit", "rolling loot table '%#' needed more than %# entry rolls - the rest is not given (lower rolls or break the table loop)", tableID.c_str(), kMaxRollSteps );
         return true;
     }
 
-    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const
+    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const
     {
         if ( entry._tableID.empty() == false )
         {
             const LootTableDef* pTable = find( entry._tableID );
             if ( pTable != nullptr && depth + 1 < kMaxDepth )
-                rollTable( *pTable, random, outItems, pOutWallet, luck, depth + 1 );
+                rollTable( *pTable, random, outItems, pOutWallet, luck, depth + 1, inoutSteps );
             return;
         }
         const int32 count = random.nextInt( entry._minCount, entry._maxCount );
@@ -147,40 +150,44 @@ namespace sw
         outItems.addItem( entry._itemID, count );
     }
 
-    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const
+    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const
     {
         for ( const LootEntry& entry : table._listAlways )
         {
+            if ( inoutSteps.spend() == false )
+                return;
             if ( random.nextChance( MathUtil::saturate( entry._chance * luck ) ) )
-                giveEntry( entry, random, outItems, pOutWallet, luck, depth );
+                giveEntry( entry, random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
         if ( GameRandom::sumWeights( table._listEntry, getEntryWeight ) <= 0.0f )
             return; // 줄 것이 없다 — 굴림 수도 굴리지 않는다
         const int32 rollCount = random.nextInt( table._minRolls, table._maxRolls );
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
         {
+            if ( inoutSteps.spend() == false )
+                return;
             const optional<int32> index = random.pickWeightedIndex( table._listEntry, getEntryWeight, table._noneWeight / luck );
             if ( index.has_value() ) // 비면 "없음" 몫이다
-                giveEntry( table._listEntry[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth );
+                giveEntry( table._listEntry[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
     }
 
-    float32 LootCatalog::computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth ) const
+    float32 LootCatalog::computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const
     {
         if ( entry._tableID.empty() == false )
         {
             const LootTableDef* pTable = find( entry._tableID );
-            return pTable != nullptr && depth + 1 < kMaxDepth ? computeTableChance( *pTable, itemID, depth + 1 ) : 0.0f;
+            return pTable != nullptr && depth + 1 < kMaxDepth && inoutSteps.spend() ? computeTableChance( *pTable, itemID, depth + 1, inoutSteps ) : 0.0f;
         }
         return entry._itemID.empty() == false && entry._itemID == itemID && entry._maxCount > 0 ? 1.0f : 0.0f; // 통화 줄은 아이템 id 가 비었다
     }
 
-    float32 LootCatalog::computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth ) const
+    float32 LootCatalog::computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const
     {
         float32 missChance = 1.0f;
         for ( const LootEntry& entry : table._listAlways )
         {
-            missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth );
+            missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth, inoutSteps );
         }
         const float32 entryWeight = GameRandom::sumWeights( table._listEntry, getEntryWeight );
         if ( entryWeight > 0.0f )
@@ -189,7 +196,7 @@ namespace sw
             float32       pickChance  = 0.0f;
             for ( const LootEntry& entry : table._listEntry )
             {
-                pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth );
+                pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth, inoutSteps );
             }
             const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
             missChance *= MathUtil::pow( 1.0f - MathUtil::saturate( pickChance ), rolls );
@@ -200,7 +207,16 @@ namespace sw
     float32 LootCatalog::computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const
     {
         const LootTableDef* pTable = find( tableID );
-        return pTable != nullptr ? computeTableChance( *pTable, itemID, 0 ) : 0.0f;
+        if ( pTable == nullptr )
+            return 0.0f;
+        RollSteps     steps;
+        const float32 chance = computeTableChance( *pTable, itemID, 0, steps );
+        if ( steps._bExceeded )
+        {
+            SW_LOG_ERROR_ID( "LootTable.DropChanceStepLimit", "drop chance of '%#' in loot table '%#' visited more than %# inner tables - deeper tables count as no drop (break the table loop)",
+                             itemID.c_str(), tableID.c_str(), kMaxRollSteps );
+        }
+        return chance;
     }
 } // namespace sw
 

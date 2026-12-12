@@ -118,6 +118,22 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRoot )
     SW_EXPECT_EQUAL( int64( 3 ), listSlotInfo[0]._byteCount );
 }
 
+/**
+ * @brief [LocalStoreFileTest] 어떤 봉투보다 큰 슬롯 파일은 읽지 않고 Corrupt 다(밖에서 바꾼 파일 하나가 크기만큼 메모리를 잡지 않는다)
+ * @details 변이: 크기 검사를 지우면 바닥이 파일을 통째로 읽어 Ok 를 낸다.
+ */
+SW_TEST_CASE( LocalStoreFileTest, OversizedSlotFileIsCorruptWithoutReadingIt )
+{
+    const AbsolutePath    root = test::makeScratchPath( "local_store_oversized" );
+    FileLocalStoreBackend storage{ root };
+    const vector<uint8>   oversized( LocalSealContext::kMaxEnvelopeSize + 1, uint8{ 0 } );
+    SW_REQUIRE_TRUE( storage.writeSlot( "save/huge", oversized ) == LocalStoreResult::Ok );
+    vector<uint8> envelopeBytes;
+    SW_EXPECT_TRUE( storage.readSlot( "save/huge", envelopeBytes ) == LocalStoreResult::Corrupt );
+    SW_EXPECT_TRUE( envelopeBytes.empty() );
+    SW_EXPECT_TRUE( storage.eraseSlot( "save/huge" ) == LocalStoreResult::Ok );
+}
+
 /** @brief [LocalStoreFileTest] 공장은 file · memory 를 만들고 모르는 백엔드는 이름을 담은 오류로 거절한다. 기반 이름은 키트가 덮지 못한다 */
 SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBackends )
 {

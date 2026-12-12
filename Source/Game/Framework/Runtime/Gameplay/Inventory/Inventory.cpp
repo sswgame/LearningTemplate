@@ -145,7 +145,7 @@ namespace sw
         {
             if ( left <= 0 )
                 break;
-            const bool bSkipStack = slot.isEmpty() || slot._itemID != itemID || slot._count >= maxStack;
+            const bool bSkipStack = slot.isEmpty() || slot._itemID != itemID || slot._count >= maxStack || slot.hasInstanceState();
             if ( bSkipStack )
                 continue;
             const int32 moved = MathUtil::min( left, maxStack - slot._count );
@@ -181,20 +181,24 @@ namespace sw
                 return false;
             return addItem( stack._itemID, stack._count ) == stack._count;
         }
-        // 닳는 아이템과 인스턴스 상태가 있는 아이템은 그 상태를 유지한 채 빈 슬롯 하나에 넣는다.
-        if ( computeWeightRoom( stack._itemID, 1 ) < 1 )
+        // 닳는 아이템과 인스턴스 상태가 있는 아이템은 그 상태를 유지한 채 빈 슬롯에만 넣는다(같은 id 의 다른 칸과 겹치지 않는다). 모두 들어갈 때만 넣는다.
+        const int32 maxStack    = MathUtil::max( 1, pDef != nullptr ? pDef->_maxStack : 1 );
+        const int32 neededSlots = stack._count / maxStack + ( stack._count % maxStack != 0 ? 1 : 0 );
+        if ( computeWeightRoom( stack._itemID, stack._count ) < stack._count || countEmptySlots() < neededSlots )
             return false;
+        int32 left = stack._count;
         for ( InventorySlot& slot : _listSlot )
         {
-            if ( slot.isEmpty() )
-            {
-                slot        = stack;
-                slot._count = 1;
-                ++_revision;
-                return true;
-            }
+            if ( left <= 0 )
+                break;
+            if ( slot.isEmpty() == false )
+                continue;
+            slot        = stack;
+            slot._count = MathUtil::min( left, maxStack );
+            left -= slot._count;
         }
-        return false;
+        ++_revision;
+        return true;
     }
 
     void Inventory::addStackOrOverflow( const InventorySlot& stack )
@@ -261,7 +265,7 @@ namespace sw
         if ( source.isEmpty() )
             return false;
         const int32 maxStack         = _pCatalog != nullptr ? _pCatalog->getMaxStack( source._itemID ) : 1;
-        const bool  bStackIntoTarget = target.isEmpty() == false && target._itemID == source._itemID && maxStack > 1;
+        const bool  bStackIntoTarget = target.isEmpty() == false && target._itemID == source._itemID && maxStack > 1 && source.hasInstanceState() == false && target.hasInstanceState() == false;
         if ( bStackIntoTarget )
         {
             const int32 moved = MathUtil::min( source._count, maxStack - target._count );
@@ -311,7 +315,8 @@ namespace sw
             int32       left     = slot._count;
             for ( InventorySlot& merged : listStack )
             {
-                const bool bMergeIntoStack = left > 0 && maxStack > 1 && merged._itemID == slot._itemID && merged._count < maxStack;
+                const bool bMergeIntoStack =
+                    left > 0 && maxStack > 1 && merged._itemID == slot._itemID && merged._count < maxStack && slot.hasInstanceState() == false && merged.hasInstanceState() == false;
                 if ( bMergeIntoStack )
                 {
                     const int32 moved = MathUtil::min( left, maxStack - merged._count );
@@ -403,7 +408,7 @@ namespace sw
         {
             if ( slot.isEmpty() )
                 room += maxStack;
-            else if ( slot._itemID == itemID )
+            else if ( slot._itemID == itemID && slot.hasInstanceState() == false ) // `addItem` 이 쌓는 칸만 센다
                 room += MathUtil::max( 0, maxStack - slot._count );
             if ( room >= count )
                 return true;

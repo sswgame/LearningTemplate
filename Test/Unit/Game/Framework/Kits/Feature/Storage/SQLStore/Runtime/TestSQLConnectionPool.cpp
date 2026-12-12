@@ -336,3 +336,53 @@ SW_TEST_CASE( SQLConnectionPoolTest, ShutdownCancelsQueuedJobsAndCanRestart )
     SW_REQUIRE_TRUE( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) ); // 설정을 비웠으니 다시 정할 수 있다
     SW_EXPECT_TRUE( SQLConnectionPoolTestUtil::runOne( pool )._result == SQLResult::Ok );
 }
+
+/**
+ * @brief [SQLConnectionPoolTest] 종료 중에 맡겨 그 자리에서 취소된 일도 다른 스레드에서 기다리는 `waitCompletions` 를 깨운다
+ * @details 결함: 받지 못한 일과 종료가 닫힌 연결로 끝낸 일은 완료 큐에 넣기만 하고 알리지 않아, 기다리는 쪽이 워커가 다음 일을 끝낼 때까지(없으면 시한까지) 잤다.
+ *          기다리는 쪽이 잠들기 전에 일이 들어오면 고치기 전에도 통과한다. 그래서 `getWaiterCount` 로 잠든 것을 본 뒤 맡긴다.
+ */
+SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
+{
+    test::FakeSQLDriver driver;
+    SQLConnectionPool   pool;
+    SW_REQUIRE_TRUE( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) );
+    atomic<bool> bEntered{ false };
+    atomic<bool> bRelease{ false };
+    pool.submit( sw::make_unique<PoolLatchJob>( bEntered, bRelease ) ); // 워커를 잡아 두어 워커가 알리는 길을 막는다
+    SW_REQUIRE_TRUE( test::waitUntil( [&bEntered]()
+    { return bEntered.load(); } ) );
+    sw::thread stopper{ ThreadTestAccess::getKey(), [&pool]()
+    { pool.shutdown(); } };
+    PagedArray<PoolJobResult, PagedArraySequence> listProbe;
+    const bool                                    bStopping = test::waitUntil( [&]()
+    {
+        PoolJobResult& probe = listProbe.emplace_back();
+        pool.submit( sw::make_unique<PoolTestJob>( probe ) );
+        return probe._cancelCount == 1;
+    } );
+    (void)pool.pollCompletions(); // 남은 일은 문에 잡힌 일과, 깃발 전에 줄을 선 시험 일뿐이다 — 모두 워커를 풀어야 끝난다
+    SW_EXPECT_TRUE( pool.getPendingCount() >= 1 );
+
+    atomic<bool> bWoke{ false };
+    sw::thread   waiter{ ThreadTestAccess::getKey(), [&pool, &bWoke]()
+    {
+        (void)pool.waitCompletions( Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 20 ) ) );
+        bWoke.store( true );
+    } };
+    SW_REQUIRE_TRUE( test::waitUntil( [&pool]()
+    { return pool.getWaiterCount() == 1; } ) ); // 잠든 뒤에 맡겨야 알림이 없을 때 진다
+    PoolJobResult refused;
+    pool.submit( sw::make_unique<PoolTestJob>( refused ) );
+    const bool bWokeBeforeRelease = test::waitUntil( [&bWoke]()
+    { return bWoke.load(); }, Duration::fromSeconds( 5 ) );
+    bRelease.store( true );
+    waiter.join();
+    stopper.join();
+    SW_REQUIRE_TRUE( bStopping );
+    SW_EXPECT_TRUE( bWokeBeforeRelease );
+    (void)pool.pollCompletions();
+    SW_EXPECT_EQUAL( 0, pool.getPendingCount() );
+    SW_EXPECT_EQUAL( 1, refused._cancelCount );
+    SW_EXPECT_EQUAL( 1, refused._completeCount );
+}

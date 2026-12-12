@@ -60,12 +60,15 @@ namespace sw
             return TickTurn{ intervalSeconds * static_cast<float32>( filledCount ), filledCount };
         }
 
-        /** @brief 길이 @p length 를 주기 @p interval 의 횟수로 바꿉니다. 반올림하며 최소 @p minCount 입니다(주기로 세는 지연 · 간격). 주기는 0 보다 길어야 한다. */
+        /**
+         * @brief 길이 @p length 를 주기 @p interval 의 횟수로 바꿉니다. 반올림하며 최소 @p minCount, 최대 int32 최댓값입니다(주기로 세는 지연 · 간격). 주기는 0 보다 길어야 한다.
+         * @details 데이터가 준 길이는 int64 나노초 안이지만 고정 스텝 횟수로는 int32 를 넘을 수 있다(1e8 초면 60 억 스텝). 감기면 음수가 되어 "사실상 영원" 이 한 스텝이 된다.
+         */
         [[nodiscard]] static int32 countIntervals( Duration interval, Duration length, int32 minCount )
         {
             const int64 period = interval.toNanoseconds();
             const int64 count  = ( length.toNanoseconds() + period / 2 ) / period; // 정수 나노초라 반올림이 기계마다 같다
-            return MathUtil::max( minCount, static_cast<int32>( count ) );
+            return static_cast<int32>( MathUtil::max<int64>( minCount, MathUtil::min<int64>( count, MathUtil::kMaxInt32 ) ) );
         }
     };
 

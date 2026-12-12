@@ -59,7 +59,7 @@ namespace sw
     bool AIDirectorIntensityModel::addSignal( const hashed_string& signalID, float32 amount )
     {
         const optional<int32> foundSignal = findSignalIndex( signalID );
-        if ( foundSignal.has_value() == false )
+        if ( foundSignal.has_value() == false || MathUtil::isFinite( amount ) == false ) // NaN 은 clamp 를 지나 스트레스에 눌러앉는다
             return false;
         const int32                signalIndex = *foundSignal;
         const AIDirectorSignalDef& signal      = _pDef->_listSignal[static_cast<size_t>( signalIndex )];
@@ -76,7 +76,7 @@ namespace sw
     bool AIDirectorIntensityModel::setSignal( const hashed_string& signalID, float32 value )
     {
         const optional<int32> foundSignal = findSignalIndex( signalID );
-        if ( foundSignal.has_value() == false )
+        if ( foundSignal.has_value() == false || MathUtil::isFinite( value ) == false )
             return false;
         const int32                signalIndex = *foundSignal;
         const AIDirectorSignalDef& signal      = _pDef->_listSignal[static_cast<size_t>( signalIndex )];
@@ -88,7 +88,7 @@ namespace sw
 
     void AIDirectorIntensityModel::update( float32 deltaTime )
     {
-        if ( _pDef == nullptr || deltaTime <= 0.0f )
+        if ( _pDef == nullptr || MathUtil::isFinite( deltaTime ) == false || deltaTime <= 0.0f )
             return;
         bool bCombatNow = false;
         for ( size_t index = 0; index < _pDef->_listSignal.size(); ++index )

@@ -57,9 +57,9 @@ namespace sw
 
     bool WorldClock::setTimeScale( float32 timeScale )
     {
-        if ( timeScale < 0.0f )
+        if ( MathUtil::isFinite( timeScale ) == false || timeScale < 0.0f ) // 무한 배율은 한 걸음을 끝없는 시 경계 넘기로 만든다
         {
-            SW_LOG_ERROR_ID( "WorldClock.WorldClockRefusedTimeScale", "WorldClock: refused time scale %# - it must not be negative", timeScale );
+            SW_LOG_ERROR_ID( "WorldClock.WorldClockRefusedTimeScale", "WorldClock: refused time scale %# - it must be finite and not negative", timeScale );
             return false;
         }
         _timeScale = timeScale;
@@ -70,7 +70,7 @@ namespace sw
     {
         if ( validateInitialized( "set the time" ) == false )
             return false;
-        const bool bInvalid = day < 0 || hour < 0.0f || hour >= 24.0f;
+        const bool bInvalid = day < 0 || MathUtil::isFinite( hour ) == false || hour < 0.0f || hour >= 24.0f; // NaN 은 두 비교를 모두 지난다
         if ( bInvalid )
         {
             SW_LOG_ERROR_ID( "WorldClock.WorldClockRefusedTimeDay", "WorldClock: refused time day %# hour %# - day must not be negative and hour must be within [0, 24)", day, hour );
@@ -173,9 +173,21 @@ namespace sw
     {
         if ( validateInitialized( "advance" ) == false )
             return;
+        if ( MathUtil::isFinite( gameSeconds ) == false )
+        {
+            // 무한대면 아래 반복이 시 경계를 끝없이 넘으며 알림을 쌓는다(멈추지 않는다). NaN 은 말없이 아무 일도 하지 않으므로 함께 거절해 알린다.
+            SW_LOG_ERROR_ID( "WorldClock.NonFiniteAdvance", "WorldClock: refused to advance by %# game seconds - the step must be finite", gameSeconds );
+            return;
+        }
         constexpr int32   kHoursPerDay   = 24;
         constexpr float64 kHourEpsilon   = 1.0e-9; // 경계에 올려놓은 시각을 나눈 몫이 N 바로 아래로 반올림되지 않게
+        constexpr float64 kMaxStepDays   = 3650.0; // 아래 반복은 시마다 한 번 돈다. 큰 유한 배율(1e30 등)의 한 걸음이 프레임을 멈추고 날 수를 넘치게 하지 않게(유니티 maximumDeltaTime 자리)
         const float64     secondsPerHour = _settings._dayLengthSeconds.toSeconds() / kHoursPerDay;
+        if ( gameSeconds > kMaxStepDays * _settings._dayLengthSeconds.toSeconds() )
+        {
+            SW_LOG_ERROR_ID( "WorldClock.StepTooLong", "WorldClock: refused to advance by %# game seconds - one step may cover at most %# days", gameSeconds, kMaxStepDays );
+            return;
+        }
         // 시 경계마다 끊어 가며 넘긴다(하루를 건너뛰어도 모든 경계를 알린다). 지금 시를 정수로 들고 경계를 넘을 때마다 하나 올린다 — 예전에는 매 걸음
         // `getHour()` 를 다시 구해, 경계에 올려놓은 시각이 N 바로 아래로 반올림되면 다음 경계까지가 0 이 되어 걸음이 1e-4 로 고정됐고 하루 길이에 따라
         // (3500 · 5000 · 7000 · 10000 …) 2048 초를 넘은 시각에서는 그 걸음이 float 에 더해지지 않아 시계가 영구히 멈췄다(감사 G-2). 매 반복은 남은 시간을

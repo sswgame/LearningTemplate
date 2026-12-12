@@ -83,10 +83,16 @@ namespace sw
             float32 _distance{ 0.0f };
         };
 
+        /**
+         * @brief 호 길이 표 점 수와 `sampleUniform` 표본 수의 상한입니다. 넘으면 만들지 않습니다.
+         * @details 구간 수 × 구간마다 표본 수(int32 곱)와 길이 ÷ 간격은 데이터 · 호출자 값이라, 상한이 없으면 int32 를 넘기거나(정의되지 않은 동작) 수억 개를 할당했다. 카트 트랙 한 바퀴가 수천이다.
+         */
+        static constexpr int32 kMaxSampleCount = 1 << 20;
+
         SplinePath();
 
         /**
-         * @brief 곡선을 만듭니다. 점이 모자라면 false 를 반환하고 곡선은 비어 있습니다.
+         * @brief 곡선을 만듭니다. 점이 모자라거나 NaN · 무한대 점이 있거나 표 점 수가 `kMaxSampleCount` 를 넘으면 false 를 반환하고 곡선은 비어 있습니다.
          * @details 필요한 점 수는 Catmull-Rom 과 꺾은선이 둘, 베지어가 열린 곡선 4 개와 닫힌 곡선 3 개이다. 베지어는 개수 규칙이 어긋나도 실패한다.
          * @param samplesPerSegment 구간마다 호 길이 표에 넣는 샘플 수(1 이상)이다. 많을수록 길이가 정확하다.
          */
@@ -116,7 +122,7 @@ namespace sw
         SplineProjection projectFlatOnTable( const float3& point, float32 hintDistance, float32 searchRange ) const;
         /** @brief 거리 @p distance 의 꺾은선 위 자리와 그 구간의 수평 접선입니다(`projectFlatOnTable` 과 같은 선이다). */
         SplineProjection sampleOnTable( float32 distance ) const;
-        /** @brief 처음부터 끝까지 @p spacing(m) 간격의 위치를 @p outListSample 에 채웁니다. 끝점을 포함하며, 길이나 간격이 0 이하면 비웁니다. */
+        /** @brief 처음부터 끝까지 @p spacing(m) 간격의 위치를 @p outListSample 에 채웁니다. 끝점을 포함하며, 길이나 간격이 0 이하이거나 표본 수가 `kMaxSampleCount` 를 넘으면 비웁니다. */
         void sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const;
         /** @brief 곡선 매개변수(구간과 t)의 위치입니다. */
         float3 evaluate( float32 parameter ) const;

@@ -15,6 +15,31 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct InterpToMovementInternal
+        {
+            /** @brief 2^53 입니다. 몫이 이보다 크면 float64 에 한 주기 안의 자리가 남지 않는다. */
+            static constexpr float64 kMaxWholeCycles = 9007199254740992.0;
+
+            /**
+             * @brief @p value 에서 @p cycle 의 정수 배(0 쪽으로 자른 몫)를 뺀 값입니다. 유한하지 않거나 몫이 2^53 을 넘으면 0 입니다.
+             * @details 몫을 그대로 int64 로 바꾸면 큰 회전 빠르기(데이터) · 짧은 구간에서 넘쳐 정의되지 않은 동작이었다. 범위 안의 값은 예전 식과 같은 비트를 낸다.
+             */
+            static float64 removeWholeCycles( float64 value, float64 cycle )
+            {
+                const float64 cycles         = value / cycle;
+                const bool    bRepresentable = MathUtil::isFinite( cycles ) && -kMaxWholeCycles < cycles && cycles < kMaxWholeCycles;
+                if ( bRepresentable == false )
+                    return 0.0;
+                return value - cycle * static_cast<float64>( static_cast<int64>( cycles ) );
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
     InterpToMovementComponent::InterpToMovementComponent()
         : _boundTickSource{}
         , _bWarnedNoTick{ SW_FALSE }
@@ -104,7 +129,7 @@ namespace sw
     {
         // 큰 틱에서도 각을 잃지 않게 한 바퀴로 먼저 줄인다.
         const float64 turn = static_cast<float64>( turnRate.radians() ) * seconds;
-        return static_cast<float32>( turn - static_cast<float64>( MathUtil::kTwoPi ) * static_cast<float64>( static_cast<int64>( turn / static_cast<float64>( MathUtil::kTwoPi ) ) ) );
+        return static_cast<float32>( InterpToMovementInternal::removeWholeCycles( turn, static_cast<float64>( MathUtil::kTwoPi ) ) );
     }
 
     void InterpToMovementComponent::applySeconds( float64 seconds )
@@ -142,10 +167,12 @@ namespace sw
         }
         else
         {
-            phase = seconds - cycle * static_cast<float64>( static_cast<int64>( seconds / cycle ) );
+            phase = InterpToMovementInternal::removeWholeCycles( seconds, cycle );
             if ( phase < 0.0 )
                 phase += cycle;
         }
+        if ( MathUtil::isFinite( phase ) == false )
+            return float3{}; // Once 의 clamp 는 NaN 을 그대로 넘긴다. 아래 size_t 변환이 정의되지 않는다
         const float64 segmentPosition = phase / segmentSeconds.toSeconds();
         size_t        segmentIndex    = static_cast<size_t>( segmentPosition );
         if ( segmentIndex >= segmentCount )

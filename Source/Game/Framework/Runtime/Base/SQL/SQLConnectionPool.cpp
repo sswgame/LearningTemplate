@@ -68,6 +68,7 @@ namespace sw
         , _jobDone{}
         , _pDriver{}
         , _pendingCount{ 0 }
+        , _waiterCount{ 0 }
         , _bStopping{ SW_FALSE }
     {
     }
@@ -92,11 +93,10 @@ namespace sw
             return unexpected( probe.error() );
         _pDriver.set( pDriver );
         _settings.set( settings );
-        {
-            // 일꾼 대기 술어가 잠금 아래에서 읽는다 — 시작 전 초기화도 잠금 아래에서 한다.
-            ScopedLock<mutex> lock{ _mutex };
-            _bStopping = SW_FALSE;
-        }
+        // 일꾼 대기 술어와 `submit` 이 깃발과 워커 목록을 잠금 아래에서 읽는다. 다른 스레드의 `submit` 이 늘어나는 목록을 읽지 않게 워커도 잠금 아래에서 세운다
+        // (워커는 연결을 연 뒤에야 잠금을 기다린다).
+        ScopedLock<mutex> lock{ _mutex };
+        _bStopping = SW_FALSE;
         _listWorker.reserve( static_cast<size_t>( settings._workerCount ) );
         for ( int32 workerIndex = 0; workerIndex < settings._workerCount; ++workerIndex )
         {
@@ -132,8 +132,11 @@ namespace sw
             }
             job->cancel(); // 종료 때문에 실행하지 못한 일이다 — 연결 고장과 다르다
             job->run( closed );
-            ScopedLock<mutex> lock{ _mutex };
-            _listCompleted.push_back( std::move( job ) );
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                _listCompleted.push_back( std::move( job ) );
+            }
+            _jobDone.notify_all(); // 다른 스레드의 `waitCompletions` 가 시한까지 자지 않게 한다
         }
         _settings.reset(); // 비밀값까지 비운다 — 다시 initialize 할 수 있다
         _pDriver.reset();
@@ -162,8 +165,11 @@ namespace sw
         if ( bCancelled )
             rejected->cancel();
         rejected->run( closed );
-        ScopedLock<mutex> lock{ _mutex };
-        _listCompleted.push_back( std::move( rejected ) );
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _listCompleted.push_back( std::move( rejected ) );
+        }
+        _jobDone.notify_all(); // 워커가 끝낸 일과 같다 — 기다리는 쪽을 깨운다
     }
 
     int32 SQLConnectionPool::pollCompletions()
@@ -186,8 +192,10 @@ namespace sw
     {
         {
             UniqueLock<mutex> lock{ _mutex };
+            ++_waiterCount;
             (void)_jobDone.wait_for( lock, std::chrono::milliseconds( deadline.getRemaining().toMilliseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
             { return _listCompleted.empty() == false || _pendingCount == 0; } );
+            --_waiterCount;
         }
         return pollCompletions();
     }
@@ -196,6 +204,12 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _pendingCount;
+    }
+
+    int32 SQLConnectionPool::getWaiterCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _waiterCount;
     }
 
     void SQLConnectionPool::runWorker( int32 workerIndex )

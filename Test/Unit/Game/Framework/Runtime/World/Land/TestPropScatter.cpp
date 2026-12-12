@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 // PropScatterTest — 흩뿌릴 모델 검사(구간 머티리얼: 이름 · 머티리얼 필수, 겹침 거절, 컴포넌트 머티리얼과 함께 적으면 거절, 구간 없는 모델은 컴포넌트 머티리얼)와
 // 비중 고르기 · 배치의 결정성, Placement 채널 마스크 볼륨 비우기. 마스크 테스트만 씬(오브젝트 관리자)을 쓴다. nogpu.
 
@@ -89,6 +91,30 @@ SW_TEST_CASE( PropScatterTest, PlacementIsDeterministic )
         SW_EXPECT_EQUAL( listFirst[index]._modelIndex, listSecond[index]._modelIndex );
         SW_EXPECT_TRUE( listFirst[index]._modelIndex == 0 || listFirst[index]._modelIndex == 1 );
     }
+}
+
+/**
+ * @brief [PropScatterTest] 자리 수가 `kMaxPlacementCount` 를 넘는 영역 · 간격, 무한대 끝은 오류를 남기고 아무것도 놓지 않는다
+ * @details 결함: 칸 번호가 int32 를 넘거나(정의되지 않은 동작) 끝이 무한대여서 루프가 끝나지 않았다. 변이: 상한 검사를 지우면 이 테스트가 끝나지 않는다.
+ */
+SW_TEST_CASE( PropScatterTest, TooManyPlacementsPlaceNothing )
+{
+    SW_EXPECT_LOG( "PropScatter.TooManyPlacements" );
+    sw::PropScatterParams params;
+    params._listModel = { makeTree( "common/models/tree_a.mesh" ) };
+    params._regionMin = sw::float3{ -1.0e6f, 0.0f, -1.0e6f };
+    params._regionMax = sw::float3{ 1.0e6f, 0.0f, 1.0e6f };
+    params._spacing   = 0.5f;
+    params._mode      = sw::PropScatterMode::Fill;
+    sw::vector<sw::PropScatterPlacement> listPlacement;
+    sw::PropScatterPlacement::computePlacements( params, listPlacement );
+    SW_EXPECT_TRUE( listPlacement.empty() );
+
+    params._regionMin = sw::float3{ 0.0f, 0.0f, 0.0f };
+    params._regionMax = sw::float3{ std::numeric_limits<float32>::infinity(), 0.0f, 10.0f };
+    params._mode      = sw::PropScatterMode::Edge;
+    sw::PropScatterPlacement::computePlacements( params, listPlacement );
+    SW_EXPECT_TRUE( listPlacement.empty() );
 }
 
 /**

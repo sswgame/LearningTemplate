@@ -20,9 +20,10 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
+
+#include <limits>
 
 namespace sw
 {
@@ -30,11 +31,24 @@ namespace sw
     {
         struct ShopInternal
         {
-            static int32 roundPrice( float32 value ) { return MathUtil::max( 0, MathUtil::roundToInt<int32>( value ) ); }
+            /** 값 × 배율 × 시세가 int32 를 넘거나 NaN 이면 정수 변환이 정의되지 않은 동작이라, 변환 전에 [0, int32 최댓값] 으로 묶는다. */
+            static int32 roundPrice( float32 value )
+            {
+                if ( MathUtil::isFinite( value ) == false || value <= 0.0f )
+                    return 0;
+                const float64 clamped = MathUtil::min<float64>( value, std::numeric_limits<int32>::max() );
+                return static_cast<int32>( MathUtil::roundToInt<int64>( clamped ) );
+            }
 
             static optional<int32> findSaturationIndex( const ShopState& runtime, const hashed_string& itemID )
             {
                 return VectorUtil::findIndex<int32>( runtime._listSaturatedItem, itemID );
+            }
+
+            /** 판 돈 @p total(0 이상)을 더하면 넘친다. 조각을 꺼내기 전에 봐야 지갑이 거절해도 물건만 사라지지 않는다. */
+            static bool isWalletFull( const Wallet& wallet, const hashed_string& currency, int64 total )
+            {
+                return wallet.getBalance( currency ) > MathUtil::kMaxInt64 - total;
             }
 
             static int32 countPieces( const vector<InventorySlot>& listPiece )
@@ -77,15 +91,20 @@ namespace sw
         return hashed_string( "Gold" );
     }
 
-    void Wallet::add( const hashed_string& currency, int64 amount )
+    bool Wallet::add( const hashed_string& currency, int64 amount )
     {
         if ( amount <= 0 || currency.empty() )
-            return;
+            return false;
         WalletBalance& balance = getOrCreateBalance( currency );
-        // int64 끝에 붙는다 — 넘치는 부호 정수 덧셈은 미정의라 큰 보상(`cheat.money` 9223372036854775807)이 잔액을 음수로 만들었다.
-        balance._amount = MathUtil::kMaxInt64 - amount < balance._amount ? MathUtil::kMaxInt64 : balance._amount + amount;
+        if ( balance._amount > MathUtil::kMaxInt64 - amount ) // int64 넘침은 정의되지 않은 동작이다 — 잔액을 바꾸지 않고 알린다
+        {
+            SW_LOG_ERROR_ID( "Wallet.BalanceOverflow", "wallet refused to add %# %# - the balance %# would overflow", amount, currency.c_str(), balance._amount );
+            return false;
+        }
+        balance._amount += amount;
         ++_revision;
         _eventBuffer.push( WalletEvent{ currency, amount, balance._amount } );
+        return true;
     }
 
     bool Wallet::trySpend( const hashed_string& currency, int64 amount )
@@ -103,14 +122,20 @@ namespace sw
         return true;
     }
 
-    void Wallet::charge( const hashed_string& currency, int64 amount )
+    bool Wallet::charge( const hashed_string& currency, int64 amount )
     {
         if ( amount <= 0 || currency.empty() )
-            return;
+            return false;
         WalletBalance& balance = getOrCreateBalance( currency );
-        balance._amount        = balance._amount < MathUtil::kMinInt64 + amount ? MathUtil::kMinInt64 : balance._amount - amount; // 빚도 int64 끝에 붙는다
+        if ( balance._amount < MathUtil::kMinInt64 + amount )
+        {
+            SW_LOG_ERROR_ID( "Wallet.BalanceOverflow", "wallet refused to charge %# %# - the balance %# would overflow", amount, currency.c_str(), balance._amount );
+            return false;
+        }
+        balance._amount -= amount;
         ++_revision;
         _eventBuffer.push( WalletEvent{ currency, -amount, balance._amount } );
+        return true;
     }
 
     void Wallet::setBalance( const hashed_string& currency, int64 amount )
@@ -140,10 +165,17 @@ namespace sw
 
     void Wallet::validateRead( ValidationContext& context ) const
     {
-        for ( const WalletBalance& balance : _listBalance )
+        for ( size_t index = 0; index < _listBalance.size(); ++index )
         {
+            const WalletBalance& balance = _listBalance[index];
             if ( balance._currency.empty() )
                 context.addError( "wallet holds a currency without a name" );
+            // 잔액을 읽고 바꾸는 길은 같은 이름의 첫 칸만 본다 — 뒤 칸은 화면 · 세이브에만 남는 둘째 잔액이 된다.
+            for ( size_t other = index + 1; other < _listBalance.size(); ++other )
+            {
+                if ( _listBalance[other]._currency == balance._currency )
+                    context.addError( "wallet holds the same currency twice" );
+            }
         }
     }
 
@@ -265,9 +297,11 @@ namespace sw
 
     bool ShopManager::setPriceModifier( const hashed_string& shopID, float32 buyModifier, float32 sellModifier )
     {
-        if ( buyModifier < 0.0f || sellModifier < 0.0f )
+        // NaN · 무한대 배율은 가격 반올림(int32 변환)을 정의되지 않은 동작으로 만든다
+        const bool bBadModifier = MathUtil::isFinite( buyModifier ) == false || MathUtil::isFinite( sellModifier ) == false || buyModifier < 0.0f || sellModifier < 0.0f;
+        if ( bBadModifier )
         {
-            SW_LOG_ERROR_ID( "Shop.ShopStateRefusedPriceModifiers", "ShopManager: refused price modifiers %# / %# for %# - neither may be negative", buyModifier, sellModifier, shopID.c_str() );
+            SW_LOG_ERROR_ID( "Shop.ShopStateRefusedPriceModifiers", "ShopManager: refused price modifiers %# / %# for %# - neither may be negative or non-finite", buyModifier, sellModifier, shopID.c_str() );
             return false;
         }
         ShopState* pRuntime = findRuntimeMutable( shopID );
@@ -366,7 +400,9 @@ namespace sw
         const ShopResult result = evaluateSell( shopID, itemID, count, inventory );
         if ( result != ShopResult::Ok )
             return result;
-        const int64           total = computeSellTotal( shopID, itemID, count );
+        const int64 total = computeSellTotal( shopID, itemID, count );
+        if ( ShopInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
+            return ShopResult::WalletFull;
         vector<InventorySlot> listPiece;
         if ( inventory.takeItem( itemID, count, listPiece ) == false )
             return ShopResult::NotOwned;
@@ -385,7 +421,9 @@ namespace sw
             return result;
         if ( inventory.getSlot( slot )._count < count )
             return ShopResult::NotOwned;
-        const int64           total = computeSellTotal( shopID, itemID, count );
+        const int64 total = computeSellTotal( shopID, itemID, count );
+        if ( ShopInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
+            return ShopResult::WalletFull;
         vector<InventorySlot> listPiece;
         listPiece.push_back( inventory.takeFromSlot( slot, count ) );
         settleSale( shopID, itemID, count, total, std::move( listPiece ), wallet, pOutReceived );
@@ -520,8 +558,12 @@ namespace sw
         int64         total     = 0;
         for ( int32 unitIndex = 0; unitIndex < count; ++unitIndex )
         {
-            total += ShopInternal::roundPrice( unitValue * factor );
-            factor = MathUtil::max( pShop->_minSellFactor, factor - pShop->_saturation );
+            const int64   unitPrice  = ShopInternal::roundPrice( unitValue * factor );
+            const float32 nextFactor = MathUtil::max( pShop->_minSellFactor, factor - pShop->_saturation );
+            if ( nextFactor == factor ) // 시세가 더 내려가지 않으면 남은 개수는 같은 값이다. count 번 도는 대신 곱한다(미리보기가 큰 개수를 물어도 멈추지 않게)
+                return total + unitPrice * ( count - unitIndex );
+            total += unitPrice;
+            factor = nextFactor;
         }
         return total;
     }
@@ -611,7 +653,7 @@ namespace sw
                 io.value( sellFactor );
                 if ( io.isReading() )
                 {
-                    io.check( 0.0f <= sellFactor );
+                    io.check( MathUtil::isFinite( sellFactor ) && 0.0f <= sellFactor );
                     shop._listSellFactor[index] = sellFactor;
                 }
             }
@@ -620,7 +662,8 @@ namespace sw
             io.value( shop._sellModifier );
             io.value( shop._daysSinceRestock );
             // `setPriceModifier` 가 음수 배율을 거절한다 — 상태 바이트도 같다. 음수 값은 팔 때 돈을 내게 하고 살 때 돈을 준다.
-            io.check( 0.0f <= shop._buyModifier && 0.0f <= shop._sellModifier && 0 <= shop._daysSinceRestock );
+            io.check( MathUtil::isFinite( shop._buyModifier ) && MathUtil::isFinite( shop._sellModifier ) && 0.0f <= shop._buyModifier && 0.0f <= shop._sellModifier &&
+                      0 <= shop._daysSinceRestock );
             // 되사기 판매마다 이름(4) + 돈(8) + 조각 수(4), 조각마다 슬롯 하나 — 제작 대기열의 꺼낸 재료와 같은 슬롯 형식
             io.list( shop._listBuyback, uint32( sizeof( uint32 ) + sizeof( int64 ) + sizeof( uint32 ) ), [&]( ShopBuybackEntry& entry )
             {

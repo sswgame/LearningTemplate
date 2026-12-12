@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 namespace sw
 {
     /**
@@ -164,6 +166,23 @@ SW_TEST_CASE( InterpToMovementTest, LoopClosesAndEmptyPathStays )
     SW_EXPECT_NEAR( 1.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 2.5 )._z, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 3.0 )._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( vector<float3>{}, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 1.0 )._x, 1.0e-4f );
+}
+
+/** @brief [InterpToMovementTest] 큰 회전 빠르기 · 짧은 구간 · NaN 시각은 주기 몫을 int64 로 넘기지 않고 처음 자세(0)가 된다 */
+SW_TEST_CASE( InterpToMovementTest, HugePeriodCountsAndNaNSecondsStayAtTheStart )
+{
+    SW_EXPECT_NEAR( 1.0f, InterpToMovementComponent::computeTurn( Radians::fromRadians( 1.0f ), 1.0 ), 1.0e-6f );
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeTurn( Radians::fromRadians( 1.0e30f ), 1.0e6 ) );
+    const float64 nan = std::numeric_limits<float64>::quiet_NaN();
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeTurn( Radians::fromRadians( 1.0f ), nan ) );
+    const vector<float3> listWaypoint{
+        float3{ 6.0f, 0.0f, 0.0f }
+    };
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, nan )._x );
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Loop, nan )._x );
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, nan )._x );
+    // 1 ns 구간에 1e12 초면 주기 몫이 2^53 을 넘는다.
+    SW_EXPECT_EQUAL( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromNanoseconds( 1 ), LoopMode::Loop, 1.0e12 )._x );
 }
 
 /** @brief [InterpToMovementTest] 월드 원점을 옮겨도 바닥은 같은 절대 자리를 지난다 — 시작 자리를 절대로 든다 */

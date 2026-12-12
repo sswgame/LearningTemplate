@@ -127,6 +127,25 @@ SW_TEST_CASE( SQLLocalStoreBackendTest, HostileSlotNameStaysData )
     SW_EXPECT_TRUE( storage->eraseSlot( hostile ) == LocalStoreResult::Ok );
 }
 
+/**
+ * @brief 어떤 봉투보다 큰 값은 꺼내지 않고 Corrupt 다(파일 바닥과 같은 상한). 상한 안의 값은 그대로 읽힌다.
+ * @details 변이: 쿼리의 길이 조건을 지우면 큰 값이 Ok 로 꺼내진다.
+ */
+SW_TEST_CASE( SQLLocalStoreBackendTest, OversizedValueIsCorruptWithoutFetchingIt )
+{
+    unique_ptr<SQLLocalStoreBackend> storage = SQLiteLocalFixture::open( SQLLocalStoreBackend::kMemoryDatabasePath );
+    const vector<uint8>              oversized( LocalSealContext::kMaxEnvelopeSize + 1, uint8{ 0 } );
+    SW_REQUIRE_TRUE( storage->writeSlot( "huge", oversized ) == LocalStoreResult::Ok );
+    vector<uint8> bytes;
+    SW_EXPECT_TRUE( storage->readSlot( "huge", bytes ) == LocalStoreResult::Corrupt );
+    SW_EXPECT_TRUE( bytes.empty() );
+
+    const vector<uint8> largest( LocalSealContext::kMaxEnvelopeSize, uint8{ 7 } );
+    SW_REQUIRE_TRUE( storage->writeSlot( "huge", largest ) == LocalStoreResult::Ok );
+    SW_REQUIRE_TRUE( storage->readSlot( "huge", bytes ) == LocalStoreResult::Ok );
+    SW_EXPECT_EQUAL( largest.size(), bytes.size() );
+}
+
 /** @brief 없는 폴더는 바닥이 만들고, 다시 열면 데이터가 남고 마이그레이션은 다시 돌지 않는다. */
 SW_TEST_CASE( SQLLocalStoreBackendTest, FileDatabaseSurvivesReopening )
 {

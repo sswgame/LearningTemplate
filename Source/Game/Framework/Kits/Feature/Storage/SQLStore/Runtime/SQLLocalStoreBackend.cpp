@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
 
 namespace sw
@@ -62,12 +63,15 @@ namespace sw
 
     LocalStoreResult SQLLocalStoreBackend::readSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
     {
-        const SQLValue arrParam[1] = { SQLValue::makeText( slot ) };
+        // 어떤 봉투보다 큰 값은 DB 에서 꺼내지 않는다(파일 바닥과 같은 상한 — 밖에서 고친 DB 파일 하나가 크기만큼 메모리를 잡지 않게). 큰 값은 NULL 로 온다.
+        const SQLValue arrParam[2] = { SQLValue::makeInt64( static_cast<int64>( LocalSealContext::kMaxEnvelopeSize ) ), SQLValue::makeText( slot ) };
         SQLRowSet      rowSet;
-        if ( _connection->execute( "SELECT bytes FROM sw_local_slot WHERE slot = ?", arrParam, 1, &rowSet ) != SQLResult::Ok )
+        if ( _connection->execute( "SELECT CASE WHEN length( bytes ) <= ? THEN bytes END FROM sw_local_slot WHERE slot = ?", arrParam, 2, &rowSet ) != SQLResult::Ok )
             return LocalStoreResult::IOError;
         if ( rowSet._listRow.empty() )
             return LocalStoreResult::NotFound;
+        if ( rowSet._listRow[0][0]._type == SQLValueType::Null )
+            return LocalStoreResult::Corrupt;
         outEnvelopeBytes = rowSet._listRow[0][0]._bytes.reveal(); // 세이브 봉투는 평범한 바이트로 넘긴다. 행의 그릇은 사라지며 지운다
         return LocalStoreResult::Ok;
     }
@@ -81,7 +85,7 @@ namespace sw
 
     LocalStoreResult SQLLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
     {
-        const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), static_cast<int32>( envelopeBytes.size() ) ),
+        const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), envelopeBytes.size() ),
                                         SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNow().count() ) };
         const SQLResult result      = _connection->execute( "INSERT INTO sw_local_slot ( slot, bytes, written_at_ms ) VALUES ( ?, ?, ? ) "
                                                                  "ON CONFLICT ( slot ) DO UPDATE SET bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",

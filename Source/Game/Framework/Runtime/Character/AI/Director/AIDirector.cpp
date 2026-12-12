@@ -138,7 +138,8 @@ namespace sw
 
     void AIDirector::update( float32 deltaTime )
     {
-        const bool bCannotUpdate = _pProfile == nullptr || _phaseIndex < 0 || deltaTime < 0.0f;
+        // NaN 은 `< 0` 을 빠져 시계 · 긴장도 · 예산을 NaN 으로 만든다(그 뒤 단계 조건이 모두 거짓이 된다)
+        const bool bCannotUpdate = _pProfile == nullptr || _phaseIndex < 0 || MathUtil::isFinite( deltaTime ) == false || deltaTime < 0.0f;
         if ( bCannotUpdate )
             return;
         IAIDirectorIntensityModel& model = getModel();

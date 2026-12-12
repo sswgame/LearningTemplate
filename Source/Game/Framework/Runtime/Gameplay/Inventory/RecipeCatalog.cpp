@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace sw
 {
@@ -193,6 +194,12 @@ namespace sw
         {
             if ( static_cast<int64>( inventory.getItemCount( item._itemID ) ) < static_cast<int64>( item._count ) * count )
                 return CraftResult::MissingInputs;
+        }
+        for ( const auto& item : pRecipe->_outputs.getItems() )
+        {
+            // 결과는 `item._count * count`(int32)로 넣는다 — 넘치면 음수 개수라 재료만 가져가고 아무것도 주지 않는다
+            if ( static_cast<int64>( item._count ) * count > std::numeric_limits<int32>::max() )
+                return CraftResult::InvalidCount;
         }
         return CraftResult::Ok;
     }

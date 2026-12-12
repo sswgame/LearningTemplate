@@ -73,9 +73,9 @@ namespace sw
         void initialize( const AIDirectorIntensityDef* pDef );
         /** @brief 스트레스, 신호, 싸움 시계를 처음으로 돌립니다. 판을 다시 시작할 때 씁니다. */
         void reset();
-        /** @brief Impulse 신호에 @p amount 를 넣습니다. 모르는 신호이거나 Impulse 가 아니면 false 입니다. */
+        /** @brief Impulse 신호에 @p amount 를 넣습니다. 모르는 신호이거나 Impulse 가 아니거나 값이 NaN · 무한대면 false 입니다. */
         bool addSignal( const hashed_string& signalID, float32 amount );
-        /** @brief Rate 와 Level 신호의 지금 값을 정합니다. 모르는 신호이거나 Impulse 면 false 입니다. */
+        /** @brief Rate 와 Level 신호의 지금 값을 정합니다. 모르는 신호이거나 Impulse 거나 값이 NaN · 무한대면 false 입니다. */
         bool setSignal( const hashed_string& signalID, float32 value );
 
         void              update( float32 deltaTime ) override;

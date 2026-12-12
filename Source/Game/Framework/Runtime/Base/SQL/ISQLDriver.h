@@ -60,7 +60,8 @@ namespace sw
 
         static SQLValue makeInt64( int64 value );
         static SQLValue makeText( string_view text );
-        static SQLValue makeBlob( const uint8* pData, int32 size );
+        /** @brief 바이트 값입니다. 길이는 `size()` 그대로 받는다 — int32 로 잘라 받으면 2 GiB 넘는 값이 음수가 되어 빈 바이트로 저장됐다. 드라이버 한도는 드라이버가 거절한다. */
+        static SQLValue makeBlob( const uint8* pData, size_t size );
         string_view     getText() const { return _bytes.revealText(); }
     };
 } // namespace sw

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -740,6 +742,31 @@ SW_TEST_CASE( BlackboardTest, KeysAndTextForTheDebugger )
     SW_EXPECT_EQUAL( string( "#42" ), blackboard.findValue( "mid" )->formatText() );
     SW_EXPECT_EQUAL( string( "-" ), blackboard.findValue( "unset" )->formatText() ); // 선언했지만 두지 않은 값
     SW_EXPECT_TRUE( blackboard.findValue( "undeclared" ) == nullptr );
+}
+
+/**
+ * @brief [BlackboardTest] 이름 쓰기는 NaN · 무한대와 int32 에 들지 않는 정수 값을 거절하고 있던 값을 그대로 둔다
+ * @details 변이: 검사를 지우면 정수 키에 1e10 을 int32 로 바꾸는 정의되지 않은 동작이 돌고 쓰기가 참이 된다.
+ */
+SW_TEST_CASE( BlackboardTest, NameWriteRefusesNumbersTheKeyCannotHold )
+{
+    static constexpr BlackboardKey<int32>   kCountKey{ "count" };
+    static constexpr BlackboardKey<float32> kRangeKey{ "range" };
+    Blackboard                              blackboard;
+    blackboard.declare( kCountKey, kRangeKey );
+    blackboard.set( kCountKey, 7 );
+    blackboard.set( kRangeKey, 2.0f );
+
+    SW_EXPECT_LOG( "Blackboard.NumberOutOfRange" );
+    SW_EXPECT_FALSE( blackboard.setNumberByName( "count", 1.0e10f ) );
+    SW_EXPECT_FALSE( blackboard.setNumberByName( "count", -3.0e9f ) );
+    SW_EXPECT_FALSE( blackboard.setNumberByName( "count", std::numeric_limits<float32>::quiet_NaN() ) );
+    SW_EXPECT_FALSE( blackboard.setNumberByName( "range", std::numeric_limits<float32>::infinity() ) );
+    SW_EXPECT_TRUE( blackboard.get( kCountKey ) == 7 );
+    SW_EXPECT_TRUE( blackboard.get( kRangeKey ) == 2.0f );
+
+    SW_EXPECT_TRUE( blackboard.setNumberByName( "count", -2147483648.0f ) ); // int32 하한은 든다
+    SW_EXPECT_TRUE( blackboard.get( kCountKey ) == std::numeric_limits<int32>::min() );
 }
 
 /** @brief [BlackboardTest] 트리가 이름으로 부르는 키는 붙일 때 선언과 대조한다 — 없는 키 · 종류가 다른 키는 로드 오류다(언리얼 BlackboardData 키 고르기) */

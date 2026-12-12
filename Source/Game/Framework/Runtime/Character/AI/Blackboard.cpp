@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -290,6 +291,14 @@ namespace sw
         if ( pEntry == nullptr || ( pEntry->_kind != BlackboardValueKind::Float && pEntry->_kind != BlackboardValueKind::Int && pEntry->_kind != BlackboardValueKind::Bool ) )
         {
             SW_LOG_ERROR_ID( "Blackboard.NotNumberKey", "blackboard key '%#' is not a declared number key", name.c_str() );
+            return false;
+        }
+        // NaN 은 모든 비교를 거짓으로 만들고, int32 밖의 값을 정수로 바꾸는 것은 정의되지 않은 동작이다(트리의 `AddBlackboard` 가 쌓아 넘길 수 있다).
+        constexpr float32 kInt32Bound = 2147483648.0f;
+        const bool        bOutOfRange = pEntry->_kind == BlackboardValueKind::Int && ( value < -kInt32Bound || value >= kInt32Bound );
+        if ( MathUtil::isFinite( value ) == false || bOutOfRange )
+        {
+            SW_LOG_ERROR_ID( "Blackboard.NumberOutOfRange", "blackboard key '%#' refused %# - the value must be finite and fit the key kind", name.c_str(), value );
             return false;
         }
         pEntry->_value._type = pEntry->_kind;
