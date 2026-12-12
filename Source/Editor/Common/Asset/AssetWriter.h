@@ -138,6 +138,12 @@ namespace sw::editor
             uint64 _hash{ 0 };        ///< 읽은(쓴) 때의 내용
             uint64 _refusedHash{ 0 }; ///< 거절하며 알린 디스크 내용. 같은 내용이면 다음 저장은 덮어쓴다
         };
+        /** @brief 기준과 다른 디스크 내용입니다(`findDiskChange`). */
+        struct DiskChange
+        {
+            size_t           _entryIndex{ 0 }; ///< `_listEntry` 의 그 항목
+            expected<uint64> _hash;            ///< 디스크 내용의 해시. 읽지 못하면 오류(바뀐 것으로 본다)
+        };
 
         /** @brief `save` 의 앞 절반입니다. 확인을 지나면 @p saveTo 로 쓴다. 기준은 부르는 쪽이 적는다. */
         template <typename Func>
@@ -153,6 +159,8 @@ namespace sw::editor
         const Entry* find( string_view path ) const;
         Entry*       find( string_view path );
         void         setBaseline( const DiskPath& path, uint64 hash );
+        /** @brief @p path 가 기준과 다르면 그 항목과 디스크 해시입니다. 기준이 없거나 파일이 없거나 그대로면 빈 값입니다. 바뀜 판정은 이것 하나다. */
+        [[nodiscard]] optional<DiskChange> findDiskChange( const DiskPath& path ) const;
         /** @brief 밖에서 바뀐 파일이면 알리고 false 입니다. */
         [[nodiscard]] bool validateUnchanged( const DiskPath& path );
         /** @brief 확인을 지나고 부모 폴더를 만들면 `Written` 이고 @p outWritable 이 쓰는 경로입니다. */
