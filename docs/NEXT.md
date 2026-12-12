@@ -5,7 +5,6 @@
 ## 00. 진행 중인 물결(2026-12-06)
 
 - w-integ(w-namespace · w-notes 병합 끝)를 메인 폴더에서 처음 검증한다: CMake 다시 구성, 옛 DevFeature DLL 지우기, `MatchState` · `CoasterTrain` 상태 바이트 단위 테스트를 먼저 돌린다. w-notes 의 이어 돌기 설계(`verify_record`)는 실제 preflight 로 한 번도 돌리지 않았다.
-- `Net.loginConnect.mmo` 가 3 번 중 1 번 졌다(77d2637899, `hub_north` frame 26 에서 원격 폰이 씬에서 사라져 `Hub.RemotePawnFloor` 가 1 → 0). 원인을 못 잡았다. `verify-history flaky` 로 흔들림인지 보고, 흔들림이면 원격 폰 생성 · 제거 시점의 넷 복제를 조사한다.
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
   - Cooked 정책 개발 실행은 raw/… 를 못 읽는다. 임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조한다.
