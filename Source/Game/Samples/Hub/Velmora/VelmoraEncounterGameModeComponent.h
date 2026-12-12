@@ -94,7 +94,7 @@ namespace sw
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ActionCombatRoom _room; ///< 지역 배치로 초기화한 새 룸에 읽는다(`valueInitialized`) — 반사 구조체 칸이면 자기 손 본문의 적 · 투사체가 빠진다
         PROPERTY( RuntimeState )
         Countdown _bossDelay{};

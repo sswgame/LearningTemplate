@@ -374,7 +374,7 @@ namespace sw
         vector<PrefabPool> _listPool; ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_listSpawned` 밖이라 `despawnViews` 가 풀째 지운다
         PROPERTY( Transient )
         vector<shared_ptr<BoundAsset>> _listFollowedAsset; ///< 이 판을 열며 받은 에셋(`followAsset`)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 복원 바이트
         PROPERTY( Transient )
         GameSoundQueue _soundQueue; ///< 낼 소리. 오디오는 게임 스레드에서 다루므로 틱 뒤에 낸다

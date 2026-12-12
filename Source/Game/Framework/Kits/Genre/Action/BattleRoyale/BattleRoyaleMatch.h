@@ -193,7 +193,7 @@ namespace sw
         void               pushEvent( BattleRoyaleEvent::Kind kind, optional<int32> player, optional<int32> other, optional<int32> team, int32 value );
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<BattleRoyalePlayer> _listPlayer; ///< 읽는 중 카탈로그 설정으로 사람을 다시 만든 뒤(`initializePlayer`) 읽고, 가방(`Inventory`)은 손 본문 형식이라 손 본문이 싣는다
         // 아래 넷은 보급 상자보다 앞에 둔다. 반사 블록의 끝은 보급 상자 · 판 시각 · 다음 보급 상자다.
         PROPERTY( RuntimeState )

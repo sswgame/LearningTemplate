@@ -398,13 +398,13 @@ namespace sw
         float32    nextRandom() { return _random.nextFloat(); }
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ThemeParkRules _settings; ///< `initialize` 가 넣는 설정이다. 손 본문은 바꿀 수 있는 입장료 칸 하나만 싣는다
         PROPERTY( RuntimeState )
         vector<ParkRide> _listRide{};
         PROPERTY( RuntimeState )
         vector<ParkGuest> _listGuest{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
         PROPERTY( RuntimeState )
         ParkStep       _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수

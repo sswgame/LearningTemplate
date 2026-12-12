@@ -137,9 +137,10 @@ REGISTER_ANNOTATION_FIELD_FN( Property, RepNotify, _repNotify, applyRepNotify, R
 REGISTER_ANNOTATION_FIELD( Property, SaveGame, _bSaveGame, Runtime )
 // 플레이 중에만 의미가 있는 상태 — 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않고, 저작 파일에 있으면 로드 오류다. Transient · Required 와 함께 쓰면 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, RuntimeState, _bRuntimeState, Runtime )
-// 이 형식(이나 기반)의 손 코덱(`serializeState` · `serializeGameState`)이 싣는 값 멤버다 — 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 읽는 중 다시 초기화하는 칸).
-// 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 코덱이 없으면 파서 오류
-REGISTER_ANNOTATION_FIELD( Property, CodecState, _bCodecState, Manual )
+// 이 형식(이나 기반)의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는 값 멤버다(언리얼 커스텀 `Serialize` 자리). 반사로 실을 수 있으면 RuntimeState 를 쓰고,
+// 이 키는 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 주인이 다시 초기화한 뒤 읽는 칸)에만 쓴다.
+// 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 직렬화 함수가 없으면 파서 오류
+REGISTER_ANNOTATION_FIELD( Property, CustomState, _bCustomState, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, Interp, _bInterp, Runtime )
 // 이름 칸(hashed_string 과 그 vector)이 고르는 이름 표의 출처(`PropertyNameSource` 에 올린 이름: CollisionProfile · CollisionChannel · PhysicsMaterial · SortingLayer · NavArea).

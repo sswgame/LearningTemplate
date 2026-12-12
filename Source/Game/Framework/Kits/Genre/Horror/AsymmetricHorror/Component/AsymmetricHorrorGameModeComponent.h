@@ -129,7 +129,7 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         AsymmetricHorrorMatch _match; ///< 같은 카탈로그 · 설정으로 `initialize` 한 새 판에 읽는다(`valueInitialized`)
         PROPERTY( Transient )
         vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇

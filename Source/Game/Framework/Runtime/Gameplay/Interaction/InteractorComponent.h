@@ -198,7 +198,7 @@ namespace sw
         vector<Component*> _listGridTarget; ///< 공간 색인 질의 결과(틱마다 다시 채운다)
         PROPERTY( Transient )
         string _pairedAnimationPath; ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
         vector<uint8> _pendingPairedBytes; ///< 참가자가 준비되기를 기다리는 페어드 진행

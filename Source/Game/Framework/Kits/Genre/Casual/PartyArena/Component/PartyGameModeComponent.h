@@ -135,9 +135,9 @@ namespace sw
         BoundAssetRef<PartyRoundSeries> _pCatalog;
         BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다
         BoundAssetRef<ItemCatalog>      _pItemCatalog; ///< `PartyItem` 조각(게임 범위의 아이템 카탈로그). 아이템 없는 판이면 비었다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         PartyRoundSeries _series; ///< 카탈로그 · 사람 수로 연 뒤에 읽는다(valueInitialized)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         TrampolineArena _arena; ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( Transient )
         vector<TrampolineEvent> _listArenaEvent;

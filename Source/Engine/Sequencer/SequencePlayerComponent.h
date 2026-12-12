@@ -279,7 +279,7 @@ namespace sw
         /** @brief 최근 재생 기록입니다. 저장하지 않는다. */
         PROPERTY( Transient )
         SequencePlaybackHistory _history;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         /** @brief 이벤트 항목 구독자들입니다. 저장하지 않습니다. 코드가 등록하는 것이기 때문입니다. */
         MulticastDelegate<void( const SequenceFiredEvent& )> _sequenceEventMulticast;

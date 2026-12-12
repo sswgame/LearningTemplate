@@ -156,7 +156,7 @@ namespace sw
 
         PROPERTY( Transient )
         FirstPersonLook _look;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         // 눈 자리와 흔들림 위상은 되살린 카메라가 기록과 같은 그림을 내도록 상태로 싣는다(코덱 상태를 받았으면 onBeginPlay 가 지우지 않는다).
         PROPERTY( RuntimeState )

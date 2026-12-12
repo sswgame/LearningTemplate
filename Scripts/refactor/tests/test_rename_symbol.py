@@ -112,7 +112,7 @@ class RenameRuleTest(unittest.TestCase):
             "    PROPERTY( Min = min( 0, 1 ) )\n    bool32 _bHoldFrame : 1;\n"
             "    PROPERTY( Name = \"clips\" )\n    vector<string> _listClipName{};\n"
             "    PROPERTY()\n    AssetRef<Texture>* _pMainTexture{ nullptr };\n"
-            "    PROPERTY( Transient )\n    uint32 _cacheStamp;\n    PROPERTY( CodecState )\n    uint32 _stepIndex;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
+            "    PROPERTY( Transient )\n    uint32 _cacheStamp;\n    PROPERTY( CustomState )\n    uint32 _stepIndex;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
             "    float32 _plainField;\n};\n"
             "struct Other\n{\n    PROPERTY()\n    float32 _holdFrame;\n};\n"
         )

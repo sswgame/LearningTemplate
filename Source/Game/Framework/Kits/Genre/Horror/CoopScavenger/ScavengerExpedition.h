@@ -236,7 +236,7 @@ namespace sw
         void    pushEvent( ScavengerEvent::Kind kind, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ScavengerCrewMember> _listCrew;
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listShipScrap{};
@@ -245,9 +245,9 @@ namespace sw
         const ScavengerCatalog*            _pCatalog;        ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
         const WeatherCatalog*              _pWeatherCatalog; ///< 빌린 날씨 표
         const SpawnTable*                  _pThreatTable;    ///< 빌린 위협 표
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         SpawnDirector _indoorDirector; ///< 내린 단계 · 위성으로 위협 표를 다시 걸고(`initialize`) 손 본문이 읽는다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         SpawnDirector           _outdoorDirector; ///< 위와 같다
         Inventory*              _pShipStorage;    ///< 우주선 창고(빌림)
         Wallet*                 _pWallet;         ///< 빌린 지갑(회사 돈)

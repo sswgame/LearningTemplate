@@ -403,7 +403,7 @@ namespace sw
         vector<RestaurantCustomer> _listCustomer{};
         PROPERTY( RuntimeState )
         deque<KitchenOrder> _listOrder{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<MenuEntry> _listMenu; ///< 카탈로그 요리마다 하나 — 저장한 항목을 요리 id 로 짝짓는 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<StationSlot> _listStation{};

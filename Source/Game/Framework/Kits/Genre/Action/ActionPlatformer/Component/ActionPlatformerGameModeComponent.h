@@ -136,11 +136,11 @@ namespace sw
         PlatformTileMap _map;
         PROPERTY( Transient )
         ActionTerrainGrid _terrain;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ActionPlatformerBody _body;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ActionStageRun _run;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         RespawnFlow _respawn; ///< 규칙은 스테이지의 `<Respawn>`
         PROPERTY( Transient )
         vector<RespawnSpawnPoint> _listSpawnPoint; ///< 시작 지점 하나(`start`)

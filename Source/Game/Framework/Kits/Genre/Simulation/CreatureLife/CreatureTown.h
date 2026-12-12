@@ -284,9 +284,9 @@ namespace sw
         [[nodiscard]] bool isEveryLinkValid() const;
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<hashed_string> _listObject; ///< 셀마다의 오브젝트 id 이다(`_topology` 의 타일 번호). 빈 id 는 빈 셀이다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<HabitatInstance> _listHabitat;
         PROPERTY( RuntimeState )
         vector<TownCreature> _listCreature{}; ///< 온 순서
@@ -302,7 +302,7 @@ namespace sw
         ReputationState*           _pReputation; ///< 빌린 평판이다(호감도 — `initialize` 뒤 늘 있다)
         QuestLog*                  _pQuestLog;   ///< 빌린 부탁 일지(`initialize` 뒤 늘 있다)
         const WorldClock*          _pClock;      ///< 빌린 시계이다(날 — `initialize` 뒤 늘 있다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         GridTopology _topology;
         PROPERTY( Transient )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 동작)

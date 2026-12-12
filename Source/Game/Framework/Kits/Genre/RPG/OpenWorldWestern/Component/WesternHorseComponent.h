@@ -76,11 +76,11 @@ namespace sw
         PROPERTY( Category = "Horse", DisplayName = "Game Hours Per Second", Min = 0.0, Tooltip = "Game time that passes per real second (core drain, brush cooldown)" )
         float32 _gameHoursPerSecond{ 0.0f };
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         WesternHorse _horse;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 말을 열기 전에 받은 상태
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bOpened : 1; ///< 말을 열고 탈것 컴포넌트에 빌려 주었다
         PROPERTY( Transient )
         uint8                  _bFailed  : 1; ///< 열지 못했다(오류를 남겼다 — 다시 시도하지 않는다)

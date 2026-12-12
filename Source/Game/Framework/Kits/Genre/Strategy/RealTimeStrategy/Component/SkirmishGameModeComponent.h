@@ -137,7 +137,7 @@ namespace sw
 
         BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
         CommanderDebugSource             _commanderDebugSource; ///< `REFLECT_INTERFACE` 포트
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         SkirmishMatch _match;
         PROPERTY( Transient )
         vector<RTSEvent> _listStepEvent; ///< 이번 걸음의 알림 — 읽으면 비운다

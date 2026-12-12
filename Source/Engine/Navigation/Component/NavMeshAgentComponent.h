@@ -189,7 +189,7 @@ namespace sw
         PROPERTY( Transient )
         NavMeshAgentMover         _mover;
         SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float3 _destination;
         PROPERTY( Transient )
         float3 _pendingWarp;
@@ -230,7 +230,7 @@ namespace sw
         uint32 _routeReplanCount; ///< `getRouteReplanCount`
         PROPERTY( Transient )
         NavMoveStatus _moveStatus;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bHasDestination : 1;
         PROPERTY( Transient )
         uint8 _bDestinationDirty : 1; ///< 다음 갱신에 군중에 넣을 목적지 · 멈춤

@@ -94,9 +94,9 @@ namespace sw
          * @details 선언이 필요한 값 멤버에는 반사 표에 없는 형식(리소스 · atomic · 여러 비트 필드)도 있어 칸으로 만들 수 없다. 칸으로 읽히는 `Transient` 값은 쓰임을 적은 키
          *          (`ReadOnly` · `Watch` · `Interp` …)를 함께 적는다.
          */
-        inline constexpr const utf8* kTransientKey  = "Transient";
-        inline constexpr const utf8* kCodecStateKey = "CodecState";
-        /** @brief `PROPERTY( CodecState )` 멤버를 싣는 메서드 이름입니다(상태 코덱 · 디렉터의 본문). */
+        inline constexpr const utf8* kTransientKey   = "Transient";
+        inline constexpr const utf8* kCustomStateKey = "CustomState";
+        /** @brief `PROPERTY( CustomState )` 멤버를 싣는 손 직렬화 메서드 이름입니다(컴포넌트 · 값 형식의 `serializeState`, 게임 모드 디렉터의 `serializeGameState`). */
         inline constexpr const utf8* kSerializeStateMethod     = "serializeState";
         inline constexpr const utf8* kSerializeGameStateMethod = "serializeGameState";
         /** @brief 비트필드의 남는 비트 이름 머리입니다 — 값이 아니라 상태 선언을 묻지 않는다. */
@@ -145,7 +145,7 @@ namespace sw
          */
         inline constexpr const utf8* kArrNameFieldType[] = { "sw::basic_hashed_string", "sw::DataPath", "sw::AssetID", "sw::TagID", "sw::FlagName", "sw::AssetRef" };
         /**
-         * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CodecState )`)을 묻지 않는다
+         * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CustomState )`)을 묻지 않는다
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorValidationInternal::hasStateValue`).
          */
         inline constexpr const utf8* kArrNonStateType[] = { "sw::Subscription", "sw::SubscriptionListImpl", "sw::Delegate", "sw::MulticastDelegateImpl",

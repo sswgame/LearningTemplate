@@ -107,7 +107,7 @@ namespace sw
         hashed_string _siteLostSound;
 
         BoundAssetRef<ConquestCatalog> _pCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ConquestSimulation _world;
         ConsumerLease      _eventLease;
         PROPERTY( Transient )

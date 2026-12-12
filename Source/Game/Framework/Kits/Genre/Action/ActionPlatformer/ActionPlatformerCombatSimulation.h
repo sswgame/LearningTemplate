@@ -130,7 +130,7 @@ namespace sw
         const ActionPlatformerCatalog* _pCatalog;
         const MoveCatalog*             _pMoves;
         const ActionComboDef*          _pCombo;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MoveTimeline _timeline; ///< 손 본문이 싣는다 — 기술을 `initialize` 의 기술 표에서 id 로 다시 찾는다
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{}; ///< 값 코덱(탄 수치 · id 검사)이 싣고, 편 · 화면 평면은 손 본문이 읽은 뒤 본다
@@ -146,7 +146,7 @@ namespace sw
         int32 _parryFrames{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _hitstopFrames{ 0 };
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bGunEquipped; ///< 손 본문이 지금 값과 같은지만 본다(`equipGun` 이 정한다 — 읽어 덮지 않는다)
     };
 } // namespace sw

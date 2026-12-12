@@ -108,9 +108,9 @@ namespace sw
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Jump Button", Tooltip = "Intent button that hops" )
         hashed_string _jumpButton{};
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         KinematicVehicleMotor _motor;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 튜닝을 읽기 전에 받은 복원 바이트
         PROPERTY( Transient )
         PhysicsGround _ground;

@@ -218,17 +218,17 @@ namespace sw
         };
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         unordered_set<hashed_string> _uniqueSeenMonster;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         unordered_set<hashed_string> _uniqueReadDocument;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         unordered_set<hashed_string> _uniqueClue;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         unordered_set<hashed_string> _uniqueSolvedPuzzle;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<SequenceState> _listSequence; ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorClueLink> _listClueLink{};

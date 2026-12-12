@@ -554,9 +554,9 @@ namespace sw
         CharacterBoneArray _bodyBones; ///< 지난 포즈(모델 공간). 소켓 질의가 읽는다
         PROPERTY( Transient )
         vector<SpawnedPart> _listSpawnedPart;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ReleasedPart> _listReleasedPart; ///< 물리로 떨어져 놓은 부품(놓은 차례). 해석에서 빠져도 바디가 살아 있다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<SlotOverride> _listSlotOverride;
         PROPERTY( Transient )
         vector<hashed_string> _listHiddenSlot; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
@@ -564,10 +564,10 @@ namespace sw
         vector<hashed_string> _listRigUnit; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
         PROPERTY( Transient )
         TComponentHandle<SkeletalMeshComponent> _taskUnit; ///< 단계 작업을 등록한 몸 유닛
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         AppearanceSelection       _selection;        ///< 선택 입히기의 선택(`applySelection` · `previewSelection` — `_bSelectionSet` 일 때만 쓴다)
         const AppearanceDatabase* _pPreviewDatabase; ///< 미리보기 입히기의 데이터(빌린 것). 있으면 게임 서비스를 보지 않고 구운 메시 캐시를 건너뛴다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore;            ///< 시작 전에 받은 세이브 상태
         Subscription         _reloadSubscription; ///< 외형 데이터 다시 읽기의 구독(플레이 중에만). 데이터 서비스가 먼저 사라지면 무효가 된다
         PROPERTY( Transient )
@@ -608,7 +608,7 @@ namespace sw
         uint8 _bMeshApplyQueued : 1; ///< 다 읽은 조립의 걸기를 틱 뒤로 미뤄 두었다 — 그동안 원본 내용 id 가 아직 없어 낡음 판정을 하지 않는다
         PROPERTY( Transient )
         uint8 _bPartsStripped : 1; ///< 풀 반환이 부품을 걷었다 — 다음 조립까지 다시 켜진 틱이 입힌다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8                  _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
         [[maybe_unused]] uint8 _reservedFlags : 5;
         PROPERTY( Transient )

@@ -163,7 +163,7 @@ namespace sw
         BoundAssetRef<WeaponCatalog>     _pWeapons;
         BoundAssetRef<ProjectileCatalog> _pProjectiles;
         BoundAssetRef<MoveCatalog>       _pMoves;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MechArenaSimulation _world; ///< 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다

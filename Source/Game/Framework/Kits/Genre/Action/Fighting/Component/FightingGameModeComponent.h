@@ -139,7 +139,7 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<FighterCatalog> _pCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         FightingMatch _match; ///< 같은 캐릭터로 다시 연 대전에 읽는다(`valueInitialized`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다

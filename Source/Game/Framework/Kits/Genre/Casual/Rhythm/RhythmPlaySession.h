@@ -196,7 +196,7 @@ namespace sw
     private:
         PROPERTY( Transient )
         RhythmPlayRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<LaneQueue> _listLane; ///< 노트 목록은 채보에서 다시 만들고, 판정 위치 · 누르는 노트만 채보와 맞춰 보며 손으로 싣는다
         PROPERTY( RuntimeState, Min = 0 )
         vector<int32> _listGradeCount{}; ///< 판정기의 창 순서(좁은 것부터)를 따른다

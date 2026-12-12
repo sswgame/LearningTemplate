@@ -247,13 +247,13 @@ namespace sw
         BoundAssetRef<ItemCatalog>       _pItemCatalog;    ///< 게임 범위의 아이템 카탈로그
         shared_ptr<const WeatherCatalog> _pWeatherCatalog; ///< 월드 상태가 쥔 것과 같은 판(스냅숏 — 날씨 상태가 그 판의 항목을 가리킨다)
         // 아래 넷은 손 본문이 `initializeExpedition` 으로 다시 연 뒤에 읽는다. 반사 칸은 그보다 먼저 읽혀 다시 열기가 지운다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         Wallet _wallet; ///< 한 판의 회사 돈(원정이 빌린다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         GameFlags _flags; ///< 한 판의 문 잠금(원정이 빌린다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         Inventory _storage; ///< 우주선 창고(원정이 빌린다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         ScavengerExpedition _expedition;
         PROPERTY( Transient )
         vector<ScavengerCommand> _listCommand; ///< 승무원마다 받아 둔 입력 — 클라이언트가 프레임마다 덮으므로 싣지 않는다

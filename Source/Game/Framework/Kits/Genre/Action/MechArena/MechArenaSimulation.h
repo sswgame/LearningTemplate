@@ -357,9 +357,9 @@ namespace sw
         void pushEvent( MechArenaEvent::Kind kind, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MechArenaRules _settings; ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<MechPilot> _listPilot; ///< 덱 · 스킬 정의 포인터 ↔ id 와 Runtime 형식(체력 기계 · 무기 상태)이 들어 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<hashed_string> _listTeamName{};
@@ -367,7 +367,7 @@ namespace sw
         NotificationBuffer<MechArenaEvent> _eventBuffer;
         PROPERTY( Transient )
         vector<LockOnCandidate> _listCandidateScratch;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MatchState               _match;        ///< 반사 칸으로 읽은 시작 깃발로 설정을 골라 다시 연(`initialize` 가 상태를 비운다) 뒤에 읽어야 해서 손 본문이 싣는다
         const MechCatalog*       _pMechCatalog; ///< 빌린 카탈로그 — 넷은 `initialize` 가 함께 정한다(조종사는 그 뒤에만 들어와 조종사가 있으면 늘 있다)
         const WeaponCatalog*     _pWeaponCatalog;

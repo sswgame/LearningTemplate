@@ -265,9 +265,9 @@ namespace sw
         bool isPhaseFinished() const;
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<const SRPGTerrainDef*> _listTerrain; ///< 셀마다의 지형이다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<SRPGUnit> _listUnit;
         PROPERTY( Transient )
         NotificationBuffer<SRPGEvent> _eventBuffer;
@@ -276,7 +276,7 @@ namespace sw
         PROPERTY( Transient )
         SRPGRules          _settings;
         const SRPGCatalog* _pCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         GridTopology _topology; ///< 설정 값 — 읽기는 같은 크기인지만 본다(io.expect)
         PROPERTY( Transient )
         LandBinding _land; ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)

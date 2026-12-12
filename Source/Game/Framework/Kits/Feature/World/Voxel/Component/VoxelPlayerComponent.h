@@ -169,9 +169,9 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Place Sound" )
         hashed_string _placeSound;
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         VoxelBody _body;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         VoxelHotbar _hotbar;
         PROPERTY( Transient )
         VoxelRayHit _target;
@@ -179,7 +179,7 @@ namespace sw
         vector<BlockEdit> _listPendingEdit;
         PROPERTY( Transient )
         GameSoundQueue _soundQueue; ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 상태
         PROPERTY( Transient )
         IntentSlots _intentSlots;
@@ -195,7 +195,7 @@ namespace sw
         uint32 _placedCount{ 0 };
         PROPERTY( Transient )
         uint8 _bHasTarget : 1;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bBodyPlaced : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
         PROPERTY( Transient )
         uint8                  _bFlushScheduled : 1;

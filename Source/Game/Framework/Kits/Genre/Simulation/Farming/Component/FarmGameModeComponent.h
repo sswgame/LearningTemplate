@@ -250,9 +250,9 @@ namespace sw
         BoundAssetRef<CropCatalog> _pCropCatalog;
         PROPERTY( Transient )
         ItemCatalog _itemCatalog; ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         FarmField _field; ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         FarmShippingBin _shipment; ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
         PROPERTY( Transient )
         vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다

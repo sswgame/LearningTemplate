@@ -411,7 +411,7 @@ namespace sw
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<KartRacer> _listRacer;
         PROPERTY( Transient )
         NotificationBuffer<KartRaceEvent> _eventBuffer;

@@ -664,7 +664,7 @@ namespace sw
         PROPERTY( RuntimeState )
         AnimationParameterSet        _parameters{}; ///< 게임 코드가 쓰는 파라미터 그 자체다(트리거 포함) — 비추지 않고 바로 싣는다
         SharedAssetRef<AnimationSet> _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         /** @brief 시작 때 요청한 클립 하나입니다. */
         struct ClipLoad

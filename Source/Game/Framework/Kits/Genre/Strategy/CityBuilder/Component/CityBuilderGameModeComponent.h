@@ -108,7 +108,7 @@ namespace sw
         GameSpeedRange _speedRange{};
 
         BoundAssetRef<CityCatalog> _pCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         CitySimulation _city;           ///< 파생의 상태 본문(`serializeGameState`)이 싣는다
         ConsumerLease  _cityEventLease; ///< 도시 이벤트를 꺼내는 표(이 디렉터 하나만 꺼낸다)
         PROPERTY( Transient )

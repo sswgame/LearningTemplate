@@ -271,11 +271,11 @@ namespace sw
         int32           getRoadComponent( const int2& tile ) const;
 
     private:
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<CityTile> _listTile;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<CityBuilding> _listBuilding;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<CityWalker> _listWalker;
         PROPERTY( Transient )
         NotificationBuffer<CityEvent> _eventBuffer;
@@ -295,7 +295,7 @@ namespace sw
         float32 _floodFertility{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _wageDebt{ 0.0f };
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         GridTopology _topology;
         PROPERTY( Transient )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 동작)

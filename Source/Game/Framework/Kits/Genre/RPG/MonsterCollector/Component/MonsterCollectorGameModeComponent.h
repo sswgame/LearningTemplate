@@ -198,9 +198,9 @@ namespace sw
 
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterStorage _storage;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         MonsterBattle _battle;
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다

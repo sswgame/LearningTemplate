@@ -253,7 +253,7 @@ namespace sw
 
         PROPERTY( Transient )
         Gimmick _circuit;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
         vector<Binding> _listBinding;

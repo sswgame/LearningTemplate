@@ -388,17 +388,17 @@ namespace sw
         vector<ArenaFloor> _listFloor; ///< 움직이는 바닥(번호 차례)
         PROPERTY( RuntimeState )
         vector<ShooterFloorStep> _listFloorStep{}; ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         float64 _floorStepStartSeconds; ///< 지난 프레임의 바닥 시각(다음 걸음의 시작). 바닥 장치의 씬 시각이라 판을 다시 열 때(`resetRuntimeState`) 0 으로 되돌리면 안 된다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ShooterEnemyView>            _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
         shared_ptr<const AIDirectorProfile> _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
         BoundAssetRef<SpawnTable>           _pTable;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         AIDirector _director;
         PROPERTY( Transient )
         vector<AIDirectorEvent> _listDirectorEvent;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<EnemyRecord> _listEnemy; ///< 상태에는 `RestoredEnemy` 로 싣고 읽은 것은 다음 플러시가 다시 세운다
         PROPERTY( Transient )
         PrefabPool _effectPool;
@@ -418,7 +418,7 @@ namespace sw
         MaterialTintCache _tintCache; ///< 효과 색(같은 색은 나눠 쓴다).
         PROPERTY( Transient )
         GameObjectHandle _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트(스폰한 것이며 정리할 목록에 들어 있다).
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ShooterPlayerView> _listPlayerView; ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다. 상태에는 발 · 생사만 싣는다
         PROPERTY( Transient )
         vector<GameObjectHandle> _listPlayerScratch;
@@ -432,7 +432,7 @@ namespace sw
         uint32 _killCount{ 0 };
         PROPERTY( Transient )
         AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         IDAllocator<uint32> _enemyNetIDAllocator; ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터). 짝 열쇠라 판을 다시 열어도(`resetRuntimeState`) 되돌리지 않는다
         PROPERTY( Transient )
         int8 _appliedAutoPlay; ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
@@ -440,7 +440,7 @@ namespace sw
         uint8 _bSpawnEnemies : 1;
         PROPERTY( Transient )
         uint8 _bAmmoPending : 1; ///< 탄 보상. 틱이 끝난 뒤 플레이어 탄을 채운다.
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bPacingReady : 1; ///< 프로필과 스폰 테이블을 읽었다.
         PROPERTY( Transient )
         uint8                  _bReplica : 1; ///< 네트 클라이언트의 월드다(판을 돌리지 않고 스냅샷의 적을 그린다)

@@ -297,11 +297,11 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Fell Sound" )
         hashed_string _enemyFellSound;
 
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ArenaUnit> _listUnit; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ArenaUnitView> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<ProjectileCargo> _listProjectileCargo; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
         PROPERTY( Transient )
         vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)

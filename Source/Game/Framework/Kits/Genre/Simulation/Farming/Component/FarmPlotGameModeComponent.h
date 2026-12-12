@@ -92,7 +92,7 @@ namespace sw
         float32 _fastTimeScale{ 8.0f };
 
         BoundAssetRef<CropCatalog> _pCropCatalog;
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         FarmField _field; ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
         PROPERTY( Transient )
         GameSpeedControl _speed; ///< 배속(빨리 감기를 누르는 동안 `_fastTimeScale`) — 공유 시계와 시뮬레이션이 같은 값을 받는다

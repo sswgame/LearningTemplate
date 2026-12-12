@@ -377,7 +377,7 @@ namespace sw
         unique_ptr<IFracturePhysics>       _physics;
         FractureLeafShapeTableSubsystem*   _pLeafShapeTable; ///< 등록된 씬의 잎 셰이프 표(등록되지 않았으면 nullptr)
         SharedAssetRef<DestructionProfile> _pProfile;        ///< 상태를 시작할 때 받은 프로필(공유 캐시의 한 벌). 구조 상태는 그때의 값을 따로 든다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DestructionState _state;
         PROPERTY( Transient )
         DestructionEventLog _eventLog;
@@ -391,7 +391,7 @@ namespace sw
         BoundedLockedSwapQueue<FracturePendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다). 용량 `FractureNetworkSync::kMaxPendingDamage`
         PROPERTY( Transient )
         vector<PhysicsBodyHandle> _listLeafStaticBody; ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<FractureGroupState> _listRuntime; ///< 그룹 번호 오름차순이다.
         PROPERTY( Transient )
         vector<BoneTransform> _listPiecePose; ///< 잎마다 본 로컬 변환이다.
@@ -425,7 +425,7 @@ namespace sw
         uint32 _stillFrameCount; ///< 움직인 것이 없었던 연속 프레임 수다(베이크 판정).
         PROPERTY( Transient )
         AssetReloadWatch<DestructionProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         uint8 _bStateReady;
         PROPERTY( Transient )
         uint8 _bFractured;

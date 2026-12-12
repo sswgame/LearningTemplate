@@ -271,7 +271,7 @@ namespace sw
         BoundAssetRef<LootCatalog>         _pLootCatalog; ///< 전리품 지점 · 보급 상자가 있을 때만 있다
         PROPERTY( Transient )
         BattleRoyaleSceneTerrain _terrain; ///< 판(`_match`)이 빌린다 — 먼저 만들고 나중에 사라진다
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         BattleRoyaleMatch _match; ///< 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
         PROPERTY( Transient )
         BattleRoyaleFlightPath _flightPath; ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
@@ -279,7 +279,7 @@ namespace sw
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
         GameRandom _random{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<Person> _listPerson; ///< 낙하 수치(카탈로그)와 든 총(무기 표)을 먼저 세운 뒤 읽으므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<BattleRoyaleGroundItem> _listGroundItem{}; ///< 개수 바닥 1 은 `BattleRoyaleGroundItem::_count` 의 `PROPERTY( Min )` 이 본다

@@ -162,7 +162,7 @@ namespace sw
         vector<hashed_string> _listSeveredRegion{};
 
         SharedAssetRef<FitTables> _pRegionTable; ///< 영역 표(공유 캐시의 한 벌). 받지 못했으면 nullptr
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         vector<SeveredPiece> _listPiece;
         Subscription         _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
         Subscription         _meshSubscription;     ///< 유닛 메시 사건 구독(`handleSkinnedMeshResolved`)

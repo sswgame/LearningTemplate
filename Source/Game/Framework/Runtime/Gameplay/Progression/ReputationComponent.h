@@ -77,7 +77,7 @@ namespace sw
         shared_ptr<const ReputationCatalog> _pBoundCatalog; ///< 평판이 가리키는 판
         PROPERTY( RuntimeState )
         ReputationState _reputation{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore _restore;
         PROPERTY( Tooltip = "Open without a reputation catalog at begin play - only for scenes without a kit director (the hub); a director opens it with its own catalog" )
         uint8                  _bOpenAtBeginPlay : 1;

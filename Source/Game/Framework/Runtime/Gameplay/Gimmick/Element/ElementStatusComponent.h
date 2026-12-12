@@ -76,7 +76,7 @@ namespace sw
 
         PROPERTY( RuntimeState )
         ElementGrid _grid{};
-        PROPERTY( CodecState )
+        PROPERTY( CustomState )
         DeferredStateRestore                 _restore; ///< 테이블을 읽기 전에 받은 복원 바이트
         shared_ptr<const ElementRuleCatalog> _pTable;  ///< `_grid` 가 가리키는 공유 테이블(쥔 동안 산다)
         PROPERTY( Transient )
