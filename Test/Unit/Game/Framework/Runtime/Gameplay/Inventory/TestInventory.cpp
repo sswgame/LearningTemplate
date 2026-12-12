@@ -181,6 +181,59 @@ SW_TEST_CASE( InventoryTest, ShrunkSlotCountMovesExtraItemsToOverflow )
 }
 
 /**
+ * @brief [InventoryTest] 꾸민 아이템(인스턴스 상태)은 같은 id 의 칸과 겹치지 않는다. 넣기 · 옮기기 · 정렬 · 자리 판정 모두 같고, 여러 개인 꾸민 묶음은 개수를 잃지 않는다
+ * @details 결함: `addItem` 이 꾸민 칸에 평범한 화살을 쌓아 꾸미기를 퍼뜨렸고, `moveSlot` · `sortSlots` 가 꾸민 칸을 평범한 칸에 합쳐 꾸미기를 잃었다.
+ *          `addStack` 은 꾸민 묶음을 1 개로 줄이고 true 를 돌려 나머지가 사라졌다.
+ */
+SW_TEST_CASE( InventoryTest, CustomizedItemNeverStacksWithPlainOnes )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::CustomizationValueSet dye;
+    dye.setColor( sw::hashed_string( "Primary" ), sw::float4{ 0.9f, 0.1f, 0.1f, 1.0f } );
+    dye.setSchemaVersion( 1 );
+    sw::InventorySlot dyedArrow;
+    dyedArrow._itemID = kArrow;
+    dyedArrow._count  = 1;
+    SW_REQUIRE_TRUE( dyedArrow.setCustomization( dye ) );
+
+    sw::Inventory inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( catalog, 3 ) );
+    SW_REQUIRE_EQUAL( 20, inventory.addItem( kArrow, 20 ) ); // 0 번 칸이 가득
+    SW_REQUIRE_TRUE( inventory.addStack( dyedArrow ) );      // 1 번 칸
+    SW_EXPECT_FALSE( inventory.hasRoomFor( kArrow, 21 ) );   // 꾸민 칸의 남은 자리(19)는 세지 않는다. 빈 2 번 칸(20)만
+    SW_EXPECT_TRUE( inventory.hasRoomFor( kArrow, 20 ) );
+    SW_EXPECT_EQUAL( 3, inventory.addItem( kArrow, 3 ) );
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 3, inventory.getSlot( 2 )._count );
+    SW_EXPECT_TRUE( inventory.getSlot( 2 ).hasInstanceState() == false );
+
+    SW_EXPECT_TRUE( inventory.moveSlot( 1, 2 ) ); // 합치지 않고 자리만 바꾼다
+    SW_EXPECT_EQUAL( 3, inventory.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 2 )._count );
+    SW_EXPECT_TRUE( inventory.getSlot( 2 ).hasInstanceState() );
+
+    inventory.sortSlots();
+    int32 dyedCount = 0;
+    for ( int32 slot = 0; slot < inventory.getSlotCount(); ++slot )
+    {
+        dyedCount += inventory.getSlot( slot ).hasInstanceState() ? inventory.getSlot( slot )._count : 0;
+    }
+    SW_EXPECT_EQUAL( 1, dyedCount );
+    SW_EXPECT_EQUAL( 24, inventory.getItemCount( kArrow ) );
+
+    sw::Inventory other;
+    SW_REQUIRE_TRUE( other.initialize( catalog, 2 ) );
+    dyedArrow._count = 3;
+    SW_EXPECT_TRUE( other.addStack( dyedArrow ) );
+    SW_EXPECT_EQUAL( 3, other.getItemCount( kArrow ) );
+    SW_EXPECT_TRUE( other.getSlot( 0 ).hasInstanceState() );
+    dyedArrow._count = 25; // 빈 칸 하나(20)에 다 들지 않는다 — 넣지 않는다
+    SW_EXPECT_FALSE( other.addStack( dyedArrow ) );
+    SW_EXPECT_EQUAL( 3, other.getItemCount( kArrow ) );
+}
+
+/**
  * @brief [CraftingTest] 닳은 장비가 재료인 작업을 대기열에 넣었다 취소하면 같은 내구도로 돌아온다(새것이 되지 않는다, 감사 G-3). 저장 · 복원한 대기열도 같다
  */
 SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
