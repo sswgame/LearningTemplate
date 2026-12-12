@@ -1,6 +1,12 @@
 <AssetMeta _guid="e7b2bb35aba53bcb3c7cf1b1638181c7" _source="commontree_2.gltf">
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="ae149e071f6ac062c3df46adab584c11" />
+		<AssetImportOutput _name="/commontree_2.impostor_albedo.astc.dds" _guid="88a40fd64183f440383309921776b739" />
+		<AssetImportOutput _name="/commontree_2.impostor_albedo.dds" _guid="af92dfe8b2c850ababf643e36b37d574" />
+		<AssetImportOutput _name="/commontree_2.impostor_albedo.etc2.dds" _guid="221f5da98a05a5c9b2203cec7d4e8e90" />
+		<AssetImportOutput _name="/commontree_2.impostor_normal.astc.dds" _guid="4461669cc6f9cddfcf84daca6582ba55" />
+		<AssetImportOutput _name="/commontree_2.impostor_normal.dds" _guid="65ba4366b0fc1104b89bdbcbfdc31aad" />
+		<AssetImportOutput _name="/commontree_2.impostor_normal.etc2.dds" _guid="a96670633abc045e42e4e882f217c63a" />
 		<AssetImportOutput _name="/commontree_2.prefab.xml" _guid="5401b5508499fd6800b39135c07dc22a" />
 		<AssetImportOutput _name="/materials/bark_normaltree.material" _guid="033e0e56e282fe539fc8009e94f288b2" />
 		<AssetImportOutput _name="/materials/leaves_normaltree.material" _guid="9b2bd000096b5fffacca672cf9174791" />

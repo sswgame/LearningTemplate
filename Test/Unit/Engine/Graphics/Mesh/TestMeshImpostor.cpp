@@ -6,6 +6,7 @@
 #include "Engine/Asset/BakeStageList.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -202,4 +203,16 @@ SW_TEST_CASE( MeshImpostorTest, ChunkRoundTrips )
     MeshAssetData readPlain{};
     SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( plainBytes.data(), plainBytes.size(), readPlain ) );
     SW_EXPECT_EQUAL( 0u, readPlain._impostor._framesPerAxis );
+}
+
+/** @brief [MeshImpostorTest] 프로젝트 규칙표(`Config/Dev/AssetIdentity.json`)가 아틀라스 두 장을 모델 원본의 산출물로 푼다 — 접미사가 표에 없으면 텍스처 원본만 후보라 원본 없는 산출물이 된다 */
+SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
+{
+    const vector<string> listSourceID{ "raw/common/models/tree.gltf" };
+    const vector<string> listOutputID{ MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) };
+    vector<size_t>       listSourceIndex;
+    AssetIdentityRules::getProjectRules().matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
+    SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );
 }

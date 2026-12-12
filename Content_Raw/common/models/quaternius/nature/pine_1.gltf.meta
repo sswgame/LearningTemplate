@@ -3,6 +3,12 @@
 		<AssetImportOutput _name=".mesh" _guid="db37905794be27aea29a047e1bf1324d" />
 		<AssetImportOutput _name="/materials/bark_normaltree.material" _guid="6583b116852fbc490bf37b45c9447ffa" />
 		<AssetImportOutput _name="/materials/leaves_pine.material" _guid="c1e5a10484a1efd970721266a0f96b23" />
+		<AssetImportOutput _name="/pine_1.impostor_albedo.astc.dds" _guid="54317cf22eafe9d25c3f911903d04569" />
+		<AssetImportOutput _name="/pine_1.impostor_albedo.dds" _guid="186b13fac44324f4642d13279036f4a6" />
+		<AssetImportOutput _name="/pine_1.impostor_albedo.etc2.dds" _guid="251347639e6deb3b449b28a8d230d889" />
+		<AssetImportOutput _name="/pine_1.impostor_normal.astc.dds" _guid="ecb622f99a8054610470b078c99ae303" />
+		<AssetImportOutput _name="/pine_1.impostor_normal.dds" _guid="4ffa10054c7e0908f5d521ceac1c0c62" />
+		<AssetImportOutput _name="/pine_1.impostor_normal.etc2.dds" _guid="df91b0e248d6737ef43e4836e9ea23b1" />
 		<AssetImportOutput _name="/pine_1.prefab.xml" _guid="8d86fc594309400ee6223f9f7e029bfd" />
 	</_listOutput>
 </AssetMeta>
