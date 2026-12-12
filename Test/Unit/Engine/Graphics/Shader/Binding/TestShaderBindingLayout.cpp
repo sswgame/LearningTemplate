@@ -452,7 +452,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
 
 /**
  * @brief [ShaderBindingLayoutTest] 같은 자리에 다시 지은 레이아웃(핫 리로드가 캐시 항목을 새로 채운 것)은 정체성이 달라 레이아웃 키 표에서 옛 값을 집지 않는다
- * @details 변이: 표의 키가 주소(`const ShaderBindingLayout*`)면 다시 지은 레이아웃이 옛 폴백에 적중해 마지막 단언이 진다(`FramePSOManager::_mapLayoutMaterialFallback`).
+ * @details 변이: 표의 키가 주소(`const ShaderBindingLayout*`)면 다시 지은 레이아웃이 옛 값에 적중해 마지막 단언이 진다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, RebuiltLayoutAtSameAddressIsNewIdentity )
 {

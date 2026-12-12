@@ -583,8 +583,11 @@ namespace sw
         void registerSurfaceDeformLayer( FramePassContext& context ) const;
         /** @brief 지금 그리는 뷰가 이번 프레임에 읽는 후처리 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크)를 역할 이름으로 겁니다. 셋업이 고른 것만 건다. */
         void registerPostProcessTextures( FramePassContext& context );
-        /** @brief 배치의 머티리얼 데이터 버퍼(GPUScene)를 패스 레지스트리에 "SwMaterials" 이름으로 등록합니다. */
-        void registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso );
+        /**
+         * @brief 배치의 머티리얼 데이터 버퍼(GPUScene)를 패스 레지스트리에 "SwMaterials" 이름으로 등록합니다.
+         *        @p pso 의 셰이더가 그 버퍼를 읽는데 배치에 버퍼가 없으면 false 이고, 그 배치는 그리지 않습니다(오류는 한 번 남깁니다).
+         */
+        [[nodiscard]] bool registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso );
         /** @brief 씬 메시를 그립니다. GPUScene 이 올라가 있으면 drawGPUBatches 로 넘기고, 아니면 상태만 맞춥니다. */
         void drawSceneMeshes( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass );
         /**
@@ -802,8 +805,8 @@ namespace sw
         uint32 _disabledInputRoleMask;
         /// @brief 지난 프레임에 그린 추가 뷰 수입니다.
         uint32 _lastRenderedExtraViewCount;
-        /// @brief 머티리얼 폴백 stride 가 없다는 것을 한 번만 알리기 위한 래치입니다. 드로우 경로이므로 프레임마다 로그를 찍으면 안 됩니다.
-        atomic<uint8> _bMaterialFallbackMissingLogged;
+        /// @brief 머티리얼 버퍼가 없어 그리지 않은 배치를 한 번만 알리기 위한 래치입니다. 드로우 경로이므로 프레임마다 로그를 찍으면 안 됩니다.
+        atomic<uint8> _bMaterialBufferMissingLogged;
         /// @brief 컬러 타깃이 없어 패스를 건너뛴다는 것을 한 번만 알리기 위한 래치입니다. 패스 경로이므로 프레임마다 로그를 찍으면 안 됩니다.
         atomic<uint8> _bMissingColorTargetLogged;
 

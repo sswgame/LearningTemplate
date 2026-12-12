@@ -96,6 +96,15 @@ namespace sw
         bool hasGeometry() const { return _vertexBuffer != nullptr && _indexBuffer != nullptr; }
 
         /**
+         * @brief 머티리얼 원소 버퍼(g_SwMaterials)를 선언한 셰이더(@p bShaderReadsMaterials)로 이 배치를 그릴 수 있으면 true 입니다. 그 셰이더는 그룹 버퍼가 있어야 그린다.
+         * @details 머티리얼이 없거나 그룹 버퍼를 못 지은 배치(레이아웃 오류 · 버퍼 생성 실패 — 원인은 그 자리가 오류로 남겼다)는 그리지 않는다. 빈 슬롯은 Vulkan 에서 정의되지 않고,
+         *          리플렉션으로 지은 대신 원소는 어느 칸이 텍스처인지 몰라 0(첫 실제 텍스처)을 읽힌다. 언리얼도 머티리얼 없는 메시를 대신 원소로 그리지 않고 기본 머티리얼(에셋)로 그린다.
+         */
+        bool canDrawWithMaterialSlot( bool bShaderReadsMaterials ) const { return bShaderReadsMaterials == false || hasMaterialBuffer(); }
+        /** @brief 그룹 머티리얼 버퍼와 그 SRV 가 걸려 있으면 true 입니다. */
+        bool hasMaterialBuffer() const { return _materialBuffer != nullptr && _materialSRV != kInvalidDescriptorIndex; }
+
+        /**
          * @brief 두 배치가 머티리얼 쪽에서 멀티 드로우 하나로 묶일 수 있는지 판단합니다. 버퍼, SRV, 원소 수, 에뮬 텍스처 칸이 같아야 하고, 머티리얼 CB 는
          *        셰이더가 그 슬롯을 바인딩할 때만(@p bShaderBindsMaterialCb) 비교합니다. 네이티브 bindless 백엔드의 텍스처 칸은 비어 있어 키를 가르지 않는다.
          * @details GPUScene 경로의 셰이더는 머티리얼을 구조 버퍼(`g_SwMaterials`, t5)에서 인스턴스의 `_materialIndex` 로 읽으므로 CB 슬롯이 없다.

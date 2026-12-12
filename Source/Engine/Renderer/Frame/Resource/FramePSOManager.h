@@ -1,6 +1,6 @@
 /**
  * @file FramePSOManager.h
- * @brief 렌더러 하나가 쓰는 PSO 를 만들고 찾는 자리입니다 — 엔진 패스 PSO, 출력(Present · Canvas · RCAS) 포맷 변형, 머티리얼 · 보기 모드 · 컬 반전 변형, 입자 · 쿠키 아틀라스 · 확장 프로그램 PSO, 머티리얼 폴백 버퍼.
+ * @brief 렌더러 하나가 쓰는 PSO 를 만들고 찾는 자리입니다 — 엔진 패스 PSO, 출력(Present · Canvas · RCAS) 포맷 변형, 머티리얼 · 보기 모드 · 컬 반전 변형, 입자 · 쿠키 아틀라스 · 확장 프로그램 PSO.
  * @details `FrameRenderer` 가 소유하고 패스 실행 · 드로우가 조회만 합니다. 만드는 일은 모두 기록 전(셋업)이고, 기록 중에는 찾기만 합니다(패스가 병렬로 기록된다).
  *          저장소는 `RenderPSOCache` 이고, 미리보기 씬 렌더러는 주 렌더러의 저장소를 빌려 씁니다(`shareCache`).
  *          언리얼의 `FGraphicsPipelineStateInitializer` 를 패스 · 머티리얼 · 뷰 모드로 조립하는 `FMeshPassProcessor` 와 PSO 캐시 자리를 한데 모은 것이다.
@@ -67,7 +67,7 @@ namespace sw
         const RenderPSOCache& getCache() const;
 
         /**
-         * @brief 엔진 슬롯 PSO(패스 종류 표를 enum 순서로), 파이프라인 패스 PSO(패스 이름이 열쇠), 출력 패스의 포맷별 변형, 머티리얼 폴백 버퍼를 셋업에서 만듭니다. 저장소에 이미 있는 것은 그대로 둡니다.
+         * @brief 엔진 슬롯 PSO(패스 종류 표를 enum 순서로), 파이프라인 패스 PSO(패스 이름이 열쇠), 출력 패스의 포맷별 변형을 셋업에서 만듭니다. 저장소에 이미 있는 것은 그대로 둡니다.
          * @details 출력 패스 PSO 를 하나라도 못 만들면 멈춘다(`reportFatalError`) — 화면에 낼 수 없고 다른 PSO 로 대신하지 않는다.
          *          그래픽스 · 컴퓨트 패스는 desc 를 먼저 모아 셰이더를 워커가 나눠 데우고(`warmShaders`), PSO 는 이 스레드가 차례로 만든다(백엔드 교체 뒤 셋업이 이 길을 다시 탄다).
          *          처음 그리는 프레임에 만드는 PSO(입자 · 쿠키 아틀라스)의 셰이더도 같은 데우기에 넣는다 — 그 프레임에는 드라이버 생성만 남는다.
