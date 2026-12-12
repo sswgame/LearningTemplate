@@ -169,7 +169,7 @@ namespace sw
      *          - `PROPERTY( Transient )`: 되살리지 않는 값(캐시 · 이번 프레임 값 · 다시 세우는 리소스 · 바깥이 다시 넣는 값). 저장 · 스트리밍 · 핫 리로드가 싣지 않아도 같은 게임이
      *            이어지는 것만 적는다(언리얼 `UPROPERTY( Transient )` · 유니티 `[NonSerialized]`). 칸으로 읽히는 Transient 값은 쓰임을 적은 키(`ReadOnly` · `Watch` …)를 함께 적는다.
      *          - `PROPERTY( CustomState )`: 이 형식(이나 기반)의 손 직렬화 `serializeState` · `serializeGameState` 가 싣는 값(언리얼의 커스텀 `Serialize` 자리). 그 함수가 없는 형식에 적으면 생성 오류다.
-     *            반사가 실을 수 있는 값은 `PROPERTY( RuntimeState )` 로 싣고, 이 키는 반사가 못 싣는 값(정의 포인터 ↔ id, 주인이 다시 연 뒤에 읽는 칸, 격자 크기 맞춤, 월드 원점 옮기기)에만 쓴다.
+     *            반사가 실을 수 있는 값은 `PROPERTY( RuntimeState )` 로 싣고, 이 키는 반사가 못 싣는 값(정의 포인터 ↔ id, 주인이 다시 초기화한 뒤 읽는 칸, 격자 크기 맞춤, 월드 원점 옮기기)에만 쓴다.
      */
     #define REFLECT( ... )  static_assert( true, "REFLECT;" #__VA_ARGS__ );
     #define PROPERTY( ... ) __attribute__( ( annotate( "PROPERTY;" #__VA_ARGS__ ) ) )
