@@ -19,11 +19,11 @@ namespace sw
     struct SW_KIT_SERVER_API ServerDirectoryPolicy
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _reloadPeriodMs{}; ///< 점검과 공지를 다시 읽는 주기이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _registryRefreshPeriodMs{}; ///< 서버 목록을 다시 읽는 주기이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _staleMs{}; ///< 하트비트가 이보다 오래된 서버는 고르지 않는다
     };
 } // namespace sw

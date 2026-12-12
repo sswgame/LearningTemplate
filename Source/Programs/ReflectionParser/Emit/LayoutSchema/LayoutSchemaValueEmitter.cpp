@@ -9,6 +9,7 @@
 #include "Core/String/formatString.h"
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
+#include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <cmath>
@@ -658,7 +659,7 @@ namespace sw
                 site._listMax.emplace_back();
                 if ( bNumeric )
                 {
-                    // 시간 길이의 경계는 칸 이름의 단위로 센 수라 소수(0.5 ms)도 받는다 — 아래에서 정수 나노초로 바꾼다.
+                    // 시간 길이의 경계는 `Units` 의 단위로 센 수라 소수(0.5 ms)도 받는다 — 아래에서 정수 나노초로 바꾼다.
                     const bool bDuration = leaf._bDuration == SW_TRUE;
                     const bool bInteger  = ( leafKind == LayoutValueKind::Integer && bDuration == false ) || bIntegerMath;
                     if ( LayoutSchemaBoundResolver::resolveBounds( state, prop, prop._minRangeExpr._text, bInteger, bDuration, site._listMin ) == false ||
@@ -700,9 +701,9 @@ namespace sw
                                 if ( bound._bPresent == SW_FALSE || bound._bLiteral == SW_FALSE )
                                     continue;
                                 Duration nanoseconds;
-                                if ( Duration::parseKeyUnit( prop._name, bound._value, nanoseconds ) == false )
+                                if ( Duration::fromKeyUnit( bound._value, DeclarationValidator::findDurationUnitNanoseconds( prop ), nanoseconds ) == false )
                                 {
-                                    state.reportError( prop, "Min/Max numbers of a Duration field must be in the unit of the field name (Ms, Seconds, ...)" );
+                                    state.reportError( prop, "시간 길이 칸의 Min/Max 수가 PROPERTY( Units = … ) 의 시간 단위로 int64 나노초에 들지 않는다" );
                                     return;
                                 }
                                 bound._value = static_cast<float64>( nanoseconds.toNanoseconds() ); // makeIntegerBound 가 int64 로 낸다

@@ -178,9 +178,9 @@ namespace sw
         void reportReplicaStats();
 
     private:
-        PROPERTY( Category = "Network", DisplayName = "Hash Interval", Min = 0.1, Tooltip = "How often the server sends its structure hash for the clients to compare" )
+        PROPERTY( Category = "Network", DisplayName = "Hash Interval", Min = 0.1, Tooltip = "How often the server sends its structure hash for the clients to compare", Units = s )
         Duration _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) };
-        PROPERTY( Category = "Network", DisplayName = "Interpolation Delay", Min = 0.0, Tooltip = "Least time clients draw moving chunks in the past" )
+        PROPERTY( Category = "Network", DisplayName = "Interpolation Delay", Min = 0.0, Tooltip = "Least time clients draw moving chunks in the past", Units = s )
         Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) };
 
         PROPERTY( Transient )

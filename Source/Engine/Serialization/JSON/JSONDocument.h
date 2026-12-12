@@ -155,12 +155,12 @@ namespace sw
          * @brief 객체 멤버 @p key 를 타입 T 로 읽어 @p inoutValue 에 넣습니다. 읽지 못하면 @p inoutValue 는 그대로입니다.
          * @details 없으면(또는 null) @p requirement 가 정한다. `Optional` 은 true(기본값은 부르는 쪽이 넣어 둔 값이고 폴백 인자를 받지 않는다),
          *          `Required` 는 키와 함께 `JSON.MissingRequired` 오류와 false 다. 타입이 다르면(정수 칸의 실수 · 범위 밖 포함) 오류와 false 다.
-         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string · Duration(키의 단위 접미로 읽는다) 입니다.
+         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string 입니다(길이는 단위를 받는 판).
          */
         template <typename T>
         [[nodiscard]] bool readMember( string_view key, Requirement requirement, T& inoutValue ) const
         {
-            static_assert( kIsReadableMember<T>, "JSONValue::readMember: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string / Duration only" );
+            static_assert( kIsReadableValue<T>, "JSONValue::readMember: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string only (a Duration takes its unit)" );
             T                value{};
             const ReadResult read = parseMember( key, value );
             if ( read == ReadResult::Read )
@@ -172,6 +172,11 @@ namespace sw
             }
             return read != ReadResult::Invalid;
         }
+        /**
+         * @brief 객체 멤버 @p key 를 한 단위가 @p unitNanoseconds 나노초인 수로 읽어 길이로 넣습니다. 없을 때 규칙은 위 판과 같다.
+         * @details 단위는 부르는 쪽이 적는다(키 이름에서 짐작하지 않는다). 수가 int64 나노초를 넘으면 `JSON.DurationOutOfRange` 오류와 false 이고 @p inoutValue 는 그대로입니다.
+         */
+        [[nodiscard]] bool readMember( string_view key, Requirement requirement, int64 unitNanoseconds, Duration& inoutValue ) const;
 
         /**
          * @brief 이 서브트리를 JSON 문자열로 직렬화합니다. indent 가 음수이면 한 줄로 만듭니다.
@@ -220,13 +225,7 @@ namespace sw
         template <typename T>
         static constexpr bool kIsReadableValue = std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, int64> || std::is_same_v<T, uint64> ||
                                                  std::is_same_v<T, float32> || std::is_same_v<T, float64> || std::is_same_v<T, bool> || std::is_same_v<T, string>;
-        /** @brief `readMember` 가 받는 값 형식입니다. `kIsReadableValue` 에 Duration 을 더한다. */
-        template <typename T>
-        static constexpr bool kIsReadableMember = kIsReadableValue<T> || std::is_same_v<T, Duration>;
-        /**
-         * @brief 멤버 @p key 를 @p outValue 형식으로 읽습니다.
-         * @details Duration 은 수를 @p key 의 단위 접미(…Seconds · …Ms)로 읽는다(`Duration::parseKeyUnit`). 접미가 없거나 int64 나노초를 넘으면 `JSON.DurationOutOfRange` 오류와 Invalid 입니다.
-         */
+        /** @brief 멤버 @p key 를 @p outValue 형식으로 읽습니다. */
         template <typename T>
         ReadResult parseMember( string_view key, T& outValue ) const;
         /** @brief 이 노드를 @p outValue 형식으로 읽습니다(`read` · `parseMember` 의 몸통). @p key 는 오류 글에만 씁니다(자기 자신이면 빈 글). */
@@ -244,7 +243,7 @@ namespace sw
         TextCase _keyCase{ TextCase::IgnoreCase }; /**< 문서의 키 규칙(`JSONDocument( TextCase )`) */
     };
 
-    // `JSONValue::kIsReadableValue` · `kIsReadableMember` 형식마다 JSONDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `read` · `readMember` 를 거쳐 DLL 너머의 이것을 부른다.
+    // `JSONValue::kIsReadableValue` 형식마다 JSONDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `read` · `readMember` 를 거쳐 DLL 너머의 이것을 부른다.
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int32>( string_view, int32& ) const;
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<uint32>( string_view, uint32& ) const;
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int64>( string_view, int64& ) const;
@@ -261,7 +260,6 @@ namespace sw
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<float64>( string_view, float64& ) const;
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<bool>( string_view, bool& ) const;
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<string>( string_view, string& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<Duration>( string_view, Duration& ) const;
 } // namespace sw
 
 namespace sw

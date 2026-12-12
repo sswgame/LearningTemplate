@@ -104,7 +104,7 @@ namespace sw
         hashed_string _element{}; ///< 오일과 폭탄의 공격 속성(기반 `ElementChart`)
         PROPERTY( Min = 0.0 )
         float32 _toxicity{ 0.0f }; ///< 마시면 오르는 독성
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _durationSeconds{ Duration::fromSeconds( 30 ) }; ///< 효과 지속 시간
         PROPERTY( Min = 1 )
         int32 _charges{ 1 }; ///< 명상으로 다시 차는 사용 횟수
@@ -159,7 +159,7 @@ namespace sw
         float32 _stamina{ 100.0f };
         PROPERTY( Name = "regen", Min = 0.0 )
         float32 _staminaRegen{ 10.0f };
-        PROPERTY( Name = "delaySeconds", Min = 0.0 )
+        PROPERTY( Name = "delaySeconds", Min = 0.0, Units = s )
         Duration _staminaDelaySeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Name = "fast", Min = 0.0 )
         float32 _fastCost{ 0.0f };

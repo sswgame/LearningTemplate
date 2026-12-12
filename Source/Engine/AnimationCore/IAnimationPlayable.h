@@ -134,7 +134,7 @@ namespace sw
         hashed_string _name;
         PROPERTY( Units = s, Tooltip = "Clip time of the notify, from the start of its range" )
         float32 _time{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Length of a state notify (0: a one-shot notify)" )
+        PROPERTY( Min = 0.0, Tooltip = "Length of a state notify (0: a one-shot notify)", Units = s )
         Duration _durationSeconds{};
     };
 } // namespace sw

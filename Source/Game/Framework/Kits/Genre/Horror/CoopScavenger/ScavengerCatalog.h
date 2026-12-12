@@ -70,7 +70,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 1.0 )
+        PROPERTY( Min = 1.0, Units = s )
         Duration _dayLengthSeconds{ Duration::fromSeconds( 720 ) }; ///< 실제 초로 측정한 하루 24시간의 길이
         PROPERTY( Name = "arrival", Min = 0.0, Max = 23.0 )
         float32 _arrivalHour{ 7.0f }; ///< 위성에 내리는 시각

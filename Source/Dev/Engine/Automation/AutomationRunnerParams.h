@@ -150,9 +150,9 @@ namespace sw
 
         PROPERTY()
         uint32 _timeoutFrames{ 0 };
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Units = s )
         Duration _timeoutSeconds{};
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Units = s )
         Duration _timeoutWallSeconds{};
     };
 
@@ -293,7 +293,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Units = s )
         Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin };
     };
 
@@ -307,8 +307,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0 )
-        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin }; // 시간 길이 칸은 이름 접미로 단위를 정한다 — `CloseWindow` 와 같은 속성 이름
+        PROPERTY( Min = 0, Units = s )
+        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin }; // `CloseWindow` 와 같은 속성 이름
         PROPERTY( Min = 0, Max = 255 )
         int32 _exitCode{ 0 };
     };

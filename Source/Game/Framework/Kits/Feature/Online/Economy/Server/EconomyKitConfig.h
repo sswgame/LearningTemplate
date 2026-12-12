@@ -38,13 +38,13 @@ namespace sw
     struct SW_KIT_SERVER_API EconomyPolicy
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 0 )
+        PROPERTY( Required, Min = 0, Units = ms )
         Duration _withdrawalWindowMs{}; ///< 청약철회 기한이다(전자상거래법의 7일)
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _refundCursorRetryMs{}; ///< 환불 조회 기준 시각을 읽지 못했을 때 다시 읽는 간격이다
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _deliveryScanIntervalMs{}; ///< 남은 지급 알림을 읽어 다시 보내는 간격이다(재시도 · 재시작 복구)
-        PROPERTY( Required, Min = 0 )
+        PROPERTY( Required, Min = 0, Units = ms )
         Duration _deliveryAlarmMarginMs{}; ///< 지급 알림의 기한이 이만큼 안으로 오면 오류 로그를 남긴다(사람이 볼 시간)
         PROPERTY( Required, Min = 1 )
         int32 _deliveryScanMaxCount{ 0 }; ///< 한 번에 읽는 지급 알림 수이다. 다음 훑기는 앞 쪽의 마지막 키 뒤에서 이어 읽는다

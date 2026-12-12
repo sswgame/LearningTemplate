@@ -156,13 +156,13 @@ namespace sw
     struct SW_KIT_API ActionCombatRoomRules
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _dashCooldownSeconds{}; ///< `getDashFill` 의 분모이기도 하다
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _dashInvulnerableSeconds{}; ///< 대시가 주는 무적
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _hitInvulnerableSeconds{}; ///< 맞았을 때의 무적 — 대시 무적보다 길다
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _attackCooldownSeconds{};
         PROPERTY( Required, Min = 0.0 )
         float32 _playerAttackDamage{ 0.0f }; ///< 적의 방어(`MonsterDef::_def`)를 뺀 값이 들어간다

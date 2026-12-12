@@ -31,7 +31,7 @@ namespace sw
 
         PROPERTY( Meta = "Localizable", Tooltip = "Hint text or localization key; [action=Name] shows the current input glyph" )
         string _text{};
-        PROPERTY( Min = 0.5, Tooltip = "Seconds the hint stays on screen" )
+        PROPERTY( Min = 0.5, Tooltip = "Seconds the hint stays on screen", Units = s )
         Duration _durationSeconds{ Duration::fromSeconds( 6 ) };
     };
 

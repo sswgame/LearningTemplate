@@ -41,13 +41,13 @@ namespace sw
         return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", name }.appendDetail( "=" ).appendDetail( *pValue ) );
     }
 
-    expected<void> AutomationStepArgsUtil::readDuration( const AutomationStep& step, string_view name, Duration& inoutValue )
+    expected<void> AutomationStepArgsUtil::readDuration( const AutomationStep& step, string_view name, const int64 unitNanoseconds, Duration& inoutValue )
     {
         const string* pValue = step.findAttribute( name );
         if ( pValue == nullptr )
             return {};
         float64 value = 0.0;
-        if ( StringUtil::parseDouble( string_view{ *pValue }, value ) && Duration::parseKeyUnit( name, value, inoutValue ) )
+        if ( StringUtil::parseDouble( string_view{ *pValue }, value ) && Duration::fromKeyUnit( value, unitNanoseconds, inoutValue ) )
             return {};
         return unexpected( Error{ ErrorKind::InvalidArgument, "must be a duration in range", name }.appendDetail( "=" ).appendDetail( *pValue ) );
     }
@@ -133,9 +133,9 @@ namespace sw
         args._bWallSeconds        = step.findAttribute( "timeoutWallSeconds" ) != nullptr;
         const expected<void> read = readUint( step, "timeoutFrames", args._timeoutFrames )
                                         .and_then( [&]()
-        { return readDuration( step, "timeoutSeconds", args._gameTimeout ); } )
+        { return readDuration( step, "timeoutSeconds", constant::time::kNanosecondsPerSecond, args._gameTimeout ); } )
                                         .and_then( [&]()
-        { return readDuration( step, "timeoutWallSeconds", args._wallTimeout ); } );
+        { return readDuration( step, "timeoutWallSeconds", constant::time::kNanosecondsPerSecond, args._wallTimeout ); } );
         if ( read.has_value() == false )
             return unexpected( read.error() );
         return args;

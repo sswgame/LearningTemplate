@@ -72,7 +72,7 @@ namespace sw
         void updateHUD();
 
     private:
-        PROPERTY( Category = "Notification", DisplayName = "Notification Seconds", Min = 0.1, Tooltip = "How long the cleared and defeated notifications stay" )
+        PROPERTY( Category = "Notification", DisplayName = "Notification Seconds", Min = 0.1, Tooltip = "How long the cleared and defeated notifications stay", Units = s )
         Duration _notificationSeconds{ Duration::fromMilliseconds( 2500 ) };
         PROPERTY( Category = "Camera", DisplayName = "Clear Shake", Min = 0.0, Units = m, Tooltip = "Camera shake amplitude when the room is cleared; 0 = none" )
         float32 _clearShake{ 0.08f };
@@ -84,7 +84,7 @@ namespace sw
         float32 _damageShake{ 0.03f };
         PROPERTY( Category = "Camera", DisplayName = "Damage Shake Radius", Min = 0.01, Units = m, Tooltip = "Damage farther than this from the camera does not shake it" )
         float32 _damageShakeRadius{ 12.0f };
-        PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01 )
+        PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01, Units = s )
         Duration _shakeSeconds{ Duration::fromMilliseconds( 350 ) };
 
         PROPERTY( Transient )

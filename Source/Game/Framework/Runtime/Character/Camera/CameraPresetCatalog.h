@@ -194,9 +194,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Tooltip = "Time constant of the position lag; 0 snaps" )
+        PROPERTY( Min = 0.0, Tooltip = "Time constant of the position lag; 0 snaps", Units = s )
         Duration _positionTimeSeconds{};
-        PROPERTY( Min = 0.0, Tooltip = "Time constant of the orientation lag; 0 snaps" )
+        PROPERTY( Min = 0.0, Tooltip = "Time constant of the orientation lag; 0 snaps", Units = s )
         Duration _orientationTimeSeconds{};
     };
 } // namespace sw
@@ -224,7 +224,7 @@ namespace sw
         float32 _panSpeed{ 0.0f };
         PROPERTY( Tooltip = "Yaw change per Q/E press; 0 ignores them" )
         Radians _rotateStep{};
-        PROPERTY( Min = 0.0, Tooltip = "Time constant the shown yaw follows a Q/E step with" )
+        PROPERTY( Min = 0.0, Tooltip = "Time constant the shown yaw follows a Q/E step with", Units = s )
         Duration _rotateTimeSeconds{ Duration::fromSeconds( 0.15 ) };
         PROPERTY( Tooltip = "Mouse turns the view only while the right button is held (orbit drag)" )
         bool _bLookWhileHeld{ false };
@@ -279,11 +279,11 @@ namespace sw
         float2 _deadZone{ 0.0f, 0.0f };
         PROPERTY( Tooltip = "Screen fraction the target never leaves; outside the dead zone the camera turns with the damping" )
         float2 _softZone{ 0.8f, 0.8f };
-        PROPERTY( Min = 0.0, Tooltip = "Time constant of turning towards the target outside the dead zone" )
+        PROPERTY( Min = 0.0, Tooltip = "Time constant of turning towards the target outside the dead zone", Units = s )
         Duration _dampingSeconds{};
-        PROPERTY( Min = 0.0, Tooltip = "Aim at where the target will be after this time" )
+        PROPERTY( Min = 0.0, Tooltip = "Aim at where the target will be after this time", Units = s )
         Duration _lookAheadTimeSeconds{};
-        PROPERTY( Min = 0.0, Tooltip = "Time constant smoothing the look-ahead" )
+        PROPERTY( Min = 0.0, Tooltip = "Time constant smoothing the look-ahead", Units = s )
         Duration _lookAheadSmoothingSeconds{ Duration::fromSeconds( 0.2 ) };
         PROPERTY( Min = 0.0, Tooltip = "Back off so the target group radius times this fits on screen; 0 keeps the distance" )
         float32 _groupPadding{ 0.0f };
@@ -308,7 +308,7 @@ namespace sw
         float32 _radius{ 0.2f };
         PROPERTY( Min = 0.0, Tooltip = "Closest the arm pulls in", Units = m )
         float32 _minDistance{ 0.3f };
-        PROPERTY( Min = 0.0, Tooltip = "Time constant of easing back out once the way is clear" )
+        PROPERTY( Min = 0.0, Tooltip = "Time constant of easing back out once the way is clear", Units = s )
         Duration _recoverTimeSeconds{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Name = "layers", Tooltip = "Physics layers that block the arm (required, like the SpringArm probe channel)" )
         vector<hashed_string> _listLayer{}; ///< 막는 물리 레이어. `<Collision>` 이 있으면 반드시 적는다(비면 프리셋을 넣지 않는 오류, 감사 G-11)
@@ -338,7 +338,7 @@ namespace sw
         float32 _radius{ 0.1f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Pixels kept of an occluder once faded (Hole: at the circle centre)" )
         float32 _opacity{ 0.25f };
-        PROPERTY( Min = 0.0, Tooltip = "Time to fade in and out" )
+        PROPERTY( Min = 0.0, Tooltip = "Time to fade in and out", Units = s )
         Duration _fadeSeconds{ Duration::fromSeconds( 0.25 ) };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Hole radius as a fraction of the screen height" )
         float32 _holeRadius{ 0.2f };
@@ -400,7 +400,7 @@ namespace sw
         float32 _strideLength{ 1.6f };
         PROPERTY( Min = 0.01, Tooltip = "Horizontal speed at which the bob reaches full amplitude", Units = "m/s" )
         float32 _referenceSpeed{ 4.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Time constant the amplitude follows the speed with" )
+        PROPERTY( Min = 0.0, Tooltip = "Time constant the amplitude follows the speed with", Units = s )
         Duration _blendTimeSeconds{ Duration::fromSeconds( 0.15 ) };
     };
 } // namespace sw
@@ -415,7 +415,7 @@ namespace sw
 
         PROPERTY( Min = 0.0, Tooltip = "Half the sweep angle" )
         Radians _yawAmplitude{};
-        PROPERTY( Min = 0.01, Tooltip = "Time of one full sweep there and back" )
+        PROPERTY( Min = 0.01, Tooltip = "Time of one full sweep there and back", Units = s )
         Duration _periodSeconds{ Duration::fromSeconds( 8 ) };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Start phase as a fraction of the period" )
         float32 _phase{ 0.0f };

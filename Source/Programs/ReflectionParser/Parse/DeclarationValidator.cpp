@@ -2,7 +2,6 @@
 
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/String/StringUtil.h"
@@ -374,17 +373,20 @@ namespace sw
         return false;
     }
 
-    bool DeclarationValidator::isDurationNameAllowed( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    bool DeclarationValidator::isDurationUnitDeclared( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
     {
-        if ( prop._bIsContainer == SW_TRUE || prop._typeName != "Duration" )
-            return true;
-        Duration probe;
-        if ( Duration::parseKeyUnit( prop._name, 0.0, probe ) ) // 읽는 경계와 같은 접미 판정이다
+        const string_view leafTypeName = prop._bIsContainer == SW_TRUE ? string_view( prop._elementTypeName ) : string_view( prop._typeName );
+        if ( leafTypeName != "Duration" || findDurationUnitNanoseconds( prop ) != 0 )
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDurationUnit", site,
-                                "Duration property '%#' on '%#' - its name must end in a unit (Ms, Seconds, Microseconds, Ns); JSON and XML read the number in that unit.", prop._name,
-                                owner );
+                                "시간 길이 칸 '%#'(%#)에 시간 단위가 없다 - PROPERTY( Units = ns | us | ms | s | min | h ) 를 적는다. JSON · XML · 인스펙터가 그 단위의 수로 읽고 쓴다(지금 Units = '%#').",
+                                prop._name, owner, prop._units );
         return false;
+    }
+
+    int64 DeclarationValidator::findDurationUnitNanoseconds( const ParsedPropertyInfo& prop )
+    {
+        return ReflectUnit::getNanosecondsOf( ReflectUnit::getKindOf( prop._units ) );
     }
 
     bool DeclarationValidator::isWriteTargetAllowed( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )

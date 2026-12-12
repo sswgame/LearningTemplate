@@ -63,11 +63,11 @@ namespace sw
         float32 _baseBounceHeight{ 2.0f };
         PROPERTY( Min = 0.0 )
         float32 _comboHeightStep{ 0.75f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _contactTimeSeconds{ Duration::fromSeconds( 0.12 ) }; ///< 면에 눌려 있는 시간이다. 늦은 판정 창은 이보다 길 수 없다
-        PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Perfect" )
+        PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Perfect", Units = s )
         Duration _perfectWindowSeconds{ Duration::fromSeconds( 0.05 ) };
-        PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Good - not narrower than the Perfect window" )
+        PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Good - not narrower than the Perfect window", Units = s )
         Duration _goodWindowSeconds{ Duration::fromSeconds( 0.1 ) };
         PROPERTY( Min = 0.0 )
         float32 _spawnHeight{ 3.0f };
@@ -81,15 +81,15 @@ namespace sw
         float32 _bodyRadius{ 0.5f };
         PROPERTY( Min = 0.0 )
         float32 _attackDashSpeed{ 12.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _attackDurationSeconds{ Duration::fromSeconds( 0.25 ) };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _attackCooldownSeconds{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Min = 0.0 )
         float32 _attackRadius{ 0.8f }; ///< 몸 반지름에 더한다
         PROPERTY( Min = 0.0 )
         float32 _attackKnockback{ 9.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _stunTimeSeconds{ Duration::fromSeconds( 0.4 ) }; ///< 맞은 뒤 조작이 먹히지 않는 시간
         PROPERTY( Min = 0.0 )
         float32 _poundSpeed{ 25.0f };
@@ -101,13 +101,13 @@ namespace sw
         float32 _poundKnockback{ 7.0f };
         PROPERTY( Min = 0.0 )
         float32 _poundHitHeight{ 1.0f }; ///< 이보다 낮은 상대만 내려찍기에 밀린다
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _creditWindowSeconds{ Duration::fromSeconds( 3 ) };
         PROPERTY( Max = 0.0 )
         float32 _fallDepth{ -4.0f }; ///< 밖으로 떨어져 이 높이 아래가 되면 탈락한다
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _respawnDelaySeconds{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _spawnInvulnerableSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _pickupRadius{ 1.0f };
@@ -122,7 +122,7 @@ namespace sw
         float32 _botSafeRadiusRatio{ 0.7f }; ///< 무대 반지름의 이 비율 밖이면 가운데로 돌아온다
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _botAttackRangeRatio{ 0.5f }; ///< 돌진 거리(속도 × 시간)의 이 비율에 몸 닿는 거리를 더해 친다
-        PROPERTY( Min = 0.0, Max = 1.0 )
+        PROPERTY( Min = 0.0, Max = 1.0, Units = s )
         Duration _botJumpLeadSeconds{ Duration::fromSeconds( 0.03 ) }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
 } // namespace sw

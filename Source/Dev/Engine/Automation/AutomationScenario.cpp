@@ -384,7 +384,7 @@ namespace sw
             // 상한은 시계 보류 시한(`AutomationTimeLimits`)보다 짧아야 한다 — 그 이상이면 프로세스 시한이 먼저 죽여 보고가 없다. 모든 시나리오 파일을 읽는 데이터 테스트가 이 자리에서 잡는다.
             float32    seconds = 0.0f;
             Duration   timeout{};
-            const bool bParsed  = StringUtil::parseFloat( string_view{ pText }, seconds ) && Duration::parseKeyUnit( "wallTimeoutSeconds", seconds, timeout );
+            const bool bParsed  = StringUtil::parseFloat( string_view{ pText }, seconds ) && Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, timeout );
             const bool bInRange = bParsed && Duration::zero() < timeout && timeout < AutomationTimeLimits::kClockHoldTimeout;
             if ( bInRange == false )
                 return unexpected( Internal::makeValueError( "must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)", name, pText ) );
@@ -706,7 +706,8 @@ namespace sw
             {
                 Duration& outTime = name == "durationSeconds" ? _testParams._load._durationSeconds : _testParams._load._rampUp;
                 float32   number  = 0.0f;
-                if ( DevCommandRegistrySubsystem::readFloatArgument( string_view{ pText }, 0.0f, MathUtil::kMaxFloat, number ) == false || Duration::parseKeyUnit( name, number, outTime ) == false )
+                if ( DevCommandRegistrySubsystem::readFloatArgument( string_view{ pText }, 0.0f, MathUtil::kMaxFloat, number ) == false ||
+                     Duration::fromKeyUnit( number, constant::time::kNanosecondsPerSecond, outTime ) == false )
                     return unexpected( Internal::makeValueError( "<Load> needs a non-negative number", name, pText ) );
             }
             else if ( name == "network" )

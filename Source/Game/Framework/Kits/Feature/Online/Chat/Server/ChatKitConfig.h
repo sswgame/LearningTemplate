@@ -42,10 +42,10 @@ namespace sw
         PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _reportBurst{ 0 };
         /** @brief 계정마다 신고 하나가 다시 차는 간격입니다. */
-        PROPERTY( Required, Min = 1000 )
+        PROPERTY( Required, Min = 1000, Units = ms )
         Duration _reportRefillIntervalMs{};
         /** @brief 계정의 제재 조회를 기억하는 시간입니다. 이 시간 안에는 저장소를 다시 읽지 않습니다. */
-        PROPERTY( Required, Min = 1000 )
+        PROPERTY( Required, Min = 1000, Units = ms )
         Duration _sanctionCacheMs{};
         /** @brief 저장소가 늦을 때 쌓아 둘 채팅 기록 수입니다. 넘으면 오래된 것부터 버립니다. */
         PROPERTY( Required, Min = 1, Max = 1000000 )
@@ -54,7 +54,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 1024 )
         int32 _maxPendingSendPerMember{ 0 };
         /** @brief 그 대기열이 찼을 때 클라이언트에 알려 줄 기다릴 시간입니다. */
-        PROPERTY( Required, Min = 1, Max = 600000 )
+        PROPERTY( Required, Min = 1, Max = 600000, Units = ms )
         Duration _pendingSendRetryAfterMs{};
 
         /** @brief 신고의 서버 전체 창입니다. 버킷 (`_reportBurst`, `_reportRefillIntervalMs`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */

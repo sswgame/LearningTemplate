@@ -87,7 +87,7 @@ namespace sw
         float32 _bladeRadius{ 0.0f };
         PROPERTY()
         int32 _damage{ 0 };
-        PROPERTY()
+        PROPERTY( Units = s )
         Duration _durationSeconds{};
         PROPERTY()
         float32 _currentDuration{ 0.0f };

@@ -122,7 +122,7 @@ namespace sw
         float32 _drag{ 0.0f }; ///< 초당 속도 감소 비율(0 = 없음)
         PROPERTY( Min = 0.0, Units = m )
         float32 _range{ 80.0f }; ///< 날아간 거리 상한(0 = 없음)
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _lifetimeSeconds{}; ///< 수명(0 = 없음)
         PROPERTY( Min = 0.0, Units = m )
         float32 _radius{ 0.0f }; ///< 맞음 반지름(0 은 선분)

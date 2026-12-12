@@ -291,9 +291,9 @@ SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
 }
 
 /**
- * @brief [LayoutSerializerTest] 시간 길이 칸의 Min · Max 는 칸 이름의 단위(ms)로 센 수다 — 리플렉션 범위 검사와 레이아웃 스키마(int64 나노초)가 같은 경계를 본다
+ * @brief [LayoutSerializerTest] 시간 길이 칸의 Min · Max 는 `Units`(ms)로 센 수다 — 리플렉션 범위 검사와 레이아웃 스키마(int64 나노초)가 같은 경계를 본다
  */
-SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheFieldNameUnit )
+SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheDeclaredUnit )
 {
     const TypeInfo* pType = LayoutDurationSample::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
@@ -326,7 +326,7 @@ SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheFieldNameUnit )
 }
 
 /**
- * @brief [LayoutSerializerTest] 시간 길이 칸이 다른 시간 길이 칸을 범위로 삼으면 칸 이름의 단위가 달라도(ms · 초) 같은 길이로 견준다.
+ * @brief [LayoutSerializerTest] 시간 길이 칸이 다른 시간 길이 칸을 범위로 삼으면 두 칸의 `Units` 가 달라도(ms · 초) 같은 길이로 견준다.
  *        레이아웃 스키마는 두 칸의 나노초 틱을, 리플렉션 범위 검사는 범위를 받는 칸의 단위(초)로 센 수를 견준다.
  */
 SW_TEST_CASE( LayoutSerializerTest, DurationFieldBoundComparesLengths )

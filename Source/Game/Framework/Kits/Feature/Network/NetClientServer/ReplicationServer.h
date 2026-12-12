@@ -127,7 +127,7 @@ namespace sw
         PROPERTY( Min = 1, Max = NetConnection::kMaxSingleMessageSize )
         int32 _snapshotBudgetBytes{ 1000 }; ///< 클라이언트 한 명당 틱마다 보내는 스냅샷 메시지의 상한 바이트(1 ~ `NetConnection::kMaxSingleMessageSize`). 종류 바이트, 헤더, 사라진 목록을 포함한다.
                                             ///< 연결 상한에서 나온 할당량(`NetSendBudget::computeTickBudget`)이 더 작으면 그 값을 쓴다
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) }; ///< `sendSnapshots` 를 부르는 간격(초). 연결 상한에서 스냅샷 하나의 할당량을 계산할 때 쓰며, 클라이언트 설정의 같은 이름과 맞춘다
         PROPERTY( Min = 2 )
         int32 _historySize{ 64 }; ///< 클라이언트마다 기억하는 보낸 스냅샷 기록(기준 후보)의 수. 기록은 복제 객체마다 (id, 판)만 들므로 메모리는 복제 객체 수 × 이 값에 비례한다

@@ -55,13 +55,13 @@ namespace sw
 
         PROPERTY( Name = "projectile" )
         CatalogKey<ProjectileDef> _projectileID{}; ///< 날아가거나 놓이는 종류의 탄 정의 id(`ProjectileCatalog`). 탄의 속력 0 은 놓인 채 남고, 수명 0 은 맞을 때까지 남는다
-        PROPERTY( Name = "spinSeconds", Min = 0.0 )
+        PROPERTY( Name = "spinSeconds", Min = 0.0, Units = s )
         Duration _spinTime{ Duration::fromSeconds( 1.2 ) }; ///< 맞은 차가 도는 시간이다(조작 불가)
         PROPERTY( Min = 0.0 )
         float32 _hitSpeedScale{ 0.3f }; ///< 맞은 순간의 속도에 곱하는 배율
-        PROPERTY( Name = "boostSeconds", Min = 0.0 )
+        PROPERTY( Name = "boostSeconds", Min = 0.0, Units = s )
         Duration _boostTime{ Duration::fromSeconds( 1.5 ) }; ///< Booster 의 부스트 시간
-        PROPERTY( Name = "shieldSeconds", Min = 0.0 )
+        PROPERTY( Name = "shieldSeconds", Min = 0.0, Units = s )
         Duration _shieldTime{ Duration::fromSeconds( 8 ) }; ///< Shield 가 남는 시간
         PROPERTY( Required )
         KartItemKind _kind{ KartItemKind::Banana };

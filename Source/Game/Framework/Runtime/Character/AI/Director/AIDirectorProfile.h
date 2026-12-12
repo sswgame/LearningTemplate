@@ -76,7 +76,7 @@ namespace sw
         float32 _max{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Decay per second" )
         float32 _decayPerSecond{ 0.1f };
-        PROPERTY( Min = 0.0, Tooltip = "Decay starts this long after the last combat signal" )
+        PROPERTY( Min = 0.0, Tooltip = "Decay starts this long after the last combat signal", Units = s )
         Duration _decayDelaySeconds{ Duration::fromSeconds( 3 ) };
     };
 } // namespace sw
@@ -92,13 +92,13 @@ namespace sw
         PROPERTY( Required )
         hashed_string   _to{};
         optional<int32> _toIndex{}; ///< 읽을 때 푼 `_to` 의 단계 번호(`resolveReferences` — 모르는 이름이면 읽기 실패)
-        PROPERTY( Min = 0.0, Tooltip = "Time spent in the phase is at least this" )
+        PROPERTY( Min = 0.0, Tooltip = "Time spent in the phase is at least this", Units = s )
         Duration _minTimeSeconds{};
         PROPERTY( Min = 0.0, Tooltip = "Intensity is at least this; unset is no clause" )
         optional<float32> _intensityAbove{};
         PROPERTY( Min = 0.0, Tooltip = "Intensity is at most this; unset is no clause" )
         optional<float32> _intensityBelow{};
-        PROPERTY( Min = 0.0, Tooltip = "This long has passed since the last combat" )
+        PROPERTY( Min = 0.0, Tooltip = "This long has passed since the last combat", Units = s )
         Duration _calmForSeconds{};
     };
 } // namespace sw
@@ -166,9 +166,9 @@ namespace sw
         float32 _weight{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Cost in a budget pool" )
         float32 _cost{ 1.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _cooldownSeconds{};
-        PROPERTY( Min = 0.0, Tooltip = "Not before this long after the director starts" )
+        PROPERTY( Min = 0.0, Tooltip = "Not before this long after the director starts", Units = s )
         Duration _minTimeSeconds{};
         PROPERTY()
         float32 _minIntensity{ 0.0f };
@@ -207,11 +207,11 @@ namespace sw
         hashed_string _phase{};
         PROPERTY( Name = "need", Tooltip = "Need signal a Budget pool reads (a signal of the intensity model)" )
         hashed_string _needSignal{};
-        PROPERTY( Min = 0.01 )
+        PROPERTY( Min = 0.01, Units = s )
         Duration _intervalSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _chance{ 1.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Least time between two picks from this pool" )
+        PROPERTY( Min = 0.0, Tooltip = "Least time between two picks from this pool", Units = s )
         Duration _cooldownSeconds{};
         PROPERTY( Min = 0.0 )
         float32 _perMinute{ 1.0f };

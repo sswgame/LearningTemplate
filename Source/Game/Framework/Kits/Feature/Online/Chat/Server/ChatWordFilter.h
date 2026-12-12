@@ -124,10 +124,10 @@ namespace sw
     {
         REFLECT_BODY();
         /** @brief 버킷 토큰 하나가 다시 차는 간격입니다. 서버 전체 창으로 옮겨 센다(`getRateLimit`). */
-        PROPERTY( Required, Min = 1, Max = 3600000 )
+        PROPERTY( Required, Min = 1, Max = 3600000, Units = ms )
         Duration _refillIntervalMs{};
         /** @brief 같은 글 반복을 세는 창입니다. */
-        PROPERTY( Required, Min = 1, Max = 3600000 )
+        PROPERTY( Required, Min = 1, Max = 3600000, Units = ms )
         Duration _repeatWindowMs{};
         /** @brief 한꺼번에 보낼 수 있는 글 수(버킷 크기)입니다. 창 한도가 그 절반이라 2 이상이어야 한다. */
         PROPERTY( Required, Min = 2, Max = 1000 )

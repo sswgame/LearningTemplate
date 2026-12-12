@@ -83,8 +83,8 @@ namespace sw
         [[nodiscard]] static expected<void> readFloat( const AutomationStep& step, string_view name, float32& inoutValue );
         /** @brief 있으면 음이 아닌 정수로 읽습니다. 없으면 @p inoutValue 를 둡니다. */
         [[nodiscard]] static expected<void> readUint( const AutomationStep& step, string_view name, uint32& inoutValue );
-        /** @brief 있으면 속성 이름의 단위 접미(`timeoutSeconds` 는 초)로 길이를 읽습니다(`Duration::parseKeyUnit`). 수가 아니거나 범위 밖이면 이유이고 값은 그대로입니다. */
-        [[nodiscard]] static expected<void> readDuration( const AutomationStep& step, string_view name, Duration& inoutValue );
+        /** @brief 있으면 한 단위가 @p unitNanoseconds 나노초인 수로 길이를 읽습니다(`Duration::fromKeyUnit`). 수가 아니거나 범위 밖이면 이유이고 값은 그대로입니다. */
+        [[nodiscard]] static expected<void> readDuration( const AutomationStep& step, string_view name, int64 unitNanoseconds, Duration& inoutValue );
 
         /** @brief 수 비교 하나를 읽습니다. `equals` · `near` · `atLeast` · `atMost` 중 적힌 것이 없으면 오류입니다(정확히 하나인지는 단계의 검사 함수가 봅니다). */
         [[nodiscard]] static expected<NumberComparison> parseNumberComparison( const AutomationStep& step, float32 nearTolerance );

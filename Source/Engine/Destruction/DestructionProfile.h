@@ -75,15 +75,15 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0001 )
+        PROPERTY( Min = 0.0001, Units = s )
         Duration _lifetimeSeconds{};
         PROPERTY()
         uint32 _maxBodies{ 0 };
         PROPERTY( Min = 0.0 )
         float32 _smallVolume{ 0.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _fadeTimeSeconds{};
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _sleepRemoveTimeSeconds{};
         PROPERTY( Min = 0.0 )
         float32 _keepCollisionVolume{ 0.0f };

@@ -104,11 +104,11 @@ namespace sw
         float32 _followDistance{ 1.2f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Height above the bullet line while following and holding" )
         float32 _followHeight{ 0.25f };
-        PROPERTY( Min = 0.0, Tooltip = "Hold on each hit" )
+        PROPERTY( Min = 0.0, Tooltip = "Hold on each hit", Units = s )
         Duration _hitHoldSeconds{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Close-up distance from a hit" )
         float32 _closeUpDistance{ 2.0f };
-        PROPERTY( Min = 0.1, Tooltip = "Longest killcam; longer shots are cut here" )
+        PROPERTY( Min = 0.1, Tooltip = "Longest killcam; longer shots are cut here", Units = s )
         Duration _maxSeconds{ Duration::fromSeconds( 4 ) };
     };
 

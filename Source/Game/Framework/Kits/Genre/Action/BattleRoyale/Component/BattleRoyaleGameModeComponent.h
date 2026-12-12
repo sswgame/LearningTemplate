@@ -213,7 +213,7 @@ namespace sw
         float32 _bodyRadius{ 0.35f };
         PROPERTY( Category = "People", DisplayName = "Eye Height", Tooltip = "Height of sight and fire lines - lower cover does not block them", Min = 0.1, Units = m )
         float32 _eyeHeight{ 1.2f };
-        PROPERTY( Category = "People", DisplayName = "Bot Route Interval", Tooltip = "Seconds between two navmesh routes of one computer person", Min = 0.05 )
+        PROPERTY( Category = "People", DisplayName = "Bot Route Interval", Tooltip = "Seconds between two navmesh routes of one computer person", Min = 0.05, Units = s )
         Duration _botRouteIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Weapon", DisplayName = "Weapons", Tooltip = "Weapons of this match, worst first - everyone starts with the first and picks up better ones (weapon table ids, each with an item and an ammo item)" )
         vector<CatalogKey<WeaponDef>> _listWeaponID{};

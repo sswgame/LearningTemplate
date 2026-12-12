@@ -95,7 +95,7 @@ namespace sw
         CardBattleRules _battleSettings{};
         PROPERTY( Category = "Battle", DisplayName = "Seed" )
         uint32 _seed{ GameRandom::kDefaultSeed };
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01 )
+        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
         Duration _autoPlayIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the battle", Min = 0 )
         int32 _winReward{ 0 };

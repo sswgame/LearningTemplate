@@ -206,7 +206,7 @@ namespace sw
         uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
         uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
         uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
-        uint8                        _bDuration    : 1; ///< 시간 길이(int64 나노초 Integer) — 칸 이름의 단위로 적힌 숫자 경계를 나노초로 바꾼다
+        uint8                        _bDuration    : 1; ///< 시간 길이(int64 나노초 Integer) — `Units` 로 적힌 숫자 경계를 나노초로 바꾼다
         [[maybe_unused]] uint8       _reserved     : 4;
 
         ParsedLayoutType() noexcept
@@ -251,7 +251,7 @@ namespace sw
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
         string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
-        string                       _units;         ///< `Units = m` — 단위 표(`ReflectionUnits.h`)에 있어야 한다. 커스텀 메타 `Units` 로 실린다
+        string                       _units;         ///< `Units = m` — 단위 표(`ReflectUnit.h`)에 있어야 한다. 런타임 메타데이터 `PropertyMetadata::_unit` 으로 실린다. `Duration` 칸은 시간 단위가 필수다
         vector<pair<string, string>> _listCustomMeta;
         string                       _containerType;
         string                       _elementTypeName;

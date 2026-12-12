@@ -78,9 +78,9 @@ namespace sw
         float32 _minSize{ 0.2f };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _maxSize{ 0.8f };
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _constrictSeconds{ Duration::fromMilliseconds( 300 ) };
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _dilateSeconds{ Duration::fromSeconds( 4 ) };
         PROPERTY( Min = 0.000001 )
         float32 _darkLuminance{ 0.02f };
@@ -136,7 +136,7 @@ namespace sw
         AssetRef<VFXEffectDef> _effect;
         PROPERTY( Tooltip = "Body socket of the effect (chin, mouth corner); required with an effect" )
         hashed_string _socket{};
-        PROPERTY( Min = 0.0, Tooltip = "Seconds a stream drips after it reaches the end of the path; unused by a strand" )
+        PROPERTY( Min = 0.0, Tooltip = "Seconds a stream drips after it reaches the end of the path; unused by a strand", Units = s )
         Duration _dripSeconds{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Name = "strand", Tooltip = "A strand (saliva) that hangs from the socket while the trigger is on" )
         uint8 _bStrand : 1;

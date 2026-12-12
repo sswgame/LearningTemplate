@@ -61,7 +61,7 @@ namespace sw
         int32 _level{ 1 };
         PROPERTY( Min = 1 )
         int32 _stackCount{ 1 };
-        PROPERTY()
+        PROPERTY( Units = s )
         Duration _durationSeconds{};
         PROPERTY( Min = 0 )
         float32 _remainingTime{ 0.0f }; ///< 위 한도(`_durationSeconds`)는 `applySaveState` 가 본다

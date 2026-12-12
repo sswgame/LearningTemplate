@@ -396,16 +396,16 @@ namespace sw
 
         PROPERTY( Min = 1, Tooltip = "Fixed pool size; no new particles are made while the pool is full (required)" )
         uint32 _maxParticles{ 0 };
-        PROPERTY( Min = 0.0, Tooltip = "Emission length in seconds (required)" )
+        PROPERTY( Min = 0.0, Tooltip = "Emission length in seconds (required)", Units = s )
         Duration _durationSeconds{};
         PROPERTY( Min = 0.0, Tooltip = "Particles per second while emitting" )
         float32 _spawnRate{ 0.0f };
         PROPERTY( Tooltip = "Particle bursts at fixed emitter times" )
         vector<VFXBurstDef> _listBurst{};
 
-        PROPERTY( Min = 0.0, Tooltip = "Shortest particle life (required)" )
+        PROPERTY( Min = 0.0, Tooltip = "Shortest particle life (required)", Units = s )
         Duration _lifetimeMinSeconds{};
-        PROPERTY( Min = 0.0, Tooltip = "Longest particle life (required)" )
+        PROPERTY( Min = 0.0, Tooltip = "Longest particle life (required)", Units = s )
         Duration _lifetimeMaxSeconds{};
         PROPERTY( Tooltip = "Where particles are born around the emitter and the outward speed they get" )
         VFXSpawnShapeDef _shape{};

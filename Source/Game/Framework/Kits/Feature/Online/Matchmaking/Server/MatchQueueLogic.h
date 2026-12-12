@@ -47,19 +47,19 @@ namespace sw
     {
         REFLECT_BODY();
         /** @brief 모드 권한 임대의 수명(밀리초)입니다. 권한 서버가 이만큼 연장하지 못하면 다른 서버가 잡습니다. */
-        PROPERTY( Required, Min = 1000 )
+        PROPERTY( Required, Min = 1000, Units = ms )
         Duration _leaseTTLMs{};
         /** @brief 임대를 연장하거나 잡아 보는 주기(밀리초)입니다. 임대 수명보다 짧아야 합니다(`MatchQueueLogic::initialize` 가 거절한다). */
-        PROPERTY( Required, Min = 100 )
+        PROPERTY( Required, Min = 100, Units = ms )
         Duration _leaseRenewMs{};
         /** @brief 짜인 경기를 받을 게임 서버를 찾지 못했을 때 포기하기까지(밀리초)입니다. */
-        PROPERTY( Required, Min = 0 )
+        PROPERTY( Required, Min = 0, Units = ms )
         Duration _noServerGiveUpMs{};
         /** @brief 티켓 시한에 더하는 결과 전달 여유(밀리초)입니다. */
-        PROPERTY( Required, Min = 0 )
+        PROPERTY( Required, Min = 0, Units = ms )
         Duration _resultGraceMs{};
         /** @brief 줄 서는 사람의 통계 읽기를 기다리는 시간(밀리초)입니다. 넘으면 RatingUnavailable 입니다. */
-        PROPERTY( Required, Min = 1 )
+        PROPERTY( Required, Min = 1, Units = ms )
         Duration _ratingWaitMs{};
     };
 } // namespace sw

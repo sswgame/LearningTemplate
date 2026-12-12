@@ -117,7 +117,7 @@ namespace sw
         float32 _volumeDb{ -12.0f };
         PROPERTY( Min = 20.0, Max = 20000.0, Tooltip = "Low-pass cutoff at full occlusion (open is 20 kHz; blended on a log scale)", Units = Hz )
         float32 _lowPassHz{ 900.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Time the engine takes to follow a new occlusion value" )
+        PROPERTY( Min = 0.0, Tooltip = "Time the engine takes to follow a new occlusion value", Units = s )
         Duration _smoothingSeconds{ Duration::fromMilliseconds( 150 ) };
         PROPERTY( Max = 0.0, Tooltip = "Volume change when the sound bends a full 180 degrees around portals (diffraction)", Meta = "Units=dB" )
         float32 _diffractionVolumeDb{ -6.0f };

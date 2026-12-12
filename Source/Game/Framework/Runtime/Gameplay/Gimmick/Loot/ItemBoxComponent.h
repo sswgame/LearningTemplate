@@ -96,7 +96,7 @@ namespace sw
         uint8 _bHideWhenOpened : 1;
         PROPERTY( Category = "Item Box", DisplayName = "Choices" )
         vector<ItemBoxChoice> _listChoice{};
-        PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0 )
+        PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
         Duration _respawnDelaySeconds;
         PROPERTY( Category = "Item Box", DisplayName = "Seed" )
         uint32 _seed{ 1u };

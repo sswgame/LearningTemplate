@@ -36,9 +36,9 @@ namespace sw
         float64 _decreaseFactor{ 0.0 };
         PROPERTY( Required, Tooltip = "Packet loss ratio above which the link counts as congested, in (0, 1)" )
         float64 _lossThreshold{ 0.0 };
-        PROPERTY( Required, Tooltip = "RTT above the smallest seen RTT by more than this many seconds counts as congestion (queueing delay, > 0)" )
+        PROPERTY( Required, Tooltip = "RTT above the smallest seen RTT by more than this many seconds counts as congestion (queueing delay, > 0)", Units = s )
         Duration _maxQueueDelaySeconds{};
-        PROPERTY( Required, Tooltip = "Seconds between adjustments (> 0, connection stats refresh every 0.25 s)" )
+        PROPERTY( Required, Tooltip = "Seconds between adjustments (> 0, connection stats refresh every 0.25 s)", Units = s )
         Duration _adjustIntervalSeconds{};
 
         /** @brief @p inoutSettings 의 송신 상한과 계수를 이 값으로 채웁니다. 값은 엔진 설정을 읽을 때 검사했다(`EngineConfig::validate`). */

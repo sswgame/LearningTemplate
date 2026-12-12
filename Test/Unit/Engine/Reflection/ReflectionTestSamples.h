@@ -1166,7 +1166,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         optional<Duration> _delaySeconds{};
         PROPERTY()
         optional<TestTrailingCountEnum> _pick{};

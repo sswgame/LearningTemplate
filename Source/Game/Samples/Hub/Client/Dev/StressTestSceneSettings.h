@@ -153,7 +153,7 @@ namespace sw
         float32 _cubeSpacing{};
         PROPERTY( Category = "Cubes", Tooltip = "Camera height as a fraction of the grid half extent", Min = 0.0, Units = ratio )
         float32 _cameraHeightRatio{};
-        PROPERTY( Category = "Cubes", Tooltip = "Seconds after which the cameras are framed once more (the editor camera comes late)", Min = 0.0 )
+        PROPERTY( Category = "Cubes", Tooltip = "Seconds after which the cameras are framed once more (the editor camera comes late)", Min = 0.0, Units = s )
         Duration _cameraRefreshDelaySeconds{};
         PROPERTY( Category = "Cubes", Tooltip = "Height of the up and down wave", Min = 0.0, Units = m )
         float32 _waveHeight{};
@@ -225,7 +225,7 @@ namespace sw
         float32 _crowdBackRatio{};
         PROPERTY( Category = "Characters", Tooltip = "Crowd grid look-at depth as a fraction of the grid depth", Min = 0.0, Units = ratio )
         float32 _crowdLookDepthRatio{};
-        PROPERTY( Category = "Characters", Tooltip = "Widest start time spread with -gv_stressTestCharacterStagger", Min = 0.0 )
+        PROPERTY( Category = "Characters", Tooltip = "Widest start time spread with -gv_stressTestCharacterStagger", Min = 0.0, Units = s )
         Duration _characterStaggerSeconds{};
         PROPERTY( Category = "Characters", Tooltip = "Animation parameter on the x axis of the prefab's 2D blend space, spread per character with -gv_stressTestCharacterBlend" )
         string _characterBlendParameterX{};
@@ -283,7 +283,7 @@ namespace sw
         float32 _rigLookBobRate{};
         PROPERTY( Category = "Rig", Tooltip = "Z of the look target while it moves", Units = m )
         float32 _rigLookDepth{};
-        PROPERTY( Category = "Rig", Tooltip = "Time the frozen picture (-gv_stressTestAnimate=0) shows", Min = 0.0 )
+        PROPERTY( Category = "Rig", Tooltip = "Time the frozen picture (-gv_stressTestAnimate=0) shows", Min = 0.0, Units = s )
         Duration _rigStillSeconds{};
         PROPERTY( Category = "Rig", Tooltip = "How far the knights turn left and right so the cape swings", Min = 0.0 )
         Radians _rigSwayAngle{};

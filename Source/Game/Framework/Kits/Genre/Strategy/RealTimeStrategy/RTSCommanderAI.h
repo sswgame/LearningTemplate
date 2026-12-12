@@ -30,7 +30,7 @@ namespace sw
     struct SW_KIT_API RTSCommanderAIRules
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0.0, Tooltip = "Time between two decisions" )
+        PROPERTY( Min = 0.0, Tooltip = "Time between two decisions", Units = s )
         Duration _thinkIntervalSeconds{};
         PROPERTY( Min = 0.0, Units = m, Tooltip = "The army answers attacks only within this distance of the main base" )
         float32 _defendRadius{ 0.0f };

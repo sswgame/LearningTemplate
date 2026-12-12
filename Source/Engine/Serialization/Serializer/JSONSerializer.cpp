@@ -502,7 +502,7 @@ namespace sw
                 }
                 if ( PropertySerializer::isKeyUnitDuration( prop ) )
                 {
-                    // 시간 길이는 칸 이름의 단위로 센 수다(`requestTimeoutMs: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다.
+                    // 시간 길이는 칸의 `Units` 로 센 수다(`requestTimeoutMs: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다.
                     const string numberText = PropertySerializer::formatKeyUnitDuration( prop, instance );
                     JSONDocument parsed;
                     if ( numberText.empty() == false && parsed.tryParse( numberText ) )
@@ -547,7 +547,7 @@ namespace sw
                     if ( prop.getDurationKeyUnit() == 0 )
                         return readJSONValue( element, prop._elementTypeName, prop.findElementBinding(), field, context );
                     if ( field.isNumber() == false )
-                        return FieldReadResult::FieldFailed; // 칸 이름의 단위로 센 수만 받는다
+                        return FieldReadResult::FieldFailed; // 칸의 `Units` 로 센 수만 받는다
                     const expected<string> numberText = field.dump();
                     return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, element, *numberText ) );
                 }
@@ -559,7 +559,7 @@ namespace sw
                 if ( PropertySerializer::isKeyUnitDuration( prop ) )
                 {
                     if ( field.isNumber() == false )
-                        return FieldReadResult::FieldFailed; // 칸 이름의 단위로 센 수만 받는다
+                        return FieldReadResult::FieldFailed; // 칸의 `Units` 로 센 수만 받는다
                     const expected<string> numberText = field.dump();
                     return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, instance, *numberText ) );
                 }

@@ -78,7 +78,7 @@ namespace sw
         hashed_string _interactorRole{}; ///< 페어드 애니메이션에서 하는 쪽의 애니메이터가 맡는 역할
         PROPERTY()
         hashed_string _interactableRole{}; ///< 페어드 애니메이션에서 대상 오브젝트의 애니메이터가 맡는 역할
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _durationSeconds{ Duration::fromSeconds( 1 ) }; ///< Hold 에서 쓴다. 혼자 차오르는 데 걸리는 초
         PROPERTY( Min = 0.0 )
         float32 _decay{ 0.5f }; ///< Mash 에서 쓴다. 쉬는 동안 초당 줄어드는 진행량(0..1)
@@ -86,11 +86,11 @@ namespace sw
         int32 _presses{ 5 }; ///< Mash 에서 쓴다. 끝내는 데 필요한 누름 횟수
         PROPERTY( Min = 1 )
         int32 _maxParticipants{ 1 };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _delayMinSeconds{ Duration::fromSeconds( 1 ) }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 짧은 시간
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _delayMaxSeconds{ Duration::fromSeconds( 3 ) }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 긴 시간
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _windowSeconds{ Duration::fromMilliseconds( 500 ) }; ///< Reaction 에서 쓴다. 열려 있는 시간
         PROPERTY()
         InteractionInputMode _mode{ InteractionInputMode::Press };
@@ -116,7 +116,7 @@ namespace sw
         float32 _maxDistance{ 2.0f };
         PROPERTY( Min = 0.0, Max = 180.0 )
         Radians _maxAngle{}; ///< 시선과 대상 사이의 허용 각(데이터는 도). 0 이면 검사하지 않는다
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _cooldownSeconds{};
         PROPERTY()
         InstanceHighlightStyle _highlight{ InstanceHighlightStyle::Outline };

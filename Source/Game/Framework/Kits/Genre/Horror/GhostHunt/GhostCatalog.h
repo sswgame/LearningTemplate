@@ -39,7 +39,7 @@ namespace sw
         float32 _strobeRange{ 10.0f };
         PROPERTY( Name = "strobeAngle", Min = 1.0, Max = 89.0 )
         Radians _strobeHalfAngle{ Radians::fromDegrees( 40.0f ) }; ///< 스트로브 원뿔의 절반 각
-        PROPERTY( Name = "strobeChargeSeconds", Min = 0.0 )
+        PROPERTY( Name = "strobeChargeSeconds", Min = 0.0, Units = s )
         Duration _strobeChargeTime{ Duration::fromSeconds( 1 ) }; ///< 이만큼 모아야 스트로브가 터진다(덜 모으면 헛번쩍한다)
     };
 } // namespace sw
@@ -60,7 +60,7 @@ namespace sw
         float32 _alignThreshold{ 0.7f }; ///< 당기는 방향과 도망 반대 방향의 내적이 이 값 이상이면 "반대로 당긴다" 고 본다
         PROPERTY( Min = 0.0 )
         float32 _alignBonus{ 1.5f }; ///< 반대로 당길 때의 피해 배율
-        PROPERTY( Name = "surgeFillSeconds", Min = 0.01 )
+        PROPERTY( Name = "surgeFillSeconds", Min = 0.01, Units = s )
         Duration _surgeFillTime{ Duration::fromSeconds( 2 ) }; ///< 반대로 이만큼 당기면 순간 흡입(서지) 게이지가 찬다
         PROPERTY( Min = 0.0 )
         float32 _surgeDamage{ 40.0f };
@@ -83,19 +83,19 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Min = 1.0 )
         float32 _hp{ 40.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _hideTimeSeconds{ Duration::fromSeconds( 2 ) }; ///< 숨어 있다가 나타날 때까지의 시간
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _appearTimeSeconds{ Duration::fromSeconds( 1.5 ) }; ///< 나타나 있다가 공격할 때까지의 시간
-        PROPERTY( Min = 0.05 )
+        PROPERTY( Min = 0.05, Units = s )
         Duration _attackTimeSeconds{ Duration::fromSeconds( 1 ) }; ///< 공격 동작의 시간이다(이 끝에 맞는다). 이 동안 심장이 드러나 손전등에 기절한다
         PROPERTY( Min = 0.0 )
         float32 _attackDamage{ 8.0f };
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _stunTimeSeconds{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0.0 )
         float32 _pull{ 1.0f }; ///< 끄는 힘 배율
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _fleeIntervalSeconds{ Duration::fromSeconds( 1 ) }; ///< 흡입 중 도망 방향을 바꾸는 간격
         PROPERTY( Min = 0 )
         int32 _coins{ 10 }; ///< 잡으면 떨어뜨리는 동전
@@ -165,7 +165,7 @@ namespace sw
         hashed_string _furniture{};
         PROPERTY( Min = 1.0 )
         float32 _hp{ 30.0f };
-        PROPERTY( Min = 0.1 )
+        PROPERTY( Min = 0.1, Units = s )
         Duration _escapeTimeSeconds{ Duration::fromSeconds( 5 ) };
     };
 } // namespace sw

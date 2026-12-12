@@ -60,7 +60,7 @@ namespace sw
         float32 _peripheralRange{ 2.0f };
         PROPERTY( Category = "Perception", DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
         float32 _hearingScale{ 1.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered" )
+        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered", Units = s )
         Duration _memoryDurationSeconds;
 
         PROPERTY( CustomState )

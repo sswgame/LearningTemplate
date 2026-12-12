@@ -25,9 +25,9 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _grade{};
-        PROPERTY( Name = "earlySeconds", Min = 0 )
+        PROPERTY( Name = "earlySeconds", Min = 0, Units = s )
         Duration _earlyWidthSeconds{ Duration::fromMilliseconds( 50 ) }; ///< 목표보다 이만큼 이르게까지
-        PROPERTY( Name = "lateSeconds", Min = 0 )
+        PROPERTY( Name = "lateSeconds", Min = 0, Units = s )
         Duration _lateWidthSeconds{ Duration::fromMilliseconds( 50 ) }; ///< 늦게까지
         PROPERTY()
         int32 _score{ 0 };

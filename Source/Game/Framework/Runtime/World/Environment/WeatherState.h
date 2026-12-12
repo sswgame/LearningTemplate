@@ -52,9 +52,9 @@ namespace sw
         StatBlock                   _values{};           ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
-        PROPERTY( Min = 1.0 )                                         ///< 0 이면 한 프레임마다 날씨가 바뀐다
+        PROPERTY( Min = 1.0, Units = s )                              ///< 0 이면 한 프레임마다 날씨가 바뀐다
         Duration _minDurationSeconds{ Duration::fromSeconds( 600 ) }; ///< 게임 초
-        PROPERTY( Min = 1.0 )                                         ///< `minDurationSeconds` 이상이어야 한다(읽기가 본다)
+        PROPERTY( Min = 1.0, Units = s )                              ///< `minDurationSeconds` 이상이어야 한다(읽기가 본다)
         Duration _maxDurationSeconds{ Duration::fromSeconds( 1800 ) };
 
         float32 computeWeight( const hashed_string& season ) const;
@@ -159,7 +159,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _transitionSeconds{ Duration::fromSeconds( 60 ) };
         PROPERTY( Tooltip = "Material parameter collection (*.matparams.xml) the <MaterialBinding> rows write (empty: the weather drives no materials)" )
         AssetRef<MaterialParameterCollectionDef> _materialCollection;

@@ -75,7 +75,7 @@ namespace sw
                 if ( name == "timeoutMs" )
                 {
                     int64      timeoutMs = 0;
-                    const bool bRead     = StringUtil::parseInt64( value, timeoutMs ) && timeoutMs > 0 && Duration::parseKeyUnit( name, timeoutMs, outEndpoint._timeout );
+                    const bool bRead     = StringUtil::parseInt64( value, timeoutMs ) && timeoutMs > 0 && Duration::fromKeyUnit( timeoutMs, constant::time::kNanosecondsPerMillisecond, outEndpoint._timeout );
                     if ( bRead == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: timeoutMs must be a positive integer that fits int64 nanoseconds" } );
                     return {};

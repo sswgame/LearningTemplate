@@ -91,7 +91,7 @@ namespace sw
         float32 _length{ 4.0f };
         PROPERTY( Min = 0.0 )
         float32 _width{ 4.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _durationSeconds{ Duration::fromSeconds( 1 ) }; ///< 부스트 시간
     };
 } // namespace sw

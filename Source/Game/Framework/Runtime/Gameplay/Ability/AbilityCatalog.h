@@ -63,11 +63,11 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         EffectDurationPolicy _durationPolicy{ AbilityEffectDef{}._durationPolicy };
-        PROPERTY()
+        PROPERTY( Units = s )
         Duration _durationSeconds{ Duration::fromSeconds( AbilityEffectDef{}._durationSeconds._baseValue ) };
         PROPERTY()
         float32 _secondsPerLevel{ AbilityEffectDef{}._durationSeconds._perLevel };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         optional<Duration> _periodSeconds{}; ///< 비면 주기 없음이다
         PROPERTY()
         bool _bExecuteOnApplication{ AbilityEffectDef{}._bExecutePeriodicOnApplication != SW_FALSE };
@@ -169,7 +169,7 @@ namespace sw
         /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeSeconds` 도 적는다. */
         PROPERTY( Min = 0, Units = m )
         float32 _shake{ 0.0f };
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Units = s )
         Duration _shakeSeconds{};
         /** @brief 흔들림이 거리로 약해져 사라지는 반경(m)입니다. 0 이면 거리와 무관하다. */
         PROPERTY( Min = 0, Units = m )

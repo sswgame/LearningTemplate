@@ -70,9 +70,9 @@ namespace sw
         int32 _count{ 1 };
         PROPERTY( Category = "Gathering", DisplayName = "Uses", Min = 1 )
         int32 _uses{ 3 };
-        PROPERTY( Category = "Gathering", DisplayName = "Respawn Delay", Min = 0.0 )
+        PROPERTY( Category = "Gathering", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
         Duration _respawnDelaySeconds{ Duration::fromSeconds( 30 ) };
-        PROPERTY( Category = "Gathering", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last gatherer over this time before it disappears (a felled tree); 0 = disappear at once" )
+        PROPERTY( Category = "Gathering", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last gatherer over this time before it disappears (a felled tree); 0 = disappear at once", Units = s )
         Duration _fallDurationSeconds{};
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Uses Taken", Tooltip = "Runtime" )
         int32 _usesTaken{ 0 };

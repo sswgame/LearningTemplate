@@ -164,7 +164,7 @@ namespace sw
          * @brief 받은 서비스 연결이 PROXY 머리 · WebSocket 업그레이드 · TLS · Hello 를 모두 끝내야 하는 시간(초)입니다. 넘으면 끊습니다(slowloris).
          * @details 전송이 수락부터 잰다(`StreamTransportDesc::_handshakeTimeoutSeconds`, 언리얼 `InitialConnectTimeout` · Nginx `client_header_timeout` 자리).
          */
-        PROPERTY( Required, Min = 1, Max = 600 )
+        PROPERTY( Required, Min = 1, Max = 600, Units = s )
         Duration _handshakeTimeoutSeconds{};
         /** @brief 서비스(키트) 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy`(같은 키로 다시 한다)로 끝납니다 — 저장소 대기열의 상한이다(감사 O-3). */
         PROPERTY( Required, Min = 1, Max = 1000000 )
@@ -179,7 +179,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _maxOutstandingPings{ 0 };
         /** @brief 클라이언트가 요청 머리에 적을 수 있는 시한 상한(초)입니다. 넘으면 Malformed 로 답합니다(gRPC 서버의 deadline 상한 자리). */
-        PROPERTY( Required, Min = 1, Max = 3600 )
+        PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _maxRequestTimeoutSeconds{};
         /** @brief 서비스 전송이 읽기 차례 한 번에 한 연결을 읽는 횟수 상한입니다. 남은 바이트는 다음 차례로 미룹니다(`StreamTransportDesc::_maxReadsPerEvent`, Netty `maxMessagesPerRead`). */
         PROPERTY( Required, Min = 1, Max = 1024 )
@@ -197,7 +197,7 @@ namespace sw
         PROPERTY( Required )
         vector<string> _listTrustedProxy{};
         /** @brief 서버를 고른 뒤 그 좌석을 서버 사이에 잡아 두는 시간(초)입니다. 이 안에 게임 서버가 부하로 확정하지 않으면 풀린다(Agones 할당과 같은 자리, 감사 O-18). */
-        PROPERTY( Required, Min = 1, Max = 3600 )
+        PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _seatReservationSeconds{};
         /** @brief 감사 기록(`service_audit`)의 보존 기간 · 쓸기 상한입니다. 기간 0 이면 지우지 않습니다. */
         PROPERTY( Required )

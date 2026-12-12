@@ -60,7 +60,7 @@ namespace sw
         float32 _intensity{ 2.0f }; ///< 0..10 범위이며 손님마다 견디는 범위가 있다
         PROPERTY( Min = 0 )
         float32 _nausea{ 1.0f }; ///< 0..10 범위이며 탄 뒤 멀미가 오른다
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Units = s )
         Duration _cycleTimeSeconds{ Duration::fromSeconds( 30 ) }; ///< 한 번 도는 데 걸리는 시간이다(태우고 내리기 포함). `buildRide` 가 1 초 이상으로 맞춘다
         PROPERTY()
         float3 _entrance{};        ///< 줄 입구 위치이다(손님이 걸어온다)
@@ -158,7 +158,7 @@ namespace sw
         float32 _nauseaTolerance{ 0.6f };
         PROPERTY()
         float32 _walkTimer{ 0.0f }; ///< 걷기가 끝나기까지 남은 시간
-        PROPERTY()
+        PROPERTY( Units = s )
         Duration _walkDurationSeconds{ Duration::fromSeconds( 1 ) }; ///< 이번 다리를 걷는 길이(진행률의 분모)
         PROPERTY( Min = 0 )
         float32 _queueTime{ 0.0f }; ///< 이번 줄에서 기다린 시간
@@ -264,7 +264,7 @@ namespace sw
         float32 _tameRideChoicePenalty{ 2.0f }; ///< 시시하지만 탈 수는 있는 놀이기구의 점수 감점
         PROPERTY( Required, Min = 0.0 )
         float32 _repeatRideChoicePenalty{ 1.5f }; ///< 방금 탄 놀이기구의 점수 감점(같은 것만 타지 않게)
-        PROPERTY( Required, Min = 0.0 )
+        PROPERTY( Required, Min = 0.0, Units = s )
         Duration _minWalkSeconds{ Duration::fromMilliseconds( 500 ) }; ///< 아무리 가까워도 걷는 데 드는 시간
         PROPERTY( Required, Min = 0.0 )
         float32 _ratingPerOpenRide{ 25.0f }; ///< 열린 놀이기구 하나가 평가에 더하는 점수

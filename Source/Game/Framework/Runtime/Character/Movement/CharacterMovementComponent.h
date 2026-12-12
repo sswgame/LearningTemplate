@@ -157,7 +157,7 @@ namespace sw
         float32 _swimSpeed{ 2.5f };
         PROPERTY( Category = "Movement", DisplayName = "Climb Push Off Speed", Min = 0.0, Tooltip = "Horizontal speed of a jump off a ladder, rope or climbable wall", Units = "m/s" )
         float32 _climbPushOffSpeed{ 3.0f };
-        PROPERTY( Category = "Movement", DisplayName = "Climb Release Time", Min = 0.0, Tooltip = "Time after a jump off before it can grab a climb zone again" )
+        PROPERTY( Category = "Movement", DisplayName = "Climb Release Time", Min = 0.0, Tooltip = "Time after a jump off before it can grab a climb zone again", Units = s )
         Duration _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Category = "Movement", DisplayName = "Turn Rate", Min = 0.0, Tooltip = "How fast the body turns to its facing", Units = "rad/s" )
         float32 _turnRate{ 12.0f };

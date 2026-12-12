@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         vector<hashed_string> _listSeason{}; ///< 비면 계절 하나("Default")다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Units = s )
         Duration _dayLengthSeconds{ Duration::fromSeconds( 1440 ) }; ///< 하루의 실제 길이. 기본은 24 분이다
         PROPERTY( Min = 0, Max = 23.99 )
         float32 _startHour{ 6.0f };

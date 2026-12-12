@@ -64,7 +64,7 @@ namespace sw
         float32 _comboBonusPerCombo{ 0.0f }; ///< 맞힌 판정의 점수에 창 점수 x min( 콤보, 상한 ) x 이 값을 더한다
         PROPERTY( Required, Min = 0 )
         int32 _comboBonusCap{ 0 };
-        PROPERTY( Required )
+        PROPERTY( Required, Units = s )
         Duration _globalOffsetSeconds{}; ///< 전역 오프셋(초)이다. 기기와 음향 지연을 보정하며, 노트의 판정 시각은 채보 시각에 이 값을 더한 것이다
         PROPERTY( Required )
         RhythmScrollMode _scrollMode{ RhythmScrollMode::ConstantSpeed };

@@ -219,7 +219,7 @@ namespace sw
 
     bool PropertySerializer::isKeyUnitDuration( const PropertyInfo& prop )
     {
-        // 단위는 등록 때 정해 두었다(`PropertyInfo::getDurationKeyUnit`) — 칸마다 이름을 다시 보지 않는다.
+        // 단위는 칸 메타데이터의 `Units` 다(`PropertyInfo::getDurationKeyUnit`).
         return prop._bIsContainer == SW_FALSE && prop.getDurationKeyUnit() != 0;
     }
 
@@ -367,7 +367,7 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE )
             return prop.getValue<bool>( pInstance ) ? "true" : "false";
         if ( isKeyUnitDuration( prop ) )
-            return formatKeyUnitDuration( prop, instance ); // 짝인 applyPropertyText 가 칸 이름의 단위로 읽는다
+            return formatKeyUnitDuration( prop, instance ); // 짝인 applyPropertyText 가 칸의 `Units` 로 읽는다
         const void* pValue = prop.getRawPointer( pInstance );
         if ( pValue == nullptr )
             return {};

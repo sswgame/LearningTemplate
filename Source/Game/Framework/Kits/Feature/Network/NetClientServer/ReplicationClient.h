@@ -41,9 +41,9 @@ namespace sw
     struct SW_KIT_API ReplicationClientDesc
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0.001 )
+        PROPERTY( Min = 0.001, Units = s )
         Duration _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) }; ///< 스냅샷의 틱 간격. 월드의 서버 틱(`NetClock::kTickStep`)의 정수 배수다
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Units = s )
         Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 렌더 지연의 최솟값. 실제 값은 이 값과 (틱 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이며, 스냅샷 하나를 잃어도 끊기지 않게 하려는 것이다
         PROPERTY( Min = 4 )
         int32 _historySize{ 64 }; ///< 받아 두는 스냅샷 수. 델타의 기준과 보간 구간을 이 안에서 찾는다

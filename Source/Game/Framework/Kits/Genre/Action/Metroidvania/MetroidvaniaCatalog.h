@@ -159,11 +159,11 @@ namespace sw
         float32 _maxHealth{ 100.0f };
         PROPERTY( Name = "poise", Min = 0.0 )
         float32 _poiseMax{ 0.0f }; ///< 0 이면 경직 없음
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _poiseRegenDelaySeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
         float32 _poiseRegenRate{ 0.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _poiseBreakDurationSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Name = "regenRate", Min = 0.0 )
         float32 _healthRegenRate{ 0.0f };
@@ -182,7 +182,7 @@ namespace sw
         float32 _max{ 100.0f };
         PROPERTY( Min = 0.0 )
         float32 _regenRate{ 20.0f };
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _regenDelaySeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0, Max = "_max" )
         float32 _exhaustThreshold{ 0.0f }; ///< 스태미나 최대 이하(기반 `RegenGauge` 가 같은 범위로 거절한다)
@@ -207,7 +207,7 @@ namespace sw
         float32 _flaskHealPerUpgrade{ 10.0f }; ///< 물약을 강화할 때마다 더해지는 회복량
         PROPERTY( Min = 1.0 )
         float32 _riposteMultiplier{ 3.0f }; ///< 패리에 성공했거나 강인도가 무너진 상대에게 주는 피해 배율
-        PROPERTY( Min = 0.0 )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _riposteTimeSeconds{ Duration::fromSeconds( 1 ) }; ///< 패리에 성공한 뒤 반격 배율이 유지되는 시간
         PROPERTY( Name = "attackStamina", Min = 0.0 )
         float32 _attackStaminaCost{ 15.0f }; ///< 공격 한 번의 스태미나 비용

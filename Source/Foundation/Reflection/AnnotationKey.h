@@ -79,6 +79,8 @@ namespace sw::reflect::attr
         static constexpr AnnotationKey km{};
         static constexpr AnnotationKey deg{};
         static constexpr AnnotationKey rad{};
+        static constexpr AnnotationKey ns{};
+        static constexpr AnnotationKey us{};
         static constexpr AnnotationKey ms{};
         static constexpr AnnotationKey s{};
         static constexpr AnnotationKey min{};

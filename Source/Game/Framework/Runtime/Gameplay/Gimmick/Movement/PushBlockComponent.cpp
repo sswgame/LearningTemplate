@@ -55,7 +55,7 @@ namespace sw
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Push", DisplayName = "Cell Size", Min = 0.01, Units = m )
         float32 _cellSize{ 1.0f };
-        PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0 )
+        PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0, Units = s )
         Duration _moveTimeSeconds;
         PROPERTY( Category = "Push", DisplayName = "Planar 2D", Tooltip = "Push along X/Y instead of X/Z" )
         uint8 _bPlanar2D : 1;

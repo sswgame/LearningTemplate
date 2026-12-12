@@ -36,7 +36,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Tooltip = "Boost time handed to the receiver; its tuning sets the strength" )
+        PROPERTY( Min = 0.0, Tooltip = "Boost time handed to the receiver; its tuning sets the strength", Units = s )
         Duration _durationSeconds{ Duration::fromSeconds( 1 ) };
     };
 

@@ -68,10 +68,16 @@ namespace sw
         static bool isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap, string_view site, string_view owner );
 
         /**
-         * @brief 시간 길이(`Duration`) 칸의 리플렉션 이름이 단위 접미(…Ms · …Seconds · …Microseconds · …Ns)로 끝나는지 봅니다.
-         * @details JSON · XML 은 그 칸을 이름의 단위로 센 수로 읽고 쓴다(`PropertySerializer::readKeyUnitDuration`). 접미가 없으면 실행 중 읽기마다 실패하던 것을 생성 단계에서 멈춘다.
+         * @brief 시간 길이(`Duration`) 칸(값 · 컨테이너 원소)이 `PROPERTY( Units = … )` 로 시간 단위를 적었는지 봅니다. 없으면 알리고 false 입니다.
+         * @details JSON · XML · 인스펙터 · Min · Max 의 수가 그 단위다(`PropertySerializer::readKeyUnitDuration`). 칸 이름에서 단위를 짐작하지 않는다(언리얼 `ForceUnits`).
          */
-        static bool isDurationNameAllowed( const ParsedPropertyInfo& prop, string_view site, string_view owner );
+        static bool isDurationUnitDeclared( const ParsedPropertyInfo& prop, string_view site, string_view owner );
+
+        /**
+         * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 생성기(범위 읽기 · 레이아웃 스키마 경계)가 시간 길이 칸의 수를 셀 때 씁니다.
+         * @details 단위 표(`ReflectUnit.h`)를 보는 곳을 이 파일 하나로 둔다(파서는 Core 칸이라 Foundation 헤더는 층 기준선의 이 파일만 본다).
+         */
+        [[nodiscard]] static int64 findDurationUnitNanoseconds( const ParsedPropertyInfo& prop );
 
         /**
          * @brief `PROPERTY( WriteTarget )` 가 `DataPath` 칸(값 하나 · 한 겹 시퀀스)에 붙었는지 봅니다. 다른 칸이면 알리고 false 입니다.
@@ -81,7 +87,7 @@ namespace sw
 
         /**
          * @brief `PROPERTY( ExternalKey = … )` 를 적었으면 리플렉션 이름을 그 글로 바꿉니다. `Name` 과 함께 적었으면 알리고 false 입니다.
-         * @details 이름을 쓰는 다른 검사(`isDurationNameAllowed`)보다 먼저 부른다. 런타임은 `PropertyBindingDesc::_bExternalKey` 를 보고 키를 그대로 쓴다.
+         * @details 이름을 쓰는 다른 검사보다 먼저 부른다. 런타임은 `PropertyBindingDesc::_bExternalKey` 를 보고 키를 그대로 쓴다.
          */
         static bool applyExternalKey( ParsedPropertyInfo& prop, string_view site, string_view owner );
 

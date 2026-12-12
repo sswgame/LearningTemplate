@@ -162,7 +162,7 @@ namespace sw
             result->_kind = LayoutValueKind::Float32;
             return result;
         }
-        // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 칸 이름의 단위로 적혀 생성기가 나노초로 바꾼다.
+        // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 `PROPERTY( Units = … )` 의 단위로 적혀 생성기가 나노초로 바꾼다.
         if ( result->_typeName == "Duration" )
         {
             result->_kind      = LayoutValueKind::Integer;
@@ -721,7 +721,7 @@ namespace sw
                PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isWriteTargetAllowed( prop, _pType->_site, owner ) &&
                PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
                DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
-               DeclarationValidator::isDurationNameAllowed( prop, _pType->_site, owner ) && DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner );
+               DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner ) && DeclarationValidator::isDurationUnitDeclared( prop, _pType->_site, owner );
     }
 
     void MemberCollector::collectConstructor( const CXCursor cursor, const string& functionSpelling )

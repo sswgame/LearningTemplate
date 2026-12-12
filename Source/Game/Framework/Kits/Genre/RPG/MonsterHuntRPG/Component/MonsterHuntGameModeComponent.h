@@ -253,9 +253,9 @@ namespace sw
         float32 _attackReach{ 2.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m )
         float32 _signReach{ 5.0f };
-        PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0 )
+        PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0, Units = s )
         Duration _attackCooldownSeconds{ Duration::fromMilliseconds( 400 ) };
-        PROPERTY( Category = "Hunter", DisplayName = "Dodge Time", Tooltip = "Seconds a dodge keeps the hunter untouchable", Min = 0.0 )
+        PROPERTY( Category = "Hunter", DisplayName = "Dodge Time", Tooltip = "Seconds a dodge keeps the hunter untouchable", Min = 0.0, Units = s )
         Duration _dodgeSeconds{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Hunter", DisplayName = "Potion Heal", Tooltip = "HP per second while the potion lasts", Min = 0.0 )
         float32 _potionHealPerSecond{ 2.0f };
@@ -267,7 +267,7 @@ namespace sw
         float32 _monsterReach{ 1.5f };
         PROPERTY( Category = "Monster", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _monsterSpeed{ 3.0f };
-        PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1 )
+        PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1, Units = s )
         Duration _monsterAttackSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };

@@ -138,7 +138,7 @@ namespace sw
         vector<CatalogKey<MechDef>> _listEnemyMech{};
         PROPERTY( Category = "Teams", DisplayName = "Enemy Spawns", Units = m )
         vector<float3> _listEnemySpawn{};
-        PROPERTY( Category = "Computer", DisplayName = "Think Interval", Tooltip = "Seconds between two decisions of a computer pilot", Min = 0.05 )
+        PROPERTY( Category = "Computer", DisplayName = "Think Interval", Tooltip = "Seconds between two decisions of a computer pilot", Min = 0.05, Units = s )
         Duration _botThinkSeconds{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Computer", DisplayName = "Keep Distance", Tooltip = "A computer pilot walks in until this close, then circles", Min = 0.1, Units = m )
         float32 _botKeepDistance{ 12.0f };

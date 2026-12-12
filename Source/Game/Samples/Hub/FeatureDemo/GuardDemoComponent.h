@@ -67,7 +67,7 @@ namespace sw
         float32 _loseSightRange{ 14.0f };
         PROPERTY( Category = "Perception", DisplayName = "Sight Half Angle" )
         Radians _sightHalfAngle{ Radians::fromDegrees( 60.0f ) };
-        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0 )
+        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Units = s )
         Duration _memoryDurationSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Perception", DisplayName = "Wall Name", Tooltip = "Objects with this base name block sight on their grid cell" )
         hashed_string _wallName{};
@@ -81,7 +81,7 @@ namespace sw
         float32 _lockMaxDistance{ 9.0f };
         PROPERTY( Category = "Lock On", DisplayName = "Break Distance", Min = 0.01, Units = m )
         float32 _lockBreakDistance{ 10.0f };
-        PROPERTY( Category = "Lock On", DisplayName = "Lost Sight Grace", Min = 0.0 )
+        PROPERTY( Category = "Lock On", DisplayName = "Lost Sight Grace", Min = 0.0, Units = s )
         Duration _lockLostSightGraceSeconds{ Duration::fromMilliseconds( 500 ) };
 
         PROPERTY( RuntimeState )

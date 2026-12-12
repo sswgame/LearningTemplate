@@ -20,6 +20,7 @@
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectUnit.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -66,14 +67,6 @@ namespace sw
                 info._elementNested       = levelIndex < levelCount ? &( *pLevels )[levelIndex] : nullptr;
             }
             return pLevels;
-        }
-
-        /** @brief @p prop 의 값이나 원소 형식이 시간 길이면 칸 이름 접미가 뜻하는 한 단위의 나노초, 아니면 0 입니다. 생성자 끝에서 한 번 부른다. */
-        int64 findDurationKeyUnit( const PropertyInfo& prop )
-        {
-            const hashed_string& durationName = ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
-            const bool           bDuration    = prop._bIsContainer == SW_TRUE ? prop._elementTypeName == durationName : prop._typeName == durationName;
-            return bDuration ? Duration::findKeyUnitNanoseconds( prop._name.view() ) : 0;
         }
 
         /** @brief 컨테이너가 아닌 칸에서 `MaxCount` 로 길이를 세는 형식(string · DynamicBitset)이면 그 형식, 아니면 None 입니다. */
@@ -124,14 +117,20 @@ namespace sw
         , _reservedFlags{ 0 }
         , _offset{ 0 }
         , _bitMask{ MathUtil::kMaxUInt8 }
-        , _durationKeyUnit{ 0 }
     {
+    }
+
+    int64 PropertyInfo::getDurationKeyUnit() const noexcept
+    {
+        const hashed_string& durationName = ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
+        const bool           bDuration    = _bIsContainer == SW_TRUE ? _elementTypeName == durationName : _typeName == durationName;
+        return bDuration ? ReflectUnit::getNanosecondsOf( _metadata->_unit ) : 0;
     }
 
     bool PropertyInfo::isNumber( const ReflectBuiltinIndex builtinIndex ) const
     {
         if ( builtinIndex == ReflectBuiltinOf<Duration>::kIndex )
-            return _durationKeyUnit != 0;
+            return ReflectUnit::getNanosecondsOf( _metadata->_unit ) != 0;
         return ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) == ReflectBuiltinClass::Number;
     }
 
@@ -139,9 +138,10 @@ namespace sw
     {
         if ( builtinIndex != ReflectBuiltinOf<Duration>::kIndex )
             return ReflectBuiltinInfo::readNumber( builtinIndex, pValue, outValue );
-        if ( pValue == nullptr || _durationKeyUnit == 0 )
+        const int64 unitNanoseconds = ReflectUnit::getNanosecondsOf( _metadata->_unit );
+        if ( pValue == nullptr || unitNanoseconds == 0 )
             return false;
-        outValue = static_cast<const Duration*>( pValue )->toKeyUnit( _durationKeyUnit );
+        outValue = static_cast<const Duration*>( pValue )->toKeyUnit( unitNanoseconds );
         return true;
     }
 
@@ -181,7 +181,7 @@ namespace sw
         if ( builtinIndex != ReflectBuiltinOf<Duration>::kIndex )
             return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, value );
         Duration duration;
-        if ( pValue == nullptr || Duration::fromKeyUnit( value, _durationKeyUnit, duration ) == false )
+        if ( pValue == nullptr || Duration::fromKeyUnit( value, ReflectUnit::getNanosecondsOf( _metadata->_unit ), duration ) == false )
             return false;
         *static_cast<Duration*>( pValue ) = duration;
         return true;
@@ -438,11 +438,9 @@ namespace sw
         , _reservedFlags{ 0 }
         , _offset{ offset }
         , _bitMask{ MathUtil::kMaxUInt8 }
-        , _durationKeyUnit{ 0 }
     {
         if ( alias.empty() == false )
             _listAlias.push_back( alias );
-        _durationKeyUnit = findDurationKeyUnit( *this );
     }
 
     PropertyInfo::PropertyInfo( const PropertyDesc& desc )
@@ -462,7 +460,6 @@ namespace sw
                 _keyTypeName = hashed_string( container._pKeyTypeName );
             _pNestedLevels   = makeNestedLevels( container._pNested );
             _nestedContainer = _pNestedLevels != nullptr ? _pNestedLevels->data() : nullptr;
-            _durationKeyUnit = findDurationKeyUnit( *this ); // 원소 형식을 이제 안다
         }
         if ( desc._pBinding == nullptr )
             return;

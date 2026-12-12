@@ -48,7 +48,7 @@ namespace sw::editor
         string _clientArguments{}; ///< 클라이언트마다 붙이는 인자(백엔드 스위치). 창 크기 · 위치는 창 배치 칸이 준다
         PROPERTY( Required )
         string _traceFolder{}; ///< 비어 있으면 `Saved/Traces/netplay_<유닉스 밀리초>`
-        PROPERTY( Required, Min = 1.0 )
+        PROPERTY( Required, Min = 1.0, Units = s )
         Duration _stopTimeoutSeconds{ Duration::fromSeconds( 15 ) };
         PROPERTY( Required, Min = 1 )
         int32 _clientCount{ 2 }; ///< 플레이어 수. 전용 서버이면 클라이언트 수이고, 리슨 호스트이면 호스트를 포함한 수이다
