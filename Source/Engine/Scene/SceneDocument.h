@@ -66,6 +66,7 @@ namespace sw
     class AssetReadOrigin;
     class StateIO;
     class XMLDocument;
+    struct FormatDesc;
 
     /** @brief 씬 인스턴스의 멤버를 쿠킹이 묶는지입니다(`SceneObjectNode::_instancePacking`). */
     enum class SceneInstancePacking : uint8
@@ -91,6 +92,11 @@ namespace sw
          *          반드시 있다. 판이 2 가 아닌 씬 파일은 읽지 않는다 — 이관기를 두지 않고 저장소의 씬을 다시 썼다.
          */
         static constexpr AssetTypeDef kAssetType{ "Scene", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".scene.bin", 0, {} };
+        /**
+         * @brief 쿠킹본(`.scene.bin`)의 머리 형식입니다. 판 1: 셀 색인에 파일 id 목록. 배치를 바꾸면 판을 올린다 — 쿠킹 키(`CookReflectionDigest`)가 판을 읽어 옛 쿠킹본을 다시 쓰지 않는다.
+         * @details `constexpr` 대신 선언만 둔다(값은 `SceneDocument.cpp`). 이 헤더는 `Scene.h` 가 끌어 FormatDesc.h 를 포함하면 다이어트 상한을 넘는다.
+         */
+        SW_API static const FormatDesc kBinFormat;
         /**
          * @brief 씬 오브젝트(인스턴스 멤버 제외)의 파일 id 상한입니다. 새 id 는 가장 큰 id + 1 이라 파일 값이 상한 안이어야 0 으로 감기지 않는다.
          * @details 멤버의 평평한 id 는 앵커 범위와 XOR 한 넓은 값이라 상한을 보지 않는다(`SceneFileIDTable::recordWide`). 2^62 는 하나씩 세어서는 닿지 않는 값이다.

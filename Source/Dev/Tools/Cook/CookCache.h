@@ -5,7 +5,9 @@
  *          돌므로 읽은 에셋이 모두 입력으로 기록된다.
  *          - 작업은 빈 에셋 캐시로 시작한다(`AssetManager::clearAssetCaches`). 앞 작업이 읽어 캐시에 둔 프리팹 · 머티리얼을 쓰면 그 읽기가 이 작업의
  *            입력에서 빠진다 — 캐시마다 기록을 다시 남기게 하는 대신, 캐시가 비어 있다는 것을 작업의 시작 조건으로 둔다.
- *          - 기록은 쿠킹 폴더가 아니라 `<기록 루트>/<출력 id>.cookrec` 에 둔다. 쿠킹 폴더의 파일은 모두 팩에 들어간다(`PackCooker`).
+ *          - 재사용 판정이 찾는 기록은 DDC 의 동작 기록(`DerivedDataCache::readRecord`, 키는 `makeActionKey`)이다. 같은 출력을 다른 설정(클라이언트 · 서버 · 백엔드 · 코드 판)으로
+ *            번갈아 구워도 설정마다 기록이 따로라 서로 덮지 않는다(언리얼 DDC 가 플랫폼 · 판을 키에 넣는 자리). 출력마다 하나인 기록은 같은 출력의 다른 설정이 서로 덮었다.
+ *          - 쿠킹 폴더 밖 `<기록 루트>/<출력 id>.cookrec` 는 "이 저장소가 만든 출력" 표지다(`removeUnrequestedOutputs`). 쿠킹 폴더의 파일은 모두 팩에 들어간다(`PackCooker`).
  *          - 요청에서 빠진 옛 출력은 쿠킹이 스스로 지운다(`removeUnrequestedOutputs`) — 쿠킹 폴더의 파일은 모두 팩에 들어가서, 사라진 소스의 옛 출력이 남으면 배포본에 실린다.
  *          - 입력을 하나도 기록하지 않은 작업은 실패다. 그 기록은 무엇이 바뀌어도 늘 새것이 된다(쿠커가 `AssetIO` 를 거치지 않고 읽었다는 뜻이다).
  *          - 쿠커 버전은 쿠커 소스 옆의 사람이 올리는 상수다. 출력 형식이나 출력을 바꾸는 코드(기본값, 알고리즘)를 바꾸면 올린다.
@@ -188,7 +190,7 @@ namespace sw
          */
         [[nodiscard]] static bool collectActivePackRoots( vector<string>& outListPackRoot );
 
-        /** @brief 출력 @p outputID 의 기록 파일 경로입니다. */
+        /** @brief 출력 @p outputID 의 표지 기록 파일 경로입니다(파일 머리말 — 재사용 판정은 DDC 의 동작 기록을 본다). */
         AbsolutePath            makeRecordPath( string_view outputID ) const;
         const DerivedDataCache& getDerivedDataCache() const { return _derivedDataCache; }
         /** @brief 이 저장소로 만든 출력의 결과 수입니다(누적). */
@@ -202,6 +204,11 @@ namespace sw
          * @details 쿠커가 읽는 글의 조건(`_when`)이 그 값으로 풀린다. 키에 없으면 한 DDC 열쇠에 플랫폼마다 다른 바이트를 번갈아 쓴다 — 쿠커마다 적지 않고 모든 작업이 지나는 여기서 더한다.
          */
         static CookJobDesc makeJobDesc( const CookJobDesc& desc, string_view output );
+        /**
+         * @brief 작업 @p desc(입력을 읽기 전에 아는 값: 쿠커 · 코드 지문 · 대상과 축 태그 · 설정 · 출력 이름)가 출력 @p outputID 를 만드는 동작의 키입니다. DDC 동작 기록의 자리다.
+         * @details @p outputID 를 함께 접는다. 팩은 키의 출력 이름(팩 이름)이 빌드 폴더마다 같아도 기록 자리(대상 · 쿠킹 폴더)는 갈라야 남의 스테이징을 입력으로 보지 않는다.
+         */
+        [[nodiscard]] static uint64 makeActionKey( const CookJobDesc& desc, string_view outputID );
         /** @brief `cookEachSource` 의 루트 검사와 소스 훑기입니다(출력 루트 → 소스 루트 → 훑기 차례). */
         [[nodiscard]] CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource ) const;
         /** @brief 출력 파일의 내용 해시를 `ContentHash::computeFile`(도장이 그대로면 읽지 않는다)로 구하고 든 시간을 `_outputHashNanos` 에 더합니다. 읽지 못하면 오류입니다. */
@@ -213,6 +220,14 @@ namespace sw
         [[nodiscard]] CookResult finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 작업이 쓰면서 센 출력 해시로 기록을 쓰고 출력 파일을 DDC 로 복사합니다. */
         [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const;
+        /** @brief 출력 파일을 DDC 항목으로, 기록을 DDC 동작 기록과 표지 기록으로 씁니다(항목 뒤에 기록 — 기록이 있으면 항목이 있다). 하나라도 못 쓰면 오류를 남기고 Failed 입니다. */
+        [[nodiscard]] CookResult storeCooked( const CookJob& job, const CookRecord& record, string_view outputID, const AbsolutePath& outputPath ) const;
+        /**
+         * @brief 재사용한 출력의 표지 기록이 없으면 씁니다. 못 쓰면 경고하고 false 입니다(다시 굽는다).
+         * @details 판정은 DDC 동작 기록만 보므로 기록 루트만 지워졌거나 DDC 를 다른 층에서 받으면 표지 없이 재사용된다. 표지가 없는 출력은 소스가 사라져도
+         *          `removeUnrequestedOutputs` 가 지우지 않아 팩에 실린다.
+         */
+        [[nodiscard]] bool keepOutputMarker( const CookRecord& record, string_view outputID ) const;
         /** @brief 끝난 작업이 기록할 수 있는지 봅니다 — `Skipped` · `Failed` 는 그 결과를, 입력이 없는 작업은 `Failed` 를, 기록할 것이면 nullopt 입니다. */
         [[nodiscard]] static optional<CookResult> validateFinishedJob( const CookJob& job, CookOutputResult step, string_view outputID );
         /** @brief 에셋 캐시를 모두 비웁니다(작업의 시작 조건 — 파일 머리말). */
