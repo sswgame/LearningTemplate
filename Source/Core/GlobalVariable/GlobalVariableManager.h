@@ -752,8 +752,8 @@ namespace sw
 #define SW_GLOBAL_VARIABLE( type, name, defaultValue, desc ) SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, false )
 
 // 범위 정의의 컴파일 검사다. 기본값이 범위 안이어야 Shipping 의 테스트용 상수도 범위 안이다.
-#define SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue )                                                                             \
-    static_assert( std::is_same_v<type, ::sw::int32> || std::is_same_v<type, ::sw::float32>, #name ": a range is declared only for int32 and float32 variables" ); \
+#define SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue )                                                                     \
+    static_assert( std::is_same_v<type, ::int32> || std::is_same_v<type, ::float32>, #name ": a range is declared only for int32 and float32 variables" ); \
     static_assert( ( minValue ) <= ( defaultValue ) && ( defaultValue ) <= ( maxValue ), #name ": the default value is outside the declared range" )
 
 #define SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, bTestOnly )            \
@@ -761,7 +761,7 @@ namespace sw
     extern ::sw::GlobalVariableStorage<type> name;                                                                    \
     ::sw::GlobalVariableStorage<type>        name = ( defaultValue );                                                 \
     static ::sw::GlobalVariableRegistrar     sw_reg_##name( #name, name, #type, desc, SW_REGISTRAR_MODULE, bTestOnly, \
-                                                            ::sw::GlobalVariableRange{ static_cast<::sw::float64>( minValue ), static_cast<::sw::float64>( maxValue ) } )
+                                                            ::sw::GlobalVariableRange{ static_cast<::float64>( minValue ), static_cast<::float64>( maxValue ) } )
 
 /**
  * @brief 받는 값의 범위(양 끝 포함)가 있는 int32 · float32 전역 변수를 정의합니다: `( type, name, defaultValue, desc, minValue, maxValue )`.
