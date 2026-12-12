@@ -313,6 +313,22 @@ SW_TEST_CASE( CacheStoreTest, ValueAndScoreSetKindsDoNotMix )
 }
 
 /**
+ * @brief [CacheStoreTest] 조건 쓰기는 정렬 집합 키도 있는 키로 본다: IfAbsent 는 Conflict 이고 집합은 그대로, IfPresent 는 덮어쓴다(RESP `SET NX` · `XX`)
+ * @details 변이: 조건이 값 키만 보면 IfAbsent 가 집합을 지우고 값을 쓴다(잠금 · 표지 쓰기가 다른 종류의 키를 날린다).
+ */
+SW_TEST_CASE( CacheStoreTest, ConditionalSetSeesScoreSetKeys )
+{
+    CacheFixture rig;
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", 4 ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "board", makeValue( "v" ), sw::Duration::zero(), sw::CacheCondition::IfAbsent ) ) == sw::ServiceStoreResult::Conflict );
+    SW_EXPECT_EQUAL( int64( 4 ), rig.run( sw::CacheRequest::makeScoreRank( "board", "m" ) )._score );
+
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "board", makeValue( "v" ), sw::Duration::zero(), sw::CacheCondition::IfPresent ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "board" ) ) ) == makeBytes( "v" ) );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "m" ) ) == sw::ServiceStoreResult::Invalid ); // 이제 값 키다
+}
+
+/**
  * @brief [CacheStoreTest] 다시 읽지 않는 만료 키도 키 수가 청소 문턱에 닿으면 지워진다. 만료 없는 키와 아직 살아 있는 키는 남는다
  * @details 변이: 게으른 만료만 있으면 주소 · 이름마다의 시도 창처럼 한 번 쓰고 읽지 않는 키가 서버가 도는 내내 쌓인다(만료된 키가 모두 남는다).
  */

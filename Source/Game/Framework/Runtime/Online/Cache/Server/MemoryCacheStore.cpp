@@ -254,8 +254,9 @@ namespace sw
             }
             case CacheOperation::Set:
             {
-                const bool bBlocked = ( request._condition == CacheCondition::IfAbsent && pValue != nullptr ) ||
-                                      ( request._condition == CacheCondition::IfPresent && pValue == nullptr );
+                // 조건은 키의 종류를 가리지 않는다(RESP `SET NX` · `XX` 와 같다). 값만 보면 IfAbsent 가 정렬 집합을 덮어쓴다
+                const bool bExists  = pValue != nullptr || findScoreSet( request._key, now ) != nullptr;
+                const bool bBlocked = ( request._condition == CacheCondition::IfAbsent && bExists ) || ( request._condition == CacheCondition::IfPresent && bExists == false );
                 if ( bBlocked )
                 {
                     outReply._result = ServiceStoreResult::Conflict;
