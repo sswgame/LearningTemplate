@@ -165,6 +165,11 @@ namespace sw
         const WorldOrigin& getWorldOrigin() const;
         /** @brief 월드 원점이 옮겨졌습니다 — 든 자리(모두 로컬)를 같은 만큼 옮깁니다. */
         void shiftOrigin( const float3& delta );
+        /** @brief 키 복원 뒤 군중에 다시 넣는 차례입니다. 기록 쪽 칸 번호이고, 칸이 없으면(키에 없거나 이미 넣었다) 맨 뒤다. */
+        uint32 computeCrowdRestoreOrder() const
+        {
+            return _pendingCrowdSlot != NavigationConstant::kInvalidAgentID ? static_cast<uint32>( _pendingCrowdSlot.getValue() ) : constant::invalid_index::kUint32;
+        }
 
     private:
         PROPERTY( Category = "Agent", DisplayName = "Agent Type", Tooltip = "Navmesh agent kind from the navigation settings (empty = default)" )
@@ -215,6 +220,8 @@ namespace sw
         vector<uint8> _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`NavAgentCrowdSync::readAgentState`)
         PROPERTY( Transient )
         NavCrowdAgentID _crowdAgentID;
+        PROPERTY( Transient )
+        NavCrowdAgentID _pendingCrowdSlot; ///< 키 복원이 준 기록 쪽 군중 칸. 다시 넣는 차례를 정한다(`SceneNavigationSubsystem::syncAgentsIntoCrowds`)
         PROPERTY( Transient )
         uint32       _navIndex;        ///< `SceneNavigationSubsystem` 의 목록 자리
         Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)

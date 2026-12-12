@@ -1196,9 +1196,24 @@ namespace sw
         if ( _listAgent.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.agents" );
-        for ( size_t agentIndex = 0; agentIndex < _listAgent.size(); ++agentIndex )
+        // 키 복원이 다시 넣는 에이전트는 기록에서 든 군중 칸 차례로 먼저 넣고, 나머지는 등록 차례로 뒤에 넣는다. Detour 는 칸 차례로 돌며 경로 요청 줄 · 위상 최적화의
+        // 동률을 가른다. 기록 쪽 칸은 빠진 칸을 뒤에 든 에이전트가 채워 등록 차례와 달라, 등록 차례로 넣으면 몇 틱 뒤 경로가 갈린다.
+        bool bRestoredSlot = false;
+        for ( const NavMeshAgentComponent* pAgent : _listAgent )
         {
-            NavMeshAgentComponent& agent = *_listAgent[agentIndex];
+            bRestoredSlot = bRestoredSlot || pAgent->_pendingCrowdSlot != NavigationConstant::kInvalidAgentID;
+        }
+        vector<NavMeshAgentComponent*> listRestoreOrder;
+        if ( bRestoredSlot )
+        {
+            listRestoreOrder = _listAgent;
+            VectorUtil::sort<SortStability::Stable>( listRestoreOrder, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
+            { return pLhs->computeCrowdRestoreOrder() < pRhs->computeCrowdRestoreOrder(); } );
+        }
+        const vector<NavMeshAgentComponent*>& listSync = bRestoredSlot ? listRestoreOrder : _listAgent;
+        for ( size_t agentIndex = 0; agentIndex < listSync.size(); ++agentIndex )
+        {
+            NavMeshAgentComponent& agent = *listSync[agentIndex];
             if ( NavMeshState::isLive( agent ) == false )
             {
                 releaseAgent( &agent );

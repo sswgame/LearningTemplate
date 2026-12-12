@@ -127,7 +127,7 @@ endif()
 
 # 게임 시나리오 — 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있는 구성에서. 게임은 Hub 하나다(`cmake/Modules/Config/GenerateConfigConstants.cmake`).
 get_property(active_game_target GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET)
-set(sequential_scenario_prefixes shooter3d shooter3dreplay) # 백엔드를 차례로 돌릴 미니게임의 시나리오 이름 앞붙이(`<앞붙이>_*`) — 게임 체인에서 떼어 제 체인 `Scenario.<팩>.<앞붙이>` 로(아래). shooter3dreplay 는 키 복원 결정성을 고치는 동안 격리 표가 따로 빼는 리플레이 단계다
+set(sequential_scenario_prefixes shooter3d shooter3dreplay) # 백엔드를 차례로 돌릴 미니게임의 시나리오 이름 앞붙이(`<앞붙이>_*`) — 게임 체인에서 떼어 제 체인 `Scenario.<팩>.<앞붙이>` 로(아래). shooter3dreplay 는 사격장을 다시 그리는 리플레이 단계라 사격장과 같이 무겁다
 if(active_game_target)
 	string(TOLOWER "${SW_GAME_NAME}" pack) # 체인 이름(`Scenario.hub`) — 격리 표 · 로그 이름이 이 이름을 쓴다
 	# 게임 팩마다 automation/ — 팩이 늘면 Content/game 폴더가 바뀌어 다시 구성한다(뿌리 훑기는 팩 폴더마다 sw_add_source_tree_root).

@@ -457,6 +457,63 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearche
 }
 
 /**
+ * @brief [NavSimulationStateTest] 결함: 키 복원은 에이전트를 모두 빼고 등록 차례로 다시 넣어, 빠진 칸을 뒤에 든 에이전트가 채운 기록 쪽 칸 차례와 달랐다.
+ *        Detour 는 칸 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가르므로 몇 틱 뒤 경로가 갈렸다 — 되돌린 군중의 칸 차례가 기록과 같다
+ * @details 기록 쪽: A · B 가 칸 0 · 1 에 들고, A 가 꺼져 빠진 칸 0 을 뒤에 등록한 C 가 채운다(등록 차례 A · B · C, 칸 차례 C · B).
+ *          되돌린 쪽은 B · C 차례로 등록하므로 등록 차례로 넣으면 B 가 칸 0 에 든다. 목적지가 없어 에이전트는 서 있고, 칸의 자리(x 부호)로 누가 들었는지 가린다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlotOrder )
+{
+    const hashed_string agentType{ "Walker" };
+    const float3        positionA{ -6.0f, 0.5f, 4.0f };
+    const float3        positionB{ 6.0f, 0.5f, 1.0f };
+    const float3        positionC{ -6.0f, 0.5f, -1.0f };
+    // 칸에 든 에이전트의 x 입니다. 빈 칸이면 0 이라 아래의 부호 검사가 모두 진다.
+    const auto findSlotX = []( const NavRestoreWorld& world, const hashed_string& type, int32 slot )
+    {
+        const INavCrowd*   pCrowd = world.getNavigation().findCrowd( type );
+        NavCrowdAgentState state{};
+        const bool         bFound = pCrowd != nullptr && pCrowd->findAgentState( NavCrowdAgentID{ slot }, state );
+        return bFound ? state._position._x : 0.0f;
+    };
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( recorded.prepare() );
+    NavMeshAgentComponent* pRecordedA = recorded.spawnAgent( "WalkerA", positionA, float3{} );
+    NavMeshAgentComponent* pRecordedB = recorded.spawnAgent( "WalkerB", positionB, float3{} );
+    SW_REQUIRE_NOT_NULL( pRecordedA );
+    SW_REQUIRE_NOT_NULL( pRecordedB );
+    recorded.getObjects().beginPlay();
+    recorded.step();
+    NavMeshAgentComponent* pRecordedC = recorded.spawnAgent( "WalkerC", positionC, float3{} );
+    SW_REQUIRE_NOT_NULL( pRecordedC );
+    recorded.getObjects().mergePendingAdds(); // 플레이 중에 세운 C 를 씬 프레임의 시작 단계처럼 합치고 시작한다
+    (void)recorded.getObjects().dispatchPendingBeginPlay();
+    pRecordedA->getOwner()->setActive( false );
+    recorded.step();
+    SW_REQUIRE_TRUE( findSlotX( recorded, agentType, 0 ) < 0.0f ); // C 가 빠진 칸 0 을 채웠다. 아니면 이 테스트는 결함 자리를 지나지 않는다
+    SW_REQUIRE_TRUE( findSlotX( recorded, agentType, 1 ) > 0.0f );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( restored.prepare() );
+    NavMeshAgentComponent* pRestoredB = restored.spawnAgent( "WalkerB", positionB, float3{} );
+    NavMeshAgentComponent* pRestoredC = restored.spawnAgent( "WalkerC", positionC, float3{} );
+    SW_REQUIRE_NOT_NULL( pRestoredB );
+    SW_REQUIRE_NOT_NULL( pRestoredC );
+    unordered_map<uint64, uint64> mapObjectID;
+    mapObjectID.emplace( pRecordedB->getOwner()->getObjectID(), pRestoredB->getOwner()->getObjectID() );
+    mapObjectID.emplace( pRecordedC->getOwner()->getObjectID(), pRestoredC->getOwner()->getObjectID() );
+    restored.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    restored.step();
+    SW_EXPECT_TRUE( findSlotX( restored, agentType, 0 ) < 0.0f );
+    SW_EXPECT_TRUE( findSlotX( restored, agentType, 1 ) > 0.0f );
+}
+
+/**
  * @brief [NavSimulationStateTest] 결함: 장애물 캐시(Detour `dtTileCache`)는 다시 지을 타일 줄을 갱신마다 하나씩 줄이는데 이 줄이 키에 실리지 않았다.
  *        기록 쪽은 남은 타일만 이어 짓고 되돌린 쪽은 장애물을 처음부터 다시 넣어 같은 틱의 내비메시가 달랐다
  *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 모두 줄을 남김없이 지어 같은 내비메시에서 잇는다

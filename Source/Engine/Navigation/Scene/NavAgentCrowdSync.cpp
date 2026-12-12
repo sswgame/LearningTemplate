@@ -79,8 +79,9 @@ namespace sw
                 params._collisionQueryRange   = type._radius * 12.0f;
                 params._pathOptimizationRange = type._radius * 30.0f;
             }
-            params._height      = type._height;
-            agent._crowdAgentID = crowd.addAgent( origin.toAbsolute( currentPosition ), params );
+            params._height          = type._height;
+            agent._crowdAgentID     = crowd.addAgent( origin.toAbsolute( currentPosition ), params );
+            agent._pendingCrowdSlot = NavigationConstant::kInvalidAgentID; // 넣는 차례는 이 갱신에 썼다
             if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID )
             {
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshCrowdFullAgents", "Navmesh '%#' crowd is full (%# agents) - '%#' does not move", runtime._agentType.c_str(), crowd.getMaxAgentCount(),
@@ -332,6 +333,9 @@ namespace sw
         vector<uint8> crowdBytes;
         if ( pCrowd != nullptr && agent._crowdAgentID != NavigationConstant::kInvalidAgentID )
             (void)pCrowd->writeAgentState( agent._crowdAgentID, crowdBytes ); // 군중에 없는 번호면 빈 바이트 — 되돌린 에이전트는 목적지에서 경로를 찾는다
+        // 칸 번호는 다시 넣는 차례만 정한다. Detour 는 칸 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가른다(`SceneNavigationSubsystem::syncAgentsIntoCrowds`).
+        const NavCrowdAgentID savedSlot = crowdBytes.empty() ? NavigationConstant::kInvalidAgentID : agent._crowdAgentID;
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( savedSlot.getValue() ) );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( crowdBytes.size() ) );
         outBytes.insert( outBytes.end(), crowdBytes.begin(), crowdBytes.end() );
     }
@@ -352,8 +356,11 @@ namespace sw
         const float3  desiredVelocity = Internal::readVector( reader );
         const float32 linkProgress    = reader.readFloat32();
         const uint32  linkID          = reader.readUint32();
+        const int32   savedSlot       = static_cast<int32>( reader.readUint32() );
         vector<uint8> crowdBytes      = reader.readByteVector();
-        const bool    bValid          = bHasDestination <= SW_TRUE && moveStatus <= static_cast<uint8>( NavMoveStatus::Failed ) && bOnNavMesh <= SW_TRUE && bOnOffMeshLink <= SW_TRUE;
+        const bool    bSlotValid      = savedSlot == NavigationConstant::kInvalidAgentID.getValue() || 0 <= savedSlot;
+        const bool    bFlagValid      = bHasDestination <= SW_TRUE && moveStatus <= static_cast<uint8>( NavMoveStatus::Failed ) && bOnNavMesh <= SW_TRUE && bOnOffMeshLink <= SW_TRUE;
+        const bool    bValid          = bFlagValid && bSlotValid;
         if ( reader.hasFailed() || bValid == false )
             return false;
         if ( pAgent == nullptr )
@@ -379,6 +386,7 @@ namespace sw
         agent._bWarpPending      = SW_FALSE;
         agent._bDestinationDirty = agent._bHasDestination;
         agent._pendingCrowdState = std::move( crowdBytes );
+        agent._pendingCrowdSlot  = NavCrowdAgentID{ savedSlot };
         return true;
     }
 
