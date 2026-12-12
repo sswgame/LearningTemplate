@@ -144,8 +144,9 @@ namespace sw
                         }
                         // 프레임을 넘는 자원을 앞서 쓰는 패스 없이 읽으면 지난 프레임 값을 읽는 것이다(히스토리) — 이번 프레임의 첫 쓰기보다 앞에 와야 한다(WAR).
                         // 첫 쓰기를 생산자로 잡으면 "읽고 → 쓰는" 히스토리가 순환이 된다.
-                        const auto kindIt = mapResourceKind.find( input );
-                        if ( bWrittenAhead == false && kindIt != mapResourceKind.end() && kindIt->second == RenderGraphResourceKind::Persistent )
+                        const auto kindIt      = mapResourceKind.find( input );
+                        const bool bPersistent = kindIt != mapResourceKind.end() && kindIt->second == RenderGraphResourceKind::Persistent;
+                        if ( bWrittenAhead == false && bPersistent )
                         {
                             outGraph.addEdge( consumerIndex, listWriter.front() );
                             continue;
@@ -305,10 +306,13 @@ namespace sw
             Slot* pReuse = nullptr;
             for ( Slot& slot : _listSlot )
             {
-                const bool bUnused = slot._lastLevel == constant::invalid_index::kUint32;
-                const bool bFree   = bUnused || slot._lastLevel < request._firstLevel;
-                const bool bFits   = slot._buffer._capacityElements >= request._desc._elementCount;
-                if ( slot._usage != request._desc._usage || slot._elementSize != request._desc._elementSize || bFree == false || ( bFits == false && bUnused == false ) )
+                const bool bUnused        = slot._lastLevel == constant::invalid_index::kUint32;
+                const bool bFree          = bUnused || slot._lastLevel < request._firstLevel;
+                const bool bFits          = slot._buffer._capacityElements >= request._desc._elementCount;
+                const bool bSameShape     = slot._usage == request._desc._usage && slot._elementSize == request._desc._elementSize;
+                const bool bTooSmallInUse = bFits == false && bUnused == false;
+                const bool bCandidate     = bSameShape && bFree && bTooSmallInUse == false;
+                if ( bCandidate == false )
                     continue;
                 const bool bBetter = pReuse == nullptr || ( bFits && ( pReuse->_buffer._capacityElements < request._desc._elementCount || slot._buffer._capacityElements < pReuse->_buffer._capacityElements ) );
                 if ( bBetter )
@@ -394,7 +398,8 @@ namespace sw
             return false;
         for ( const RenderGraphResourceAccess& declared : *_pListAccess )
         {
-            if ( declared._resource == access._resource && declared._access == access._access && declared._viewable == access._viewable )
+            const bool bSameAccess = declared._resource == access._resource && declared._access == access._access && declared._viewable == access._viewable;
+            if ( bSameAccess )
                 return true;
         }
         return false;
@@ -717,7 +722,8 @@ namespace sw
                 {
                     const bool bTextureRead = access._viewable == RenderGraphViewableKind::Texture && isRenderGraphWriteAccess( access._access ) == false;
                     const auto forwardIt    = mapForward.find( access._resource );
-                    if ( bTextureRead == false || forwardIt == mapForward.end() || forwardIt->second.empty() )
+                    const bool bNoForward   = forwardIt == mapForward.end() || forwardIt->second.empty();
+                    if ( bTextureRead == false || bNoForward )
                         continue;
                     const bool bDeclared = VectorUtil::containsIf( pass._listAccess, [&forwardIt]( const RenderGraphResourceAccess& declared )
                     { return declared._resource == forwardIt->second; } );
@@ -1383,9 +1389,10 @@ namespace sw
         const RenderGraphExecutionContext::TrackedAccess before = context.transitionTo( access._resource, access._access );
         const bool                                       bKnown = before._state != RenderGraphResourceState::Undefined;
         // UAV 쓰기 뒤의 UAV 읽기 · 쓰기는 상태가 그대로라도 앞 쓰기를 기다린다(UAV 배리어). UAV 읽기끼리는 기다릴 것이 없다(이미 그 상태 — 아래 같음 판정).
-        const bool bUAVAfter = access._access == RenderGraphAccess::UnorderedAccess || access._access == RenderGraphAccess::UnorderedAccessRead;
-        const bool bUAVChain = bKnown && before._access == RenderGraphAccess::UnorderedAccess && bUAVAfter;
-        if ( bKnown && before._access == access._access && bUAVChain == false )
+        const bool bUAVAfter   = access._access == RenderGraphAccess::UnorderedAccess || access._access == RenderGraphAccess::UnorderedAccessRead;
+        const bool bUAVChain   = bKnown && before._access == RenderGraphAccess::UnorderedAccess && bUAVAfter;
+        const bool bSameAccess = bKnown && before._access == access._access;
+        if ( bSameAccess && bUAVChain == false )
             return; // 이미 그 상태다. 낼 배리어가 없다.
 
         const RenderGraphResourceState after = isRenderGraphWriteAccess( access._access ) ? RenderGraphResourceState::Write : RenderGraphResourceState::Read;
@@ -1516,7 +1523,8 @@ namespace sw
         // 그래프 밖에서 채우는 자원(External)과 지난 프레임 값을 읽는 자원(Persistent)은 선언이 그 읽기를 말한다 — 경고하지 않는다.
         for ( const RenderGraphResourceLifetime& life : _listResourceLifetime )
         {
-            if ( life._kind == RenderGraphResourceKind::Transient && life._bRead && life._bWritten == false )
+            const bool bReadOnly = life._bRead && life._bWritten == false;
+            if ( life._kind == RenderGraphResourceKind::Transient && bReadOnly )
             {
                 SW_LOG_WARNING_ID( "RenderGraph.ResourceReadButNever", "Resource '%#' is read but never written by any pass — reads stale or zeroed content.",
                                    life._name.c_str() );

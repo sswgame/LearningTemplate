@@ -86,7 +86,8 @@ namespace sw
                 const uint32 meshIndexCount = pMesh->getRawMesh()->getIndexCount();
                 if ( count == 0 )
                     count = meshIndexCount; // 구간 이름이 비면 (0, 0) — 메시 전체
-                if ( count < 3 || first > meshIndexCount || count > meshIndexCount - first )
+                const bool bOutsideMesh = first > meshIndexCount || count > meshIndexCount - first;
+                if ( count < 3 || bOutsideMesh )
                     return source; // LOD 인덱스 흐름의 범위 — 복셀은 LOD 0 만 안다
                 source._mesh           = pMesh->getMesh();
                 source._contentID      = source._mesh->getContentID();

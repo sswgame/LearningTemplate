@@ -167,8 +167,9 @@ namespace sw
         // 컬링 컴퓨트가 개수를 InterlockedAdd 로 만드는 동안 개수는 매 프레임 0 으로 되돌아가야 하는데, 그 일은 GPU 가 컬링 바로 앞에서 한다
         // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
-        const bool bCPUDirty = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || getIndirectArgsBuffer() == nullptr;
-        if ( bCPUDirty == false && _bBatchTablesDirty == SW_FALSE && _bCPUFilteredListsDirty == SW_FALSE )
+        const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || getIndirectArgsBuffer() == nullptr;
+        const bool bTablesClean = _bBatchTablesDirty == SW_FALSE && _bCPUFilteredListsDirty == SW_FALSE;
+        if ( bCPUDirty == false && bTablesClean )
             return true;
 
         const uint32 argsCount = static_cast<uint32>( _snapshot.getAllBatches().size() );
@@ -406,9 +407,10 @@ namespace sw
         if ( _instanceOrder._generation == generationBefore && _bInstanceOrderUploadPending == SW_FALSE )
             return;
         // 같은 버퍼에 지난 목록이 올라가 있으면 바뀐 구간만 올린다 — 배치에 인스턴스 몇이 드나든 빌드는 그 배치 뒤의 차례만 밀린다.
-        const vector<uint32>* pUploaded = _pUploadedInstanceOrder.get();
-        RHISubmitResult       result    = RHISubmitResult::Accepted;
-        if ( _instanceOrder._generation == generationBefore && pUploaded != nullptr && pUploaded != pListOrder )
+        const vector<uint32>* pUploaded          = _pUploadedInstanceOrder.get();
+        RHISubmitResult       result             = RHISubmitResult::Accepted;
+        const bool            bOtherListUploaded = pUploaded != nullptr && pUploaded != pListOrder;
+        if ( _instanceOrder._generation == generationBefore && bOtherListUploaded )
         {
             constexpr uint32 kOrderMergeGap = 64u; // 원소 64 개(256 바이트) 이하 사이는 붙인다 — 조각마다 복사 명령이 하나 더 나간다
             RHIStructuredBuffer::collectChangedRegions( pUploaded->data(), static_cast<uint32>( pUploaded->size() ), pListOrder->data(), orderCount,
@@ -646,8 +648,10 @@ namespace sw
             uint32 end = head + 1u;
             if ( isDrawable( head ) )
             {
-                const uint32 limit = MathUtil::min( head < opaqueCount ? opaqueCount : batchCount, head + kMaxCompactSegment );
-                while ( end < limit && isDrawable( end ) && isSameSegment( head, end ) )
+                const uint32 limit          = MathUtil::min( head < opaqueCount ? opaqueCount : batchCount, head + kMaxCompactSegment );
+                const auto   extendsSegment = [&]( uint32 index )
+                { return isDrawable( index ) && isSameSegment( head, index ); };
+                while ( end < limit && extendsSegment( end ) )
                 {
                     ++end;
                 }
@@ -660,8 +664,10 @@ namespace sw
 
     bool GPUScene::isCompactSegmentSpan( const vector<uint32>& listSegmentCount, uint32 first, uint32 count )
     {
-        const uint32 end = first + count;
-        while ( first < end && first < listSegmentCount.size() && listSegmentCount[first] != 0 )
+        const uint32 end           = first + count;
+        const auto   isSegmentHead = [&listSegmentCount]( uint32 index )
+        { return index < listSegmentCount.size() && listSegmentCount[index] != 0; };
+        while ( first < end && isSegmentHead( first ) )
         {
             first += listSegmentCount[first];
         }

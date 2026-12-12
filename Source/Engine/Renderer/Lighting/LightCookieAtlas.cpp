@@ -87,7 +87,8 @@ namespace sw
         }
 
         // 크기 · 포맷이 고정이라 한 장치에서 한 번 못 만들면 다시 해도 같다. 장치를 놓을 때(`release`) 다시 시도한다.
-        if ( listCookie.empty() == false && _atlas == nullptr && _atlasCreate.canAttempt() )
+        const bool bAtlasMissing = listCookie.empty() == false && _atlas == nullptr;
+        if ( bAtlasMissing && _atlasCreate.canAttempt() )
         {
             _atlas = make_unique<Texture2D>();
             if ( _atlas->createRenderTarget( pDevice, Internal::kAtlasName, shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
@@ -168,7 +169,8 @@ namespace sw
             const RHITextureHandle handle = pTexture->getHandle();
             // 내용이 바뀌면(밉 올리기 · 핫 리로드 · 장치 교체) 텍스처 핸들이 바뀐다 — SRV 번호는 그대로라(R-6) 핸들로 견준다. 전역 다시 읽기 세대는 보지 않는다.
             const bool bChanged = bAtlasRecreated || handle != entry._drawnHandle;
-            if ( ( bChanged || entry._bRedrawNextFrame == SW_TRUE ) && handle != nullptr )
+            const bool bRedraw  = bChanged || entry._bRedrawNextFrame == SW_TRUE;
+            if ( bRedraw && handle != nullptr )
             {
                 _listPendingDraw.push_back( CellDraw{ entry._cell, pTexture } );
                 entry._drawnHandle = handle;

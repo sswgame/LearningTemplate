@@ -40,7 +40,8 @@ namespace sw
             count = 1u;
         // 그리지 않고 진행한 프레임 뒤에 아직 따라잡는 중이면(GPU 입자의 밀린 단계 · 그린 프레임이 아직 없다) 주 화면은 덜 그려졌다 — 따라잡기 전 그림을 찍지 않는다.
         const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
-        if ( sceneKey.isActive() && pSimulationOnly != nullptr && pSimulationOnly->isCatchUpPending() )
+        const bool                                       bCatchUpPending = pSimulationOnly != nullptr && pSimulationOnly->isCatchUpPending();
+        if ( sceneKey.isActive() && bCatchUpPending )
             ++count;
         return count;
     }

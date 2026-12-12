@@ -147,7 +147,8 @@ namespace sw
         // 표시: 처음 보는 내용 토큰은 새 구간이 필요하다 — 지워진 자리의 새 메시 · setGeometry 는 새 토큰이라 여기로 오고, 옛 토큰의 항목은 쓸기가 돌려준다.
         for ( Mesh* pMesh : listMesh )
         {
-            if ( pMesh == nullptr || pMesh->getIndices().empty() || pMesh->getVertexFormat() != _format )
+            const bool bNoIndices = pMesh == nullptr || pMesh->getIndices().empty();
+            if ( bNoIndices || pMesh->getVertexFormat() != _format )
                 continue; // 다른 형식은 그 형식의 풀이 담는다
             // 정점 수는 LOD 0 뒤에 낮은 단계까지다(배치는 단계의 범위로 그린다).
             const uint32 arrCount[SpanPolicy::kSpanCount] = { pMesh->getDrawVertexCount(), pMesh->getDrawIndexCount() };

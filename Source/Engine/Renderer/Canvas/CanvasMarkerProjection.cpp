@@ -101,14 +101,16 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "Canvas.CanvasMarkerProjectionCompute", "The canvas marker projection compute PSO is missing (shader not cooked or no compute support) - GPU-projected markers are not drawn" );
             return;
         }
-        const RHIStructuredBuffer& quads = quadBuffer.getSlot();
-        if ( quads.isValid() == false || quads._uav == kInvalidDescriptorIndex || _markerRowBuffer.isValid() == false )
+        const RHIStructuredBuffer& quads      = quadBuffer.getSlot();
+        const bool                 bNoQuadUAV = quads.isValid() == false || quads._uav == kInvalidDescriptorIndex;
+        if ( bNoQuadUAV || _markerRowBuffer.isValid() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "Canvas.CanvasQuadBufferNo", "The canvas quad buffer has no UAV for the marker projection - GPU-projected markers are not drawn" );
             return;
         }
         // 인스턴스 칸을 읽는 마커가 있으면 GPUScene 인스턴스 버퍼(컬링 · 인스턴스 애니메이션이 이미 끝났다)를 읽는다. 읽을 버퍼가 없으면 칸을 해석할 수 없으므로 멈춘다.
-        if ( _bMarkerReadsInstances && ( instanceBuffer == nullptr || instanceSRV == kInvalidDescriptorIndex ) )
+        const bool bNoInstances = instanceBuffer == nullptr || instanceSRV == kInvalidDescriptorIndex;
+        if ( _bMarkerReadsInstances && bNoInstances )
         {
             SW_LOG_ERROR_ONCE_ID( "Canvas.GPUProjectedMarkersReference", "GPU-projected markers reference GPUScene instances but the instance buffer is not available - the markers are not placed" );
             return;

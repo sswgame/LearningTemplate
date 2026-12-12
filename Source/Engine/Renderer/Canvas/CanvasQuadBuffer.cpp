@@ -63,7 +63,8 @@ namespace sw
         if ( quadCount == 0 )
             return;
         // 마커 투영 컴퓨트가 앵커 원소를 쓰려면 이 버퍼에 UAV 가 있어야 한다. 마커가 처음 올라온 프레임에 UAV 없이 만들어진 버퍼는 다시 만들고 내용을 다시 올린다.
-        if ( bNeedsUAV && _quadBuffer.isValid() && _quadBuffer._uav == kInvalidDescriptorIndex )
+        const bool bBufferWithoutUAV = _quadBuffer.isValid() && _quadBuffer._uav == kInvalidDescriptorIndex;
+        if ( bNeedsUAV && bBufferWithoutUAV )
         {
             _quadBuffer.release( &device );
             _uploadedRevision = 0;
