@@ -204,19 +204,33 @@ namespace sw
         const bool bPlaceable    = bTypeAccepted && bAligned && bFits;
         if ( bPlaceable == false )
         {
-            vkDestroyImage( _device, image, nullptr );
+            destroyImage( image, VulkanAllocation{} ); // 묶지 않은 이미지 — 메모리 없이 이미지만 놓인다
             SW_LOG_ERROR_ID( "Vulkan.AliasingImageRejected", "A %#x%# image does not fit the heap (type accepted %#, offset %# aligned %#, size %# of %#)", info.extent.width, info.extent.height, bTypeAccepted,
                              offsetBytes, bAligned, static_cast<uint64>( requirements.size ), static_cast<uint64>( heapInfo.size ) );
             return false;
         }
         if ( isVkSuccess( vmaBindImageMemory2( _allocator, heap._allocation, offsetBytes, image, nullptr ), "vmaBindImageMemory2" ) == false )
         {
-            vkDestroyImage( _device, image, nullptr );
+            destroyImage( image, VulkanAllocation{} );
             return false;
         }
         outImage = image;
         outBytes = requirements.size;
         return true;
+    }
+
+    optional<VkMemoryRequirements> VulkanMemoryAllocator::queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere )
+    {
+        if ( _allocator == nullptr )
+            return nullopt;
+        // 1.2 에는 서술만으로 요구를 묻는 함수(vkGetDeviceImageMemoryRequirements, 1.3 · maintenance4)가 없다 — 임시 이미지를 만들어 묻고 놓는다.
+        VkImage probe{ VK_NULL_HANDLE };
+        if ( isVkSuccess( vkCreateImage( _device, &info, nullptr, &probe ), pWhere ) == false )
+            return nullopt;
+        VkMemoryRequirements requirements{};
+        vkGetImageMemoryRequirements( _device, probe, &requirements );
+        destroyImage( probe, VulkanAllocation{} );
+        return requirements;
     }
 
     void VulkanMemoryAllocator::setName( const VulkanAllocation& allocation, const utf8* pName )
