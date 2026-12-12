@@ -172,8 +172,8 @@ namespace sw::test
             settings._pCacheStore                                = &_cache;
             settings._pServerBusTransport                        = &_bus;
             settings._pServerBusReadLog                          = &_busReadLog;
-            settings._requestBurstPerRemote                      = 1000; // 테스트 클라이언트는 모두 127.0.0.1 이다
-            settings._requestBurstPerAccount                     = 1000;
+            settings._requestBurstPerRemote                      = 1000000; // 테스트 클라이언트는 모두 127.0.0.1 이고, 창은 캐시에 서버 사이로 센다
+            settings._requestBurstPerAccount                     = 1000000;
             settings._maxPendingCallsPerService                  = 100000;
             {
                 const auto result = _host.initialize( _transport.get(), settings );

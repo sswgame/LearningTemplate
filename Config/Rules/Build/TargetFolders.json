@@ -24,7 +24,7 @@
         "Source/Game/Framework/Runtime/Online/Identity/Server/": "계정 디렉터리 · 세션 제어 창구",
         "Source/Game/Framework/Runtime/Online/Ledger/Server/": "아이템 원장(Ledger)",
         "Source/Game/Framework/Runtime/Online/Mail/Server/": "서비스 우편 · 우편 캠페인",
-        "Source/Game/Framework/Runtime/Online/RateLimit/Server/": "요청 빈도 제한(서버마다 세는 TokenBucketMap · 서버 사이에 나누는 SharedWindowCounter)",
+        "Source/Game/Framework/Runtime/Online/RateLimit/Server/": "요청 빈도 제한(서버 사이에 나누는 SharedWindowCounter)",
         "Source/Game/Framework/Runtime/Online/Report/Server/": "신고 저장(ServiceReportStore)",
         "Source/Game/Framework/Runtime/Online/Sanction/Server/": "제재(ServiceSanction)",
         "Source/Game/Framework/Runtime/Online/Scheduler/Server/": "주기 작업 · TTL 감시(ServiceScheduler)",

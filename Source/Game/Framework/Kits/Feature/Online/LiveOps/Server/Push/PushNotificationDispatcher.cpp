@@ -34,8 +34,14 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%x/%s.%x";
         };
-        using PushDeviceOwnerKey = ServiceKey<PushDeviceOwnerKeyShape>;
-        using PushDeviceKey      = ServiceKey<PushDeviceKeyShape>;
+        /** @brief 계정 알림의 서버 전체 도배 창 `liveops/push/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
+        struct PushAccountWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "liveops/push/%x";
+        };
+        using PushDeviceOwnerKey   = ServiceKey<PushDeviceOwnerKeyShape>;
+        using PushDeviceKey        = ServiceKey<PushDeviceKeyShape>;
+        using PushAccountWindowKey = ServiceKey<PushAccountWindowKeyShape>;
 
         struct PushNotificationDispatcherInternal
         {
@@ -220,7 +226,7 @@ namespace sw
         , _listProvider{}
         , _listResultScratch{}
         , _completionBuffer{}
-        , _accountBucketMap{}
+        , _accountWindow{}
         , _settings{}
         , _stats{}
         , _deliveryIDAllocator{}
@@ -233,19 +239,18 @@ namespace sw
         SW_ASSERT( pStore != nullptr );
         // 운영 값은 서버 설정에서 온다 — 없는 값으로 서면 기기를 하나도 못 올리거나 재시도 없이 버린다.
         const bool bDeviceOk = 0 < settings._pushMaxDevicePerAccount && settings._pushMaxDevicePerAccount <= PushLimit::kMaxDevicePerAccount;
-        const bool bRateOk   = settings._pushAccountBurst > 0 && settings._pushAccountRefillIntervalMs > Duration::zero();
+        const bool bRateOk   = settings.getPushAccountLimit().isValid();
         const bool bRetryOk  = settings._pushMaxRetry > 0 && settings._pushFirstBackoffMs > Duration::zero();
-        const bool bLimitsOk = bDeviceOk && bRateOk && bRetryOk && settings._pushMaxTrackedAccountCount > 0;
+        const bool bLimitsOk = bDeviceOk && bRateOk && bRetryOk;
         if ( bLimitsOk == false )
         {
-            SW_LOG_ERROR_ID( "PushNotificationDispatcher.PushDispatcherNoLimits", "PushDispatcher needs _pushMaxDevicePerAccount in 1..%# (%#), and _pushMaxRetry (%#), _pushFirstBackoffMs (%#), _pushAccountBurst (%#), _pushAccountRefillIntervalMs (%#) above zero",
+            SW_LOG_ERROR_ID( "PushNotificationDispatcher.PushDispatcherNoLimits", "PushDispatcher needs _pushMaxDevicePerAccount in 1..%# (%#), _pushMaxRetry (%#) and _pushFirstBackoffMs (%#) above zero, _pushAccountBurst of at least 2 (%#), and _pushAccountRefillIntervalMs (%#) above zero",
                              static_cast<int32>( PushLimit::kMaxDevicePerAccount ), settings._pushMaxDevicePerAccount, settings._pushMaxRetry, settings._pushFirstBackoffMs.toMilliseconds(), settings._pushAccountBurst,
                              settings._pushAccountRefillIntervalMs.toMilliseconds() );
             return false;
         }
         _settings = settings;
         _store.linkStore( pStore );
-        _accountBucketMap.initialize( settings._pushAccountBurst, settings._pushAccountRefillIntervalMs, static_cast<size_t>( settings._pushMaxTrackedAccountCount ) );
         return true;
     }
 
@@ -324,19 +329,25 @@ namespace sw
         return nullptr;
     }
 
-    bool PushNotificationDispatcher::notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds now )
+    void PushNotificationDispatcher::notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds now )
     {
-        Duration retryAfter;
-        if ( _store.hasStore() == false || _accountBucketMap.tryConsume( accountID, now, retryAfter ) == false )
+        if ( _store.hasStore() == false )
         {
             ++_stats._rateLimitedCount;
-            return false;
+            return;
         }
-        _store.submit( [accountID]( IServiceStoreConnection& connection )
-        { return PushStoreRun::readDevices( connection, accountID ); },
-                       [this, accountID, message, now]( vector<PushDeviceRegistration>& listDevice )
-        { applyDevices( accountID, message, std::move( listDevice ), now ); } );
-        return true;
+        _accountWindow.record( PushAccountWindowKey{ accountID }.view(), _settings.getPushAccountLimit(), [this, accountID, message, now]( const SharedWindowReply& windowReply )
+        {
+            if ( windowReply.isAllowed() == false )
+            {
+                ++_stats._rateLimitedCount; // 넘었거나 세지 못했다. 세지 못한 알림도 보내지 않는다
+                return;
+            }
+            _store.submit( [accountID]( IServiceStoreConnection& connection )
+            { return PushStoreRun::readDevices( connection, accountID ); },
+                           [this, accountID, message, now]( vector<PushDeviceRegistration>& listDevice )
+            { applyDevices( accountID, message, std::move( listDevice ), now ); } );
+        } );
     }
 
     int32 PushNotificationDispatcher::notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )

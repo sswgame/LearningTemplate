@@ -157,11 +157,7 @@ namespace
     public:
         vector<AccountID> _listAccount{};
 
-        bool sendOfflinePush( AccountID accountID, string_view /*titleKey*/, string_view /*bodyKey*/, string_view /*deepLink*/, UnixMilliseconds /*now*/ ) override
-        {
-            _listAccount.push_back( accountID );
-            return true;
-        }
+        void sendOfflinePush( AccountID accountID, string_view /*titleKey*/, string_view /*bodyKey*/, string_view /*deepLink*/, UnixMilliseconds /*now*/ ) override { _listAccount.push_back( accountID ); }
     };
 
     /** @brief 계정 찾기를 들고 있다가 테스트가 답하는 접속 상태입니다(서버 여러 대 구성). */

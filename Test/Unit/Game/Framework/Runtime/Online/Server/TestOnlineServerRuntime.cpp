@@ -386,8 +386,8 @@ namespace
             settings._config._capacity                        = 100;
             settings._config._maxConnections                  = 4096;
             settings._config._storeWorkerCount                = 4;
-            settings._config._requestBurstPerRemote           = 10;
-            settings._config._requestBurstPerAccount          = 30;
+            settings._config._requestBurstPerRemote           = 1000000; // 테스트 클라이언트는 모두 127.0.0.1 이고, 창은 벽시계로 도는 메모리 캐시에 센다
+            settings._config._requestBurstPerAccount          = 1000000;
             settings._config._maxConnectionsPerRemote         = 64;
             settings._config._handshakeTimeoutSeconds         = Duration::fromSeconds( 10 );
             settings._config._maxPendingCallsPerService       = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다

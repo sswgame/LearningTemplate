@@ -43,9 +43,21 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%x/%t/%x";
         };
+        /** @brief 보낸 계정의 서버 전체 말하기 창 `chat/send/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
+        struct ChatSendWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "chat/send/%x";
+        };
+        /** @brief 신고한 계정의 서버 전체 신고 창 `chat/report/<계정 16진>` 입니다(휘발 저장소). */
+        struct ChatReportWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "chat/report/%x";
+        };
         using ChatHistoryKey            = ServiceKey<ChatHistoryKeyShape>;
         using ChatSenderKey             = ServiceKey<ChatSenderKeyShape>;
         using ChatWhisperParticipantKey = ServiceKey<ChatWhisperParticipantKeyShape>;
+        using ChatSendWindowKey         = ServiceKey<ChatSendWindowKeyShape>;
+        using ChatReportWindowKey       = ServiceKey<ChatReportWindowKeyShape>;
 
         /** @brief 귓속말 채널 · 날짜가 참여자 색인에 남기는 쓰기입니다. 기록 쓰기와 백필이 같은 꼴로 모은다. */
         struct ChatWhisperIndexWrites
@@ -410,7 +422,7 @@ namespace sw
         , _busTopicBuffer{}
         , _wordFilter{}
         , _spamGuard{}
-        , _reportGuard{}
+        , _rateWindow{}
         , _settings{}
         , _dependencies{}
         , _presenceFinds{}
@@ -439,18 +451,23 @@ namespace sw
             SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNeedsServiceStore", "ChatLogic needs a service store, an account directory and a scheduler" );
             return false;
         }
+        if ( dependencies._pRouter == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNeedsCache", "ChatLogic 은 말하기 · 신고 한도를 서버 전체로 세는 캐시 라우터가 있어야 선다" );
+            return false;
+        }
         if ( settings._spam.isComplete() == false )
         {
             SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNoSpamLimit", "ChatLogic needs the spam limits (_spam in the chat kit settings)" );
             return false;
         }
         const bool bReportContextOk = 0 < settings._reportContextCount && settings._reportContextCount <= ServiceReportConstant::kMaxLineCount;
-        const bool bReportRateOk    = settings._reportBurst > 0 && settings._reportRefillIntervalMs > Duration::zero() && settings._sanctionCacheMs > Duration::zero();
+        const bool bReportRateOk    = settings.getReportLimit().isValid() && settings._sanctionCacheMs > Duration::zero();
         const bool bQueueOk         = settings._maxQueuedHistory > 0 && settings._maxPendingSendPerMember > 0 && settings._pendingSendRetryAfterMs > Duration::zero();
         const bool bLimitsOk        = settings._maxChannelPerMember > 0 && bReportContextOk && bReportRateOk && bQueueOk;
         if ( bLimitsOk == false )
         {
-            SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNoLimits", "ChatLogic needs _maxChannelPerMember above zero (%#), _reportContextCount in 1..%# (%#), and _reportBurst (%#), _reportRefillIntervalMs (%#), _sanctionCacheMs (%#) above zero from the chat kit settings",
+            SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNoLimits", "ChatLogic needs _maxChannelPerMember above zero (%#), _reportContextCount in 1..%# (%#), _reportBurst of at least 2 (%#), and _reportRefillIntervalMs (%#), _sanctionCacheMs (%#) above zero from the chat kit settings",
                              settings._maxChannelPerMember, static_cast<int32>( ServiceReportConstant::kMaxLineCount ), settings._reportContextCount, settings._reportBurst, settings._reportRefillIntervalMs.toMilliseconds(),
                              settings._sanctionCacheMs.toMilliseconds() );
             return false;
@@ -465,7 +482,7 @@ namespace sw
         if ( normalizer.loadFromFile( settings._ignoredCharactersPath ) == false )
             return false;
         _spamGuard.initialize( settings._spam, normalizer );
-        _reportGuard.initialize( settings._reportBurst, settings._reportRefillIntervalMs, static_cast<size_t>( settings._spam._maxTrackedAccount ) );
+        _rateWindow.initialize( *dependencies._pRouter );
         // 금칙어 파일을 고른 서버가 그것을 못 읽으면 서지 않는다 - 예전에는 경고만 남기고 거르지 않은 채 열렸다(fail-open). 거르지 않으려면 옵션을 'none' 으로 밝힌다.
         if ( settings._bannedWordsPath.empty() == false && _wordFilter.loadFromFile( settings._bannedWordsPath, settings._filterMode, normalizer ) == false )
         {
@@ -491,6 +508,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ChatLogic.ChatLogicShutDownStore", "ChatLogic shut down with %# store works still pending", _store.getOpenCount() );
         // 맡긴 찾기를 회수한다(기다리던 귓속말은 답 없이 버린다). 접속 상태 관리자가 이 객체보다 오래 살아도 이 객체를 부르지 않게 하려는 것이다. 저장 작업을 회수한 뒤에 한다. 그 완료가 찾기를 낼 수 있기 때문이다
         _presenceFinds.unlink();
+        _rateWindow.shutdown(); // 저장 완료가 말하기를 처리하며 창을 셀 수 있어 저장 작업을 회수한 뒤에 뗀다. 기다리던 셈의 말하기는 답 없이 버린다
         _mapAccountToMember.clear();
         _mapChannelToMember.clear();
         _listHistoryQueue.clear();
@@ -740,7 +758,7 @@ namespace sw
         processSend( accountID, *pMember, send );
     }
 
-    ChatServiceResult ChatLogic::prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds now, string& outText, Duration& outRetryAfter )
+    ChatServiceResult ChatLogic::acceptText( AccountID accountID, const Member& member, string_view text, UnixMilliseconds now, Duration& outRetryAfter )
     {
         outRetryAfter = Duration::zero();
         if ( text.empty() || text.size() > static_cast<size_t>( ChatLimit::kMaxTextSize ) )
@@ -750,23 +768,15 @@ namespace sw
             outRetryAfter = member._muteUntil - now;
             return ChatResult::Muted;
         }
-        const ChatSpamResult spam = _spamGuard.check( accountID, text, now, outRetryAfter );
-        if ( spam == ChatSpamResult::RateLimited )
-            return ChatResult::RateLimited;
-        if ( spam == ChatSpamResult::Repeated )
-            return ChatResult::Repeated;
-        switch ( _wordFilter.apply( text, outText ) )
+        if ( _spamGuard.acceptRepeat( accountID, text, now ) == false )
         {
-            case ChatFilterResult::Rejected:
-                return ChatResult::Rejected;
-            case ChatFilterResult::InvalidText:
-                return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-            default:
-                return ChatResult::Ok;
+            outRetryAfter = _settings._spam._repeatWindowMs;
+            return ChatResult::Repeated;
         }
+        return ChatResult::Ok;
     }
 
-    void ChatLogic::processSend( AccountID accountID, Member& member, const PendingSend& send )
+    void ChatLogic::processSend( AccountID accountID, const Member& member, const PendingSend& send )
     {
         const bool      bWhisper = send._recipientID != kInvalidAccountID;
         const uint16    method   = ChatLogicInternal::toMethod( bWhisper );
@@ -780,12 +790,59 @@ namespace sw
                 return;
             }
         }
-        string                  filtered;
         Duration                retryAfter;
-        const ChatServiceResult prepared = prepareText( accountID, member, send._text, send._now, filtered, retryAfter );
-        if ( prepared != ChatResult::Ok )
+        const ChatServiceResult accepted = acceptText( accountID, member, send._text, send._now, retryAfter );
+        if ( accepted != ChatResult::Ok )
         {
-            completeSimple( method, send._requestTag, prepared, retryAfter );
+            completeSimple( method, send._requestTag, accepted, retryAfter );
+            return;
+        }
+        // 금칙어로 거절될 글도 센다. 걸러 낼 글을 거듭 보내 한도를 비껴가지 못한다. 한 계정의 셈은 맡긴 차례대로 답이 와 말하기 순서가 그대로다.
+        _rateWindow.record( ChatSendWindowKey{ accountID }.view(), _settings._spam.getRateLimit(), [this, accountID, send]( const SharedWindowReply& windowReply )
+        { finishSend( accountID, send, windowReply ); } );
+    }
+
+    void ChatLogic::completeRejected( uint16 method, uint64 requestTag, const SharedWindowReply& windowReply )
+    {
+        if ( windowReply._result == SharedWindowResult::OverLimit )
+            completeSimple( method, requestTag, ChatResult::RateLimited, windowReply._retryAfter );
+        else
+            completeSimple( method, requestTag, ChatServiceResult::fail( windowReply.getError() ) ); // 세지 못했다. 받아 주지 않는다
+    }
+
+    void ChatLogic::finishSend( AccountID accountID, const PendingSend& send, const SharedWindowReply& windowReply )
+    {
+        const bool   bWhisper = send._recipientID != kInvalidAccountID;
+        const uint16 method   = ChatLogicInternal::toMethod( bWhisper );
+        if ( windowReply.isAllowed() == false )
+        {
+            completeRejected( method, send._requestTag, windowReply );
+            return;
+        }
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt == _mapAccountToMember.end() )
+        {
+            completeSimple( method, send._requestTag, ChatServiceResult::fail( OnlineError::kUnavailable ) ); // 셈을 기다리는 사이 떠났다
+            return;
+        }
+        const Member&   member     = memberIt->second;
+        ChatChannelKind kind       = ChatChannelKind::Whisper;
+        const bool      bInChannel = bWhisper || ( ChatChannelID::tryParse( send._channelID, kind ) && VectorUtil::contains( member._listChannel, send._channelID ) );
+        if ( bInChannel == false )
+        {
+            completeSimple( method, send._requestTag, ChatResult::NotMember ); // 셈을 기다리는 사이 채널에서 빠졌다
+            return;
+        }
+        string                 filtered;
+        const ChatFilterResult filterResult = _wordFilter.apply( send._text, filtered );
+        if ( filterResult == ChatFilterResult::Rejected )
+        {
+            completeSimple( method, send._requestTag, ChatResult::Rejected );
+            return;
+        }
+        if ( filterResult == ChatFilterResult::InvalidText )
+        {
+            completeSimple( method, send._requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
 
@@ -1230,12 +1287,19 @@ namespace sw
             completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::NotMember );
             return;
         }
-        Duration retryAfter;
-        if ( _reportGuard.tryConsume( accountID, now, retryAfter ) == false )
+        _rateWindow.record( ChatReportWindowKey{ accountID }.view(), _settings.getReportLimit(), [this, accountID, request, now, requestTag]( const SharedWindowReply& windowReply )
         {
-            completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::RateLimited, retryAfter );
-            return;
-        }
+            if ( windowReply.isAllowed() == false )
+            {
+                completeRejected( ChatMethod::Report::kID, requestTag, windowReply );
+                return;
+            }
+            submitReport( accountID, request, now, requestTag );
+        } );
+    }
+
+    void ChatLogic::submitReport( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag )
+    {
         ++_reportSequence;
         const uint64 uniqueID = ( _dependencies._serverID << 32 ) | _reportSequence;
         _store.submit( [request, accountID, uniqueID, now, contextCount = _settings._reportContextCount]( IServiceStoreConnection& connection )

@@ -53,13 +53,13 @@ namespace sw
             {
             }
 
-            bool sendOfflinePush( AccountID accountID, string_view titleKey, string_view bodyKey, string_view deepLink, UnixMilliseconds now ) override
+            void sendOfflinePush( AccountID accountID, string_view titleKey, string_view bodyKey, string_view deepLink, UnixMilliseconds now ) override
             {
                 PushNotificationMessage message;
                 message._titleKey = string( titleKey );
                 message._bodyKey  = string( bodyKey );
                 message._deepLink = string( deepLink );
-                return _pDispatcher->notifyAccount( accountID, message, now );
+                _pDispatcher->notifyAccount( accountID, message, now );
             }
 
         private:
@@ -117,6 +117,9 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {
+                if ( context._pRouter == nullptr )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the push dispatcher needs the cache router to count the per-account push limit across servers" } );
+                _dispatcher.attachCache( *context._pRouter ); // 호스트가 선 뒤에야 라우터가 있다
                 LiveOpsDependencies dependencies;
                 dependencies._pStore        = context._pStore;
                 dependencies._pBus          = context._pBus;
@@ -138,6 +141,7 @@ namespace sw
                     return;
                 _server.shutdown();
                 _service.shutdown();
+                _dispatcher.detachCache();
             }
 
             void shutdown() override

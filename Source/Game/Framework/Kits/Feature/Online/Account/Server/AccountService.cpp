@@ -121,7 +121,7 @@ namespace sw
     {
         (void)request;
         trackLogin( call._callID, PendingCall{ context._connection, SW_FALSE } );
-        _pLoginLogic->issueLoginNonce( context._remoteKey, context._now, call._callID );
+        _pLoginLogic->issueLoginNonce( context._remoteKey, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::Register> call, const OnlineCallContext& context, const AccountCredentialRequest& request )

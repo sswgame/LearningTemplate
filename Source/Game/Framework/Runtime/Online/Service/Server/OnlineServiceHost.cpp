@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
@@ -20,10 +21,21 @@ namespace sw
 {
     namespace
     {
+        /** @brief 로그인한 계정의 서버 전체 요청 창 `host/acct/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
+        struct HostAccountWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "host/acct/%x";
+        };
+        /** @brief 로그인 전 주소의 서버 전체 요청 창 `host/addr/<주소 키 16진>` 입니다(`NetAddress::makeLimitKey`). */
+        struct HostRemoteWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "host/addr/%x";
+        };
+        using HostAccountWindowKey = ServiceKey<HostAccountWindowKeyShape>;
+        using HostRemoteWindowKey  = ServiceKey<HostRemoteWindowKeyShape>;
+
         struct OnlineServiceHostInternal
         {
-            static constexpr size_t kMaxTrackedBucketCount = 100000;
-
             /** @brief 노출이 @p exposure 인 서비스가 이 연결의 요청을 받는지입니다. GM 서비스는 GM 리슨의 연결만 받는다(GM 리슨이 없으면 기동이 멈춘다). */
             static bool isServedOn( OnlineServiceExposure exposure, bool bAdminConnection )
             {
@@ -210,8 +222,7 @@ namespace sw
         , _endpoint{}
         , _requestServer{}
         , _cacheRouter{}
-        , _accountBucket{}
-        , _remoteBucket{}
+        , _requestWindow{}
         , _listService{}
         , _listBusSubscription{}
         , _listBusScratch{}
@@ -239,8 +250,11 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs a stream transport" } );
         if ( settings._maxPendingCallsPerService < 1 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _maxPendingCallsPerService of at least 1 (the online server config sets it)" } );
-        if ( settings._requestBurstPerAccount < 1 || settings._requestBurstPerRemote < 1 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _requestBurstPerAccount and _requestBurstPerRemote of at least 1 (the online server config sets them)" } );
+        if ( settings.getAccountRequestLimit().isValid() == false || settings.getRemoteRequestLimit().isValid() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _requestBurstPerAccount and _requestBurstPerRemote of at least 2 and positive refill intervals (the online server config sets them)" } );
+        // 요청 도배 제한을 서버 전체로 센다. 서버마다 메모리에 세면 서버 수만큼 한도가 곱해진다.
+        if ( settings._pCacheStore == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs a cache store to count request limits across servers (a single server uses the local memory cache)" } );
         // 열기만 하고 Hello 를 끝내지 않는 연결 · 한 주소가 슬롯을 다 잡는 연결은 전송이 끊는다(이 호스트가 Hello 뒤에 `markHandshakeComplete` 를 부른다).
         if ( settings._transportSettings._maxConnectionsPerRemote < 1 || settings._transportSettings._handshakeTimeoutSeconds <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeoutSeconds (the online server config sets them)" } );
@@ -250,8 +264,6 @@ namespace sw
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
         _pServerBus        = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport, *settings._pServerBusReadLog ) : nullptr;
         _schemaHash        = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
-        _accountBucket.initialize( settings._requestBurstPerAccount, settings._requestRefillIntervalPerAccount, OnlineServiceHostInternal::kMaxTrackedBucketCount );
-        _remoteBucket.initialize( settings._requestBurstPerRemote, settings._requestRefillIntervalPerRemote, OnlineServiceHostInternal::kMaxTrackedBucketCount );
         if ( _endpoint.initialize( _listenerTransport.get(), settings._endpointSettings ) == false )
         {
             releaseTransportSide();
@@ -287,8 +299,8 @@ namespace sw
             releaseTransportSide();
             return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not listen for the admin port", settings._adminListenAddress.toString() } );
         }
-        if ( settings._pCacheStore != nullptr )
-            _cacheRouter.initialize( *settings._pCacheStore );
+        _cacheRouter.initialize( *settings._pCacheStore );
+        _requestWindow.initialize( _cacheRouter );
         _bInitialized = SW_TRUE;
         return {};
     }
@@ -298,7 +310,8 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return;
         _bInitialized = SW_FALSE;
-        _cacheRouter.shutdown(); // 기다리던 캐시 요청은 Unavailable 로 한 번씩 — 서비스를 내리기 전
+        _requestWindow.shutdown(); // 셈을 기다리던 요청은 답 없이 버린다. 연결이 곧 닫힌다
+        _cacheRouter.shutdown();   // 기다리던 캐시 요청은 Unavailable 로 한 번씩 — 서비스를 내리기 전
         // 서비스가 가진 호스트 포인터 · 구독을 여기서 분리하게 한다 — 서비스 객체는 호스트보다 늦게 종료돼도 된다(사라진 호스트를 부르지 않는다).
         for ( size_t index = _listService.size(); index > 0; --index )
         {
@@ -601,15 +614,41 @@ namespace sw
             (void)respondError( context._token, OnlineError::kInvalidRequest );
             return;
         }
-        // 도배 제한 — 로그인했으면 계정마다, 아니면 주소마다.
-        Duration   retryAfter;
-        const bool bAllowed = connection._accountID != kInvalidAccountID ? _accountBucket.tryConsume( connection._accountID, _now, retryAfter )
-                                                                         : _remoteBucket.tryConsume( connection._remoteKey, _now, retryAfter );
-        if ( bAllowed == false )
+        // 도배 제한은 로그인했으면 계정마다, 아니면 주소마다 서버 전체 창으로 센다. 몸은 콜백 동안만 살아 있어 사본을 들고 기다린다.
+        WaitingRequest waiting;
+        waiting._context        = context;
+        waiting._context._pBody = nullptr;
+        waiting._body.assign( context._pBody, context._pBody + context._bodySize );
+        if ( connection._accountID != kInvalidAccountID )
+            recordRequest( HostAccountWindowKey{ connection._accountID }.view(), _settings.getAccountRequestLimit(), std::move( waiting ) );
+        else
+            recordRequest( HostRemoteWindowKey{ connection._remoteKey }.view(), _settings.getRemoteRequestLimit(), std::move( waiting ) );
+    }
+
+    void OnlineServiceHost::recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting )
+    {
+        _requestWindow.record( key, limit, [this, waiting = std::move( waiting )]( const SharedWindowReply& windowReply )
+        { dispatchRequest( waiting, windowReply ); } );
+    }
+
+    void OnlineServiceHost::dispatchRequest( const WaitingRequest& waiting, const SharedWindowReply& windowReply )
+    {
+        const NetRequestContext& context      = waiting._context;
+        const auto               connectionIt = _mapConnection.find( context._token._handle.packed() );
+        if ( connectionIt == _mapConnection.end() )
+            return; // 셈을 기다리는 사이 닫힌 연결
+        ConnectionState& connection = connectionIt->second;
+        const uint16     method     = context._token._method;
+        if ( windowReply._result == SharedWindowResult::OverLimit )
         {
             BitWriter detail;
-            detail.writeVarUint( static_cast<uint64>( retryAfter.toMilliseconds() ) ); // 와이어는 밀리초 정수다
+            detail.writeVarUint( static_cast<uint64>( windowReply._retryAfter.toMilliseconds() ) ); // 와이어는 밀리초 정수다
             (void)respondError( context._token, OnlineError::kRateLimited, &detail );
+            return;
+        }
+        if ( windowReply.isAllowed() == false )
+        {
+            (void)respondError( context._token, windowReply.getError() ); // 캐시가 세지 못하면 받지 않는다(fail-closed)
             return;
         }
         if ( method == OnlineHostMethod::kPing )
@@ -640,7 +679,7 @@ namespace sw
         callContext._traceID        = context._traceID;
         callContext._now            = _now;
         callContext._method         = method;
-        BitReader        body( context._pBody, context._bodySize );
+        BitReader        body( waiting._body.data(), context._bodySize );
         ScopedLogContext scope( LogContext{ callContext._traceID, callContext._accountID } ); // 서비스가 맡긴 저장소 일까지 같은 꼬리표
         pService->onServiceRequest( *this, callContext, body );
     }

@@ -253,8 +253,8 @@ namespace
             settings._pServerBusTransport                        = &server._bus;
             settings._pServerBusReadLog                          = &server._busReadLog;
             settings._pRemoteConfig                              = &_remoteConfig;
-            settings._requestBurstPerRemote                      = 1000;
-            settings._requestBurstPerAccount                     = 1000;
+            settings._requestBurstPerRemote                      = 1000000;
+            settings._requestBurstPerAccount                     = 1000000;
             settings._maxPendingCallsPerService                  = 100000;
             {
                 const auto result = server._host.initialize( server._transport.get(), settings );

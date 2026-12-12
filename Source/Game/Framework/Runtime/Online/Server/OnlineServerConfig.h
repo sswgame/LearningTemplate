@@ -149,11 +149,11 @@ namespace sw
         /** @brief SQL 저장소의 워커 수입니다. */
         PROPERTY( Required, Min = 1, Max = 64 )
         int32 _storeWorkerCount{ 0 };
-        /** @brief 로그인 전 주소마다 한꺼번에 받는 요청 수입니다. */
-        PROPERTY( Required, Min = 1, Max = 1000000 )
+        /** @brief 로그인 전 주소마다 한꺼번에 받는 요청 수입니다. 서버 전체 창은 그 절반을 받는다(`SharedWindowLimit::fromBucket`). */
+        PROPERTY( Required, Min = 2, Max = 1000000 )
         int32 _requestBurstPerRemote{ 0 };
-        /** @brief 계정마다 한꺼번에 받는 요청 수입니다. */
-        PROPERTY( Required, Min = 1, Max = 1000000 )
+        /** @brief 계정마다 한꺼번에 받는 요청 수입니다. 서버 전체 창은 그 절반을 받는다. */
+        PROPERTY( Required, Min = 2, Max = 1000000 )
         int32 _requestBurstPerAccount{ 0 };
         /**
          * @brief 주소(IP · IPv6 /64)마다 동시에 여는 서비스 연결 상한입니다. 넘는 연결은 위로 알리지 않고 닫습니다. 한 주소에서 많이 붙는 부하 봇이나 NAT 뒤 사무실은 올립니다.

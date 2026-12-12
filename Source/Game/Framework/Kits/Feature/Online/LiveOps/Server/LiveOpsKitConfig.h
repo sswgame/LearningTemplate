@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -41,14 +42,14 @@ namespace sw
         /** @brief 첫 재시도까지의 대기입니다. 시도마다 두 배가 됩니다. */
         PROPERTY( Required, Min = 1, Max = 60000 )
         Duration _pushFirstBackoffMs{};
-        /** @brief 계정마다 한꺼번에 보낼 수 있는 알림 수입니다(도배 제한). */
-        PROPERTY( Required, Min = 1, Max = 1000 )
+        /** @brief 계정마다 한꺼번에 보낼 수 있는 알림 수(도배 제한의 버킷 크기)입니다. 서버 전체 창 한도가 그 절반이라 2 이상이어야 한다(`getPushAccountLimit`). */
+        PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _pushAccountBurst{ 0 };
         /** @brief 계정마다 알림 하나가 다시 차는 간격입니다. */
         PROPERTY( Required, Min = 1000 )
         Duration _pushAccountRefillIntervalMs{};
-        /** @brief 도배 제한이 보관하는 계정 수의 상한입니다. */
-        PROPERTY( Required, Min = 1, Max = 10000000 )
-        int32 _pushMaxTrackedAccountCount{ 0 };
+
+        /** @brief 계정 도배 제한의 서버 전체 창입니다. 버킷 (`_pushAccountBurst`, `_pushAccountRefillIntervalMs`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
+        SharedWindowLimit getPushAccountLimit() const { return SharedWindowLimit::fromBucket( _pushAccountBurst, _pushAccountRefillIntervalMs ); }
     };
 } // namespace sw

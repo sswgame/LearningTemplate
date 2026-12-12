@@ -35,7 +35,10 @@ namespace sw
         IOfflinePushSender( const IOfflinePushSender& )            = delete;
         IOfflinePushSender& operator=( const IOfflinePushSender& ) = delete;
 
-        /** @brief @p accountID 의 모든 기기에 보냅니다. 계정마다 도배 제한에 걸리면 보내지 않고 false 입니다. @p deepLink 는 앱이 열 화면(예: "mailbox")입니다. */
-        virtual bool sendOfflinePush( AccountID accountID, string_view titleKey, string_view bodyKey, string_view deepLink, UnixMilliseconds now ) = 0;
+        /**
+         * @brief @p accountID 의 모든 기기에 보냅니다. @p deepLink 는 앱이 열 화면(예: "mailbox")입니다.
+         * @details 계정마다 도배 제한(서버 전체 창)에 걸리거나 그 셈에 닿지 못하면 보내지 않는다. 셈이 비동기라 결과를 돌려주지 않는다.
+         */
+        virtual void sendOfflinePush( AccountID accountID, string_view titleKey, string_view bodyKey, string_view deepLink, UnixMilliseconds now ) = 0;
     };
 } // namespace sw

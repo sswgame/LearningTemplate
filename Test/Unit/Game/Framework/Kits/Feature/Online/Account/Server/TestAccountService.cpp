@@ -115,6 +115,9 @@ namespace
         settings._maxFailedCount              = 5;
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
+        settings._attemptBurst                = 20; // 클라이언트가 모두 127.0.0.1 이라 한 주소 창을 나눈다. 창은 10 번 · 20 초다
+        settings._sharedAttemptLimit          = 1000;
+        settings._sharedAttemptWindow         = Duration::fromSeconds( 60 );
         return settings;
     }
 
@@ -138,6 +141,7 @@ namespace
             _accountService.initialize( &_loginLogic, makeAccountServiceSettings() );
             SW_EXPECT_TRUE( _pRig->_server._host.registerServerService( &_accountService ) );
             _pRig->_server.start();
+            _loginLogic.attachCache( _pRig->_server._host.getCacheRouter() ); // 시도 창 · nonce 는 호스트의 캐시에 센다. 호스트가 선 뒤에야 라우터가 있다
         }
 
         ~AccountServiceFixture()
@@ -602,8 +606,9 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
 /** @brief [AccountServiceTest] 시도 제한은 공통 오류 kRateLimited 와 기다릴 시간으로 간다 */
 SW_TEST_CASE( AccountServiceTest, RateLimitReachesTheClient )
 {
-    LoginLogicDesc settings = makeAccountServiceLoginSettings();
-    settings._attemptBurst  = 1;
+    LoginLogicDesc settings   = makeAccountServiceLoginSettings();
+    settings._attemptBurst    = 2; // 서버 전체 창은 1 번 · 60 초다
+    settings._attemptRefillMs = Duration::fromSeconds( 60 );
     AccountServiceFixture rig( settings );
     const int32           client = rig.addClient();
     (void)rig.registerAccount( client, "alice_01" );

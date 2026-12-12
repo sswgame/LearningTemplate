@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -14,6 +15,8 @@
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
@@ -128,7 +131,6 @@ namespace
         settings._spam._repeatWindowMs    = Duration::fromMilliseconds( 10000 );
         settings._spam._burstCount        = 5;
         settings._spam._maxRepeatCount    = 2;
-        settings._spam._maxTrackedAccount = 65536;
         settings._maxChannelPerMember     = kChannelLimit;
         settings._reportContextCount      = 10;
         settings._reportBurst             = 3;
@@ -140,6 +142,17 @@ namespace
         return settings;
     }
 
+    /** @brief 말하기 · 신고 한도를 세는 로컬 캐시와 라우터입니다. 시계를 밀지 않아 창은 테스트 동안 닫히지 않는다. */
+    struct ChatCache
+    {
+        ManualClock         _clock{ MonotonicMilliseconds{ 1000 } };
+        MemoryCacheDatabase _database{ _clock };
+        MemoryCacheStore    _store{ &_database };
+        CacheStoreRouter    _router;
+
+        ChatCache() { _router.initialize( _store ); }
+    };
+
     /** @brief 서버 하나입니다. 영속 데이터와 버스 허브는 빌립니다. */
     struct ChatFixture
     {
@@ -150,6 +163,7 @@ namespace
         FakeDirectory              _directory;
         FakePolicy                 _policy;
         FakePresence               _presence;
+        ChatCache                  _cache;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
         ChatLogic                  _service;
@@ -161,6 +175,7 @@ namespace
             , _directory{}
             , _policy{}
             , _presence{}
+            , _cache{}
             , _transport{}
             , _bus{}
             , _service{}
@@ -171,6 +186,7 @@ namespace
             dependencies._pDirectory = &_directory;
             dependencies._pBlockList = &_policy;
             dependencies._pScheduler = &_scheduler;
+            dependencies._pRouter    = &_cache._router;
             dependencies._serverID   = serverID;
             if ( pHub != nullptr )
             {
@@ -189,6 +205,7 @@ namespace
             while ( true )
             {
                 int32 job = _store.pollCompletions();
+                job += _cache._router.poll(); // 말하기 · 신고의 한도 셈이 끝나면 처리가 이어진다
                 if ( _transport != nullptr )
                 {
                     vector<ChatBusTopicChange> listChange;
@@ -320,6 +337,7 @@ namespace
 SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
 {
     SW_EXPECT_LOG( "ChatLogic.ChatLogicNeedsServiceStore" );
+    SW_EXPECT_LOG( "ChatLogic.ChatLogicNeedsCache" );
     SW_EXPECT_LOG( "ChatLogic.ChatLogicNoSpamLimit" );
     SW_EXPECT_LOG( "ChatLogic.ChatLogicBannedWordFile" );
     SW_EXPECT_LOG( "File.NotFound" );
@@ -327,6 +345,7 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
+    ChatCache             cache;
     ChatLogic             service;
     SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
 
@@ -338,6 +357,9 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     ChatLogicDesc settings          = makeChatSettings();
     settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/chat_ignored_characters.txt" );
     settings._bannedWordsPath       = test::makeScratchPath( "missing_banned.txt" );
+    SW_EXPECT_FALSE( service.initialize( dependencies, settings ) ); // 한도를 서버 전체로 셀 캐시가 없다 — 서버마다 세는 갈래로 물러나지 않는다
+
+    dependencies._pRouter = &cache._router;
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) );
 
     settings._bannedWordsPath = {};
@@ -485,7 +507,7 @@ SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
 
     MemoryServiceDatabase database;
     ChatLogicDesc         settings   = makeChatSettings();
-    settings._spam._burstCount       = 3;
+    settings._spam._burstCount       = 6; // 서버 전체 창은 3 개 · 3 초다
     settings._spam._refillIntervalMs = Duration::fromMilliseconds( 1000 );
     settings._spam._maxRepeatCount   = 1;
     settings._bannedWordsPath        = bannedPath;
@@ -509,6 +531,23 @@ SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
     SW_EXPECT_TRUE( rejecting.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rejecting.send( kAlice, "a badword b" )._result == ChatResult::Rejected );
     SW_EXPECT_TRUE( rejecting.takeDeliveries().empty() );
+}
+
+/** @brief [ChatLogicTest] 캐시가 말하기 · 신고를 세지 못하면 내보내지 않고 Unavailable 이다(fail-closed) */
+SW_TEST_CASE( ChatLogicTest, SendsAndReportsAreRefusedWhenTheCacheCannotCount )
+{
+    MemoryServiceDatabase database;
+    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
+    SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
+    const ChatMessage target = rig.send( kAlice, "abusive" )._message;
+    rig.flush();
+    (void)rig.takeDeliveries();
+
+    rig._cache._store.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
+    SW_EXPECT_TRUE( rig.send( kAlice, "after" )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( rig.takeDeliveries().empty() );
+    SW_EXPECT_TRUE( rig.report( kBob, target ).hasError( OnlineError::kUnavailable ) );
 }
 
 /** @brief [ChatLogicTest] 차단: 막은 사람의 채널 말은 받는 쪽에게 안 가고, 귓속말은 보낸 사람에게 Ok 로 보이면서 버려진다 — 막았는지 드러내지 않는다 */
@@ -772,7 +811,7 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
 {
     MemoryServiceDatabase database;
     ChatLogicDesc         settings = ChatTestUtil::makeOpenSettings();
-    settings._reportBurst          = 2;
+    settings._reportBurst          = 4; // 서버 전체 창은 2 개다
     ChatFixture rig( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
@@ -1016,7 +1055,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     entry._name     = "chat";
     entry._settings = R"({ "_bannedWordsFile": "", "_ignoredCharactersFile": "Config/Server/chat_ignored_characters.txt",
 "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
-"_spam": { "_refillIntervalMs": 1000, "_repeatWindowMs": 10000, "_burstCount": 5, "_maxRepeatCount": 2, "_maxTrackedAccount": 65536 } })";
+"_spam": { "_refillIntervalMs": 1000, "_repeatWindowMs": 10000, "_burstCount": 5, "_maxRepeatCount": 2 } })";
     ChatKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 
@@ -1025,12 +1064,14 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
+    ChatCache             cache;
     ChatLogic             service;
     scheduler.initialize( store, 1 );
     ChatLogicDependencies dependencies;
     dependencies._pStore          = &store;
     dependencies._pDirectory      = &directory;
     dependencies._pScheduler      = &scheduler;
+    dependencies._pRouter         = &cache._router;
     ChatLogicDesc settings        = makeChatSettings();
     settings._maxChannelPerMember = 0;
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) );

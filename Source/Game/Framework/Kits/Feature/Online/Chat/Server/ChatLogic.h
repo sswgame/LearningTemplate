@@ -47,7 +47,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
@@ -90,6 +90,7 @@ namespace sw
         const IAccountDirectory* _pDirectory{ nullptr }; ///< 필수이다. 표시 이름과 이 서버에 있는지를 조회한다
         const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트(Game_Social)의 차단 목록. null 이면 차단을 쓰지 않는다. 받는 사람이 이 서버에 있을 때 메모리에서 답한다
         ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 참여자 색인 백필 회차를 차지한다
+        CacheStoreRouter*        _pRouter{ nullptr };    ///< 필수이다. 말하기 · 신고 속도를 서버 전체 창으로 센다(`SharedWindowCounter`)
         uint64                   _serverID{ 1 };
     };
 } // namespace sw
@@ -219,7 +220,7 @@ namespace sw
 
         int32 getLocalMemberCount( string_view channelID ) const;
         /** @brief 맡겨 두고 끝나지 않은 작업(저장, 접속 상태 찾기)의 수입니다. */
-        int32 getPendingCount() const { return _store.getOpenCount() + _presenceFinds.getOpenCount(); }
+        int32 getPendingCount() const { return _store.getOpenCount() + _presenceFinds.getOpenCount() + _rateWindow.getPendingCount(); }
         int32 getQueuedHistoryCount() const { return static_cast<int32>( _listHistoryQueue.size() ); }
 
     private:
@@ -228,6 +229,8 @@ namespace sw
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
         void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor );
         void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
+        /** @brief 신고 창을 지난 신고를 저장소에 맡깁니다. */
+        void submitReport( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag );
         void applyReport( uint64 requestTag, ChatServiceResult result );
 
         struct PendingSend
@@ -251,16 +254,22 @@ namespace sw
         };
 
         /** @brief 다른 서버에 있을 수 있는 상대를 찾은 답입니다. 받는 서버로 보내거나 상대가 없다고 끝낸다. */
-        void              handleWhisperPresenceResult( const AccountPresenceResult& result, ChatMessage&& message, uint64 requestTag );
-        Member*           ensureMember( AccountID accountID, UnixMilliseconds now );
-        bool              isSanctionFresh( const Member& member, UnixMilliseconds now ) const;
-        void              startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds now );
-        void              submitSend( AccountID accountID, PendingSend&& send );
-        ChatServiceResult prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds now, string& outText, Duration& outRetryAfter );
-        void              processSend( AccountID accountID, Member& member, const PendingSend& send );
-        void              publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message ) const;
-        void              deliverToChannel( const ChatMessage& message );
-        void              deliverWhisperLocally( const ChatMessage& message );
+        void    handleWhisperPresenceResult( const AccountPresenceResult& result, ChatMessage&& message, uint64 requestTag );
+        Member* ensureMember( AccountID accountID, UnixMilliseconds now );
+        bool    isSanctionFresh( const Member& member, UnixMilliseconds now ) const;
+        void    startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds now );
+        void    submitSend( AccountID accountID, PendingSend&& send );
+        /** @brief 글 길이 · 음소거 · 같은 글 반복을 봅니다. 받아 주면 `ChatResult::Ok` 이고, 아니면 결과와 @p outRetryAfter(기다릴 시간)입니다. */
+        ChatServiceResult acceptText( AccountID accountID, const Member& member, string_view text, UnixMilliseconds now, Duration& outRetryAfter );
+        /** @brief 말하기 하나를 받아 서버 전체 말하기 창을 센 뒤 `finishSend` 로 넘깁니다. */
+        void processSend( AccountID accountID, const Member& member, const PendingSend& send );
+        /** @brief 창을 센 답으로 말하기를 끝냅니다. 거절이면 답만 하고, 허용이면 금칙어를 거른 뒤 보냅니다. 그사이 계정이 떠났거나 채널에서 빠졌으면 보내지 않습니다. */
+        void finishSend( AccountID accountID, const PendingSend& send, const SharedWindowReply& windowReply );
+        /** @brief 창 셈의 거절(`OverLimit` 은 `ChatResult::RateLimited`, 세지 못함은 `kUnavailable`)로 요청을 끝냅니다. */
+        void completeRejected( uint16 method, uint64 requestTag, const SharedWindowReply& windowReply );
+        void publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message ) const;
+        void deliverToChannel( const ChatMessage& message );
+        void deliverWhisperLocally( const ChatMessage& message );
         /** @brief @p recipientID 에게 @p senderID 의 말을 실시간으로 보내도 되면 true 입니다. 막았거나 관계를 아직 모르면 false 입니다. */
         [[nodiscard]] bool isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const;
         void               queueHistory( const ChatMessage& message );
@@ -283,7 +292,7 @@ namespace sw
         EventBuffer<ChatBusTopicChange>          _busTopicBuffer;
         ChatWordFilter                           _wordFilter;
         ChatSpamGuard                            _spamGuard;
-        TokenBucketMap                           _reportGuard;
+        SharedWindowCounter                      _rateWindow; ///< 말하기 · 신고 한도의 서버 전체 셈이다(`initialize` 가 붙이고 `shutdown` 이 뗀다)
         ChatLogicDesc                            _settings;
         ChatLogicDependencies                    _dependencies;
         AccountPresenceTracker                   _presenceFinds; ///< 다른 서버 귓속말의 상대 찾기(`initialize` 가 묶고 `shutdown` 이 푼다)

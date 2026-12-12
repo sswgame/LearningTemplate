@@ -271,8 +271,7 @@ namespace sw
 namespace sw
 {
     ChatSpamGuard::ChatSpamGuard()
-        : _bucketMap{}
-        , _mapAccountToHistory{}
+        : _mapAccountToHistory{}
         , _settings{}
     {
     }
@@ -281,11 +280,10 @@ namespace sw
     {
         _settings   = settings;
         _normalizer = normalizer;
-        _bucketMap.initialize( settings._burstCount, settings._refillIntervalMs, static_cast<size_t>( settings._maxTrackedAccount ) );
         _mapAccountToHistory.clear();
     }
 
-    ChatSpamResult ChatSpamGuard::check( AccountID accountID, string_view text, UnixMilliseconds now, Duration& outRetryAfter )
+    bool ChatSpamGuard::acceptRepeat( AccountID accountID, string_view text, UnixMilliseconds now )
     {
         const uint64   hash         = _normalizer.computeTextHash( text );
         History&       history      = _mapAccountToHistory[accountID];
@@ -297,17 +295,11 @@ namespace sw
             repeatCount += ( bRecent && sent._hash == hash ) ? 1 : 0;
         }
         if ( repeatCount >= _settings._maxRepeatCount )
-        {
-            outRetryAfter = repeatWindow;
-            return ChatSpamResult::Repeated;
-        }
-        if ( _bucketMap.tryConsume( accountID, now, outRetryAfter ) == false )
-            return ChatSpamResult::RateLimited;
+            return false;
         SentText sent;
         sent._hash = hash;
         sent._time = now;
         history.push( sent );
-        outRetryAfter = Duration::zero();
-        return ChatSpamResult::Allowed;
+        return true;
     }
 } // namespace sw

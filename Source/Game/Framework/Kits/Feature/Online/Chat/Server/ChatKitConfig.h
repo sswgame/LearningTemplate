@@ -29,7 +29,7 @@ namespace sw
         /** @brief 채팅 기록(귓속말 · 길드 · 파티 포함)의 TTL 입니다. TTL 쓸기가 보낸 뒤 이 기간이 지난 기록을 지웁니다(개인정보 보존 기간). */
         PROPERTY( Required )
         ServiceTTLConfig _historyTTL{};
-        /** @brief 도배 방지(토큰 버킷 · 같은 글 반복)의 한도입니다. 코드 기본값이 없다. */
+        /** @brief 도배 방지(말하기 속도 · 같은 글 반복)의 한도입니다. 코드 기본값이 없다. */
         PROPERTY( Required )
         ChatSpamConfig _spam{};
         /** @brief 한 계정이 들어가 있을 수 있는 채널 수입니다. */
@@ -38,8 +38,8 @@ namespace sw
         /** @brief 신고 스냅숏에 담는 메시지 수(신고한 메시지와 그 앞)입니다. 신고 레코드의 줄 상한(`ServiceReportConstant::kMaxLineCount`) 이하입니다. */
         PROPERTY( Required, Min = 1, Max = ServiceReportConstant::kMaxLineCount )
         int32 _reportContextCount{ 0 };
-        /** @brief 계정마다 한꺼번에 낼 수 있는 신고 수입니다. */
-        PROPERTY( Required, Min = 1, Max = 1000 )
+        /** @brief 계정마다 한꺼번에 낼 수 있는 신고 수(버킷 크기)입니다. 서버 전체 창 한도가 그 절반이라 2 이상이어야 한다(`getReportLimit`). */
+        PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _reportBurst{ 0 };
         /** @brief 계정마다 신고 하나가 다시 차는 간격입니다. */
         PROPERTY( Required, Min = 1000 )
@@ -56,5 +56,8 @@ namespace sw
         /** @brief 그 대기열이 찼을 때 클라이언트에 알려 줄 기다릴 시간입니다. */
         PROPERTY( Required, Min = 1, Max = 600000 )
         Duration _pendingSendRetryAfterMs{};
+
+        /** @brief 신고의 서버 전체 창입니다. 버킷 (`_reportBurst`, `_reportRefillIntervalMs`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
+        SharedWindowLimit getReportLimit() const { return SharedWindowLimit::fromBucket( _reportBurst, _reportRefillIntervalMs ); }
     };
 } // namespace sw
