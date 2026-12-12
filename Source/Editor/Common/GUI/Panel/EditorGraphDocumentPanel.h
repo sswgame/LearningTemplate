@@ -17,10 +17,10 @@
  *
  * [imgui-node-editor 사본]
  * 확장 모듈은 imgui-node-editor 를 정적으로 따로 링크하므로 모듈마다 사본이 있고, "현재 편집기" 도 사본마다 따로 있다. 이 헤더는 그 라이브러리를
- * include 하지 않는다. 노드 편집기를 부르는 일은 템플릿이 아닌 `EditorGraphDocumentPanelBase`(본문은 EditorModule 의 .cpp)가 맡고, 템플릿은
- * 애셋 형식의 접착만 더한다. EditorModule 의 사본은 `EditorNodeGraph::beginCanvas` 가 걸어 둔 편집기로 같은 문맥 객체를 다룬다.
- * 패널 .cpp 가 캔버스 안에서 `ax::NodeEditor` 를 직접 부르려면 그 모듈의 사본에도 편집기를 걸어야 해서, 패널은 자기 .cpp 에서 본
- * `&ax::NodeEditor::SetCurrentEditor` 를 생성자로 넘긴다(`NodeEditorBindFunction`). 그 주소가 곧 그 모듈의 사본이다.
+ * include 하지 않는다. 노드 편집기를 부르는 일은 캔버스(`EditorNodeGraph`, 본문은 EditorModule 의 .cpp)와 `EditorGraphDocumentPanelBase` 의 .cpp 가 맡고,
+ * 템플릿은 애셋 형식의 접착만 더한다. 패널은 자기 .cpp 에서 본 `&ax::NodeEditor::SetCurrentEditor` 를 생성자로 넘기고(그 주소가 곧 그 모듈의 사본),
+ * 캔버스가 그 사본에 편집기를 걸고 푼다(`EditorNodeGraph::ModuleBindFunction`).
+ * 문서 틀이 다른 그래프 편집기(미리보기 패널인 머티리얼 그래프, 씬 컴포넌트를 고치는 기믹 그래프)는 이 기반 대신 같은 캔버스를 멤버로 든다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -46,27 +46,22 @@ namespace sw::editor
      */
     class SW_EDITOR_API EditorGraphDocumentPanelBase : public EditorDocumentPanel
     {
+    public:
+        /** @brief 캔버스 컨텍스트를 놓은 뒤 문서 패널을 닫습니다. 파생 패널이 `shutdown` 을 재정의하면 이것을 부른다. */
+        void shutdown() override;
+
     protected:
-        /** @brief 부르는 모듈의 imgui-node-editor 사본에 현재 편집기를 거는 함수입니다. 패널 .cpp 의 `&ax::NodeEditor::SetCurrentEditor` 입니다. */
-        using NodeEditorBindFunction = void ( * )( ax::NodeEditor::EditorContext* pContext );
+        using NodeEditorBindFunction = EditorNodeGraph::ModuleBindFunction;
 
         /**
          * @param kind 이 패널이 다루는 애셋 종류입니다.
          * @param pNodeMoveEditLabel 노드를 옮겼을 때 Undo 에 남길 이름입니다("Move Dialogue Nodes" 등).
-         * @param bindModuleCopy 패널 모듈의 사본에 편집기를 거는 함수입니다. nullptr 이면 안 된다.
+         * @param bindModuleCopy 패널 모듈의 사본에 편집기를 거는 함수입니다(`EditorNodeGraph` 생성자로 간다). nullptr 이면 안 된다.
          * @param loadPolicy · initialSize 는 `EditorDocumentPanel` 과 같습니다. 애셋 틀(`EditorGraphDocumentPanel`)을 쓰지 않고 ViewModel 이 그래프를 쥐는 패널(`AudioGraphPanel`)이 고른다.
          * @details 패널마다 다른 것은 이 이름과 사본뿐이고, 절차는 같다. 끌기 한 번은 상호작용 구간 하나라 되돌리기 한 단계다(`recordGraphEdit`).
          */
         EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
                                       EditorDocumentLoadPolicy loadPolicy = EditorDocumentLoadPolicy::OnOpen, EditorPanelSize initialSize = EditorPanelSize{} );
-
-        /**
-         * @brief 캔버스를 열고 패널 모듈의 imgui-node-editor 사본에도 현재 편집기를 바인딩합니다. false 이면 `endGraphCanvas` 를 호출하지 않습니다.
-         * @details 바인딩하지 않으면 캔버스 안에서 패널이 직접 부르는 `ax::NodeEditor` 호출이 편집기 없음으로 멈춘다(머리말의 사본 설명).
-         */
-        bool beginGraphCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope );
-        /** @brief `beginGraphCanvas` 와 짝입니다. 그린 노드 수 @p drawnNodeCount 를 감시 값(`Editor.GraphNodeCount`)에 기록합니다. */
-        void finishGraphCanvas( uint32 drawnNodeCount );
 
         /** @brief 노드를 그린 직후(`endNode` 뒤)에 호출합니다. 놓을 위치가 예약된 노드이면 그 위치에 두고 고른 노드로 삼습니다. */
         void applyNodePlacement( uint32 nodeID );
@@ -94,7 +89,6 @@ namespace sw::editor
         };
 
         EditorNodeGraph          _nodeGraph;             /**< 캔버스 컨텍스트. 패널마다 하나씩 소유한다. */
-        NodeEditorBindFunction   _bindModuleCopy;        /**< 패널 모듈의 imgui-node-editor 사본에 편집기를 거는 함수. */
         const utf8*              _pNodeMoveEditLabel;    /**< 노드 이동 Undo 이름. */
         vector<PendingPlacement> _listPendingPlacement;  /**< 다음 그리기에서 위치를 정할 새 노드들(검색으로 넣은 노드 · 붙여 넣은 노드). */
         uint8                    _bGraphLayoutReady : 1; /**< 캔버스가 위치를 한 번 정한 뒤에 켠다. */
@@ -177,8 +171,8 @@ namespace sw::editor
         /** @brief 편집 중인 애셋의 사본입니다. */
         AssetType captureGraphData() const { return _graph; }
 
-        /** @brief `beginGraphCanvas` 와 짝입니다. 그린 노드 수를 감시 값(`Editor.GraphNodeCount`)에 기록합니다. */
-        void endGraphCanvas() { finishGraphCanvas( static_cast<uint32>( _graph._listNode.size() ) ); }
+        /** @brief `_nodeGraph.beginCanvas` 와 짝입니다. 그린 노드 수를 감시 값(`Editor.GraphNodeCount`)에 기록합니다. */
+        void endGraphCanvas() { _nodeGraph.finishCanvas( static_cast<uint32>( _graph._listNode.size() ) ); }
 
         /** @brief 문서 텍스트는 애셋 XML 입니다. */
         string captureDocumentText() const override { return captureGraphData().toXML(); }

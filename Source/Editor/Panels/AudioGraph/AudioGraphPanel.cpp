@@ -47,7 +47,7 @@ namespace sw::editor
      *          노드 위치는 데이터(`_editorPosition`)에 실린다. "저장" 은 검사를 통과할 때만 쓴다(`AudioGraphDef::saveToAsset`). 엔진이 이미 읽은 그래프는 저장한 파일을
      *          에셋 핫 리로드(`AudioSubsystem::reloadDataFile` → `AudioClipCache::reloadClip`)가 다시 굳히고, 재생 중인 소리는 옛 그래프로 끝난다.
      *          "미리 듣기" 는 저장된 파일을 2D 로 한 번 낸다(`AudioEngine::playClip`, 버스 `ui`).
-     *          캔버스 여닫기는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 한다. 그래프는 ViewModel 이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
+     *          캔버스는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 든다. 그래프는 ViewModel 이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
      */
     class AudioGraphPanel final : public EditorGraphDocumentPanelBase
     {
@@ -284,20 +284,14 @@ namespace sw::editor
     void AudioGraphPanel::drawCanvas( float32 canvasWidth )
     {
         const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
-        if ( beginGraphCanvas( "AudioGraphCanvas", EditorPaths::kAudioGraphCanvasFileName, "audioGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( "AudioGraphCanvas", EditorPaths::kAudioGraphCanvasFileName, "audioGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorAudioGraph", "CanvasFailed" ) );
             return;
         }
         _model.beginCanvasFrame();
-
-        // 주석 상자는 노드보다 먼저 그린다(상자가 노드 뒤에 깔린다). 보기 막대의 주석 단추가 낸 요청이면 새 상자를 더한다.
-        vector<GraphCommentBox>& listComment = _model.editGraph()._listComment;
-        if ( _nodeGraph.drawComments( listComment, _nodeGraph.needsContentFit() ) )
-            _model.markCommentsEdited( EditorGraphCommentEdit::Rename );
-        if ( _nodeGraph.addRequestedComment( listComment ) )
-            _model.markCommentsEdited( EditorGraphCommentEdit::Add );
+        _nodeGraph.drawModelComments( _model ); // 주석 상자는 노드보다 먼저 그린다(상자가 노드 뒤에 깔린다)
 
         const AudioGraphDef& graph     = _model.getGraph();
         const uint32         nodeCount = static_cast<uint32>( graph._listNode.size() );
@@ -339,27 +333,8 @@ namespace sw::editor
 
         handleEditCommands();
         applyCanvasDeletions();
-
-        // 끌어서 옮긴 노드의 위치를 데이터에 싣는다(맞추기 프레임은 데이터를 캔버스에 넣는 쪽이라 건너뛴다).
-        // 지우기 뒤라 노드 수를 다시 읽는다.
-        if ( _nodeGraph.needsContentFit() == false )
-        {
-            const uint32 movedNodeCount = static_cast<uint32>( graph._listNode.size() );
-            for ( uint32 nodeIndex = 0; nodeIndex < movedNodeCount; ++nodeIndex )
-            {
-                float2 position{};
-                if ( _nodeGraph.findDrawnNodePosition( _model.makeNodeID( nodeIndex ), position ) )
-                    _model.recordNodePosition( nodeIndex, position );
-            }
-            if ( _nodeGraph.syncCommentLayout( _model.editGraph()._listComment ) )
-                _model.markCommentsEdited( EditorGraphCommentEdit::Move );
-        }
-
-        uint32 selectedNodeID{ 0 };
-        if ( _nodeGraph.findSelectedNode( selectedNodeID ) )
-            _model.selectNodeByID( selectedNodeID );
-
-        finishGraphCanvas( static_cast<uint32>( graph._listNode.size() ) );
+        _nodeGraph.syncModelLayout( _model );
+        _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
     }
 
     void AudioGraphPanel::drawInspector()

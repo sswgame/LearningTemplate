@@ -30,7 +30,7 @@ namespace sw::editor
     /**
      * @class BehaviorTreePanel
      * @brief 행동 트리 데이터 파일 하나를 노드 그래프로 편집하는 창입니다.
-     * @details 캔버스 여닫기는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 한다. 트리는 모델이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
+     * @details 캔버스는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 든다. 트리는 모델이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
      */
     class BehaviorTreePanel final : public EditorGraphDocumentPanelBase
     {
@@ -43,7 +43,6 @@ namespace sw::editor
         BehaviorTreePanel();
 
         const utf8*        getPanelTitle() const override { return kPanelTitle; }
-        void               shutdown() override;
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 

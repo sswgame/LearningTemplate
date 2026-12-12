@@ -49,7 +49,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed, RenderDebuggerPanelInternal::kInitialSize )
         , _viewModel{}
         , _pState{ nullptr }
-        , _nodeGraph{}
+        , _nodeGraph{ &ed::SetCurrentEditor }
         , _placedLayoutSerial{ 0 }
         , _drawnGraphNodeCount{ 0 }
         , _selectedEvent{}

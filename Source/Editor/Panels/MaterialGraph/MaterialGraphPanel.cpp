@@ -32,6 +32,9 @@ namespace sw::editor
     /**
      * @class MaterialGraphPanel
      * @brief 왼쪽 캔버스(오른쪽 클릭으로 노드 넣기, Delete 로 지우기)와 오른쪽 미리보기 · 값 · 문제 목록입니다.
+     * @details 기반은 미리보기 패널이고 캔버스는 멤버다(언리얼 `FMaterialEditor` 가 미리보기 뷰포트와 `SGraphEditor` 를 함께 드는 것과 같다). 미리보기 기반은 씬 · 초점 · 닫기 · 저장 앞 되돌림까지
+     *          수명을 쥐어 멤버로 내리면 그 수명을 손으로 옮겨야 하고, 그래프 문서 기반이 더하는 것은 캔버스 하나라 같은 캔버스(`EditorNodeGraph`)를 든다.
+     *          그래프는 ViewModel 이 쥐어 오디오 그래프와 같은 길(`drawModelComments` · `syncModelLayout`)로 캔버스와 맞춘다.
      */
     class MaterialGraphPanel final : public EditorPreviewPanel
     {
@@ -41,6 +44,8 @@ namespace sw::editor
 
         MaterialGraphPanel();
 
+        /** @brief 캔버스 컨텍스트를 놓은 뒤 미리보기를 닫습니다. */
+        void               shutdown() override;
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
@@ -111,7 +116,7 @@ namespace sw::editor
     MaterialGraphPanel::MaterialGraphPanel()
         : EditorPreviewPanel{ EditorAssetType{ MaterialGraphDef::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
-        , _nodeGraph{}
+        , _nodeGraph{ &ed::SetCurrentEditor }
         , _listKind{}
         , _listMenu{}
         , _listAssetNodeRule{}
@@ -123,6 +128,12 @@ namespace sw::editor
         // 색은 데이터(값의 형식)에만 쓴다 — float · float2 · float3 · float4 순서다.
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ), SW_THEME_COLOR( "Graph", "Trigger" ), SW_THEME_COLOR( "Graph", "Operator" ), SW_THEME_COLOR( "Graph", "Actuator" ) } );
         rebuildKindMenu();
+    }
+
+    void MaterialGraphPanel::shutdown()
+    {
+        _nodeGraph.shutdown();
+        EditorPreviewPanel::shutdown();
     }
 
     void MaterialGraphPanel::rebuildKindMenu()
@@ -267,14 +278,8 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorMaterialGraph", "CanvasFailed" ) );
             return;
         }
-        ed::SetCurrentEditor( _nodeGraph.getContext() );
         _model.beginCanvasFrame();
-
-        vector<GraphCommentBox>& listComment = _model.editGraph()._listComment;
-        if ( _nodeGraph.drawComments( listComment, _nodeGraph.needsContentFit() ) )
-            _model.markCommentsEdited( EditorGraphCommentEdit::Rename );
-        if ( _nodeGraph.addRequestedComment( listComment ) )
-            _model.markCommentsEdited( EditorGraphCommentEdit::Add );
+        _nodeGraph.drawModelComments( _model );
 
         const MaterialGraphDef& graph     = _model.getGraph();
         const uint32            nodeCount = static_cast<uint32>( graph._listNode.size() );
@@ -329,26 +334,8 @@ namespace sw::editor
             (void)_model.addAssetNode( _listKind[kindID]->getName(), canvasPosition, droppedAssetPath );
 
         applyCanvasDeletions();
-
-        if ( _nodeGraph.needsContentFit() == false )
-        {
-            const uint32 movedNodeCount = static_cast<uint32>( graph._listNode.size() );
-            for ( uint32 nodeIndex = 0; nodeIndex < movedNodeCount; ++nodeIndex )
-            {
-                float2 position{};
-                if ( _nodeGraph.findDrawnNodePosition( _model.makeNodeID( nodeIndex ), position ) )
-                    _model.recordNodePosition( nodeIndex, position );
-            }
-            if ( _nodeGraph.syncCommentLayout( _model.editGraph()._listComment ) )
-                _model.markCommentsEdited( EditorGraphCommentEdit::Move );
-        }
-
-        uint32 selectedNodeID{ 0 };
-        if ( _nodeGraph.findSelectedNode( selectedNodeID ) )
-            _model.selectNodeByID( selectedNodeID );
-
+        _nodeGraph.syncModelLayout( _model );
         _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
-        ed::SetCurrentEditor( nullptr );
     }
 
     void MaterialGraphPanel::drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor )

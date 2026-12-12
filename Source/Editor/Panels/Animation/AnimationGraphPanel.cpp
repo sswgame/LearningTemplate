@@ -124,11 +124,6 @@ namespace sw::editor
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "TransitionPin" ) } ); // 상태 전환 핀 하나
     }
 
-    void AnimationGraphPanel::shutdown()
-    {
-        _nodeGraph.shutdown();
-    }
-
     void AnimationGraphPanel::drawDocumentContent()
     {
         updateFocusedDocument();
@@ -250,7 +245,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::drawAnimationCanvas()
     {
-        if ( beginGraphCanvas( "AnimationGraphCanvas", EditorPaths::kAnimationGraphCanvasFileName, "animGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( "AnimationGraphCanvas", EditorPaths::kAnimationGraphCanvasFileName, "animGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorAnimationGraph", "ContextCreateFailed" ) );
