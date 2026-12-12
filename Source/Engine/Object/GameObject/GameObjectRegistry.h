@@ -292,8 +292,11 @@ namespace sw
          * @details 컴포넌트 해체는 이 함수 하나를 거친다. 목록에서 빼는 일은 `GameObject::removeComponent` 와 `clearComponents` 가 한다.
          */
         void destroyComponentInstance( Component* pComp );
-        /** @brief 지연 삭제 큐에 있는 오브젝트와 컴포넌트를 실제로 해제합니다. */
-        void processDeferredDestruction();
+        /**
+         * @brief 지연 삭제 큐에 있는 오브젝트와 컴포넌트를 실제로 해제합니다.
+         * @param outListDestroyedID 놓은 오브젝트 가운데 이제 id 로 찾을 수 없는 것의 id 를 뒤에 붙입니다(같은 id 로 다시 만든 오브젝트는 빠진다). 매니저가 소멸 알림에 쓴다.
+         */
+        void processDeferredDestruction( vector<uint64>& outListDestroyedID );
         /** @brief 이번 프레임에 추가된 GameObject 를 활성 목록에 합칩니다. */
         void mergePendingAdds();
         /**
@@ -312,8 +315,8 @@ namespace sw
          */
         void clear();
 
-        /** @brief 모듈을 언로드하기 전에, 그 모듈이 정의한 컴포넌트 타입의 살아 있는 인스턴스를 모두 지웁니다(`GameObjectManager::destroyComponentsOfModule`). */
-        uint32 destroyComponentsOfModule( string_view moduleName );
+        /** @brief 모듈을 언로드하기 전에, 그 모듈이 정의한 컴포넌트 타입의 살아 있는 인스턴스를 모두 지웁니다(`GameObjectManager::destroyComponentsOfModule`). 그 사이 지연 파괴가 놓은 오브젝트 id 는 @p outListDestroyedID 에 덧붙인다. */
+        uint32 destroyComponentsOfModule( string_view moduleName, vector<uint64>& outListDestroyedID );
 
         /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`ComponentPoolTable::getOrCreate`). 타입이 없거나 FQN 이 비었으면 nullptr 입니다. */
         ComponentPoolEntry* getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize );

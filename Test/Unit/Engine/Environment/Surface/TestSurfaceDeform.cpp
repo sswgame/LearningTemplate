@@ -316,8 +316,8 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
 }
 
 /**
- * @brief [SurfaceDeformSystemTest] 사라진 오브젝트의 발걸음 기록 · 젖은 발은 걸음꾼이 쌓이면 덜어 낸다. 살아 있는 오브젝트의 기록은 남는다
- * @details 변이: 덜어 내지 않으면 군중 · 투사체가 걸을 때마다 기록이 씬을 비울 때까지 늘어 사라진 id 의 단언이 진다.
+ * @brief [SurfaceDeformSystemTest] 놓은 오브젝트의 발걸음 기록은 소멸 처리(`onObjectsDestroyed`)에서 지운다. 살아 있는 오브젝트의 기록은 남는다
+ * @details 변이: 소멸 알림을 받지 않으면 군중 · 투사체가 걸을 때마다 기록이 씬을 비울 때까지 늘어 놓은 id 의 단언이 진다.
  */
 SW_TEST_CASE( SurfaceDeformSystemTest, VanishedObjectRecordsAreRemoved )
 {
@@ -337,16 +337,10 @@ SW_TEST_CASE( SurfaceDeformSystemTest, VanishedObjectRecordsAreRemoved )
     const uint64 goneID = pGone->getObjectID();
     footprints.addFootstep( stoneStep, 0.0f, goneID );
     manager.destroyGameObject( pGone );
+    SW_REQUIRE_NOT_NULL( footprints.findObjectRecord( goneID ) ); // 소멸 대기 중에는 아직 찾을 수 있는 오브젝트다
     manager.processDeferredDestruction();
-    SW_REQUIRE_NOT_NULL( footprints.findObjectRecord( goneID ) ); // 문턱 전에는 남아 있다
-    for ( uint64 objectIndex = 1; objectIndex <= 256; ++objectIndex )
-    {
-        footprints.addFootstep( stoneStep, 0.0f, uint64{ 0xF000000000000000ull } + objectIndex ); // 씬에 없는 id(지나간 투사체 자리)
-    }
     SW_EXPECT_TRUE( footprints.findObjectRecord( goneID ) == nullptr );
-    SW_EXPECT_TRUE( footprints.findObjectRecord( uint64{ 0xF000000000000000ull } + 1 ) == nullptr );
     SW_EXPECT_NOT_NULL( footprints.findObjectRecord( pAlive->getObjectID() ) );
-    SW_EXPECT_NOT_NULL( footprints.findObjectRecord( uint64{ 0xF000000000000000ull } + 256 ) ); // 이번 걸음의 기록은 덜어 내기보다 뒤에 쓴다
 }
 
 /**

@@ -232,6 +232,8 @@ namespace sw
         DerivedSpawnLedger _derivedSpawns;
         /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 마지막 칸이라 오브젝트 저장소보다 먼저 내려간다(시스템이 컴포넌트를 가리킬 수 있다). */
         SceneFrameSystemList _frameSystems;
+        /** @brief 지연 파괴가 놓은 오브젝트 id 입니다(`processDeferredDestruction` 이 알린 뒤 비운다 — 용량은 남겨 프레임마다 할당하지 않는다). */
+        vector<uint64> _listDestroyedObjectID;
 
         State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
             : _worldOrigin{}
@@ -247,7 +249,23 @@ namespace sw
             , _listSceneSubsystem{}
             , _derivedSpawns{ _registry }
             , _frameSystems{}
+            , _listDestroyedObjectID{}
         {
+        }
+
+        /** @brief 저장소가 `_listDestroyedObjectID` 에 모은 놓은 오브젝트를 장부와 서비스에 알리고 목록을 비웁니다. 지연 파괴를 부르는 길마다 끝에 부른다. */
+        void notifyObjectsDestroyed()
+        {
+            if ( _listDestroyedObjectID.empty() )
+                return;
+            // 놓은 뒤에 알린다(저장소 잠금 밖) — 받는 쪽은 id 로 찾으면 이미 없고, 제 잠금을 잡아도 된다(언리얼 `UWorld::AddOnActorDestroyedHandler` 자리).
+            const span<const uint64> destroyed{ _listDestroyedObjectID.data(), _listDestroyedObjectID.size() };
+            _derivedSpawns.removeObjects( destroyed );
+            for ( SceneSubsystemEntry& entry : _listSceneSubsystem )
+            {
+                entry._pService->onObjectsDestroyed( destroyed );
+            }
+            _listDestroyedObjectID.clear();
         }
     };
 
@@ -390,7 +408,9 @@ namespace sw
         }
         if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
-        return _pState->_registry.destroyComponentsOfModule( moduleName );
+        const uint32 count = _pState->_registry.destroyComponentsOfModule( moduleName, _pState->_listDestroyedObjectID );
+        _pState->notifyObjectsDestroyed(); // 모듈 컴포넌트의 콜백이 지운 오브젝트도 같은 알림을 받는다
+        return count;
     }
 
     void GameObjectManager::visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const
@@ -564,7 +584,8 @@ namespace sw
 
     void GameObjectManager::processDeferredDestruction()
     {
-        _pState->_registry.processDeferredDestruction();
+        _pState->_registry.processDeferredDestruction( _pState->_listDestroyedObjectID );
+        _pState->notifyObjectsDestroyed();
     }
 
     void GameObjectManager::mergePendingAdds()
@@ -763,7 +784,7 @@ namespace sw
         _pState->_registry.clear();
         _pState->_tickScheduler.getTickRegistry().clear();
         markTickStagesDirty();
-        _pState->_derivedSpawns.clearRestoredStates();
+        _pState->_derivedSpawns.clear();
         // 컴포넌트가 바디 · 등록을 놓았다 — 서비스가 남은 것을 버린다(물리는 빈 씬과 쌓인 시간을 버리고 다음 씬은 처음 쓸 때 새로 만든다).
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
@@ -1137,8 +1158,7 @@ namespace sw
     void GameObjectManager::runFrameStepDestroyPost( GameSeconds /*deltaTime*/ )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.destroyPost" );
-        processDeferredDestruction();
-        // 놓은 오브젝트의 기록을 거두는 서비스(`PrefabInstanceRegistrySubsystem`)가 이 본문 뒤에 돈다 — 파괴를 처리한 뒤라야 무엇이 없어졌는지 안다.
+        processDeferredDestruction(); // 놓은 오브젝트는 서비스가 `onObjectsDestroyed` 로 받는다
     }
 
     uint32 GameObjectManager::applyTransformBatch( const SceneTransformWrite* pWrite, uint32 count )

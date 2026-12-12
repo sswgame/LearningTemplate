@@ -15,6 +15,7 @@
  *            매니저는 사이가 겹치는 두 서브시스템의 일이 겹치는 접근을 선언했거나 마치는 단계가 넘기는 단계 뒤가 아니면 만들 때 오류로 알립니다.
  *            언리얼 `FTickFunction` 의 `bRunOnAnyThread` + 끝 그룹(`EndTickGroup`) · 유니티 `JobHandle.Complete` 를 정한 자리에서 부르는 것과 같은 모양입니다.
  *          - 비우기: `GameObjectManager::clear` 가 `onSceneCleared` 를 부릅니다. 서브시스템은 남고 다음 씬에서 다시 씁니다.
+ *          - 소멸: 지연 파괴가 놓은 오브젝트는 `onObjectsDestroyed` 로 받습니다(오브젝트 id 를 열쇠로 든 기록을 지우는 자리).
  *          - 얻기: `manager.getSubsystem<T>()` 입니다(씬 범위에서 타입으로 찾는다).
  *
  * @note 표는 Engine 이미지 안에서만 채웁니다. 표의 항목은 내리지 않으므로, 핫 리로드 되는 모듈(게임 · 키트)이 쓰면 언로드 뒤 죽은 함수를 가리킵니다.
@@ -22,6 +23,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -65,6 +67,12 @@ namespace sw
         virtual void completeFrameJob() {}
         /** @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다. */
         virtual void onSceneCleared() = 0;
+        /**
+         * @brief 지연 파괴가 오브젝트 @p listObjectID 를 놓았습니다(게임 스레드, `GameObjectManager::processDeferredDestruction` 끝 · 저장소 잠금 밖). 오브젝트 id 를 열쇠로 든 기록을 여기서 지웁니다.
+         * @details 놓은 뒤라 그 id 로 찾으면 없다. 같은 id 로 다시 만든 오브젝트는 들지 않는다. 씬 비우기는 이것 대신 `onSceneCleared` 하나다.
+         *          언리얼 `UWorld::AddOnActorDestroyedHandler` · Godot `SceneTree.node_removed` 자리다. 문턱마다 표를 훑어 산 것만 남기는 덜어 내기를 두지 않는다.
+         */
+        virtual void onObjectsDestroyed( span<const uint64> listObjectID ) { (void)listObjectID; }
 
         // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneSubsystem`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
         /** @brief 씬 문서를 짓기 전에 그 원본 경로 @p sourcePath 를 알립니다(쿠킹본 이름을 찾는 서브시스템 — 내비메시). */

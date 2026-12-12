@@ -567,7 +567,7 @@ namespace sw
         sw_delete( pComp );
     }
 
-    void GameObjectRegistry::processDeferredDestruction()
+    void GameObjectRegistry::processDeferredDestruction( vector<uint64>& outListDestroyedID )
     {
         // 처리 목록을 돌며 컴포넌트와 오브젝트 소멸자를 부른다. 그 안에서 다시 들어오면 순회 중인 목록을 맞바꿔 버린다.
         SW_ASSERT( _bProcessingDestruction == false );
@@ -624,9 +624,14 @@ namespace sw
                     }
                     removeBaseNameLocked( pTarget->getName(), pTarget );
                     _objectIDTable.erase( pTarget->getObjectID(), pTarget );
+                    outListDestroyedID.push_back( pTarget->getObjectID() );
                 }
             }
         }
+        // 같은 id 로 다시 만든 오브젝트(되돌리기 · 플레이 종료 복원)가 산 id 는 알리지 않는다. 받는 쪽이 산 오브젝트의 기록을 지우게 된다.
+        // 앞 호출이 덧붙인 id 도 함께 본다 — 그 사이 콜백이 같은 id 로 다시 만들었을 수 있다.
+        (void)VectorUtil::removeIf( outListDestroyedID, [this]( uint64 objectID )
+        { return findGameObjectByID( objectID ) != nullptr; } );
 
         // 처리 목록은 이 함수만 만진다(대기 목록과 맞바꾼 것이다). 지역 벡터로 복사하지 않는다. 목록은 용량을 가지고 있다.
         for ( GameObject* pTarget : _listProcessingDestroyObject )
@@ -771,11 +776,11 @@ namespace sw
         // 틱 항목은 addComponent 가 틱에 참여하는 컴포넌트를 붙일 때 이미 더티로 표시했다. 병합 자체는 멤버십을 바꾸지 않는다.
     }
 
-    uint32 GameObjectRegistry::destroyComponentsOfModule( string_view moduleName )
+    uint32 GameObjectRegistry::destroyComponentsOfModule( string_view moduleName, vector<uint64>& outListDestroyedID )
     {
         SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
         // 지연 파괴 목록부터 비운다. 거기 남은 컴포넌트의 소멸자도 모듈 코드이기 때문이다.
-        processDeferredDestruction();
+        processDeferredDestruction( outListDestroyedID );
         {
             // 숨긴 오브젝트는 아래 순회가 보지 않는다 — 나눠 짓던 서브시스템이 `onModuleUnloading` 에서 버렸어야 한다.
             UniqueLock<shared_mutex> lock{ _mutex };
@@ -809,7 +814,7 @@ namespace sw
                 ++count;
         }
         // removeComponent 는 막혀 있으면 미룬다. 위에서 단언했지만, 미뤄졌더라도 여기서 끝낸다.
-        processDeferredDestruction();
+        processDeferredDestruction( outListDestroyedID );
 
         if ( count > 0 )
             SW_LOG_INFO_ID( "GameObjectRegistry.DestroyedLiveComponentModule", "Destroyed %# live component(s) of module '%#' before unload.", count, moduleName );

@@ -82,6 +82,8 @@ namespace sw
         void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 씬을 비울 때 센 수 · 젖은 발을 버립니다. */
         void onSceneCleared() override;
+        /** @brief 놓인 오브젝트의 기록 · 젖은 발을 지웁니다. */
+        void onObjectsDestroyed( span<const uint64> listObjectID ) override;
 
         /**
          * @brief 발걸음 하나를 알립니다. 밟은 표면 @p sample(종류 · 젖음 · 맞은 점)로 반응을 골라 내고(파일 머리말), 종류마다 센 수를 올립니다.
@@ -114,18 +116,13 @@ namespace sw
         void updateWetFeet( const SurfaceKindTable& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
         /** @brief 소리 이벤트 @p sound 를 @p point 에서 냅니다. 소리 창구가 없으면(전용 서버) 아무것도 하지 않는다. */
         void playSound( const hashed_string& sound, const float3& point ) const;
-        /** @brief 씬에서 사라진 오브젝트의 기록 · 젖은 발을 지우고 다음 덜어 내기 문턱을 남은 수의 두 배로 잡습니다. */
-        void removeVanishedObjects();
 
     private:
-        static constexpr size_t kMinObjectRecordCompactThreshold = 64; ///< 이보다 적은 걸음꾼은 덜어 내지 않는다
-
         GameObjectManager*                           _pManager;
         SurfaceFootstepRecord                        _sceneRecord;
-        unordered_map<uint64, SurfaceFootstepRecord> _mapObjectRecord; ///< 걸은 오브젝트 id → 그 오브젝트의 기록(사라진 오브젝트는 `removeVanishedObjects` 가 지운다)
-        unordered_map<uint64, WetFeetState>          _mapWetFeet;      ///< 걸은 오브젝트 id → 젖은 발(자국을 다 남기거나 오브젝트가 사라지면 지운다)
+        unordered_map<uint64, SurfaceFootstepRecord> _mapObjectRecord; ///< 걸은 오브젝트 id → 그 오브젝트의 기록(놓인 오브젝트는 `onObjectsDestroyed` 가 지운다)
+        unordered_map<uint64, WetFeetState>          _mapWetFeet;      ///< 걸은 오브젝트 id → 젖은 발(자국을 다 남기거나 오브젝트가 놓이면 지운다)
         uint32                                       _placedCount;
         uint32                                       _wetPrintCount;
-        size_t                                       _objectRecordCompactThreshold; ///< 기록 수가 여기 닿으면 덜어 낸다
     };
 } // namespace sw

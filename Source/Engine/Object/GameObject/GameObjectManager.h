@@ -622,7 +622,7 @@ namespace sw
          */
         void destroyComponentInstance( Component* pComp );
 
-        /** @brief 지연 삭제 큐의 오브젝트 · 컴포넌트를 실제로 해제합니다. */
+        /** @brief 지연 삭제 큐의 오브젝트 · 컴포넌트를 실제로 해제하고, 놓은 오브젝트 id 를 씬 서비스에 알립니다(`ISceneSubsystem::onObjectsDestroyed`). */
         void processDeferredDestruction();
 
         /** @brief 등록·대기 목록을 모두 비웁니다. */
@@ -646,7 +646,7 @@ namespace sw
         void collectDerivedSpawns( vector<DerivedSpawnRecord>& outListRecord ) const;
         /** @brief @p spawner 가 세운 파생 가운데 살아 있고 켜진 것을 차례 열쇠 순으로 @p outListRecord 에 채웁니다(먼저 비운다). */
         void collectDerivedSpawnsOf( const Component& spawner, vector<DerivedSpawnRecord>& outListRecord ) const;
-        /** @brief @p spawner 가 파생을 세운 적이 있거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. 상태를 뜨는 쪽이 코덱 없는 주인을 거르지 않게 묻는다(지워진 파생이 남아 true 일 수 있다). */
+        /** @brief @p spawner 가 세운 파생이 아직 놓이지 않았거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. 상태를 뜨는 쪽이 코덱 없는 주인을 거르지 않게 묻는다(놓인 파생은 지연 파괴의 소멸 알림이 장부에서 지운다). */
         [[nodiscard]] bool hasDerivedStateOf( const Component& spawner ) const;
         /**
          * @brief 상태 복원이 읽은 @p spawner 의 파생 몸 상태를 둡니다(앞에 둔 그 주인의 것은 버린다). `ComponentStateCodec::restoreObject` 가 주인의 상태보다 먼저 부른다.
