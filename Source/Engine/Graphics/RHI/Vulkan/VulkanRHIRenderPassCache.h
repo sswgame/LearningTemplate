@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanOwned.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 #include "Engine/GraphicsCore/RenderState.h"
 
@@ -78,13 +79,25 @@ namespace sw
             size_t operator()( const CompositeKey& key ) const;
         };
 
-        /// @brief 캐시된 합성 프레임버퍼입니다. 렌더패스와 프레임버퍼를 함께 소유합니다.
+        /// @brief 캐시된 합성 프레임버퍼를 가리키는 값입니다(빌린 핸들). 소유는 캐시의 `CompositeEntry` 에 있습니다.
         struct CompositeRecord
         {
             VkRenderPass  _renderPass{ nullptr };
             VkFramebuffer _framebuffer{ nullptr };
             uint32        _width{ 0 };
             uint32        _height{ 0 };
+        };
+
+        /// @brief 캐시가 소유한 합성 프레임버퍼입니다. 선언의 역순(프레임버퍼 → 렌더패스)으로 놓입니다.
+        struct CompositeEntry
+        {
+            VulkanOwned<VkRenderPass>  _renderPass;
+            VulkanOwned<VkFramebuffer> _framebuffer;
+            uint32                     _width{ 0 };
+            uint32                     _height{ 0 };
+
+            /** @brief 기록 문맥에 넘길 빌린 핸들 값입니다. */
+            CompositeRecord makeRecord() const { return CompositeRecord{ _renderPass.get(), _framebuffer.get(), _width, _height }; }
         };
 
         /**
@@ -158,17 +171,17 @@ namespace sw
          * @brief 이 텍스처를 쓰는 합성 프레임버퍼를 캐시에서 분리해 반환합니다. 파괴는 부르는 쪽이 GPU 펜스 뒤로 미룹니다.
          * @details 실행 중인 커맨드버퍼가 아직 참조할 수 있어 여기서 바로 부수면 안 됩니다(게임뷰 리사이즈가 대표 경로).
          */
-        void detachCompositesUsing( RHITextureHandle texture, vector<CompositeRecord>& outListDetached );
+        void detachCompositesUsing( RHITextureHandle texture, vector<CompositeEntry>& outListDetached );
 
-        /** @brief 모두 파괴하고 비웁니다(디바이스가 살아 있을 때). */
-        void destroyAll( VkDevice device );
+        /** @brief 모두 파괴하고 비웁니다(디바이스가 살아 있을 때 — 장치 종료가 부른다). */
+        void destroyAll();
 
     private:
         /// @brief 합성 프레임버퍼 캐시를 보호합니다. 여러 스레드가 동시에 beginRenderPass 를 부릅니다.
-        mutable mutex                                                                _compositeMutex;
-        unordered_map<CompositeKey, CompositeRecord, CompositeKeyHash> _mapComposite SW_GUARDED_BY( _compositeMutex );
+        mutable mutex                                                               _compositeMutex;
+        unordered_map<CompositeKey, CompositeEntry, CompositeKeyHash> _mapComposite SW_GUARDED_BY( _compositeMutex );
         /// @brief PSO 호환 렌더패스 맵을 보호합니다(PSO 생성이 워커 스레드에서 불릴 수 있다).
-        mutable mutex                                                                    _pipelineMutex;
-        unordered_map<PipelineKey, VkRenderPass, PipelineKeyHash> _mapPipelineRenderPass SW_GUARDED_BY( _pipelineMutex );
+        mutable mutex                                                                                 _pipelineMutex;
+        unordered_map<PipelineKey, VulkanOwned<VkRenderPass>, PipelineKeyHash> _mapPipelineRenderPass SW_GUARDED_BY( _pipelineMutex );
     };
 } // namespace sw

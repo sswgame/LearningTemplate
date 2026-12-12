@@ -30,6 +30,7 @@
 #include "Engine/Graphics/RHI/Transfer/RHIStagingRing.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanMemoryAllocator.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanOwned.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHISwapChain.h"
@@ -60,8 +61,8 @@ namespace sw
      */
     struct VulkanDescriptorPoolSet
     {
-        vector<VkDescriptorPool> _listPool;
-        uint32                   _cursor{ 0 }; ///< 지금 할당 중인 풀
+        vector<VulkanOwned<VkDescriptorPool>> _listPool;
+        uint32                                _cursor{ 0 }; ///< 지금 할당 중인 풀
     };
 
     /**
@@ -246,7 +247,7 @@ namespace sw
         VkQueryPool getTimestampPool() const
         {
             _renderThread.assumeHeldByJoinedTask(); // 커맨드 리스트 기록(병렬 패스 태스크 포함)이 부른다 — 렌더 스레드가 합류를 기다린다
-            return _timestampPool;
+            return _timestampPool.get();
         }
         /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스입니다. */
         /** @brief 기록 중인 프레임의 인플라이트 칸(0..kMaxFrameCountInFlight-1)입니다. 어느 스레드에서나 읽는다. */
@@ -393,19 +394,32 @@ namespace sw
             ~VulkanHeapMemory();
         };
 
+        /**
+         * @brief 텍스처 이미지에 딸린 장치 객체입니다. 선언의 역순(프레임버퍼 → 전용 렌더 패스 → 뷰)으로 놓입니다. 이미지는 그 뒤에 할당기가 놓습니다.
+         * @details 종료는 `VulkanHandleRelease::destroyMembers` 로 바로 놓고, 실행 중의 파괴는 이 묶음을 해제 대리자로 옮겨 펜스 뒤에 놓는다(`destroyTextureNative`).
+         */
+        struct VulkanTextureViews
+        {
+            VulkanOwned<VkImageView> _sampleView; ///< 깊이 텍스처 샘플링용 DEPTH 단일 aspect 뷰입니다. 컬러는 비어 있고 `_imageView` 를 그대로 씁니다.
+            VulkanOwned<VkImageView> _imageView;
+            /// @brief 면이 여럿이거나 밉이 여럿일 때 (밉, 면) 마다의 2D 뷰입니다(렌더 패스 첨부용 — 밉 하나 · 면 하나). 이때 `_imageView` 는 셰이더가 보는 전체 뷰다(R-10).
+            vector<VulkanOwned<VkImageView>> _listSliceView;
+            VulkanOwned<VkRenderPass>        _ownedRenderPass; ///< 포맷 전용 렌더 패스. 공용 오프스크린 패스를 빌리는 텍스처는 비어 있다
+            /// @brief (밉, 면) 마다의 오프스크린 프레임버퍼입니다. 칸은 `mip * _arrayLayers + slice` 이고, 면 · 밉이 하나뿐이면 원소 하나다. 렌더 타깃이 아니면 비어 있다.
+            vector<VulkanOwned<VkFramebuffer>> _listFramebuffer;
+        };
+
         /// @brief VkImage 와 뷰, 현재 레이아웃입니다.
         struct VulkanTextureRecord
         {
-            VkImage          _image{ nullptr };
-            VkImageView      _imageView{ nullptr };
-            VkImageView      _sampleView{ nullptr }; ///< 깊이 텍스처 샘플링용 DEPTH 단일 aspect 뷰입니다. 컬러는 nullptr 이며 `_imageView` 를 그대로 씁니다.
-            VulkanAllocation _memory{};              ///< 자기 메모리 할당입니다. placed 텍스처는 비어 있고 `_heapMemory` 가 메모리를 붙든다.
+            VkImage            _image{ nullptr };
+            VulkanTextureViews _views;
+            VulkanAllocation   _memory{}; ///< 자기 메모리 할당입니다. placed 텍스처는 비어 있고 `_heapMemory` 가 메모리를 붙든다.
             /// @brief placed 텍스처(`RHITextureDesc::_placement`)가 놓인 힙입니다. 파괴의 해제 대리자가 이 참조를 펜스 뒤까지 들고 간다.
             shared_ptr<VulkanHeapMemory> _heapMemory;
-            VkFramebuffer                _framebuffer{ nullptr };
-            VkRenderPass                 _renderPass{ nullptr };
-            uint32                       _format{ 0 };    ///< VkFormat
-            uint32                       _rhiFormat{ 0 }; ///< RHIFormat. 업로드 때 픽셀 크기를 계산하는 데 쓴다(VkFormat 은 깊이 선택에 따라 달라질 수 있다).
+            VkRenderPass                 _renderPass{ nullptr }; ///< 오프스크린 프레임버퍼의 렌더 패스(빌린 값 — 공용 패스이거나 `_views._ownedRenderPass`)
+            uint32                       _format{ 0 };           ///< VkFormat
+            uint32                       _rhiFormat{ 0 };        ///< RHIFormat. 업로드 때 픽셀 크기를 계산하는 데 쓴다(VkFormat 은 깊이 선택에 따라 달라질 수 있다).
             /// @brief VkImageLayout(UNDEFINED=0)입니다. 서브리소스(밉 × 면) 단위다(R-10 — DX12 `TextureRecord::_state` 와 같은 형식). 병렬 기록 워커가 함께 바꾼다.
             RHITrackedSubresourceState<uint32> _layout;
             uint32                             _width{ 0 };
@@ -421,34 +435,32 @@ namespace sw
             uint8                     _bShaderResource  : 1;
             uint8                     _bUnorderedAccess : 1;
             [[maybe_unused]] uint8    _reserved         : 4;
-            /// @brief 면이 여럿이거나 밉이 여럿일 때 (밉, 면) 마다의 2D 뷰(렌더 패스 첨부용 — 밉 하나 · 면 하나)와 단일 RT 프레임버퍼입니다. 칸은 `mip * _arrayLayers + slice` 다.
-            ///        이때 `_imageView` 는 셰이더가 보는 전체 뷰입니다(첨부는 밉 하나여야 한다 — R-10).
-            vector<VkImageView>   _listSliceView;
-            vector<VkFramebuffer> _listSliceFramebuffer;
 
             /** @brief (밉 `mip`, 면 `slice`) 를 렌더 패스 첨부로 쓸 뷰입니다. 없으면 nullptr 입니다. */
             VkImageView findAttachmentView( uint32 slice, uint32 mip ) const
             {
-                if ( _listSliceView.empty() )
-                    return ( slice == 0 && mip == 0 ) ? _imageView : nullptr;
+                if ( _views._listSliceView.empty() )
+                    return ( slice == 0 && mip == 0 ) ? _views._imageView.get() : nullptr;
                 const size_t viewIndex = static_cast<size_t>( mip ) * _arrayLayers + slice;
-                return ( slice < _arrayLayers && viewIndex < _listSliceView.size() ) ? _listSliceView[viewIndex] : nullptr;
+                return ( slice < _arrayLayers && viewIndex < _views._listSliceView.size() ) ? _views._listSliceView[viewIndex].get() : nullptr;
             }
             /** @brief (밉 `mip`, 면 `slice`) 하나를 타깃으로 하는 오프스크린 프레임버퍼입니다. 없으면 nullptr 입니다. */
             VkFramebuffer findSliceFramebuffer( uint32 slice, uint32 mip ) const
             {
-                if ( _listSliceFramebuffer.empty() )
-                    return ( slice == 0 && mip == 0 ) ? _framebuffer : nullptr;
+                if ( _views._listFramebuffer.empty() )
+                    return nullptr;
+                if ( _views._listSliceView.empty() )
+                    return ( slice == 0 && mip == 0 ) ? _views._listFramebuffer.front().get() : nullptr;
                 const size_t viewIndex = static_cast<size_t>( mip ) * _arrayLayers + slice;
-                return ( slice < _arrayLayers && viewIndex < _listSliceFramebuffer.size() ) ? _listSliceFramebuffer[viewIndex] : nullptr;
+                return ( slice < _arrayLayers && viewIndex < _views._listFramebuffer.size() ) ? _views._listFramebuffer[viewIndex].get() : nullptr;
             }
         };
 
         /// @brief VkPipeline 과 레이아웃입니다.
         struct VulkanPipelineStateRecord
         {
-            VkPipeline      _pipeline{ nullptr };
-            RHIVertexLayout _vertexLayout; ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
+            VulkanOwned<VkPipeline> _pipeline;
+            RHIVertexLayout         _vertexLayout; ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
         };
         /// @brief 텍스처 하나를 옮길 레이아웃 요청입니다(`transitionTextureLayouts` 의 한 원소).
         struct VulkanLayoutRequest
@@ -817,10 +829,15 @@ namespace sw
         [[nodiscard]] bool ensureOffscreenRenderPass( uint32 vkFormat );
         /** @brief 오프스크린 텍스처용 프레임버퍼를 만듭니다. */
         [[nodiscard]] bool createOffscreenFramebuffer( VulkanTextureRecord& record );
-        /** @brief 오프스크린 프레임버퍼를 파괴합니다. */
-        void destroyOffscreenFramebuffer( VulkanTextureRecord& record );
-        /** @brief 프레임버퍼(와 이 프레임버퍼가 소유한 렌더 패스)를 GPU 펜스를 통과한 뒤 파괴하도록 큐에 넣습니다. */
-        void enqueueFramebufferRelease( VkFramebuffer framebuffer, VkRenderPass ownedRenderPass );
+        /**
+         * @brief 소유 묶음 @p owned 를 지금 기록 중인 프레임의 펜스 뒤에 놓습니다. 실행 중인 커맨드 버퍼가 아직 가리킬 수 있는 프레임버퍼 · 뷰 · 파이프라인을 여기로 옮깁니다.
+         * @details 해제 대리자가 묶음을 쥐고 있다가 큐가 그 대리자를 버릴 때 묶음이 사라진다(`RHIReleaseQueue::makeKeepAlive`). 대리자는 복사되므로 묶음은 `shared_ptr` 로 든다.
+         */
+        template <typename TOwned>
+        void releaseAfterFence( TOwned&& owned )
+        {
+            enqueueGPURelease( RHIReleaseQueue::makeKeepAlive( make_shared<std::decay_t<TOwned>>( std::forward<TOwned>( owned ) ) ) );
+        }
         /** @brief 파이프라인용 VkRenderPass 를 확보합니다. */
         VkRenderPass ensurePipelineRenderPass( const RHIPipelineStateDesc& desc );
         /** @brief 합성 프레임버퍼를 확보합니다. */
@@ -1031,19 +1048,46 @@ namespace sw
         /// @brief 창 하나의 서피스, 스왑체인, 백버퍼입니다. 이미지, 뷰, 프레임버퍼, 세마포어가 모두 여기 있습니다.
         VulkanRHISwapChain _swapChain;
 
-        VkRenderPass  _offscreenRenderPass; ///< 게임 뷰와 RT 드로우용 R8G8B8A8_UNORM 컬러 전용 패스
-        VkCommandPool _commandPool;         ///< 프레임 버퍼와 프레임 세그먼트용 풀이다. 렌더 스레드만 쓴다.
         /**
-         * @brief 프레임 밖에서 제출하고 기다리는 일회성 제출(구조 버퍼 갱신, GPU 시계 읽기) 전용 풀입니다. `_oneShotMutex` 가 보호합니다. 텍스처 전송은 `_transferCommandPool` 을 쓴다.
-         * @details 커맨드 풀은 외부 동기화 대상이다. 게임 스레드나 로더 스레드의 업로드가 렌더 스레드가 프레임 버퍼를 기록하는
-         *          `_commandPool` 에서 할당하고 해제하면, 스트리밍 텍스처가 프레임 기록과 겹칠 때 풀이 깨진다.
+         * @brief 논리 장치 위에 한 번 만들어 장치가 끝날 때까지 드는 객체입니다. 종료가 `VulkanHandleRelease::destroyMembers( _objects )` 한 줄로 비우고, 선언의 역순으로 놓입니다.
+         * @details 장치 수명 핸들은 여기에 멤버로 더한다 — 그러면 종료의 해제 목록에 줄을 더하지 않아도 논리 장치보다 먼저 놓인다. 장치 소멸자에 맡기면 그때는 VkDevice 가 없다.
+         *          렌더 스레드 역할로 지키는 핸들(`_timestampPool` · `_listInFlightFence`)은 주석 대상이 바깥 클래스라 멤버로 남기고 종료가 따로 비운다.
          */
-        VkCommandPool _oneShotCommandPool;
-        mutex         _oneShotMutex;
+        struct VulkanDeviceObjects
+        {
+            VulkanOwned<VkPipelineCache>       _pipelineCache;
+            VulkanOwned<VkRenderPass>          _offscreenRenderPass;                               ///< 게임 뷰와 RT 드로우용 R8G8B8A8_UNORM 컬러 전용 패스
+            VulkanOwned<VkSampler>             _arrStaticSampler[shaderslot::kStaticSamplerCount]; ///< binding_slots.hlsli 4 의 정적 샘플러 세트(set 1 immutable)
+            VulkanOwned<VkDescriptorPool>      _descriptorPool;
+            VulkanOwned<VkPipelineLayout>      _pipelineLayout;
+            VulkanOwned<VkSampler>             _defaultSampler;
+            VulkanOwned<VkQueryPool>           _clockQueryPool;    ///< GPU 시계 읽기(`readGPUClockNanos`)용 슬롯 하나다. 처음 읽을 때 만든다.
+            VulkanOwned<VkImageView>           _bindlessDummyView; ///< `_bindlessDummyImage` 의 뷰 — 이미지는 이 묶음을 비운 뒤에 할당기가 놓는다
+            VulkanOwned<VkDescriptorSetLayout> _slotSetLayout;     ///< set 0: 슬롯 세트(b 0..15 UBO, t 16..31 SSBO, u 32..47 SSBO)
+            VulkanOwned<VkDescriptorSetLayout> _textureSetLayout;  ///< set 1: 텍스처 배열과 immutable sampler
+            VulkanOwned<VkCommandPool>         _uploadCommandPool; ///< 업로드 커맨드버퍼(`recordUploadCopy`)의 풀 — `_uploadMutex` 아래다
+            /**
+             * @brief 프레임 밖에서 제출하고 기다리는 일회성 제출(구조 버퍼 갱신, GPU 시계 읽기) 전용 풀입니다. `_oneShotMutex` 가 보호합니다. 텍스처 전송은 `_transferCommandPool` 을 쓴다.
+             * @details 커맨드 풀은 외부 동기화 대상이다. 게임 스레드나 로더 스레드의 업로드가 렌더 스레드가 프레임 버퍼를 기록하는
+             *          `_commandPool` 에서 할당하고 해제하면, 스트리밍 텍스처가 프레임 기록과 겹칠 때 풀이 깨진다.
+             */
+            VulkanOwned<VkCommandPool> _oneShotCommandPool;
+            VulkanOwned<VkCommandPool> _commandPool; ///< 프레임 버퍼와 프레임 세그먼트용 풀이다. 렌더 스레드만 쓴다.
+            /// @brief 프레임 슬롯마다의 이진 세마포어 풀입니다. 슬롯의 펜스를 기다린 뒤(beginFrame) 커서를 0 으로 돌려 다시 쓴다.
+            vector<vector<VulkanOwned<VkSemaphore>>> _listAsyncSemaphorePool;
+            /// @brief 그래픽스 큐의 acquire 배치가 같은 값을 신호하는 타임라인 세마포어입니다. 복사 큐 작업은 이 값이 `_copyValue` 에 이르면 끝났다(acquire 버퍼까지 다 돌았다).
+            VulkanOwned<VkSemaphore> _acquireTimeline;
+            /// @brief 복사 큐가 제출마다 다음 값을 신호하는 타임라인 세마포어입니다. 그래픽스 큐의 acquire 배치가 기다린다.
+            VulkanOwned<VkSemaphore>   _copyTimeline;
+            VulkanOwned<VkCommandPool> _copyCommandPool;     ///< 복사 큐 패밀리의 전송 풀(RESET_COMMAND_BUFFER). `_transferMutex` 가 지킨다
+            VulkanOwned<VkCommandPool> _transferCommandPool; ///< 텍스처 전송 전용 풀(RESET_COMMAND_BUFFER). `_transferMutex` 가 지킨다
+        };
+        VulkanDeviceObjects _objects;
+
+        mutex _oneShotMutex;
         /// @brief 다른 스레드 · 프레임 밖 업로드를 담는 업로드 커맨드버퍼(`recordUploadCopy`)와 그 스테이징 — 모두 `_uploadMutex` 아래다.
         ///        렌더 스레드가 그래픽스 큐에 낼 때 이 버퍼를 같은 제출 배열 맨 앞에 둔다(`takeUploadBatch`) — 같은 제출의 어느 세그먼트보다 먼저 실행된다.
         mutex                      _uploadMutex;
-        VkCommandPool              _uploadCommandPool{ nullptr };
         VkCommandBuffer            _openUploadBuffer{ nullptr };
         UploadStagingBlock         _openStagingBlock;
         vector<UploadStagingBlock> _listUsedStagingBlock;         ///< 열린 업로드 버퍼가 다 쓴 블록 · 전용 블록(제출과 함께 펜스 뒤 해제에 건다)
@@ -1089,11 +1133,10 @@ namespace sw
          * @details 읽기는 `vkWaitForFences` 를 통과한 직후에 한다. 그 슬롯의 GPU 작업이 이미
          *          끝났음이 보장된 유일한 지점이라, 측정하려고 파이프라인을 멈춰 세우지 않는다.
          */
-        VkQueryPool _timestampPool SW_GUARDED_BY( _renderThread ); ///< 없으면 VK_NULL_HANDLE 이다(이 헤더는 vulkan.h 를 include 하지 않는다).
-        VkQueryPool                _clockQueryPool;                ///< GPU 시계 읽기(`readGPUClockNanos`)용 슬롯 하나다. 처음 읽을 때 만든다.
+        VulkanOwned<VkQueryPool> _timestampPool SW_GUARDED_BY( _renderThread ); ///< 계측을 켠 적이 없으면 비어 있다
 
-        vector<VkCommandBuffer>            _listCommandBuffer;
-        vector<VkFence> _listInFlightFence SW_GUARDED_BY( _renderThread );
+        vector<VkCommandBuffer>                         _listCommandBuffer;
+        vector<VulkanOwned<VkFence>> _listInFlightFence SW_GUARDED_BY( _renderThread );
         /// @brief 다른 창(`createSwapChain`) · 이 프레임에 이미지를 잡은 창(`useSwapChain`, `endFrame` 이 신호 · 표시한 뒤 비운다) · 다음 프레임에 다시 만들 창.
         RHISwapChainManager<VulkanRHISwapChain> _windowSwapChains;
         /// @brief 이 프레임에 새로 획득한 이미지의 acquire 세마포어입니다. 이 프레임의 첫 제출(즉시 모드 비우기 · `endFrame`)이 모두 기다리고 비운다.
@@ -1108,9 +1151,7 @@ namespace sw
         vector<VkSemaphore> _listAsyncSignal;
         /// @brief `_listAsyncSignal` 마다 그래픽스가 이미 기다렸는지입니다(이진 세마포어는 신호 한 번에 대기 한 번이다).
         vector<uint8> _listAsyncSignalWaited;
-        /// @brief 프레임 슬롯마다의 이진 세마포어 풀입니다. 슬롯의 펜스를 기다린 뒤(beginFrame) 커서를 0 으로 돌려 다시 쓴다.
-        vector<vector<VkSemaphore>> _listAsyncSemaphorePool;
-        uint32                      _asyncSemaphoreCursor; ///< 이번 프레임 슬롯 풀에서 다음에 빌릴 칸
+        uint32        _asyncSemaphoreCursor; ///< 이번 프레임 슬롯의 세마포어 풀(`_objects._listAsyncSemaphorePool`)에서 다음에 빌릴 칸
 
         void*                _pHWnd;
         void*                _pDisplayHandle;
@@ -1167,12 +1208,6 @@ namespace sw
         const volatile uint32* _pBreadcrumbMapped; ///< `_breadcrumbBuffer` 의 매핑. GPU 가 쓰므로 volatile 로 읽는다
         // `_timestampRing` 의 빈 칸은 "리셋 + 제출" 을 거치지 않았으니 읽지 않는다.
 
-        VkSampler _defaultSampler;
-
-        VkPipelineLayout _pipelineLayout;
-        VkDescriptorPool _descriptorPool;
-        VkSampler        _arrStaticSampler[shaderslot::kStaticSamplerCount]; ///< binding_slots.hlsli 4 의 정적 샘플러 세트(set 1 immutable)
-
         SlotHandleTable<VulkanBufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> _gpuBuffers;
         RHIConstantBufferMirror                                                                          _constantBufferMirror; ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
         /// @brief 프레임 스트림 컨텍스트(백버퍼 패스, Present, 프레임 세그먼트)가 쓰는 기록 상태입니다. 리스트는
@@ -1225,8 +1260,6 @@ namespace sw
         RHIDescriptorRingMirror                                          _bindlessRingMirror; ///< 산 텍스처 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(`_bindlessMutex` 아래 — R-6)
         RHIDescriptorRingMirror                                          _storageRingMirror;  ///< RW 텍스처 원소를 링 슬롯마다 그 차례에 쓰도록 예약한다(`_bWriteAllRingSetsNow` 가 거짓인 장치만)
 
-        VkDescriptorSetLayout _slotSetLayout;    ///< set 0: 슬롯 세트(b 0..15 UBO, t 16..31 SSBO, u 32..47 SSBO)
-        VkDescriptorSetLayout _textureSetLayout; ///< set 1: 텍스처 배열과 immutable sampler
         /// @brief set 1(텍스처 배열)을 프레임 링 슬롯마다 한 벌 둔다(감사 R-6). 커맨드 버퍼마다 이번 슬롯의 것을 한 번 바인딩한다(`getTextureSet`).
         VkDescriptorSet _arrTextureSet[constant::render::kMaxFrameCountInFlight];
         /// @brief 디바이스 프레임 스트림의 링 슬롯별 풀 묶음입니다. beginFrame 이 그 슬롯의 펜스를 기다린 뒤 통째로 리셋합니다.
@@ -1234,7 +1267,6 @@ namespace sw
         /// @brief 리스트 쌍(VulkanCommandListEntry)이 빌려 쓰는 풀 묶음들의 소유자입니다. 쌍과 수명이 같으며(재사용 풀에 남고 shutdown 에서 파괴됩니다).
         vector<unique_ptr<VulkanDescriptorPoolSet>> _listCmdListDescriptorPoolSet SW_GUARDED_BY( _commandListPoolMutex );
         VkImage                                                                   _bindlessDummyImage;
-        VkImageView                                                               _bindlessDummyView;
         VulkanAllocation                                                          _bindlessDummyMemory;
         VkBuffer                                                                  _dummyStorage; ///< 걸지 않은 컴퓨트 쓰기 슬롯(u#)이 가리키는 버퍼 — 세트에 남은 옛 디스크립터(놓은 버퍼의 메모리)에 쓰지 않게 한다
         VulkanAllocation                                                          _dummyStorageMemory;
@@ -1242,7 +1274,6 @@ namespace sw
         VulkanAllocation                                                          _dummyUBOMemory;
 
         SlotHandleTable<VulkanPipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
-        VkPipelineCache                                                                                                _pipelineCache;
         RHIPipelineCacheFile                                                                                           _pipelineCacheFile; ///< 파이프라인 캐시의 디스크 파일(DX12 와 같은 규칙)
         Duration                                                                                                       _pipelineCacheSaveIntervalSeconds{};
 
@@ -1260,16 +1291,10 @@ namespace sw
          * @details 잡는 순서는 `_transferMutex` → `_queueMutex` → `_transferFenceQueue` 이다(레이아웃 기록은 레코드의 원자값이라 락이 없다). 링 할당과 소스 복사는 이 락 밖에서 한다.
          */
         mutex                                              _transferMutex;
-        VkCommandPool                                      _transferCommandPool; ///< 텍스처 전송 전용 풀(RESET_COMMAND_BUFFER). `_transferMutex` 가 지킨다
-        mutex                                              _transferJobMutex;    ///< `_listFreeTransferJob` 만 지키는 잎 락(펜스 줄의 회수 콜백 안에서 잡는다)
+        mutex                                              _transferJobMutex; ///< `_listFreeTransferJob` 만 지키는 잎 락(펜스 줄의 회수 콜백 안에서 잡는다)
         vector<VulkanTransferJob> _listFreeTransferJob     SW_GUARDED_BY( _transferJobMutex );
         vector<VulkanTransferJob> _listFreeCopyTransferJob SW_GUARDED_BY( _transferJobMutex ); ///< 복사 큐 작업(복사 버퍼 + acquire 버퍼)
-        VkCommandPool                                      _copyCommandPool{ nullptr };        ///< 복사 큐 패밀리의 전송 풀(RESET_COMMAND_BUFFER). `_transferMutex` 가 지킨다
-        /// @brief 복사 큐가 제출마다 다음 값을 신호하는 타임라인 세마포어입니다. 그래픽스 큐의 acquire 배치가 기다린다.
-        VkSemaphore _copyTimeline{ nullptr };
-        /// @brief 그래픽스 큐의 acquire 배치가 같은 값을 신호하는 타임라인 세마포어입니다. 복사 큐 작업은 이 값이 `_copyValue` 에 이르면 끝났다(acquire 버퍼까지 다 돌았다).
-        VkSemaphore               _acquireTimeline{ nullptr };
-        uint64 _copyTimelineValue SW_GUARDED_BY( _queueMutex ) = 0; ///< 복사 큐에 마지막으로 낸 값
+        uint64 _copyTimelineValue                          SW_GUARDED_BY( _queueMutex ) = 0;   ///< 복사 큐에 마지막으로 낸 값
         /// @brief 복사 큐에 냈지만 그래픽스 큐에 아직 내지 않은 acquire 버퍼입니다(복사 제출 차례). 다음 `submitToGraphicsQueue` 가 모두 낸다.
         vector<VkCommandBuffer> _listPendingAcquire SW_GUARDED_BY( _queueMutex );
 
