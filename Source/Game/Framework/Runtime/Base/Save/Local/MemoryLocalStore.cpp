@@ -60,6 +60,11 @@ namespace sw
         return completionCount;
     }
 
+    void MemoryLocalStore::waitForCompletion( Duration timeout )
+    {
+        (void)timeout; // 요청을 맡는 자리에서 실행한다 — 완료는 이미 쌓여 있어 기다릴 것이 없다
+    }
+
     void MemoryLocalStore::shutdown()
     {
         _bShutdown = SW_TRUE;

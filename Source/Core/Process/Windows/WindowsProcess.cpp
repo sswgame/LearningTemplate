@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/JobObjectLimit.h"
@@ -562,6 +563,25 @@ namespace sw
         return WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), 0 ) == WAIT_TIMEOUT;
     }
 
+    bool Process::waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout )
+    {
+        HANDLE arrHandle[MAXIMUM_WAIT_OBJECTS];
+        DWORD  handleCount = 0;
+        for ( const Process* pProcess : listProcess )
+        {
+            if ( pProcess->_pNativeHandle == nullptr )
+                return true; // 띄우지 않았거나 이미 거뒀다
+            if ( handleCount < MAXIMUM_WAIT_OBJECTS )
+                arrHandle[handleCount++] = static_cast<HANDLE>( pProcess->_pNativeHandle );
+        }
+        if ( handleCount == 0 )
+            return false;
+        constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;                                                    // INFINITE(0xFFFFFFFF)와 겹치지 않게 자른다
+        const int64     timeoutMilli         = timeout > Duration::zero() ? timeout.toMilliseconds() + 1 : 0; // 밀리초 아래를 올림한다
+        const DWORD     waited               = WaitForMultipleObjects( handleCount, arrHandle, FALSE, static_cast<DWORD>( timeoutMilli < kMaxWaitMilliseconds ? timeoutMilli : kMaxWaitMilliseconds ) );
+        return waited < WAIT_OBJECT_0 + handleCount; // 시한(WAIT_TIMEOUT) · 실패(WAIT_FAILED)는 그보다 크다
+    }
+
     int32 Process::getCurrentProcessID()
     {
         return static_cast<int32>( GetCurrentProcessId() );
@@ -807,21 +827,17 @@ namespace sw
                 }
                 case WindowsStandardInputReaderInternal::InputKind::Pipe:
                 {
-                    DWORD available = 0;
-                    if ( PeekNamedPipe( hInput, nullptr, 0, nullptr, &available, nullptr ) == FALSE )
+                    // 바이트가 오거나 쓰는 쪽이 닫을 때까지 막힌다(파이프는 쌓인 만큼만 돌려준다). 멈춤은 `stop` 이 이 읽기를 취소해 깨운다(`cancelReadPlatform`).
+                    utf8  arrBuffer[512];
+                    DWORD readCount = 0;
+                    if ( ReadFile( hInput, arrBuffer, static_cast<DWORD>( sizeof( arrBuffer ) ), &readCount, nullptr ) == FALSE )
                     {
+                        if ( GetLastError() == ERROR_OPERATION_ABORTED )
+                            continue;       // 취소됐다 — 고리 머리가 멈춤 요청을 본다
                         bEndOfInput = true; // 쓰는 쪽이 닫았다(ERROR_BROKEN_PIPE)
                         break;
                     }
-                    if ( available == 0 )
-                    {
-                        Sleep( 50 );
-                        continue;
-                    }
-                    utf8  arrBuffer[512];
-                    DWORD readCount = 0;
-                    if ( ReadFile( hInput, arrBuffer, available < sizeof( arrBuffer ) ? available : static_cast<DWORD>( sizeof( arrBuffer ) ), &readCount, nullptr ) == FALSE ||
-                         readCount == 0 )
+                    if ( readCount == 0 )
                     {
                         bEndOfInput = true;
                         break;
@@ -850,6 +866,14 @@ namespace sw
                 return false;
             }
         }
+    }
+
+    void StandardInputReader::cancelReadPlatform()
+    {
+        // 막히는 것은 파이프 읽기뿐이다 — 콘솔은 대기 시한마다 멈춤 요청을 보고, 파일 읽기는 막히지 않는다.
+        const HANDLE hInput = GetStdHandle( STD_INPUT_HANDLE );
+        if ( WindowsStandardInputReaderInternal::classify( hInput ) == WindowsStandardInputReaderInternal::InputKind::Pipe )
+            (void)CancelIoEx( hInput, nullptr ); // 걸린 읽기가 없으면 ERROR_NOT_FOUND 다 — `stop` 이 읽기 스레드가 끝날 때까지 다시 부른다
     }
 } // namespace sw
 

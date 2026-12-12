@@ -44,6 +44,7 @@ namespace sw::editor
     {
         Process                 _process{};
         sw::thread              _reader{};
+        FutexBroadcast*         _pActivity{ nullptr }; ///< 세션의 `_childActivity` — 읽기 스레드가 줄을 쌓거나 끝남을 적은 뒤 알린다(세션이 읽기 스레드보다 오래 산다)
         mutex                   _mutex{};
         vector<string>          _listPendingLine{}; ///< 읽기 스레드가 넣는다(_mutex)
         string                  _label{};
@@ -236,7 +237,8 @@ namespace sw::editor
 namespace sw::editor
 {
     EditorNetPlaySessionSubsystem::EditorNetPlaySessionSubsystem()
-        : _processes{ *this }
+        : _childActivity{}
+        , _processes{ *this }
         , _listProcess{}
         , _listStoppingProcess{}
         , _pStopJob{ make_unique<EditorNetPlayStopJob>() }
@@ -326,16 +328,21 @@ namespace sw::editor
     void EditorNetPlaySessionSubsystem::readChildOutput( ChildProcess* pChild )
     {
         string line;
+        // 줄 · 끝남을 적을 때마다 기다리는 게임 스레드(`updateUntil` · `stopAndWait`)를 깨운다. 잠든 쪽이 없으면 원자 변수 하나를 읽고 끝난다.
         while ( pChild->_process.readOutputLine( line ) )
         {
-            ScopedLock<mutex> lock{ pChild->_mutex };
-            pChild->_listPendingLine.push_back( line );
+            {
+                ScopedLock<mutex> lock{ pChild->_mutex };
+                pChild->_listPendingLine.push_back( line );
+            }
+            pChild->_pActivity->notifyAll();
         }
         const expected<int32> waited = pChild->_process.waitForExit();
         if ( waited.has_value() )
         {
             pChild->_exitCode.store( *waited );
             pChild->_exited.store( 1 );
+            pChild->_pActivity->notifyAll();
             return;
         }
         // 기다리지 못한 자식은 종료 코드가 없다 — 숫자로 꾸미지 않고 그 까닭을 출력 줄로 남겨 패널 · 끝 로그가 보이게 한다.
@@ -346,6 +353,7 @@ namespace sw::editor
             pChild->_listPendingLine.push_back( string( lineBuilder.view() ) );
         }
         pChild->_exited.store( 2 );
+        pChild->_pActivity->notifyAll();
     }
 
     uint16 EditorNetPlaySessionSubsystem::findFreeUDPPort()
@@ -404,6 +412,7 @@ namespace sw::editor
     bool EditorNetPlaySessionSubsystem::launchChild( const string& label, const AbsolutePath& executablePath, vector<string> listArgument, const AbsolutePath& tracePath )
     {
         unique_ptr<ChildProcess> pChild = make_unique<ChildProcess>();
+        pChild->_pActivity              = &_childActivity;
         pChild->_label                  = label;
         pChild->_tracePath              = tracePath;
         if ( tracePath.empty() == false )
@@ -821,13 +830,17 @@ namespace sw::editor
         // 기다리는 동안에도 줄을 옮긴다(`update`). 끝남 기다리기는 이 스레드에서 끝까지 하고(`CallingThread`), 이미 낸 합치기 잡이 있으면 그 결과를 기다린다.
         while ( _stopPhase == StopPhase::WaitingForExit )
         {
+            // 세대를 먼저 읽고 줄 · 끝남을 본다 — 그 뒤에 읽기 스레드가 적은 것은 세대를 올려 아래 대기가 바로 돌아온다.
+            const uint32 epoch = _childActivity.prepareWait();
             for ( size_t processIndex = 0; processIndex < _listStoppingProcess.size(); ++processIndex )
             {
                 pollChildLines( *_listStoppingProcess[processIndex], static_cast<int32>( processIndex ) );
             }
             advanceStop( ExecutionPlacement::CallingThread );
             if ( _stopPhase == StopPhase::WaitingForExit )
-                ThreadUtil::sleep( kUpdatePoll );
+                _childActivity.commitWait( epoch, static_cast<uint32>( _stopDeadline.getRemaining().toMilliseconds() ) + 1 ); // 자식 줄 · 끝남이 깨우고, 없으면 강제 종료 시한에 깬다
+            else
+                _childActivity.cancelWait();
         }
         if ( _stopPhase == StopPhase::Merging )
         {

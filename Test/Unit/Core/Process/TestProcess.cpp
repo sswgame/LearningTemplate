@@ -321,6 +321,39 @@ SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
     SW_EXPECT_EQUAL( sw::string( "axb\n" ), output );
 }
 
+/**
+ * @brief `waitForAnyExit` 는 자식이 끝나는 사건으로 돌아오고 자식을 거두지 않는다
+ * @details 자식 둘은 표준 입력이 닫힐 때까지 산다(시간으로 끝나지 않는다). 하나의 입력만 닫으면 그 끝남이 대기를 깨운다.
+ *          변이: 끝남을 보지 못하면 둘째 대기가 시한까지 서서 false 로 지고, 대기가 자식을 거두면 뒤의 `waitForExit` 이 값을 잃는다.
+ */
+SW_TEST_CASE( ProcessTest, WaitForAnyExitReturnsWhenAChildEnds )
+{
+    sw::ProcessParams params;
+    params._bPipeStandardInput = true;
+#if defined( SW_PLATFORM_WINDOWS )
+    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "findstr.exe", { "x" } );
+#elif defined( SW_PLATFORM_POSIX )
+    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "grep", { "x" } );
+#else
+    #error "Unsupported platform"
+#endif
+    sw::Process running;
+    sw::Process ending;
+    SW_REQUIRE_TRUE( running.launch( command, params ) );
+    SW_REQUIRE_TRUE( ending.launch( command, params ) );
+    const sw::vector<const sw::Process*> listProcess{ &running, &ending };
+    SW_EXPECT_FALSE( sw::Process::waitForAnyExit( listProcess, sw::Duration::zero() ) ); // 둘 다 입력을 기다린다
+
+    ending.closeInput(); // EOF 를 받은 자식만 끝난다
+    SW_EXPECT_TRUE( sw::Process::waitForAnyExit( listProcess, sw::Duration::fromSeconds( 20 ) ) );
+    SW_EXPECT_TRUE( running.isRunning() );
+    SW_EXPECT_TRUE( ending.waitForExit().has_value() ); // 대기가 거두지 않았다
+
+    running.closeInput();
+    SW_EXPECT_TRUE( running.waitForExit().has_value() );
+    SW_EXPECT_TRUE( sw::Process::waitForAnyExit( listProcess, sw::Duration::zero() ) ); // 거둔 자식은 끝난 것이다
+}
+
 namespace
 {
     /** @brief 인용이 틀리기 쉬운 인자들 — 공백 · 따옴표 · 역슬래시(따옴표 앞 · 끝) · 빈 인자 · 비ASCII(한글) · 셸 글자. */

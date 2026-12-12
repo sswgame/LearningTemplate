@@ -113,12 +113,14 @@ namespace sw
 
     void LocalStoreChannel::flush()
     {
-        // 완료 콜백이 잇는 쓰기(자동 저장의 슬롯 기록)까지 마치도록, 맡긴 일이 바닥날 때까지 완료를 넘기고 나서 닫는다. 종료 한 번의 대기라 폴링으로 둔다.
+        // 완료 콜백이 잇는 쓰기(자동 저장의 슬롯 기록)까지 마치도록, 맡긴 일이 바닥날 때까지 완료를 넘기고 나서 닫는다.
+        // 기다림에는 시한이 없다(남은 쓰기를 잃지 않는다) — 아래 조각은 대기 한 번의 상한일 뿐이고, 저장소가 완료를 쌓으면 바로 깬다.
+        constexpr Duration kWaitSlice = Duration::fromSeconds( 1 );
         while ( _store->getPendingCount() > 0 )
         {
             update();
             if ( _store->getPendingCount() > 0 )
-                ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
+                _store->waitForCompletion( kWaitSlice );
         }
         _store->shutdown();
     }

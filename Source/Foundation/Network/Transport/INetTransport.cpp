@@ -3,7 +3,7 @@
 #include "Foundation/Network/Transport/INetTransport.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/thread.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -14,14 +14,36 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct INetTransportInternal
+        {
+            /** @brief 기다릴 시간을 `Futex::waitFor` 의 밀리초로 바꿉니다. 밀리초 아래는 올림한다 — 기한 전에 깨어 다시 도는 일이 없게. */
+            static uint32 toWaitMilliseconds( Duration timeout )
+            {
+                constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;
+                const int64     milliseconds         = timeout.toMilliseconds() + 1;
+                return static_cast<uint32>( milliseconds < kMaxWaitMilliseconds ? milliseconds : kMaxWaitMilliseconds );
+            }
+        };
+    } // namespace
+
     // ------------------------------------------------------------------------------
     // INetTransport
     // ------------------------------------------------------------------------------
     bool INetTransport::waitForReceive( Duration timeout )
     {
+        // 받을 것을 알릴 수단이 없는 전송이다 — `wake` 가 올리는 워드에서 기한까지 잠든다. 잠들기 전의 `wake` 는 워드를 올려 둬 바로 돌아온다.
         if ( timeout > Duration::zero() )
-            ThreadUtil::sleep( timeout );
+            (void)Futex::waitFor( _wakeWord, 0, INetTransportInternal::toWaitMilliseconds( timeout ) );
+        _wakeWord.store( 0, std::memory_order_release );
         return false;
+    }
+
+    void INetTransport::wake()
+    {
+        _wakeWord.store( 1, std::memory_order_release );
+        Futex::wakeAll( _wakeWord );
     }
 
     void INetTransport::update( MonotonicNanoseconds now )
@@ -86,12 +108,26 @@ namespace sw
 
     void LoopbackNetwork::enqueue( const NetAddress& from, const NetAddress& to, const uint8* pData, int32 size )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        InFlight          packet;
-        packet._buffer.assign( pData, static_cast<size_t>( size ) );
-        packet._from = from;
-        packet._to   = to;
-        _listInFlight.push_back( std::move( packet ) );
+        LoopbackTransport* pReceiver = nullptr;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            InFlight          packet;
+            packet._buffer.assign( pData, static_cast<size_t>( size ) );
+            packet._from = from;
+            packet._to   = to;
+            _listInFlight.push_back( std::move( packet ) );
+            for ( LoopbackTransport& endpoint : _listEndpoint )
+            {
+                if ( endpoint.getLocalAddress() == to )
+                {
+                    pReceiver = &endpoint;
+                    break;
+                }
+            }
+        }
+        // 받는 엔드포인트가 `waitForReceive` 에서 자고 있으면 깨워 배달하게 한다. 엔드포인트는 망이 사는 동안 자리를 옮기지 않아 잠금 밖에서 불러도 된다.
+        if ( pReceiver != nullptr )
+            pReceiver->notifyActivity();
     }
 
     void LoopbackNetwork::deliverInFlight()
@@ -137,6 +173,7 @@ namespace sw
         , _listInbox{}
         , _address{ address }
         , _bWakeRequested{ false }
+        , _activityEpoch{ 0 }
     {
     }
 
@@ -157,22 +194,31 @@ namespace sw
     bool LoopbackTransport::waitForReceive( Duration timeout )
     {
         // 날아가는 것을 여기서도 배달한다 — 엔드포인트 스레드는 다음 기한까지 자므로 다른 엔드포인트의 `update` 가 배달해 주기를 기다리면 그 기한만큼 늦는다.
-        // 소켓처럼 깨울 수단이 없어 짧게 나눠 자며 받은 편지함과 깨움(`wake`)을 본다.
+        // 세대를 먼저 읽고 편지함 · 깨움을 본다. 그 뒤에 이 주소로 보낸 패킷(`LoopbackNetwork::enqueue`)과 `wake` 는 세대를 올려 아래 대기가 바로 돌아온다.
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
         for ( ;; )
         {
+            const uint32 epoch = _activityEpoch.load( std::memory_order_acquire );
             _pNetwork->deliverInFlight();
             if ( _pNetwork->hasDatagram( this ) )
                 return true;
-            if ( _bWakeRequested.exchange( false, std::memory_order_acq_rel ) || deadline.isExpired() )
+            const Duration remaining = deadline.getRemaining();
+            if ( _bWakeRequested.exchange( false, std::memory_order_acq_rel ) || remaining <= Duration::zero() )
                 return false;
-            ThreadUtil::sleep( Duration::fromMicroseconds( 200 ) );
+            (void)Futex::waitFor( _activityEpoch, epoch, INetTransportInternal::toWaitMilliseconds( remaining ) );
         }
     }
 
     void LoopbackTransport::wake()
     {
         _bWakeRequested.store( true, std::memory_order_release );
+        notifyActivity();
+    }
+
+    void LoopbackTransport::notifyActivity()
+    {
+        _activityEpoch.fetch_add( 1, std::memory_order_release );
+        Futex::wakeAll( _activityEpoch );
     }
 
     bool LoopbackTransport::popInbox( NetAddress& outFrom, SecretBuffer& outBuffer )

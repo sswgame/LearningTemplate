@@ -34,6 +34,7 @@ namespace sw
         uint64 submitList( string_view groupPrefix ) override;
         int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override;
         int32  getPendingCount() const override { return static_cast<int32>( _completionBuffer.getCount() ); }
+        void   waitForCompletion( Duration timeout ) override;
         void   shutdown() override;
 
     private:

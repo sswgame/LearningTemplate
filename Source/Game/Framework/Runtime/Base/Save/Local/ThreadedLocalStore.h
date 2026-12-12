@@ -16,6 +16,8 @@
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
+#include <condition_variable>
+
 namespace sw
 {
     /**
@@ -35,6 +37,7 @@ namespace sw
         uint64 submitList( string_view groupPrefix ) override;
         int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override;
         int32  getPendingCount() const override;
+        void   waitForCompletion( Duration timeout ) override;
         void   shutdown() override;
 
     private:
@@ -47,7 +50,8 @@ namespace sw
         LocalSealContext                             _sealContext;
         unique_ptr<ILocalStoreBackend>               _storage;
         DedicatedWorker<LocalStoreRequest>           _worker;
-        mutable mutex                                _mutex; ///< 완료 목록과 대기 수를 보호한다
+        mutable mutex                                _mutex;           ///< 완료 목록과 대기 수를 보호한다
+        std::condition_variable_any                  _completionReady; ///< 완료를 쌓은 뒤 깨운다 — `waitForCompletion` 이 `_mutex` 아래에서 잠든다
         IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex );
         int32 _pendingCount                          SW_GUARDED_BY( _mutex );
     };

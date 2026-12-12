@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
@@ -380,8 +381,15 @@ namespace sw
         void* getNativeCommandQueue() const override { return nullptr; }
 
     private:
-        /** @brief 주인 칸을 잡고 makeCurrent 를 한 번 시도합니다. 다른 스레드가 쥐고 있으면 네이티브를 부르지 않고 false 입니다. */
-        [[nodiscard]] bool tryMakeCurrentAndRecordOwner();
+        /** @brief `tryMakeCurrentAndRecordOwner` 의 결과입니다. 기다리는 쪽이 무엇을 기다릴지 가른다. */
+        enum class ContextAcquireResult : uint8
+        {
+            Acquired,        ///< 이 스레드에 걸었다
+            HeldElsewhere,   ///< 다른 스레드가 쥐고 있다 — 그 스레드가 놓으면 `_contextReleased` 가 깨운다
+            PlatformRefused, ///< 주인 칸은 비었는데 플랫폼 makeCurrent 가 거절했다 — 풀림을 알리는 사건이 없어 잠깐 물러났다 다시 건다
+        };
+        /** @brief 주인 칸을 잡고 makeCurrent 를 한 번 시도합니다. 다른 스레드가 쥐고 있으면 네이티브를 부르지 않습니다. */
+        [[nodiscard]] ContextAcquireResult tryMakeCurrentAndRecordOwner();
         /** @brief 타임스탬프 쿼리 객체를 한 번만 만듭니다. */
         void ensureTimestampQueries();
         /** @brief 다시 쓰기 직전의 묶음에서 결과를 마이크로초로 변환합니다(기다리지 않습니다). */
@@ -575,6 +583,7 @@ namespace sw
         /// @brief 지금 컨텍스트를 가진 스레드(없으면 기본값)와 가진 시각입니다. 주인 칸을 비교 교환으로 잡은 스레드만 컨텍스트를 건다(`tryMakeCurrentAndRecordOwner`). 잡기에 실패한 로그가 주인 · 시각을 적는다.
         atomic<std::thread::id> _contextOwnerThread;
         atomic<uint64>          _contextOwnedStartNanos;
+        FutexBroadcast          _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
 
         /// @brief GL 버퍼 하나입니다 — 이름과 `glBufferData` 에 준 크기(구간 등록이 버퍼 밖 구간을 거절하는 데 쓴다).
         struct OpenGLBufferRecord

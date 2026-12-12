@@ -880,6 +880,7 @@ namespace sw
         MonotonicNanoseconds _nextUpdateTime                    SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각(`getNextUpdateTime`). 보내기 · 연결이 앞당긴다.
         uint32 _protocolID                                      SW_GUARDED_BY( _mutex );
         atomic<uint32>                                          _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
+        atomic<uint32>                                          _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.
         optional<int32> _clientIndex                            SW_GUARDED_BY( _mutex ); ///< 서버가 준 자기 번호. 연결됐을 때만 있다
         int32 _receiveCursor                                    SW_GUARDED_BY( _mutex ); ///< 연결마다 받기를 고르게 돌리기 위한 시작 위치.
         NetPeerRole _role                                       SW_GUARDED_BY( _mutex );

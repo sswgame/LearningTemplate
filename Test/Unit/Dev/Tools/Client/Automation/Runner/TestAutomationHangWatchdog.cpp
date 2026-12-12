@@ -1,5 +1,8 @@
-// AutomationHangWatchdogTest — 행 보고 글이 버퍼를 넘치면 잘린 JSON 대신 길이 0 을 낸다(nogpu).
+// AutomationHangWatchdogTest — 행 보고 글이 버퍼를 넘치면 잘린 JSON 대신 길이 0 을 낸다. 잠든 감시 스레드는 멈춤이 깨운다(nogpu).
 #include "pch.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/Time/IClock.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
 
@@ -27,4 +30,21 @@ SW_TEST_CASE( AutomationHangWatchdogTest, OverflowWritesNoTruncatedReport )
     utf8                    arrSmall[kSmallCapacity]{};
     SW_EXPECT_EQUAL( 0u, AutomationHangPayload::format( payload, 1000, arrSmall, kSmallCapacity ) );
     SW_EXPECT_TRUE( arrSmall[0] == '\0' );
+}
+
+/**
+ * @brief [AutomationHangWatchdogTest] 시한까지 잠든 감시 스레드를 `stop` 이 깨워 합류한다
+ * @details 시한은 한 시간이라 감시 스레드는 그때까지 잠든다. `stop` 이 먼저 오면 상태 워드가 달라 잠들지 않고, 잠든 뒤에 오면 깨움으로 돌아온다.
+ *          변이: 상태를 보지 않고 시한만큼 자면(또는 `stop` 이 깨우지 않으면) 합류가 한 시간 서서 케이스 시한에 진다.
+ */
+SW_TEST_CASE( AutomationHangWatchdogTest, StopWakesTheSleepingWatchThread )
+{
+    AutomationHangWatchdog           watchdog;
+    AutomationHangWatchdog::Settings settings;
+    settings._start = SystemMonotonicClock::get().now();
+    settings._limit = Duration::fromSeconds( constant::time::kSecondsPerHour );
+    watchdog.start( settings );
+    SW_EXPECT_TRUE( watchdog.isRunning() );
+    SW_EXPECT_FALSE( watchdog.stop() ); // 행으로 처리하지 않았다
+    SW_EXPECT_FALSE( watchdog.isRunning() );
 }

@@ -556,13 +556,12 @@ namespace sw
         static constexpr Duration kStopDrain = Duration::fromSeconds( 10 );
         /** @brief 서비스 종료 대기(`flushUntilIdle`)의 시간 제한입니다. 넘기면 남은 작업은 호출부가 실패로 정리한다. */
         static constexpr Duration kShutdownWait = Duration::fromSeconds( 5 );
-        /** @brief 회수한 완료가 없을 때 다음 회수까지 쉬는 시간입니다. */
-        static constexpr Duration kIdlePollSleep = Duration::fromMilliseconds( 1 );
-
         /**
-         * @brief @p isIdle() 이 true 가 되거나 시간 제한(`kShutdownWait`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다.
-         * @details 걸음마다 @p onPoll() 을 먼저 부른 뒤 `pollCompletions` 를 부르고, 회수한 것이 없으면 1 ms 쉰다.
-         *          @p onPoll 은 저장소 완료 말고도 거둘 것이 있는 서비스(영수증 검증 등)가 넘긴다. 남은 작업의 정리와 오류 로그는 호출부가 한다.
+         * @brief @p isIdle() 이 true 가 되거나, 더 끝날 일이 없거나, 시간 제한(`kShutdownWait`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다.
+         * @details 걸음마다 @p onPoll() 을 먼저 부른다. @p onPoll 은 저장소 밖 원천(영수증 검증 결과, 넘긴 키트의 완료)에 쌓인 것을 기다리지 않고 거둔 뒤 그 수를 돌려준다.
+         *          그 원천은 이 스레드에서만 채워져야 한다. 저장소 완료가 쌓거나(넘긴 키트), 호출부가 이 대기 전에 끊어 남은 것을 결과로 쌓아 둔다(영수증 레지스트리 `shutdown`).
+         *          그래서 깨울 사건은 저장소 완료 하나다. 거둔 것이 없고 저장소에 남은 일도 없는데 한가하지 않으면 그 일을 끝낼 것이 없으므로 기다리지 않고 돌아온다.
+         *          남은 작업의 정리와 오류 로그는 호출부가 한다(시간 제한을 넘긴 경우와 같다).
          */
         template <typename TIsIdle, typename TPoll>
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
@@ -571,16 +570,20 @@ namespace sw
             const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kShutdownWait );
             while ( isIdle() == false && deadline.isExpired() == false )
             {
-                onPoll();
-                if ( pollCompletions() == 0 )
-                    SystemMonotonicClock::sleep( kIdlePollSleep );
+                const int32 polledCount = onPoll();
+                if ( polledCount > 0 )
+                    continue;
+                if ( getPendingCount() == 0 )
+                    return;
+                (void)waitCompletions( deadline );
             }
         }
         /** @brief 저장소 완료만 회수하는 `flushUntilIdle` 입니다. */
         template <typename TIsIdle>
         void flushUntilIdle( TIsIdle&& isIdle )
         {
-            flushUntilIdle( isIdle, []() {} );
+            flushUntilIdle( isIdle, []()
+            { return 0; } );
         }
 
         /** @brief 이 앞이 받은 일들의 커밋 · 충돌 수입니다(아무 스레드에서 읽는다). */

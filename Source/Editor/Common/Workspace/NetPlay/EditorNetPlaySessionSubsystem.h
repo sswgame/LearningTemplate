@@ -33,6 +33,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -127,7 +128,10 @@ namespace sw::editor
         static constexpr const utf8* kMergedTraceFileName = "merged.trace.json";
         /** @brief 세션이 띄운 전용 서버가 남기는 틱별 상태 해시 이력의 길이입니다(`-gv_stateHashHistory`, Sync 탭이 읽는다). 60 Hz 로 1 분입니다. */
         static constexpr int32 kServerStateHashHistoryTicks = 3600;
-        /** @brief `updateUntil` 이 조건을 다시 보는 간격입니다. */
+        /**
+         * @brief `updateUntil` 이 자식의 줄 · 끝남 없이 조건을 다시 보는 가장 긴 간격입니다.
+         * @details 조건은 대개 자식이 낸 줄로 바뀌고 그 줄이 대기를 깨운다. 시각으로 바뀌는 조건(Profiler 의 주기 질의 `netplay.profile`)도 받으므로 상한을 둔다.
+         */
         static constexpr Duration kUpdatePoll = Duration::fromMilliseconds( 50 );
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
@@ -170,6 +174,7 @@ namespace sw::editor
          * @brief @p isDone 이 true 를 돌려주거나 시한이 지날 때까지 `update` 를 돌리며 부른 스레드를 붙잡습니다.
          * @details 자동화 명령(`netplay.wait` · `netplay.stats` · `netplay.profile`)과 정상 종료가 씁니다. 시나리오는 프레임 단위라
          *          게임 스레드를 막고 기다리는 것이 의도입니다. 조건은 `update` 뒤에 보므로 마지막으로 모은 줄까지 반영합니다.
+         *          읽기 스레드가 줄을 쌓거나 자식의 끝남을 적으면 바로 깨어 다시 봅니다(`_childActivity`). 그런 일이 없으면 `kUpdatePoll` 마다 봅니다.
          */
         template <typename Predicate>
         void updateUntil( Duration timeout, const Predicate& isDone )
@@ -177,10 +182,17 @@ namespace sw::editor
             const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
             while ( true )
             {
+                // 세대를 먼저 읽고 줄을 옮긴다 — 그 뒤에 읽기 스레드가 적은 것은 세대를 올려 아래 대기가 바로 돌아온다.
+                const uint32 epoch = _childActivity.prepareWait();
                 update();
-                if ( isDone() || deadline.isExpired() )
+                const Duration remaining = deadline.getRemaining();
+                if ( isDone() || remaining <= Duration::zero() )
+                {
+                    _childActivity.cancelWait();
                     return;
-                ThreadUtil::sleep( kUpdatePoll );
+                }
+                const Duration wait = remaining < kUpdatePoll ? remaining : kUpdatePoll;
+                _childActivity.commitWait( epoch, static_cast<uint32>( wait.toMilliseconds() ) + 1 ); // 0 은 무제한이다 — 밀리초 아래를 올림한다
             }
         }
 
@@ -301,6 +313,7 @@ namespace sw::editor
         };
 
     private:
+        FutexBroadcast                   _childActivity; ///< 읽기 스레드가 줄 · 끝남을 적을 때 깨운다(`updateUntil` · `stopAndWait` 가 잠드는 곳). 맨 앞에 둔다 — 자식 목록보다 나중에 진다
         Processes                        _processes;
         vector<unique_ptr<ChildProcess>> _listProcess;
         vector<unique_ptr<ChildProcess>> _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)

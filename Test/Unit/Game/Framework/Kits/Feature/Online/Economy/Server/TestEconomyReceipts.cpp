@@ -401,11 +401,7 @@ namespace
             SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
         }
 
-        ~EconomyServiceFixture()
-        {
-            _service.shutdown();
-            _registry.shutdown();
-        }
+        ~EconomyServiceFixture() { _service.shutdown(); } // 서비스 종료가 레지스트리를 먼저 내린다
 
         void poll()
         {
@@ -474,11 +470,7 @@ namespace
             SW_EXPECT_TRUE( _service.initialize( store, settings ) );
         }
 
-        ~DeliveryServiceFixture()
-        {
-            _service.shutdown();
-            _registry.shutdown();
-        }
+        ~DeliveryServiceFixture() { _service.shutdown(); } // 서비스 종료가 레지스트리를 먼저 내린다
 
         void poll()
         {
@@ -1448,6 +1440,7 @@ namespace
             _listAnswered.clear();
         }
         void pollRefunds( vector<ReceiptRefundNotification>& ) override {}
+        void shutdown() override { answerAll(); } // 실제 제공자(`StoreReceiptValidator::shutdown`)처럼 날아가던 검증을 Retry 로 끝낸다
         void answerAll()
         {
             _listAnswered.insert( _listAnswered.end(), _listHeld.begin(), _listHeld.end() );
@@ -1482,4 +1475,40 @@ SW_TEST_CASE( EconomyReceiptsTest, ValidationFloodIsBusyPerAccount )
     registry.pollCompletions( listResult );
     SW_EXPECT_EQUAL( size_t( ReceiptValidatorRegistry::kMaxPendingPerAccount + 1 ), listResult.size() );
     SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
+}
+
+/** @brief [EconomyReceiptsTest] 서비스 종료는 날아가던 검증을 Retry 로 끝내 ReceiptPending 으로 답한다. 스토어 응답은 `update` 만 진행하므로 레지스트리를 먼저 내리지 않으면 종료 대기가 시한까지 서고 호출을 답 없이 버린다 */
+SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
+{
+    ReceiptFixture           data;
+    MemoryServiceStore       store{ &data._database };
+    HoldingReceiptValidator  validator;
+    ReceiptValidatorRegistry registry;
+    SW_REQUIRE_TRUE( registry.registerValidator( &validator ) );
+    EconomyServiceDesc settings;
+    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    settings._pCurrencyCatalog              = &data._currencies;
+    settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pReceiptRegistry              = &registry;
+    settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
+    MetricRegistry metricRegistry;
+    EconomyService service{ metricRegistry };
+    SW_REQUIRE_TRUE( service.initialize( store, settings ) );
+
+    EconomyReplySink sink;
+    EconomyCall      call{ kNow };
+    call._method            = EconomyMethod::RedeemReceipt::kID;
+    call._accountID         = kBuyer;
+    call._redeem._storeName = "hold";
+    call._redeem._payload   = "r";
+    service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &sink ) );
+    service.update( kNow );
+    while ( store.pollCompletions() > 0 )
+    {
+    }
+    SW_EXPECT_TRUE( sink._listReply.empty() ); // 스토어가 아직 답하지 않았다
+
+    service.shutdown();
+    SW_REQUIRE_EQUAL( size_t( 1 ), sink._listReply.size() );
+    SW_EXPECT_TRUE( EconomyReplySink::toResult( sink._listReply[0] ) == EconomyResult::ReceiptPending );
 }

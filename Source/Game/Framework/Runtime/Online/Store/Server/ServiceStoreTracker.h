@@ -151,7 +151,7 @@ namespace sw
                 _pStore->flushUntilIdle( std::forward<TIsIdle>( isIdle ) );
         }
 
-        /** @brief 걸음마다 @p onPoll() 도 부르는 `flushUntilIdle` 입니다. 저장소 완료 말고도 거둘 것이 있는 서비스(영수증 검증)가 씁니다. */
+        /** @brief 걸음마다 @p onPoll() 도 부르는 `flushUntilIdle` 입니다. @p onPoll 은 거둔 수를 돌려준다(`ServiceStore::flushUntilIdle` 의 계약). 저장소 완료 말고도 거둘 것이 있는 서비스(영수증 검증)가 씁니다. */
         template <typename TIsIdle, typename TPoll>
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
         {

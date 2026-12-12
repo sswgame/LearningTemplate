@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
@@ -38,8 +39,6 @@ namespace sw
     {
         struct AutomationHangWatchInternal
         {
-            /** @brief 감시 스레드가 시한을 다시 보는 간격입니다. 합류가 이만큼 늦을 수 있다. */
-            static constexpr Duration kPoll = Duration::fromMilliseconds( 10 );
             /** @brief 행 보고 글 버퍼의 크기(바이트)입니다. 재현 명령(1 KB)과 이름들을 이스케이프한 크기를 잡는다. 모자라면 `format` 이 0 을 내고 보고를 쓰지 않는다. */
             static constexpr uint32 kReportCapacity = 8192;
 
@@ -185,13 +184,13 @@ namespace sw
             return false;
         uint32 expected = static_cast<uint32>( State::Running );
         (void)_state.compare_exchange_strong( expected, static_cast<uint32>( State::Stopped ) ); // 이미 Fired 면 그대로 — 아래 합류가 행 처리가 끝나기를 기다린다
+        Futex::wakeAll( _state );                                                                // 감시 스레드는 이 워드에서 시한까지 잠들어 있다
         _thread.join();
         return _state.load() == static_cast<uint32>( State::Fired );
     }
 
     void AutomationHangWatchdog::run()
     {
-        using Internal = AutomationHangWatchInternal;
         ThreadName::setCurrentThreadName( "AutomationHangWatch" );
         while ( _state.load() == static_cast<uint32>( State::Running ) )
         {
@@ -205,7 +204,10 @@ namespace sw
                     handleHang( static_cast<uint32>( elapsed.toMilliseconds() ) );
                 return;
             }
-            SystemMonotonicClock::sleep( Internal::kPoll );
+            // 멈춤(`stop` 이 상태를 바꾸고 깨운다)이나 남은 시한까지 잠든다. 빼는 바쁜 시간은 늘기만 해 시한은 뒤로만 간다 — 깬 뒤 다시 잰다.
+            constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;                                                             // 대기 시한은 uint32 밀리초다
+            const int64     remainingMilli       = ( _settings._limit + _settings._grace - elapsed ).toMilliseconds() + 1; // 밀리초 아래를 올림한다(넘어야 행이다)
+            (void)Futex::waitFor( _state, static_cast<uint32>( State::Running ), static_cast<uint32>( remainingMilli < kMaxWaitMilliseconds ? remainingMilli : kMaxWaitMilliseconds ) );
         }
     }
 

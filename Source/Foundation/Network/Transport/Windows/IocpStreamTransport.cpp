@@ -3,6 +3,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadName.h"
@@ -415,6 +416,7 @@ namespace sw
         atomic<bool>                          _bExitThreads{ false };   ///< I/O 스레드가 끝난다. 종료 키는 깨우기만 한다(한 배치에서 종료 키 여럿을 한 스레드가 가져갈 수 있다).
         atomic<bool>                          _bPortFailed{ false };    ///< 완료 포트가 실패했다. I/O 스레드는 모두 나가고, 마지막 스레드가 `failPort` 로 맡은 것을 끝낸다
         atomic<int32>                         _runningThreadCount{ 0 }; ///< 아직 도는 I/O 스레드 수(`initialize` 가 띄우기 전에 정한다)
+        FutexBroadcast                        _progressBroadcast;       ///< I/O 스레드가 완료 묶음을 처리할 때마다 깨운다 — `shutdown` 이 열린 연결 · 걸린 수락이 0 이 되기를 여기서 기다린다
         uint16                                _listenPort{ 0 };
         NetAddressFamily                      _listenFamily{ NetAddressFamily::Ipv4 }; ///< 리슨 소켓의 주소군 — 받기 칸의 소켓을 같은 군으로 연다
         uint8                                 _bInitialized{ SW_FALSE };
@@ -702,11 +704,13 @@ namespace sw
             while ( bStop == false && _bExitThreads.load( std::memory_order_acquire ) == false )
             {
                 (void)runOnce( Internal::kLoopWaitMilli, bStop );
+                _progressBroadcast.notifyAll(); // 이 묶음이 연결을 거두거나 수락을 돌려받았을 수 있다. 잠든 `shutdown` 이 없으면 원자 변수 하나를 읽고 끝난다
             }
             // 다른 I/O 스레드가 꺼낸 완료를 처리하는 중이면 같은 작업을 두 번 끝낸다 — 마지막으로 나가는 스레드만 끝낸다.
             const bool bLastThread = _runningThreadCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1;
             if ( bLastThread && _bPortFailed.load( std::memory_order_acquire ) )
                 failPort();
+            _progressBroadcast.notifyAll(); // `failPort` 가 남은 것을 끝냈다
         }
 
         /**
@@ -738,6 +742,7 @@ namespace sw
                                        _table.getOpenCount(), _pendingAcceptCount.load() );
                     reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
                 }
+                // 일부러 쉬는 대기다. OS 가 OVERLAPPED 를 놓았다는 알림은 실패한 포트에 갇히고 소켓은 닫았으며, `shutdown` 은 이 함수를 기다리므로 깨울 사건이 없다.
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }
         }
@@ -824,11 +829,18 @@ namespace sw
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
         for ( ;; )
         {
-            const bool bBusy = state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0;
-            if ( bBusy == false || deadline.isExpired() )
+            // 세대를 먼저 읽고 남은 수를 본다 — 그 뒤에 I/O 스레드가 처리한 묶음은 세대를 올려 아래 대기가 바로 돌아온다.
+            const uint32   epoch     = state._progressBroadcast.prepareWait();
+            const bool     bBusy     = state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0;
+            const Duration remaining = deadline.getRemaining();
+            if ( bBusy == false || remaining <= Duration::zero() )
+            {
+                state._progressBroadcast.cancelWait();
                 break;
+            }
             if ( state._listThread.empty() )
             {
+                state._progressBroadcast.cancelWait();
                 bool bStop = false;
                 (void)state.runOnce( 10, bStop );
                 if ( state._bPortFailed.load( std::memory_order_acquire ) )
@@ -836,7 +848,7 @@ namespace sw
             }
             else
             {
-                ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
+                state._progressBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toMilliseconds() ) + 1 ); // 0 은 무제한이다 — 밀리초 아래를 올림한다
             }
         }
         if ( state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0 )

@@ -35,6 +35,7 @@ namespace sw
         , _defaultTexture{ 0 }
         , _contextOwnerThread{}
         , _contextOwnedStartNanos{ 0 }
+        , _contextReleased{}
         , _gpuBuffers{ _frameFenceRing }
         , _pendingBufferMutex{}
         , _listPendingBufferCreate{}
@@ -1093,7 +1094,7 @@ namespace sw
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
     }
 
-    bool OpenGLRHIDevice::tryMakeCurrentAndRecordOwner()
+    OpenGLRHIDevice::ContextAcquireResult OpenGLRHIDevice::tryMakeCurrentAndRecordOwner()
     {
         // 먼저 주인 칸을 잡고 건다 — 다른 스레드가 쥔 문맥에 거는 것은 WGL · EGL 은 실패 반환이지만 GLX 는 X 오류(BadAccess)라 Xlib 기본 처리기가 프로세스를 끝낸다.
         // https://registry.khronos.org/OpenGL-Refpages/gl2.1/xhtml/glXMakeCurrent.xml ("BadAccess is generated if ctx was current to another thread")
@@ -1102,20 +1103,23 @@ namespace sw
         const bool            bHeldHere  = owner == thisThread;
         owner                            = std::thread::id{};
         if ( bHeldHere == false && _contextOwnerThread.compare_exchange_strong( owner, thisThread, std::memory_order_acq_rel ) == false )
-            return false;
+            return ContextAcquireResult::HeldElsewhere;
         // 이 스레드에 이미 창이 걸려 있으면 다시 걸지 않는다 — 다시 걸면 메인 창이 걸리는데 기록(`_pCurrentSwapChain`)은 다른 창이라, 그 창의 다음 백버퍼 패스가
         // `bindSwapChain` 의 지름길을 타고 메인 창에 그린다. 창을 바꾸는 길은 `bindSwapChain` 하나다.
         if ( bHeldHere && _pCurrentSwapChain != nullptr )
-            return true;
+            return ContextAcquireResult::Acquired;
         if ( _platformContext->makeCurrent() == false )
         {
             if ( bHeldHere == false )
+            {
                 _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
-            return false;
+                _contextReleased.notifyAll(); // 이 시도 동안 주인 칸을 보고 잠든 스레드가 있을 수 있다
+            }
+            return ContextAcquireResult::PlatformRefused;
         }
         _pCurrentSwapChain = &_swapChain; // 플랫폼 `makeCurrent` 는 메인 창 표면에 건다
         _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::now().count() ), std::memory_order_relaxed );
-        return true;
+        return ContextAcquireResult::Acquired;
     }
 
     bool OpenGLRHIDevice::bindGraphicsContext()
@@ -1131,17 +1135,34 @@ namespace sw
             return false;
 
         // 경합이 없을 때의 정상 경로다. 대개 여기서 끝난다.
-        if ( tryMakeCurrentAndRecordOwner() )
+        if ( tryMakeCurrentAndRecordOwner() == ContextAcquireResult::Acquired )
             return true;
 
-        // 렌더 워커가 프레임 끝마다 놓는다. 조용히 다시 집는다. 시도마다 로그를 남기면 정상
+        // 렌더 워커가 프레임 끝마다 놓는다(`unbindGraphicsContext` 가 깨운다). 조용히 다시 집는다. 시도마다 로그를 남기면 정상
         // 경합이 오류로 보인다(-gl -EnableEditor 의 ERROR_BUSY 가 그런 정상 경합이다).
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
-        while ( deadline.isExpired() == false )
+        while ( true )
         {
-            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
-            if ( tryMakeCurrentAndRecordOwner() )
-                return true;
+            // 세대를 먼저 읽고 다시 집어 본다 — 그 뒤에 주인이 놓으면 세대가 올라 아래 대기가 바로 돌아온다.
+            uint32                     epoch     = _contextReleased.prepareWait();
+            const ContextAcquireResult result    = tryMakeCurrentAndRecordOwner();
+            const Duration             remaining = deadline.getRemaining();
+            if ( result == ContextAcquireResult::Acquired || remaining <= Duration::zero() )
+            {
+                _contextReleased.cancelWait();
+                if ( result == ContextAcquireResult::Acquired )
+                    return true;
+                break;
+            }
+            uint32 waitMilli = static_cast<uint32>( remaining.toMilliseconds() ) + 1; // 0 은 무제한이다 — 밀리초 아래를 올림한다
+            if ( result == ContextAcquireResult::PlatformRefused )
+            {
+                // 플랫폼의 거절이 풀렸다는 사건은 없다 — 1 ms 물러난다. 위 시도가 주인 칸을 놓으며 세대를 올렸으니 다시 읽어야 잠든다.
+                _contextReleased.cancelWait();
+                epoch     = _contextReleased.prepareWait();
+                waitMilli = 1;
+            }
+            _contextReleased.commitWait( epoch, waitMilli );
         }
 
         // 누가 쥐었는지 적는다 — 렌더 스레드인지(드레인 등록 때 받은 id) 다른 스레드인지, 얼마나 오래인지.
@@ -1172,6 +1193,7 @@ namespace sw
         _platformContext->clearCurrent();
         _pCurrentSwapChain = nullptr; // 걸린 창이 없다 — 다음 주인이 걸 때 다시 적는다
         _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
+        _contextReleased.notifyAll(); // 문맥을 기다리며 잠든 스레드를 깨운다(없으면 원자 변수 하나를 읽고 끝난다)
     }
 
     uint32 OpenGLRHIDevice::getTimestampSlotCount() const
@@ -1537,7 +1559,7 @@ namespace sw
             retireFinishedTransfers();
             return true;
         }
-        const bool bBorrowed = tryMakeCurrentAndRecordOwner();
+        const bool bBorrowed = tryMakeCurrentAndRecordOwner() == ContextAcquireResult::Acquired;
         if ( bBorrowed == false )
             return false;
         retireFinishedTransfers();

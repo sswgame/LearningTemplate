@@ -6,19 +6,12 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
+
+#include <chrono>
 
 namespace sw
 {
-    namespace
-    {
-        struct DebugChannelInternal
-        {
-            static constexpr Duration kPollSleep = Duration::fromMilliseconds( 1 );
-        };
-    } // namespace
-
     DebugChannel::DebugChannel()
         : _listConnection{}
         , _listRequest{}
@@ -195,6 +188,7 @@ namespace sw
         , _token{}
         , _received{}
         , _mutex{}
+        , _stateChanged{}
         , _handle{}
         , _bOpen{ SW_FALSE }
         , _bClosed{ SW_FALSE }
@@ -225,18 +219,23 @@ namespace sw
             disconnect();
             return false;
         }
-        const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
-        while ( MonotonicClock::now() < deadline )
+        // 열림 · 닫힘은 전송의 I/O 스레드가 콜백에서 적고 깨운다(`_stateChanged`).
+        const MonotonicNanoseconds deadline   = MonotonicClock::now() + timeout;
+        bool                       bConnected = false;
         {
-            if ( isConnected() )
-                return true;
+            UniqueLock<mutex> lock{ _mutex };
+            for ( ;; )
             {
-                ScopedLock<mutex> lock{ _mutex };
-                if ( _bClosed == SW_TRUE )
+                bConnected               = _bOpen == SW_TRUE && _bClosed == SW_FALSE;
+                const bool     bResolved = bConnected || _bClosed == SW_TRUE;
+                const Duration remaining = deadline - MonotonicClock::now();
+                if ( bResolved || remaining <= Duration::zero() )
                     break;
+                (void)_stateChanged.wait_for( lock, std::chrono::nanoseconds( remaining.toNanoseconds() ) );
             }
-            SystemMonotonicClock::sleep( DebugChannelInternal::kPollSleep );
         }
+        if ( bConnected )
+            return true;
         disconnect();
         return false;
     }
@@ -273,31 +272,33 @@ namespace sw
         line += '\n';
         (void)_transport->send( _handle, reinterpret_cast<const uint8*>( line.data() ), static_cast<int32>( line.size() ) );
         StringUtil::wipeSecret( line ); // 토큰을 실은 줄 — 보낸 뒤 지운다
+        // 받은 바이트 · 닫힘은 전송의 I/O 스레드가 콜백에서 적고 깨운다(`_stateChanged`). 답이 다 왔는지는 잠금 안에서 보고 잠든다.
         const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
-        while ( MonotonicClock::now() < deadline )
+        UniqueLock<mutex>          lock{ _mutex };
+        for ( ;; )
         {
+            const size_t headEnd = _received.find( '\n' );
+            if ( headEnd != string::npos )
             {
-                ScopedLock<mutex> lock{ _mutex };
-                const size_t      headEnd = _received.find( '\n' );
-                if ( headEnd != string::npos )
+                const string_view head      = string_view( _received ).substr( 0, headEnd );
+                const size_t      space     = head.find( ' ' );
+                uint64            bodySize  = 0;
+                const bool        bHasSize  = space != string_view::npos && StringUtil::parseUint64( head.substr( space + 1 ), bodySize );
+                const bool        bComplete = bHasSize && _received.size() >= headEnd + 1 + bodySize;
+                if ( bComplete )
                 {
-                    const string_view head      = string_view( _received ).substr( 0, headEnd );
-                    const size_t      space     = head.find( ' ' );
-                    uint64            bodySize  = 0;
-                    const bool        bHasSize  = space != string_view::npos && StringUtil::parseUint64( head.substr( space + 1 ), bodySize );
-                    const bool        bComplete = bHasSize && _received.size() >= headEnd + 1 + bodySize;
-                    if ( bComplete )
-                    {
-                        string body = _received.substr( headEnd + 1, static_cast<size_t>( bodySize ) );
-                        if ( head.substr( 0, space ) == "OK" )
-                            return body;
-                        return unexpected<string>( body.empty() ? string( "the debug channel answered ERR without a reason" ) : std::move( body ) );
-                    }
+                    string body = _received.substr( headEnd + 1, static_cast<size_t>( bodySize ) );
+                    if ( head.substr( 0, space ) == "OK" )
+                        return body;
+                    return unexpected<string>( body.empty() ? string( "the debug channel answered ERR without a reason" ) : std::move( body ) );
                 }
-                if ( _bClosed == SW_TRUE )
-                    return unexpected<string>( "the debug channel closed the connection" );
             }
-            SystemMonotonicClock::sleep( DebugChannelInternal::kPollSleep );
+            if ( _bClosed == SW_TRUE )
+                return unexpected<string>( "the debug channel closed the connection" );
+            const Duration remaining = deadline - MonotonicClock::now();
+            if ( remaining <= Duration::zero() )
+                break;
+            (void)_stateChanged.wait_for( lock, std::chrono::nanoseconds( remaining.toNanoseconds() ) );
         }
         return unexpected<string>( "no answer within the request timeout" );
     }
@@ -307,22 +308,31 @@ namespace sw
         (void)handle;
         (void)remote;
         (void)origin;
-        ScopedLock<mutex> lock{ _mutex };
-        _bOpen = SW_TRUE;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _bOpen = SW_TRUE;
+        }
+        _stateChanged.notify_all(); // `connect` 가 기다린다
     }
 
     void DebugChannelClient::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
         (void)handle;
-        ScopedLock<mutex> lock{ _mutex };
-        _received.append( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( size ) );
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _received.append( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( size ) );
+        }
+        _stateChanged.notify_all(); // `request` 가 기다린다
     }
 
     void DebugChannelClient::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
         (void)handle;
         (void)reason;
-        ScopedLock<mutex> lock{ _mutex };
-        _bClosed = SW_TRUE;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _bClosed = SW_TRUE;
+        }
+        _stateChanged.notify_all(); // `connect` · `request` 가 기다린다
     }
 } // namespace sw

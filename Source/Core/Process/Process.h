@@ -246,6 +246,12 @@ namespace sw
          *          끝나도 true 로 남습니다.
          */
         bool isRunning() const;
+        /**
+         * @brief @p listProcess 가운데 하나라도 끝나거나 @p timeout 이 지날 때까지 잠듭니다. 끝난 것이 있으면 true 입니다(거두지 않는다 — 종료 코드는 `waitForExit`).
+         * @details 여러 자식을 시한과 함께 지켜보는 쪽(`AutomationPerBackend`)이 `isRunning` 을 간격마다 묻지 않게 한다. Windows 는 프로세스 핸들을 함께 기다리고(64 개까지),
+         *          POSIX 는 자식마다 pidfd 를 열어 `poll` 한다. 띄우지 않았거나 이미 거둔 것이 섞여 있으면 바로 true, 빈 목록이면 기다릴 것이 없어 바로 false 다.
+         */
+        [[nodiscard]] static bool waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout );
 
         /**
          * @brief 프로세스 ID 를 반환합니다. 시작하기 전에는 0 입니다.
@@ -278,7 +284,7 @@ namespace sw
         /**
          * @brief 분리 실행한 프로세스 @p id 가 끝날 때까지 많아야 @p timeoutMilliseconds 기다립니다. 끝났거나 이미 없으면 true 입니다.
          * @details 핸들을 들지 않은 실행이라 id 로 찾는다. 끝난 뒤 같은 id 를 다른 프로세스가 받으면 그것을 기다릴 수 있다(짧게 기다리는 테스트 · 도구만 쓴다).
-         *          Windows 는 `OpenProcess( SYNCHRONIZE )` 의 대기, POSIX 는 손자를 init 이 거둘 때까지 `kill( pid, 0 )` 을 짧은 간격으로 본다.
+         *          Windows 는 `OpenProcess( SYNCHRONIZE )` 의 대기, POSIX 는 pidfd 의 `poll` 이다(손자는 제 자식이 아니라 `waitpid` 로 기다릴 수 없다).
          */
         [[nodiscard]] static bool waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds );
 

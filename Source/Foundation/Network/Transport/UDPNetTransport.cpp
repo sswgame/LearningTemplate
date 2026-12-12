@@ -163,7 +163,10 @@ namespace sw
     void UDPNetTransport::wake()
     {
         if ( isOpen() == false )
+        {
+            INetTransport::wake(); // 닫힌 소켓은 기본 대기에서 잔다(`waitForReceive`)
             return;
+        }
         const uint8 byte = UDPNetTransportInternal::kWakeByte;
         (void)PlatformSocketUtil::sendTo( _wakeSocketHandle, _wakeAddress, &byte, static_cast<int32>( sizeof( byte ) ) ); // 실패(버퍼 가득)면 이미 깨울 바이트가 쌓여 있다
     }

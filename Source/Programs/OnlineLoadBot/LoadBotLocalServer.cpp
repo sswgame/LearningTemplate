@@ -51,10 +51,11 @@ namespace sw
                     tracker.submitSnapshotRead( std::forward<TRun>( run ), std::forward<TComplete>( complete ) );
                 else
                     tracker.submit( std::forward<TRun>( run ), std::forward<TComplete>( complete ) );
+                // 바깥 고리에는 시한을 두지 않는다. `complete` 가 지역 변수를 참조로 잡아 완료 전에 돌아갈 수 없고, 저장소는 일마다 완료를 꼭 한 번 부른다(종료 중이면 닫힌 연결로).
+                // 대기 한 번은 완료가 깨우거나 `kStopDrain` 에서 끝난다.
                 while ( tracker.isIdle() == false )
                 {
-                    if ( store.pollCompletions() == 0 )
-                        SystemMonotonicClock::sleep( ServiceStore::kIdlePollSleep );
+                    (void)store.waitCompletions( Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain ) );
                 }
             }
 

@@ -39,11 +39,18 @@ namespace sw
     class SW_API INetTransport
     {
     public:
-        INetTransport()          = default;
+        INetTransport()
+            : _wakeWord{ 0 }
+        {
+        }
         virtual ~INetTransport() = default;
 
-        INetTransport( const INetTransport& )            = default;
-        INetTransport& operator=( const INetTransport& ) = default;
+        // 복사는 깨움 워드를 옮기지 않는다 — 누가 자고 있는지는 그 객체의 일이다.
+        INetTransport( const INetTransport& /*other*/ )
+            : _wakeWord{ 0 }
+        {
+        }
+        INetTransport& operator=( const INetTransport& /*other*/ ) { return *this; }
 
         [[nodiscard]] virtual bool send( const NetAddress& to, const uint8* pData, int32 size ) = 0;
         /**
@@ -67,20 +74,23 @@ namespace sw
         virtual void update( MonotonicNanoseconds now );
         /**
          * @brief 받을 것이 생기거나 @p timeout 이 지나거나 `wake` 가 불릴 때까지 잠듭니다. 받을 것이 있으면 true 입니다(전용 네트워크 스레드가 바쁘게 돌지 않게).
-         * @details 기본은 그냥 잔다 — 깨어날 수단이 없는 전송도 제한 시간마다 `update` 가 돈다.
+         * @details 기본은 받을 것을 알릴 수단이 없는 전송의 대기다 — 기본 `wake` 가 올리는 워드에서 제한 시간까지 잠들고 늘 false 다.
          */
         virtual bool waitForReceive( Duration timeout );
         /**
          * @brief `waitForReceive` 에서 자는 스레드를 깨웁니다. 아무 스레드에서나 부른다 — 다른 스레드가 보낼 것을 넣었을 때(GameNetworkingSockets `WakeSteamDatagramThread`).
-         * @details 잠들기 전에 불려도 다음 `waitForReceive` 가 바로 돌아온다(깨움을 잃지 않는다). 기본은 아무것도 하지 않는다 — 그런 전송은 기다리는 쪽이
-         *          제한 시간(`NetEndpointThreadDesc::_maxWait`)마다 돈다.
+         * @details 잠들기 전에 불려도 다음 `waitForReceive` 가 바로 돌아온다(깨움을 잃지 않는다). 기본은 기본 `waitForReceive` 의 워드를 올리고 깨운다.
+         *          제 대기 수단(소켓 · 조건 변수)이 있는 전송은 둘을 함께 재정의하고, 그 수단이 없는 상태(닫힌 소켓 · 안쪽 전송 없음)에서는 기본으로 넘긴다.
          */
-        virtual void wake() {}
+        virtual void wake();
         /**
          * @brief 엔드포인트가 @p remote 의 접속을 받았습니다(수락 · 경로 옮김). 연결이 있는 전송(스트림)은 이때 핸드셰이크 기한을 풉니다(`IStreamTransport::markHandshakeComplete`).
          * @details 엔드포인트 `update` 스레드가 잠금 밖에서 부른다. 기본은 아무것도 하지 않는다. UDP 에는 쥐고 있을 연결이 없다. 감싸는 전송은 안쪽에 넘긴다.
          */
         virtual void markHandshakeComplete( const NetAddress& remote ) { (void)remote; }
+
+    private:
+        atomic<uint32> _wakeWord; ///< 기본 `waitForReceive` 가 잠드는 워드 — 기본 `wake` 가 1 로 올리고 깨운다
     };
 } // namespace sw
 
@@ -98,9 +108,11 @@ namespace sw
         [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
         NetAddress         getLocalAddress() const override { return _address; }
         void               update( MonotonicNanoseconds now ) override;
-        /** @brief 날아가는 패킷을 배달하며(`LoopbackNetwork::deliverInFlight`) 받은 편지함을 짧게 나눠 봅니다 — 엔드포인트 스레드는 다음 기한까지 자므로 남의 `update` 를 기다리지 않는다. */
+        /** @brief 날아가는 패킷을 배달하고(`LoopbackNetwork::deliverInFlight`) 받은 편지함이 비었으면 잠듭니다 — 이 주소로 보낸 패킷(`LoopbackNetwork::enqueue`)과 `wake` 가 깨운다. */
         bool waitForReceive( Duration timeout ) override;
         void wake() override;
+        /** @brief `waitForReceive` 에서 자는 스레드가 편지함 · 깨움을 다시 보게 합니다. 망이 이 주소로 보낸 패킷을 넣은 뒤 잠금 밖에서 부른다. */
+        void notifyActivity();
 
         // 망이 부릅니다 — 망의 잠금을 잡은 채로.
         void deliver( const NetAddress& from, SecretBuffer&& buffer );
@@ -118,6 +130,7 @@ namespace sw
         deque<Datagram>  _listInbox;
         NetAddress       _address;
         atomic<bool>     _bWakeRequested; ///< `wake` 가 켜고 `waitForReceive` 가 끈다(아무 스레드)
+        atomic<uint32>   _activityEpoch;  ///< `notifyActivity` 가 올리는 세대 — `waitForReceive` 가 이 워드에서 잠든다
     };
 } // namespace sw
 

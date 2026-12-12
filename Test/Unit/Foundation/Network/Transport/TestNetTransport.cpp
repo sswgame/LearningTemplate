@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/IClock.h"
@@ -30,6 +31,15 @@ namespace
         }
         return true;
     }
+
+    /** @brief 제 대기 수단이 없는 전송입니다 — 기본 `waitForReceive` · `wake` 를 그대로 쓴다. */
+    class IdleTestTransport final : public INetTransport
+    {
+    public:
+        [[nodiscard]] bool send( const NetAddress& /*to*/, const uint8* /*pData*/, int32 /*size*/ ) override { return false; }
+        [[nodiscard]] bool receive( NetAddress& /*outFrom*/, SecretBuffer& /*outBuffer*/ ) override { return false; }
+        NetAddress         getLocalAddress() const override { return NetAddress{}; }
+    };
 } // namespace
 
 SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
@@ -154,6 +164,44 @@ SW_TEST_CASE( NetTransportTest, LoopbackDeliversInSendOrderOnNextUpdate )
     SW_EXPECT_FALSE( pReceiver->receive( from, buffer ) );
     SW_EXPECT_EQUAL( uint64{ 5 }, network.getDeliveredCount() );
     SW_EXPECT_EQUAL( uint64{ 1 }, network.getDroppedCount() );
+}
+
+/**
+ * @brief [NetTransportTest] 루프백 엔드포인트의 대기는 그 주소로 보낸 패킷 · `wake` 로 돌아오고, 잠들기 전에 온 것도 잃지 않는다
+ * @details 시한은 한 시간이다. 변이: 보낸 패킷 · 깨움을 보지 않고 시한만큼 자면 케이스 시한에 진다. 남의 주소로 간 패킷은 이 엔드포인트를 깨우지 않아도 된다
+ *          (받을 것이 없어 깨움만 본다). 다른 스레드가 잠든 엔드포인트를 깨우는 길은 `NetEndpointThreadTest` 가 루프백 망 위에서 지난다.
+ */
+SW_TEST_CASE( NetTransportTest, LoopbackWaitReturnsOnDatagramAndWake )
+{
+    const Duration     longWait = Duration::fromSeconds( constant::time::kSecondsPerHour );
+    LoopbackNetwork    network;
+    LoopbackTransport* pSender   = network.createEndpoint( 7000 );
+    LoopbackTransport* pReceiver = network.createEndpoint( 7001 );
+    SW_REQUIRE_NOT_NULL( pSender );
+    SW_REQUIRE_NOT_NULL( pReceiver );
+
+    pReceiver->wake();
+    SW_EXPECT_FALSE( pReceiver->waitForReceive( longWait ) ); // 깨움 — 받을 것은 없다
+
+    const uint8 number = 3;
+    SW_REQUIRE_TRUE( pSender->send( NetAddress::makeLoopback( 7001 ), &number, 1 ) );
+    SW_EXPECT_TRUE( pReceiver->waitForReceive( longWait ) ); // 날아가는 패킷을 배달하고 돌아온다
+    NetAddress   from{};
+    SecretBuffer buffer;
+    SW_REQUIRE_TRUE( pReceiver->receive( from, buffer ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.data()[0] ) );
+}
+
+/**
+ * @brief [NetTransportTest] 받을 것을 알릴 수단이 없는 전송의 기본 대기도 `wake` 로 돌아온다(잠들기 전에 온 깨움 포함)
+ * @details 변이: 기본 대기가 시한만큼 자기만 하면(예전 모양) 한 시간 서서 케이스 시한에 진다. 깨움은 한 번의 대기만 돌려보낸다 — 0 시한의 다음 대기는 그냥 false 다.
+ */
+SW_TEST_CASE( NetTransportTest, DefaultWaitReturnsOnWake )
+{
+    IdleTestTransport transport;
+    transport.wake();
+    SW_EXPECT_FALSE( transport.waitForReceive( Duration::fromSeconds( constant::time::kSecondsPerHour ) ) );
+    SW_EXPECT_FALSE( transport.waitForReceive( Duration::zero() ) );
 }
 
 /**

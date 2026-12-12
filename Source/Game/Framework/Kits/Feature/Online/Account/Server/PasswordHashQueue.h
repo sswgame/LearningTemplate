@@ -14,6 +14,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -150,10 +151,11 @@ namespace sw
         void markFinished( HashJob* pJob );
 
     private:
-        LockedSwapQueue<HashJob*>   _finishedQueue; ///< 워커가 끝낸 일 — 주인이 `pollCompletions` 에서 거둔다
-        vector<unique_ptr<HashJob>> _listRunning;   ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
-        deque<unique_ptr<HashJob>>  _listWaiting;   ///< 돌 자리를 기다리는 일(맡긴 순서)
-        TaskStageHandle             _stage;         ///< 맡긴 해시 전부 — 종료가 기다린다
+        LockedSwapQueue<HashJob*>   _finishedQueue;     ///< 워커가 끝낸 일 — 주인이 `pollCompletions` 에서 거둔다
+        FutexBroadcast              _finishedBroadcast; ///< 워커가 끝낸 일을 넘긴 뒤 깨운다 — `waitForRunning` 이 잠드는 곳
+        vector<unique_ptr<HashJob>> _listRunning;       ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
+        deque<unique_ptr<HashJob>>  _listWaiting;       ///< 돌 자리를 기다리는 일(맡긴 순서)
+        TaskStageHandle             _stage;             ///< 맡긴 해시 전부 — 종료가 기다린다
         TaskSubsystem*              _pTaskManager;
         IPasswordHasher*            _pHasher;
         PasswordHashQueueDesc       _settings;

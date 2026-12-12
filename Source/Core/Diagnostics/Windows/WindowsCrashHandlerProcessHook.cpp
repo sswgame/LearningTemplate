@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
@@ -47,6 +48,15 @@ namespace sw
         HANDLE       s_hReportFinished{ nullptr };
         DWORD        s_reportThreadID{ 0 };
         atomic<bool> s_bStopReportThread{ false };
+
+        /**
+         * @brief 보고 차례(`CrashHandlerProcessHook::releaseReport`)가 놓일 때마다 오르는 세대입니다. 차례를 기다리는 다른 폴트 스레드가 이 워드에서 잠든다(`Futex`).
+         * @details 핸들이 없는 주소 대기라 만들고 닫을 것이 없고, 크래시 순간에 할당 · 로더 락을 쓰지 않는다. `s_hReportFinished` 는 보고를 맡긴 스레드 하나가 받는
+         *          자동 리셋 이벤트라 함께 기다리면 그 신호를 가로챈다.
+         */
+        atomic<uint32> s_reportReleaseEpoch{ 0 };
+        /** @brief 차례를 기다리는 한 걸음의 상한입니다(`CrashHandler::kReportWaitStepCount` 가 세는 10 ms). */
+        constexpr uint32 kReportWaitStepMilliseconds = 10;
 
         /** @brief 보고 스레드에 넘기는 크래시 하나입니다. 폴트 스레드가 기다리는 동안만 유효하며, 그 스레드의 스택을 가리킵니다. */
         struct PendingCrash
@@ -242,8 +252,13 @@ namespace sw
                 if ( s_reportThreadID != 0 && GetCurrentThreadId() == s_reportThreadID )
                     return;
 
+                // 다른 스레드가 보고 중이면 그 차례가 놓일 때 깬다. 세대를 먼저 읽고 차례를 다시 보므로, 그 사이에 놓이면 세대가 올라 아래 대기가 바로 돌아온다.
                 if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []()
-                { Sleep( 10 ); } ) == false )
+                {
+                    const uint32 epoch = s_reportReleaseEpoch.load();
+                    if ( CrashHandlerProcessHook::isReportClaimed() )
+                        (void)Futex::waitFor( s_reportReleaseEpoch, epoch, kReportWaitStepMilliseconds );
+                } ) == false )
                     return;
 
                 PendingCrash crash{};
@@ -294,6 +309,8 @@ namespace sw
                 }
 
                 CrashHandlerProcessHook::releaseReport();
+                s_reportReleaseEpoch.fetch_add( 1 );
+                Futex::wakeAll( s_reportReleaseEpoch ); // 차례를 기다리던 다른 폴트 스레드를 깨운다
             }
 
             /** @brief 예외 코드를 사람이 읽을 수 있는 이름으로 바꿉니다. */

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
@@ -208,6 +209,7 @@ namespace sw
         , _nextUpdateTime{ MonotonicNanoseconds::min() }
         , _protocolID{ 0 }
         , _updateDepth{ 0 }
+        , _idleWake{ 0 }
         , _clientIndex{}
         , _receiveCursor{ 0 }
         , _role{ NetPeerRole::Client }
@@ -778,9 +780,16 @@ namespace sw
         }
         bool bReceived = false;
         if ( pTransport != nullptr )
+        {
             bReceived = pTransport->waitForReceive( wait );
+        }
         else
-            ThreadUtil::sleep( MathUtil::max( Duration::zero(), maxWait ) ); // 전송이 없으면 기한도 없다(update 가 아무것도 하지 않는다)
+        {
+            // 전송이 없으면 기한도 없다(update 가 아무것도 하지 않는다) — `wake` 가 올 때까지, 많아야 maxWait 만큼 잠든다.
+            if ( maxWait > Duration::zero() )
+                (void)Futex::waitFor( _idleWake, 0, static_cast<uint32>( MathUtil::min<int64>( maxWait.toMilliseconds(), MathUtil::kMaxInt32 - 1 ) ) + 1 );
+            _idleWake.store( 0, std::memory_order_release );
+        }
         ScopedLock<mutex> lock{ _mutex };
         _bWaiting       = SW_FALSE;
         _bWakeRequested = SW_FALSE;
@@ -793,6 +802,13 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             pTransport = _pTransport;
+        }
+        if ( pTransport == nullptr )
+        {
+            // 전송 없이 자는 스레드는 전송 대신 이 워드에서 잠든다. 잠들기 전에 와도 워드가 올라 있어 다음 대기가 바로 돌아온다.
+            _idleWake.store( 1, std::memory_order_release );
+            Futex::wakeAll( _idleWake );
+            return;
         }
         wakeTransport( pTransport );
     }
