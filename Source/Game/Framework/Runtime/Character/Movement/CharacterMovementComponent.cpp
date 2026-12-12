@@ -134,8 +134,10 @@ namespace sw
             swimUp = 1.0f;
         input._verticalMoveSpeed = bSwimming ? MathUtil::clamp( swimUp, -1.0f, 1.0f ) * _swimSpeed : 0.0f;
         // 점프는 디뎠거나 몸이 다 잠기지 않은 채(수면) 헤엄칠 때다 — 깊은 물속의 점프 누름은 위로 헤엄치기뿐이다.
-        const bool bAtSurface = bSwimming && controller.getPhysicsField()._immersion < 1.0f;
-        if ( intent.wasTriggered( _jumpIndex ) && bJumpAllowed && ( inoutState._motion._bGrounded == SW_TRUE || bAtSurface ) )
+        const bool bAtSurface     = bSwimming && controller.getPhysicsField()._immersion < 1.0f;
+        const bool bJumpRequested = intent.wasTriggered( _jumpIndex ) && bJumpAllowed;
+        const bool bCanPushOff    = inoutState._motion._bGrounded == SW_TRUE || bAtSurface;
+        if ( bJumpRequested && bCanPushOff )
             input._jumpSpeed = _jumpSpeed;
 
         // 몸 방향 — 조종 요, 또는 움직이는 쪽.
@@ -170,8 +172,9 @@ namespace sw
         const bool bGrab = inoutState._motion._bGrounded == SW_TRUE ? climb > 0.0f : ( climb != 0.0f || bWasClimbing );
         if ( bGrab == false )
             return false;
-        inoutState._velocity = float3{};
-        if ( bWasClimbing && intent.wasTriggered( _jumpIndex ) && constraint._bJumpBlocked == SW_FALSE )
+        inoutState._velocity  = float3{};
+        const bool bClimbJump = bWasClimbing && intent.wasTriggered( _jumpIndex );
+        if ( bClimbJump && constraint._bJumpBlocked == SW_FALSE )
         {
             const float3 flatMove{ worldMove._x, 0.0f, worldMove._z };
             const bool   bAlongMove      = pZone->isSwing() && flatMove.getLengthSquared() > 0.0f;

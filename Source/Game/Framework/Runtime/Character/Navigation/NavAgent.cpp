@@ -232,8 +232,8 @@ namespace sw
 
         if ( isMoving() == false )
             return;
-        if ( NavAgentInternal::getFlatDistance( _position, _target ) <= _settings._arriveDistance &&
-             ( _state == NavAgentState::FollowingFlow || _waypointIndex + 1 >= _listPathPoint.size() ) )
+        const bool bOnLastPoint = _state == NavAgentState::FollowingFlow || _waypointIndex + 1 >= _listPathPoint.size();
+        if ( NavAgentInternal::getFlatDistance( _position, _target ) <= _settings._arriveDistance && bOnLastPoint )
         {
             _state    = NavAgentState::Arrived;
             _velocity = float3{ 0.0f, 0.0f, 0.0f };

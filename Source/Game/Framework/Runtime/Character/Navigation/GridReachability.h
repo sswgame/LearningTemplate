@@ -70,10 +70,11 @@ namespace sw
                     const int32 step = stepCost( cell, next );
                     if ( step < 0 )
                         continue;
-                    const int32 newCost   = entry._cost + step;
-                    const int32 nextIndex = *foundNext;
-                    const int32 oldCost   = _listCost[static_cast<size_t>( nextIndex )];
-                    if ( newCost > movePoints || ( oldCost != kUnreached && oldCost <= newCost ) )
+                    const int32 newCost      = entry._cost + step;
+                    const int32 nextIndex    = *foundNext;
+                    const int32 oldCost      = _listCost[static_cast<size_t>( nextIndex )];
+                    const bool  bNoLowerCost = oldCost != kUnreached && oldCost <= newCost;
+                    if ( newCost > movePoints || bNoLowerCost )
                         continue;
                     _listCost[static_cast<size_t>( nextIndex )]      = newCost;
                     _listParent[static_cast<size_t>( nextIndex )]    = entry._index;

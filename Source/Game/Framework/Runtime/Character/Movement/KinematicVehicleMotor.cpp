@@ -132,7 +132,8 @@ namespace sw
         float32 lateralSpeed = getLateralSpeed();
 
         // 2) 니트로 — 눌렀고 하나라도 있으면 쓴다.
-        if ( input._bBoostPressed != SW_FALSE && _nitroCount > 0 && _settings._boost._bEnabled )
+        const bool bNitroPressed = input._bBoostPressed != SW_FALSE && _nitroCount > 0;
+        if ( bNitroPressed && _settings._boost._bEnabled )
         {
             --_nitroCount;
             startBoost( _settings._boost._nitroBoostTimeSeconds, 0 );

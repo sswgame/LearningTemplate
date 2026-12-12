@@ -137,7 +137,8 @@ namespace sw
                     continue;
                 const bool bDiagonal = direction >= 4;
                 // 모서리 깎기 금지 — 대각선은 두 직교 이웃이 다 열려 있어야 한다.
-                if ( bDiagonal && ( grid.isWalkable( next._x, cell._y ) == false || grid.isWalkable( cell._x, next._y ) == false ) )
+                const bool bCornerBlocked = bDiagonal && ( grid.isWalkable( next._x, cell._y ) == false || grid.isWalkable( cell._x, next._y ) == false );
+                if ( bCornerBlocked )
                     continue;
                 const int32 nextIndex      = grid.computeIndex( next );
                 uint32&     nextGeneration = _listGeneration[static_cast<size_t>( nextIndex )];

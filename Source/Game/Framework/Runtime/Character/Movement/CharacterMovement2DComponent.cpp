@@ -54,7 +54,8 @@ namespace sw
         const float32 moveInput = constraint._bMoveBlocked == SW_TRUE ? 0.0f : intent._move._x;
         _velocity               = computeVelocity( _velocity, moveInput, _walkSpeed * constraint._speedScale, _acceleration, _deceleration, context.getDeltaTime().count() );
         pController->setMoveVelocity( _velocity );
-        if ( intent.wasTriggered( _jumpIndex ) && pController->isGrounded() && constraint._bJumpBlocked == SW_FALSE )
+        const bool bGroundedJump = intent.wasTriggered( _jumpIndex ) && pController->isGrounded();
+        if ( bGroundedJump && constraint._bJumpBlocked == SW_FALSE )
             pController->jump( _jumpSpeed );
     }
 
@@ -76,7 +77,8 @@ namespace sw
             return false;
         _velocity = 0.0f;
         controller.setMoveVelocity( _velocity );
-        if ( bWasClimbing && intent.wasTriggered( _jumpIndex ) && constraint._bJumpBlocked == SW_FALSE )
+        const bool bClimbJump = bWasClimbing && intent.wasTriggered( _jumpIndex );
+        if ( bClimbJump && constraint._bJumpBlocked == SW_FALSE )
         {
             controller.jump( _jumpSpeed );
             _climbReleaseLeft = _climbReleaseSeconds.toSecondsFloat32();
