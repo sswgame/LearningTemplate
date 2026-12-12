@@ -6,10 +6,10 @@
 CompileFlags:
   # ----------------------------------------------------------------------------
   # 0. 컴파일 데이터베이스(compile_commands.json) 위치 지정
-  #    - CMake Tools 가 고른 프리셋의 DB 를 build/compile_commands.json 으로 복사한다
-  #      (.vscode/settings.json 의 cmake.copyCompileCommands). 프리셋을 바꾸면 이 파일이 따라 바뀐다.
+  #    - Ninja-Release 의 DB 를 직접 읽는다. 개발 빌드이고 키트 · 에디터 · 도구 소스를 모두 담으며, 검증이 늘 이 프리셋을 짓는다.
+  #      IDE 가 구성한 복사본(build/compile_commands.json)에 기대면, 그 복사가 없는 날 pch.h 를 못 찾아 오류가 줄줄이 난다.
   # ----------------------------------------------------------------------------
-  CompilationDatabase: build
+  CompilationDatabase: build/Ninja-Release
 
   # ----------------------------------------------------------------------------
   # 1. 제거할 컴파일러 플래그 (Remove)

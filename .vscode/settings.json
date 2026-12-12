@@ -24,9 +24,7 @@
     // ==========================================
     "cmake.useCMakePresets": "always",
     "cmake.parallelJobs": 0,
-    "cmake.exportCompileCommandsFile": true, // clangd가 CMake 빌드 트리를 즉시 읽도록 연동
-    // 고른 프리셋의 컴파일 DB 를 build/ 로 복사한다. clangd.arguments 는 ${command:…} 를 치환하지 않아 .clangd 가 이 고정 자리를 읽는다
-    "cmake.copyCompileCommands": "${workspaceFolder}/build/compile_commands.json",
+    "cmake.exportCompileCommandsFile": true, // clangd가 CMake 빌드 트리를 즉시 읽도록 연동(.clangd 가 build/Ninja-Release 의 DB 를 직접 읽는다)
     "cmake.options.statusBarVisibility": "compact",
     // 실행 인자 GUI(Tools/launch-args) 가 소스에서 -gv_* · 인자 목록을 읽는 규칙
     "launchArgs.catalog": "Tools/launch-args/Profiles/SwEngine.json",
