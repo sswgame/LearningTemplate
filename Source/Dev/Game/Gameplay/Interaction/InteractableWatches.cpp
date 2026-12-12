@@ -13,7 +13,6 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 
 namespace sw
 {

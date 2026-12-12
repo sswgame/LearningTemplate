@@ -12,8 +12,6 @@
 
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-
 namespace sw
 {
     namespace

@@ -9,7 +9,6 @@
 
 #include "Core/Container/EnumArray.h"
 
-#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulationInternal.h"
 

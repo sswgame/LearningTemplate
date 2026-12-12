@@ -20,7 +20,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 

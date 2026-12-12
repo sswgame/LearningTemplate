@@ -23,12 +23,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/MeshLODSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraSystem.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraUserSettings.h"
-
 namespace sw
 {
     namespace

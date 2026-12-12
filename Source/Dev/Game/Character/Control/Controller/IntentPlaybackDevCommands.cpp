@@ -17,9 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 namespace sw
 {
