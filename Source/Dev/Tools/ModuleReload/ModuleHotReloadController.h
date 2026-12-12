@@ -11,7 +11,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
 
 namespace sw
 {

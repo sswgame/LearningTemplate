@@ -9,13 +9,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-
-#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/TypeRegistry.h"

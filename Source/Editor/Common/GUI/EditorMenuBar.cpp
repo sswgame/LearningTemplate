@@ -23,10 +23,9 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/Module/IModuleCompiler.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-
-#include "Host/ModuleAPI/Service/IModuleCompiler.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

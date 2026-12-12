@@ -5,8 +5,9 @@
 
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
+#include "Engine/Base/Module/IModuleStateTable.h"
+
 #include "Framework/TestCaseRegistration.h"
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 using namespace sw;
 using namespace sw::editor;

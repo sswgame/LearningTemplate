@@ -69,6 +69,8 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Module/EditorAPI.h"
+#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetPaths.h"
@@ -86,9 +88,6 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 #include "Engine/Window/NativeWindowEvent.h"
-
-#include "Host/ModuleAPI/ABI/EditorAPI.h"
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>

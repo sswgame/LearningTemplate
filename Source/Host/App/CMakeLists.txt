@@ -35,7 +35,6 @@ target_link_libraries(App
 	PRIVATE
 		ModuleManager
 		Engine
-		ModuleAPI
 		sw_global_options
 )
 # 개발 도구(셰이더 · 설정 리로드 · 핫 리로드) — 호스트가 개발 계층(`makeHostDevLayer`)을 만들어 부팅 열에 넘긴다. 배포 호스트는 링크하지 않는다.

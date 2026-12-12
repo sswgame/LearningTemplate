@@ -8,6 +8,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
 #include "Engine/Object/Component/CameraComponent.h"
@@ -36,8 +37,6 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
-
-#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"

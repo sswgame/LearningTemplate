@@ -6,9 +6,9 @@
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/GameAPI.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 
-#include "Host/ModuleAPI/ABI/GameAPI.h"
 #include "Host/ModuleManager/GameHostLoop.h"
 
 namespace sw

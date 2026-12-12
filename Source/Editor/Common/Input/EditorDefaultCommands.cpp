@@ -38,14 +38,13 @@
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
 
+#include "Engine/Base/Module/IModuleCompiler.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/SceneDocument.h"
-
-#include "Host/ModuleAPI/Service/IModuleCompiler.h"
 
 namespace sw::editor
 {

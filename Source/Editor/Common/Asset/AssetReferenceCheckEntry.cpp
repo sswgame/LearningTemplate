@@ -23,10 +23,9 @@
 #include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
-
-#include "Host/ModuleAPI/ABI/EditorAPI.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"

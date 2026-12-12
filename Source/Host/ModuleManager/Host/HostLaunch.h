@@ -18,12 +18,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
-
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 namespace sw
 {
@@ -32,7 +31,7 @@ namespace sw
 
     /**
      * @brief 모듈 맡김 칸(`IModuleStateTable`)의 호스트 구현입니다 — 프로세스 동안 이름 붙은 바이트 묶음을 든다.
-     * @details 부팅 열이 소유하고 호스트 범위에 `IModuleStateTable` 로 건다(`HostLaunch::initializeHostScope`). 계약이 ModuleAPI 에 있어 엔진은 이 칸을 모른다.
+     * @details 부팅 열이 소유하고 호스트 범위에 `IModuleStateTable` 로 건다(`HostLaunch::initializeHostScope`). 엔진은 계약(`Engine/Base/Module/IModuleStateTable.h`)만 보고 이 저장소를 모른다.
      */
     class SW_MODULEMANAGER_API ModuleStateTable final : public IModuleStateTable
     {
@@ -80,8 +79,8 @@ namespace sw
         [[nodiscard]] HostEngineStart initializeEngine( int32 argc, utf8* pArgv[], EngineHostRole role );
         /**
          * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 핫 리로드 컨트롤러를 세우고(개발 구성만), 게임 호스트 루프를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
-         * @details 루프가 들 적재기 · 호스트 모듈은 구성이 정한다: 배포는 `StaticGameModuleLoader`, 개발은 개발 계층의 `makeHostLoop`(동적 구성은 `DynamicGameModuleLoader`,
-         *          @p hostKind 가 Editor 면 호스트 모듈 `EditorHostModule` 을 더한다). 호스트는 형식을 고르지 않는다.
+         * @details 루프가 들 적재기 · 호스트 모듈은 구성이 정한다(`makeHostLoop`): 배포 · 정적 모듈 구성은 `StaticGameModuleLoader`, 동적 구성은 개발 계층이 만든
+         *          `DynamicGameModuleLoader` 이고, @p hostKind 가 Editor 면 개발 계층이 만든 호스트 모듈 `EditorHostModule` 을 더한다. 호스트는 형식을 고르지 않는다.
          *          도구 프로그램(부하 봇)은 @p pProgram 으로 제 모듈과 의존을 준다. 그 모듈과 의존만 원본으로 올리고, 내리기는 App · Server 와 같은 씬 뒤 훅이 한다.
          */
         [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram = nullptr );
@@ -98,6 +97,8 @@ namespace sw
         }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
         static constexpr const utf8* kGameHostSubsystemName = "Game";
+        /** @brief 개발 콘솔을 게임 호스트 서브시스템 뒤의 호스트 서비스로 더합니다(`IHostDevLayer::addConsoleHostService`). 개발 계층이 없으면(배포) 아무것도 하지 않는다. */
+        void addDevConsoleHostSubsystem( HostKind hostKind );
         /**
          * @brief 게임(과 에디터) 인스턴스를 세우는 호스트 서브시스템 `Game` 을 더합니다 — App · Server 공통입니다.
          * @details 서면 게임 호스트 루프의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 재시작 창구(`IGameRestarter`)를 호스트 범위에 건다.
@@ -137,6 +138,13 @@ namespace sw
         }
         /** @brief 게임 호스트 루프입니다. 호스트 로더가 돌기 전과 `stopHostSubsystems` 뒤에는 nullptr 입니다. */
         GameHostLoop* getHostLoop() const { return _hostLoop.get(); }
+
+    private:
+        /**
+         * @brief 이 구성의 게임 호스트 루프를 만듭니다(`initializeModuleReload` 뒤에). 적재기 · 호스트 모듈을 고르는 곳은 여기 하나다.
+         * @return 만들 수 없으면(정적 구성 · 전용 서버의 `-EnableEditor`) nullptr 입니다. 이유는 개발 계층이 남긴다. 기동 실패다.
+         */
+        [[nodiscard]] unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind );
 
     private:
         /**

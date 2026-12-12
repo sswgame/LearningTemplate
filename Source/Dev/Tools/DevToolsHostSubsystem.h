@@ -14,8 +14,7 @@
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
-
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
 
 namespace sw
 {

@@ -12,8 +12,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
-
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
 
 namespace sw
 {
@@ -43,7 +42,7 @@ namespace sw
         /** @brief 초상화 굽기(`--render-portraits=a.prefab.xml,b.prefab.xml`)입니다. 인자가 없으면 NotRequested 입니다(개발 계층 `runAfterHostSubsystems`). */
         [[nodiscard]] virtual HostTaskResult runPortraitBake( Engine& engine, const CommandLine& commandLine ) = 0;
 #if SW_WITH_DYNAMIC_MODULES
-        /** @brief @p loop 에 붙일 에디터 호스트 모듈(`-EnableEditor`)을 만듭니다(개발 계층 `makeHostLoop`). 에디터 모듈은 동적 라이브러리뿐이라 동적 모듈 구성에만 있다. */
+        /** @brief @p loop 에 붙일 에디터 호스트 모듈(`-EnableEditor`)을 만듭니다(개발 계층 `makeEditorHostModule`). 에디터 모듈은 동적 라이브러리뿐이라 동적 모듈 구성에만 있다. */
         [[nodiscard]] virtual unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& loop, Engine& engine, ModuleHotReloadManager& reloadManager ) = 0;
 #endif
 

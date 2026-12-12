@@ -14,7 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Host/ModuleAPI/Service/IModuleCompiler.h"
+#include "Engine/Base/Module/IModuleCompiler.h"
 
 namespace sw
 {

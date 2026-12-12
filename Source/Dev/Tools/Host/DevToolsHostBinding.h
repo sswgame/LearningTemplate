@@ -9,7 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
 
 namespace sw
 {

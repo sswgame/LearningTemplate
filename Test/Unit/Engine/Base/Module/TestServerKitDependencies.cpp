@@ -3,8 +3,9 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/Module/IServerKitLocator.h"
+
 #include "Framework/TestCaseRegistration.h"
-#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 using namespace sw;
 

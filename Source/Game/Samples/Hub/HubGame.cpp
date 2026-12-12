@@ -35,6 +35,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameModuleExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
@@ -45,8 +46,6 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
-
-#include "Host/ModuleAPI/Export/GameModuleExports.h"
 
 namespace sw
 {

@@ -41,6 +41,9 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IServerDebugControl.h"
+#include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/ServerConfig.h"
@@ -63,11 +66,8 @@
 #include "Engine/Server/ServiceHealthRegistry.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 
-#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 #include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
-#include "Host/ModuleManager/Host/IServerDebugControl.h"
 #include "Host/Server/ServerEntry.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -85,7 +85,7 @@ namespace sw
 
     /**
      * @class ServerKitLocator
-     * @brief 호스트가 소유한 키트 창구(`ServerKitDirectory`, Engine)를 게임 모듈이 보는 형식(`IServerKitLocator`, ModuleAPI)으로 비춥니다 — 엔진은 ModuleAPI 를 보지 않는다.
+     * @brief 호스트가 소유한 키트 창구(`ServerKitDirectory`, Engine)를 게임 모듈이 보는 형식(`IServerKitLocator`)으로 비춥니다. 게임 모듈은 `ServerKitDirectory` 를 모른다.
      */
     class ServerKitLocator final : public IServerKitLocator
     {

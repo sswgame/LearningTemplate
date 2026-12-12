@@ -161,11 +161,35 @@ namespace sw
         // 모듈 매니페스트 · 핫 리로드 컨트롤러는 개발 계층의 일이다 — 배포는 계층이 없고, 정적 모듈 구성(웹 · Android 개발)의 계층은 리로드 없이 답한다.
         if ( _pDevLayer != nullptr && _pDevLayer->initializeModuleReload( targetMask, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
             return false;
-        // 배포는 개발 계층이 없고 정적 적재기를 든 루프 하나다. 개발 계층이 만들지 못하면(이유는 계층이 남긴다) 폴백 없이 멈춘다.
-        _hostLoop = _pDevLayer != nullptr ? _pDevLayer->makeHostLoop( hostKind ) : GameHostLoop::makeStatic();
+        // 루프를 만들지 못하면(이유는 개발 계층이 남긴다) 폴백 없이 멈춘다.
+        _hostLoop = makeHostLoop( hostKind );
         if ( _hostLoop == nullptr )
             return false;
         return _hostLoop->loadModuleLibraries( _moduleCatalog, _moduleResolution );
+    }
+
+    unique_ptr<GameHostLoop> HostLaunch::makeHostLoop( HostKind hostKind )
+    {
+        // 배포는 개발 계층이 없고 정적 적재기를 든 루프 하나다(에디터가 없어 @p hostKind 를 보지 않는다).
+        IHostDevLayer* const pDevLayer = getDevLayer();
+        if ( pDevLayer == nullptr )
+            return GameHostLoop::makeStatic();
+        // 정적 모듈 구성(웹 · Android 개발)은 리로드 매니저가 없어 정적 적재기를 든다. 동적 구성의 적재기는 개발 계층이 만든다(DevTools 의 `DynamicGameModuleLoader`).
+        unique_ptr<GameHostLoop> loop = build::kStaticModules ? GameHostLoop::makeStatic() : make_unique<GameHostLoop>( *pDevLayer );
+        if ( hostKind != HostKind::Editor )
+            return loop;
+        // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다. 아직 아무것도 올리지 않은 루프라 그대로 놓아도 된다.
+        unique_ptr<IHostModule> hostModule = pDevLayer->makeEditorHostModule( *loop );
+        if ( hostModule == nullptr )
+            return nullptr;
+        loop->setHostModule( std::move( hostModule ) );
+        return loop;
+    }
+
+    void HostLaunch::addDevConsoleHostSubsystem( HostKind hostKind )
+    {
+        if ( IHostDevLayer* const pDevLayer = getDevLayer() )
+            pDevLayer->addConsoleHostService( _hostSubsystems, kGameHostSubsystemName, hostKind );
     }
 
     void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency )

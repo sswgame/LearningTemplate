@@ -10,10 +10,9 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
+#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {

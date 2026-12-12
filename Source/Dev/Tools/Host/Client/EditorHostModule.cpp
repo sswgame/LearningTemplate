@@ -12,12 +12,11 @@
 #include "Engine/Graphics/View/FrameViewports.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
+#include "Engine/Module/ModuleInstanceUtil.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Window/GenericWindow.h"
-
-#include "Host/ModuleManager/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
 

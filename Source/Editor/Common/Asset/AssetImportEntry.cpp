@@ -19,10 +19,9 @@
 #include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
-
-#include "Host/ModuleAPI/ABI/EditorAPI.h"
 
 namespace sw::editor
 {
@@ -69,7 +68,7 @@ namespace sw::editor
                         outSummary = ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode );
                         // 아틀라스는 부품 메시(모델 결과)를 읽으므로 모델 다음이다. 아틀라스 DDS 와 쿠킹 변형은 자기 결과 옆 폴더에 굽는다(텍스처 임포트 · 변형 쿠킹을 거치지 않는다).
                         outSummary.append( OutfitAtlasDef::importAllAtlases( assetPaths, mode ) );
-                        // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 ModuleAPI ABI 를 바꿔야 한다.
+                        // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 모듈 C-ABI(`Engine/Base/Module/EditorAPI.h`)를 바꿔야 한다.
                         outSummary.append( LipSyncImporter::importAllLipSync( assetPaths, mode ) );
                         return "Model";
                     }

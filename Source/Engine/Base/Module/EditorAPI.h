@@ -7,8 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
-#include "Host/ModuleAPI/ABI/ModuleABIMacros.h"
-#include "Host/ModuleAPI/ABI/ModuleHandles.h"
+#include "Engine/Base/Module/ModuleABIMacros.h"
+#include "Engine/Base/Module/ModuleHandles.h"
 
 namespace sw
 {

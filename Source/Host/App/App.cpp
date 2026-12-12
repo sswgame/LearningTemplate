@@ -26,6 +26,7 @@
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Module/IHostDevLayer.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
@@ -52,7 +53,6 @@
 #include "Host/App/AppEntry.h"
 #include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
-#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -429,8 +429,7 @@ namespace sw
         _launch.addGameHostSubsystem( _pWindow, {} );
         _launch.addHostSubsystem<UserSettingsHostSubsystem>( *this );
         _launch.addHostSubsystem<RuntimeUIHooksHostSubsystem>( *this );
-        if ( pRunningDevLayer != nullptr )
-            pRunningDevLayer->addConsoleHostService( _launch, HostLaunch::kGameHostSubsystemName, _hostKind );
+        _launch.addDevConsoleHostSubsystem( _hostKind );
         if ( _launch.startHostSubsystems() == false )
         {
             splash.dismiss();

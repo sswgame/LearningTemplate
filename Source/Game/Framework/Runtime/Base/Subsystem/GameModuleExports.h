@@ -2,23 +2,23 @@
  * @file GameModuleExports.h
  * @brief 게임 모듈의 진입점(C-ABI) 구현을 위한 매크로 모음입니다.
  *
- * @note 이 헤더는 경계 계약이 아니라 모듈 쪽 접착제입니다. 모듈의 서비스 로케이터는 선언(`Service/GameServiceBinding.h`)만 보고,
- *       정의는 GameFramework 가 가집니다. 모듈 구현 `.cpp` 만 include 합니다.
+ * @note 경계 계약(`Engine/Base/Module/GameAPI.h`)을 채우는 모듈 쪽 접착제입니다. 서비스 연결 함수(`linkGameSubsystems`)는 GameFramework 가
+ *       정의합니다(`GameSubsystems.h`). 모듈 구현 `.cpp` 만 include 합니다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Host/ModuleAPI/ABI/GameAPI.h"
-#include "Host/ModuleAPI/ABI/ModuleABIMacros.h"
-#include "Host/ModuleAPI/Export/ModuleForwardUtil.h"
-#include "Host/ModuleAPI/Service/GameSubsystemBinding.h"
+#include "Engine/Base/Module/GameAPI.h"
+#include "Engine/Base/Module/ModuleABIMacros.h"
+#include "Engine/Base/Module/ModuleForwardUtil.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
-    // 아래 매크로가 불투명 핸들을 되돌릴 때만 필요하다. ABI/ 쪽 계약 헤더는 이 타입들을 모른다.
-    class IRHIDevice;
+    // 아래 매크로가 불투명 창 핸들을 되돌릴 때만 필요하다. 계약 헤더(`GameAPI.h`)는 이 형식을 모른다.
     class GenericWindow;
 
     /** @brief 게임 모듈의 표 항목이 부르는 전달 도우미입니다 — 모듈 코드를 부르는 동안의 할당을 `kGameModuleMemoryTag` 로 센다. */
