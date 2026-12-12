@@ -67,7 +67,8 @@ namespace sw
 
     bool CardBattleGameModeComponent::isPlayable( int32 handIndex ) const
     {
-        if ( isStarted() == false || handIndex < 0 || handIndex >= _battle.getHand().getCount() )
+        const bool bCardInHand = isStarted() && 0 <= handIndex && handIndex < _battle.getHand().getCount();
+        if ( bCardInHand == false )
             return false;
         const CardBattleCardDef* const pCard = _battle.getCardDef( _battle.getHand().getAt( handIndex ) );
         return _battle.getPhase() == MatchResult::Ongoing && pCard != nullptr && pCard->_cost <= _battle.getEnergy();

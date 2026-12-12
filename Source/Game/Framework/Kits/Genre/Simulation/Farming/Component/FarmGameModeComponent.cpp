@@ -421,8 +421,9 @@ namespace sw
             }
             case FarmTool::Seeds:
             {
-                const hashed_string& seed = getSelectedSeed();
-                if ( pState == nullptr || pBag == nullptr || pBag->getInventory().getItemCount( seed ) <= 0 )
+                const hashed_string& seed      = getSelectedSeed();
+                const bool           bBagFound = pState != nullptr && pBag != nullptr;
+                if ( bBagFound == false || pBag->getInventory().getItemCount( seed ) <= 0 )
                 {
                     SW_LOG_INFO_ID( "FarmGameMode.NoLeftBuyMore", "[Farm] no %# left - buy more at the shop (B)", seed.c_str() );
                     return;
@@ -564,14 +565,16 @@ namespace sw
 
     void FarmGameModeComponent::logFarmStatus( bool bForce )
     {
-        const GameStateComponent* pState  = GameStateComponent::findOnOwner( *this );
-        const InventoryComponent* pBag    = findOnPlayerState<InventoryComponent>();
-        const WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();
-        if ( pState == nullptr || pBag == nullptr || pWallet == nullptr )
+        const GameStateComponent* pState            = GameStateComponent::findOnOwner( *this );
+        const InventoryComponent* pBag              = findOnPlayerState<InventoryComponent>();
+        const WalletComponent*    pWallet           = findOnPlayerState<WalletComponent>();
+        const bool                bPlayerStateFound = pBag != nullptr && pWallet != nullptr;
+        if ( pState == nullptr || bPlayerStateFound == false )
             return;
-        const WorldClock& clock = pState->getClock();
-        const int32       hour  = clock.getHourInt();
-        if ( bForce == false && ( hour == _lastLoggedHour || hour % 6 != 0 ) )
+        const WorldClock& clock       = pState->getClock();
+        const int32       hour        = clock.getHourInt();
+        const bool        bReportHour = hour != _lastLoggedHour && hour % 6 == 0;
+        if ( bForce == false && bReportHour == false )
             return;
         _lastLoggedHour                       = hour;
         [[maybe_unused]] const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );

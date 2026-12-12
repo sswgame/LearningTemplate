@@ -41,9 +41,11 @@ namespace sw
             {
                 for ( const uint32 guestID : listGuestID )
                 {
-                    const auto guestIter = std::lower_bound( listGuest.begin(), listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
-                    { return guest._id < id; } );
-                    if ( guestIter == listGuest.end() || guestIter->_id != guestID || guestIter->_state != state || guestIter->_targetRideIndex != rideIndex )
+                    const auto guestIter    = std::lower_bound( listGuest.begin(), listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
+                       { return guest._id < id; } );
+                    const bool bGuestFound  = guestIter != listGuest.end() && guestIter->_id == guestID;
+                    const bool bListedRight = bGuestFound && guestIter->_state == state && guestIter->_targetRideIndex == rideIndex;
+                    if ( bListedRight == false )
                         return false;
                     uint8& bListed = inoutListListed[static_cast<size_t>( guestIter - listGuest.begin() )];
                     if ( bListed != SW_FALSE )

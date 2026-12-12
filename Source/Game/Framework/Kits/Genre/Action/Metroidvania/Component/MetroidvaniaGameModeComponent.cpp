@@ -57,7 +57,8 @@ namespace sw
         const bool bEnemyMatch  = _listEnemyKind.size() == _listEnemyPosition.size();
         const bool bPickupMatch = _listPickup.size() == _listPickupPosition.size();
         const bool bSiteMatch   = _listSite.size() == _listSitePosition.size();
-        if ( bEnemyMatch == false || bPickupMatch == false || bSiteMatch == false || _goalFlag.isValid() == false )
+        const bool bListsMatch  = bEnemyMatch && bPickupMatch && bSiteMatch;
+        if ( bListsMatch == false || _goalFlag.isValid() == false )
         {
             SW_LOG_ERROR_ID( "Metroidvania.LayoutMismatch", "Metroidvania game mode: id and position lists differ in length (enemies %# / %#, pickups %# / %#, sites %# / %#) or the goal flag is empty - the game does not open",
                              _listEnemyKind.size(), _listEnemyPosition.size(), _listPickup.size(), _listPickupPosition.size(), _listSite.size(), _listSitePosition.size() );
@@ -127,9 +128,11 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _areaDataPath, _pAreas ) == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || acquireRequired( _areaDataPath, _pAreas ) == false )
             return false;
-        if ( validatePlacement() == false || populateTerrain() == false || populateEnemies( _listEnemy ) == false || _player.initialize( *_pCatalog ) == false )
+        const bool bWorldBuilt = validatePlacement() && populateTerrain() && populateEnemies( _listEnemy );
+        if ( bWorldBuilt == false || _player.initialize( *_pCatalog ) == false )
             return false;
         _graph = *_pAreas;
         _graph.resetState();
@@ -247,9 +250,10 @@ namespace sw
         const float32 facing   = static_cast<float32>( _motor.getFacing() );
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
-            const float2 offset   = enemy._position - position;
-            const bool   bInFront = offset._x * facing >= 0.0f;
-            if ( _deathRest.isSpawnAlive( enemy._spawnID ) && bInFront && offset.getLengthSquared() <= _playerReach * _playerReach )
+            const float2 offset        = enemy._position - position;
+            const bool   bInFront      = offset._x * facing >= 0.0f;
+            const bool   bAliveInFront = _deathRest.isSpawnAlive( enemy._spawnID ) && bInFront;
+            if ( bAliveInFront && offset.getLengthSquared() <= _playerReach * _playerReach )
                 hitEnemy( enemy );
         }
     }
@@ -289,6 +293,7 @@ namespace sw
                 enemy._startup.clear(); // 무너진 적의 준비 동작은 끊긴다
                 continue;
             }
+            const bool bReadyInReach = bInReach && enemy._cooldown.isActive() == false; // 쿨다운은 아래 갈래의 조건이 바꾸지 않는다
             if ( enemy._startup.update( step ) )
             {
                 enemy._cooldown.start( _enemyIntervalSeconds );
@@ -298,7 +303,7 @@ namespace sw
                 const MetroidvaniaDefenseOutcome defense = _player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f );
                 getSoundQueue().queueEvent( _arrDefenseSound[defense._result] );
             }
-            else if ( bInReach && enemy._startup.isActive() == false && enemy._cooldown.isActive() == false )
+            else if ( bReadyInReach && enemy._startup.isActive() == false )
             {
                 enemy._startup.start( _enemyStartupSeconds );
             }
@@ -467,7 +472,10 @@ namespace sw
     void MetroidvaniaGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( MetroidvaniaGameModeComponentInternal::kStateFormat );
-        if ( io.isOk() == false || io.check( io.isWriting() || ( _pCatalog != nullptr && _pItemCatalog != nullptr && _pAreas != nullptr ) ) == false )
+        if ( io.isOk() == false )
+            return;
+        const bool bCatalogsBound = _pCatalog != nullptr && _pItemCatalog != nullptr && _pAreas != nullptr;
+        if ( io.check( io.isWriting() || bCatalogsBound ) == false )
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         vector<hashed_string> listVisited;
@@ -491,7 +499,9 @@ namespace sw
         { return loadout.initialize( *_pCatalog, *_pItemCatalog ); } ) &&
                            io.valueInitialized( _player, [this]( MetroidvaniaDuelist& player )
         { return player.initialize( *_pCatalog ); } );
-        if ( bRead == false || ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false ) )
+        if ( bRead == false )
+            return;
+        if ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false )
             return;
         io.value( _flags );
         io.list( listVisited );

@@ -490,7 +490,9 @@ namespace sw
         {
             const bool bFree = bAsIfFree || fighter._state == FighterState::Neutral || fighter._state == FighterState::Sidestep ||
                                fighter._state == FighterState::Jump;
-            if ( bFree == false || ( move._bStringOnly && isUpcomingCancelTarget( player, moveIndex ) == false ) )
+            if ( bFree == false )
+                return false;
+            if ( move._bStringOnly && isUpcomingCancelTarget( player, moveIndex ) == false )
                 return false;
             const FighterPosture posture =
                 fighter._bAirborne == SW_TRUE ? FighterPosture::Airborne : ( fighter._state == FighterState::Sidestep ? FighterPosture::Standing : fighter._posture );
@@ -509,7 +511,8 @@ namespace sw
             return false;
         if ( move._bRageArt && fighter._bRage == SW_FALSE )
             return false;
-        if ( move._bHeatBurst && ( _settings._bHeatEnabled == SW_FALSE || fighter._bHeatUsed == SW_TRUE ) )
+        const bool bHeatUnavailable = _settings._bHeatEnabled == SW_FALSE || fighter._bHeatUsed == SW_TRUE;
+        if ( move._bHeatBurst && bHeatUnavailable )
             return false;
         return true;
     }
@@ -532,9 +535,9 @@ namespace sw
                 continue;
             }
             // 기반 `InputCommandBuffer::findCompleted` 와 같은 규칙이다. 우선도가 높은 것을 고르고, 같으면 단계가 많은 것을 고른다.
-            const InputCommand& best = fighter._pDef->_listMove[static_cast<size_t>( *bestIndex )]._command;
-            if ( move._command._priority > best._priority ||
-                 ( move._command._priority == best._priority && move._command._listStep.size() > best._listStep.size() ) )
+            const InputCommand& best                  = fighter._pDef->_listMove[static_cast<size_t>( *bestIndex )]._command;
+            const bool          bLongerAtSamePriority = move._command._priority == best._priority && move._command._listStep.size() > best._listStep.size();
+            if ( move._command._priority > best._priority || bLongerAtSamePriority )
                 bestIndex = moveIndex;
         }
         return bestIndex;
@@ -756,8 +759,9 @@ namespace sw
 
     bool FightingMatch::setFighterHealth( int32 player, int32 health )
     {
-        const bool bKnownPlayer = 0 <= player && player < kPlayerCount && _arrFighter[player]._pDef != nullptr;
-        if ( bKnownPlayer == false || health < 0 || health > _arrFighter[player]._pDef->_health )
+        const bool bKnownPlayer   = 0 <= player && player < kPlayerCount && _arrFighter[player]._pDef != nullptr;
+        const bool bHealthInRange = bKnownPlayer && 0 <= health && health <= _arrFighter[player]._pDef->_health;
+        if ( bHealthInRange == false )
         {
             SW_LOG_ERROR_ID( "FightingMatch.FighterHealthOutOfRange", "Fighter %# cannot have health %# - it is outside the definition", player, health );
             return false;
@@ -800,7 +804,8 @@ namespace sw
                 break;
             }
         }
-        if ( pMove->_frame._height == AttackHeight::Throw && ( other._bAirborne == SW_TRUE || other._state == FighterState::Juggle ) )
+        const bool bOtherInAir = other._bAirborne == SW_TRUE || other._state == FighterState::Juggle;
+        if ( pMove->_frame._height == AttackHeight::Throw && bOtherInAir )
             return false; // 공중에 있는 상대는 잡을 수 없다
 
         // 허트 캡슐은 바닥 원(반지름)과 높이 구간으로 만든다. 높이는 자세와 상태로 정한다.

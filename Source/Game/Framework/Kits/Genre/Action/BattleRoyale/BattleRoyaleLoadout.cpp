@@ -49,7 +49,9 @@ namespace sw
 
     bool BattleRoyaleLoadout::tryEquipBackpack( const hashed_string& itemID, Inventory& inoutInventory )
     {
-        if ( itemID.empty() == false && ( _pItemCatalog == nullptr || _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( itemID ) == nullptr ) )
+        const bool bNamed         = itemID.empty() == false;
+        const bool bKnownBackpack = bNamed && _pItemCatalog != nullptr && _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( itemID ) != nullptr;
+        if ( bNamed && bKnownBackpack == false )
             return false;
         const float32 limit = computeCarryLimit( itemID );
         if ( inoutInventory.computeWeight() > limit )

@@ -307,7 +307,8 @@ namespace sw
         target._revive.reset();
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
         // 처치(`handleDeath`)와 같은 규칙이다. 자기 자신을 기절시킨 것은 세지 않는다.
-        if ( instigator.has_value() && isValidPlayer( *instigator ) && isHostileTeam( _listPlayer[static_cast<size_t>( *instigator )]._team, target._team ) )
+        const bool bValidInstigator = instigator.has_value() && isValidPlayer( *instigator );
+        if ( bValidInstigator && isHostileTeam( _listPlayer[static_cast<size_t>( *instigator )]._team, target._team ) )
             ++_listPlayer[static_cast<size_t>( *instigator )]._knocks;
         pushEvent( BattleRoyaleEvent::Kind::PlayerDowned, player, instigator, target._team, 0 );
         resolveTeamWipe( target._team );
@@ -325,7 +326,8 @@ namespace sw
                 other._revivingTarget = constant::invalid_index::kInt32;
         }
         target._revive.reset();
-        if ( killer.has_value() && isValidPlayer( *killer ) && isHostileTeam( _listPlayer[static_cast<size_t>( *killer )]._team, target._team ) )
+        const bool bValidKiller = killer.has_value() && isValidPlayer( *killer );
+        if ( bValidKiller && isHostileTeam( _listPlayer[static_cast<size_t>( *killer )]._team, target._team ) )
             ++_listPlayer[static_cast<size_t>( *killer )]._kills;
         _matchState.reportKill( player, killer );
         pushEvent( BattleRoyaleEvent::Kind::PlayerKilled, player, killer, target._team, countRemainingPlayers() );
@@ -449,8 +451,12 @@ namespace sw
             BattleRoyalePlayer& player = _listPlayer[index];
             int32               team   = player._team;
             io.value( team );
-            if ( io.isReading() && io.check( _matchState.findTeam( team ) != nullptr && initializePlayer( player, team, static_cast<int32>( index ) ) ) == false )
-                return;
+            if ( io.isReading() )
+            {
+                const bool bPlayerRestored = _matchState.findTeam( team ) != nullptr && initializePlayer( player, team, static_cast<int32>( index ) );
+                if ( io.check( bPlayerRestored ) == false )
+                    return;
+            }
             io.value( player._healthMachine );
             io.value( player._revive ); // 부활 진행(붙은 팀원과 붙은 순서, 진행량, 시계)
             if ( io.isOk() == false )
@@ -473,7 +479,11 @@ namespace sw
             io.value( player._knocks );
             io.value( player._downedBy );
             io.value( player._revivingTarget );
-            if ( io.check( 0 <= player._kills && 0 <= player._knocks && -1 <= player._downedBy && player._downedBy < playerLimit && -1 <= player._revivingTarget && player._revivingTarget < playerLimit ) == false )
+            const bool bCountsValid   = 0 <= player._kills && 0 <= player._knocks;
+            const bool bDownedByValid = -1 <= player._downedBy && player._downedBy < playerLimit;
+            const bool bRevivingValid = -1 <= player._revivingTarget && player._revivingTarget < playerLimit;
+            const bool bPlayerValid   = bCountsValid && bDownedByValid && bRevivingValid;
+            if ( io.check( bPlayerValid ) == false )
                 return;
         }
     }

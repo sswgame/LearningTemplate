@@ -110,7 +110,8 @@ namespace sw
             return;
         // 커서 타일은 포인터 위치로 정하고, 누르는 것은 액션이 정한다. 도로 도구는 누르는 동안 끌어서 잇는다.
         const bool bRoadTool = findSelectedBuilding( director ) == nullptr;
-        if ( inputMap.wasActionPressed( _placeAction ) || ( bRoadTool && inputMap.isActionDown( _placeAction ) ) )
+        const bool bRoadDrag = bRoadTool && inputMap.isActionDown( _placeAction );
+        if ( inputMap.wasActionPressed( _placeAction ) || bRoadDrag )
             placeSelected( director );
         if ( inputMap.wasActionTriggered( _demolishAction ) && director.submitDemolish( _cursorTile ) )
             SW_LOG_INFO_ID( "City.Demolished", "[City] demolished (%#, %#)", _cursorTile._x, _cursorTile._y );

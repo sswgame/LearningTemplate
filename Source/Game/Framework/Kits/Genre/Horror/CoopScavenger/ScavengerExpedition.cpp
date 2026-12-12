@@ -121,7 +121,8 @@ namespace sw
 
     ScavengerActionResult ScavengerExpedition::routeTo( const hashed_string& moonID )
     {
-        if ( _phase != ScavengerPhase::InOrbit || _pCatalog == nullptr || isEnded() )
+        const bool bInOrbit = _phase == ScavengerPhase::InOrbit && _pCatalog != nullptr;
+        if ( bInOrbit == false || isEnded() )
             return ScavengerActionResult::WrongPhase;
         const ScavengerMoonDef* pMoon = _pCatalog->findMoon( moonID );
         if ( pMoon == nullptr )
@@ -137,7 +138,8 @@ namespace sw
 
     ScavengerActionResult ScavengerExpedition::land()
     {
-        if ( _phase != ScavengerPhase::InOrbit || _pMoon == nullptr || isEnded() )
+        const bool bOverMoon = _phase == ScavengerPhase::InOrbit && _pMoon != nullptr;
+        if ( bOverMoon == false || isEnded() )
             return ScavengerActionResult::WrongPhase;
         const ScavengerCatalog& catalog = *_pCatalog;
         _phase                          = ScavengerPhase::Landed;

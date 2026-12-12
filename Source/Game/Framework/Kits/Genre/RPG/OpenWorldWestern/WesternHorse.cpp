@@ -201,7 +201,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 품종이 다르면 그 품종으로 열어 게이지 설정을 맞춘다(값은 아래에서 덮어쓴다).
-        if ( io.isReading() && ( _pDef == nullptr || _pDef->_id != horseID ) && io.check( initialize( *_pCatalog, *_pItemCatalog, horseID, 1 ) ) == false )
+        const bool bOtherBreed = io.isReading() && ( _pDef == nullptr || _pDef->_id != horseID );
+        if ( bOtherBreed && io.check( initialize( *_pCatalog, *_pItemCatalog, horseID, 1 ) ) == false )
             return;
         io.reflected( *this ); // 난수 · 체력 · 스태미나 게이지도 반사 칸이다
         if ( io.isWriting() || io.isOk() == false )

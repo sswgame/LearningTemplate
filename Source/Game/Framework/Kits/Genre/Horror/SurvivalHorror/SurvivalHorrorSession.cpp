@@ -64,7 +64,9 @@ namespace sw
                 {
                     hashed_string name = io.isWriting() ? listName[index] : hashed_string{};
                     io.value( name );
-                    if ( io.isReading() && ( io.isOk() == false || io.check( uniqueName.insert( name ).second ) == false ) )
+                    if ( io.isReading() == false )
+                        continue;
+                    if ( io.isOk() == false || io.check( uniqueName.insert( name ).second ) == false )
                         return;
                 }
             }
@@ -91,7 +93,9 @@ namespace sw
                     int32         value = io.isWriting() ? mapNameToCount.find( name )->second : 0;
                     io.value( name );
                     io.value( value );
-                    if ( io.isReading() && ( io.isOk() == false || io.check( mapNameToCount.emplace( name, value ).second ) == false ) )
+                    if ( io.isReading() == false )
+                        continue;
+                    if ( io.isOk() == false || io.check( mapNameToCount.emplace( name, value ).second ) == false )
                         return;
                 }
             }
@@ -299,10 +303,12 @@ namespace sw
     {
         const GridItem* pItem = _pInventory->findInstance( instanceID );
         // 죽은 뒤에 약을 먹어 되살아나지 않는다.
-        if ( pItem == nullptr || _pCatalog == nullptr || isDead() )
+        const bool bItemKnown = pItem != nullptr && _pCatalog != nullptr;
+        if ( bItemKnown == false || isDead() )
             return false;
-        const SurvivalHorrorItemFragment* pDef = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( pItem->_itemID );
-        if ( pDef == nullptr || ( pDef->_healAmount <= 0.0f && pDef->_sanityAmount <= 0.0f && pDef->_batteryAmount <= 0.0f ) )
+        const SurvivalHorrorItemFragment* pDef      = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( pItem->_itemID );
+        const bool                        bNoEffect = pDef != nullptr && pDef->_healAmount <= 0.0f && pDef->_sanityAmount <= 0.0f && pDef->_batteryAmount <= 0.0f;
+        if ( pDef == nullptr || bNoEffect )
             return false;
         const float32 maxHealth = _pCatalog->getRules()._maxHealth;
         _health                 = MathUtil::min( maxHealth, _health + pDef->_healAmount );

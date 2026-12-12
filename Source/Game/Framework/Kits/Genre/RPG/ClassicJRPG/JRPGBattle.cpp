@@ -670,8 +670,9 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 카탈로그 · 파티 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
-        const size_t memberCount = _pParty != nullptr ? static_cast<size_t>( _pParty->getMemberCount() ) : 0;
-        if ( io.check( _listCommand.size() == memberCount && _listDefending.size() == memberCount && _comboPoints <= _settings._comboMax ) == false )
+        const size_t memberCount      = _pParty != nullptr ? static_cast<size_t>( _pParty->getMemberCount() ) : 0;
+        const bool   bListsMatchParty = _listCommand.size() == memberCount && _listDefending.size() == memberCount;
+        if ( io.check( bListsMatchParty && _comboPoints <= _settings._comboMax ) == false )
             return;
         for ( const JRPGEnemyState& enemy : _listEnemy )
         {

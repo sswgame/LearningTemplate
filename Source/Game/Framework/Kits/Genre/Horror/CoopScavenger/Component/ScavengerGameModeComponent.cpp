@@ -343,8 +343,9 @@ namespace sw
             size_t                nearestStep = 0;
             for ( int32 player = 0; player < _expedition.getCrewCount(); ++player )
             {
-                const ScavengerCrewMember& member = *_expedition.findCrewMember( player );
-                if ( member.isDead() || member._areaID == ship || facility.getGraph().findPath( threat._areaID, member._areaID, facility.getFlags(), listArea ) == false )
+                const ScavengerCrewMember& member      = *_expedition.findCrewMember( player );
+                const bool                 bInFacility = member.isDead() == false && member._areaID != ship;
+                if ( bInFacility == false || facility.getGraph().findPath( threat._areaID, member._areaID, facility.getFlags(), listArea ) == false )
                     continue;
                 if ( nearestStep != 0 && listArea.size() >= nearestStep )
                     continue;
@@ -530,7 +531,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 원정은 지갑 · 깃발 · 창고를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 원정에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        if ( io.isReading() && ( _pCatalog == nullptr || initializeExpedition() == false ) )
+        const bool bRestoreFailed = io.isReading() && ( _pCatalog == nullptr || initializeExpedition() == false );
+        if ( bRestoreFailed )
         {
             SW_LOG_ERROR_ID( "Scavenger.StateNeedsCatalog", "Scavenger game mode: state read before the catalog is bound - refused" );
             io.fail();

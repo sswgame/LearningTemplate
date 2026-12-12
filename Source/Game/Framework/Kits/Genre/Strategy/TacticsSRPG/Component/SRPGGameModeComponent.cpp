@@ -37,9 +37,11 @@ namespace sw
 
     bool SRPGGameModeComponent::initializeField( SRPGBattlefield& outField ) const
     {
-        const bool bPlayersMatch = _listPlayerUnit.size() == _listPlayerCell.size();
-        const bool bEnemiesMatch = _listEnemyUnit.size() == _listEnemyCell.size();
-        if ( bPlayersMatch == false || bEnemiesMatch == false || _listPlayerUnit.empty() || _listEnemyUnit.empty() )
+        const bool bPlayersMatch    = _listPlayerUnit.size() == _listPlayerCell.size();
+        const bool bEnemiesMatch    = _listEnemyUnit.size() == _listEnemyCell.size();
+        const bool bBothTeamsFilled = _listPlayerUnit.empty() == false && _listEnemyUnit.empty() == false;
+        const bool bLayoutValid     = bPlayersMatch && bEnemiesMatch && bBothTeamsFilled;
+        if ( bLayoutValid == false )
         {
             SW_LOG_ERROR_ID( "SRPG.LayoutMismatch", "SRPG game mode: unit and cell lists must be non-empty and of equal length (player %# / %#, enemy %# / %#) - the battle does not open",
                              _listPlayerUnit.size(), _listPlayerCell.size(), _listEnemyUnit.size(), _listEnemyCell.size() );
@@ -121,9 +123,10 @@ namespace sw
                 _selectedUnit = *cellUnit;
             return bSelectable;
         }
-        const SRPGUnit* pSelected = _field.findUnit( _selectedUnit );
-        const SRPGUnit* pTarget   = cellUnit.has_value() ? _field.findUnit( *cellUnit ) : nullptr;
-        bool            bChanged  = false;
+        const SRPGUnit* pSelected  = _field.findUnit( _selectedUnit );
+        const SRPGUnit* pTarget    = cellUnit.has_value() ? _field.findUnit( *cellUnit ) : nullptr;
+        bool            bChanged   = false;
+        const bool      bBothUnits = pTarget != nullptr && pSelected != nullptr;
         if ( cellUnit == _selectedUnit )
         {
             // 제자리에서 다시 고르면 대기 — 행동을 끝낸다.
@@ -131,7 +134,7 @@ namespace sw
             _selectedUnit = constant::invalid_index::kInt32;
             bChanged      = true;
         }
-        else if ( pTarget != nullptr && pSelected != nullptr && isHostileTeam( pSelected->_team, pTarget->_team ) )
+        else if ( bBothUnits && isHostileTeam( pSelected->_team, pTarget->_team ) )
         {
             bChanged = attackCell( cell, *cellUnit );
             if ( bChanged == false )

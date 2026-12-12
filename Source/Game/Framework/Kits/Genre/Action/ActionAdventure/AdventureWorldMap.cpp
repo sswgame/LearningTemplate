@@ -114,8 +114,11 @@ namespace sw
                 continue; // 데이터에서 빠진 표지
             const size_t index = static_cast<size_t>( *found );
             // 마친 사당은 찾은 것이고, 사당만 마칠 수 있다. 같은 표지가 두 번 실리지 않는다.
-            const bool bShrine = _catalog.getAt( index )._kind == AdventureLandmarkKind::Shrine;
-            if ( io.check( VectorUtil::contains( listSeenIndex, *found ) == false && ( bCompleted == SW_FALSE || ( bShrine && bActivated == SW_TRUE ) ) ) == false )
+            const bool bShrine          = _catalog.getAt( index )._kind == AdventureLandmarkKind::Shrine;
+            const bool bFirstSeen       = VectorUtil::contains( listSeenIndex, *found ) == false;
+            const bool bActivatedShrine = bShrine && bActivated == SW_TRUE;
+            const bool bCompletionValid = bCompleted == SW_FALSE || bActivatedShrine;
+            if ( io.check( bFirstSeen && bCompletionValid ) == false )
                 return;
             listSeenIndex.push_back( *found );
             listActivated[index] = bActivated;

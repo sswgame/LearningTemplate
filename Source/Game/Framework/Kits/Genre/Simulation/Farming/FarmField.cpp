@@ -80,8 +80,9 @@ namespace sw
         if ( tile.hasCrop() == false )
             return tile._growth == 0 && tile._bReady == SW_FALSE && tile._bWithered == SW_FALSE;
         // 모르는 작물은 `advanceDay` 가 건너뛰고 `harvest` 가 거절해 타일이 영영 막힌다. 다 자란 표시는 자란 날로 번다.
-        const CropDef* pCrop = findCropDef( tile );
-        if ( pCrop == nullptr || tile._bTilled == SW_FALSE || tile._growth > pCrop->_growthDays )
+        const CropDef* pCrop       = findCropDef( tile );
+        const bool     bTilledCrop = pCrop != nullptr && tile._bTilled != SW_FALSE;
+        if ( bTilledCrop == false || tile._growth > pCrop->_growthDays )
             return false;
         return tile._bReady == SW_FALSE || ( tile._bWithered == SW_FALSE && tile._growth >= pCrop->_growthDays );
     }

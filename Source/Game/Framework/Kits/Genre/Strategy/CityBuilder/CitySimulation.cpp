@@ -135,10 +135,12 @@ namespace sw
             {
                 if ( walker._bAlive == SW_FALSE )
                     return true;
-                const bool bHomeAlive   = walker._homeBuilding >= 0 && listBuilding[static_cast<size_t>( walker._homeBuilding )]._bAlive != SW_FALSE;
-                const bool bTargetAlive = walker._targetBuilding < 0 || listBuilding[static_cast<size_t>( walker._targetBuilding )]._bAlive != SW_FALSE;
-                const bool bTilesValid  = topology.isInside( walker._tile ) && topology.isInside( walker._nextTile ) && ( walker._previousTile == int2{ -1, -1 } || topology.isInside( walker._previousTile ) );
-                if ( bHomeAlive == false || bTargetAlive == false || bTilesValid == false || walker._progress < 0.0f || 1.0f <= walker._progress )
+                const bool bHomeAlive       = walker._homeBuilding >= 0 && listBuilding[static_cast<size_t>( walker._homeBuilding )]._bAlive != SW_FALSE;
+                const bool bTargetAlive     = walker._targetBuilding < 0 || listBuilding[static_cast<size_t>( walker._targetBuilding )]._bAlive != SW_FALSE;
+                const bool bTilesValid      = topology.isInside( walker._tile ) && topology.isInside( walker._nextTile ) && ( walker._previousTile == int2{ -1, -1 } || topology.isInside( walker._previousTile ) );
+                const bool bLinksValid      = bHomeAlive && bTargetAlive && bTilesValid;
+                const bool bProgressInvalid = walker._progress < 0.0f || 1.0f <= walker._progress;
+                if ( bLinksValid == false || bProgressInvalid )
                     return false;
                 for ( const int2& tile : walker._listPath )
                 {
@@ -1122,7 +1124,8 @@ namespace sw
             tileIO.value( tile._roadComponent );
             tileIO.value( tile._desirability );
             tileIO.value( tile._terrain );
-            if ( tileIO.isReading() && tileIO.check( tile._terrain < listTerrainRow.size() && listTerrainRow[tile._terrain] >= 0 ) )
+            const bool bTerrainKnown = tile._terrain < listTerrainRow.size() && listTerrainRow[tile._terrain] >= 0;
+            if ( tileIO.isReading() && tileIO.check( bTerrainKnown ) )
                 tile._terrain = static_cast<uint8>( listTerrainRow[tile._terrain] );
             tileIO.value( tile._bRoad );
         },
@@ -1179,11 +1182,16 @@ namespace sw
             io.value( walker._cargoAmount );
             io.enumValue( walker._kind, CityWalkerKind::Cart );
             io.value( walker._service );
-            if ( io.isReading() && io.check( constant::invalid_index::kInt32 <= walker._service && walker._service < static_cast<int32>( listServiceRow.size() ) ) && walker._service >= 0 )
+            const bool bServiceInRange = constant::invalid_index::kInt32 <= walker._service && walker._service < static_cast<int32>( listServiceRow.size() );
+            const bool bServiceRead    = io.isReading() && io.check( bServiceInRange );
+            if ( bServiceRead && walker._service >= 0 )
                 walker._service = listServiceRow[static_cast<size_t>( walker._service )];
             io.flag( walker._bReturning );
             io.flag( walker._bAlive );
-            if ( io.check( constant::invalid_index::kInt32 <= walker._homeBuilding && walker._homeBuilding < buildingCount && constant::invalid_index::kInt32 <= walker._targetBuilding && walker._targetBuilding < buildingCount && 0 <= walker._cargoAmount ) && io.isReading() )
+            const bool bHomeInRange   = constant::invalid_index::kInt32 <= walker._homeBuilding && walker._homeBuilding < buildingCount;
+            const bool bTargetInRange = constant::invalid_index::kInt32 <= walker._targetBuilding && walker._targetBuilding < buildingCount;
+            const bool bLinksInRange  = bHomeInRange && bTargetInRange && 0 <= walker._cargoAmount;
+            if ( io.check( bLinksInRange ) && io.isReading() )
                 io.check( CitySimulationInternal::isWalkerValid( walker, _listBuilding, _topology ) );
         } );
         io.reflected( *this );        // 도시 수 칸 · 걸음 타이머 · 난수 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 타일 · 건물 · 일꾼은 크기 맞춤 · 정의 포인터 · 행 번호 옮기기가 든 손 본문이다.

@@ -85,8 +85,9 @@ namespace sw
         vector<WesternDeedComponent*> listDeed;
         for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
         {
-            const GameObject* pOwner = pDeed->getOwner();
-            if ( pOwner != nullptr && pOwner->isActiveInHierarchy() && pOwner->getPrimarySceneComponent() != nullptr && pDeed->canUse() )
+            const GameObject* pOwner  = pDeed->getOwner();
+            const bool        bPlaced = pOwner != nullptr && pOwner->isActiveInHierarchy() && pOwner->getPrimarySceneComponent() != nullptr;
+            if ( bPlaced && pDeed->canUse() )
                 listDeed.push_back( pDeed );
         }
         // 방문 순서를 약속하지 않으므로 같은 거리의 자리를 id 로 정해 둔다.

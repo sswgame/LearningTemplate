@@ -160,7 +160,8 @@ namespace sw
     bool KartRace::initialize( const KartRaceRules& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
                                const ProjectileCatalog* pProjectileCatalog )
     {
-        if ( settings._bItems && ( pItemCatalog == nullptr || pRankTableCatalog == nullptr || pProjectileCatalog == nullptr ) )
+        const bool bCatalogsGiven = pItemCatalog != nullptr && pRankTableCatalog != nullptr && pProjectileCatalog != nullptr;
+        if ( settings._bItems && bCatalogsGiven == false )
         {
             SW_LOG_ERROR_ID( "KartRace.ItemCatalogMissing", "KartRace: refused - items are on but the item catalog (%#), the rank tables (%#) or the projectile catalog (%#) is missing",
                              pItemCatalog != nullptr ? "given" : "missing", pRankTableCatalog != nullptr ? "given" : "missing", pProjectileCatalog != nullptr ? "given" : "missing" );
@@ -454,9 +455,12 @@ namespace sw
             }
         };
         passCheckpoints();
-        while ( bPassedForward == false && kart._nextCheckpoint > 0 && _pTrack->computeGateCrossing( kart._nextCheckpoint, kart._previousPosition, position ) < 0 )
+        if ( bPassedForward == false ) // 뒤로 세는 반복은 이 값을 바꾸지 않는다
         {
-            --kart._nextCheckpoint;
+            while ( kart._nextCheckpoint > 0 && _pTrack->computeGateCrossing( kart._nextCheckpoint, kart._previousPosition, position ) < 0 )
+            {
+                --kart._nextCheckpoint;
+            }
         }
         const int32 finishCrossing         = _pTrack->computeGateCrossing( 0, kart._previousPosition, position );
         const bool  bCrossedFinishBackward = finishCrossing < 0 && kart._nextCheckpoint == 0 && kart._lap > 0 && kart._bFinished == SW_FALSE;
@@ -492,7 +496,9 @@ namespace sw
                 _bestLapTime.reset();
                 for ( const KartRacer& other : _listRacer )
                 {
-                    if ( other._bestLapTime.has_value() && ( _bestLapTime.has_value() == false || *other._bestLapTime < *_bestLapTime ) )
+                    if ( other._bestLapTime.has_value() == false )
+                        continue;
+                    if ( _bestLapTime.has_value() == false || *other._bestLapTime < *_bestLapTime )
                         _bestLapTime = other._bestLapTime;
                 }
             }
@@ -632,7 +638,8 @@ namespace sw
 
     bool KartRace::useItem( int32 racer )
     {
-        if ( isValidRacer( racer ) == false || _pItemCatalog == nullptr || _phase != MatchPhase::InProgress )
+        const bool bItemUser = isValidRacer( racer ) && _pItemCatalog != nullptr;
+        if ( bItemUser == false || _phase != MatchPhase::InProgress )
             return false;
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( kart._bFinished == SW_TRUE ) // 들어온 차는 경기 밖이다 — 남은 차를 맞히지 않는다

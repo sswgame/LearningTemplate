@@ -51,7 +51,8 @@ namespace sw
 
     bool SurvivalHorrorGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _areaGraph, _pGraphAsset ) == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || acquireRequired( _areaGraph, _pGraphAsset ) == false )
             return false;
         if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset ) == false || initializeSession() == false )
             return false;
@@ -107,8 +108,9 @@ namespace sw
     {
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            const SurvivalHorrorSpot& place = _stage._listSpot[spot];
-            if ( place._kind == SurvivalHorrorSpotKind::Monster && place._area == _session.getCurrentArea() && isSpotUsed( spot ) == false )
+            const SurvivalHorrorSpot& place        = _stage._listSpot[spot];
+            const bool                bMonsterHere = place._kind == SurvivalHorrorSpotKind::Monster && place._area == _session.getCurrentArea();
+            if ( bMonsterHere && isSpotUsed( spot ) == false )
                 (void)_session.witnessMonster( place._id ); // 깎인 양은 이벤트로 온다
         }
     }
@@ -130,9 +132,10 @@ namespace sw
         float32 best    = _useRadius;
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            const SurvivalHorrorSpot& place    = _stage._listSpot[spot];
-            const float32             distance = ( place._position - _playerPosition ).getLength();
-            if ( place._area != _session.getCurrentArea() || isSpotUsed( spot ) || distance > best )
+            const SurvivalHorrorSpot& place       = _stage._listSpot[spot];
+            const float32             distance    = ( place._position - _playerPosition ).getLength();
+            const bool                bUsableHere = place._area == _session.getCurrentArea() && isSpotUsed( spot ) == false;
+            if ( bUsableHere == false || distance > best )
                 continue;
             best    = distance;
             nearest = spot;
@@ -167,8 +170,10 @@ namespace sw
             }
             case SurvivalHorrorSpotKind::DialLock:
             {
-                const LockDef* const pLock = _pCatalog->findLock( spot._id );
-                if ( pLock != nullptr && pLock->isDial() && ( spot._clue.empty() || _session.hasClue( spot._clue ) ) )
+                const LockDef* const pLock      = _pCatalog->findLock( spot._id );
+                const bool           bDialLock  = pLock != nullptr && pLock->isDial();
+                const bool           bCodeKnown = spot._clue.empty() || _session.hasClue( spot._clue );
+                if ( bDialLock && bCodeKnown )
                     (void)_session.enterDialCode( spot._id, pLock->_listDigit ); // 단서가 번호를 알려 준다
                 break;
             }
@@ -377,8 +382,9 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 세션은 그래프 · 깃발 · 가방 · 상자를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 세션에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        const bool bBound = _pCatalog != nullptr && _pGraphAsset != nullptr && _pItemCatalog != nullptr;
-        if ( io.isReading() && ( bBound == false || initializeSession() == false ) )
+        const bool bBound         = _pCatalog != nullptr && _pGraphAsset != nullptr && _pItemCatalog != nullptr;
+        const bool bRestoreFailed = io.isReading() && ( bBound == false || initializeSession() == false );
+        if ( bRestoreFailed )
         {
             SW_LOG_ERROR_ID( "SurvivalHorror.StateNeedsCatalog", "Survival horror game mode: state read before the catalog and the area graph are bound - refused" );
             io.fail();

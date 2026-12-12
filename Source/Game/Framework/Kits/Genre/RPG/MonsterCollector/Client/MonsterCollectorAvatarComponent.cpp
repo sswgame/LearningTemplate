@@ -212,11 +212,12 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::updateHUD( const MonsterCollectorGameModeComponent& director )
     {
-        using Internal                                = MonsterCollectorAvatarComponentInternal;
-        GameObject* const                    pOwner   = getOwner();
-        const MonsterCollectorCatalog* const pCatalog = director.findCatalog();
-        const MonsterInstance* const         pLead    = director.findLead();
-        if ( pOwner == nullptr || pCatalog == nullptr || pLead == nullptr )
+        using Internal                                  = MonsterCollectorAvatarComponentInternal;
+        GameObject* const                    pOwner     = getOwner();
+        const MonsterCollectorCatalog* const pCatalog   = director.findCatalog();
+        const MonsterInstance* const         pLead      = director.findLead();
+        const bool                           bLeadKnown = pCatalog != nullptr && pLead != nullptr;
+        if ( pOwner == nullptr || bLeadKnown == false )
             return;
         if ( _hudViewModel == nullptr )
             _hudViewModel = make_unique<MonsterCollectorHUDViewModel>();

@@ -131,9 +131,10 @@ namespace sw
                 int32 weakest = 0;
                 for ( int32 memberIndex = 1; memberIndex < party.getMemberCount(); ++memberIndex )
                 {
-                    const JRPGMember& member  = party.getMember( memberIndex );
-                    const JRPGMember& current = party.getMember( weakest );
-                    if ( member.isAlive() && ( current.isAlive() == false || member._hp < current._hp ) )
+                    const JRPGMember& member   = party.getMember( memberIndex );
+                    const JRPGMember& current  = party.getMember( weakest );
+                    const bool        bLowerHP = current.isAlive() == false || member._hp < current._hp;
+                    if ( member.isAlive() && bLowerHP )
                         weakest = memberIndex;
                 }
                 return weakest;

@@ -53,7 +53,8 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            if ( io.check( _pWesternCatalog != nullptr && _pItemCatalog != nullptr && _pWesternCatalog->findRegion( _regionID.key() ) != nullptr ) == false )
+            const bool bRegionKnown = _pWesternCatalog != nullptr && _pItemCatalog != nullptr && _pWesternCatalog->findRegion( _regionID.key() ) != nullptr;
+            if ( io.check( bRegionKnown ) == false )
                 return;
             _outlaw.relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         }
@@ -217,10 +218,11 @@ namespace sw
 
     void WesternGameModeComponent::updateLawSight()
     {
-        GameObjectManager*    pManager = getObjectManager();
-        const PawnComponent*  pPawn    = findPlayerPawn();
-        const SceneComponent* pRoot    = pPawn != nullptr && pPawn->getOwner() != nullptr ? pPawn->getOwner()->getPrimarySceneComponent() : nullptr;
-        if ( pManager == nullptr || pRoot == nullptr || _outlaw.getWantedLevel() <= 0 )
+        GameObjectManager*    pManager      = getObjectManager();
+        const PawnComponent*  pPawn         = findPlayerPawn();
+        const SceneComponent* pRoot         = pPawn != nullptr && pPawn->getOwner() != nullptr ? pPawn->getOwner()->getPrimarySceneComponent() : nullptr;
+        const bool            bPlayerPlaced = pManager != nullptr && pRoot != nullptr;
+        if ( bPlayerPlaced == false || _outlaw.getWantedLevel() <= 0 )
             return;
         if ( TargetFilter::isSelectable( *pPawn->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
             _listWitness.clear();

@@ -45,9 +45,10 @@ namespace sw
 
     bool ConquestGameModeComponent::validateLayout() const
     {
-        const ConquestBuildingDef* const pBuilding  = _pCatalog->findBuilding( _startBuilding.key() );
-        const bool                       bTrainable = pBuilding != nullptr && VectorUtil::contains( pBuilding->_listTrainable, _trainUnit.key() );
-        if ( bTrainable && _pCatalog->findSite( _startSite.key() ) != nullptr && _pCatalog->findUnit( _trainUnit.key() ) != nullptr )
+        const ConquestBuildingDef* const pBuilding   = _pCatalog->findBuilding( _startBuilding.key() );
+        const bool                       bTrainable  = pBuilding != nullptr && VectorUtil::contains( pBuilding->_listTrainable, _trainUnit.key() );
+        const bool                       bStartKnown = _pCatalog->findSite( _startSite.key() ) != nullptr && _pCatalog->findUnit( _trainUnit.key() ) != nullptr;
+        if ( bTrainable && bStartKnown )
             return true;
         SW_LOG_ERROR_ID( "Conquest.LayoutUnusable",
                          "Conquest game mode: building '%#', site '%#' and unit '%#' must be in the catalog and the building must train the unit - the match does not open", _startBuilding.c_str(),

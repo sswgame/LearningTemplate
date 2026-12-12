@@ -49,7 +49,8 @@ namespace sw
 
     bool MetroidvaniaTrinketLoadout::grantCharm( const hashed_string& charmID )
     {
-        if ( _pCatalog == nullptr || isOwned( charmID ) || findTrinket( charmID ) == nullptr )
+        const bool bNotYetOwned = _pCatalog != nullptr && isOwned( charmID ) == false;
+        if ( bNotYetOwned == false || findTrinket( charmID ) == nullptr )
             return false;
         _listOwned.push_back( charmID );
         return true;

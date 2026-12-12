@@ -69,9 +69,11 @@ namespace sw
 
     bool MechArenaGameModeComponent::initializeWorld( MechArenaSimulation& outWorld ) const
     {
-        const bool bAllyMatch  = _listAllyMech.size() == _listAllySpawn.size();
-        const bool bEnemyMatch = _listEnemyMech.size() == _listEnemySpawn.size();
-        if ( bAllyMatch == false || bEnemyMatch == false || _listEnemyMech.empty() || _listPlayerMech.empty() )
+        const bool bAllyMatch       = _listAllyMech.size() == _listAllySpawn.size();
+        const bool bEnemyMatch      = _listEnemyMech.size() == _listEnemySpawn.size();
+        const bool bMechListsFilled = _listEnemyMech.empty() == false && _listPlayerMech.empty() == false;
+        const bool bLayoutValid     = bAllyMatch && bEnemyMatch && bMechListsFilled;
+        if ( bLayoutValid == false )
         {
             SW_LOG_ERROR_ID( "MechArena.LayoutMismatch", "Mech arena game mode: the player deck (%#) and the enemies must not be empty and mech and spawn lists must be of equal length (ally %# / %#, enemy %# / %#) - the match does not open",
                              _listPlayerMech.size(), _listAllyMech.size(), _listAllySpawn.size(), _listEnemyMech.size(), _listEnemySpawn.size() );
@@ -112,7 +114,8 @@ namespace sw
 
     bool MechArenaGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pMechs ) == false || acquireBoundCatalog( _pWeapons ) == false || acquireBoundCatalog( _pProjectiles ) == false || acquireRequired( _moveDataPath, _pMoves ) == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pMechs ) && acquireBoundCatalog( _pWeapons ) && acquireBoundCatalog( _pProjectiles );
+        if ( bCatalogsBound == false || acquireRequired( _moveDataPath, _pMoves ) == false )
             return false;
         if ( initializeWorld( _world ) == false )
             return false;
@@ -154,8 +157,9 @@ namespace sw
 
     float32 MechArenaGameModeComponent::computeHealthRatio( int32 pilot ) const
     {
-        const MechPilot* const pPilot = _world.findPilot( pilot );
-        if ( pPilot == nullptr || ( pPilot->_state != MechPilotState::Active && pPilot->_state != MechPilotState::Down ) )
+        const MechPilot* const pPilot        = _world.findPilot( pilot );
+        const bool             bPilotOnField = pPilot != nullptr && ( pPilot->_state == MechPilotState::Active || pPilot->_state == MechPilotState::Down );
+        if ( bPilotOnField == false )
             return 0.0f;
         return pPilot->_healthMachine.getHealthRatio();
     }

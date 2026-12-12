@@ -91,7 +91,8 @@ namespace sw
 
     bool MonsterInstance::isKnownTo( const MonsterCollectorCatalog& catalog ) const
     {
-        if ( catalog.findSpecies( _speciesID ) == nullptr || ( _natureID.empty() == false && catalog.findNature( _natureID ) == nullptr ) )
+        const bool bUnknownNature = _natureID.empty() == false && catalog.findNature( _natureID ) == nullptr;
+        if ( catalog.findSpecies( _speciesID ) == nullptr || bUnknownNature )
             return false;
         for ( const MonsterMoveSlot& slot : _arrMove )
         {

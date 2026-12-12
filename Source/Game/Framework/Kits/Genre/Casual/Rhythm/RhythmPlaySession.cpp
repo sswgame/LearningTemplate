@@ -244,7 +244,9 @@ namespace sw
             if ( io.check( cursor <= lane._listNoteIndex.size() && -1 <= lane._holdingNote ) == false )
                 return;
             // 누르고 있는 노트는 이 레인에서 방금 머리를 판정한 롱노트이다(`pressInternal`). 보통 노트나 아직 안 온 노트를 들면 끝 판정만 공짜로 받는다.
-            if ( lane._holdingNote >= 0 && io.check( cursor > 0 && lane._listNoteIndex[cursor - 1] == lane._holdingNote && _pChart->getNotes()[static_cast<size_t>( lane._holdingNote )]._bLong == SW_TRUE ) == false )
+            const bool bHoldsJudgedNote = lane._holdingNote >= 0 && cursor > 0 && lane._listNoteIndex[cursor - 1] == lane._holdingNote;
+            const bool bHoldsLongNote   = bHoldsJudgedNote && _pChart->getNotes()[static_cast<size_t>( lane._holdingNote )]._bLong == SW_TRUE;
+            if ( lane._holdingNote >= 0 && io.check( bHoldsLongNote ) == false )
                 return;
             lane._cursor = cursor;
             cursorSum += cursor;

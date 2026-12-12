@@ -183,7 +183,9 @@ namespace sw
         inoutMatch.collectKillerStimuli( _listStimulus );
         _perception.sense( killer._position, killer._forward, _listStimulus, nullptr, deltaTime );
         const bool bBusy = killer.canAct() == false || inoutMatch.isEnded();
-        if ( bBusy || handleDowned( inoutMatch, stage, deltaTime ) || chase( inoutMatch, stage, deltaTime ) )
+        if ( bBusy || handleDowned( inoutMatch, stage, deltaTime ) )
+            return;
+        if ( chase( inoutMatch, stage, deltaTime ) )
             return;
         patrol( inoutMatch, stage, deltaTime );
     }
@@ -283,7 +285,8 @@ namespace sw
     bool AsymmetricHorrorStage::populate( AsymmetricHorrorMatch& inoutMatch ) const
     {
         const bool bMissingPlace = _listSurvivorStart.empty() || _listGenerator.empty() || _listGate.empty();
-        if ( bMissingPlace || _halfExtent._x <= 0.0f || _halfExtent._y <= 0.0f )
+        const bool bEmptyExtent  = _halfExtent._x <= 0.0f || _halfExtent._y <= 0.0f;
+        if ( bMissingPlace || bEmptyExtent )
         {
             SW_LOG_ERROR_ID( "AsymmetricHorrorStage.Incomplete", "AsymmetricHorrorStage: the stage needs survivors (%#), generators (%#), gates (%#) and a positive half extent (%#, %#)",
                              _listSurvivorStart.size(), _listGenerator.size(), _listGate.size(), _halfExtent._x, _halfExtent._y );

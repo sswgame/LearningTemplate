@@ -200,7 +200,8 @@ namespace sw
         // 시작 전(개체 없음)의 나선 자리는 0 이다.
         if ( entry._listMonster.empty() )
             return entry._activeIndex == 0 && entry._bNeedsSwitch == false && entry._action._kind == MonsterActionKind::None;
-        if ( entry._activeIndex < 0 || entry._activeIndex >= static_cast<int32>( entry._listMonster.size() ) || canUseAction( team, entry._action ) == false )
+        const bool bActiveInRange = 0 <= entry._activeIndex && entry._activeIndex < static_cast<int32>( entry._listMonster.size() );
+        if ( bActiveInRange == false || canUseAction( team, entry._action ) == false )
             return false;
         if ( _result != MatchResult::Ongoing )
             return true;
@@ -720,7 +721,10 @@ namespace sw
     {
         int32 stage = 0 <= team && team < kTeamCount ? getStage( team, stat ) : 0;
         // 급소는 쓰는 쪽의 떨어진 공격과 받는 쪽의 오른 방어를 무시한다.
-        if ( bCritical && ( ( bAttacker && stage < 0 ) || ( bAttacker == false && stage > 0 ) ) )
+        const bool bLoweredAttack = bAttacker && stage < 0;
+        const bool bRaisedDefense = bAttacker == false && stage > 0;
+        const bool bIgnoredStage  = bLoweredAttack || bRaisedDefense;
+        if ( bCritical && bIgnoredStage )
             stage = 0;
         return MathUtil::max( 1, static_cast<int32>( static_cast<float32>( monster.getStat( stat ) ) * computeStageMultiplier( getRules(), stage ) ) );
     }

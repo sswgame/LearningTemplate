@@ -68,9 +68,10 @@ namespace sw
 
     bool KartTrack::initialize( const KartTrackDef& def, const SplinePath& spline )
     {
-        _def    = def;
-        _spline = spline;
-        if ( spline.isClosed() == false || spline.isValid() == false || def._width <= 0.0f )
+        _def                   = def;
+        _spline                = spline;
+        const bool bClosedLoop = spline.isClosed() && spline.isValid();
+        if ( bClosedLoop == false || def._width <= 0.0f )
         {
             SW_LOG_WARNING_ID( "KartTrack.SplineNotClosed", "track '%#' needs a closed spline centre line and a positive width", def._id.c_str() );
             _spline.clear();
