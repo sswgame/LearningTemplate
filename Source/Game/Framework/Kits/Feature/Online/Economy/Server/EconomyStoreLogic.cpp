@@ -639,12 +639,16 @@ namespace sw
         return true;
     }
 
-    ServiceStoreResult EconomyStoreLogic::listDeliveries( IServiceStoreConnection& connection, int32 maxCount, vector<ReceiptDeliveryTask>& outListTask )
+    ServiceStoreResult EconomyStoreLogic::listDeliveries( IServiceStoreConnection& connection, string_view afterKey, int32 maxCount, ReceiptDeliveryPage& outPage )
     {
-        vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult read = ServiceRecordReader::readPage( connection, getDeliveryTable(), "", "", maxCount, SortOrder::Ascending, listRecord )._result;
-        if ( read != ServiceStoreResult::Ok )
-            return read;
+        outPage = ReceiptDeliveryPage{};
+        vector<ServiceRecord>   listRecord;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getDeliveryTable(), "", afterKey, maxCount, SortOrder::Ascending, listRecord );
+        if ( page.isOk() == false )
+            return page._result;
+        outPage._bMore                           = page.hasMore();
+        outPage._lastKey                         = page._nextCursor;
+        vector<ReceiptDeliveryTask>& outListTask = outPage._listTask;
         for ( const ServiceRecord& record : listRecord )
         {
             // 읽을 수 없는 레코드는 표가 오류 로그를 남긴다 — 건너뛰면 스토어가 기한 뒤 그 구매를 환불한다

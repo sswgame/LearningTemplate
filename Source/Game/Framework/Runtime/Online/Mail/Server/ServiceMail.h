@@ -164,7 +164,7 @@ namespace sw
 
         /**
          * @brief 오래된 새 우편 알림을 @p maxCount 개까지 가져가며 지웁니다. 지우기를 한 트랜잭션으로 커밋한 쪽만 알림을 받으므로 서버가 여럿이어도 한 번만 보냅니다.
-         * @return 그사이 다른 서버가 가져갔으면 Conflict 이고 @p outListNotification 는 비어 있습니다. 손상된 알림은 건너뛰지 않고 Invalid 입니다.
+         * @return 그사이 다른 서버가 가져갔으면 Conflict 이고 @p outListNotification 는 비어 있습니다. 읽을 수 없는 알림은 오류 로그를 남기고 보내지 않은 채 함께 지웁니다.
          */
         [[nodiscard]] static ServiceStoreResult claimNotifications( IServiceStoreConnection& connection, int32 maxCount, vector<ServiceMailNotification>& outListNotification );
         /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */

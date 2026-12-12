@@ -35,6 +35,14 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
 
+    /** @brief 남은 지급 알림 한 쪽입니다(`EconomyStoreLogic::listDeliveries`). 훑기는 `_lastKey` 뒤에서 잇고, `_bMore` 가 거짓이면 처음으로 돌아간다. */
+    struct ReceiptDeliveryPage
+    {
+        vector<ReceiptDeliveryTask> _listTask{};
+        string                      _lastKey{}; ///< 쪽이 가득 찼으면 그 쪽의 마지막 레코드 키다(읽지 못한 레코드도 센다). 가득 차지 않았으면 빈다
+        bool                        _bMore{ false };
+    };
+
     /** @brief 회수로 잔액이 바뀐 계정 하나와 그 자산의 잔액입니다. */
     struct EconomyBalanceChange
     {
@@ -111,8 +119,12 @@ namespace sw
 
         /** @brief 검증 결과의 지급 알림 하나를 만듭니다. 결과에 알림 키가 없거나 거래 id 로 레코드 키를 만들 수 없으면 false 입니다. */
         [[nodiscard]] static bool makeDeliveryTask( const ReceiptValidationResult& receipt, ReceiptDeliveryTask& outTask );
-        /** @brief 남은 지급 알림을 @p maxCount 까지 읽어 @p outListTask 뒤에 붙입니다. 읽을 수 없는 레코드는 오류 로그를 남기고 건너뜁니다. */
-        [[nodiscard]] static ServiceStoreResult listDeliveries( IServiceStoreConnection& connection, int32 maxCount, vector<ReceiptDeliveryTask>& outListTask );
+        /**
+         * @brief 키 @p afterKey 뒤의 남은 지급 알림을 @p maxCount 개까지 읽어 @p outPage 에 둡니다. 읽을 수 없는 레코드는 오류 로그를 남기고 건너뜁니다.
+         * @details 늘 처음부터 읽으면 남는 레코드(이 서버에 없는 스토어 · 읽을 수 없는 바이트 · 다시 보낼 알림)가 앞의 @p maxCount 자리를 채워 뒤의 알림이 기한을 넘겨 환불된다.
+         *          그래서 부르는 쪽이 `_lastKey` 를 들고 다음 훑기를 그 뒤에서 잇는다(TTL 쓸기의 커서와 같다).
+         */
+        [[nodiscard]] static ServiceStoreResult listDeliveries( IServiceStoreConnection& connection, string_view afterKey, int32 maxCount, ReceiptDeliveryPage& outPage );
         /** @brief 끝난 지급 알림의 레코드를 지웁니다. */
         [[nodiscard]] static ServiceStoreResult removeDelivery( IServiceStoreConnection& connection, string_view recordKey );
 

@@ -449,7 +449,7 @@ namespace
         MemoryServiceStore&        _store;
         UnixMilliseconds           _now;
 
-        DeliveryServiceFixture( ReceiptFixture& data, MemoryServiceStore& store, UnixMilliseconds now = kNow )
+        DeliveryServiceFixture( ReceiptFixture& data, MemoryServiceStore& store, UnixMilliseconds now = kNow, int32 scanMaxCount = 200 )
             : _validator{}
             , _registry{}
             , _metricRegistry{}
@@ -466,6 +466,7 @@ namespace
             settings._pReceiptRegistry              = &_registry;
             settings._deliveryScanIntervalMs        = Duration::fromMilliseconds( 1000 );
             settings._deliveryAlarmMarginMs         = Duration::fromMilliseconds( 100 );
+            settings._deliveryScanMaxCount          = scanMaxCount;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             SW_EXPECT_TRUE( _service.initialize( store, settings ) );
         }
@@ -501,11 +502,18 @@ namespace
 
     struct DeliveryTestUtil
     {
-        static size_t countRecords( ReceiptFixture& data )
+        static size_t countRecords( ReceiptFixture& data ) { return static_cast<size_t>( data._database.countRecords( EconomyStoreLogic::getDeliveryTable() ) ); }
+
+        /** @brief 지급 알림 레코드 하나를 바로 씁니다. 키 차례를 테스트가 정할 때 씁니다. */
+        static void putRecord( ReceiptFixture& data, string_view key, string_view storeName )
         {
-            vector<ReceiptDeliveryTask> listTask;
-            SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( data._database, 100, listTask ) == ServiceStoreResult::Ok );
-            return listTask.size();
+            EconomyDeliveryRecord record;
+            record._storeName   = string( storeName );
+            record._deliveryKey = string( key );
+            record._deadline    = kFarDeadline;
+            ServiceTransaction transaction;
+            transaction.put( EconomyStoreLogic::getDeliveryTable(), key, record );
+            SW_EXPECT_TRUE( data._database.commit( transaction ) == ServiceStoreResult::Ok );
         }
     };
 } // namespace
@@ -1287,10 +1295,42 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getDeliveryTable(), "a", vector<uint8>{ 0xFF } );
     SW_EXPECT_TRUE( rig._database.commit( broken ) == ServiceStoreResult::Ok );
-    vector<ReceiptDeliveryTask> listTask;
-    SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( rig._database, 10, listTask ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listTask.empty() );
+    ReceiptDeliveryPage page;
+    SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( rig._database, "", 10, page ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( page._listTask.empty() );
+    SW_EXPECT_FALSE( page._bMore );
     SW_EXPECT_TRUE( EconomyStoreLogic::removeDelivery( rig._database, "a" ) == ServiceStoreResult::Ok );
+}
+
+/**
+ * @brief [EconomyReceiptsTest] 지급 알림 훑기는 앞 쪽의 마지막 키 뒤에서 잇고, 끝에 닿으면 처음으로 돌아간다.
+ * @details 결함: 늘 처음부터 한 쪽만 읽어, 이 서버에 없는 스토어의 레코드가 앞자리를 채우면 뒤 알림은 한 번도 보내지 못한 채 기한을 넘겨 환불됐다.
+ */
+SW_TEST_CASE( EconomyReceiptsTest, DeliveryScanResumesAfterTheLastKey )
+{
+    SW_EXPECT_LOG( "EconomyService.DeliveryStoreNotConfigured" );
+    ReceiptFixture     data;
+    MemoryServiceStore store{ &data._database };
+    DeliveryTestUtil::putRecord( data, "d/0", "other" );
+    DeliveryTestUtil::putRecord( data, "d/1", "other" );
+    DeliveryTestUtil::putRecord( data, "d/2", "fake" );
+    DeliveryServiceFixture rig( data, store, kNow, 2 );
+    rig.poll(); // 기동 직후 훑기는 앞 두 자리(d/0 · d/1)만 읽는다
+    SW_EXPECT_TRUE( rig._validator._listAsked.empty() );
+
+    rig._now += Duration::fromMilliseconds( 1000 );
+    rig.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._validator._listAsked.size() );
+    SW_EXPECT_EQUAL( string( "d/2" ), rig._validator._listAsked[0]._recordKey );
+
+    rig._validator.answer( 0, ReceiptDeliveryStatus::Retry );
+    rig._now += Duration::fromMilliseconds( 1000 );
+    rig.poll(); // d/2 의 쪽이 가득 차지 않아 이 훑기는 처음(d/0 · d/1)부터다
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._listAsked.size() );
+    rig._now += Duration::fromMilliseconds( 1000 );
+    rig.poll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig._validator._listAsked.size() );
+    SW_EXPECT_EQUAL( string( "d/2" ), rig._validator._listAsked[1]._recordKey );
 }
 
 /** @brief [EconomyReceiptsTest] 환불 조회 기준: 기동 때 저장소에서 읽어 넘기고, 옮겨진 기준을 쓰며, 다시 켠 서비스가 그 값을 받는다 — 전에는 메모리에만 있어 재시작이 구간을 비웠다 */

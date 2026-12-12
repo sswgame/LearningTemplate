@@ -1345,13 +1345,17 @@ namespace sw
         }
     }
 
-    ServiceStoreResult LoginStoreLogic::listRevocations( IServiceStoreConnection& connection, int32 maxCount, vector<LoginRevocationEntry>& outListEntry )
+    ServiceStoreResult LoginStoreLogic::listRevocations( IServiceStoreConnection& connection, string_view afterKey, int32 maxCount, LoginRevocationPage& outPage )
     {
         using Internal = LoginStoreLogicInternal;
-        vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listResult = ServiceRecordReader::readPage( connection, Internal::getRevokeTable(), "", "", maxCount, SortOrder::Ascending, listRecord )._result;
-        if ( listResult != ServiceStoreResult::Ok )
-            return listResult;
+        outPage        = LoginRevocationPage{};
+        vector<ServiceRecord>   listRecord;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, Internal::getRevokeTable(), "", afterKey, maxCount, SortOrder::Ascending, listRecord );
+        if ( page.isOk() == false )
+            return page._result;
+        outPage._bMore                             = page.hasMore();
+        outPage._lastKey                           = page._nextCursor;
+        vector<LoginRevocationEntry>& outListEntry = outPage._listEntry;
         for ( ServiceRecord& record : listRecord )
         {
             const size_t slash     = record._key.find( '/' );
