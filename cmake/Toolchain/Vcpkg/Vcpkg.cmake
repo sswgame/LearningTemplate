@@ -3,7 +3,7 @@
 # @brief vcpkg 통합 모듈: root 탐색 · triplet · manifest hash/stamp · install gate · INTERFACE
 #
 # VcpkgGate.cmake(project() 전)에서 include. 역할:
-# 1. vcpkg 루트 탐색 (vcpkg.py / 환경 변수)
+# 1. vcpkg 루트 확인 (setup 이 적은 toolchain_config.json 의 vcpkg_root)
 # 2. VCPKG_TARGET_TRIPLET 자동 결정
 # 3. install 게이트 — 읽기 전용(사용자가 끈 설치 · 소스 트리 밖 설치 폴더, VcpkgInstallPolicy.cmake)이면 설치 · 스탬프 쓰기를 하지 않는다.
 #    그 밖에는 스탬프(매니페스트 해시)가 같으면 바로 skip, 다르면 `vcpkg install --dry-run` 계획으로:
@@ -16,7 +16,6 @@
 # @note 런타임 헬퍼(sw_copy_vcpkg_*)는 cmake/Modules/Build/RuntimeDependencies.cmake
 # VcpkgRuntime은 OutputLayout.cmake의 sw_queue_runtime_copy에 의존하므로 internal에 유지
 # ==============================================================================
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/PythonScript.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/LoadConfigConstants.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/VcpkgTriplets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/VcpkgInstallPolicy.cmake")
@@ -169,56 +168,14 @@ function(sw_write_vcpkg_manifest_stamp)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 3) vcpkg 루트 탐색
-# 우선순위: vcpkg.py → VCPKG_ROOT → VCPKG_INSTALLATION_ROOT
+# 3) vcpkg 루트 — setup 이 찾아 toolchain_config.json `vcpkg_root` 에 적은 값 하나(VCPKG_ROOT · VCPKG_INSTALLATION_ROOT · 부트스트랩도 setup 이 본다).
+#   DetectToolchain 이 그 값을 SW_VCPKG_ROOT 로 받아 둔다. 비었으면 여기서 멈춘다. 캐시의 옛 SW_VCPKG_ROOT 로 지나가지 않게 생성 값을 본다.
 # ------------------------------------------------------------------------------
-if(NOT DEFINED SW_VCPKG_ROOT OR SW_VCPKG_ROOT STREQUAL "")
-    set(find_vcpkg_args "")
-
-    if(SW_VCPKG_AUTO_BOOTSTRAP)
-        list(APPEND find_vcpkg_args "--install")
-    endif()
-
-    # bootstrap 시도 중에는 QUIET 금지 — git/clone 실패가 configure 로그에 보여야 함
-    if(SW_VCPKG_AUTO_BOOTSTRAP)
-        sw_run_scripts_command(
-            vcpkg
-            ARGS ${find_vcpkg_args}
-            OUTPUT_VARIABLE SW_DETECTED_VCPKG_ROOT
-            RESULT_VARIABLE SW_FIND_VCPKG_RESULT
-            WARN
-        )
-    else()
-        sw_run_scripts_command(
-            vcpkg
-            ARGS ${find_vcpkg_args}
-            OUTPUT_VARIABLE SW_DETECTED_VCPKG_ROOT
-            RESULT_VARIABLE SW_FIND_VCPKG_RESULT
-            QUIET
-        )
-    endif()
-
-    if(SW_FIND_VCPKG_RESULT EQUAL 0 AND NOT "${SW_DETECTED_VCPKG_ROOT}" STREQUAL "")
-        # Vcpkg.py는 stdout에 경로만 출력. 상태 메시지가 섞이면 마지막 줄만 사용
-        string(STRIP "${SW_DETECTED_VCPKG_ROOT}" SW_DETECTED_VCPKG_ROOT)
-        string(REPLACE "\r\n" "\n" SW_DETECTED_VCPKG_ROOT "${SW_DETECTED_VCPKG_ROOT}")
-        string(REPLACE "\r" "\n" SW_DETECTED_VCPKG_ROOT "${SW_DETECTED_VCPKG_ROOT}")
-        string(REGEX REPLACE "\n+$" "" SW_DETECTED_VCPKG_ROOT "${SW_DETECTED_VCPKG_ROOT}")
-
-        if(SW_DETECTED_VCPKG_ROOT MATCHES "\n")
-            string(REGEX REPLACE "^.*\n([^\n]+)$" "\\1" SW_DETECTED_VCPKG_ROOT "${SW_DETECTED_VCPKG_ROOT}")
-        endif()
-
-        set(SW_VCPKG_ROOT "${SW_DETECTED_VCPKG_ROOT}" CACHE PATH "vcpkg 루트 디렉터리" FORCE)
-    endif()
-
-    if(NOT DEFINED SW_VCPKG_ROOT OR SW_VCPKG_ROOT STREQUAL "")
-        if(DEFINED ENV{VCPKG_ROOT} AND NOT "$ENV{VCPKG_ROOT}" STREQUAL "")
-            set(SW_VCPKG_ROOT "$ENV{VCPKG_ROOT}")
-        elseif(DEFINED ENV{VCPKG_INSTALLATION_ROOT} AND NOT "$ENV{VCPKG_INSTALLATION_ROOT}" STREQUAL "")
-            set(SW_VCPKG_ROOT "$ENV{VCPKG_INSTALLATION_ROOT}")
-        endif()
-    endif()
+if(NOT SW_TOOLCHAIN_VCPKG_ROOT OR NOT EXISTS "${SW_TOOLCHAIN_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
+    message(FATAL_ERROR
+        "[vcpkg] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: vcpkg_root='${SW_TOOLCHAIN_VCPKG_ROOT}' has no scripts/buildsystems/vcpkg.cmake.\n"
+        "  Run py -3 -m Scripts setup --install (or set VCPKG_ROOT / vcpkg_auto_bootstrap) and reconfigure."
+    )
 endif()
 
 # ------------------------------------------------------------------------------

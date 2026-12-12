@@ -1,13 +1,13 @@
 # ==============================================================================
 # @file cmake/Modules/Environment/FindLibclang.cmake
-# @brief ReflectionParser 가 링크하는 libclang 찾기 — 환경 변수 → toolchain_config.json → 배포판 LLVM(/usr/lib/llvm-N)
+# @brief ReflectionParser 가 링크하는 libclang 찾기 — setup 이 고른 LLVM(toolchain_config.json llvm_path) 안에서만 본다
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
 # sw_find_libclang — libclang 라이브러리 · 헤더 폴더 · (Windows) libclang.dll · 내장 헤더 자리(resource dir)를 찾아
 #   OUT_LIB · OUT_INCLUDE_DIR · OUT_DLL · OUT_RESOURCE_DIR 에 담는다.
 #   못 찾으면 구성을 세운다. 리플렉션 없이 짓는 길은 없다(`sw_require_reflection_parser`).
-#   캐시 항목 이름(LIBCLANG_LIB · LIBCLANG_INCLUDE_DIR · DETECTED_LIBCLANG_DLL)은 그대로 둔다(옛 빌드 폴더의 캐시가 이어진다).
+#   캐시 항목 이름(LIBCLANG_LIB · LIBCLANG_INCLUDE_DIR)은 그대로 둔다(옛 빌드 폴더의 캐시가 이어진다).
 # ------------------------------------------------------------------------------
 function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	set(${OUT_LIB} "" PARENT_SCOPE)
@@ -15,39 +15,13 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	set(${OUT_DLL} "" PARENT_SCOPE)
 	set(${OUT_RESOURCE_DIR} "" PARENT_SCOPE)
 
-	set(DETECTED_LLVM_DIR "$ENV{LLVM_DIR}")
+	# LLVM 폴더는 setup 이 고른 llvm_path 하나다(환경 변수 · 배포판 /usr/lib/llvm-N 도 setup 의 llvm.py 가 본다). DetectToolchain 이 include 한
+	# ToolchainVars.cmake 의 값을 쓰고, 비었으면 멈춘다.
+	set(llvm_install_prefix "${SW_TOOLCHAIN_LLVM_PATH}")
 
-	if(NOT DETECTED_LLVM_DIR)
-		set(DETECTED_LLVM_DIR "$ENV{LLVM_HOME}")
+	if(NOT llvm_install_prefix OR NOT IS_DIRECTORY "${llvm_install_prefix}")
+		message(FATAL_ERROR "[ReflectionParser] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 llvm_path('${llvm_install_prefix}')가 폴더가 아니다 — py -3 -m Scripts setup --install 로 LLVM 을 받거나 LLVM_DIR 을 정하고 다시 구성하세요.")
 	endif()
-
-	# toolchain_config.json 은 `DetectToolchain` 이 include 한 생성 파일(ToolchainVars.cmake)이
-	# 이미 변수로 풀어 두었다. 여기서 다시 파싱하지 않는다.
-	if(NOT DETECTED_LLVM_DIR)
-		set(DETECTED_LLVM_DIR "${SW_TOOLCHAIN_LLVM_PATH}")
-		set(DETECTED_LIBCLANG_DLL "${SW_TOOLCHAIN_LIBCLANG_DLL_PATH}")
-	endif()
-
-	# 환경 변수 · toolchain 에 없으면 배포판 패키지 경로를 찾는다(Ubuntu 의 /usr/lib/llvm-N). 버전 목록을 손으로 들고
-	# 있으면 목록보다 새 LLVM 이 깔린 호스트에서 조용히 빠지므로, 설치된 것 중 가장 높은 메이저 버전을 고른다.
-	if(NOT DETECTED_LLVM_DIR)
-		file(GLOB llvm_candidates LIST_DIRECTORIES true "/usr/lib/llvm-*")
-		list(SORT llvm_candidates COMPARE NATURAL ORDER DESCENDING)
-
-		foreach(llvm_candidate IN LISTS llvm_candidates)
-			if(EXISTS "${llvm_candidate}/include/clang-c/Index.h")
-				set(DETECTED_LLVM_DIR "${llvm_candidate}")
-				message(STATUS "[ReflectionParser] Using distro LLVM: ${DETECTED_LLVM_DIR}")
-				break()
-			endif()
-		endforeach()
-	endif()
-
-	if(NOT DETECTED_LLVM_DIR)
-		message(FATAL_ERROR "[ReflectionParser] LLVM 폴더를 찾지 못했다 — LLVM 을 설치하거나 Config/Environment/toolchain_config.json 의 llvm_path 를 설정하세요.")
-	endif()
-
-	set(llvm_install_prefix "${DETECTED_LLVM_DIR}")
 
 	# 배포판 패키지에는 libclang-N.so 처럼 버전이 붙은 이름만 있을 수 있다. 여기도 목록 대신 glob 으로 모은다.
 	file(GLOB libclang_versioned "${llvm_install_prefix}/lib/libclang-*.so")
@@ -69,24 +43,23 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 		NAMES clang-c/Index.h
 		PATHS
 		"${llvm_install_prefix}/include"
-		/usr/include
 		NO_DEFAULT_PATH
 	)
 
 	if(NOT LIBCLANG_LIB OR NOT LIBCLANG_INCLUDE_DIR)
 		message(FATAL_ERROR
 			"[ReflectionParser] '${llvm_install_prefix}' 경로에서 libclang을 찾을 수 없습니다.\n"
-			"  LLVM을 설치하거나 Config/Environment/toolchain_config.json 의 llvm_path 를 설정하세요."
+			"  py -3 -m Scripts setup --install 로 LLVM 키트를 받거나 libclang 이 든 LLVM 을 LLVM_DIR 로 정하고 다시 구성하세요."
 		)
 	endif()
 
-	# libclang.dll — 파서 옆(BuildTools)으로 복사할 원본. toolchain 이 알려 주지 않았으면 LLVM 폴더에서 찾는다.
-	if(NOT DETECTED_LIBCLANG_DLL)
-		find_file(
-			DETECTED_LIBCLANG_DLL
-			NAMES libclang.dll
-			HINTS "${llvm_install_prefix}/bin" "${llvm_install_prefix}/lib"
-		)
+	# libclang.dll — 파서 옆(BuildTools)으로 복사할 원본. setup 이 적은 libclang_dll_path 다(리눅스는 동적 링커가 찾아 복사하지 않는다).
+	set(libclang_dll "")
+	if(CMAKE_HOST_WIN32)
+		set(libclang_dll "${SW_TOOLCHAIN_LIBCLANG_DLL_PATH}")
+		if(NOT libclang_dll OR NOT EXISTS "${libclang_dll}")
+			message(FATAL_ERROR "[ReflectionParser] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 libclang_dll_path('${libclang_dll}')가 없다 — py -3 -m Scripts setup")
+		endif()
 	endif()
 
 	# 내장 헤더 자리는 clang 드라이버가 정하는 꼴(<LLVM>/lib/clang/<메이저 판>)이다. libclang(LLVM 20)은 드라이버에 argv[0] 으로 "clang" 만 넘겨
@@ -102,7 +75,5 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	set(${OUT_LIB} "${LIBCLANG_LIB}" PARENT_SCOPE)
 	set(${OUT_INCLUDE_DIR} "${LIBCLANG_INCLUDE_DIR}" PARENT_SCOPE)
 	set(${OUT_RESOURCE_DIR} "${list_resource_dir}" PARENT_SCOPE)
-	if(DETECTED_LIBCLANG_DLL AND EXISTS "${DETECTED_LIBCLANG_DLL}")
-		set(${OUT_DLL} "${DETECTED_LIBCLANG_DLL}" PARENT_SCOPE)
-	endif()
+	set(${OUT_DLL} "${libclang_dll}" PARENT_SCOPE)
 endfunction()

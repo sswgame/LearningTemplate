@@ -111,10 +111,18 @@ class VcpkgEmptyCacheTest(unittest.TestCase):
     def test_empty_cache_decides_every_input(self) -> None:
         # 게이트의 값(트리플릿 · 오버레이)을 정하는 절이 통째로 지워져도 캐시가 찬 빌드 폴더는 옛 값으로 구성된다 — 빈 캐시에서만 드러난다.
         with tempfile.TemporaryDirectory() as folder:
+            # DetectToolchain 이 include 하는 ToolchainVars.cmake 자리 — setup 이 적은 도구 경로를 가짜 파일로 준다(Vcpkg.cmake 는 스스로 찾지 않는다).
+            fake = Path(folder) / "tools"
+            for relative in ("vcpkg/scripts/buildsystems/vcpkg.cmake", "mt.exe", *(f"LLVM/bin/{tool}.exe" for tool in ("clang-cl", "lld-link", "llvm-lib", "llvm-rc"))):
+                (fake / relative).parent.mkdir(parents=True, exist_ok=True)
+                (fake / relative).write_bytes(b"")
             script = Path(folder) / "Probe.cmake"
             script.write_text(
                 f'set(CMAKE_BINARY_DIR "{Path(folder).as_posix()}")\n'
-                f'set(SW_VCPKG_ROOT "{Path(folder).as_posix()}")\n'
+                f'set(SW_VCPKG_ROOT "{(fake / "vcpkg").as_posix()}")\n'
+                f'set(SW_TOOLCHAIN_VCPKG_ROOT "{(fake / "vcpkg").as_posix()}")\n'
+                f'set(SW_TOOLCHAIN_LLVM_PATH "{(fake / "LLVM").as_posix()}")\n'
+                f'set(SW_TOOLCHAIN_MANIFEST_TOOL_PATH "{(fake / "mt.exe").as_posix()}")\n'
                 f'set(VCPKG_INSTALLED_DIR "{ROOT.as_posix()}/build/vcpkg_installed_absent")\n'
                 'foreach(name IN ITEMS add_library target_compile_definitions)\nfunction(${name})\nendfunction()\nendforeach()\n'  # 스크립트 모드에 없는 타깃 명령
                 f'include("{(POLICY_FILE.parent / "Vcpkg.cmake").as_posix()}")\n'

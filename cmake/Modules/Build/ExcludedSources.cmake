@@ -20,7 +20,7 @@ set(SW_EXCLUDED_SOURCE_LIST "${CMAKE_BINARY_DIR}/generated/sw/config/ExcludedSou
 # ------------------------------------------------------------------------------
 # sw_read_source_folder_table — 자리 표(TABLE 의 KEY: `Source/` 폴더 → 까닭)를 읽어 이름이 FOLDER_NAME 인 폴더의 경로 정규식을 OUT_VAR 에 돌려준다.
 #   값이 `<FOLDER_NAME>/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `<FOLDER_NAME>/` 든이다. 정규식은 저장소 기준 경로 앞에 `/` 를 붙인 모양에 맞는다.
-#   다음이면 configure 가 멈춘다: 표의 값이 없는 폴더이거나 그 아래 `<FOLDER_NAME>/` 가 하나도 없다(옮겼는데 줄이 남았다), `Source/` 에 표 밖 `<FOLDER_NAME>/` 가 있다.
+#   값의 꼴이 틀리면 멈춘다. 표가 실제 폴더와 맞는지(표 밖 `<FOLDER_NAME>/` · 가리키는 폴더가 없는 줄)는 린트 `folder-layout` 이 본다.
 #   폴더 이름만 보고 빼면 옮기거나 이름을 바꿀 때 다른 구성이 조용히 짓는다 — 언리얼 UBT 가 모듈 규칙(`Type`)으로 가르는 자리를 표로 둔다.
 # ------------------------------------------------------------------------------
 function(sw_read_source_folder_table TABLE KEY FOLDER_NAME OUT_VAR)
@@ -34,8 +34,8 @@ function(sw_read_source_folder_table TABLE KEY FOLDER_NAME OUT_VAR)
 	math(EXPR entry_last "${entry_count} - 1")
 	foreach(entry_index RANGE ${entry_last})
 		string(JSON folder_prefix MEMBER "${table_json}" ${KEY} ${entry_index})
-		if(NOT folder_prefix MATCHES "^Source/[A-Za-z0-9_/]+/$" OR NOT IS_DIRECTORY "${CMAKE_SOURCE_DIR}/${folder_prefix}")
-			message(FATAL_ERROR "${TABLE}: ${KEY} 의 '${folder_prefix}' 는 있는 `Source/` 폴더(끝에 /)가 아니다 — 옮겼으면 줄도 고치세요")
+		if(NOT folder_prefix MATCHES "^Source/[A-Za-z0-9_/]+/$")
+			message(FATAL_ERROR "${TABLE}: ${KEY} 의 '${folder_prefix}' 는 `Source/` 폴더(끝에 /)가 아니다")
 		endif()
 		if(folder_prefix MATCHES "/${FOLDER_NAME}/$")
 			list(APPEND list_pattern "/${folder_prefix}")
@@ -43,43 +43,6 @@ function(sw_read_source_folder_table TABLE KEY FOLDER_NAME OUT_VAR)
 			list(APPEND list_pattern "/${folder_prefix}(.*/)?${FOLDER_NAME}/")
 		endif()
 	endforeach()
-
-	# 파일마다가 아니라 첫 `<FOLDER_NAME>/` 까지 자른 폴더마다 본다(더 깊은 같은 이름 폴더는 바깥 폴더를 따른다). 저장소 기준이라 저장소를 담은 상위 폴더 이름에 걸리지 않는다.
-	set(source_files ${SW_SOURCE_TREE_FILES})
-	list(FILTER source_files INCLUDE REGEX "/${FOLDER_NAME}/")
-	string(LENGTH "/${FOLDER_NAME}/" folder_length)
-	set(list_folder "")
-	foreach(source_file IN LISTS source_files)
-		file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source_file}")
-		string(FIND "/${relative_path}" "/${FOLDER_NAME}/" folder_index)
-		if(NOT folder_index EQUAL -1)
-			math(EXPR folder_end "${folder_index} + ${folder_length}")
-			string(SUBSTRING "/${relative_path}" 0 ${folder_end} folder)
-			list(APPEND list_folder "${folder}")
-		endif()
-	endforeach()
-	list(REMOVE_DUPLICATES list_folder)
-
-	set(list_stray "")
-	set(list_unused ${list_pattern})
-	foreach(folder IN LISTS list_folder)
-		set(allowed OFF)
-		foreach(pattern IN LISTS list_pattern)
-			if(folder MATCHES "^${pattern}")
-				set(allowed ON)
-				list(REMOVE_ITEM list_unused "${pattern}")
-			endif()
-		endforeach()
-		if(NOT allowed)
-			list(APPEND list_stray "${folder}")
-		endif()
-	endforeach()
-	if(list_unused)
-		message(FATAL_ERROR "${TABLE}: ${KEY} 의 줄이 가리키는 `${FOLDER_NAME}/` 폴더가 없다: ${list_unused} — 옮겼으면 줄도 고치세요")
-	endif()
-	if(list_stray)
-		message(FATAL_ERROR "`${FOLDER_NAME}/` 폴더가 표 밖에 있다: ${list_stray} — ${TABLE} 의 ${KEY} 에 까닭과 함께 적거나, 그 구성이 지어야 하는 코드면 폴더 이름을 바꾸세요")
-	endif()
 	set(${OUT_VAR} ${list_pattern} PARENT_SCOPE)
 endfunction()
 
@@ -87,7 +50,7 @@ endfunction()
 # 파일 이름 꼬리로 빼지 않는다: 개발 명령 · 캐시 리로드 · 온라인 개발 대체물은 기능 파일에 두고 등록 매크로가 배포에서 등록하지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
 #
 # `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
-# 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다(린트가 뒤에서 막았다). 표 밖 `Source/` 의 `Dev/` 폴더는 configure 가 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
+# 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다. 표 밖 `Source/` 의 `Dev/` 폴더는 린트 `folder-layout` 이 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
 sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json" _devFolderAllowed Dev dev_folder_patterns)
 set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 
@@ -101,7 +64,7 @@ sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Clien
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server SW_SERVER_ONLY_SOURCE_PATTERNS)
 
 # 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 서버 가드 생성기(`Scripts/generators/target_guards.py`)도 이 칸으로 헤더를 막는다.
-# 줄이 없거나 폴더가 없으면 멈춘다. 빈 목록이면 서버가 렌더러를 조용히 짓는다.
+# 칸이 없거나 비었으면 멈춘다(빈 목록이면 서버가 렌더러를 조용히 짓는다). 줄이 가리키는 폴더가 있는지는 린트 `folder-layout` 이 본다.
 file(READ "${SW_TARGET_FOLDER_TABLE}" target_folder_json)
 string(JSON engine_folder_count ERROR_VARIABLE engine_folder_error LENGTH "${target_folder_json}" _serverExcludedEngineFolders)
 if(engine_folder_error OR engine_folder_count EQUAL 0)
@@ -114,11 +77,7 @@ foreach(engine_folder_index RANGE ${engine_folder_last})
 	if(NOT engine_folder_prefix MATCHES "^Source/Engine/([A-Za-z0-9_/]+)/$")
 		message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 의 '${engine_folder_prefix}' 는 `Source/Engine/` 아래 폴더(끝에 /)가 아니다")
 	endif()
-	set(engine_folder "${CMAKE_MATCH_1}")
-	if(NOT IS_DIRECTORY "${CMAKE_SOURCE_DIR}/${engine_folder_prefix}")
-		message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 의 '${engine_folder_prefix}' 폴더가 없다 — 옮겼으면 줄도 고치세요")
-	endif()
-	list(APPEND SW_SERVER_EXCLUDED_ENGINE_FOLDERS "${engine_folder}")
+	list(APPEND SW_SERVER_EXCLUDED_ENGINE_FOLDERS "${CMAKE_MATCH_1}")
 endforeach()
 
 # 이 타깃이 짓지 않는 Engine 폴더. Engine 은 그 폴더의 소스 · 리플렉션 헤더를 빼고(Source/Engine/CMakeLists.txt), 헤더는 타깃 가드 `serverbuild` 가 막는다.

@@ -5,7 +5,7 @@ Scripts/environment_setup/toolchain_detect.py
 
 1. 선언적 도구 탐색(`ToolDesc` · `find_tool_root` — Ninja · LLVM · vcpkg 가 같이 쓴다): OS 환경 변수 → 시스템 PATH →
    search_paths.json 탐색 루트 → 프로젝트 로컬 `Tools/<subdir>` 키트. 없으면 부르는 쪽이 부트스트랩 · 다운로드한다.
-2. 호스트 SDK/컴파일러 경로 탐색(MSVC, Windows SDK, DXC, vcpkg installed, Ninja 설치).
+2. 호스트 SDK · 빌드 도구 경로 탐색(Windows SDK, 매니페스트 도구, Ninja 설치).
 """
 
 from __future__ import annotations
@@ -20,12 +20,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from environment_setup.tool_search import find_first_valid_root, platform_search_roots, select_latest_version
+from environment_setup.tool_search import find_first_valid_root, natural_version_key, platform_search_roots, select_latest_version
 from common.host_platform import platform_key
 from common.project_paths import normalize_path
 from common.host_platform import is_windows_host
 from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR
-from common.run_process import run_process
 from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
 from common.toolchain_config import load_search_paths, record_engine_path
 
@@ -124,47 +123,27 @@ def find_tool_root(
 # 호스트 SDK / 컴파일러 / 빌드 도구 경로
 # ==============================================================================
 
-@lru_cache(maxsize=1)
-def find_msvc_path() -> str:
+def find_manifest_tool_path(llvm_path: str, sdk_dir: str, sdk_version: str) -> str:
     """
-    시스템에 설치된 최신 MSVC(Microsoft Visual C++) 툴체인 경로를 탐색하여 반환합니다.
-    (Windows 환경에서 vswhere를 사용)
-
-    Returns:
-        MSVC VC/Tools/MSVC 하위의 최신 버전 디렉터리 경로. 찾지 못하면 빈 문자열.
+    Windows 매니페스트 도구 경로. LLVM 키트의 llvm-mt.exe, 없으면 SDK `bin/<판>/` 다음 SDK `bin/10.*`(높은 판부터)를 보고 판마다 x64 → x86 차례다.
+    본 프로젝트와 vcpkg 포트가 이 값 하나(toolchain_config.json `manifest_tool_path`)를 읽는다. Windows 가 아니거나 못 찾으면 빈 문자열이다.
     """
     if not is_windows_host():
         return ""
-    if (env_vc_tools := os.environ.get("VCToolsInstallDir")) and Path(env_vc_tools).exists():
-        return normalize_path(env_vc_tools)
-
-    program_files = os.environ.get("ProgramFiles(x86)") or os.environ.get("ProgramFiles")
-    if not program_files:
+    llvm_mt = Path(llvm_path) / "bin" / "llvm-mt.exe"
+    if llvm_path and llvm_mt.is_file():
+        return normalize_path(llvm_mt)
+    if not sdk_dir:
         return ""
-    vswhere = Path(program_files) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-    if not vswhere.is_file():
-        return ""
-
-    command = [
-        str(vswhere), "-latest", "-products", "*",
-        "-requires", "Microsoft.VisualStudio.Component.VC.Tools",
-        "-property", "installationPath",
-    ]
-    result = run_process(command)
-    if not result.succeeded:
-        # "설치 안 됨" 과 "찾다가 실패" 를 가른다 — 돌려주는 값은 둘 다 빈 문자열이지만 configure 로그에 이유가 남는다.
-        print(f"[ToolchainDetect] MSVC 위치를 vswhere 로 찾지 못했습니다(종료 코드 {result.return_code}): {result.stderr.strip()}", file=sys.stderr)
-        return ""
-    vs_path = result.stdout.strip()
-    if not vs_path:
-        return ""
-    msvc_base = Path(vs_path) / "VC" / "Tools" / "MSVC"
-    try:
-        latest_version = select_latest_version([entry.name for entry in msvc_base.iterdir() if entry.is_dir()]) if msvc_base.is_dir() else ""
-    except OSError as error:
-        print(f"[ToolchainDetect] MSVC 버전 폴더를 읽지 못했습니다: {msvc_base}: {error}", file=sys.stderr)
-        return ""
-    return normalize_path(msvc_base / latest_version) if latest_version else ""
+    bin_root = Path(sdk_dir) / "bin"
+    # 레지스트리가 고른 Include 판에 bin 이 없는 설치가 있어 bin 의 다른 판도 본다.
+    list_installed = sorted((entry.name for entry in bin_root.glob("10.*") if entry.is_dir()), key=natural_version_key, reverse=True)
+    for version in ([sdk_version] if sdk_version else []) + list_installed:
+        for arch in ("x64", "x86"):
+            candidate = bin_root / version / arch / "mt.exe"
+            if candidate.is_file():
+                return normalize_path(candidate)
+    return ""
 
 
 @lru_cache(maxsize=1)

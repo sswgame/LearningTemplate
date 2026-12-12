@@ -34,7 +34,6 @@ from common.project_constants import (
     KEY_CLANG_FLAGS,
     KEY_LIBCLANG_DLL_PATH,
     KEY_LLVM_PATH,
-    KEY_MSVC_TOOLS_DIR,
     KEY_NINJA_PATH,
     KEY_PARSER_ARGS_DEFAULT,
     KEY_PARSER_ARGS_EXTRA,
@@ -53,7 +52,7 @@ from common.exit_code import ExitCode  # noqa: E402
 from generators.generator_output import write_generated_file
 from generators.toolchain_cmake_variables import generate_toolchain_cmake
 from environment_setup.toolchain_detect import (
-    find_msvc_path,
+    find_manifest_tool_path,
     find_windows_sdk_path,
     setup_ninja,
     setup_render_doc,
@@ -93,6 +92,8 @@ def _normalize_parser_config(raw: dict) -> dict:
 # ==============================================================================
 # 1) 설정용 Dataclass
 # ==============================================================================
+# CMake 는 도구 경로를 이 표(toolchain_config.json → ToolchainVars.cmake)로만 받고 스스로 찾지 않는다. 키는 늘 모두 쓰고, 빈 값은 "이 호스트에 없다" 다.
+# 언리얼 UBT 가 SDK 경로를 플랫폼 SDK 설정 한 곳에서 읽는 자리다. 탐색이 CMake 에도 있으면 두 쪽이 다른 도구를 집는다.
 @dataclass
 class EngineConfig:
     target_platform: str
@@ -101,7 +102,7 @@ class EngineConfig:
     libclang_dll_path: str
     windows_sdk_dir: str
     windows_sdk_version: str
-    msvc_tools_dir: str
+    manifest_tool_path: str
     vcpkg_root: str
     ninja_path: str
 
@@ -143,7 +144,7 @@ class EnvironmentSetupManager:
             ensure_clang_format(llvm_path, allow_download=True)
         return llvm_path, libclang_path
 
-    def _resolve_windows_sdk(self) -> tuple[str, str, str]:
+    def _resolve_windows_sdk(self) -> tuple[str, str]:
         sdk_directory = self.existing_config.get(KEY_WINDOWS_SDK_DIR, "")
         sdk_version = self.existing_config.get(KEY_WINDOWS_SDK_VERSION, "")
 
@@ -151,9 +152,7 @@ class EnvironmentSetupManager:
             sdk_directory, sdk_version = find_windows_sdk_path()
         elif not is_windows_host():
             sdk_directory, sdk_version = "", ""
-
-        msvc_path = get_or_find_cached(self.existing_config, KEY_MSVC_TOOLS_DIR, find_msvc_path)
-        return sdk_directory, sdk_version, msvc_path
+        return sdk_directory, sdk_version
 
     def _resolve_tools(self) -> tuple[str, str]:
         cached_vcpkg = self.existing_config.get(KEY_VCPKG_ROOT, "")
@@ -180,7 +179,7 @@ class EnvironmentSetupManager:
 
     def run(self) -> EngineConfig:
         llvm_path, libclang_path = self._resolve_llvm()
-        sdk_directory, sdk_version, msvc_path = self._resolve_windows_sdk()
+        sdk_directory, sdk_version = self._resolve_windows_sdk()
         vcpkg_path, ninja_path = self._resolve_tools()
 
         config = EngineConfig(
@@ -190,7 +189,8 @@ class EnvironmentSetupManager:
             libclang_dll_path=libclang_path,
             windows_sdk_dir=sdk_directory,
             windows_sdk_version=sdk_version,
-            msvc_tools_dir=msvc_path,
+            # 캐시에서 받지 않고 매번 푼다 — LLVM · SDK 가 바뀌면 옛 값이 남는다(파일 몇 개만 본다)
+            manifest_tool_path=find_manifest_tool_path(llvm_path, sdk_directory, sdk_version),
             vcpkg_root=vcpkg_path,
             ninja_path=ninja_path,
         )
