@@ -96,8 +96,10 @@ from common.module_manifest import read_module_manifests
 DEFAULT_PRESET = RELEASE_PRESET
 #: 전용 서버 구성. 서버 전용 타깃 가드(`guards/serverbuild`, Renderer · Audio · UI · Client/ 를 막는다)가 이 구성의 명령에만 있어 Release 만 보면 놓친다.
 SERVER_PRESET = RELEASE_SERVER_PRESET
-DEFAULT_JOBS = 4
+DEFAULT_JOBS = 8
 PROGRESS_STEP = 100
+#: 같은 명령을 쓰는 TU 가 이 수 이상이면 강제 포함 헤더를 PCH 로 한 번만 읽는다(`share_pch`). PCH 하나를 짓는 값이 TU 두셋을 그대로 읽는 값과 비슷하다.
+PCH_MIN_UNITS = 4
 #: 명령 끝의 원본 파일(` -c -- X.cpp` · ` -c X.cpp`) — 떼고 이 트리의 파일을 붙인다.
 SOURCE_ARGUMENT_PATTERN = re.compile(r"\s-c(\s+--)?\s+\S+\s*$")
 OUTPUT_ARGUMENT_PATTERN = re.compile(r"\s/F[od]\S+")
@@ -1212,6 +1214,34 @@ class SyntaxCommand(Command):
         return ExitCode.FAILURE if skip_failed else result
 
 
+def make_shared_pch(arguments: str, directory: str, work_folder: Path) -> str | None:
+    """@p arguments 의 강제 포함 헤더들을 PCH 하나로 짓고 그 PCH 를 쓰는 명령을 돌려준다. 강제 포함이 없거나 짓지 못하면 None(그 TU 들은 헤더를 그대로 읽어 오류를 제 줄로 낸다).
+    빌드가 PCH 로 한 번 읽는 헤더를 TU 마다 다시 읽던 것이 구문 확인 시간의 대부분이었다(엔진 TU 13 개 18 s). 워크트리가 그 헤더를 바꿨어도 이 트리의 글로 다시 지으므로 판정은 같다."""
+    list_forced = [unquote_argument(path) for path in FORCED_INCLUDE_PATTERN.findall(arguments)]
+    if not list_forced:
+        return None
+    name = hashlib.sha256(f"{directory}\n{arguments}".encode("utf-8")).hexdigest()[:16]
+    header, stub, binary = (work_folder / f"{name}{suffix}" for suffix in (".hxx", ".cpp", ".pch"))
+    header.write_text("".join(f'#include "{Path(path).as_posix()}"\n' for path in list_forced), encoding="utf-8")
+    stub.write_text("", encoding="utf-8")
+    shared = f'{FORCED_INCLUDE_PATTERN.sub("", arguments)} "/Fp{binary}" "/FI{header}"'
+    result = run_process([*split_command(f'{shared} "/Yc{header}" "/Fo{work_folder / name}.obj"'), "-c", "--", str(stub)], cwd=Path(directory))
+    return f'{shared} "/Yu{header}"' if result.return_code == 0 and binary.is_file() else None
+
+
+def share_pch(selected: dict[str, SyntaxUnit], admission: MemoryAdmission, work_folder: Path) -> dict[str, SyntaxUnit]:
+    """같은 명령을 쓰는 TU 가 `PCH_MIN_UNITS` 개 이상이면 그 묶음의 강제 포함을 PCH 로 한 번 짓고 TU 명령을 그것을 쓰게 바꾼다."""
+    map_count: dict[tuple[str, str], int] = {}
+    for unit in selected.values():
+        map_count[(unit.arguments, unit.directory)] = map_count.get((unit.arguments, unit.directory), 0) + 1
+    list_group = [group for group, count in map_count.items() if count >= PCH_MIN_UNITS]
+    list_shared = map_in_threads(lambda group: admission.run(lambda _: make_shared_pch(group[0], group[1], work_folder), group), list_group, admission.cpu_limit)
+    map_shared = {group: shared for group, shared in zip(list_group, list_shared) if shared is not None}
+    if list_group:
+        print(f"[syntax] PCH {len(map_shared)}개(같은 명령 묶음 {len(list_group)}개 가운데)", flush=True)
+    return {key: replace(unit, arguments=map_shared.get((unit.arguments, unit.directory), unit.arguments)) for key, unit in selected.items()}
+
+
 def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None],
               stale: dict[str, str] | None = None) -> int:
     """@p selected 를 동시에 본다(@p admission 이 TU 마다 남은 메모리를 다시 잰다). 진 TU 는 @p describe 가 만든 줄로 내고, @p describe 가 None 이면 구성 전용으로 건너뛴 것으로 센다.
@@ -1223,6 +1253,13 @@ def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admissi
     lower_priority()
     started = time.monotonic()
     print(f"[syntax] TU {len(selected)}개 · 동시 상한 {admission.cpu_limit}", flush=True)
+    with tempfile.TemporaryDirectory(prefix="sw-syntax-pch-") as pch_folder:
+        return report_units(share_pch(selected, admission, Path(pch_folder)), admission, describe, stale, started)
+
+
+def report_units(selected: dict[str, SyntaxUnit], admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None], stale: dict[str, str],
+                 started: float) -> int:
+    """`run_units` 의 몸 — TU 를 돌리고 결과 줄을 낸다(PCH 임시 폴더가 살아 있는 동안)."""
     failed_count = 0
     guarded_count = 0
     stale_count = 0
