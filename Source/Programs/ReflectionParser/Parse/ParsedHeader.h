@@ -6,11 +6,11 @@
  */
 #pragma once
 #include "Core/CoreMinimal.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/FunctionNetRole.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
-
-#include "Foundation/Reflection/TypeInfo.h"
 
 /**
  * @brief 선언 위치(`파일:줄`, `ParsedHeader::makeSourceSite`)를 앞에 싣는 오류 로그입니다. 글은 clang 진단 꼴 `<파일>:<줄>: error: <format>` 라 IDE 가 그 줄로 간다.

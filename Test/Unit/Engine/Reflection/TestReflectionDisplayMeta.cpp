@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/ReflectionSchema/ReflectUnit.h"
+
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
@@ -7,7 +9,6 @@
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/ReflectUnit.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"

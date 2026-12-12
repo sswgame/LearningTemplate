@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -15,8 +16,6 @@
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"
-
-#include "Foundation/Reflection/ReflectionEnumNames.h"
 
 namespace sw
 {

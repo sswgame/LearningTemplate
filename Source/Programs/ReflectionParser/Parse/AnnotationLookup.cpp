@@ -4,14 +4,13 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
+#include "Core/ReflectionSchema/FunctionNetRole.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
-
-#include "Foundation/Reflection/ReflectionEnumNames.h"
 
 namespace sw
 {

@@ -5,9 +5,8 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringUtil.h"
-
-#include "Foundation/Reflection/ReflectionConstants.h"
 
 namespace sw
 {

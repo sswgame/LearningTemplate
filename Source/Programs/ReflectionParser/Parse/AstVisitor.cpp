@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -12,8 +13,6 @@
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
-
-#include "Foundation/Reflection/ReflectionEnumNames.h"
 
 namespace sw
 {

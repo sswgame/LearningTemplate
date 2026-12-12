@@ -4,8 +4,9 @@
  */
 #pragma once
 
+#include "Core/ReflectionSchema/ReflectionConstants.h"
+
 #include "Foundation/Reflection/ReflectMetadataBox.h"
-#include "Foundation/Reflection/ReflectionConstants.h"
 
 namespace sw
 {

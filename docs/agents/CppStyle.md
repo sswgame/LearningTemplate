@@ -182,7 +182,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - FUNCTION: 주인 밖을 바꾸는 함수는 대상을 인자(핸들)로 드러내 편집 명령을 탄다. `callWithText` · `registerEventFunction` 배선은 허용 목록 · 수명 · 핫 리로드 검증과 함께만.
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않고, 손 본문 넷 메시지를 고정 배치로 옮기지 않는다.
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
-- 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다(옮기기 전에는 Engine 부터). Core 는 반사 코드 생성기(ReflectionParser)가 링크하므로 반사를 쓰지 않는다. Core 에 남는 열거의 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 `LexToString`). magic_enum 은 들이지 않는다.
+- 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다(옮기기 전에는 Engine 부터). Core 는 반사 코드 생성기(ReflectionParser)가 링크하므로 반사를 쓰지 않는다. 생성기와 반사 몸통이 함께 지키는 스키마 값(열거 · 상수 · 이름 규칙)은 `Core/ReflectionSchema` 의 헤더 전용 값으로 두고, 생성기는 Foundation 헤더를 include 하지 않는다(가드 `reflectionparser`). Core 에 남는 열거의 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 `LexToString`). magic_enum 은 들이지 않는다.
 - 손으로 두는 이름 표(허용 목록): `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `StageReportResult`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
 
 ## Parallel and async

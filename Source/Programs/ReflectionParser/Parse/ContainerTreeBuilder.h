@@ -5,8 +5,7 @@
  */
 #pragma once
 #include "Core/CoreMinimal.h"
-
-#include "Foundation/Reflection/ReflectionEnumNames.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
 
 #include <clang-c/Index.h>
 

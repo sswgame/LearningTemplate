@@ -10,6 +10,9 @@
 #pragma once
 #include "Core/Concurrency/SeqlockCell.h" // 반사 형식마다 타입 캐시 칸(`TypeLookupCache`)이 끌어 엔진 TU 는 어차피 모두 읽는다. Core 전용 TU 는 쓰는 곳만 include
 #include "Core/CoreMinimal.h"
+// 반사 스키마 값(Predefined 표로 짓는 열거와 반사 상수 · 이름 규칙)이다. 프로퍼티 · 함수 정보(`PropertyInfo.h` · `ReflectMetadataBox.h`)가 끌어 엔진 TU 는 어차피 모두 읽는다.
+#include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/FunctionNetRole.h"
 
 #include "Engine/Base/EngineFwd.h" // 앞 선언만 든 잎 헤더 — 쓰는 헤더가 include 해도 include 상한에 세지 않게 pch 닫힘에 둔다
 #include "Engine/Base/EngineMinimal.h"

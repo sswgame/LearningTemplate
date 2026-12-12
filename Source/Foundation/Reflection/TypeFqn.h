@@ -6,10 +6,9 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
-
-#include "Foundation/Reflection/ReflectionConstants.h"
 
 namespace sw
 {

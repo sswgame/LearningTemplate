@@ -8,6 +8,8 @@
  *          그 헤더를 고칠 때마다 생성 단위 전부(컴파일의 약 30 %)가 다시 컴파일되던 자리입니다.
  */
 #pragma once
+#include "Core/ReflectionSchema/ReflectUnit.h"
+
 #include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -16,7 +18,6 @@
 
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/ReflectUnit.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

@@ -10,10 +10,10 @@
 #include "Core/CoreFwd.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/PackedValues.h"
+#include "Core/ReflectionSchema/ReflectBuiltinTraits.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Time/TimePointFwd.h"
 
-#include "Foundation/Reflection/ReflectBuiltinTraits.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeFqn.h"
 

@@ -6,8 +6,9 @@
 
 #include "Foundation/Reflection/PropertyHandle.h"
 
+#include "Core/ReflectionSchema/ReflectionConstants.h"
+
 #include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/ReflectionConstants.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw

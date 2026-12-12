@@ -2,6 +2,7 @@
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
     "checkedByCaller": "ConditionNameResolver::only — 식이 조건 하나만 부르고 인자는 그 조건의 칸 형식(AssetTagName)이 대조한다. 컴파일한 뒤 forEachCall 로 인자를 손으로 대조하던 길(2026-12-13)",
+    "ReflectionEnumNames": "ContainerKind — ContainerKind · FunctionNetRole 의 이름 변환은 그 열거 헤더(Core/ReflectionSchema/ContainerKind.h · FunctionNetRole.h)에 있다. 반사 코드 생성기가 Core 만 링크해 Foundation 헤더를 읽지 않는다(2026-12-13)",
     "recordAttemptInWindow": "SharedWindowCounter::record — 서버 사이 고정 창 셈(캐시 INCR + TTL)은 Runtime/Online/RateLimit/Server 의 형식 하나가 한다. LoginLogic 은 recordSharedAttempt 가 결과를 잇는다(2026-12-12)",
     "HTTP2Client": "HTTPClient — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",
     "OwnedHTTP2Client": "OwnedHTTPClient( clock, HTTPProtocolMode::RequireHTTP2 ) — HTTPClient 하나가 ALPN 으로 h2 · http/1.1 을 고른다(요청 칸 HTTPProtocolMode, 소유는 OwnedHTTPClient)(2026-12-12)",

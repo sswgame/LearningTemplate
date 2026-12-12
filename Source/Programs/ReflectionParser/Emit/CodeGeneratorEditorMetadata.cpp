@@ -15,8 +15,6 @@
 
 #include "sw/config/ConfigConstants.h"
 
-#include "Foundation/Reflection/ReflectionEnumNames.h"
-
 namespace sw
 {
     namespace

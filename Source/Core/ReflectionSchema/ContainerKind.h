@@ -1,18 +1,26 @@
 /**
- * @file ReflectionEnumNames.h
- * @brief ContainerKind / FunctionNetRole 과 식별자 문자열 사이의 변환입니다(원본은 Predefined*.xxx).
+ * @file ContainerKind.h
+ * @brief 리플렉션 컨테이너 종류 열거와 식별자 글 변환입니다. 프로퍼티 기술(`PropertyInfo.h`)이 값으로 들어 래퍼 템플릿(`IContainerWrapper.h`)과 나눴다.
+ * @details 반사 코드 생성기(ReflectionParser)는 Core 만 링크하므로 생성기와 런타임(Foundation/Reflection)이 함께 읽는 스키마 값은 Core 에 둔다
+ *          (C++ 판 언리얼 UHT 가 CoreUObject 를 링크해 `EPropertyFlags` 를 엔진과 함께 쓴 자리).
  */
 #pragma once
-#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-
-#include "Foundation/Reflection/IContainerWrapper.h"
-#include "Foundation/Reflection/ReflectionConstants.h"
-#include "Foundation/Reflection/TypeInfo.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 
 namespace sw
 {
+    /// @brief 컨테이너 종류입니다. 목록은 PredefinedContainerKind.xxx 에 있습니다.
+    enum class ContainerKind : uint8
+    {
+#define REGISTER_CONTAINER_KIND( Name ) Name,
+#include "Core/Predefined/PredefinedContainerKind.xxx"
+
+#undef REGISTER_CONTAINER_KIND
+        Count ///< 종류 수(이름 표의 크기). 리플렉션 데이터에 적지 않는다
+    };
+
     /** @brief 식별자 문자열을 ContainerKind로 파싱합니다. */
     [[nodiscard]] inline bool tryParseContainerKind( string_view spelling, ContainerKind& outKind ) noexcept
     {
@@ -77,50 +85,5 @@ namespace sw
     inline const utf8* containerElementTypeMember( const ContainerKind outerKind ) noexcept
     {
         return ( outerKind == ContainerKind::Map ) ? constant::reflection::kMappedType : constant::reflection::kValueType;
-    }
-
-    /** @brief 식별자 문자열을 FunctionNetRole로 파싱합니다. */
-    [[nodiscard]] inline bool tryParseFunctionNetRole( string_view spelling, FunctionNetRole& outRole ) noexcept
-    {
-#define REGISTER_FUNCTION_NET_ROLE( Name ) \
-    if ( spelling == #Name )               \
-    {                                      \
-        outRole = FunctionNetRole::Name;   \
-        return true;                       \
-    }
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
-
-#undef REGISTER_FUNCTION_NET_ROLE
-        return false;
-    }
-
-    /** @brief 문자열로 변환합니다. */
-    inline const utf8* toString( const FunctionNetRole role ) noexcept
-    {
-        switch ( role )
-        {
-#define REGISTER_FUNCTION_NET_ROLE( Name ) \
-    case FunctionNetRole::Name:            \
-        return #Name;
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
-
-#undef REGISTER_FUNCTION_NET_ROLE
-        }
-        return "Local";
-    }
-
-    /** @brief .gen.cpp에 넣을 `sw::FunctionNetRole::X` 표현식. */
-    inline const utf8* toCppExpr( const FunctionNetRole role ) noexcept
-    {
-        switch ( role )
-        {
-#define REGISTER_FUNCTION_NET_ROLE( Name ) \
-    case FunctionNetRole::Name:            \
-        return "sw::FunctionNetRole::" #Name;
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
-
-#undef REGISTER_FUNCTION_NET_ROLE
-        }
-        return "sw::FunctionNetRole::Local";
     }
 } // namespace sw

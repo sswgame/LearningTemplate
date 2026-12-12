@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/CoreMinimal.h"
+#include "Core/ReflectionSchema/FunctionNetRole.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -24,15 +25,6 @@ namespace sw
     using PropertyDefaultApplyFunction = void ( * )( void* pInstance );
     /** @brief `PROPERTY( EditCondition = "…" )` 을 인스턴스 값으로 판정하는 함수 타입입니다. 생성 코드가 컴파일된 식으로 만듭니다(`PropertyMetadata::_pEditCondition`). */
     using PropertyEditConditionFunction = bool ( * )( const void* pInstance );
-
-    /// @brief 함수의 네트워크 역할입니다. 목록은 PredefinedFunctionNetRole.xxx 에 있습니다.
-    enum class FunctionNetRole : uint8
-    {
-#define REGISTER_FUNCTION_NET_ROLE( Name ) Name,
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
-
-#undef REGISTER_FUNCTION_NET_ROLE
-    };
 
     struct FunctionMetadata;
     struct PropertyMetadata;

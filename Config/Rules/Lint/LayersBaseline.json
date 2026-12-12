@@ -33,19 +33,6 @@
     "Source/Game/Samples/Hub/HubGame.cpp": {"Host/ModuleAPI/Export/GameModuleExports.h": 1},
     "Source/Game/Samples/Hub/Online/Server/Dev/OnlineSelfMailDevCommands.cpp": {"Host/ModuleAPI/Service/IServerKitLocator.h": 1},
     "Source/Game/Samples/Hub/Server/HubServerLink.cpp": {"Host/ModuleAPI/Service/IServerKitLocator.h": 1},
-    "Source/Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.cpp": {"Host/ModuleAPI/Service/IServerKitLocator.h": 1},
-    "Source/Programs/ReflectionParser/Emit/CodeGenerator.cpp": {"Foundation/Reflection/ReflectionEnumNames.h": 1},
-    "Source/Programs/ReflectionParser/Emit/CodeGeneratorEditorMetadata.cpp": {"Foundation/Reflection/ReflectionEnumNames.h": 1},
-    "Source/Programs/ReflectionParser/Emit/CodeGeneratorProperty.cpp": {"Foundation/Reflection/ReflectionEnumNames.h": 1},
-    "Source/Programs/ReflectionParser/Parse/AnnotationLookup.cpp": {"Foundation/Reflection/ReflectionEnumNames.h": 1},
-    "Source/Programs/ReflectionParser/Parse/AstVisitor.cpp": {"Foundation/Reflection/ReflectionEnumNames.h": 1},
-    "Source/Programs/ReflectionParser/Parse/ContainerTreeBuilder.h": {"Foundation/Reflection/ReflectionEnumNames.h": 1},
-    "Source/Programs/ReflectionParser/Parse/DeclarationValidator.cpp": {"Foundation/Reflection/ReflectUnit.h": 1},
-    "Source/Programs/ReflectionParser/Parse/ParsedHeader.h": {"Foundation/Reflection/TypeInfo.h": 1},
-    "Source/Programs/ReflectionParser/Run/ReflectionPipeline.cpp": {"Foundation/Reflection/PropertyInfo.h": 1},
-    "Source/Programs/ReflectionParser/TypeMap/ContainerTypeMap.h": {"Foundation/Reflection/IContainerWrapper.h": 1},
-    "Source/Programs/ReflectionParser/TypeMap/ParserSessionBuiltins.cpp": {"Foundation/Reflection/ReflectionEnumNames.h": 1},
-    "Source/Programs/ReflectionParser/TypeMap/TypeNameMap.h": {"Foundation/Reflection/ReflectBuiltinTraits.h": 1},
-    "Source/Programs/ReflectionParser/TypeMap/TypeSpelling.h": {"Foundation/Reflection/ReflectionConstants.h": 1}
+    "Source/Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.cpp": {"Host/ModuleAPI/Service/IServerKitLocator.h": 1}
   }
 }
