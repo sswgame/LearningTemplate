@@ -70,24 +70,24 @@
     },
     "_dispatchComment": "지시문 첫머리의 `작업 종류: <키>` 로 아래 표의 한 줄을 고른다. Agent 호출의 subagent_type · model · effort 가 그 줄에 맞아야 한다(fork 는 부모 모델을 이어 빼고, subagent_type 을 비우면 general-purpose). edits 가 true 인 종류는 저장소 에이전트(_subagentStart.editors.agentTypes)로만 띄워 작업 규칙을 주입 글로 받게 하고, 지시문에서는 required(그 띄움에만 있는 것)와 종류의 required 만 본다. 고르는 법은 스킬 agent-dispatch.",
     "kinds": {
-      "find": { "_comment": "파일 · 심볼 위치, 짧은 사실 질문 — 결론만 5 줄 이내로 받는다(쓰기 도구 없음)", "subagentTypes": ["scout"], "models": ["haiku", "sonnet", "fable"], "efforts": ["low", "medium"], "edits": false },
-      "web": { "_comment": "공식 문서 · 웹 페이지 읽기", "subagentTypes": ["web-fetch"], "models": ["haiku", "sonnet", "fable"], "efforts": ["low"], "edits": false },
-      "survey": { "_comment": "전수조사 · 후보 목록을 scratchpad 보고서로(코드를 고치지 않는다). 보고서 파일을 써야 해서 쓰기 도구가 없는 scout · Explore 는 받지 않는다", "subagentTypes": ["general-purpose"], "models": ["sonnet", "fable"], "efforts": ["medium", "high"], "edits": false },
-      "mechanical": { "_comment": "표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리", "subagentTypes": ["mechanical"], "models": ["sonnet", "fable"], "efforts": ["medium"], "edits": true },
+      "find": { "_comment": "파일 · 심볼 위치, 짧은 사실 질문 — 결론만 5 줄 이내로 받는다(쓰기 도구 없음)", "subagentTypes": ["scout"], "models": ["haiku", "sonnet"], "efforts": ["low", "medium"], "edits": false },
+      "web": { "_comment": "공식 문서 · 웹 페이지 읽기", "subagentTypes": ["web-fetch"], "models": ["haiku", "sonnet"], "efforts": ["low"], "edits": false },
+      "survey": { "_comment": "전수조사 · 후보 목록을 scratchpad 보고서로(코드를 고치지 않는다). 보고서 파일을 써야 해서 쓰기 도구가 없는 scout · Explore 는 받지 않는다", "subagentTypes": ["general-purpose"], "models": ["sonnet"], "efforts": ["medium", "high"], "edits": false },
+      "mechanical": { "_comment": "표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리", "subagentTypes": ["mechanical"], "models": ["sonnet"], "efforts": ["medium"], "edits": true },
       "script-run": {
         "_comment": "정해진 명령 차례만 돌리고 결과를 옮긴다(rename-symbol --reapply · 치환 스크립트 다시 돌리기 · syntax · --ratchet · 보고 집계). 판단 · 손 편집 · 충돌 풀기는 하지 않는다 — 결과가 기대와 다르면 멈추고 보고한다. 결과 diff 검토는 sonnet 이상 몫(2026-11-27 사용자 \"haiku 등도 사용하는게 나은 부분\").",
-        "subagentTypes": ["mechanical"], "models": ["haiku", "fable"], "efforts": ["low"], "edits": true,
+        "subagentTypes": ["mechanical"], "models": ["haiku"], "efforts": ["low"], "edits": true,
         "required": [
           { "name": "돌릴 명령 목록과 차례", "anyOf": ["명령[^\\n]{0,10}(목록|차례|순서)"] },
           { "name": "기대 결과와, 다르면 멈추고 보고", "anyOf": ["다르면[^\\n]{0,20}(멈추|멈춘)"] },
           { "name": "스크립트 밖의 손 편집 금지", "anyOf": ["손 편집[^\\n]{0,10}(금지|하지 않)"] }
         ]
       },
-      "fix": { "_comment": "한 파일 안에서 끝나는 단순 결함 수정(사용자 2026-12-12 \"한 파일짜리 단순 결함 수정은 sonnet 도 허용\"). 여러 파일 · 층에 걸치면 implement", "subagentTypes": ["implementer"], "models": ["sonnet", "fable"], "efforts": ["medium"], "edits": true },
-      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기", "subagentTypes": ["implementer"], "models": ["opus", "fable"], "efforts": ["medium", "high"], "edits": true },
-      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계", "subagentTypes": ["implementer", "integrator"], "models": ["opus", "fable"], "efforts": ["high", "xhigh"], "edits": true },
-      "review": { "_comment": "통합 전 독립 검토", "subagentTypes": ["code-reviewer"], "models": ["opus", "fable"], "efforts": ["high"], "edits": false },
-      "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan"], "models": ["opus", "fable"], "efforts": ["high"], "edits": false }
+      "fix": { "_comment": "한 파일 안에서 끝나는 단순 결함 수정(사용자 2026-12-12 \"한 파일짜리 단순 결함 수정은 sonnet 도 허용\"). 여러 파일 · 층에 걸치면 implement", "subagentTypes": ["implementer"], "models": ["sonnet"], "efforts": ["medium"], "edits": true },
+      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기", "subagentTypes": ["implementer"], "models": ["opus"], "efforts": ["medium", "high"], "edits": true },
+      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계", "subagentTypes": ["implementer", "integrator"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true },
+      "review": { "_comment": "통합 전 독립 검토", "subagentTypes": ["code-reviewer"], "models": ["opus"], "efforts": ["high"], "edits": false },
+      "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan"], "models": ["opus"], "efforts": ["high"], "edits": false }
     },
     "_requiredComment": "고치는 종류의 지시문에 있어야 할 것 — 그 띄움에만 있는 것뿐이다. 모든 작업자에게 같은 규칙(C++17 · 빌드 금지 · 커밋 양식 …)은 _subagentStart.editors 가 주입한다(사용자 2026-12-12: 상용구를 지시문에서 뺀다). 맡기기 전에 범위 · 완료 조건을 정하고, 도는 작업자에게 요구를 덧붙이지 않는다.",
     "required": [
@@ -123,6 +123,7 @@
         "Grep"
       ],
       "path": "/(Source|Test)(/|$)",
+      "exceptPath": "\\.(json|xml|md|txt|toml|ya?ml|ini|cmake|csv)$",
       "requiresAny": [
         "codegraph"
       ],
@@ -135,6 +136,7 @@
         "Glob"
       ],
       "path": "/(Source|Test)(/|$)",
+      "exceptPath": "\\.(json|xml|md|txt|toml|ya?ml|ini|cmake|csv)$",
       "requiresAny": [
         "codegraph"
       ],
@@ -146,7 +148,8 @@
       "tools": [
         "Read"
       ],
-      "path": "/Source(/|$)|/Test/.*\\.(h|inl|cpp)$",
+      "_comment": "CodeGraph 가 색인하는 C++ 파일만 건다. 확장자 없이 Source 전체에 걸던 때 `*.online.json` · CMakeLists.txt 처럼 그래프에 없는 파일도 막혀 풀 길이 없었다.",
+      "path": "/(Source|Test|Mods)/.*\\.(h|hpp|inl|cpp|cc|cxx|c|mm)$",
       "perFile": true,
       "requiresAny": [
         "codegraph"
@@ -188,11 +191,12 @@
         "Edit",
         "Write"
       ],
-      "path": "(?i)/(Kits/Feature/Online|Runtime/Online|Source/Host/Server|Source/Engine/(Network|Server)|Source/Foundation/Network|Source/Programs/OnlineLoadBot)/|/(Source|Test|Mods|Scripts|Config)/.*(auth|login|token|credential|secret|password|session|receipt|purchase|crypto|cipher|tls|ssl|http|oauth|signature|ratelimit)[^/]*$",
+      "_comment": "폴더는 Source 와 Test/Unit 거울 모두에 걸리게 앞에 Source/ 를 붙이지 않는다. 파일 이름 낱말은 대소문자를 가려 낱말 머리에서만 본다: 대소문자 없이 글자 조각으로 보던 때 CatalogInheritance(login) · AutoPlayPossession(session) · RenderPassInputSignature · MarkupToken · TestAuthoredColorBoundary 같은 거짓 양성이 수백 개였다. 넓히거나 좁히면 git ls-files 전체에 패턴을 돌려 새로 걸린 것 · 빠진 것을 본다.",
+      "path": "(?i:/(Kits/Feature/Online|Runtime/Online|Kits/Feature/Storage/\\w+/Server|Samples/\\w+/(Online|Server)|Dev/Game/Online|Dev/Engine/Network|Host/Server|Engine/(Network|Server|Config/Server)|Foundation/Network|Programs/OnlineLoadBot|Integration/Fuzz|Config/Server)/)|/(Source|Test|Mods|Scripts|Config)/(.*/)?[^/]*(Auth(?!or)|Login|Oidc|Pkce|Credential|Secret|Password|Receipt|Purchase|Crypto|Cipher|TLS|Tls|SSL|Ssl|HTTP|Http|RateLimit|Throttl|(?<![A-Za-z])(auth(?!or)|oauth|login|credential|secret|password|receipt|purchase|crypto|cipher|tls|ssl|https?|rate_?limit|throttl))[^/]*$",
       "requiresAny": [
         "skill:security-and-hardening"
       ],
-      "hint": "온라인 · 서버 · 보안 코드를 고치기 전에 `Skill` 로 security-and-hardening 을 부른다(입력 검증 · 인증 · 비밀 값)."
+      "hint": "온라인 · 서버 · 로그인 · 영수증 · 속도 제한 · 보안 코드와 서버 설정을 고치기 전에 `Skill` 로 security-and-hardening 을 부른다(입력 검증 · 인증 · 비밀 값)."
     },
     {
       "name": "docs-before-external-api",

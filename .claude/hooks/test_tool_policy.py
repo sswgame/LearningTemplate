@@ -58,6 +58,14 @@ class ToolPolicyTest(unittest.TestCase):
     def test_text_search_outside_source_is_allowed(self):
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Scripts/lint"}))
         self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
+        self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core", "glob": "*.h"}))
+        self.assertIsNotNone(self.pre("Grep", {"pattern": "a\\.json", "path": "D:/P/Source/Core"}))   # 찾을 글은 경로가 아니다
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Game/Hub.online.json"}))
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Game", "glob": "*.json"}))
+        self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Game", "type": "json"}))
+        self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Game", "type": "cpp"}))
+        self.assertIsNone(self.pre("Glob", {"pattern": "**/*.online.json", "path": "D:/P/Source/Game"}))
+        self.assertIsNotNone(self.pre("Glob", {"pattern": "**/*.cpp", "path": "D:/P/Source/Game"}))
         self.post("mcp__codegraph__codegraph_explore", {"query": "x"})
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
 
@@ -116,6 +124,10 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIn(rule, self.pre(tool, tool_input)["hookSpecificOutput"]["permissionDecisionReason"], rule)
         self.assertIsNone(self.pre("Bash", {"command": "git merge-base main w-x"}))
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Test/Integration/Scenario/README.md"}))
+        # CodeGraph 가 색인하지 않는 Source 의 데이터 파일은 그래프로 풀 길이 없으니 막지 않는다
+        for path in ("D:/P/Source/Game/Samples/Hub/Online/Hub.online.json", "D:/P/Source/Engine/CMakeLists.txt"):
+            self.assertIsNone(self.pre("Read", {"file_path": path}), path)
+        self.assertIn("codegraph-before-reading-source-file", self.find_refusal("Read", {"file_path": "D:/P/Source/Engine/Network/A.inl"}))
 
     def test_hook_call_latency_is_reported(self):
         """통과하는 Bash 호출 하나의 지연(20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다. 기계 · 부하마다 달라
@@ -197,8 +209,19 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "scenario-debug"})
         self.read_docs("CppStyle", "NamingCpp", "Testing")
         for path in ("D:/P/Source/Engine/Network/NetConnection.cpp", "D:/P/Source/Foundation/Network/Http/HttpClient.cpp", "D:/P/Source/Engine/UserSettings/LoginTokenStore.cpp",
-                     "D:/P/Scripts/online/receipt_check.py", "D:/P/Test/Unit/Engine/Telemetry/TestCrashUploadAuth.cpp"):
-            self.assertIn("security-before-online-server", self.pre("Edit", {"file_path": path})["hookSpecificOutput"]["permissionDecisionReason"], path)
+                     "D:/P/Scripts/online/receipt_check.py", "D:/P/Test/Unit/Engine/Telemetry/TestCrashUploadAuth.cpp",
+                     # 온라인 서버 · 로그인 · 영수증 · 속도 제한 · 서버 설정(Test/Unit 거울 포함)
+                     "D:/P/Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.cpp", "D:/P/Config/Server/Online/Providers/Hub.receipts.json",
+                     "D:/P/Test/Unit/Game/Framework/Runtime/Online/RateLimit/Server/TestRateLimiter.cpp", "D:/P/Source/Engine/Config/NetSendThrottleSettings.h",
+                     "D:/P/Test/Unit/Engine/Server/TestOpsHTTPEndpoint.cpp", "D:/P/Source/Game/Samples/Hub/Online/Server/HubOnlineServer.cpp",
+                     "D:/P/Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresConnection.cpp"):
+            self.assertIn("security-before-online-server", self.find_refusal("Edit", {"file_path": path}), path)
+        # 낱말 머리가 아닌 글자 조각(catalogInheritance 의 login, Possession 의 session, Authored)은 걸지 않는다
+        self.read_docs("EditorUI", "Rendering")
+        for path in ("D:/P/Source/Editor/Panels/Catalog/Model/CatalogInheritanceView.cpp", "D:/P/Source/Game/Framework/Runtime/Character/Control/AutoPlayPossession.cpp",
+                     "D:/P/Test/Unit/Engine/Environment/Fog/TestAuthoredColorBoundary.cpp", "D:/P/Source/Engine/Renderer/Pipeline/RenderPassInputSignature.cpp",
+                     "D:/P/Source/Core/String/MarkupToken.h", "D:/P/Source/Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"):
+            self.assertIsNone(self.pre("Edit", {"file_path": path}), path)
         self.post("Skill", {"skill": "security-and-hardening"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Engine/Network/NetConnection.cpp"}))
 
