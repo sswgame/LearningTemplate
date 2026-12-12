@@ -273,9 +273,15 @@ namespace sw
         const SurvivalHorrorMonsterDef* const pMonster = _pCatalog->findMonster( _stage._listSpot[spotIndex]._id );
         if ( pMonster == nullptr )
             return;
-        _bArmed = _ammoItem.empty() == false && _session.tryConsumeAmmo( _ammoItem.key(), 1 ) ? SW_TRUE : SW_FALSE;
+        // 탄약은 전투가 열린 뒤에 쓴다. 먼저 쓰면 전투가 거절될 때마다 한 발씩 사라진다.
+        _bArmed = _ammoItem.empty() == false && _session.getInventory().hasItem( _ammoItem.key() ) ? SW_TRUE : SW_FALSE;
         if ( _encounter.initialize( *pMonster, makeInvestigators(), _seed ) == false )
+        {
+            _bArmed = SW_FALSE;
             return; // 조사자 값이 범위 밖이면 전투가 이유를 남겼다
+        }
+        if ( _bArmed == SW_TRUE )
+            (void)_session.tryConsumeAmmo( _ammoItem.key(), 1 ); // 위의 hasItem 이 확인했다
         _encounterSpot = static_cast<int32>( spotIndex );
         _turn.start( _turnSeconds );
         getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound : _fightSound );
