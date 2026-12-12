@@ -169,8 +169,8 @@ namespace sw
 
     bool WeatherState::update( float32 gameSeconds, const hashed_string& season )
     {
-        if ( gameSeconds <= 0.0f )
-            return false;
+        if ( MathUtil::isFinite( gameSeconds ) == false || gameSeconds <= 0.0f )
+            return false; // NaN 은 아래 비교를 모두 빠져 남은 시간 · 전환 경과를 NaN 으로 만든다
         if ( _pCurrent == nullptr )
         {
             // 시작 계절에 올 날씨가 없었다. 올 수 있는 계절이 되면 전환 없이 시작한다.

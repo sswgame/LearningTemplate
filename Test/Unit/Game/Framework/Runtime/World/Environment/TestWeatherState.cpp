@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -143,7 +145,11 @@ SW_TEST_CASE( WeatherStateTest, NothingFlowsWithoutTimeOrCatalog )
     const float32 remaining = weather.getRemaining();
     SW_EXPECT_FALSE( weather.update( 0.0f, WeatherStateTestUtil::kSpring ) );
     SW_EXPECT_FALSE( weather.update( -5.0f, WeatherStateTestUtil::kSpring ) );
+    // 무한대 · NaN 걸음은 남은 시간을 NaN 으로 만들어 비가 올 수 있는 여름이면 날씨를 바꿨다 — 흘리지 않는다.
+    SW_EXPECT_FALSE( weather.update( std::numeric_limits<float32>::quiet_NaN(), WeatherStateTestUtil::kSummer ) );
+    SW_EXPECT_FALSE( weather.update( std::numeric_limits<float32>::infinity(), WeatherStateTestUtil::kSummer ) );
     SW_EXPECT_EQUAL( remaining, weather.getRemaining() );
+    SW_EXPECT_TRUE( weather.getCurrent() == hashed_string( "Clear" ) );
 }
 
 SW_TEST_CASE( WeatherStateTest, ForceWeatherHonoursDurationAndImmediate )
