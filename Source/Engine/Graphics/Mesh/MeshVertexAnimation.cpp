@@ -43,7 +43,8 @@ namespace sw
     {
         const size_t elementCount = static_cast<size_t>( _frameCount ) * _vertexCount;
         _listFrameVertex.clear();
-        if ( elementCount == 0 || listPosition.size() != elementCount || listNormal.size() != elementCount )
+        const bool bSizeMismatch = listPosition.size() != elementCount || listNormal.size() != elementCount;
+        if ( elementCount == 0 || bSizeMismatch )
         {
             SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationQuantizeExpected", "Vertex animation quantize: expected %# elements, got %# positions and %# normals", elementCount, listPosition.size(), listNormal.size() );
             *this = MeshVertexAnimation{}; // 짓기다(읽기가 아님). 부르는 쪽이 이미 바꾼 프레임 수를 남기면 비어 보이지 않은 채 빈 표를 읽는다.

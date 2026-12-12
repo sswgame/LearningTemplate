@@ -479,7 +479,8 @@ namespace sw
                 const bool bPlainFloats = isNumericPropertyType( prop._type ) && isFloatShaderType( shaderType );
                 const bool bRange       = prop._type == MaterialPropertyKind::Range && count == 1;
                 // 글로 읽어야 뜻이 같은 경우(불리언 · 열거 · 정수 칸, 글이 거절하는 NaN · 무한)는 글로 간다. 최단 왕복 글이라 float 칸은 어느 길이든 같은 비트다.
-                if ( bFinite == false || ( bPlainFloats == false && bRange == false ) )
+                const bool bFloatLayout = bPlainFloats || bRange;
+                if ( bFinite == false || bFloatLayout == false )
                     return MaterialPacking::packValueIntoBuffer( prop, MaterialPacking::formatFloats( pValue, count ), buffer );
 
                 const uint32 packSize = resolvePackSize( prop, shaderType );
@@ -502,7 +503,8 @@ namespace sw
                 {
                     arrWord[index] = pValue[index];
                 }
-                if ( count <= 3 && wordCount > 3 && prop._type == MaterialPropertyKind::Color )
+                const bool bAlphaNotGiven = count <= 3 && wordCount > 3;
+                if ( bAlphaNotGiven && prop._type == MaterialPropertyKind::Color )
                     arrWord[3] = 1.0f;
                 if ( bDecodeSRGB )
                     decodeSRGBWords( arrWord, MathUtil::min( wordCount, 3u ) );
@@ -570,9 +572,11 @@ namespace sw
     MaterialPropertyKind MaterialPacking::shaderTypeFromReflection( const ShaderVariableInfo& variable )
     {
         const bool bKnownScalar = variable._scalar != ShaderScalarKind::Unknown && variable._scalar < ShaderScalarKind::Count;
-        if ( bKnownScalar && variable.isMatrix() == false && 1 <= variable._columns && variable._columns <= 4 )
+        const bool bVectorShape = variable.isMatrix() == false && 1 <= variable._columns && variable._columns <= 4;
+        if ( bKnownScalar && bVectorShape )
             return MaterialPackingInternal::kArrVectorShaderType[static_cast<uint32>( variable._scalar ) - 1][variable._columns - 1];
-        if ( variable._scalar == ShaderScalarKind::Float && variable._rows == 4 && variable._columns == 4 )
+        const bool bFourByFour = variable._rows == 4 && variable._columns == 4;
+        if ( variable._scalar == ShaderScalarKind::Float && bFourByFour )
             return MaterialPropertyKind::Float4x4;
         // 성분을 모르거나(구조체 · 64 비트) 4 × 4 가 아닌 행렬이면 크기로 고른다
         const uint32 byteSize = variable._size;

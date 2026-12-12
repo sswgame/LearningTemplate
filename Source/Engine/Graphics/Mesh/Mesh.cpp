@@ -624,8 +624,9 @@ namespace sw
         // 1) 면마다 UV 기울기 → 탄젠트 · 바이탄젠트(정규화)를 모서리 각도로 가중해 그 정점에 더한다.
         for ( uint32 triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
         {
-            const uint32 arrCorner[3] = { listIndex[triangleStart], listIndex[triangleStart + 1], listIndex[triangleStart + 2] };
-            if ( arrCorner[0] >= vertexCount || arrCorner[1] >= vertexCount || arrCorner[2] >= vertexCount )
+            const uint32 arrCorner[3]      = { listIndex[triangleStart], listIndex[triangleStart + 1], listIndex[triangleStart + 2] };
+            const bool   bCornerOutOfRange = arrCorner[0] >= vertexCount || arrCorner[1] >= vertexCount || arrCorner[2] >= vertexCount;
+            if ( bCornerOutOfRange )
                 continue; // 범위 밖 번호는 `setGeometry` 가 거절한다 — 여기서는 읽지 않기만 한다
             float3 arrPosition[3];
             float2 arrUV[3];
@@ -918,8 +919,9 @@ namespace sw
         {
             for ( uint32 influence = 0; influence < 4; ++influence )
             {
-                const size_t boneIndex = skin._arrJoint[influence];
-                if ( skin._arrWeight[influence] <= 0.0f || boneIndex >= listChecked.size() || listChecked[boneIndex] != SW_FALSE )
+                const size_t boneIndex    = skin._arrJoint[influence];
+                const bool   bBoneSkipped = boneIndex >= listChecked.size() || listChecked[boneIndex] != SW_FALSE;
+                if ( skin._arrWeight[influence] <= 0.0f || bBoneSkipped )
                     continue;
                 if ( hasSameBone( other, boneIndex ) == false )
                     return false;

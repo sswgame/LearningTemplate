@@ -237,7 +237,8 @@ namespace sw
         const bool    bLODsBad = bLoaded && live->findVertexAnimation() != nullptr && data._listLOD.empty() == false;
         if ( bLODsBad )
             SW_LOG_ERROR_ID( "MeshCache.HotReloadLODsVertexAnimation", "Mesh %# has vertex animation and the new file has LODs - LODs need a mesh without vertex animation", path );
-        if ( bLoaded == false || bLODsBad || Mesh::createFromAssetData( AssetID{ path }, MeshAssetData{ data }, MeshCPUAccess::Keep ) == nullptr )
+        const bool bDataUnusable = bLoaded == false || bLODsBad;
+        if ( bDataUnusable || Mesh::createFromAssetData( AssetID{ path }, MeshAssetData{ data }, MeshCPUAccess::Keep ) == nullptr )
         {
             SW_LOG_ERROR_ID( "MeshCache.HotReloadFailedMesh", "Hot-Reload failed for Mesh %#", path );
             return false;

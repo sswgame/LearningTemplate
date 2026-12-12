@@ -613,7 +613,8 @@ namespace sw
             {
                 shared_ptr<TextureLoadOperation> pInFlight = entry._pLoadOperation.lock();
                 // 다른 요청이 번호를 예약하는 중이거나 로드가 끝나는 중이면 기다린다 — 끝나면 번호가 붙었거나 항목이 공개 · 정리됐다.
-                if ( pInFlight != nullptr && entry._bReservingSRV == false && entry._bCompleting == false )
+                const bool bReservingOrCompleting = entry._bReservingSRV || entry._bCompleting;
+                if ( pInFlight != nullptr && bReservingOrCompleting == false )
                 {
                     // 기다린 쪽이 완료를 이 디바이스로 실행한다 — 앞선 요청의 디바이스는 내려갔을 수 있다(펌프 없는 테스트의 디바이스 차례).
                     pInFlight->_pDevice.store( pDevice, std::memory_order_release );

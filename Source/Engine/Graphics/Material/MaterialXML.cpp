@@ -324,7 +324,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Material.TwoSidedLightingNeedsNoCull", "%#: twoSidedLighting lights the back faces - it needs cullMode=\"None\" too", sourceName );
             fail();
         }
-        if ( rootParams._alphaMode != MaterialAlphaMode::Mask && rootParams._alphaCutoff.has_value() && *rootParams._alphaCutoff != MaterialDef{}._alphaCutoff )
+        const bool bCutoffChanged = rootParams._alphaCutoff.has_value() && *rootParams._alphaCutoff != MaterialDef{}._alphaCutoff;
+        if ( rootParams._alphaMode != MaterialAlphaMode::Mask && bCutoffChanged )
         {
             SW_LOG_ERROR_ID( "Material.AlphaCutoffWithoutMask", "%#: alphaCutoff needs alphaMode=\"Mask\"", sourceName );
             fail();

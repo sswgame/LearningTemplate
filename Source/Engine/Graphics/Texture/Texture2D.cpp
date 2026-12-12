@@ -204,7 +204,8 @@ namespace sw
     Texture2DUploadStep Texture2D::beginUploadTail( IRHIDevice* pDevice, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& tailBytes,
                                                     int32 qualityMipDrop, AsyncWait asyncWait )
     {
-        if ( pDevice == nullptr || relativePath.empty() || firstMip >= layout._listMip.size() )
+        const bool bNoSource = pDevice == nullptr || relativePath.empty();
+        if ( bNoSource || firstMip >= layout._listMip.size() )
             return Texture2DUploadStep::Failed;
         const uint32 mipCount = static_cast<uint32>( layout._listMip.size() ) - firstMip;
         uint64       rangeOffset{ 0 };
@@ -399,8 +400,9 @@ namespace sw
     Texture2DUploadStep Texture2D::beginUploadMips( IRHIDevice* pDevice, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes, int32 qualityMipDrop, AsyncWait asyncWait )
     {
         // 다른 디바이스의 텍스처(백엔드 교체 뒤 아직 다시 업로드하지 않은 것)는 그 디바이스로 다시 만들 때 밉 전부가 올라간다(`initRHI`).
-        const bool bReplaceable = pDevice != nullptr && _pDevice == pDevice && isRHIValid() && _upgrade._ticket.isValid() == false;
-        if ( bReplaceable == false || firstMip >= layout._listMip.size() || _mipCount > layout._listMip.size() )
+        const bool bReplaceable     = pDevice != nullptr && _pDevice == pDevice && isRHIValid() && _upgrade._ticket.isValid() == false;
+        const bool bMipRangeInvalid = firstMip >= layout._listMip.size() || _mipCount > layout._listMip.size();
+        if ( bReplaceable == false || bMipRangeInvalid )
             return Texture2DUploadStep::Failed;
         const uint32 residentFirstMip = static_cast<uint32>( layout._listMip.size() ) - _mipCount;
         if ( firstMip == residentFirstMip )
@@ -646,7 +648,8 @@ namespace sw
     void Texture2D::prepareRHI()
     {
         // `initRHI` 가 파일을 다시 읽을 텍스처만 - 이미 올라갔거나(머티리얼이 먼저 살렸다), 렌더 타깃 · CPU 텍스처는 읽을 파일이 없다.
-        if ( isRHIValid() || _path.empty() || _bRenderTarget == SW_TRUE || hasCPUBytes() )
+        const bool bNoFileToRead = _path.empty() || _bRenderTarget == SW_TRUE || hasCPUBytes();
+        if ( isRHIValid() || bNoFileToRead )
             return;
         unique_ptr<DDSImageData> pImage = make_unique<DDSImageData>();
         if ( readImage( AssetID{ _path }, *pImage ) )
