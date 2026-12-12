@@ -33,6 +33,8 @@ class CodePatternsRule(LintRule):
     why_not_type = ("칸 이름 · switch 글자 · 부른 함수 · 언어가 주는 모양 · 합법인 정적 · 우리가 정의하지 않은 표준 · OS 이름 · 전처리 갈래 · "
                     "어느 리터럴이 도메인 이름인지는 형식이 말하지 못한다")
     tables = ("",)
-    # 플랫폼 폴더 목록은 빌드 규칙에서 읽는다. 도메인 이름 표(ContentFolders.json)는 assets 규칙의 입력이라 여기 다시 적지 않는다(표 하나에 규칙 하나)
+    # 플랫폼 폴더 목록은 빌드 규칙에서 읽는다. domainNames 갈래도 ContentFolders.json 을 읽지만 입력으로 선언하지 않는다(lint-shape: 표 하나는 규칙 하나의 입력,
+    # 주인은 assets). 그래서 표만 바꾼 커밋의 바뀐 범위 실행은 이 갈래를 다시 돌리지 않는다
+    # shortcut: 선언 없는 입력, assets 규칙이 예외 표를 갖게 되면 이 갈래를 그쪽으로 옮긴다
     inputs = (PLATFORM_FOLDER_RULE.as_posix(),)
     parts = (HandWrittenPart, ResultTypesPart, MutableStaticsPart, ThreadOwnersPart, PlatformChainsPart, DomainNamesPart)
