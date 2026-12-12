@@ -3,7 +3,7 @@
  * @brief 자동화 감시 값의 등록 창구입니다. 게임 · 키트의 `Dev/` 와 개발 도구 · 에디터가 .cpp 에 `SW_AUTOMATION_WATCH` 한 줄로 등록합니다.
  * @details 등록 항목 · 등록 목록 · 등록 매크로를 둔다. 값 형식(`AutomationWatchValue`)은 배포 키트도 쓰므로 Engine 에 있고,
  *          질의 · 대상 고르기 · 읽기(`AutomationWatchQuery` · `AutomationTarget` · `AutomationWatchRegistry`)는 `AutomationWatchRegistry.h` 에 있다.
- *          배포는 EngineDev 를 짓지 않으므로 배포 TU 는 이 헤더를 include 할 수 없다(TargetLayers 가드).
+ *          배포는 EngineDev 를 짓지 않으므로 배포 TU 는 이 헤더를 쓸 수 없다(`SW_DEV_ENGINE_API` 가 없어 선언에서 멈춘다).
  */
 #pragma once
 #include "Core/Base/DevSourcePath.h"
