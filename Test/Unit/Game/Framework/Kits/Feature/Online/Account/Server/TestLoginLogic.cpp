@@ -82,6 +82,9 @@ namespace
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
         settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸(`_loginNonceLifetimeSeconds`) — 0 이면 nonce 를 내지 못한다
+        settings._attemptBurst                = 20; // 주소마다 짧은 창은 10 번 · 20 초다. 시계를 밀지 않으니 테스트 하나의 예산이다
+        settings._sharedAttemptLimit          = 1000;
+        settings._sharedAttemptWindow         = Duration::fromSeconds( 60 );
         return settings;
     }
 
@@ -130,7 +133,7 @@ namespace
 
         void poll()
         {
-            for ( int32 round = 0; round < 4; ++round )
+            for ( int32 round = 0; round < 6; ++round ) // 시도 창 셋(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍)이 한 번씩 돈다
             {
                 (void)_router.poll();                              // 시도 창 답이 해시 줄에 맡긴다
                 (void)_service.waitForPasswordHashes( kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
@@ -194,12 +197,12 @@ namespace
     };
 } // namespace
 
-/** @brief [LoginLogicTest] 시도 제한: 가입과 로그인이 한 버킷을 쓰고, 넘치면 기다릴 시간과 함께 RateLimited 이며 저장소에 맡기지 않는다. 주소가 다르면 따로다 */
+/** @brief [LoginLogicTest] 시도 제한: 가입과 로그인이 주소의 짧은 창 하나를 쓰고, 넘치면 기다릴 시간과 함께 RateLimited 이며 저장소에 맡기지 않는다. 주소가 다르면 따로다 */
 SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
 {
     MemoryServiceDatabase database;
     LoginLogicDesc        settings = makeLoginLogicSettings();
-    settings._attemptBurst         = 2;
+    settings._attemptBurst         = 4; // 서버 전체 창은 2 번이다
     LoginFixture rig( database, settings );
 
     SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
@@ -272,7 +275,7 @@ SW_TEST_CASE( LoginLogicTest, OneAddressCannotSweepNames )
 {
     MemoryServiceDatabase database;
     LoginLogicDesc        settings = makeLoginLogicSettings();
-    settings._attemptBurst         = 100; // 이 서버의 버킷이 아니라 서버 사이에 나누는 주소 창이 막는 것을 본다
+    settings._attemptBurst         = 100; // 짧은 시도 창은 걸리지 않고 주소 창이 막는 것을 본다
     settings._sharedAttemptLimit   = 3;
     settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
     LoginFixture     rig( database, settings );
@@ -292,7 +295,7 @@ SW_TEST_CASE( LoginLogicTest, SeedAccountsAreNotLimited )
 {
     MemoryServiceDatabase database;
     LoginLogicDesc        settings = makeLoginLogicSettings();
-    settings._attemptBurst         = 1;
+    settings._attemptBurst         = 2; // 창 하나에 한 번
     LoginFixture rig( database, settings );
     for ( int32 index = 0; index < 5; ++index )
     {
@@ -598,7 +601,10 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
     {
         rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, kNow, tag );
     }
-    (void)rig._router.poll(); // (이름, 주소) 쌍 시도 창의 답이 와야 해시 줄에 맡긴다
+    for ( int32 hop = 0; hop < 3; ++hop )
+    {
+        (void)rig._router.poll(); // 주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 창의 답이 와야 해시 줄에 맡긴다
+    }
     vector<LoginCompletion> listImmediate;
     rig._service.takeCompletions( listImmediate );
     SW_REQUIRE_EQUAL( size_t( 1 ), listImmediate.size() );
@@ -616,12 +622,12 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
 
-/** @brief [LoginLogicTest] 게스트 여럿의 이름 연동도 주소 버킷을 쓴다 — 넘친 연동은 해시 줄에 닿기 전에 kRateLimited 이고, 다른 주소의 로그인은 kBusy 를 받지 않는다 */
+/** @brief [LoginLogicTest] 게스트 여럿의 이름 연동도 주소의 짧은 창을 쓴다 — 넘친 연동은 해시 줄에 닿기 전에 kRateLimited 이고, 다른 주소의 로그인은 kBusy 를 받지 않는다 */
 SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
 {
     MemoryServiceDatabase database;
     LoginLogicDesc        settings        = makeLoginLogicSettings();
-    settings._attemptBurst                = 2;
+    settings._attemptBurst                = 4; // 서버 전체 창은 2 번이다
     settings._maxConcurrentPasswordHashes = 1;
     settings._maxQueuedPasswordHashes     = 2; // 자리 셋
     LoginFixture     rig( database, settings );
@@ -664,15 +670,15 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
         if ( done._requestTag == kVictimTag )
             SW_EXPECT_TRUE( done._result == LoginResult::Ok );
     }
-    SW_EXPECT_EQUAL( kGuestCount - settings._attemptBurst, rateLimitedCount );
+    SW_EXPECT_EQUAL( kGuestCount - SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefillMs )._limit, rateLimitedCount );
 }
 
-/** @brief [LoginLogicTest] 주소 단위 시도 창은 휘발 저장소에서 서버 사이에 나눈다 — 서버마다의 버킷이 넉넉해도 두 서버 합이 상한을 넘으면 kRateLimited 다(감사 O-14). 다른 주소는 따로다 */
+/** @brief [LoginLogicTest] 주소 단위 시도 창은 휘발 저장소에서 서버 사이에 나눈다 — 짧은 시도 창이 넉넉해도 두 서버 합이 상한을 넘으면 kRateLimited 다(감사 O-14). 다른 주소는 따로다 */
 SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
 {
     MemoryServiceDatabase database;
     LoginLogicDesc        settings = makeLoginLogicSettings();
-    settings._attemptBurst         = 100; // 서버마다의 버킷은 걸리지 않는다
+    settings._attemptBurst         = 100; // 짧은 시도 창은 걸리지 않는다
     settings._sharedAttemptLimit   = 2;
     settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
     LoginFixture serverA( database, settings );
@@ -692,7 +698,7 @@ SW_TEST_CASE( LoginLogicTest, PlatformNonceIsServerIssuedAndUsedOnce )
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     rig._provider.requireServerNonce();
-    rig._service.issueLoginNonce( kClientKey, kNow, 50 );
+    rig._service.issueLoginNonce( kClientKey, 50 );
     const LoginCompletion issued = rig.take( 50 );
     SW_REQUIRE_TRUE( issued._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( size_t( LoginConstant::kLoginNonceTextSize ), issued._loginNonce.size() );
@@ -706,6 +712,22 @@ SW_TEST_CASE( LoginLogicTest, PlatformNonceIsServerIssuedAndUsedOnce )
     SW_EXPECT_TRUE( rig.platformLogin( spoofedTicket.view() )._result == LoginResult::ProviderRejected );
     SW_EXPECT_TRUE( rig.platformLogin( "subject:sub1:Hero" )._result == LoginResult::ProviderRejected );
     SW_EXPECT_EQUAL( 1, rig._provider.getSubmittedCount() ); // 거절은 제공자에 닿지 않았다
+}
+
+/** @brief [LoginLogicTest] 캐시가 시도 창을 세지 못하면 로그인 · 가입 · nonce 를 받지 않는다(fail-closed). 저장소에도 맡기지 않는다 */
+SW_TEST_CASE( LoginLogicTest, AttemptsAreRefusedWhenTheCacheCannotCount )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    const uint64 commitsBefore = database.getCommitCount();
+    rig._cache.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
+
+    SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( rig.registerAccount( "bob" ).hasError( OnlineError::kUnavailable ) );
+    rig._service.issueLoginNonce( kClientKey, 60 );
+    SW_EXPECT_TRUE( rig.take( 60 )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( commitsBefore, database.getCommitCount() );
 }
 
 /**

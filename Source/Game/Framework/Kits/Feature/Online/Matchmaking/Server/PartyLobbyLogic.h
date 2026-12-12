@@ -24,7 +24,6 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/CacheRecordUpdater.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -124,10 +123,10 @@ namespace sw
         static constexpr Duration kInviteRefill         = Duration::fromSeconds( 6 );  ///< 보낸 계정의 한도가 하나 차는 간격
         static constexpr int32    kInviteReceivedBurst  = 5;                           ///< 받는 계정이 한 번에 받을 수 있는 초대 수
         static constexpr Duration kInviteReceivedRefill = Duration::fromSeconds( 12 ); ///< 받는 계정의 한도가 하나 차는 간격
-        static constexpr size_t   kMaxInviteTrackedKey  = 4096;                        ///< 버킷 맵이 청소 전까지 쥐는 계정 수
-        // 서버 전체 셈(`SharedWindowCounter`)의 창은 빈 버킷이 다 차는 시간이다. 창 하나에 위 한도 수만큼 받으므로 길게 본 속도가 버킷과 같다.
-        static constexpr Duration kInviteWindow         = kInviteRefill * kInviteBurst;                 ///< 보낸 계정의 서버 전체 창
-        static constexpr Duration kInviteReceivedWindow = kInviteReceivedRefill * kInviteReceivedBurst; ///< 받는 계정의 서버 전체 창
+        // 서버 전체 셈(`SharedWindowCounter`)의 고정 창이다. 창 경계에 몰아 보내도 위 버킷보다 많이 지나가지 않게 옮긴다(`SharedWindowLimit::fromBucket`).
+        static constexpr SharedWindowLimit kInviteSentLimit     = SharedWindowLimit::fromBucket( kInviteBurst, kInviteRefill );                 ///< 보낸 계정의 서버 전체 한도(5 번 / 30 초)
+        static constexpr SharedWindowLimit kInviteReceivedLimit = SharedWindowLimit::fromBucket( kInviteReceivedBurst, kInviteReceivedRefill ); ///< 받는 계정의 서버 전체 한도(2 번 / 24 초)
+        static_assert( kInviteSentLimit.isValid() && kInviteReceivedLimit.isValid(), "초대 버스트는 2 이상이어야 고정 창으로 옮길 수 있다" );
 
         /** @brief 요청 하나의 컨텍스트입니다. 캐시 단계와 바꾸기 객체가 가지고 다니며 키트 안에서만 씁니다. */
         struct Request
@@ -166,8 +165,8 @@ namespace sw
         // 파티
         void createParty( AccountID accountID, uint64 requestTag );
         /**
-         * @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`kInviteBurst` …)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다.
-         * @details 이 서버의 버킷을 지난 초대는 서버 전체 창(`mm/pinvs/<보낸 계정>` · `mm/pinvr/<받는 계정>`, INCR + TTL)에서 한 번 더 센다. 서버를 옮겨 다녀도 한도가 곱해지지 않는다.
+         * @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`kInviteSentLimit` …)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다.
+         * @details 한도는 서버 전체 창(`mm/pinvs/<보낸 계정>` · `mm/pinvr/<받는 계정>`, INCR + TTL)에서 센다. 서버를 옮겨 다녀도 한도가 곱해지지 않고, 캐시가 세지 못하면 `kUnavailable` 이다.
          */
         void inviteToParty( AccountID leaderID, AccountID targetID, UnixMilliseconds now, uint64 requestTag );
         void acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag );
@@ -257,11 +256,8 @@ namespace sw
         uint64 allocateID() { return ( _serverID << 32 ) | ++_sequence; }
         /** @brief 계정의 로비를 기록합니다. 다른 로비에 있었으면 거기서 뺍니다. */
         void moveAccountToLobby( AccountID accountID, uint64 lobbyID );
-        /**
-         * @brief 서버 전체 초대 창을 센 결과가 상한을 넘었으면 `kRateLimited` 로 끝내고 true 입니다.
-         * @details 저장소가 세지 못했으면 false 다. 이 서버의 버킷은 이미 지났고, 초대도 캐시에 쓰므로 캐시가 죽었으면 다음 단계가 `kUnavailable` 로 끝낸다.
-         */
-        [[nodiscard]] bool finishInviteIfOverLimit( const Request& request, SharedWindowResult counted );
+        /** @brief 서버 전체 초대 창의 판정이 허용이 아니면 그 사유(`kRateLimited` · `kUnavailable`)로 끝내고 true 입니다. */
+        [[nodiscard]] bool finishInviteIfRejected( const Request& request, const SharedWindowReply& windowReply );
 
     private:
         CacheRecordUpdater                  _updater;
@@ -275,9 +271,7 @@ namespace sw
         Subscription                        _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         uint64                              _serverID;
         IDAllocator<uint64>                 _lobbyListIDAllocator;
-        TokenBucketMap                      _inviteBySender; ///< 보낸 계정마다의 초대 한도 가운데 이 서버 몫이다. 몰아 보내기와 캐시 장애 때를 막는다
-        TokenBucketMap                      _inviteByTarget; ///< 받는 계정마다의 초대 한도 가운데 이 서버 몫이다
-        SharedWindowCounter                 _inviteWindow;   ///< 두 한도의 서버 전체 셈이다. 버킷은 서버마다 따로라 서버 수만큼 곱해진다
+        SharedWindowCounter                 _inviteWindow; ///< 보낸 계정 · 받는 계정 초대 한도의 서버 전체 셈이다
         int32                               _maxPartySize;
         PartyLobbyPolicy                    _policy; ///< 레코드 수명(`initialize`)
         uint32                              _sequence;

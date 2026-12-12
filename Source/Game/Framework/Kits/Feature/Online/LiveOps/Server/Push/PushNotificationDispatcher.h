@@ -1,6 +1,6 @@
 /**
  * @file PushNotificationDispatcher.h
- * @brief 푸시 발송기입니다. 계정마다 도배를 제한하고, 기기 목록(영속 테이블 `liveops_device`)을 읽어 기기마다 배달하며, 결과에 따라 기기를 지우거나 백오프 뒤 다시 보냅니다. 서비스 스레드 하나에서 씁니다.
+ * @brief 푸시 발송기입니다. 계정마다 도배를 서버 전체 창으로 제한하고(`SharedWindowCounter`), 기기 목록(영속 테이블 `liveops_device`)을 읽어 기기마다 배달하며, 결과에 따라 기기를 지우거나 백오프 뒤 다시 보냅니다. 서비스 스레드 하나에서 씁니다.
  * @details - 기기 레코드의 키는 `<계정 16진>/<제공자>.<토큰 해시 16진>` 이며 같은 토큰을 다시 등록하면 덮어쓴다. 값은 `[버전 1][제공자, 토큰, 언어, 등록 시각]` 이다.
  *            계정마다 10개까지 두며 넘으면 가장 오래 등록된 것을 같은 트랜잭션에서 지운다.
  *          - 결과에 따른 처리는 다음과 같다. InvalidToken 은 기기를 지운다. Transient 와 RateLimited 는 1, 2, 4, 8초 백오프로 최대 다섯 번까지 다시 보내며, 제공자가 준 시간이 더 길면 그 시간을 쓴다.
@@ -24,7 +24,7 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
@@ -71,7 +71,7 @@ namespace sw
         uint64 _deliveredCount{ 0 };
         uint64 _droppedCount{ 0 }; ///< 재시도를 모두 소진했거나 Rejected 인 횟수이다
         uint64 _invalidTokenCount{ 0 };
-        uint64 _rateLimitedCount{ 0 };  ///< 계정 도배 제한 때문에 보내지 않은 횟수이다
+        uint64 _rateLimitedCount{ 0 };  ///< 계정 도배 제한에 걸렸거나 그 셈 · 저장소에 닿지 못해 보내지 않은 횟수이다
         uint64 _topicClaimedCount{ 0 }; ///< 토픽 알림의 표를 써서 이 서버가 보낸 횟수이다
         uint64 _topicSkippedCount{ 0 }; ///< 다른 서버가 이미 보냈거나 저장소에 닿지 못해 보내지 않은 토픽 알림 수이다
     };
@@ -107,11 +107,21 @@ namespace sw
 
         /** @brief @p pStore 는 빌려 씁니다. 맡긴 작업은 저장소의 `shutdown` 과 `pollCompletions` 가 회수하므로 이 객체는 그때까지 살아 있어야 합니다. */
         [[nodiscard]] bool initialize( ServiceStore* pStore, const LiveOpsKitConfig& settings );
+        /**
+         * @brief 계정 도배 제한을 셀 캐시를 붙입니다. 키트는 호스트가 선 뒤(`start`) 붙이고 `stop` 에서 뗍니다(`detachCache`). 라우터는 그동안 살아 있어야 합니다.
+         * @details 붙이지 않았으면 셈이 `Unavailable` 이라 계정 알림을 보내지 않는다(fail-closed).
+         */
+        void attachCache( CacheStoreRouter& router ) { _accountWindow.initialize( router ); }
+        /** @brief 붙인 캐시를 뗍니다. 셈을 기다리던 알림은 보내지 않습니다. */
+        void detachCache() { _accountWindow.shutdown(); }
         /** @brief 제공자를 등록합니다. 빌려 쓰는 포인터이며 같은 id 가 있으면 false 를 반환합니다. */
         [[nodiscard]] bool registerProvider( IPushNotificationProvider* pProvider );
 
-        /** @brief 계정의 모든 기기에 보냅니다. 도배 제한에 걸리면 보내지 않고 false 를 반환합니다. */
-        bool notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds now );
+        /**
+         * @brief 계정의 모든 기기에 보냅니다. 계정 도배 제한(서버 전체 창 `LiveOpsKitConfig::getPushAccountLimit`)을 센 뒤에 기기 목록을 읽습니다.
+         * @details 셈이 비동기라 결과를 돌려주지 않는다. 한도를 넘었거나 세지 못했으면 보내지 않고 `_rateLimitedCount` 를 올린다.
+         */
+        void notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds now );
         /**
          * @brief 토픽을 구독한 모든 기기에 한 번에 보냅니다(전체 대상 알림 — 계정마다 보내지 않는다). 토픽 발송을 하는 제공자(`supportsTopics`)마다 한 번씩 맡기고 맡긴 수를 반환합니다.
          * @details 0 이면 토픽을 보낼 제공자가 없다는 뜻이다(호출하는 쪽이 알 수 있게 숫자로 돌려준다). 같은 알림을 서버 여럿이 보내지 않게 하는 일은 호출하는 쪽의 몫이다.
@@ -135,7 +145,7 @@ namespace sw
 
         const PushDispatcherStats& getStats() const { return _stats; }
         int32                      getInFlightCount() const { return static_cast<int32>( _mapDelivery.size() ); }
-        int32                      getPendingJobCount() const { return _store.getOpenCount(); }
+        int32                      getPendingJobCount() const { return _store.getOpenCount() + _accountWindow.getPendingCount(); }
         bool                       hasProvider( string_view providerID ) const { return findProvider( providerID ) != nullptr; }
 
         static string makeAccountPrefix( AccountID accountID );
@@ -184,8 +194,8 @@ namespace sw
         vector<IPushNotificationProvider*> _listProvider;
         vector<PushDeliveryResult>         _listResultScratch;
         EventBuffer<PushDeviceCompletion>  _completionBuffer;
-        TokenBucketMap                     _accountBucketMap;
-        LiveOpsKitConfig                   _settings; ///< `initialize` 가 받은 운영 값
+        SharedWindowCounter                _accountWindow; ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다)
+        LiveOpsKitConfig                   _settings;      ///< `initialize` 가 받은 운영 값
         PushDispatcherStats                _stats;
         IDAllocator<uint64>                _deliveryIDAllocator;
         ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다

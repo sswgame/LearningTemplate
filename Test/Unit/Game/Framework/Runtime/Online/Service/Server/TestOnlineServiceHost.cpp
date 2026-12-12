@@ -20,7 +20,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 // OnlineServiceHostTest — 서비스 틀: 루프백 스트림 위 호스트 + 클라이언트(한 스레드, 결정적). Hello 전 요청 거절 · 스키마 해시 불일치 · 로그인 확인(익명 메서드는 통과) ·
-// 몸 상한 · 주소 도배 제한 · 늦은 답(토큰) · 닫힌 뒤 답은 버림 · 계정 떼기 → 모든 서비스에 떠남 · 알림은 그 계정에만 · 모두에게 알림 · 멱등 재시도 ·
+// 몸 상한 · 주소 도배 제한 · 캐시가 없거나 세지 못하면 거절 · 두 호스트가 계정 창 하나를 나눔 · 늦은 답(토큰) · 닫힌 뒤 답은 버림 · 계정 떼기 → 모든 서비스에 떠남 · 알림은 그 계정에만 · 모두에게 알림 · 멱등 재시도 ·
 // 캐시 답과 버스 메시지는 맡긴 · 구독한 서비스로만 · 공유 엔드포인트 클라이언트 둘 · 요청 추적 id 가 서비스의 로그 문맥까지 · GM 리슨이 서비스의 노출대로 리슨을 가른다 ·
 // 영역 등록 거절(겹침 · 영역 기준이 아님 · 호스트 영역)(nogpu).
 
@@ -252,6 +252,17 @@ namespace
     };
 
     /** @brief 호스트 하나 + 가짜 서비스 둘. */
+    /**
+     * @brief 호스트 하나의 로컬 캐시입니다. 호스트는 캐시 없이 기동하지 않는다(요청 도배 창을 캐시에 센다).
+     * @details 테스트마다 새로 만들어 셈이 섞이지 않는다. 시계는 손으로 밀어 창이 벽시계로 닫히지 않는다.
+     */
+    struct HostCache
+    {
+        ManualClock         _clock{ MonotonicMilliseconds{ 1000 } };
+        MemoryCacheDatabase _database{ _clock };
+        MemoryCacheStore    _store{ &_database };
+    };
+
     struct HostFixture
     {
         LoopbackStreamNetwork        _network;
@@ -259,6 +270,7 @@ namespace
         unique_ptr<IStreamTransport> _adminTransport; ///< `bAdminListener` 일 때 GM 리슨의 전송
         FakeOnlineService            _serviceA;
         FakeOnlineService            _serviceB;
+        HostCache                    _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
         OnlineServiceHost            _host;
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
@@ -269,6 +281,7 @@ namespace
             , _adminTransport{ bAdminListener ? _network.createTransport() : nullptr }
             , _serviceA{ kProtocolA }
             , _serviceB{ kProtocolB }
+            , _cache{}
             , _host{}
             , _listClient{}
             , _clock{ UnixMilliseconds{ 1000 } }
@@ -276,6 +289,8 @@ namespace
             SW_EXPECT_TRUE( _host.registerServerService( &_serviceA ) );
             SW_EXPECT_TRUE( _host.registerServerService( &_serviceB ) );
             settings._pAdminTransport = _adminTransport.get();
+            if ( settings._pCacheStore == nullptr )
+                settings._pCacheStore = &_cache._store;
             {
                 const auto result = _host.initialize( _hostTransport.get(), settings );
                 SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
@@ -289,8 +304,8 @@ namespace
             settings._transportSettings._maxConnectionsPerRemote = 64; // 루프백 전송은 세지 않는다 — 필수 칸만 채운다(셈은 TestStreamTransport)
             settings._transportSettings._handshakeTimeoutSeconds = Duration::fromSeconds( 5 );
             settings._listenAddress                              = NetAddress::makeLoopback( 0 );
-            settings._requestBurstPerRemote                      = 1000; // 테스트 클라이언트는 모두 127.0.0.1 — 도배 제한 테스트만 낮춘다
-            settings._requestBurstPerAccount                     = 1000;
+            settings._requestBurstPerRemote                      = 1000000; // 테스트 클라이언트는 모두 127.0.0.1 — 도배 제한 테스트만 낮춘다
+            settings._requestBurstPerAccount                     = 1000000;
             settings._maxPendingCallsPerService                  = 100000;
             return settings;
         }
@@ -727,10 +742,13 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     unique_ptr<IStreamTransport> lateTransport  = network.createTransport();
     FakeOnlineService            adminService{ kProtocolB };
     adminService._exposure = OnlineServiceExposure::Admin;
+    HostCache             cache;
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pCacheStore          = &cache._store;
     {
         OnlineServiceHost host;
         SW_REQUIRE_TRUE( host.registerServerService( &adminService ) );
-        const expected<void> started = host.initialize( startTransport.get(), HostFixture::makeSettings() );
+        const expected<void> started = host.initialize( startTransport.get(), settings );
         SW_REQUIRE_FALSE( started.has_value() );
         SW_EXPECT_FALSE( started.error().message().empty() );
     }
@@ -739,7 +757,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
         OnlineServiceHost host;
         SW_REQUIRE_TRUE( host.registerServerService( &playerService ) );
         {
-            const auto result = host.initialize( lateTransport.get(), HostFixture::makeSettings() );
+            const auto result = host.initialize( lateTransport.get(), settings );
             SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
         }
         SW_EXPECT_LOG( "OnlineHost.ExposureRefused" ); // GM 리슨이 없는 호스트는 GM 전용 서비스를 받지 않는다
@@ -759,7 +777,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
 SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
 {
     OnlineServiceHostDesc settings           = HostFixture::makeSettings();
-    settings._requestBurstPerRemote          = 3;
+    settings._requestBurstPerRemote          = 6; // 서버 전체 창은 3 개 · 30 초다(`SharedWindowLimit::fromBucket`)
     settings._requestRefillIntervalPerRemote = Duration::fromSeconds( 10 );
     HostFixture rig( settings );
     ClientSide  client( rig._network, rig.getPort() );
@@ -1065,6 +1083,78 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingPendingCallLimit )
     settings._maxPendingCallsPerService    = 0;
     OnlineServiceHost host;
     SW_EXPECT_FALSE( host.initialize( transport.get(), settings ).has_value() );
+}
+
+/** @brief [OnlineServiceHostTest] 요청 도배 창을 셀 캐시가 없거나 버스트가 2 보다 작으면(창 한도가 0) 기동하지 않는다. 서버마다 메모리에 세는 갈래로 물러나지 않는다 */
+SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingCacheOrBurstBelowTwo )
+{
+    LoopbackStreamNetwork        network{ 13u };
+    unique_ptr<IStreamTransport> transport = network.createTransport();
+    HostCache                    cache;
+    {
+        OnlineServiceHost host;
+        SW_EXPECT_FALSE( host.initialize( transport.get(), HostFixture::makeSettings() ).has_value() ); // 캐시 없음
+    }
+    {
+        OnlineServiceHostDesc settings  = HostFixture::makeSettings();
+        settings._pCacheStore           = &cache._store;
+        settings._requestBurstPerRemote = 1;
+        OnlineServiceHost host;
+        SW_EXPECT_FALSE( host.initialize( transport.get(), settings ).has_value() );
+    }
+    {
+        OnlineServiceHostDesc settings   = HostFixture::makeSettings();
+        settings._pCacheStore            = &cache._store;
+        settings._requestBurstPerAccount = 1;
+        OnlineServiceHost host;
+        SW_EXPECT_FALSE( host.initialize( transport.get(), settings ).has_value() );
+    }
+}
+
+/** @brief [OnlineServiceHostTest] 캐시가 요청을 세지 못하면 받지 않는다(fail-closed). 서비스에 닿지 않고 kUnavailable 로 답한다 */
+SW_TEST_CASE( OnlineServiceHostTest, RequestsAreRefusedWhenTheCacheCannotCount )
+{
+    HostFixture rig;
+    ClientSide  client( rig._network, rig.getPort() );
+    rig._listClient.push_back( &client );
+    rig.step( 10 );
+    SW_REQUIRE_TRUE( client._client.isReady() );
+    SW_REQUIRE_TRUE( rig.call( client, Internal::kRangeA + Internal::kEcho, 1 )._status == NetRequestStatus::Ok );
+    const int32 before = rig._serviceA._handledCount;
+    rig._cache._store.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeA + Internal::kEcho, 1 )._errorCode );
+    SW_EXPECT_EQUAL( before, rig._serviceA._handledCount );
+}
+
+/** @brief [OnlineServiceHostTest] 한 캐시를 나눈 두 호스트는 계정 하나의 요청 창을 함께 센다. 서버를 바꿔 다시 접속해도 한도가 다시 차지 않는다 */
+SW_TEST_CASE( OnlineServiceHostTest, TwoHostsShareOneAccountRequestWindow )
+{
+    // 서버마다 제 캐시 연결(저장소)을 두고 데이터는 하나를 나눈다. 연결 하나를 둘이 나누면 한쪽 라우터가 다른 쪽 답까지 가져간다
+    ManualClock           clock{ MonotonicMilliseconds{ 1000 } };
+    MemoryCacheDatabase   database{ clock };
+    MemoryCacheStore      storeOfFirst( &database );
+    MemoryCacheStore      storeOfSecond( &database );
+    OnlineServiceHostDesc settings   = HostFixture::makeSettings();
+    settings._requestBurstPerAccount = 6; // 창은 3 개 · 0.3 초다(기본 보충 간격 100 ms). 시계를 밀지 않아 창이 닫히지 않는다
+    settings._pCacheStore            = &storeOfFirst;
+    HostFixture first( settings );
+    settings._pCacheStore = &storeOfSecond;
+    HostFixture second( settings );
+    ClientSide  clientOfFirst( first._network, first.getPort() );
+    ClientSide  clientOfSecond( second._network, second.getPort() );
+    first._listClient.push_back( &clientOfFirst );
+    second._listClient.push_back( &clientOfSecond );
+    first.step( 10 );
+    second.step( 10 );
+    SW_REQUIRE_TRUE( clientOfFirst._client.isReady() && clientOfSecond._client.isReady() );
+    SW_REQUIRE_TRUE( first.call( clientOfFirst, Internal::kRangeA + Internal::kLogin, 7 )._status == NetRequestStatus::Ok ); // 로그인은 주소 창으로 센다
+    SW_REQUIRE_TRUE( second.call( clientOfSecond, Internal::kRangeA + Internal::kLogin, 7 )._status == NetRequestStatus::Ok );
+
+    SW_EXPECT_TRUE( first.call( clientOfFirst, Internal::kRangeA + Internal::kEcho, 1 )._status == NetRequestStatus::Ok );
+    SW_EXPECT_TRUE( first.call( clientOfFirst, Internal::kRangeA + Internal::kEcho, 1 )._status == NetRequestStatus::Ok );
+    SW_EXPECT_TRUE( second.call( clientOfSecond, Internal::kRangeA + Internal::kEcho, 1 )._status == NetRequestStatus::Ok );
+    SW_EXPECT_EQUAL( OnlineError::kRateLimited, second.call( clientOfSecond, Internal::kRangeA + Internal::kEcho, 1 )._errorCode ); // 서버마다 셌다면 통과했다
+    SW_EXPECT_EQUAL( OnlineError::kRateLimited, first.call( clientOfFirst, Internal::kRangeA + Internal::kEcho, 1 )._errorCode );
 }
 
 /** @brief [OnlineServiceHostTest] 클라이언트 재시도: 적용하지 않은 거절(kBusy · kRateLimited)은 지터 백오프로 상한까지 다시 보내고, kUnavailable 은 멱등 키가 있을 때만, 끝난 오류는 다시 보내지 않는다 */

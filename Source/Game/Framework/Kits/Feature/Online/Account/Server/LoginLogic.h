@@ -1,7 +1,8 @@
 /**
  * @file LoginLogic.h
  * @brief 로그인 서비스입니다. 가입, 로그인, 게스트 로그인, 외부 로그인, 재접속, 검증, 로그아웃, 중복 로그인, 연동, 탈퇴, 게임 접속 티켓 발급을 처리합니다. 전송은 모르며 스트림 바인딩은 `AccountService` 가 맡습니다.
- * @details - 상태는 모두 저장소(`ServiceStore`)에 있다. 이 객체가 메모리에 가지는 것은 "이 프로세스에 접속해 있는 계정", 시도 버킷, 외부 확인 대기뿐이다.
+ * @details - 상태는 모두 저장소(`ServiceStore`)에 있다. 이 객체가 메모리에 가지는 것은 "이 프로세스에 접속해 있는 계정" 과 외부 확인 대기뿐이다.
+ *            시도 한도는 휘발 저장소의 서버 전체 창(`SharedWindowCounter`)이 세고, 그 저장소가 세지 못하면 시도를 거절한다.
  *            그래서 서버를 다시 시작해도 세션과 계정은 그대로이고 클라이언트는 토큰으로 돌아온다(`resumeSession`).
  *          - 요청은 저장소에 작업으로 맡기고(해시와 저장은 저장소 워커에서 실행) 결과는 `takeCompletions` 로 요청 태그와 함께 회수한다. 서비스 스레드는 DB 를 기다리지 않는다.
  *            저장소의 `pollCompletions` 는 이 서비스의 스레드에서 부른다. 외부 로그인은 제공자 확인(`IPlatformLoginProvider`)을 거친 뒤 작업을 맡기며, `tick` 이 그 결과를 회수한다.
@@ -37,7 +38,6 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
@@ -103,8 +103,6 @@ namespace sw
     class SW_KIT_SERVER_API LoginLogic final : public IAccountDirectory
     {
     public:
-        static constexpr size_t kMaxTrackedClientCount = 4096; ///< 시도 버킷의 상한이다. 넘으면 가득 찬 버킷(새 버킷과 같은 상태)을 지운다
-
         LoginLogic();
         ~LoginLogic() override;
 
@@ -112,7 +110,8 @@ namespace sw
          * @brief @p pStore · @p pCrypto · @p pHasher · @p pTaskManager 는 빌려 씁니다. @p pCrypto 와 @p pHasher 는 스레드 안전해야 합니다(저장소 워커 · 작업 풀 워커에서 부른다).
          *        @p arrTicketMasterKey 는 게임 서버와 나눠 가진 티켓 마스터 키입니다.
          * @details 비밀번호 해시는 저장소 워커가 아니라 @p pTaskManager 위의 상한 있는 줄(`PasswordHashQueue`, `_maxConcurrentPasswordHashes` · `_maxQueuedPasswordHashes`)에서 돈다.
-         *          작업 풀이 없거나 상한이 1 미만이면 오류입니다(기동 실패 — 저장소 워커로 대신하지 않는다).
+         *          작업 풀이 없거나 상한이 1 미만이면 오류입니다(기동 실패 — 저장소 워커로 대신하지 않는다). 시도 한도(`_attemptBurst` 2 이상 · `_attemptRefillMs`,
+         *          `_sharedAttemptLimit` · `_sharedAttemptWindow`)가 창으로 셀 수 없는 값이어도 오류입니다.
          */
         [[nodiscard]] expected<void> initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicDesc& settings,
                                                  const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] );
@@ -141,14 +140,14 @@ namespace sw
         bool waitForPasswordHashes( Duration timeout ) { return _hashQueue.waitForRunning( timeout ); }
         /**
          * @brief 서버 사이에 나누는 휘발 저장소를 받습니다(빌려 쓴다, 서비스보다 오래 산다). 키트 조립이 `start` 에서 부릅니다.
-         * @details 쓰는 곳: 주소 단위 시도 창(`login/attempt/<주소 다이제스트>`, INCR + TTL — 서버 여럿 · 워커 여럿이 한 셈을 나눈다, 감사 O-14),
+         * @details 쓰는 곳: 주소 단위 시도 한도(`login/rate/<주소 다이제스트>` 짧은 창 · `login/attempt/<주소 다이제스트>` 긴 창, INCR + TTL — 서버 여럿 · 워커 여럿이 한 셈을 나눈다, 감사 O-14),
          *          비밀번호 로그인의 (이름, 주소) 쌍 시도 창(`login/pair/<다이제스트>`, INCR + TTL `_lockoutMs`, 로그인이 되면 지운다),
          *          외부 로그인 nonce(`login/nonce/<nonce>`, 없을 때만 쓰고 로그인에서 지운다 — 한 번만 쓴다, 감사 O-13).
-         *          다이제스트는 비밀 소금(`_limitSalt`)을 쓴 키 해시라 캐시 키에 원격 주소 · 이름이 남지 않는다.
+         *          다이제스트는 비밀 소금(`_limitSalt`)을 쓴 키 해시라 캐시 키에 원격 주소 · 이름이 남지 않는다. 붙이기 전의 시도는 모두 `kUnavailable` 이다(fail-closed).
          */
         void attachCache( CacheStoreRouter* pRouter );
-        /** @brief 외부 로그인에 쓸 nonce 를 냅니다. 결과는 `IssueLoginNonce` 완료의 `_loginNonce` 입니다. 주소마다의 시도 버킷을 함께 씁니다(nonce 로 캐시를 채우지 못하게). */
-        void issueLoginNonce( uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
+        /** @brief 외부 로그인에 쓸 nonce 를 냅니다. 결과는 `IssueLoginNonce` 완료의 `_loginNonce` 입니다. 주소마다의 짧은 시도 창을 함께 씁니다(nonce 로 캐시를 채우지 못하게). */
+        void issueLoginNonce( uint64 clientKey, uint64 requestTag );
 
         // 요청 함수들이다. 결과는 같은 @p requestTag 로 `takeCompletions` 에서 받는다. 시도 제한이나 빌드 버전에 걸리면 작업을 맡기지 않고 바로 완료를 쌓는다.
         // 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)은 해시 줄에 자리가 없으면 읽기 전에 `kBusy`(다시 시도)로 끝난다 — 계정이 있든 없든 같은 답이다.
@@ -238,7 +237,7 @@ namespace sw
 
         /**
          * @brief 해시 줄에 들어가도 된다는 증표입니다. 모든 계정이 같이 쓰는 해시 줄(`submitPasswordCall`)은 이것을 받으므로, 시도 제한을 거치지 않은 해시 경로를 만들 수 없다.
-         * @details 만드는 곳은 `consumePasswordAttempt`(클라이언트 요청)와 `seedAccount`(서버가 만드는 시드) 둘이다.
+         * @details 만드는 곳은 `acceptPasswordAttempt` 의 허용 완료(클라이언트 요청)와 `seedAccount`(서버가 만드는 시드) 둘이다.
          */
         class PasswordHashAdmission
         {
@@ -246,24 +245,28 @@ namespace sw
             PasswordHashAdmission() {}
         };
 
-        /** @brief 주소 @p clientKey 의 시도 버킷에서 한 번을 씁니다. 없으면 false 이고 @p outLimited 의 기다릴 시간을 채웁니다. */
-        [[nodiscard]] bool consumeAttempt( uint64 clientKey, UnixMilliseconds now, LoginGrant& outLimited );
-        /** @brief `consumeAttempt` 와 같은 버킷에서 한 번을 쓰고, 남았으면 해시 줄 증표를 냅니다. */
-        [[nodiscard]] optional<PasswordHashAdmission> consumePasswordAttempt( uint64 clientKey, UnixMilliseconds now, LoginGrant& outLimited );
+        /**
+         * @brief 주소 @p clientKey 의 짧은 시도 창(`login/rate/`, `_attemptBurst` · `_attemptRefillMs` 를 옮긴 서버 전체 창)을 하나 세고, 허용이면 @p onAllowed 를 부릅니다.
+         * @details 넘으면 `kRateLimited` 와 기다릴 시간, 캐시가 없거나 세지 못하면 `kUnavailable` 완료를 쌓는다(fail-closed).
+         */
+        template <typename TContinue>
+        void acceptAttemptRate( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        /** @brief `acceptAttemptRate` 를 지난 뒤 주소의 긴 시도 창(`login/attempt/`, `_sharedAttemptLimit` · `_sharedAttemptWindow`)도 하나 세고, 허용이면 @p onAllowed 를 부릅니다. */
+        template <typename TContinue>
+        void acceptAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        /** @brief `acceptAttempt` 를 지나면 해시 줄 증표를 만들어 @p onAccepted( const PasswordHashAdmission& ) 에 넘깁니다. 증표는 허용 완료 안에서만 생긴다. */
+        template <typename TContinue>
+        void acceptPasswordAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAccepted );
+        /** @brief 시도 창을 지난 nonce 발급입니다. nonce 를 만들어 휘발 저장소에 없을 때만 씁니다. */
+        void submitLoginNonce( uint64 requestTag );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
         void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag );
         /**
-         * @brief 주소 @p clientKey 의 서버 전체 시도 창을 하나 세고, 상한 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 완료를 쌓습니다.
-         * @details 캐시가 없거나 닿지 못하면 이 서버의 버킷(`consumeAttempt`, 이미 지났다)만으로 막고 계속한다 — 캐시 장애가 로그인 전체를 멈추지 않게 한다.
+         * @brief 서버 전체 창 @p key 를 하나 세고(`SharedWindowCounter`) 허용이면 @p onAllowed 를 부릅니다.
+         * @details 넘으면 `kRateLimited` 와 기다릴 시간(창 길이), 저장소가 세지 못하면 `kUnavailable` 이다. 로그인 성공 · 실패 판정은 이 뒤의 단계가 한다.
          */
         template <typename TContinue>
-        void validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
-        /**
-         * @brief 서버 전체 창 @p key 를 하나 세고(`SharedWindowCounter`) @p limit 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 와 기다릴 시간 @p window 입니다.
-         * @details 저장소가 세지 못해도 계속한다. 부르는 쪽이 이 서버의 버킷(`consumeAttempt`)을 먼저 지났다.
-         */
-        template <typename TContinue>
-        void recordSharedAttempt( const string& key, int32 limit, Duration window, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        void recordSharedAttempt( const string& key, const SharedWindowLimit& limit, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
         /** @brief `<접두사><(주소, 이름) 키 해시 32 자>` 시도 키를 만듭니다. 소금은 `_limitSalt` 입니다. 암호 연산이 실패하면 false 입니다. */
         [[nodiscard]] bool tryMakeLimitKey( const utf8* pPrefix, uint64 clientKey, string_view nameKey, string& outKey ) const;
         /** @brief 제공자를 찾아 확인을 맡깁니다. 표 검사와 서버 nonce 소비는 앞 단계 `prepareVerification` 이 끝냈습니다. */
@@ -315,11 +318,10 @@ namespace sw
         PendingRequestTable<ProviderRequestKey, PlatformLoginVerification> _verifications;              ///< 제공자의 확인을 기다리는 요청(완료가 `finishVerification` 으로 잇는다)
         vector<PlatformLoginVerification>                                  _listVerificationScratch;
         vector<PlatformLoginRevocation>                                    _listRevocationScratch;
-        PendingRequestTable<ProviderRequestKey, PlatformLoginRevocation>   _revocations;              ///< 제공자에 맡긴 연동 철회(완료가 대기열 항목을 지운다)
-        unordered_map<uint64, uint64>                                      _mapAccountToSession;      ///< 이 프로세스에 접속해 있는 계정에서 세션으로 가는 맵이다
-        unordered_map<uint64, AccountIdentity>                             _mapAccountToIdentity;     ///< 접속해 있는 계정의 신원이다. 디렉터리가 쓴다
-        unordered_map<string, uint64>                                      _mapNameKeyToAccount;      ///< 소문자 이름에서 계정으로 가는 맵이다. 접속해 있는 계정만 담는다
-        TokenBucketMap                                                     _mapClientToAttemptBucket; ///< 시도 제한이다. 원격 주소 해시마다 버킷을 둔다
+        PendingRequestTable<ProviderRequestKey, PlatformLoginRevocation>   _revocations;          ///< 제공자에 맡긴 연동 철회(완료가 대기열 항목을 지운다)
+        unordered_map<uint64, uint64>                                      _mapAccountToSession;  ///< 이 프로세스에 접속해 있는 계정에서 세션으로 가는 맵이다
+        unordered_map<uint64, AccountIdentity>                             _mapAccountToIdentity; ///< 접속해 있는 계정의 신원이다. 디렉터리가 쓴다
+        unordered_map<string, uint64>                                      _mapNameKeyToAccount;  ///< 소문자 이름에서 계정으로 가는 맵이다. 접속해 있는 계정만 담는다
         ILoginCrypto*                                                      _pCrypto;
         const RemoteConfig*                                                _pRemoteConfig;
         const LoginSecretVault*                                            _pSecretVault;
@@ -331,7 +333,7 @@ namespace sw
         ServiceStoreTracker                                                _store;                      ///< 저장소에 맡긴 일의 앞이다
         Subscription                                                       _cacheReplyOwner;            ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
         CacheStoreRouter*                                                  _pRouter{ nullptr };         ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
-        SharedWindowCounter                                                _sharedWindow;               ///< 서버 전체 시도 창(주소 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
+        SharedWindowCounter                                                _sharedWindow;               ///< 서버 전체 시도 창(주소의 짧은 창 · 긴 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
         vector<AfterDeleteAccountEntry>                                    _listAfterDeleteAccount;     ///< 탈퇴 뒤 키트 정리 훅(`setAfterDeleteAccount`)
         PasswordHashQueue                                                  _hashQueue;                  ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
         unordered_map<uint64, unique_ptr<LoginPasswordCall>>               _mapPasswordCall;            ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)

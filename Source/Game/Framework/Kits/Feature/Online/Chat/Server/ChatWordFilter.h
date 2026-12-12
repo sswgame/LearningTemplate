@@ -15,7 +15,7 @@
 #include "Core/CoreFwd.h"
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -112,8 +112,8 @@ namespace sw
     };
 } // namespace sw
 
-// 도배를 막습니다. 계정마다 토큰 버킷(한꺼번에 쓰기와 간격마다 하나)과 같은 글 반복(정규화 해시가 창 안에서 상한에 닿음)을 확인합니다.
-// 계정은 서버 하나에만 접속하므로 이 서버의 메모리로 충분하다. 캐시 왕복이 없다. 서비스 스레드 하나에서 쓴다.
+// 도배를 막습니다. 보내는 속도는 서버 전체 창(`SharedWindowCounter`, 한도는 `ChatSpamConfig::getRateLimit`)으로 `ChatLogic` 이 세고, 같은 글 반복(정규화 해시가 창 안에서 상한에 닿음)은 이 방지기가 봅니다.
+// 반복 이력은 계정이 접속한 서버의 메모리에 둔다. 다른 서버로 다시 접속하면 비지만 반복 창이 짧고(초 단위) 다시 접속하려면 로그인 한도를 지나야 한다. 서비스 스레드 하나에서 쓴다.
 namespace sw
 {
     /**
@@ -123,32 +123,23 @@ namespace sw
     struct ChatSpamConfig
     {
         REFLECT_BODY();
-        /** @brief 토큰 하나가 다시 차는 간격입니다. */
+        /** @brief 버킷 토큰 하나가 다시 차는 간격입니다. 서버 전체 창으로 옮겨 센다(`getRateLimit`). */
         PROPERTY( Required, Min = 1, Max = 3600000 )
         Duration _refillIntervalMs{};
         /** @brief 같은 글 반복을 세는 창입니다. */
         PROPERTY( Required, Min = 1, Max = 3600000 )
         Duration _repeatWindowMs{};
-        /** @brief 한꺼번에 보낼 수 있는 글 수(버킷 크기)입니다. */
-        PROPERTY( Required, Min = 1, Max = 1000 )
+        /** @brief 한꺼번에 보낼 수 있는 글 수(버킷 크기)입니다. 창 한도가 그 절반이라 2 이상이어야 한다. */
+        PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _burstCount{ 0 };
         /** @brief 창 안에서 같은 글을 이 횟수까지 허용한다. 그다음 글은 거절한다. */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _maxRepeatCount{ 0 };
-        /** @brief 버킷을 들고 있을 계정 수의 상한입니다(신고 버킷도 같은 상한을 쓴다). */
-        PROPERTY( Required, Min = 1, Max = 16777216 )
-        int32 _maxTrackedAccount{ 0 };
 
+        /** @brief 보내는 속도의 서버 전체 창입니다. 버킷 (`_burstCount`, `_refillIntervalMs`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
+        SharedWindowLimit getRateLimit() const { return SharedWindowLimit::fromBucket( _burstCount, _refillIntervalMs ); }
         /** @brief 모든 칸이 채워졌는가(코드로 만든 설정이 빈 채로 서비스를 세우지 않게). */
-        bool isComplete() const { return _refillIntervalMs > Duration::zero() && _repeatWindowMs > Duration::zero() && _burstCount > 0 && _maxRepeatCount > 0 && _maxTrackedAccount > 0; }
-    };
-
-    /** @brief 도배 판정 결과입니다. */
-    enum class ChatSpamResult : uint8
-    {
-        Allowed = 0,
-        RateLimited,
-        Repeated
+        bool isComplete() const { return _repeatWindowMs > Duration::zero() && _maxRepeatCount > 0 && getRateLimit().isValid(); }
     };
 } // namespace sw
 
@@ -166,9 +157,12 @@ namespace sw
         /** @brief 설정과 정규화(반복 해시가 쓴다, 금칙어 거르개와 같은 것)를 받습니다. 정규화는 복사해 둔다. */
         void initialize( const ChatSpamConfig& settings, const ChatTextNormalizer& normalizer );
 
-        /** @brief 말하기 하나를 판정합니다. 허락하면 버킷에서 토큰을 꺼내고 반복 기록에 넣습니다. 거절하면 @p outRetryAfter 가 기다릴 시간입니다. */
-        ChatSpamResult check( AccountID accountID, string_view text, UnixMilliseconds now, Duration& outRetryAfter );
-        /** @brief 계정이 떠났을 때 반복 기록을 지웁니다. 버킷은 상한에서 저절로 정리됩니다. */
+        /**
+         * @brief 같은 글 반복을 판정합니다. 반복이 아니면 반복 기록에 넣고 true, 반복이면 false 입니다(기다릴 시간은 반복 창 `_repeatWindowMs`).
+         * @details 속도 셈보다 먼저 부른다. 속도로 거절될 글도 기록에 남아 반복을 더 일찍 잡는다.
+         */
+        [[nodiscard]] bool acceptRepeat( AccountID accountID, string_view text, UnixMilliseconds now );
+        /** @brief 계정이 떠났을 때 반복 기록을 지웁니다. */
         void remove( AccountID accountID ) { _mapAccountToHistory.erase( accountID ); }
 
     private:
@@ -184,7 +178,6 @@ namespace sw
         /** @brief 계정 하나의 최근 글 링 버퍼입니다. 가득 차면 가장 오래된 글을 덮습니다. */
         using History = RingBuffer<SentText, kHistorySize>;
 
-        TokenBucketMap                    _bucketMap;
         unordered_map<AccountID, History> _mapAccountToHistory;
         ChatSpamConfig                    _settings;
         ChatTextNormalizer                _normalizer;

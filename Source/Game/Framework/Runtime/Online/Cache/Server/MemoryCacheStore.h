@@ -32,7 +32,7 @@ namespace sw
     class SW_GAME_API MemoryCacheDatabase
     {
     public:
-        static constexpr size_t kMinSweepThreshold = 4096; ///< 만료 청소를 시작하는 가장 작은 키 수. 청소 뒤 문턱은 max(이 값, 남은 키 수 × 2) 라 상각 O(1) 이다(`TokenBucketMap` 과 같은 셈)
+        static constexpr size_t kMinSweepThreshold = 4096; ///< 만료 청소를 시작하는 가장 작은 키 수. 청소 뒤 문턱은 max(이 값, 남은 키 수 × 2) 라 상각 O(1) 이다
 
         /**
          * @param clock 만료를 계산하는 시계입니다(운영 `SystemMonotonicClock`, 가짜 시각으로 도는 서버 · 테스트는 `ManualClock`). 데이터보다 오래 살아야 합니다(참조만 든다).

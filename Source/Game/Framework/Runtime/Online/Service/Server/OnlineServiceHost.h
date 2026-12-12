@@ -2,7 +2,8 @@
  * @file OnlineServiceHost.h
  * @brief 프로세스 하나의 서비스 호스트를 정의합니다.
  * @details 호스트는 스트림 엔드포인트와 요청 서버를 갖는다.
- *          스키마 해시 비교, 인증 확인, 요청 보호(주소와 계정마다 토큰 버킷, 몸 상한)를 거친 뒤 메서드 영역을 맡은 서비스(`IOnlineServerService`)로 요청을 넘긴다.
+ *          스키마 해시 비교, 인증 확인, 요청 보호(주소와 계정마다 서버 전체 창 `SharedWindowCounter`, 몸 상한)를 거친 뒤 메서드 영역을 맡은 서비스(`IOnlineServerService`)로 요청을 넘긴다.
+ *          창은 캐시에서 세므로 요청마다 캐시 왕복이 하나 붙고, 캐시가 세지 못하면 요청을 `kUnavailable` 로 거절한다(fail-closed). Hello 는 세지 않는다.
  *          언리얼 Online Services 의 인터페이스 그룹, gRPC 서버의 서비스 등록과 같은 구조이다.
  *
  *          - 서비스 스레드 하나(`tick` 을 부르는 스레드)에서 돈다. 서비스의 콜백은 모두 그 스레드에서 불린다.
@@ -37,7 +38,7 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Network/Message/NetRequestServer.h"
@@ -182,13 +183,13 @@ namespace sw
         NetAddress           _adminListenAddress{ NetAddress::makeLoopback( 0 ) };                                   ///< `_pAdminTransport` 가 받을 주소. 포트 0 = 아무 포트(`getAdminListenPort`)
         IStreamTransport*    _pAdminTransport{ nullptr };                                                            ///< 빌려 쓴다. 있으면 GM 리슨을 따로 열고 서비스의 노출(`getExposure`)대로 리슨을 가른다
         ServiceStore*        _pServiceStore{ nullptr };
-        ICacheStore*         _pCacheStore{ nullptr };         ///< 없으면 서버 한 대(라우터 없음)
+        ICacheStore*         _pCacheStore{ nullptr };         ///< 필수이다(비면 `initialize` 가 거절한다). 요청 도배 제한을 서버 전체로 센다. 서버 한 대 구성은 로컬 메모리 캐시를 준다
         IServerBusTransport* _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
         ServerBusReadLog*    _pServerBusReadLog{ nullptr };   ///< 전송이 있으면 필수(비면 `initialize` 가 거절한다). 호스트 앞의 읽기 거절을 센다 — 조립의 다른 앞과 같은 기록이다
         RemoteConfig*        _pRemoteConfig{ nullptr };
-        int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 0 이하면 `initialize` 가 거절한다
+        int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 2 미만이면 `initialize` 가 거절한다(창 한도가 그 절반이다)
         Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
-        int32                _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다)
+        int32                _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다). 2 이상이다
         Duration             _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
         /**
          * @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy` 로 끝납니다(`OnlineProtocolService`). 필수 — 1 미만이면 `initialize` 가 거절한다.
@@ -196,6 +197,11 @@ namespace sw
          *          상용: gRPC 의 `max_concurrent_streams` · Envoy 의 `max_pending_requests`(넘으면 바로 거절).
          */
         int32 _maxPendingCallsPerService{ 0 };
+
+        /** @brief 로그인한 계정의 요청 창입니다. 버킷 (`_requestBurstPerAccount`, `_requestRefillIntervalPerAccount`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
+        SharedWindowLimit getAccountRequestLimit() const { return SharedWindowLimit::fromBucket( _requestBurstPerAccount, _requestRefillIntervalPerAccount ); }
+        /** @brief 로그인 전 주소의 요청 창입니다. */
+        SharedWindowLimit getRemoteRequestLimit() const { return SharedWindowLimit::fromBucket( _requestBurstPerRemote, _requestRefillIntervalPerRemote ); }
     };
 } // namespace sw
 
@@ -309,6 +315,13 @@ namespace sw
             uint64                _subscriptionID{ 0 }; ///< 이 항목을 소유하는 구독(`Subscription`)이 찾는 번호
         };
 
+        /** @brief 도배 창의 셈을 기다리는 요청입니다. 받은 문맥의 몸은 콜백 동안만 살아 있어 사본을 든다(크기는 `OnlineLimit::kMaxRequestBodySize` 이하). */
+        struct WaitingRequest
+        {
+            NetRequestContext _context{}; ///< `_pBody` 는 비운다. 몸은 `_body` 다
+            vector<uint8>     _body{};
+        };
+
         /** @brief `initialize` 가 도중에 실패했을 때와 `shutdown` 이 함께 쓰는 정리입니다 — 전송 · 요청 서버 · 엔드포인트를 해제하고 연결 테이블을 비웁니다. 아직 시작하지 않은 것을 해제해도 안전합니다. */
         void releaseTransportSide();
 
@@ -316,6 +329,10 @@ namespace sw
         void releaseSubscription( uint64 id );
 
         void handleHello( const NetRequestContext& context, ConnectionState& connection );
+        /** @brief 요청 하나를 창 @p key 로 세고, 판정이 오면 `dispatchRequest` 로 넘깁니다. */
+        void recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting );
+        /** @brief 셈의 판정으로 요청을 거절하거나 서비스에 넘깁니다. 그사이 연결이 닫혔으면 버립니다. 연결 상태(계정 · 리슨)는 지금 값을 본다. */
+        void dispatchRequest( const WaitingRequest& waiting, const SharedWindowReply& windowReply );
         /**
          * @brief `[kVersionMismatch u16][서버 스키마 해시 u64]` 로 답합니다. 둘 다 리틀 엔디언 고정 형식입니다.
          * @details `respondError` 는 자세한 몸을 `BitWriter` 로 받아 비트 배치를 그 형식에 맡깁니다. 이 답은 어느 빌드도 바이트로 읽어야 하므로 `ByteOrderCodec` 로 직접 씁니다.
@@ -344,8 +361,7 @@ namespace sw
         StreamMessageEndpoint                            _endpoint;
         NetRequestServer                                 _requestServer;
         CacheStoreRouter                                 _cacheRouter;
-        TokenBucketMap                                   _accountBucket;
-        TokenBucketMap                                   _remoteBucket;
+        SharedWindowCounter                              _requestWindow; ///< 계정 · 주소마다 요청 창의 서버 전체 셈이다. 라우터 뒤에 둬 먼저 사라진다
         vector<IOnlineServerService*>                    _listService;
         vector<BusSubscription>                          _listBusSubscription;
         vector<ServerBusMessage>                         _listBusScratch;

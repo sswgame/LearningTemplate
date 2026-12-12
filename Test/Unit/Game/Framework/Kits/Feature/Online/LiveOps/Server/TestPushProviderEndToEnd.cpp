@@ -17,6 +17,8 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
@@ -289,6 +291,9 @@ namespace
         SystemMonotonicClock                        _clock{};
         MemoryServiceDatabase                       _database{};
         MemoryServiceStore                          _store{ &_database };
+        MemoryCacheDatabase                         _cacheDatabase{ _clock };
+        MemoryCacheStore                            _cacheStore{ &_cacheDatabase };
+        CacheStoreRouter                            _router{}; ///< 계정마다 알림 한도를 센다. 발송기보다 먼저 만들어 나중에 내려간다
         OnlineProviderGroup<PushProviderConfig>     _providers{};
         PushNotificationDispatcher                  _dispatcher{};
 
@@ -339,8 +344,9 @@ namespace
             dispatcherConfig._pushFirstBackoffMs          = Duration::fromMilliseconds( 1000 );
             dispatcherConfig._pushAccountBurst            = 6;
             dispatcherConfig._pushAccountRefillIntervalMs = Duration::fromMilliseconds( 600000 );
-            dispatcherConfig._pushMaxTrackedAccountCount  = 100000;
             SW_EXPECT_TRUE( _dispatcher.initialize( &_store, dispatcherConfig ) );
+            _router.initialize( _cacheStore );
+            _dispatcher.attachCache( _router );
             for ( int32 index = 0; index < _providers.getProviderCount(); ++index )
             {
                 SW_EXPECT_TRUE( _dispatcher.registerProvider( _providers.getProvider( index ) ) );
@@ -350,6 +356,7 @@ namespace
 
         void poll()
         {
+            (void)_router.poll(); // 계정 한도 셈이 끝나야 기기를 읽는다
             while ( _store.pollCompletions() > 0 )
             {
             }
@@ -378,7 +385,7 @@ namespace
             message._titleKey = "title.key";
             message._bodyKey  = "body.key";
             message._deepLink = "mailbox";
-            SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() ) );
+            _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() );
             SW_EXPECT_TRUE( test::pollUntil( [this]()
             { poll(); }, [this]()
             { return _dispatcher.getPendingJobCount() == 0 && _dispatcher.getInFlightCount() == 0; } ) );
@@ -483,7 +490,7 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
     _apns._status = 200;
     PushNotificationMessage message;
     message._titleKey = "title.key";
-    SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() ) );
+    _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() );
     SW_EXPECT_TRUE( test::pollUntil( [this]()
     { poll(); }, [this]()
     { return _dispatcher.getPendingJobCount() == 0 && _dispatcher.getInFlightCount() == 1; } ) );
@@ -552,7 +559,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
         StringBuilder<constant::buffer::kMax1024> resultBuilder;
-        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoffMs": 1000, "_pushAccountBurst": 6, "_pushMaxTrackedAccountCount": 100000, "_pushAccountRefillIntervalMs": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
+        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoffMs": 1000, "_pushAccountBurst": 6, "_pushAccountRefillIntervalMs": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );
     };
     const UnixMilliseconds now = WallClock::nowUnixMilliseconds();

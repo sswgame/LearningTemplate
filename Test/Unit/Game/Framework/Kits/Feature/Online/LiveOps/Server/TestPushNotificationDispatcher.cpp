@@ -1,12 +1,15 @@
-// PushDispatcherTest — 푸시 발송기(메모리 저장소 + 가짜 제공자): 기기마다 배달, 잘못된 토큰이면 기기 지우기, 일시 실패의 백오프와 상한, 제공자가 준 대기, 거절, 계정 도배 제한, 기기 한도와 밀어내기, 등록 · 해지의 완료, 토픽 한 번만.
+// PushDispatcherTest — 푸시 발송기(메모리 저장소 + 가짜 제공자): 기기마다 배달, 잘못된 토큰이면 기기 지우기, 일시 실패의 백오프와 상한, 제공자가 준 대기, 거절, 계정 도배 제한(서버 전체 창, 캐시가 세지 못하면 거절), 기기 한도와 밀어내기, 등록 · 해지의 완료, 토픽 한 번만.
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Core/String/fixed_string.h"
+#include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/Fake/FakePushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -30,9 +33,19 @@ namespace
         settings._pushFirstBackoffMs          = Duration::fromMilliseconds( 1000 );
         settings._pushAccountBurst            = 6;
         settings._pushAccountRefillIntervalMs = Duration::fromMilliseconds( 600000 );
-        settings._pushMaxTrackedAccountCount  = 100000;
         return settings;
     }
+
+    /** @brief 계정마다 알림 한도를 세는 로컬 캐시와 라우터입니다. 시계를 밀지 않아 창은 테스트 동안 닫히지 않는다. */
+    struct PushCache
+    {
+        ManualClock         _clock{ MonotonicMilliseconds{ 1000 } };
+        MemoryCacheDatabase _database{ _clock };
+        MemoryCacheStore    _store{ &_database };
+        CacheStoreRouter    _router;
+
+        PushCache() { _router.initialize( _store ); }
+    };
 
     /** @brief 발송기 + 메모리 저장소 + 가짜 제공자입니다. */
     struct DispatcherFixture
@@ -40,6 +53,7 @@ namespace
         MemoryServiceDatabase      _database;
         MemoryServiceStore         _store;
         FakePushProvider           _provider;
+        PushCache                  _cache;
         PushNotificationDispatcher _dispatcher;
         UnixMilliseconds           _now;
 
@@ -47,17 +61,20 @@ namespace
             : _database{}
             , _store{ &_database }
             , _provider{}
+            , _cache{}
             , _dispatcher{}
             , _now{ kNow }
         {
             SW_EXPECT_TRUE( _dispatcher.initialize( &_store, settings ) );
             SW_EXPECT_TRUE( _dispatcher.registerProvider( &_provider ) );
+            _dispatcher.attachCache( _cache._router );
         }
 
         void poll()
         {
             for ( int32 round = 0; round < 3; ++round )
             {
+                (void)_cache._router.poll(); // 계정 한도 셈이 끝나야 기기를 읽는다
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
@@ -83,7 +100,7 @@ namespace
         {
             PushNotificationMessage message;
             message._titleKey = "title.key";
-            SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, _now ) );
+            _dispatcher.notifyAccount( kAccount, message, _now );
             poll();
         }
 
@@ -200,21 +217,38 @@ SW_TEST_CASE( PushDispatcherTest, RejectedIsDroppedOnce )
     SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
 }
 
-/** @brief [PushDispatcherTest] 계정마다 한꺼번에 보낼 수 있는 상한이 있고 넘으면 보내지 않고 센다 */
+/** @brief [PushDispatcherTest] 계정마다 서버 전체 창 하나에 보낼 수 있는 상한이 있고 넘으면 보내지 않고 센다 */
 SW_TEST_CASE( PushDispatcherTest, AccountBurstIsLimited )
 {
     LiveOpsKitConfig settings  = makePushSettings();
-    settings._pushAccountBurst = 2;
+    settings._pushAccountBurst = 4; // 서버 전체 창은 2 개다
     DispatcherFixture rig( settings );
     rig.addDevice( "a" );
+    rig.addDevice( "b", kNow, kAccount + 1 );
     PushNotificationMessage message;
-    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
-    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
-    SW_EXPECT_FALSE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
-    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount + 1, message, UnixMilliseconds{ rig._now } ) ); // 다른 계정은 따로 센다
+    rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyAccount( kAccount + 1, message, UnixMilliseconds{ rig._now } ); // 다른 계정은 따로 센다
     rig.poll();
     SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._rateLimitedCount );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), rig._provider.getSent().size() );
+}
+
+/** @brief [PushDispatcherTest] 캐시가 알림을 세지 못하거나 캐시를 붙이지 않았으면 보내지 않는다(fail-closed) */
+SW_TEST_CASE( PushDispatcherTest, AccountLimitRefusesWhenTheCacheCannotCount )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "a" );
+    rig._cache._store.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
+    rig.notify();
+    SW_EXPECT_TRUE( rig._provider.getSent().empty() );
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._rateLimitedCount );
+
+    rig._dispatcher.detachCache();
+    rig.notify();
+    SW_EXPECT_TRUE( rig._provider.getSent().empty() );
+    SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._rateLimitedCount );
 }
 
 /** @brief [PushDispatcherTest] 기기 한도를 넘으면 가장 오래 등록된 기기를 밀어내고, 같은 토큰을 다시 등록하면 덮어쓴다 */

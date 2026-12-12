@@ -66,7 +66,7 @@
             "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
             "_bannedWordsFile": "Config/Server/chat_banned_words.txt",
             "_ignoredCharactersFile": "Config/Server/chat_ignored_characters.txt",
-            "_spam": { "_refillIntervalMs": 1000, "_repeatWindowMs": 10000, "_burstCount": 5, "_maxRepeatCount": 2, "_maxTrackedAccount": 65536 }
+            "_spam": { "_refillIntervalMs": 1000, "_repeatWindowMs": 10000, "_burstCount": 5, "_maxRepeatCount": 2 }
         },
         "directory": {
             "_refresh": { "_reloadPeriodMs": 30000, "_registryRefreshPeriodMs": 2000, "_staleMs": 15000 },
@@ -89,7 +89,6 @@
             "_catalog": "guid:e97704b560cb37bb9aa620461b616db3"
         },
         "liveops": {
-            "_pushMaxTrackedAccountCount": 100000,
             "_pushAccountBurst": 6,
             "_pushAccountRefillIntervalMs": 600000,
             "_pushMaxDevicePerAccount": 10,

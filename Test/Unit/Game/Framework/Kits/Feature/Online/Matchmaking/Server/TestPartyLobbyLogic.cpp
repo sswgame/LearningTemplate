@@ -1,4 +1,4 @@
-// PartyLobbyLogicTest — 파티 · 로비(메모리 캐시): 파티 만들기 · 초대 · 초대 한도(서버 버킷 · 서버 전체 창) · 수락 · 정원 · 떠나기 · 파티장 넘어감 · 내보내기 · 깨진 티켓, 로비 만들기 · 목록 · 참가 · 팀 나눔 · 준비 · 시작 · 다시 열기,
+// PartyLobbyLogicTest — 파티 · 로비(메모리 캐시): 파티 만들기 · 초대 · 초대 한도(서버 전체 창, 캐시가 세지 못하면 거절) · 수락 · 정원 · 떠나기 · 파티장 넘어감 · 내보내기 · 깨진 티켓, 로비 만들기 · 목록 · 참가 · 팀 나눔 · 준비 · 시작 · 다시 열기,
 // 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
@@ -19,6 +19,7 @@ namespace
     constexpr AccountID        kBob   = 12;
     constexpr AccountID        kCarol = 13;
     constexpr AccountID        kDave  = 14;
+    constexpr AccountID        kStranger = 15; ///< 거절될 초대의 대상이다. 받은 초대 한도(창 하나에 2 번)를 수락할 계정과 나누지 않는다
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief 파티 찾기의 답을 받습니다. */
@@ -166,7 +167,7 @@ namespace
         }
     };
 
-    /** @brief 픽스처와 캐시 데이터를 나누는 둘째 서버입니다(서버 id 2). 버킷은 제 것이고 서버 전체 창만 나눕니다. */
+    /** @brief 픽스처와 캐시 데이터를 나누는 둘째 서버입니다(서버 id 2). 캐시 연결은 제 것이고 데이터(초대 한도의 서버 전체 창)는 나눕니다. */
     struct SecondPartyServer
     {
         MemoryCacheStore _cache;
@@ -231,52 +232,52 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteFloodIsRateLimited )
 {
     PartyFixture rig;
     (void)rig.makeParty( kAlice );
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteBurst; ++index )
+    for ( int32 index = 0; index < PartyLobbyLogic::kInviteSentLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
     }
     SW_EXPECT_TRUE( rig.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
 
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedBurst; ++index )
+    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
     {
         SW_EXPECT_FALSE( rig.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 한도는 쓴다
     }
     SW_EXPECT_TRUE( rig.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 }
 
-/** @brief [PartyLobbyLogicTest] 초대 한도는 서버 전체에서 한 번 센다 — 한 서버에서 한도를 다 쓰면 버킷이 가득한 다른 서버에서도 kRateLimited 다. 창이 지나면 다시 받는다 */
+/** @brief [PartyLobbyLogicTest] 초대 한도는 서버 전체에서 한 번 센다 — 한 서버에서 한도를 다 쓰면 다른 서버에서도 kRateLimited 다. 창이 지나면 다시 받는다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InviteLimitIsSharedAcrossServers )
 {
     PartyFixture      rig;
     SecondPartyServer second{ rig };
     (void)rig.makeParty( kAlice );
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteBurst; ++index )
+    for ( int32 index = 0; index < PartyLobbyLogic::kInviteSentLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
     }
     SW_EXPECT_TRUE( second.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
 
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedBurst; ++index )
+    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
     {
         SW_EXPECT_FALSE( rig.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) );
     }
     SW_EXPECT_TRUE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 
-    rig._clock.advance( PartyLobbyLogic::kInviteWindow ); // 두 창의 길이가 같다
+    static_assert( PartyLobbyLogic::kInviteSentLimit._window >= PartyLobbyLogic::kInviteReceivedLimit._window, "긴 창만큼 밀면 두 창이 다 지난다" );
+    rig._clock.advance( PartyLobbyLogic::kInviteSentLimit._window );
     SW_EXPECT_FALSE( second.invite( kAlice, 201 ).hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_FALSE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 }
 
-/** @brief [PartyLobbyLogicTest] 캐시가 내려가 서버 전체 창을 세지 못해도 이 서버의 버킷은 그대로 막는다. 초대도 캐시에 쓰므로 버킷을 지난 요청은 kUnavailable 로 끝난다 */
-SW_TEST_CASE( PartyLobbyLogicTest, InviteBucketLimitsWhileCacheIsDown )
+/** @brief [PartyLobbyLogicTest] 캐시가 내려가 서버 전체 창을 세지 못하면 초대를 받지 않는다(fail-closed). 한도를 넘는 수까지 모두 kUnavailable 이다 */
+SW_TEST_CASE( PartyLobbyLogicTest, InvitesAreRefusedWhileCacheIsDown )
 {
     PartyFixture rig;
     rig._cache.shutdown();
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteBurst; ++index )
+    for ( int32 index = 0; index <= PartyLobbyLogic::kInviteSentLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ).hasError( OnlineError::kUnavailable ) );
     }
-    SW_EXPECT_TRUE( rig.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
 }
 
 /** @brief [PartyLobbyLogicTest] 파티: 만들면 파티장이고 찾을 수 있다. 이미 파티가 있으면 AlreadyInParty, 파티가 없으면 NotInParty 다 */
@@ -310,7 +311,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteAndAcceptRules )
 
     SW_EXPECT_TRUE( rig.invite( kAlice, kAlice ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.invite( kAlice, kInvalidAccountID ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.invite( kBob, kCarol ) == MatchmakingResult::NotInParty );
+    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ) == MatchmakingResult::NotInParty );
     SW_EXPECT_TRUE( rig.accept( kBob, partyID ) == MatchmakingResult::InviteMissing );
 
     (void)rig.takeNotifications();
@@ -323,7 +324,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteAndAcceptRules )
 
     SW_EXPECT_TRUE( rig.accept( kBob, partyID ) == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), rig.find( kAlice )._party._listMemberID.size() );
-    SW_EXPECT_TRUE( rig.invite( kBob, kCarol ) == MatchmakingResult::NotPartyLeader );
+    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ) == MatchmakingResult::NotPartyLeader );
     SW_EXPECT_TRUE( rig.invite( kAlice, kBob ) == MatchmakingResult::AlreadyInParty );
 
     SW_EXPECT_TRUE( rig.invite( kAlice, kCarol ) == MatchmakingResult::Ok );

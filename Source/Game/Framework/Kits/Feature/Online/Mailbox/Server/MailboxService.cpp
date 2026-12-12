@@ -243,7 +243,7 @@ namespace sw
     {
         if ( _settings._pOfflinePush == nullptr || accountID == kInvalidAccountID )
             return;
-        (void)_settings._pOfflinePush->sendOfflinePush( accountID, "push.mail.title", "push.mail.body", "mailbox", _now ); // 도배 제한에 걸리면 보내지 않는다. 우편은 목록에 있다
+        _settings._pOfflinePush->sendOfflinePush( accountID, "push.mail.title", "push.mail.body", "mailbox", _now ); // 도배 제한에 걸리면 보내지 않는다. 우편은 목록에 있다
     }
 
     void MailboxService::onScheduledRun( const ScheduledRun& run )
