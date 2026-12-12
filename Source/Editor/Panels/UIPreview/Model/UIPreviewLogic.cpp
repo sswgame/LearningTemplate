@@ -11,8 +11,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/UI/Document/UIDocumentWriter.h"
-#include "Dev/Engine/UI/Layout/UIResolutionPresetTable.h"
+#include "Dev/Engine/Client/UI/Document/UIDocumentWriter.h"
+#include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 

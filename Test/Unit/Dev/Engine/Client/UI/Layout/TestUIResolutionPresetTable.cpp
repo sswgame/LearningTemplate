@@ -1,7 +1,7 @@
 // UIResolutionPresetTableTest — 해상도 견본 표 글을 `ReflectedXMLFile::loadAsset` 한 길로 읽고, 빈 표 · 목록 밖 기본 견본은 검사(`validate`)가 거절한다(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/UI/Layout/UIResolutionPresetTable.h"
+#include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
 #include "Framework/TestCaseRegistration.h"
 

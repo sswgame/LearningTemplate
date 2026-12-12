@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/UI/Layout/UIResolutionPresetTable.h"
+#include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"

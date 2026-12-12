@@ -1,7 +1,7 @@
 // UIDocumentWriterTest — UI 문서 쓰기: 읽은 문서를 다시 쓰고 읽으면 같다(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/UI/Document/UIDocumentWriter.h"
+#include "Dev/Engine/Client/UI/Document/UIDocumentWriter.h"
 
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetTags.h"

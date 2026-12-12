@@ -2,7 +2,7 @@
 
 #include "Core/Container/EnumArray.h"
 
-#include "Dev/Engine/UI/Layout/UIResolutionPresetTable.h"
+#include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
