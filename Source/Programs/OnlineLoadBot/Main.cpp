@@ -68,8 +68,9 @@ namespace sw
                 const int32 engineArgumentCount = static_cast<int32>( listEngineArgument.size() );
                 listEngineArgument.push_back( nullptr );
                 // 진 헤드리스 작업도 Failed 다 — 그 결과는 `runBot` 이 종료 코드로 낸다. 엔진이 서지 못한 것만 여기서 멈춘다.
+                // 헤드리스인지로 가르면 안 된다: 작업이 이긴 뒤 헤드리스에 기대지 않는 다른 기동 단계가 지면 헤드리스이면서 Failed 라, `runBot` 이 0 을 냈다(App 은 초기화 실패 코드다).
                 const HostEngineStart start = _launch.initializeEngine( engineArgumentCount, listEngineArgument.data(), EngineHostRole::DedicatedServer );
-                if ( start == HostEngineStart::Failed && _launch.getEngine().isHeadless() == false )
+                if ( start == HostEngineStart::Failed && _launch.getEngine().hasCommandletFailed() == false )
                 {
                     SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the engine did not start (dedicated server role)" );
                     return false;
