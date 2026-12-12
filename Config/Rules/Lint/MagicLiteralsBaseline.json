@@ -79,7 +79,7 @@
     "Source/Dev/Tools/Client/Automation/Runner/AutomationImage.cpp": {"integer": 1},
     "Source/Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h": {"minus-one": 1},
     "Source/Dev/Tools/Client/Automation/Scenario/AutomationRunnerWindowSteps.cpp": {"integer": 2},
-    "Source/Dev/Tools/Client/Capture/PortraitStudio.cpp": {"float": 6, "integer": 2},
+    "Source/Dev/Tools/Client/Capture/PortraitStudio.cpp": {"float": 6},
     "Source/Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.cpp": {"float": 7},
     "Source/Dev/Tools/Client/DebugHUD/EngineDebugSections.cpp": {"integer": 9},
     "Source/Dev/Tools/Client/DebugHUD/StreamingCellDebugSections.cpp": {"float": 7},

@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Capture/PortraitStudio.h"
 
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/AABB.h"
@@ -33,6 +34,11 @@
 
 namespace sw
 {
+    // `--portrait-size` 범위 밖의 값은 명령줄 `parse` 가 범위 표로 거절한다. 표가 굽기의 범위와 어긋나지 않게 여기서 맞춘다.
+    static_assert( CommandLine::getArgumentRange( CommandLineArgument::PORTRAIT_SIZE )._minValue == static_cast<int32>( PortraitStudio::kMinSize ) &&
+                       CommandLine::getArgumentRange( CommandLineArgument::PORTRAIT_SIZE )._maxValue == static_cast<int32>( PortraitStudio::kMaxSize ),
+                   "ArgumentList.xxx 의 PORTRAIT_SIZE 범위는 PortraitStudio::kMinSize ~ kMaxSize 여야 한다" );
+
     namespace
     {
         struct PortraitStudioInternal
@@ -247,6 +253,11 @@ namespace sw
     {
         if ( prefabList.empty() )
             return false;
+        if ( size < kMinSize || size > kMaxSize )
+        {
+            SW_LOG_ERROR_ID( "PortraitStudio.PortraitSizeOutOfRange", "초상화 크기 %# 가 %#..%# 밖이다", size, kMinSize, kMaxSize );
+            return false;
+        }
         const AbsolutePath folder = outputFolder.empty() ? ProcessRoots::get()._saved.join( "Portraits" ) : outputFolder;
 
         // 그리기 · 읽기(GPU)는 이 스레드가 차례로 하고, 옮기기(RGBA8) · 인코딩 · 쓰기(DDS · PNG)는 읽은 장이 상한(`kMaxHeldCaptureBytes`)에 닿거나 끝나면 장마다 워커가 제 칸에 한다(`WriteJob`).
@@ -282,7 +293,7 @@ namespace sw
                 continue;
             PortraitRequest request;
             request._prefabPath = string( path );
-            request._width      = MathUtil::clamp( size, 16u, 4096u );
+            request._width      = size;
             request._height     = request._width;
             PortraitCapture capture;
             if ( portrait.renderPrefab( request, capture ) == false )

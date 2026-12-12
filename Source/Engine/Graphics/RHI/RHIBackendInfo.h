@@ -6,6 +6,7 @@
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -44,16 +45,15 @@ namespace sw
         /// @name D3D11 · D3D12(기능 수준 11) 한도입니다. 하드웨어마다 다르지 않아 질의하지 않는다. d3d1x.h 없이 읽혀 숫자로 적고, D3D11RHIDevice.cpp · D3D12RHIDevice.cpp 가 SDK 상수와 static_assert 로 견준다.
         ///       https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-resources-limits
         /// @{
-        static constexpr uint32          kD3DGroupSharedRegisterCount   = 8192; ///< D3D11_CS_TGSM_REGISTER_COUNT(groupshared 32 비트 레지스터 수)
-        static constexpr uint32          kD3DRegisterBytes              = 4;    ///< 레지스터 하나(32 비트)
-        static constexpr uint32          kD3DConstantBufferElementCount = 4096; ///< D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT
-        static constexpr uint32          kD3DConstantBytes              = 16;   ///< 상수 하나(float4)
-        static constexpr uint32          kD3DResourceSizeMegabytes      = 2048; ///< D3D11_REQ_RESOURCE_SIZE_IN_MEGABYTES_EXPRESSION_C_TERM(자원 크기 상한)
-        static constexpr uint32          kBytesPerMegabyte              = 1u << 20;
-        static constexpr uint32          kD3DTexture2DDimension         = 16384; ///< D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION · D3D11_REQ_TEXTURECUBE_DIMENSION
-        static constexpr uint32          kD3DTexture2DArraySlices       = 2048;  ///< D3D11_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION
+        static constexpr uint32 kD3DGroupSharedRegisterCount   = 8192; ///< D3D11_CS_TGSM_REGISTER_COUNT(groupshared 32 비트 레지스터 수)
+        static constexpr uint32 kD3DRegisterBytes              = 4;    ///< 레지스터 하나(32 비트)
+        static constexpr uint32 kD3DConstantBufferElementCount = 4096; ///< D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT
+        static constexpr uint32 kD3DConstantBytes              = 16;   ///< 상수 하나(float4)
+        static constexpr uint32 kD3DResourceSizeMegabytes      = 2048; ///< D3D11_REQ_RESOURCE_SIZE_IN_MEGABYTES_EXPRESSION_C_TERM(자원 크기 상한)
+        static constexpr uint32 kBytesPerMegabyte              = 1u << 20;
+        /// 텍스처 한 변 · 배열 층 한도는 RHI 를 못 보는 층(DDS 읽기 · 명령줄 표)도 쓰므로 `constant::texture` 에 둔다.
         static constexpr RHIDeviceLimits kD3DLimits{ ( kD3DGroupSharedRegisterCount * kD3DRegisterBytes ), ( kD3DConstantBufferElementCount * kD3DConstantBytes ),
-                                                     ( kD3DResourceSizeMegabytes * kBytesPerMegabyte ), kD3DTexture2DDimension, kD3DTexture2DArraySlices };
+                                                     ( kD3DResourceSizeMegabytes * kBytesPerMegabyte ), constant::texture::kMaxDimension2D, constant::texture::kMaxArrayLayers2D };
         /// @}
 
         /// @brief GL 4.3 코어의 GL_MAX_COMPUTE_SHARED_MEMORY_SIZE 최솟값입니다. 백엔드는 4.5 이상 컨텍스트만 연다. 나머지 한도는 `OpenGLRHIDevice` 가 기동 때 glGet 으로 덮는다.

@@ -486,7 +486,7 @@ namespace sw
                     return HostTaskResult::Failed;
                 }
                 const bool bBaked = PortraitStudio::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
-                                                                      static_cast<uint32>( portraitSize ) ); // 1 미만은 명령줄 범위 표가 거절했다
+                                                                      static_cast<uint32>( portraitSize ) ); // 범위 밖은 명령줄 범위 표가 거절했다
                 return bBaked ? HostTaskResult::Finished : HostTaskResult::Failed;
             }
 
@@ -498,7 +498,7 @@ namespace sw
 #endif
 
         private:
-            /** @brief 초상화 한 변의 기본 픽셀 수입니다(`--portrait-size` 가 없거나 0 이하일 때). */
+            /** @brief 초상화 한 변의 기본 픽셀 수입니다(`--portrait-size` 가 없을 때). */
             static constexpr int32 kDefaultPortraitSize = 256;
 
             uint8                  _bAssertDialogChecked : 1; ///< 단언 대화상자를 걸지 한 번 확인했다(`onFrameEnd`)

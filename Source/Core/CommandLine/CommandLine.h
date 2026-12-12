@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
