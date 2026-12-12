@@ -78,11 +78,13 @@ namespace
         }
     };
 
-    /** @brief `PhysicsOriginShiftRun` 의 2D 판입니다(2D 강체 · 2D 캐릭터, 깊이 Z 가 0 이 아니다). */
+    /** @brief `PhysicsOriginShiftRun` 의 2D 판입니다(2D 강체 · 2D 캐릭터, 깊이 Z 가 0 이 아니다). 원점을 옮긴 동안(되돌리기 전)의 깊이도 잰다. */
     struct PhysicsOriginShiftRun2D
     {
-        float3 _body{};
-        float3 _character{};
+        float3  _body{};
+        float3  _character{};
+        float32 _bodyShiftedZ      = 0.0f;
+        float32 _characterShiftedZ = 0.0f;
 
         explicit PhysicsOriginShiftRun2D( const double3& newOrigin )
         {
@@ -101,6 +103,11 @@ namespace
                 manager.update( kOddFrame );
                 if ( frame == 20 || frame == 25 )
                     SW_EXPECT_TRUE( scene.shiftWorldOrigin( frame == 20 ? newOrigin : double3{} ) );
+                if ( frame == 23 )
+                {
+                    _bodyShiftedZ      = pBody->getWorldPosition()._z;
+                    _characterShiftedZ = pCharacter->getWorldPosition()._z;
+                }
             }
             _body      = pBody->getWorldPosition();
             _character = pCharacter->getWorldPosition();
@@ -122,7 +129,8 @@ SW_TEST_CASE( PhysicsOriginShiftTest, MovingBodiesKeepTheirSimulatedPlace )
 
 /**
  * @brief [PhysicsOriginShiftTest] 결함: 2D 강체 · 2D 캐릭터는 원점 이동을 받지 않아, 다음 프레임이 옮긴 트랜스폼(그린 자리)으로 순간이동하고 깊이 Z 를 옛 값으로 덮었다
- * @details 옮긴 것과 옮기지 않은 것의 끝 자리(평면과 깊이)가 같다. 변이: `RigidBodyMotion::shiftOrigin` 이 `_worldPosition` 을 옮기지 않으면 바디의 Z 가 갈린다.
+ * @details 옮긴 것과 옮기지 않은 것의 끝 자리(평면과 깊이)가 같고, 옮긴 동안의 깊이는 옮긴 만큼(2 − 64)이다.
+ *          변이: `RigidBodyMotion::shiftOrigin` 이나 2D 캐릭터의 `onWorldOriginShifted` 가 `_worldPosition` 을 옮기지 않으면 옮긴 동안의 Z 가 옛 값(2)으로 돌아간다.
  */
 SW_TEST_CASE( PhysicsOriginShiftTest, PlanarBodiesKeepTheirSimulatedPlace )
 {
@@ -135,6 +143,9 @@ SW_TEST_CASE( PhysicsOriginShiftTest, PlanarBodiesKeepTheirSimulatedPlace )
     SW_EXPECT_NEAR( still._character._x, shifted._character._x, 2.0e-2f );
     SW_EXPECT_NEAR( still._character._y, shifted._character._y, 2.0e-2f );
     SW_EXPECT_NEAR( still._character._z, shifted._character._z, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, still._bodyShiftedZ, 1.0e-4f );
+    SW_EXPECT_NEAR( -62.0f, shifted._bodyShiftedZ, 1.0e-4f );
+    SW_EXPECT_NEAR( -62.0f, shifted._characterShiftedZ, 1.0e-4f );
 }
 
 /**
