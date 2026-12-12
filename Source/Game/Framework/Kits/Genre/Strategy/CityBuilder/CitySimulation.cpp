@@ -390,10 +390,11 @@ namespace sw
         _land.releaseRect( building._origin._x, building._origin._y, building._origin._x + building._pDef->_size - 1, building._origin._y + building._pDef->_size - 1 );
         building._bAlive     = SW_FALSE;
         building._population = 0;
+        // 집의 일꾼 수도 함께 내린다. 허문 창고로 가던 수레만 지우면 생산자가 수레가 아직 길에 있다고 보고 다시는 내보내지 않는다.
         for ( CityWalker& walker : _listWalker )
         {
             if ( walker._homeBuilding == index || walker._targetBuilding == index )
-                walker._bAlive = SW_FALSE;
+                removeWalker( walker );
         }
         _bDesirabilityDirty = SW_TRUE;
         return true;

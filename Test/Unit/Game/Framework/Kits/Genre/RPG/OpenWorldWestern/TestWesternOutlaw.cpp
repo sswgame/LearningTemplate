@@ -191,6 +191,30 @@ SW_TEST_CASE( WesternOutlawTest, HuntSkinSellPaysInTheCatalogCurrency )
     SW_EXPECT_EQUAL( int64{ 75 }, rig._outlaw.getMoney() );
 }
 
+/**
+ * @brief [WesternOutlawTest] 달러로 내리고 남은 센트는 다음 판매에 그대로 더해진다(명예 배율을 다시 받지 않는다)
+ * @details 별 하나 가죽(9 달러)을 Hero 배율 1.5 로 여섯 번 팔면 13.5 × 6 = 81 달러다. 남은 센트를 배율 앞에 더하면 50 센트가 다시 곱해져 82 달러가 된다.
+ */
+SW_TEST_CASE( WesternOutlawTest, PeltCentsCarryIsNotScaledTwice )
+{
+    SW_EXPECT_LOG( "WesternOutlaw.BagFull" ); // 손질마다 고기 둘이 네 칸 가방에 들어 셋째 손질부터 남는다
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::HonorAction, "saint" ) );
+    for ( int32 sale = 1; sale <= 6; ++sale )
+    {
+        WesternDeed hunt;
+        hunt._kind     = WesternDeedKind::Hunt;
+        hunt._id       = hashed_string( "deer" );
+        hunt._weapon   = hashed_string( "rifle" );
+        hunt._zone     = hashed_string( "head" );
+        hunt._hitCount = 3; // 추가 타격 둘이 별 셋을 하나로 깎는다(extraHitPenalty 1)
+        SW_REQUIRE_TRUE( rig._outlaw.commitDeed( hunt, {} ) );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellPelts ) );
+        SW_EXPECT_EQUAL( int64{ sale * 1350 / 100 }, rig._outlaw.getMoney() );
+    }
+}
+
 /** @brief [WesternOutlawTest] 현상금은 수배가 식은 뒤에 내고 돈이 모자라면 거절한다 */
 SW_TEST_CASE( WesternOutlawTest, PayBountyNeedsCalmAndMoney )
 {

@@ -202,6 +202,8 @@ namespace sw
         [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
         /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
         bool setObject( int32 x, int32 y, const hashed_string& object );
+        /** @brief `setObject` 가 이 셀에 @p object 를 받는지 반환합니다. 마을 안이고, 같은 오브젝트 · 비우기이거나 그 셀의 공유 땅을 쓸 수 있어야 합니다. 값을 치르고 놓는 쪽이 치르기 전에 봅니다. */
+        [[nodiscard]] bool canSetObject( int32 x, int32 y, const hashed_string& object ) const;
         /** @brief 시계와 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */
         int32 attractVisitors( const WorldClock& clock, const WeatherState& weather );
         /** @brief 날, 시, 시간대, 날씨를 직접 넘깁니다(테스트와 서버용). */
@@ -212,8 +214,8 @@ namespace sw
         CreatureInteractResult giveGift( const hashed_string& speciesID, const hashed_string& itemID, Inventory& inventory );
         CreatureRequestResult  startRequest( const hashed_string& speciesID, const hashed_string& questID );
         /**
-         * @brief 부탁의 `Deliver` 목표에 아이템을 건넵니다. 목표가 그것을 세었을 때만 @p inventory 에서 뺍니다.
-         * @return 진행한 목표 수이다(0 이면 아무것도 빼지 않았다).
+         * @brief 이 마을이 받은 부탁의 `Deliver` 목표에 아이템을 하나씩 건넵니다. 목표가 센 개수만 @p inventory 에서 빼고, 하나는 부탁 하나만 센다.
+         * @return 건넨 개수이다(0 이면 아무것도 빼지 않았다).
          */
         int32 deliverItem( const hashed_string& itemID, int32 count, Inventory& inventory );
         /** @brief 능력으로 셀을 바꿉니다. 얻은 아이템은 @p yieldInventory 에 넣습니다. */

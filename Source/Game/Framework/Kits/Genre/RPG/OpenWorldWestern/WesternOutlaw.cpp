@@ -240,14 +240,15 @@ namespace sw
         using Internal = WesternOutlawInternal;
         if ( _listPelt.empty() )
             return false;
-        int32 cents = _centsCarry;
+        int32 cents = 0;
         for ( const WesternPelt& pelt : _listPelt )
         {
             cents += WesternCarcass::computePeltPrice( *_pCatalog, pelt );
         }
         // 할인 비율만큼 값을 더 쳐준다(음수 할인이면 깎는다). 값이 뒤집히지 않게 0 아래로는 내리지 않는다.
+        // 남은 센트는 이미 배율을 받은 값이라 배율 뒤에 더한다. 앞에 더하면 팔 때마다 다시 곱해져 돈이 생기거나 사라진다.
         const float32 honorBonus = MathUtil::max( 0.0f, 2.0f - _honor.computePriceScale() );
-        const int32   paid       = MathUtil::roundToInt<int32>( static_cast<float32>( cents ) * honorBonus );
+        const int32   paid       = _centsCarry + MathUtil::roundToInt<int32>( static_cast<float32>( cents ) * honorBonus );
         const int32   dollars    = paid / Internal::kCentsPerDollar;
         _centsCarry              = paid - dollars * Internal::kCentsPerDollar;
         if ( dollars > 0 )

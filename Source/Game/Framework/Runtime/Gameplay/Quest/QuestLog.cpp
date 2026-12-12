@@ -233,14 +233,16 @@ namespace sw
             enterStage( progress._questID, *pQuest, pStage->_nextStage, 0 );
     }
 
-    int32 QuestLog::applyNotify( const hashed_string& kind, const hashed_string& target, const TagID tag, int32 value, bool bAbsolute )
+    int32 QuestLog::applyNotify( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, const TagID tag, int32 value, bool bAbsolute )
     {
         int32 advancedCount = 0;
         // 단계가 넘어가면서 진행 목록이 바뀌어도 안전하도록 인덱스로 순회한다(보상 동작이 다른 퀘스트를 시작해 목록이 커질 수 있다).
         for ( size_t questIndex = 0; questIndex < _listProgress.size(); ++questIndex )
         {
-            QuestProgress& progress = _listProgress[questIndex];
-            if ( progress._status != QuestStatus::Active || progress._bAwaitingChoice )
+            QuestProgress& progress     = _listProgress[questIndex];
+            const bool     bOtherQuest  = questID.empty() == false && progress._questID != questID;
+            const bool     bNotCounting = progress._status != QuestStatus::Active || progress._bAwaitingChoice;
+            if ( bOtherQuest || bNotCounting )
                 continue;
             const QuestStage* pStage = findCurrentStage( progress._questID );
             if ( pStage == nullptr )
@@ -271,17 +273,22 @@ namespace sw
 
     int32 QuestLog::notify( const hashed_string& kind, const hashed_string& target, int32 amount )
     {
-        return amount > 0 ? applyNotify( kind, target, TagID{}, amount, false ) : 0;
+        return amount > 0 ? applyNotify( hashed_string{}, kind, target, TagID{}, amount, false ) : 0;
+    }
+
+    int32 QuestLog::notifyQuest( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, int32 amount )
+    {
+        return amount > 0 && questID.empty() == false ? applyNotify( questID, kind, target, TagID{}, amount, false ) : 0;
     }
 
     int32 QuestLog::notifyTag( const hashed_string& kind, const TagID tag, int32 amount )
     {
-        return amount > 0 && tag.isValid() ? applyNotify( kind, hashed_string{}, tag, amount, false ) : 0;
+        return amount > 0 && tag.isValid() ? applyNotify( hashed_string{}, kind, hashed_string{}, tag, amount, false ) : 0;
     }
 
     int32 QuestLog::notifyCount( const hashed_string& kind, const hashed_string& target, int32 count )
     {
-        return applyNotify( kind, target, TagID{}, count, true );
+        return applyNotify( hashed_string{}, kind, target, TagID{}, count, true );
     }
 
     bool QuestLog::choose( const hashed_string& questID, const hashed_string& choice )

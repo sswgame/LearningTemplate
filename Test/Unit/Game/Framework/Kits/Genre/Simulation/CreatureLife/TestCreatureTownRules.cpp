@@ -1,12 +1,16 @@
 #include "pch.h"
 
+#include "Engine/Base/WorldOrigin.h"
+
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
@@ -23,7 +27,7 @@ namespace
     <Key symbol="T" object="tree"/>
     <Row cells="T"/>
   </Habitat>
-  <Species id="sprout" name="Sprout" habitats="grove" chance="1" abilities="plant"/>
+  <Species id="sprout" name="Sprout" habitats="grove" chance="1" abilities="plant" requests="berries,more_berries"/>
   <Ability id="plant" uses="2"><Rule from="empty" to="tree"/></Ability>
   <Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal>
 </CreatureLifeCatalog>)";
@@ -134,6 +138,65 @@ SW_TEST_CASE_F( CreatureTownRulesTest, GiftTakesOneItemOncePerDay )
     // 빌린 평판의 카탈로그에 이 종의 세력이 없으면 호감도 단계도 없다(값을 지어내지 않는다)
     SW_EXPECT_TRUE( _town.getFriendshipTier( kSprout ).empty() );
     SW_EXPECT_EQUAL( 10, _town.getFriendship( kSprout ) ); // 선물 하나
+}
+
+/**
+ * @brief [CreatureTownRulesTest] 결함: 건넨 수를 모두 가방에서 뺐고(목표가 셋이어도 다섯을 뺐다) 물건 하나가 열린 부탁 모두를 세었다. 부탁마다 목표가 센 개수만 뺀다
+ */
+SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
+{
+    sw::QuestCatalog quests;
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="berries"><Stage id="bring" next="end"><Objective kind="Deliver" target="berry" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="more_berries"><Stage id="bring" next="end"><Objective kind="Deliver" target="berry" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                  "CreatureTownRulesTest" ) );
+    _questLog.initialize( quests );
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
+    sw::Inventory inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( items, 10 ) );
+    const sw::hashed_string deliveredItem{ "berry" };
+    SW_REQUIRE_EQUAL( 7, inventory.addItem( deliveredItem, 7 ) );
+    attractSprout();
+    SW_REQUIRE_TRUE( _town.startRequest( kSprout, "berries" ) == sw::CreatureRequestResult::Ok );
+    SW_REQUIRE_TRUE( _town.startRequest( kSprout, "more_berries" ) == sw::CreatureRequestResult::Ok );
+
+    // 두 개는 먼저 받은 부탁 하나만 센다.
+    SW_EXPECT_EQUAL( 2, _town.deliverItem( deliveredItem, 2, inventory ) );
+    SW_EXPECT_EQUAL( 5, inventory.getItemCount( deliveredItem ) );
+    SW_EXPECT_TRUE( _questLog.getStatus( "berries" ) == sw::QuestStatus::Completed );
+    SW_EXPECT_TRUE( _questLog.getStatus( "more_berries" ) == sw::QuestStatus::Active );
+
+    // 다섯을 내밀어도 남은 부탁이 세는 셋만 뺀다.
+    SW_EXPECT_EQUAL( 3, _town.deliverItem( deliveredItem, 5, inventory ) );
+    SW_EXPECT_EQUAL( 2, inventory.getItemCount( deliveredItem ) );
+    SW_EXPECT_TRUE( _questLog.getStatus( "more_berries" ) == sw::QuestStatus::Completed );
+    SW_EXPECT_EQUAL( 0, _town.deliverItem( deliveredItem, 2, inventory ) ); // 열린 부탁이 없다
+    SW_EXPECT_EQUAL( 2, inventory.getItemCount( deliveredItem ) );
+}
+
+/**
+ * @brief [CreatureTownRulesTest] 놓기 전 검사는 놓기와 같은 판정이다. 마을 밖 · 남의 땅은 받지 않고, 같은 오브젝트 · 비우기는 땅과 상관없이 받는다.
+ *        디렉터의 업그레이드는 돈을 치르기 전에 이 검사로 거른다(남의 땅이면 치르지 않는다).
+ */
+SW_TEST_CASE_F( CreatureTownRulesTest, PlacementCheckMatchesSetObject )
+{
+    sw::LandRegistry land;
+    land.initialize( kRulesTownSize, kRulesTownSize, 1.0f, sw::AbsolutePosition{} );
+    const uint16 farmOwner = land.registerOwner( "Farming" );
+    SW_REQUIRE_TRUE( land.claimRect( farmOwner, 1, 1, 1, 1, sw::LandClaim::Walkable ) );
+    SW_REQUIRE_TRUE( _town.setObject( 0, 0, "tree" ) );
+    SW_REQUIRE_TRUE( _town.claimLand( land, sw::int2{ 0, 0 } ) );
+
+    SW_EXPECT_FALSE( _town.canSetObject( kRulesTownSize, 0, "tree" ) ); // 마을 밖
+    SW_EXPECT_FALSE( _town.canSetObject( 1, 1, "tree" ) );              // 다른 키트의 땅
+    SW_EXPECT_FALSE( _town.setObject( 1, 1, "tree" ) );
+    SW_EXPECT_TRUE( _town.canSetObject( 1, 1, {} ) );     // 비우기는 남의 칸을 건드리지 않는다
+    SW_EXPECT_TRUE( _town.canSetObject( 0, 0, "tree" ) ); // 이미 놓였다
+    SW_EXPECT_TRUE( _town.canSetObject( 2, 2, "tree" ) );
+    SW_REQUIRE_TRUE( _town.setObject( 2, 2, "tree" ) );
+    SW_EXPECT_TRUE( land.getOwnerName( 2, 2 ) == sw::hashed_string( "CreatureLife" ) );
 }
 
 namespace
