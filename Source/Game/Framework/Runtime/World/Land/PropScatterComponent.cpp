@@ -38,6 +38,12 @@ namespace sw
             placement._modelIndex = *modelIndex;
             outListPlacement.push_back( placement );
         }
+
+        /** @brief [min, max] 를 @p spacing 간격으로 걸을 때의 칸 수(끝 포함)입니다. 거꾸로면 0, 끝이 무한대 · NaN 이면 유한하지 않은 값입니다. */
+        float64 countGridCells( float32 minValue, float32 maxValue, float32 spacing )
+        {
+            return MathUtil::max<float64>( 0.0, MathUtil::floor( ( static_cast<float64>( maxValue ) - minValue ) / spacing ) + 1.0 );
+        }
     } // namespace
 } // namespace sw
 
@@ -98,6 +104,16 @@ namespace sw
         GameRandom   random{ params._seed };
         const float3 regionMin = params._regionMin;
         const float3 regionMax = params._regionMax;
+        // 두 축 칸 수(끝 포함)를 먼저 세어 상한을 본다. 끝이 거꾸로면 0 칸이라 루프가 돌지 않는다.
+        const float64 columnCount = countGridCells( regionMin._x, regionMax._x, params._spacing );
+        const float64 rowCount    = countGridCells( regionMin._z, regionMax._z, params._spacing );
+        const float64 cellCount   = params._mode == PropScatterMode::Fill ? columnCount * rowCount : 2.0 * ( columnCount + rowCount );
+        if ( MathUtil::isFinite( cellCount ) == false || cellCount > PropScatterPlacement::kMaxPlacementCount )
+        {
+            SW_LOG_ERROR_ID( "PropScatter.TooManyPlacements", "prop scatter with spacing %# needs %# placements - more than %#, nothing is placed", params._spacing, cellCount,
+                             PropScatterPlacement::kMaxPlacementCount );
+            return;
+        }
         if ( params._mode == PropScatterMode::Fill )
         {
             for ( int32 zIndex = 0; regionMin._z + static_cast<float32>( zIndex ) * params._spacing <= regionMax._z; ++zIndex )
