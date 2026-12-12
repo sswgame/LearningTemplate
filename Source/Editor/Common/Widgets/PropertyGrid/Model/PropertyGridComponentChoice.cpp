@@ -44,7 +44,8 @@ namespace sw::editor
         {
             pOwner->forEachComponent( [&]( const Component* pOther )
             {
-                if ( bFound || pOther == nullptr || ComponentStableKey::getBaseName( pOther ) != baseName )
+                const bool bSameBase = pOther != nullptr && ComponentStableKey::getBaseName( pOther ) == baseName;
+                if ( bFound || bSameBase == false )
                     return;
                 if ( pOther == &component )
                     bFound = true;

@@ -192,8 +192,9 @@ namespace sw::editor
             for ( size_t index = 0; index < span._listTarget.size(); ++index )
             {
                 // 그 사이 사라진 대상(지웠거나 미리보기 창을 닫았다)은 빠진다 — 되돌릴 곳이 없다.
-                GameObject* pObject = span._listTarget[index].findObject( span._sceneKey );
-                if ( pObject == nullptr || span._listTarget[index].readValueText( *pObject, span._listPath[index], afterText ) == false || afterText == span._listBefore[index] )
+                GameObject* pObject    = span._listTarget[index].findObject( span._sceneKey );
+                const bool  bValueRead = pObject != nullptr && span._listTarget[index].readValueText( *pObject, span._listPath[index], afterText );
+                if ( bValueRead == false || afterText == span._listBefore[index] )
                     continue;
                 listChanged.push_back( index );
                 listAfter.push_back( std::move( afterText ) );
@@ -287,7 +288,8 @@ namespace sw::editor
         {
             const uint32 textIndex = listTextIndex[index];
             GameObject*  pObject   = findObjectInScene( pScene, listTarget[index]._objectID );
-            if ( pObject == nullptr || textIndex >= listText.size() || listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] ) == false )
+            const bool   bApplied  = pObject != nullptr && textIndex < listText.size() && listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] );
+            if ( bApplied == false )
                 continue;
             context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditKind::Modified } );
         }

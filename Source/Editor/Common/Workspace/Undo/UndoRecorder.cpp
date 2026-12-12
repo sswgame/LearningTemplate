@@ -79,7 +79,8 @@ namespace sw::editor
 
     void UndoRecorder::cancelLast()
     {
-        if ( _lastVersion == 0 || _stack.getVersion() != _lastVersion || _stack.undo() == false )
+        const bool bUndone = _lastVersion != 0 && _stack.getVersion() == _lastVersion && _stack.undo();
+        if ( bUndone == false )
             return;
         _stack.discardRedo();
         _lastVersion = 0;
@@ -94,7 +95,8 @@ namespace sw::editor
 
     void UndoRecorder::flush()
     {
-        if ( isHolding() == false || ( _readInteraction.isBound() && _readInteraction() == EditInteraction::Continuous ) )
+        const bool bNothingToFlush = isHolding() == false || ( _readInteraction.isBound() && _readInteraction() == EditInteraction::Continuous );
+        if ( bNothingToFlush )
             return;
         pushHeld( _heldLabel );
     }

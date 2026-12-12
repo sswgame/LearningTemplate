@@ -128,7 +128,8 @@ namespace sw::editor
 
     void EditorStateTextHistory::recordEdit( const DocumentEdit& edit )
     {
-        if ( *edit._pBefore == *edit._pAfter || _source._capture.isBound() == false || _source._restore.isBound() == false )
+        const bool bSourceBound = _source._capture.isBound() && _source._restore.isBound();
+        if ( *edit._pBefore == *edit._pAfter || bSourceBound == false )
             return;
         // 바뀐 가운데만 쥔다. 단계는 스택 차례로만 실행되므로 되돌릴 때 대상의 지금 글은 이 편집 뒤의 글이다.
         const StringChangeSpan              span    = StringChangeSpan::make( *edit._pBefore, *edit._pAfter );

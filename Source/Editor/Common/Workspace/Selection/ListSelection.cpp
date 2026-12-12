@@ -96,7 +96,8 @@ namespace sw::editor
     {
         if ( index < 0 )
             return false;
-        if ( _bRange && getRangeFirst() <= index && index <= getRangeLast() )
+        const bool bInRange = _bRange && getRangeFirst() <= index && index <= getRangeLast();
+        if ( bInRange )
             return true;
         return std::binary_search( _listIndex.begin(), _listIndex.end(), index );
     }

@@ -34,7 +34,8 @@ namespace sw::editor
         template <typename T>
         static constexpr bool isMeasurable()
         {
-            if constexpr ( std::is_same_v<T, string> || std::is_arithmetic_v<T> || std::is_enum_v<T> || HasStaticType_v<T> )
+            constexpr bool bPlainValue = std::is_same_v<T, string> || std::is_arithmetic_v<T> || std::is_enum_v<T>;
+            if constexpr ( bPlainValue || HasStaticType_v<T> )
                 return true;
             else if constexpr ( IsRange<T>::value )
                 return isMeasurable<typename T::value_type>();

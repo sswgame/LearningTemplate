@@ -51,7 +51,8 @@ namespace sw::editor
             {
                 for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
                 {
-                    if ( scene != nullptr && canReferenceInto( *scene ) && scene->getObjectManager()->findGameObjectByID( objectID ) != nullptr )
+                    const bool bSceneHasObject = scene != nullptr && canReferenceInto( *scene ) && scene->getObjectManager()->findGameObjectByID( objectID ) != nullptr;
+                    if ( bSceneHasObject )
                         return scene.get();
                 }
                 return nullptr;
@@ -168,7 +169,8 @@ namespace sw::editor
         const PropertyInfo*  pProp  = nullptr;
         Scene*               pScene = Internal::findObjectScene( objectID ); // 참조를 만들면 파일 id 를 새로 줄 수 있다
         SceneObjectReference candidate{};
-        if ( pScene == nullptr || model.findRowValue( rowID, instance, pProp ) == false || SceneObjectReference::makeReference( *pScene, objectID, candidate ) == false )
+        const bool           bReferenceMade = pScene != nullptr && model.findRowValue( rowID, instance, pProp ) && SceneObjectReference::makeReference( *pScene, objectID, candidate );
+        if ( bReferenceMade == false )
             return false;
         outValueText = Internal::formatValue( candidate, *pProp );
         return true;

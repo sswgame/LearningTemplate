@@ -11,7 +11,8 @@ namespace sw
     PropertyEditState PropertyEditConditionExpr::getEditState( const PropertyInfo& prop, const ObjectAddress instance )
     {
         const PropertyEditConditionFunction pCondition = prop._metadata->_pEditCondition;
-        if ( pCondition == nullptr || instance.get() == nullptr || pCondition( instance.get() ) )
+        const bool                          bEnabled   = pCondition == nullptr || instance.get() == nullptr || pCondition( instance.get() );
+        if ( bEnabled )
             return PropertyEditState::Enabled;
         return prop._metadata->getEditor()._bEditConditionHides == SW_TRUE ? PropertyEditState::Hidden : PropertyEditState::Disabled;
     }

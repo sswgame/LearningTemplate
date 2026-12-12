@@ -1078,7 +1078,8 @@ namespace sw::editor
     void ImGuiEditor::render( IRHIDevice* pRHIDevice )
     {
         // 열린 백버퍼 패스 안이다. 그리기만 한다 — 업로드는 `prepareRender` 가 했다.
-        if ( _bInitialized == SW_FALSE || pRHIDevice == nullptr || _renderer == nullptr || _renderSlot == DrawSnapshotHandoff::kInvalidSlot )
+        const bool bHasRenderer = _bInitialized != SW_FALSE && pRHIDevice != nullptr && _renderer != nullptr;
+        if ( bHasRenderer == false || _renderSlot == DrawSnapshotHandoff::kInvalidSlot )
             return;
         EditorDrawDataSnapshot& snapshot         = _arrDrawSnapshot[_renderSlot];
         ImDrawData* const       pDrawData        = snapshot.getMainDrawData();
@@ -1134,7 +1135,8 @@ namespace sw::editor
         const bool     bGameViewFocused = _editorScope != nullptr && _editorScope->get<EditorRenderViewSubsystem>().isGameViewFocused();
 
         // Simulate 는 월드만 실행하므로 게임 입력을 주지 않는다. 에디터 카메라와 패널은 위의 ImGui 처리에서 이미 입력을 받았다.
-        if ( EditorPlaySessionSubsystem::isSimulating() && ( event.isMouseInput() || event.isKeyboardInput() ) )
+        const bool bGameInput = event.isMouseInput() || event.isKeyboardInput();
+        if ( EditorPlaySessionSubsystem::isSimulating() && bGameInput )
             return true;
 
         if ( event.isMouseInput() )
@@ -1282,7 +1284,8 @@ namespace sw::editor
         if ( _bInitialized == SW_FALSE )
             return;
 
-        if ( _renderer != nullptr && pRHIDevice != nullptr && pDrawData != nullptr )
+        const bool bHasDrawData = pRHIDevice != nullptr && pDrawData != nullptr;
+        if ( _renderer != nullptr && bHasDrawData )
             _renderer->render( *pRHIDevice, *pDrawData );
     }
 

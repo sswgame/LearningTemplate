@@ -470,7 +470,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "NetPlay.PreviousMultiplayerSessionStill", "The previous multiplayer session is still stopping - start again when it has finished" );
             return false;
         }
-        if ( playParams._mode == EditorNetMode::Standalone || ( playParams._clientCount < 1 && _bReplayServer == false ) )
+        const bool bNoClient = playParams._clientCount < 1 && _bReplayServer == false;
+        if ( playParams._mode == EditorNetMode::Standalone || bNoClient )
         {
             SW_LOG_WARNING_ID( "NetPlay.NetModePlayerNeeds", "Net mode %# with %# player(s) needs no processes - play in the editor instead", getEnumName( playParams._mode ), playParams._clientCount );
             return false;

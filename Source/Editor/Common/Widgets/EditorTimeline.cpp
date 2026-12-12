@@ -175,7 +175,8 @@ namespace sw::editor
             /** @brief 재생 머리(1px 선, 데이터 색)입니다. 보이는 범위 밖이거나 끌기 = 이동이면 그리지 않는다. */
             static void drawCurrentTimeLine( ImDrawList& drawList, const EditorTimeline& desc, const Strip& strip, float32 top, float32 bottom )
             {
-                if ( desc._drag == EditorTimelineDrag::Pan || desc._time < desc._viewBegin || desc._time > desc._viewEnd )
+                const bool bOutOfView = desc._time < desc._viewBegin || desc._time > desc._viewEnd;
+                if ( desc._drag == EditorTimelineDrag::Pan || bOutOfView )
                     return;
                 const float32 x = computeX( desc, strip, desc._time );
                 drawList.AddLine( ImVec2( x, top ), ImVec2( x, bottom ), ImGui::GetColorU32( ImGuiCol_CheckMark ) );
@@ -287,7 +288,8 @@ namespace sw::editor
                 }
                 ++state._inputFrames;
                 // 칸을 떠나면(Enter · Esc · 바깥 누름) 눈금자로 돌아간다. 포커스를 끝내 받지 못한 칸도 몇 프레임 뒤 닫는다.
-                if ( ImGui::IsItemDeactivated() || ( ImGui::IsItemActive() == false && state._inputFrames > kInputFocusFrames ) )
+                const bool bInputClosed = ImGui::IsItemDeactivated() || ( ImGui::IsItemActive() == false && state._inputFrames > kInputFocusFrames );
+                if ( bInputClosed )
                     state._bTypingTime = SW_FALSE;
             }
 
@@ -512,7 +514,8 @@ namespace sw::editor
                 pDrawList->AddRectFilled( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
                 pDrawList->PushClipRect( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), true );
                 Internal::drawSelectionBand( state, *this, strip, top, bottom );
-                if ( state._dragItemID == itemID && state._dragTarget != EditorTimelineDragTarget::Keys && state._dragSectionIndex < listSection.size() )
+                const bool bSectionDrag = state._dragItemID == itemID && state._dragTarget != EditorTimelineDragTarget::Keys;
+                if ( bSectionDrag && state._dragSectionIndex < listSection.size() )
                     Internal::offsetSection( listSection[state._dragSectionIndex], state._dragTarget, state._dragDelta ); // 끄는 중이면 놓을 자리에 그린다
                 Internal::drawSections( *pDrawList, listSection, *this, strip, top, bottom );
                 source.drawRowGraph( row, EditorTimelineRowArea{ strip._left, top, strip._left + strip._width, bottom, _viewBegin, _viewEnd } );
