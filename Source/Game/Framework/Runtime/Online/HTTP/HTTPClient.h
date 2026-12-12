@@ -103,6 +103,8 @@ namespace sw
         void connectLocked( unique_ptr<Call> call ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 해석이 끝났거나 시한이 지난 요청을 연결하거나 끝냅니다(`update`). */
         void advanceResolvingLocked( MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 잠금 안에서 부릅니다. 끝나지 않은 요청 수(이름 해석 중 + 연결된 것)입니다. 동시 상한(`_maxConcurrentRequests`)과 `getPendingCount` 가 함께 씁니다. */
+        int32 countPendingLocked() const SW_REQUIRES_LOCK( _mutex );
         /** @brief 해석 스레드입니다. 푼 주소를 요청에 적습니다(`update` 가 연결한다). */
         void onHostResolved( uint64 requestID, const NetAddress& address, bool bResolved );
 

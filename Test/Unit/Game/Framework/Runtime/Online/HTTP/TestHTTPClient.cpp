@@ -61,3 +61,29 @@ SW_TEST_CASE( HTTPClientTest, WaitForProgressWakesOnResponseAndDeadline )
     client.shutdown();
     server.shutdown();
 }
+
+/** @brief [HTTPClientTest] 이름 해석을 기다리는 요청도 동시 상한에 든다. 상한 1 에서 이름 호스트 요청 둘을 맡기면 둘째는 바로 전송 실패다 */
+SW_TEST_CASE( HTTPClientTest, ConcurrencyLimitCountsResolvingRequests )
+{
+    LoopbackStreamNetwork network{ 7u };
+    ManualClock           clock{ MonotonicMilliseconds{ 0 } };
+    HTTPClient            client{ clock };
+    StreamTransportDesc   transportSettings;
+    transportSettings._ioThreadCount = 0;
+    HTTPClientDesc settings;
+    settings._maxConcurrentRequests = 1;
+    SW_REQUIRE_TRUE( client.initialize( network.createTransport(), transportSettings, settings ) );
+
+    // `localhost` 는 숫자 주소가 아니라 해석 줄에 선다. `update` 를 부르지 않으므로 해석이 끝나도 줄에 남는다.
+    HTTPClientRequest request;
+    request._url = SecureURL::parseFromConfig( "http://localhost:9/a" ).value();
+    (void)client.submitRequest( request );
+    (void)client.submitRequest( request );
+
+    vector<HTTPClientResponse> listResponse;
+    SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
+    SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_EQUAL( 1, client.getPendingCount() );
+
+    client.shutdown();
+}
