@@ -30,7 +30,6 @@
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
-#include "Engine/Graphics/RHI/RHITextureAllocationInfo.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -157,6 +156,13 @@ namespace sw
     {
         RHIThreadGroupSize _groupSize{};            ///< 컴퓨트 스테이지의 스레드 그룹 크기(그래픽스 PSO 는 0)
         uint32             _rootConstantBytes{ 0 }; ///< 스테이지들이 읽는 루트 상수 바이트의 최대(`RHICompiledShaderStage::_rootConstantBytes`, 모르면 0)
+    };
+
+    /** @brief 텍스처를 힙에 놓을 때의 크기 · 정렬입니다(`IRHIDevice::getTextureAllocationInfo`). 능력이 없으면 둘 다 0 이다. */
+    struct RHITextureAllocationInfo
+    {
+        uint64 _sizeBytes{ 0 };
+        uint64 _alignment{ 0 };
     };
 
     /**

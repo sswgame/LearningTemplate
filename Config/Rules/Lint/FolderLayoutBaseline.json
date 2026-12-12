@@ -38,7 +38,6 @@
     "Source/Engine/Base/Module/EngineABIDigest.h": {"main-type": 1},
     "Source/Engine/Base/Module/EngineABIDigestMarker.h": {"main-type": 1},
     "Source/Engine/Character/CharacterDataCache.h": {"main-type": 1},
-    "Source/Engine/Content/Pack/Web/WebPackChunkSource.h": {"main-type": 1},
     "Source/Engine/Graphics/Lighting/ShadingMath.h": {"main-type": 1},
     "Source/Engine/Graphics/RHI/DX/DXGIAdapter.h": {"main-type": 1},
     "Source/Engine/Graphics/RHI/DX/DXGITearing.h": {"main-type": 1},

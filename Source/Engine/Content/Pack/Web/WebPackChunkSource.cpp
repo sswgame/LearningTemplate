@@ -1,11 +1,14 @@
+/**
+ * @file WebPackChunkSource.cpp
+ * @brief 웹의 청크 받기입니다. 페이지 옆 `Packs/<팩>` 을 fetch 해 가상 파일 시스템의 팩 폴더에 쓴다(`IPackChunkSource::createPlatformSource` 의 웹 구현, Emscripten fetch — 링크 `-sFETCH=1`).
+ */
 #include "pch.h"
-
-#include "Engine/Content/Pack/Web/WebPackChunkSource.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/Pack/PackChunkLoader.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -88,7 +91,7 @@ namespace sw
         };
     } // namespace
 
-    unique_ptr<IPackChunkSource> makeWebPackChunkSource()
+    unique_ptr<IPackChunkSource> IPackChunkSource::createPlatformSource()
     {
         return make_unique<WebPackChunkSource>();
     }
