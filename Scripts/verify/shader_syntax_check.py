@@ -45,7 +45,7 @@ from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
 from common.git import list_changed_files, list_tracked_files
 from common.parallel import map_in_threads
-from common.verify_config import VERIFY_CONFIG_PATH
+from common.verify_config import VERIFY_CONFIG_PATH, get_machine_slots
 from common.host_platform import executable_name, is_windows_host
 from common.project_paths import get_bin_dir, get_build_dir
 from common.include_closure import IncludeClosure
@@ -324,6 +324,11 @@ class ShaderSyntaxCommand(Command):
             key = cache.make_key("shader-syntax-check", map_tool_digest[tool], f"{tint_digest} {json.dumps(plan['tint'])}" if is_wgsl else "", json.dumps(list_allowed_warning), *key_command)
             if cache.is_passed(key):
                 return [], True
+            with get_machine_slots().hold():   # 다른 작업자의 cpp-syntax-check · tidy 와 기계 코어 수를 나눈다
+                return compile_variant(index, tool, command, is_wgsl, output, key)
+
+        def compile_variant(index: int, tool: str, command: list[str], is_wgsl: bool, output: Path, key: str) -> tuple[list[str], bool]:
+            """캐시에 없는 변형 하나를 컴파일하고, 통과하면 읽은 파일과 함께 적는다."""
             result = run_process(command)
             if result.return_code != 0:
                 return read_problems(result.stdout + result.stderr), False

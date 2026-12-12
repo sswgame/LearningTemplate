@@ -4,15 +4,20 @@
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import heapq
+import json
 import os
 import re
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 
 from common.config_file import read_json
 from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
+from common.shared_file_update import replace_text_atomically
 
 DEFAULT_BASE = "origin/main"
 #: 컴파일 DB 를 뜬 호스트의 플랫폼 폴더 — 나머지 플랫폼 폴더의 파일은 이 DB 에 없는 것이 맞다.
@@ -167,21 +172,60 @@ def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], 
     return list_line, failed
 
 
-class IncludeIndex:
-    """@p roots(보통 `Source/`, 구문 확인은 `Test/` 도) 아래 파일의 역 포함 표(include 글 → 그 글을 적은 파일). 짝 .cpp 가 없는 헤더를 포함하는 TU 를 찾는다. 처음 물을 때 한 번 훑는다."""
+#: 이만큼 최근에 고친 파일은 include 목록을 캐시에 두지 않는다(git 의 "racy" 항목). 같은 시각 칸 안에서 크기가 같게 또 고치면 시각 · 크기로는 모른다.
+INCLUDE_CACHE_RACY_NS = 2_000_000_000
+#: 도구 캐시 폴더(`Saved/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
+INCLUDE_INDEX_FOLDER_NAME = "include-index"
 
-    def __init__(self, *roots: Path) -> None:
+
+def iterate_files(folder: Path, set_extension: set[str]) -> Iterator[os.DirEntry[str]]:
+    """@p folder 아래 확장자가 @p set_extension 에 드는 파일(심볼릭 링크 폴더는 따라가지 않는다). Windows 의 `DirEntry.stat` 은 폴더 목록에서 와 파일을 열지 않는다."""
+    with os.scandir(folder) as iterator:
+        for entry in iterator:
+            if entry.is_dir(follow_symlinks=False):
+                yield from iterate_files(Path(entry.path), set_extension)
+            elif os.path.splitext(entry.name)[1].lower() in set_extension and entry.is_file():
+                yield entry
+
+
+class IncludeIndex:
+    """@p roots(보통 `Source/`, 구문 확인은 `Test/` 도) 아래 파일의 역 포함 표(include 글 → 그 글을 적은 파일). 짝 .cpp 가 없는 헤더를 포함하는 TU 를 찾는다. 처음 물을 때 한 번 훑는다.
+    @p cache_folder 를 주면 파일마다 (고친 시각, 크기, include 글)을 그 폴더에 뿌리별로 남겨, 다음에는 시각 · 크기가 바뀐 파일만 다시 읽는다(ninja 의 mtime 판정).
+    파일 7700 개를 모두 여는 데 3~5 s, 다른 작업자의 컴파일과 디스크를 나눌 때는 몇 분이 걸렸고, 폴더 목록과 stat 만은 0.2 s 였다(2026-12-13)."""
+
+    def __init__(self, *roots: Path, cache_folder: Path | None = None) -> None:
         self._roots = roots
+        roots_digest = hashlib.sha256(repr([str(root) for root in roots]).encode("utf-8")).hexdigest()[:16]
+        self._cache_file = None if cache_folder is None else cache_folder / f"{roots_digest}.json"
         self._map_includer: dict[str, list[Path]] | None = None
+
+    def _read_includes(self) -> dict[str, list]:
+        """파일 경로 → [고친 시각 ns, 크기, include 글 목록]. 캐시에서 시각 · 크기가 같은 것은 다시 읽지 않는다."""
+        map_cached: dict[str, list] = {}
+        if self._cache_file is not None:
+            with contextlib.suppress(OSError, ValueError):
+                map_cached = read_json(self._cache_file)
+        racy_after = time.time_ns() - INCLUDE_CACHE_RACY_NS
+        map_file: dict[str, list] = {}
+        for entry in (entry for root in self._roots if root.is_dir() for entry in iterate_files(root, SOURCE_EXTENSIONS | HEADER_EXTENSIONS)):
+            stat = entry.stat()
+            cached = map_cached.get(entry.path)
+            if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+                map_file[entry.path] = cached
+                continue
+            list_include = QUOTED_INCLUDE.findall(Path(entry.path).read_text(encoding="utf-8", errors="replace"))
+            map_file[entry.path] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size, list_include]
+        if self._cache_file is not None and map_file != map_cached:
+            self._cache_file.parent.mkdir(parents=True, exist_ok=True)
+            replace_text_atomically(self._cache_file, json.dumps(map_file))
+        return map_file
 
     def get_including_files(self, include_key: str) -> list[Path]:
         if self._map_includer is None:
             self._map_includer = {}
-            for path in (path for root in self._roots for path in root.rglob("*")):
-                if path.suffix.lower() not in SOURCE_EXTENSIONS | HEADER_EXTENSIONS or not path.is_file():
-                    continue
-                for included in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
-                    self._map_includer.setdefault(included.replace("\\", "/").lower(), []).append(path)
+            for path, (_, _, list_include) in self._read_includes().items():
+                for included in list_include:
+                    self._map_includer.setdefault(included.replace("\\", "/").lower(), []).append(Path(path))
         return self._map_includer.get(include_key.lower(), [])
 
     def find_including_units(self, map_start: Mapping[str, tuple[int, str]], tree_root: Path, set_visited: set[str] | None = None) -> dict[str, tuple[int, str]]:

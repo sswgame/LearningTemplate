@@ -21,6 +21,15 @@ shortcut: Core 층 pch 진입 헤더(빌드가 CoreMinimal.h 의 include 로 만
 헤더 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 유니티 묶음에서는 앞 TU 가 끌어온 형식이 헤더의 빠진 include 를 가려 준다.
 
 컴파일 DB 는 본 트리 `build/<프리셋>/compile_commands.json` 을 읽기만 한다(`Scripts/lint/tidy.py` 와 같은 경로 바꾸기). 낮은 우선순위로 돌아 겹쳐 도는 빌드가 CPU 를 먼저 받는다.
+컴파일러 수는 기계 전체 토큰(`MemoryAdmission` · `CpuSlots`)으로 묶어, 작업자 여럿이 함께 돌려도 합이 코어 수를 넘지 않는다.
+
+결과 캐시(ccache depend 모드 꼴, `ResultCache`): 통과한 TU 는 본 트리 `Saved/SyntaxCache/` 에 컴파일러가 낸 읽은 파일 목록(`/showIncludes`, PCH 를 쓴 TU 는
+PCH 를 지을 때의 목록과 합친다)과 그 내용 해시를 적는다. 키는 컴파일러 실행 파일 해시 · 명령 · 폴더 · 원본 경로 · 층 · 타깃 규칙 입력 해시(`make_rule_digest`)다.
+다음 실행에서 목록의 파일이 모두 같은 내용이면 컴파일하지 않는다. 경로는 자리표시자로 적어(트리 · 워크트리 가드 폴더 · 리플렉션 작업 폴더) 같은 main 바탕의 TU 를
+갈래마다 다시 보지 않는다. 진 TU 와 낡은 생성물을 읽은 TU 는 적지 않는다. 역 포함 표도 파일마다 (고친 시각, 크기)로 같은 폴더에 남긴다(`IncludeIndex`).
+`--no-cache` 는 둘 다 읽지도 쓰지도 않는다.
+ninja 데이터를 쓰지 않는 까닭: 본 트리 `.ninja_deps` · 낡음 판정은 본 트리 내용 기준이라 워크트리가 바꾼 파일 · 새 include 를 모르고, 유니티 묶음 단위라 파일 하나의 닫힘이
+아니다. 유니티 .obj 가 지어졌다는 것은 파일 하나짜리 TU 가 통과한다는 뜻이 아니다(이 도구가 잡는 것이 그 차이다).
 
 리플렉션: 고른 파일 가운데 리플렉션 입력(본 트리 대상의 `ReflectionParser.rsp` 에 있거나, REFLECT · ENUM 을 담은 새 파일)은 본 트리가 지은 파서 실행 파일로
 그 대상의 인자 그대로 다시 생성한다. 산출물은 임시 폴더에 쓰고 빌드 트리는 건드리지 않는다(언리얼 UBT 가 컴파일 전에 UHT 를 먼저 돌리는 자리).
@@ -72,7 +81,8 @@ from pathlib import Path
 
 from common.script_command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
-from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, PCH_HEADER_NAME, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex,
+from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, PCH_HEADER_NAME, QUOTED_INCLUDE,
+                                     SOURCE_EXTENSIONS, IncludeIndex,
                                      added_files, changed_files, find_change_base, validate_skipped, lower_priority, read_database, read_other_platform_folders,
                                      require_current_build, rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
@@ -83,6 +93,7 @@ from common.project_paths import get_project_root, is_test_path
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, RELEASE_PRESET, RELEASE_SERVER_PRESET
 from common.run_process import run_process
 from common.parallel import map_in_threads
+from common.result_cache import ResultCache
 from common.verify_config import MemoryAdmission
 from generators.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
 from generators.generator_output import GeneratorError, find_generators
@@ -115,6 +126,8 @@ CMAKE_RULE_PATHS = ("cmake", "CMakeLists.txt", ":(glob)**/CMakeLists.txt", "CMak
 #: 워크트리 가드 폴더(트리마다 하나, 시스템 임시 폴더). 가드 파일 스탬프가 같으면 다시 쓰지 않아 두 번째 실행부터 바뀐 가드만 쓴다.
 #: 이름이 짧은 것은 가드 경로 260 자 한도(`write_guard_files`) 때문이다 — 본 트리 `build/<프리셋>/guards` 보다 길면 깊은 헤더에서 멈춘다.
 TREE_GUARD_FOLDER_NAME = "sw-guards"
+#: 워크트리 층 가드 묶음의 해시(`write_tree_guards`). 같으면 가드 파일을 대조하지 않는다.
+LAYER_GUARD_DIGEST_NAME = "layer-guards.digest"
 #: 리플렉션 .cpp 의 산출물 자리를 채우는 대역(`<이름>.cpp.gen.inl`) 폴더 — 생성 코드가 늘 include 하는 헤더만 담아 층 가드가 그 include 를 본다.
 REFLECTION_PLACEHOLDER_FOLDER_NAME = "reflection"
 #: 생성 코드 머리(`FileHeader.tpl`)의 include 가운데 대역에 넣지 않을 것 — 모듈 pch 와 원본 자리 표시.
@@ -169,6 +182,18 @@ MATERIAL_GRAPH_INPUT_FOLDER = "Source/Dev/Tools/Material/"
 MATERIAL_GRAPH_INPUT_SUFFIXES = (".matgraph.xml", ".matnodes.xml")
 MATERIAL_GRAPH_OUTPUT_FOLDER = "/shaders/matgraph/"
 MATERIAL_GRAPH_OUTPUT_SUFFIX = ".gen.material"
+#: 결과 캐시(본 트리 기준, `clean-dev-caches` 가 `DevConfig._cacheEviction` 으로 정리한다).
+CACHE_DIR = Path("Saved") / "SyntaxCache"
+#: 키 재료의 판. 키 재료 · 의존 목록 꼴을 바꾸면 올린다.
+CACHE_FORMAT = "1"
+#: 컴파일러가 읽은 파일을 한 줄씩 찍게 하는 플래그와 그 줄 머리(clang-cl 은 표준 출력에 찍는다).
+SHOW_INCLUDES_FLAG = "/showIncludes"
+INCLUDE_NOTE_PREFIX = "Note: including file:"
+#: 실행 · 트리마다 이름이 다른 폴더의 자리표시자(`ResultCache.set_root`).
+GUARD_ROOT_PLACEHOLDER = "<SW_GUARDS>"
+JOB_ROOT_PLACEHOLDER = "<SW_JOB>"
+#: 가드를 정하는 규칙 입력. 통과한 TU 는 가드 파일을 읽지 않아 읽은 파일 목록에 없다 — 규칙이 바뀌어 새 `#error` 가드가 읽던 헤더를 가려도 목록은 그대로라 키에 넣는다.
+RULE_INPUT_PATHS = ("Config/Rules", ":(glob)Source/**/*.module.json")
 
 
 def find_material_graph_rebake(list_path: list[str]) -> list[str]:
@@ -227,7 +252,14 @@ def write_tree_guards(tree_guard_dir: Path, rebuild_target_guards: bool) -> None
     표가 틀리면 GeneratorError(configure 와 같은 글)."""
     map_guard = collect_all_module_layer_guards()
     map_guard.update(collect_editor_guards(get_project_root(), read_editor_layer_rules(get_project_root())))
-    write_guard_set(tree_guard_dir / "generated" / "sw", map_guard)
+    # 가드 묶음이 지난 실행과 같으면 쓰지 않는다. 쓰기 전 폴더와 대조(가드 파일 1 만여 장 훑기)가 데운 실행 고정비의 가장 큰 몫이었다(8 s 가운데 6 s 쯤).
+    digest = hashlib.sha256(repr(sorted((name, sorted(headers), content) for name, (headers, content) in map_guard.items())).encode("utf-8")).hexdigest()
+    digest_file = tree_guard_dir / "generated" / LAYER_GUARD_DIGEST_NAME
+    if not digest_file.is_file() or digest_file.read_text(encoding="utf-8") != digest:
+        digest_file.unlink(missing_ok=True)   # 쓰다 멈추면 다음 실행이 다시 쓴다
+        write_guard_set(tree_guard_dir / "generated" / "sw", map_guard)
+        digest_file.parent.mkdir(parents=True, exist_ok=True)
+        digest_file.write_text(digest, encoding="utf-8")
     if rebuild_target_guards:
         write_target_guard_folders(tree_guard_dir / GUARD_FOLDER_NAME)
 
@@ -366,8 +398,13 @@ def make_units(database: list[dict], main_root: Path, tree_root: Path, tree_guar
     root_prefix = main_root.as_posix().lower() + "/"
     folder_prefixes = tuple(f"{root_prefix}{folder.lower()}/" for folder in BUILT_CXX_FOLDERS)
     units: dict[str, SyntaxUnit] = {}
+    # 한 대상의 항목은 원본 · 산출물만 다르다. 고쳐 쓰기(pch 헤더 읽기 · 경로 정규식)를 대상마다 한 번만 한다.
+    map_arguments: dict[str, str] = {}
     for entry in sorted(database, key=lambda item: "/unity/" in item["file"].replace("\\", "/").lower()):
-        arguments = make_unit_arguments(entry, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+        shared = strip_arguments(entry["command"])
+        if shared not in map_arguments:
+            map_arguments[shared] = make_unit_arguments(entry, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+        arguments = map_arguments[shared]
         for file_path in expand_entry(entry):
             if not file_path.lower().startswith(folder_prefixes) or Path(file_path).suffix.lower() not in SOURCE_EXTENSIONS:
                 continue
@@ -497,11 +534,12 @@ def retarget_layer_guard(arguments: str, relative: str) -> str:
 
 
 def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path, same_folder: bool = False,
-                 include_dropping: frozenset[str] = frozenset()) -> tuple[dict[str, SyntaxUnit], list[str]]:
+                 include_dropping: frozenset[str] = frozenset(), index: IncludeIndex | None = None) -> tuple[dict[str, SyntaxUnit], list[str]]:
     """@p list_file 의 .cpp 와, 헤더를 (다른 헤더를 거쳐서라도) 포함하는 TU 모두. 둘째는 TU 에 닿지 못한 파일 — 이 구성이 짓지 않는 .cpp(본 트리에도 있는데 DB 에 없다)와
     포함하는 TU 가 하나도 없는 헤더. @p same_folder 는 새 .cpp 의 명령 빌리기를 자기 폴더로 묶는다(`borrow_unit`).
     강제 포함(pch · /FI 헤더)으로 받는 TU 는 둘일 때 함께 고른다: 바뀐 헤더가 강제 포함 헤더 자체거나, `#include` 줄을 뺀 헤더(@p include_dropping,
-    `read_include_dropping_headers`)가 강제 포함 헤더에 닿을 때다. pch 에 기대던 TU 가 그 줄과 함께 선언을 잃는다(w-perf 가 엔진 pch 에서 다섯 헤더를 뺀 갈래)."""
+    `read_include_dropping_headers`)가 강제 포함 헤더에 닿을 때다. pch 에 기대던 TU 가 그 줄과 함께 선언을 잃는다(w-perf 가 엔진 pch 에서 다섯 헤더를 뺀 갈래).
+    @p index 는 역 포함 표다(없으면 지은다). 트리 전체를 읽어 짓는 표라 서버 구성 패스와 나눠 쓴다."""
     selected: dict[str, SyntaxUnit] = {}
     list_unbuilt: list[str] = []
     list_header: list[str] = []
@@ -517,7 +555,7 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
             list_unbuilt.append(relative)
         else:
             selected[relative.lower()] = replace(unit, arguments=retarget_layer_guard(unit.arguments, relative))
-    index = make_include_index(tree_root)
+    index = index or make_include_index(tree_root)
     map_forced: dict[str, frozenset[str]] | None = None
     for root in list_header:
         # 헤더마다 따로 훑는다 — 함께 훑으면 앞 헤더가 지난 길을 건너뛰어 뒤 헤더가 TU 에 닿았는지 모른다.
@@ -526,7 +564,12 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
         list_relative = find_including_sources(root, index, tree_root, set_visited)
         if map_forced is None:
             cache: dict[str, frozenset[str]] = {}
-            map_forced = {key: read_forced_headers(unit.arguments, main_root, tree_root, cache) for key, unit in units.items()}
+            map_by_arguments: dict[str, frozenset[str]] = {}   # 한 대상의 TU 는 명령이 같다
+            map_forced = {}
+            for key, unit in units.items():
+                if unit.arguments not in map_by_arguments:
+                    map_by_arguments[unit.arguments] = read_forced_headers(unit.arguments, main_root, tree_root, cache)
+                map_forced[key] = map_by_arguments[unit.arguments]
         set_forced = set_visited if root.lower() in include_dropping else {root.lower()}
         list_relative += [units[key].file.relative_to(tree_root).as_posix() for key, forced in map_forced.items() if forced & set_forced]
         for relative in list_relative:
@@ -541,9 +584,9 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
     return selected, list_unbuilt
 
 
-def make_include_index(tree_root: Path) -> IncludeIndex:
-    """빌드가 컴파일하는 폴더(`BUILT_CXX_FOLDERS`) 전부의 역 포함 표. 테스트 TU 도 Source 헤더를 include 한다."""
-    return IncludeIndex(*(tree_root / folder for folder in BUILT_CXX_FOLDERS))
+def make_include_index(tree_root: Path, cache_folder: Path | None = None) -> IncludeIndex:
+    """빌드가 컴파일하는 폴더(`BUILT_CXX_FOLDERS`) 전부의 역 포함 표. 테스트 TU 도 Source 헤더를 include 한다. @p cache_folder 는 `IncludeIndex` 와 같다."""
+    return IncludeIndex(*(tree_root / folder for folder in BUILT_CXX_FOLDERS), cache_folder=cache_folder)
 
 
 def find_including_sources(header: str, index: IncludeIndex, tree_root: Path, set_visited: set[str] | None = None) -> list[str]:
@@ -655,14 +698,32 @@ def describe_header_problem(header: str, list_error: list[str]) -> list[str]:
     return [f"헤더 {culprit} 가 '{MISSING_NAME_PATTERN.search(line).group(1)}' 의 선언을 스스로 include 하지 않는다{via}", *(f"  {line}" for line in list_error)]
 
 
+def split_include_notes(output: str) -> tuple[str, list[str]]:
+    """컴파일러 출력을 (포함 줄을 뺀 글, `/showIncludes` 가 찍은 파일) 로 가른다."""
+    list_kept: list[str] = []
+    list_included: list[str] = []
+    for line in output.splitlines():
+        if line.startswith(INCLUDE_NOTE_PREFIX):
+            list_included.append(line[len(INCLUDE_NOTE_PREFIX):].strip())
+        else:
+            list_kept.append(line)
+    return "\n".join(list_kept), list_included
+
+
+def compile_unit(unit: SyntaxUnit) -> tuple[list[str], list[str]]:
+    """TU 하나의 (오류 줄(앞 몇 줄), 읽은 파일). 통과면 오류가 빈 목록이다. 읽은 파일은 원본과 컴파일러가 찍은 포함 파일이다(결과 캐시의 의존 목록)."""
+    # 경고는 보지 않되 DB 가 오류로 올린 것(-Werror=…)은 그대로 오류다.
+    result = run_process([*split_command(unit.arguments), "-fsyntax-only", SHOW_INCLUDES_FLAG, "--", str(unit.file)], cwd=Path(unit.directory))
+    output, list_included = split_include_notes(result.stdout + "\n" + result.stderr)
+    if result.return_code == 0:
+        return [], [str(unit.file), *list_included]
+    list_line = [line for line in output.splitlines() if ERROR_PATTERN.search(line)]
+    return list_line[:MAX_ERRORS_PER_UNIT] or [output.strip()[-400:]], []
+
+
 def find_unit_problems(unit: SyntaxUnit) -> list[str]:
     """TU 하나의 오류 줄(앞 몇 줄). 통과면 빈 목록이다."""
-    # 경고는 보지 않되 DB 가 오류로 올린 것(-Werror=…)은 그대로 오류다.
-    result = run_process([*split_command(unit.arguments), "-fsyntax-only", "--", str(unit.file)], cwd=Path(unit.directory))
-    if result.return_code == 0:
-        return []
-    list_line = [line for line in (result.stdout + result.stderr).splitlines() if ERROR_PATTERN.search(line)]
-    return list_line[:MAX_ERRORS_PER_UNIT] or [(result.stdout + result.stderr).strip()[-400:]]
+    return compile_unit(unit)[0]
 
 
 def split_command(command: str) -> list[str]:
@@ -907,16 +968,16 @@ def read_added_lines(tree_root: Path, base: str, list_header: list[str]) -> dict
     return map_line
 
 
-def find_export_problems(list_header: list[Path], base: str, map_binary: dict[str, set[str]], tree_root: Path) -> list[str]:
+def find_export_problems(list_header: list[Path], base: str, map_binary: dict[str, set[str]], tree_root: Path, index: IncludeIndex | None = None) -> list[str]:
     """바뀐 헤더에 새로 생긴, 내보내지 않은 클래스의 정적 비인라인 함수를 다른 바이너리(DLL · 실행 파일)가 부르면 그 줄들. 부르는 곳은 둘이다.
     그 바이너리의 TU 가 `클래스::함수(` 로 부르거나, 그 헤더의 인라인 · 템플릿 몸이 부르고 다른 바이너리의 TU 가 헤더를 포함한다(몸이 그 TU 에서 인스턴스화된다).
     헤더 몸에서 부르는 꼴은 포함만으로 센다. 그 TU 가 아직 템플릿을 쓰지 않아도 처음 쓰는 날 링크가 진다(언리얼도 모듈 밖에서 쓰는 형식에 `*_API` 를 붙인다).
     정의 .cpp 는 헤더 폴더 아래에서 찾고, 못 찾으면 보지 않는다. 바이너리 구성은 본 트리 build.ninja 에서 읽고 거기 없는 새 .cpp 는 이웃 TU 의 것을 빌린다(`find_owner_binaries`).
     컴파일러는 이 꼴을 못 막는다. `SW_API` 없는 선언도 C++ 로는 맞고, 어느 바이너리에 정의가 있는지는 링크 때만 안다.
+    @p index 는 역 포함 표다(없고 필요하면 지은다).
     shortcut: 비정적 멤버 함수는 보지 않는다 — 가상 함수 호출은 심볼 없이 vtable 로 가서 거짓 오류가 나기 쉽다. 그 꼴의 링크 실패가 통합에서 나오면 넓힌다."""
     list_relative = [path.resolve().relative_to(tree_root.resolve()).as_posix() for path in list_header]
     map_line = read_added_lines(tree_root, base, list_relative) if list_relative else {}
-    index: IncludeIndex | None = None
     list_problem: list[str] = []
     for relative, set_line in map_line.items():
         header = tree_root / relative
@@ -990,6 +1051,7 @@ class SyntaxCommand(Command):
         parser.add_argument("--rest", action="store_true", help="고른 것의 나머지 TU")
         parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"동시 수 상한(기본 {DEFAULT_JOBS}, 남은 커밋 메모리가 모자라면 줄인다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help=f"읽을 컴파일 DB 의 프리셋(기본 {DEFAULT_PRESET})")
+        parser.add_argument("--no-cache", action="store_true", help=f"결과 · 역 포함 표 캐시({CACHE_DIR.as_posix()})를 읽지도 쓰지도 않는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.all == (args.changed is not None or args.files is not None or bool(args.headers)):
@@ -1038,17 +1100,26 @@ class SyntaxCommand(Command):
                 print(f"  configure 생성기: {line}")
             if list_config_error:
                 return ExitCode.FAILURE
+        unit_cache = None
+        if not args.no_cache:
+            unit_cache = UnitCache(ResultCache(main_root / CACHE_DIR, tree_root, main_root), f"{CACHE_FORMAT} {make_rule_digest(tree_root)}")
+            if tree_guard_dir is not None:
+                unit_cache.cache.set_root(GUARD_ROOT_PLACEHOLDER, tree_guard_dir)
         if args.headers is not None:
             with tempfile.TemporaryDirectory(prefix="sw-headers-") as work_folder:
-                return self._run_headers(args, units, tree_root, Path(work_folder), admission)
+                if unit_cache is not None:
+                    unit_cache.cache.set_root(JOB_ROOT_PLACEHOLDER, Path(work_folder))
+                return self._run_headers(args, units, tree_root, Path(work_folder), admission, unit_cache)
         list_changed: list[Path] = []
         if not args.all:
             list_changed = [path if path.is_absolute() else tree_root / path for path in args.files or []]
             if args.changed is not None:
                 list_changed += changed_files(tree_root, args.changed, BUILT_CXX_FOLDERS)
-        result =self._run_preset(args, args.preset, units, bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=False)
+        # 처음 물을 때 트리를 훑는다. 서버 구성 패스 · DLL 경계 검사와 나눠 쓴다
+        index = make_include_index(tree_root, None if args.no_cache else main_root / CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME)
+        result = self._run_preset(args, args.preset, units, bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, False, index, unit_cache)
         if args.changed is not None:
-            list_export_problem = self._find_export_problems(args, list_changed, main_root, tree_root)
+            list_export_problem = self._find_export_problems(args, list_changed, main_root, tree_root, index)
             for line in list_export_problem:
                 print(f"  {line}")
             if list_export_problem:
@@ -1068,11 +1139,11 @@ class SyntaxCommand(Command):
         except RuntimeError as error:
             print(f"[syntax] FAIL — 서버 구성을 볼 수 없다: {error}")
             return ExitCode.FAILURE
-        server_result = self._run_preset(args, SERVER_PRESET, server_units, server_bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=True)
+        server_result = self._run_preset(args, SERVER_PRESET, server_units, server_bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, True, index, unit_cache)
         return ExitCode.FAILURE if ExitCode.FAILURE in (result, server_result) else result
 
     def _run_preset(self, args: argparse.Namespace, preset: str, units: dict[str, SyntaxUnit], bundles: dict[str, SyntaxUnit], list_changed: list[Path], main_root: Path, tree_root: Path,
-                    tree_guard_dir: Path | None, admission: MemoryAdmission, is_extra_pass: bool) -> int:
+                    tree_guard_dir: Path | None, admission: MemoryAdmission, is_extra_pass: bool, index: IncludeIndex, unit_cache: UnitCache | None) -> int:
         """@p preset 의 컴파일 DB(@p units)로 고르기 · 리플렉션 · 구문 확인을 한 번 한다. @p is_extra_pass(서버 구성)면 그 구성에 없는 파일은 건너뜀으로 세지 않는다
         (대부분의 클라이언트 · 에디터 파일이 서버 구성에 없다). 그 DB 에 없는 새 파일은 자기 폴더가 그 구성에 들 때만 본다. 서버 구성은 폴더(Renderer · Client/ 등)를 빼고 지으므로
         위 폴더의 명령 · 리플렉션 대상을 빌리면 다른 대상의 층 가드로 보게 된다."""
@@ -1080,7 +1151,7 @@ class SyntaxCommand(Command):
         if not args.all:
             list_file = [path for path in list_changed if path.suffix.lower() in SOURCE_EXTENSIONS] if args.direct else list_changed
             include_dropping = frozenset(read_include_dropping_headers(tree_root, find_change_base(tree_root, args.changed))) if args.changed is not None else frozenset()
-            selected, list_unbuilt = select_units(list_file, units, main_root, tree_root, same_folder=is_extra_pass, include_dropping=include_dropping)
+            selected, list_unbuilt = select_units(list_file, units, main_root, tree_root, same_folder=is_extra_pass, include_dropping=include_dropping, index=index)
         if is_extra_pass:
             if not selected:
                 print(f"[syntax] {preset}: 바뀐 파일이 닿는 TU 가 없다")
@@ -1115,18 +1186,20 @@ class SyntaxCommand(Command):
             print(f"  {line}")
 
         with tempfile.TemporaryDirectory(prefix="sw-reflect-") as work_folder:
+            if unit_cache is not None:
+                unit_cache.cache.set_root(JOB_ROOT_PLACEHOLDER, Path(work_folder))
             list_input = list(dict.fromkeys([*list_changed, *list_stale_file]))
             selected, reflection_failed_count, regenerated, uncertain = self._run_reflection(args, build_root / REFLECTION_PARSER_PATH, list_input, selected, bundles, main_root,
-                                                                                             tree_root, Path(work_folder), map_folder, same_folder=is_extra_pass)
+                                                                                             tree_root, Path(work_folder), map_folder, admission, same_folder=is_extra_pass)
             # 대역이 없는 본 트리에서 다시 생성하지 못한 낡은 inl 은 옛 생성 코드라 그 TU 의 오류를 판정하지 않는다.
             unresolved = {} if tree_guard_dir is not None else {key: reason for key, reason in stale.items() if key not in regenerated}
-            result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)], {**unresolved, **uncertain})
+            result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)], {**unresolved, **uncertain}, unit_cache)
         for line in list_skip_line:
             print(line)
         return ExitCode.FAILURE if reflection_failed_count or list_reflection_problem or skip_failed else result
 
     @staticmethod
-    def _find_export_problems(args: argparse.Namespace, list_changed: list[Path], main_root: Path, tree_root: Path) -> list[str]:
+    def _find_export_problems(args: argparse.Namespace, list_changed: list[Path], main_root: Path, tree_root: Path, index: IncludeIndex) -> list[str]:
         """바뀐 헤더의 DLL 경계 문제(`find_export_problems`). 바이너리 구성은 @c args.preset 의 본 트리 빌드에서 읽고, 새 줄은 --changed 기준과 갈라진 커밋에서 센다."""
         list_header = [path for path in list_changed if path.suffix.lower() in HEADER_EXTENSIONS and path.is_file()]
         if not list_header:
@@ -1136,7 +1209,7 @@ class SyntaxCommand(Command):
         if not ninja.is_file():
             return [f"{ninja} 가 없다 — DLL 경계를 볼 수 없다(본 트리를 `cmake --preset {args.preset}` 로 구성한 뒤 돌린다)"]
         map_binary = read_link_binaries(read_database(main_root, args.preset), ninja.read_text(encoding="utf-8", errors="replace"), main_root, build_root)
-        return find_export_problems(list_header, find_change_base(tree_root, args.changed), map_binary, tree_root)
+        return find_export_problems(list_header, find_change_base(tree_root, args.changed), map_binary, tree_root, index)
 
     @staticmethod
     def _validate_skipped(args: argparse.Namespace, list_file: list[Path], list_skipped: list[str], unit_count: int, tree_root: Path) -> tuple[list[str], bool]:
@@ -1146,7 +1219,8 @@ class SyntaxCommand(Command):
         return validate_skipped("syntax", list_wanted, list_skipped, unit_count, set_added, read_other_platform_folders(tree_root))
 
     def _run_reflection(self, args: argparse.Namespace, parser: Path, list_input: list[Path], selected: dict[str, SyntaxUnit], bundles: dict[str, SyntaxUnit],
-                        main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path], same_folder: bool = False) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
+                        main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path], admission: MemoryAdmission,
+                        same_folder: bool = False) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
         """바뀐(또는 본 트리 생성물이 낡은) 리플렉션 입력을 대상마다 본 트리 파서 @p parser 로 다시 생성한다. 돌려주는 것은 새 생성 폴더를 먼저 찾는 TU(새 .gen.cpp 포함),
         진 대상 수(파서가 없거나 낡았으면 그것도 진 것으로 센다), 다시 생성한 입력(`Source/…` 소문자), 이 트리가 파서 소스를 바꿔 판정을 믿을 수 없는 TU(열쇠 → 까닭)다."""
         grouped = select_reflection_inputs(list_input, map_folder, main_root, tree_root, same_folder) if list_input else {}
@@ -1169,7 +1243,7 @@ class SyntaxCommand(Command):
 
         passed: dict[Path, list[str]] = {}
         failed_count = 0
-        for folder, list_error in zip(grouped, map_in_threads(parse, grouped, args.jobs)):
+        for folder, list_error in zip(grouped, map_in_threads(lambda folder: admission.run(parse, folder), grouped, admission.cpu_limit)):
             if not list_error:
                 passed[folder] = grouped[folder]
                 continue
@@ -1192,7 +1266,8 @@ class SyntaxCommand(Command):
         selected = {**selected, **generated_units}
         return {key: replace(unit, arguments=prepend_include(unit.arguments, list_output)) for key, unit in selected.items()}, failed_count, regenerated, uncertain
 
-    def _run_headers(self, args: argparse.Namespace, units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path, admission: MemoryAdmission) -> int:
+    def _run_headers(self, args: argparse.Namespace, units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path, admission: MemoryAdmission,
+                     unit_cache: UnitCache | None) -> int:
         list_path = [tree_root / "Source"] if args.all else [path if path.is_absolute() else tree_root / path for path in [*args.headers, *(args.files or [])]]
         if args.changed is not None:
             list_path += changed_files(tree_root, args.changed, BUILT_CXX_FOLDERS)
@@ -1207,16 +1282,17 @@ class SyntaxCommand(Command):
         def describe(key: str, list_error: list[str]) -> list[str] | None:
             return None if is_configuration_guard(tree_root / key, list_error) else describe_header_problem(key, list_error)
 
-        result = run_units(selected, args, admission, describe)
+        result = run_units(selected, args, admission, describe, unit_cache=unit_cache)
         list_skip_line, skip_failed = self._validate_skipped(args, list_header, [*list_unbuilt, *list_other_platform], len(selected), tree_root)
         for line in list_skip_line:
             print(line)
         return ExitCode.FAILURE if skip_failed else result
 
 
-def make_shared_pch(arguments: str, directory: str, work_folder: Path) -> str | None:
-    """@p arguments 의 강제 포함 헤더들을 PCH 하나로 짓고 그 PCH 를 쓰는 명령을 돌려준다. 강제 포함이 없거나 짓지 못하면 None(그 TU 들은 헤더를 그대로 읽어 오류를 제 줄로 낸다).
-    빌드가 PCH 로 한 번 읽는 헤더를 TU 마다 다시 읽던 것이 구문 확인 시간의 대부분이었다(엔진 TU 13 개 18 s). 워크트리가 그 헤더를 바꿨어도 이 트리의 글로 다시 지으므로 판정은 같다."""
+def make_shared_pch(arguments: str, directory: str, work_folder: Path) -> tuple[str, list[str]] | None:
+    """@p arguments 의 강제 포함 헤더들을 PCH 하나로 짓고 (그 PCH 를 쓰는 명령, PCH 가 읽은 파일) 을 돌려준다. 강제 포함이 없거나 짓지 못하면 None(그 TU 들은 헤더를 그대로 읽어
+    오류를 제 줄로 낸다). 빌드가 PCH 로 한 번 읽는 헤더를 TU 마다 다시 읽던 것이 구문 확인 시간의 대부분이었다(엔진 TU 13 개 18 s). 워크트리가 그 헤더를 바꿨어도 이 트리의 글로
+    다시 지으므로 판정은 같다. PCH 를 쓰는 TU 의 `/showIncludes` 에는 PCH 안 헤더가 없어, 읽은 파일은 여기서 받아 TU 의 의존 목록에 합친다(@p work_folder 의 파일은 뺀다)."""
     list_forced = [unquote_argument(path) for path in FORCED_INCLUDE_PATTERN.findall(arguments)]
     if not list_forced:
         return None
@@ -1225,12 +1301,16 @@ def make_shared_pch(arguments: str, directory: str, work_folder: Path) -> str | 
     header.write_text("".join(f'#include "{Path(path).as_posix()}"\n' for path in list_forced), encoding="utf-8")
     stub.write_text("", encoding="utf-8")
     shared = f'{FORCED_INCLUDE_PATTERN.sub("", arguments)} "/Fp{binary}" "/FI{header}"'
-    result = run_process([*split_command(f'{shared} "/Yc{header}" "/Fo{work_folder / name}.obj"'), "-c", "--", str(stub)], cwd=Path(directory))
-    return f'{shared} "/Yu{header}"' if result.return_code == 0 and binary.is_file() else None
+    result = run_process([*split_command(f'{shared} "/Yc{header}" "/Fo{work_folder / name}.obj"'), SHOW_INCLUDES_FLAG, "-c", "--", str(stub)], cwd=Path(directory))
+    if result.return_code != 0 or not binary.is_file():
+        return None
+    work_prefix = os.path.normcase(os.path.normpath(work_folder)) + os.sep
+    list_read = [path for path in split_include_notes(result.stdout + "\n" + result.stderr)[1] if not os.path.normcase(os.path.normpath(path)).startswith(work_prefix)]
+    return f'{shared} "/Yu{header}"', list_read
 
 
-def share_pch(selected: dict[str, SyntaxUnit], admission: MemoryAdmission, work_folder: Path) -> dict[str, SyntaxUnit]:
-    """같은 명령을 쓰는 TU 가 `PCH_MIN_UNITS` 개 이상이면 그 묶음의 강제 포함을 PCH 로 한 번 짓고 TU 명령을 그것을 쓰게 바꾼다."""
+def share_pch(selected: dict[str, SyntaxUnit], admission: MemoryAdmission, work_folder: Path) -> tuple[dict[str, SyntaxUnit], dict[str, list[str]]]:
+    """같은 명령을 쓰는 TU 가 `PCH_MIN_UNITS` 개 이상이면 그 묶음의 강제 포함을 PCH 로 한 번 짓고 TU 명령을 그것을 쓰게 바꾼다. 둘째는 TU → PCH 가 읽은 파일이다."""
     map_count: dict[tuple[str, str], int] = {}
     for unit in selected.values():
         map_count[(unit.arguments, unit.directory)] = map_count.get((unit.arguments, unit.directory), 0) + 1
@@ -1239,32 +1319,77 @@ def share_pch(selected: dict[str, SyntaxUnit], admission: MemoryAdmission, work_
     map_shared = {group: shared for group, shared in zip(list_group, list_shared) if shared is not None}
     if list_group:
         print(f"[syntax] PCH {len(map_shared)}개(같은 명령 묶음 {len(list_group)}개 가운데)", flush=True)
-    return {key: replace(unit, arguments=map_shared.get((unit.arguments, unit.directory), unit.arguments)) for key, unit in selected.items()}
+    map_unit: dict[str, SyntaxUnit] = {}
+    map_read: dict[str, list[str]] = {}
+    for key, unit in selected.items():
+        shared = map_shared.get((unit.arguments, unit.directory))
+        map_unit[key] = unit if shared is None else replace(unit, arguments=shared[0])
+        if shared is not None:
+            map_read[key] = shared[1]
+    return map_unit, map_read
+
+
+def make_rule_digest(tree_root: Path) -> str:
+    """가드를 정하는 규칙 입력(`RULE_INPUT_PATHS`, 추적하지 않는 새 파일 포함)의 경로와 내용 해시."""
+    digest = hashlib.sha256()
+    for relative in sorted(run_git_or_raise(["ls-files", "-co", "--exclude-standard", "--", *RULE_INPUT_PATHS], cwd=tree_root).splitlines()):
+        path = tree_root / relative
+        if path.is_file():
+            digest.update(relative.encode("utf-8") + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+@dataclass
+class UnitCache:
+    """결과 캐시와 모든 TU 가 나누는 키 재료(`CACHE_FORMAT` · 규칙 입력 해시).
+    shortcut: 리플렉션을 다시 생성한 산출 폴더 목록이 모든 TU 명령의 앞 `-I` 로 들어가 키에 든다. 다시 생성할 대상이 하나 늘면(본 트리 생성물이 새로 낡음) 모든 TU 가
+    다시 돈다(2026-12-13 대상 4 → 5 에 적중 0). 새 폴더가 다른 대상의 생성 헤더(`X.gen.h`)를 가릴 수 있어 키에서 빼지 않았다. 갈래 첫 실행의 적중률이 문제가 되면
+    TU 가 실제로 찾은 생성 파일 이름을 목록에 더하는 식으로 올린다."""
+    cache: ResultCache
+    base_digest: str
+
+    def make_key(self, unit: SyntaxUnit) -> str:
+        """TU 의 키: 컴파일러 실행 파일 해시 · 명령 · 폴더 · 원본 경로. 내용은 의존 목록이 본다."""
+        compiler = unquote_argument(COMPILER_TOKEN_PATTERN.match(unit.arguments).group(1))
+        return self.cache.make_key("cpp-syntax-check", self.base_digest, self.cache.digest(compiler) or "-", unit.directory, unit.arguments, unit.file.as_posix())
 
 
 def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None],
-              stale: dict[str, str] | None = None) -> int:
+              stale: dict[str, str] | None = None, unit_cache: UnitCache | None = None) -> int:
     """@p selected 를 동시에 본다(@p admission 이 TU 마다 남은 메모리를 다시 잰다). 진 TU 는 @p describe 가 만든 줄로 내고, @p describe 가 None 이면 구성 전용으로 건너뛴 것으로 센다.
-    @p stale(열쇠 → 까닭)에 든 TU 가 지면 옛 생성물을 읽은 결과라 오류로 세지 않고 "건너뜀(생성물 낡음)" 으로 따로 낸다."""
+    @p stale(열쇠 → 까닭)에 든 TU 가 지면 옛 생성물을 읽은 결과라 오류로 세지 않고 "건너뜀(생성물 낡음)" 으로 따로 낸다.
+    @p unit_cache 가 있으면 앞서 통과한 TU 는 돌지 않고, 이번에 통과한 TU 를 적는다(@p stale 에 든 TU 는 둘 다 하지 않는다)."""
     stale = stale or {}
     defines = "".join(f" /D{name}" for name in args.define)
     selected = {key: replace(unit, arguments=unit.arguments + defines) for key, unit in selected.items()}
 
     lower_priority()
     started = time.monotonic()
-    print(f"[syntax] TU {len(selected)}개 · 동시 상한 {admission.cpu_limit}", flush=True)
+    map_key = {key: unit_cache.make_key(unit) for key, unit in selected.items() if key not in stale} if unit_cache else {}
+    set_hit = {key for key, unit_key in map_key.items() if unit_cache.cache.is_passed(unit_key)}
+    pending = {key: unit for key, unit in selected.items() if key not in set_hit}
+    hit_text = f" · 캐시 적중 {len(set_hit)}개({time.monotonic() - started:.0f} s)" if unit_cache else ""
+    print(f"[syntax] TU {len(selected)}개{hit_text} · 동시 상한 {admission.cpu_limit}", flush=True)
     with tempfile.TemporaryDirectory(prefix="sw-syntax-pch-") as pch_folder:
-        return report_units(share_pch(selected, admission, Path(pch_folder)), admission, describe, stale, started)
+        shared, map_pch_read = share_pch(pending, admission, Path(pch_folder))
+
+        def record(key: str, list_read: list[str]) -> None:
+            if key in map_key:
+                unit_cache.cache.record_passed(map_key[key], list_read, map_pch_read.get(key, ()))
+
+        return report_units(shared, admission, describe, stale, started, record, len(set_hit))
 
 
 def report_units(selected: dict[str, SyntaxUnit], admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None], stale: dict[str, str],
-                 started: float) -> int:
-    """`run_units` 의 몸 — TU 를 돌리고 결과 줄을 낸다(PCH 임시 폴더가 살아 있는 동안)."""
+                 started: float, record: Callable[[str, list[str]], None] = lambda key, list_read: None, hit_count: int = 0) -> int:
+    """`run_units` 의 몸 — TU 를 돌리고 결과 줄을 낸다(PCH 임시 폴더가 살아 있는 동안). 통과한 TU 는 @p record 로 읽은 파일을 넘긴다. @p hit_count 는 돌지 않고 통과한 TU 수다."""
     failed_count = 0
     guarded_count = 0
     stale_count = 0
-    list_done = map_in_threads(lambda unit: admission.run(find_unit_problems, unit), selected.values(), admission.cpu_limit)
-    for done_count, (key, list_error) in enumerate(zip(selected, list_done), start=1):
+    list_done = map_in_threads(lambda unit: admission.run(compile_unit, unit), selected.values(), admission.cpu_limit)
+    for done_count, (key, (list_error, list_read)) in enumerate(zip(selected, list_done), start=1):
+        if not list_error:
+            record(key, list_read)
         list_line = describe(key, list_error) if list_error else []
         if list_line is None:
             guarded_count += 1
@@ -1278,5 +1403,6 @@ def report_units(selected: dict[str, SyntaxUnit], admission: MemoryAdmission, de
             print(f"[syntax] {done_count}/{len(selected)} ({time.monotonic() - started:.0f} s)", flush=True)
     guarded = f" · 구성 전용(스스로 #error) {guarded_count}개" if guarded_count else ""
     guarded += f" · 건너뜀(생성물 낡음) {stale_count}개" if stale_count else ""
-    print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected)}개 가운데 오류 {failed_count}개{guarded} ({time.monotonic() - started:.0f} s · 동시 최대 {admission.peak})")
+    guarded += f" · 캐시 적중 {hit_count}개" if hit_count else ""
+    print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected) + hit_count}개 가운데 오류 {failed_count}개{guarded} ({time.monotonic() - started:.0f} s · 동시 최대 {admission.peak})")
     return ExitCode.FAILURE if failed_count else ExitCode.PASSED

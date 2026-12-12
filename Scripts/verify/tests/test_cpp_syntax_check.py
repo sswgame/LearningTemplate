@@ -22,10 +22,11 @@ from verify.cpp_syntax_check import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFL
                            add_first_include, borrow_unit, describe_header_problem, find_export_problems, find_material_graph_rebake, find_new_static_declarations, find_owner_binaries,
                            find_parser_problem, find_reflection_problems, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_unity_units, make_generated_units,
-                           make_header_units, make_parser_arguments, make_units, prepend_include, read_include_dropping_headers, read_link_binaries, read_other_platform_folders,
+                           make_header_units, make_include_index, make_parser_arguments, make_units, prepend_include, read_include_dropping_headers, read_link_binaries, read_other_platform_folders,
                            read_reflection_folders,
                            retarget_layer_guard, retarget_target_guard, rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
-                           write_tree_config_headers)
+                           UnitCache, write_tree_config_headers, write_tree_guards)
+from common.result_cache import ResultCache  # noqa: E402
 from common.compile_database import BUILT_CXX_FOLDERS, added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, run_git_or_raise  # noqa: E402
@@ -426,12 +427,96 @@ class StaleGeneratedTest(unittest.TestCase):
 
         selected = {"source/a.cpp": SyntaxUnit(Path("a.cpp"), "d", "cl"), "source/b.cpp": SyntaxUnit(Path("b.cpp"), "d", "cl")}
         args = mock.Mock(define=[])
-        with mock.patch("verify.cpp_syntax_check.find_unit_problems", return_value=["a.cpp.gen.inl(3,1): error: no member named 'gone'"]), \
+        with mock.patch("verify.cpp_syntax_check.compile_unit", return_value=(["a.cpp.gen.inl(3,1): error: no member named 'gone'"], [])), \
              mock.patch("verify.cpp_syntax_check.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
             self.assertEqual(run_units(selected, args, Admission(), lambda key, lines: [key], {"source/a.cpp": "이 트리가 X 를 바꿨다", "source/b.cpp": "y"}), ExitCode.PASSED)
             self.assertEqual(run_units(selected, args, Admission(), lambda key, lines: [key], {"source/a.cpp": "x"}), ExitCode.FAILURE)
         self.assertIn("건너뜀(생성물 낡음) source/a.cpp: 이 트리가 X 를 바꿨다", output.getvalue())
         self.assertIn("건너뜀(생성물 낡음) 2개", output.getvalue())
+
+    def test_passed_units_are_not_compiled_again_until_a_read_file_changes(self) -> None:
+        """통과한 TU 만 적고, 읽은 파일이 모두 같으면 다시 컴파일하지 않는다. 진 TU · 낡은 생성물을 읽은 TU 는 적지 않는다."""
+        class Admission:
+            cpu_limit, peak = 2, 2
+
+            def run(self, function, unit):   # noqa: ANN001, ANN201 - MemoryAdmission 자리
+                return function(unit)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            compiler, header = write(root / "Tools/clang-cl.exe", "v1"), write(root / "Source/A.h", "a")
+            units = {name: SyntaxUnit(write(root / f"Source/{name}.cpp", name), str(root), f"{compiler.as_posix()} -c") for name in ("good", "bad", "stale")}
+            compiled: list[str] = []
+
+            def fake_compile(unit: SyntaxUnit) -> tuple[list[str], list[str]]:
+                compiled.append(unit.file.stem)
+                return (["x.cpp(1,1): error: e"], []) if unit.file.stem == "bad" else ([], [str(unit.file), str(header)])
+
+            def run_once() -> int:
+                compiled.clear()
+                unit_cache = UnitCache(ResultCache(root / "cache", root, root), "base")
+                with mock.patch("verify.cpp_syntax_check.compile_unit", side_effect=fake_compile), mock.patch("verify.cpp_syntax_check.lower_priority"), \
+                     mock.patch("sys.stdout", new_callable=io.StringIO):
+                    return run_units(units, mock.Mock(define=[]), Admission(), lambda key, lines: [key], {"stale": "낡음"}, unit_cache)
+
+            self.assertEqual(run_once(), ExitCode.FAILURE)
+            self.assertEqual(sorted(compiled), ["bad", "good", "stale"])
+            self.assertEqual(run_once(), ExitCode.FAILURE)
+            self.assertEqual(sorted(compiled), ["bad", "stale"], "통과한 good 만 적중")
+            write(header, "changed")
+            run_once()
+            self.assertEqual(sorted(compiled), ["bad", "good", "stale"], "읽은 헤더가 바뀌었다")
+            write(compiler, "v2")
+            run_once()
+            self.assertIn("good", compiled, "컴파일러가 바뀌었다")
+
+
+class TreeGuardTest(unittest.TestCase):
+    def test_same_guard_set_is_not_written_again(self) -> None:
+        """층 가드 묶음이 지난 실행과 같으면 가드 폴더를 다시 대조하지 않고, 묶음이 바뀌면 쓴다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            guard_dir = Path(temporary).resolve()
+            map_guard = {"CoreLayerGuards/layer1": (["Core/A.h"], "#error x")}
+            with mock.patch("verify.cpp_syntax_check.collect_all_module_layer_guards", side_effect=lambda: dict(map_guard)), \
+                 mock.patch("verify.cpp_syntax_check.collect_editor_guards", return_value={}), mock.patch("verify.cpp_syntax_check.read_editor_layer_rules"), \
+                 mock.patch("verify.cpp_syntax_check.write_guard_set") as write_guard_set:
+                write_tree_guards(guard_dir, False)
+                write_tree_guards(guard_dir, False)
+                self.assertEqual(write_guard_set.call_count, 1)
+                map_guard["CoreLayerGuards/layer1"] = (["Core/A.h", "Core/B.h"], "#error x")
+                write_tree_guards(guard_dir, False)
+                self.assertEqual(write_guard_set.call_count, 2)
+
+
+class IncludeIndexCacheTest(unittest.TestCase):
+    def test_cached_includes_are_read_again_only_when_time_or_size_changes(self) -> None:
+        """역 포함 표 캐시는 시각 · 크기가 같은 파일을 다시 읽지 않고, 시각이 바뀌면 새 include 를 본다. 막 고친 파일은 캐시에 두지 않는다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            cache_folder = root / "cache"
+            (root / "Source").mkdir()
+            header_a, header_b, source = root / "Source/A.h", root / "Source/B.h", root / "Source/C.cpp"
+            header_a.write_text("", encoding="utf-8")
+            header_b.write_text("", encoding="utf-8")
+            source.write_text('#include "A.h"\n', encoding="utf-8")
+            old_ns = time.time_ns() - 60 * 1_000_000_000
+            os.utime(source, ns=(old_ns, old_ns))
+            self.assertEqual(make_include_index(root, cache_folder).get_including_files("A.h"), [source])
+            # 크기 · 시각이 같으면 내용이 바뀌어도 캐시를 믿는다(ninja 와 같은 판정) — 캐시가 쓰였다는 증거다.
+            source.write_text('#include "B.h"\n', encoding="utf-8")
+            os.utime(source, ns=(old_ns, old_ns))
+            self.assertEqual(make_include_index(root, cache_folder).get_including_files("A.h"), [source])
+            os.utime(source, ns=(old_ns + 1_000_000_000, old_ns + 1_000_000_000))
+            index = make_include_index(root, cache_folder)
+            self.assertEqual(index.get_including_files("A.h"), [])
+            self.assertEqual(index.get_including_files("B.h"), [source])
+            # 막 고친 파일(racy)은 시각을 적지 않아, 같은 크기 · 시각으로 또 고쳐도 다음 실행이 다시 읽는다.
+            source.write_text('#include "A.h"\n', encoding="utf-8")
+            self.assertEqual(make_include_index(root, cache_folder).get_including_files("A.h"), [source])
+            stat = source.stat()
+            source.write_text('#include "B.h"\n', encoding="utf-8")
+            os.utime(source, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+            self.assertEqual(make_include_index(root, cache_folder).get_including_files("B.h"), [source])
 
 
 class ConfigHeaderTest(unittest.TestCase):

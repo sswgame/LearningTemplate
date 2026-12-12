@@ -50,6 +50,24 @@ class DependencyEntryTest(unittest.TestCase):
             make_cache().record_passed(key, [str(source), str(header)])   # 사라진 파일이 든 목록은 적지 않는다
             self.assertFalse(make_cache().is_passed(key))
 
+    def test_shared_files_live_in_one_set_and_still_invalidate(self) -> None:
+        """PCH 헤더처럼 여러 항목이 같이 읽는 파일은 묶음 파일 하나에 두지만, 그 파일이 바뀌면 묶음을 가리키는 모든 항목이 빗나간다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            first, second, shared = write(root / "Source/A.cpp", "a"), write(root / "Source/B.cpp", "b"), write(root / "Source/pch.h", "p")
+            cache = ResultCache(root / "cache", root, root)
+            for source in (first, second):
+                cache.record_passed(cache.make_key("tool", str(source)), [str(source)], [str(shared)])
+            self.assertEqual(len(list((root / "cache").rglob("*.set.json"))), 1)
+            self.assertTrue(all(ResultCache(root / "cache", root, root).is_passed(cache.make_key("tool", str(source))) for source in (first, second)))
+            write(shared, "changed")
+            fresh = ResultCache(root / "cache", root, root)
+            self.assertFalse(any(fresh.is_passed(cache.make_key("tool", str(source))) for source in (first, second)))
+            for path in (root / "cache").rglob("*.set.json"):
+                path.unlink()
+            write(shared, "p")
+            self.assertFalse(ResultCache(root / "cache", root, root).is_passed(cache.make_key("tool", str(first))))   # 묶음이 정리로 지워지면 빗나간다
+
     def test_worktree_with_same_content_hits_the_main_tree_entry(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             main_root, tree_root = Path(temporary).resolve() / "Main", Path(temporary).resolve() / "Main-wt"
