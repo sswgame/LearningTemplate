@@ -16,39 +16,15 @@ namespace sw
     {
         struct PackChunkManifestInternal
         {
-            /** @brief 열쇠 @p pKey 순 목록에서 @p key 가 들어갈 첫 자리입니다. */
-            template <typename T>
-            static auto lowerBound( const vector<T>& list, string T::* pKey, string_view key )
+            /** @brief @p setRight 의 원소 가운데 열쇠 @p pKey 가 @p setLeft 에도 있는 첫 원소의 열쇠입니다. 없으면 nullptr 입니다. */
+            template <typename TSet, typename T>
+            [[nodiscard]] static const string* findSharedKey( const TSet& setLeft, const TSet& setRight, string T::* pKey )
             {
-                return std::lower_bound( list.begin(), list.end(), key, [pKey]( const T& element, string_view value )
-                { return string_view{ element.*pKey } < value; } );
-            }
-
-            /** @brief 열쇠 @p pKey 가 @p key 인 원소입니다. 없으면 nullptr 입니다. */
-            template <typename T>
-            static const T* findByKey( const vector<T>& list, string T::* pKey, string_view key )
-            {
-                const auto iter = lowerBound( list, pKey, key );
-                return iter != list.end() && string_view{ ( *iter ).*pKey } == key ? &*iter : nullptr;
-            }
-
-            /** @brief 열쇠 순 목록 둘을 @p outMerged 에 열쇠 순으로 합칩니다. 두 목록에 같은 열쇠가 있으면 그 열쇠를, 없으면 nullptr 를 돌려줍니다. */
-            template <typename T>
-            [[nodiscard]] static const string* mergeByKey( const vector<T>& listLeft, const vector<T>& listRight, string T::* pKey, vector<T>& outMerged )
-            {
-                outMerged.reserve( listLeft.size() + listRight.size() );
-                size_t left  = 0;
-                size_t right = 0;
-                while ( left < listLeft.size() && right < listRight.size() )
+                for ( const T& element : setRight )
                 {
-                    const string& leftKey  = listLeft[left].*pKey;
-                    const string& rightKey = listRight[right].*pKey;
-                    if ( leftKey == rightKey )
-                        return &leftKey;
-                    outMerged.push_back( leftKey < rightKey ? listLeft[left++] : listRight[right++] );
+                    if ( setLeft.count( string_view{ element.*pKey } ) != 0 )
+                        return &( element.*pKey );
                 }
-                outMerged.insert( outMerged.end(), listLeft.begin() + static_cast<ptrdiff_t>( left ), listLeft.end() );
-                outMerged.insert( outMerged.end(), listRight.begin() + static_cast<ptrdiff_t>( right ), listRight.end() );
                 return nullptr;
             }
         };
@@ -75,46 +51,44 @@ namespace sw
 
     bool PackChunkManifest::addChunk( PackChunkFiles files, string_view sourceName )
     {
-        const auto iter = PackChunkManifestInternal::lowerBound( _listChunk, &PackChunkFiles::_name, files._name );
-        if ( iter != _listChunk.end() && iter->_name == files._name )
+        // 겹치면 넣지 않고 있던 원소를 가리킨다. 로그는 그 원소의 이름을 적는다(넘긴 값은 옮겨졌을 수 있다).
+        const auto inserted = _setChunk.insert( std::move( files ) );
+        if ( inserted.second == false )
         {
-            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' twice", sourceName, files._name );
+            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' twice", sourceName, inserted.first->_name );
             return false;
         }
-        _listChunk.insert( iter, std::move( files ) );
         return true;
     }
 
     bool PackChunkManifest::addScene( PackSceneEntry entry, string_view sourceName )
     {
-        entry._sceneID  = PathText::normalizePath( entry._sceneID ).str();
-        const auto iter = PackChunkManifestInternal::lowerBound( _listScene, &PackSceneEntry::_sceneID, entry._sceneID );
-        if ( iter != _listScene.end() && iter->_sceneID == entry._sceneID )
+        entry._sceneID      = PathText::normalizePath( entry._sceneID ).str();
+        const auto inserted = _setScene.insert( std::move( entry ) );
+        if ( inserted.second == false )
         {
-            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' twice", sourceName, entry._sceneID );
+            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' twice", sourceName, inserted.first->_sceneID );
             return false;
         }
-        _listScene.insert( iter, std::move( entry ) );
         return true;
     }
 
     bool PackChunkManifest::merge( const PackChunkManifest& other, string_view sourceName )
     {
+        // 겹침을 모두 본 뒤에 넣는다. 하나라도 겹치면 이 목록은 그대로다.
         using Internal = PackChunkManifestInternal;
-        vector<PackChunkFiles> listChunk;
-        vector<PackSceneEntry> listScene;
-        if ( const string* pDuplicate = Internal::mergeByKey( _listChunk, other._listChunk, &PackChunkFiles::_name, listChunk ) )
+        if ( const string* pDuplicate = Internal::findSharedKey( _setChunk, other._setChunk, &PackChunkFiles::_name ) )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' that another manifest in the folder also lists", sourceName, *pDuplicate );
             return false;
         }
-        if ( const string* pDuplicate = Internal::mergeByKey( _listScene, other._listScene, &PackSceneEntry::_sceneID, listScene ) )
+        if ( const string* pDuplicate = Internal::findSharedKey( _setScene, other._setScene, &PackSceneEntry::_sceneID ) )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' that another manifest in the folder also lists", sourceName, *pDuplicate );
             return false;
         }
-        _listChunk = std::move( listChunk );
-        _listScene = std::move( listScene );
+        _setChunk.insert( other._setChunk.begin(), other._setChunk.end() );
+        _setScene.insert( other._setScene.begin(), other._setScene.end() );
         return true;
     }
 
@@ -138,7 +112,7 @@ namespace sw
     const PackChunkPackFile* PackChunkManifest::findPackFile( string_view packFileName ) const
     {
         // 팩 파일 이름으로 찾는다. 청크마다 팩 몇 개뿐이고 기동 때 팩 하나에, 청크를 마운트할 때 팩 하나에 한 번 묻는다.
-        for ( const PackChunkFiles& files : _listChunk )
+        for ( const PackChunkFiles& files : _setChunk )
         {
             for ( const PackChunkPackFile& pack : files._listPack )
             {
@@ -151,20 +125,19 @@ namespace sw
 
     bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const
     {
-        using Internal                   = PackChunkManifestInternal;
-        const string          normalized = PathText::normalizePath( sceneID ).str();
-        const PackSceneEntry* pEntry     = Internal::findByKey( _listScene, &PackSceneEntry::_sceneID, normalized );
-        if ( pEntry == nullptr )
+        const string normalized = PathText::normalizePath( sceneID ).str();
+        const auto   sceneIter  = _setScene.find( string_view{ normalized } );
+        if ( sceneIter == _setScene.end() )
             return true;
-        for ( const string& chunkName : pEntry->_listChunk )
+        for ( const string& chunkName : sceneIter->_listChunk )
         {
-            const PackChunkFiles* pFiles = Internal::findByKey( _listChunk, &PackChunkFiles::_name, chunkName );
-            if ( pFiles == nullptr )
+            const auto chunkIter = _setChunk.find( string_view{ chunkName } );
+            if ( chunkIter == _setChunk.end() )
             {
                 SW_LOG_ERROR_ID( "PackChunkManifest.UnknownChunk", "Scene '%#' needs pack chunk '%#' that no chunk manifest in the pack folder lists - cook its domain again", normalized, chunkName );
                 return false;
             }
-            outListPack.insert( outListPack.end(), pFiles->_listPack.begin(), pFiles->_listPack.end() );
+            outListPack.insert( outListPack.end(), chunkIter->_listPack.begin(), chunkIter->_listPack.end() );
         }
         return true;
     }

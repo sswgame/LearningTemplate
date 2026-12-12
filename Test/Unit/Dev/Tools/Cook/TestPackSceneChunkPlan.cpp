@@ -199,10 +199,11 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     PackChunkManifest read;
     SW_REQUIRE_TRUE( PackManifestXML::parse( text, "game", read ) );
     SW_EXPECT_EQUAL( text, PackManifestXML::makeText( read ) );
-    SW_REQUIRE_TRUE( read.getChunks().size() == 1 && read.getChunks()[0]._listPack.size() == 1 );
-    SW_EXPECT_EQUAL( uint64{ 4096 }, read.getChunks()[0]._listPack[0]._sizeBytes );
-    SW_EXPECT_TRUE( read.getChunks()[0]._listPack[0]._sha256 == digest );
-    SW_EXPECT_TRUE( read.getChunks()[0]._listPack[0]._indexSHA256 == indexDigest );
+    SW_REQUIRE_TRUE( read.getChunks().size() == 1 && read.getChunks().begin()->_listPack.size() == 1 );
+    const PackChunkPackFile& readPack = read.getChunks().begin()->_listPack[0];
+    SW_EXPECT_EQUAL( uint64{ 4096 }, readPack._sizeBytes );
+    SW_EXPECT_TRUE( readPack._sha256 == digest );
+    SW_EXPECT_TRUE( readPack._indexSHA256 == indexDigest );
 
     SW_EXPECT_LOG( "PackChunkManifest.UnknownChunk" ); // 공용 목록을 합치기 전에는 `common.shared` 를 모른다
     vector<PackChunkPackFile> listPack;
@@ -222,6 +223,15 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );
     SW_EXPECT_FALSE( read.merge( commonManifest, "common again" ) );
+
+    // 겹친 씬 하나로 합치기가 지면 새 청크도 들지 않는다(전부 아니면 없음).
+    PackChunkManifest partialManifest;
+    SW_REQUIRE_TRUE( partialManifest.addChunk( PackChunkFiles{ "common.extra", { { "common.extra.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( partialManifest.addScene( PackSceneEntry{ "game/hub/maps/alpha.scene.xml", {} }, "test" ) );
+    SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
+    SW_EXPECT_FALSE( read.merge( partialManifest, "partial" ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, read.getChunks().size() );
+    SW_EXPECT_FALSE( read.isDeferredPack( "common.extra.0.pack" ) );
 
     SW_EXPECT_EQUAL( string( "packchunks.game_hub.xml" ), PackChunkManifest::makeFileName( "game/hub" ) );
     SW_EXPECT_TRUE( PackChunkManifest::isFileName( "PackChunks.Common.xml" ) );
@@ -283,7 +293,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
     SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "b", { { "b.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "a", { { "a.pack" } } }, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, manifest.getChunks().size() );
-    SW_EXPECT_EQUAL( string( "a" ), manifest.getChunks()[0]._name );
+    SW_EXPECT_EQUAL( string( "a" ), manifest.getChunks().begin()->_name );
 }
 
 /**
@@ -313,7 +323,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     PackChunkManifest readA;
     SW_REQUIRE_TRUE( PackManifestXML::parse( textA, "a", readA ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, readA.getScenes().size() );
-    SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), readA.getScenes()[0]._sceneID );
+    SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), readA.getScenes().begin()->_sceneID );
 
     PackChunkManifest    merged;
     vector<AbsolutePath> listFile;
