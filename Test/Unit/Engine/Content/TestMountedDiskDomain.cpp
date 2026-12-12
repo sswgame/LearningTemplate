@@ -164,6 +164,8 @@ SW_TEST_CASE( MountedDiskDomainTest, ContentSiblingRootsFollowTheLooseFilePolicy
     }
     SW_REQUIRE_TRUE( bSourceMounted ); // 소스 트리의 테스트 호스트는 원본 뿌리를 붙인다(`AssetPaths::initialize`)
     SW_EXPECT_FALSE( paths.isMountedDiskDomainID( "raw/common/models/probe.gltf" ) );
+    SW_EXPECT_TRUE( paths.isLocalOnlyID( "raw/common/models/probe.gltf" ) ); // 합성 해시 보내기가 원본 뿌리를 서버로 내보내지 않는다
+    SW_EXPECT_FALSE( paths.isLocalOnlyID( "common/models/probe.gltf" ) );
 }
 
 /**
