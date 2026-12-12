@@ -66,7 +66,7 @@ namespace sw
         AbsolutePath               _sourcePath;
         vector<string>             _listTypeFqn;
         vector<string>             _listLayoutSchema; ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
-        vector<string>             _listAssetField;   ///< 경로 칸 줄 `<이름>\t<대상>`(`AssetReferenceFields.list`). 대상을 모르면 `-` 다
+        vector<string>             _listAssetField;   ///< 경로 칸 줄 `<이름>\t<대상>\t<쓰임>`(`AssetReferenceFields.list`). 대상을 모르면 `-`, 쓰임은 `read` · `write` 다
         vector<ManifestDependency> _listDependency;
         uint64                     _inputWriteTime{ 0 };
         uint64                     _argsHash{ 0 }; ///< 산출물을 정한 명령줄의 해시. 다르면 최신이 아니다(UBT 가 UHT 매니페스트 변경으로 무효화하는 자리)

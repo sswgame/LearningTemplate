@@ -1007,18 +1007,10 @@ namespace sw
             }
 
             /**
-             * @brief 소스 파일 하나의 정체성(GUID)입니다. 디스크 입구(`AssetIO::readTextFile`)로 읽어 이 작업의 입력이 되므로 GUID 가 바뀌면 팩을 다시 굽는다.
-             * @details 규칙은 저작 색인과 같은 `AssetIdentityRules::readIdentity` 하나이고, 쿠커는 읽는 입구만 바꾼다.
-             */
-            [[nodiscard]] static optional<AssetGUID> readPackedIdentity( const AssetIdentityRules& rules, const string& assetID, const AbsolutePath& absPath )
-            {
-                return rules.readIdentity( absPath, assetID, &AssetIO::readTextFile );
-            }
-
-            /**
              * @brief 팩에 담은 소스 파일 하나의 정체성(GUID)을 팩 색인(@p inoutIndex)에 한 줄 더합니다 — 배포본에는 `.meta` 가 없어(PackConfig 가 뺀다) 정체성은 이 색인이 나른다.
              * @details 원본이 없는 산출물(내용 주소 공유 결과 `_store/` · 공유 스켈레톤 `_skeletons/`)은 건너뛰는 패턴이라 줄이 없다 — 산출물끼리 경로로 가리킨다.
              *          그 밖에 정체성이 없는 파일(원본을 잃은 산출물 포함)은 쿠킹 실패다 — 경로로 대신하지 않는다(`py -3 -m Scripts asset-ids --fix`).
+             *          정체성은 디스크 입구(`AssetIO::readTextFile`)로 읽는다. 그래야 이 작업의 입력이 되어 GUID 가 바뀌면 팩을 다시 굽는다.
              */
             [[nodiscard]] static bool addPackedIdentity( const AssetIdentityRules& rules, const string& domain, const PackItem& item, AssetPackIndex& inoutIndex )
             {
@@ -1026,7 +1018,7 @@ namespace sw
                 const AssetIdentityKind kind    = rules.classify( assetID );
                 if ( kind == AssetIdentityKind::Skipped || kind == AssetIdentityKind::Sidecar )
                     return true;
-                const optional<AssetGUID> guid = readPackedIdentity( rules, assetID, item._absPath );
+                const optional<AssetGUID> guid = rules.readIdentity( item._absPath, assetID, &AssetIO::readTextFile );
                 if ( guid.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.PackCookNoIdentity", "Pack cook: '%#' has no asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
@@ -1050,7 +1042,7 @@ namespace sw
                     if ( params._shaderFolder.empty() || bSourceMaterial == false )
                         continue;
                     const string     assetID   = AssetPaths::makePackedAssetID( domain, item._relativePath );
-                    expected<string> reference = rules.makeIdentityReference( assetID, readPackedIdentity( rules, assetID, item._absPath ) );
+                    expected<string> reference = rules.makeIdentityReference( assetID, rules.readIdentity( item._absPath, assetID, &AssetIO::readTextFile ) );
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
                     const shared_ptr<Material> material = Material::create();
@@ -1404,7 +1396,7 @@ namespace sw
                     // 닿았지만 이 대상이 싣지 않는 원본(셰이더 원본, 전용 서버의 텍스처)도 줄은 싣는다 — 줄이 없으면 그것을 가리키는 GUID 참조가 풀리지 않아 읽기가 진다.
                     for ( const PackItem& item : listing._listReferencedExcluded )
                     {
-                        const optional<AssetGUID> guid = readPackedIdentity( identityRules, AssetPaths::makePackedAssetID( domain, item._relativePath ), item._absPath );
+                        const optional<AssetGUID> guid = identityRules.readIdentity( item._absPath, AssetPaths::makePackedAssetID( domain, item._relativePath ), &AssetIO::readTextFile );
                         if ( guid.has_value() )
                             identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
                     }

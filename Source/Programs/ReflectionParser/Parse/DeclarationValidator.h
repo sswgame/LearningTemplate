@@ -74,6 +74,12 @@ namespace sw
         static bool isDurationNameAllowed( const ParsedPropertyInfo& prop, string_view site, string_view owner );
 
         /**
+         * @brief `PROPERTY( WriteTarget )` 가 `DataPath` 칸(값 하나 · 한 겹 시퀀스)에 붙었는지 봅니다. 다른 칸이면 알리고 false 입니다.
+         * @details 쓰는 자리는 종류 없는 파일 · 폴더다. `AssetRef<T>` 는 있는 에셋을 가리키므로 쓰는 자리가 될 수 없다. `resolveAssetPathProperty` 뒤에 부른다.
+         */
+        static bool isWriteTargetAllowed( const ParsedPropertyInfo& prop, string_view site, string_view owner );
+
+        /**
          * @brief `PROPERTY( ExternalKey = … )` 를 적었으면 리플렉션 이름을 그 글로 바꿉니다. `Name` 과 함께 적었으면 알리고 false 입니다.
          * @details 이름을 쓰는 다른 검사(`isDurationNameAllowed`)보다 먼저 부른다. 런타임은 `PropertyBindingDesc::_bExternalKey` 를 보고 키를 그대로 쓴다.
          */

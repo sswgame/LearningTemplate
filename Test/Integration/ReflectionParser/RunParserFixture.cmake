@@ -6,9 +6,9 @@
 #   // EXPECT-GEN: <글>        파서가 성공하고 <이름>.gen.cpp 에 이 글이 있다.
 #   // EXPECT-NOT-GEN: <글>    <이름>.gen.cpp 에 이 글이 없다.
 #   // EXPECT-META: <글>       <이름>.gen.meta.cpp(개발 전용 에디터 메타데이터 단위)에 이 글이 있다.
-#   // EXPECT-NOT-ASSET-FIELD: <이름> <대상>  AssetReferenceFields.list 에 그 줄이 없다.
+#   // EXPECT-NOT-ASSET-FIELD: <이름>  AssetReferenceFields.list 에 그 이름의 줄이 없다(대상 · 쓰임과 무관).
 #   // EXPECT-TYPE: <FQN>      ReflectedTypes.list 에 `<FQN>\t<모듈>` 줄이 있다.
-#   // EXPECT-ASSET-FIELD: <이름> <대상>  AssetReferenceFields.list 에 `<이름>\t<대상>` 줄이 있다.
+#   // EXPECT-ASSET-FIELD: <이름> <대상> <쓰임>  AssetReferenceFields.list 에 `<이름>\t<대상>\t<쓰임>` 줄이 있다(쓰임은 read · write).
 #   // TARGET-DEFINE: <이름>=<값>  파서에 `-D<이름>=<값>` 을 대상 인자로 넘긴다(그 타깃의 컴파일 정의).
 #   // TARGET-OPTION: <옵션>     파서에 `--target-option <옵션>` 을 넘긴다(그 타깃의 컴파일 옵션).
 # 사례가 .cpp 면 산출물은 `<이름>.cpp.gen.inl` 하나라 EXPECT-GEN · EXPECT-NOT-GEN · EXPECT-META 가 모두 그 파일을 본다.
@@ -162,17 +162,18 @@ foreach(type_fqn IN LISTS list_expect_type)
 	endif()
 endforeach()
 file(READ "${WORK_DIR}/${ASSET_FIELDS_LIST_NAME}" asset_fields_text)
+# 앞에 줄바꿈을 붙여 줄 머리부터 견준다(`_path` 가 `_dataPath` 줄의 끝에 걸리지 않게).
+set(asset_fields_text "\n${asset_fields_text}")
 foreach(asset_field IN LISTS list_expect_asset_field)
 	string(REPLACE " " "\t" asset_field_line "${asset_field}")
-	string(FIND "${asset_fields_text}" "${asset_field_line}\n" found)
+	string(FIND "${asset_fields_text}" "\n${asset_field_line}\n" found)
 	if(found EQUAL -1)
 		message(FATAL_ERROR "${fixture_name}: '${asset_field_line}' is not in ${ASSET_FIELDS_LIST_NAME}\n${asset_fields_text}")
 	endif()
 endforeach()
-foreach(asset_field IN LISTS list_expect_not_asset_field)
-	string(REPLACE " " "\t" asset_field_line "${asset_field}")
-	string(FIND "${asset_fields_text}" "${asset_field_line}\n" found)
+foreach(asset_field_name IN LISTS list_expect_not_asset_field)
+	string(FIND "${asset_fields_text}" "\n${asset_field_name}\t" found)
 	if(NOT found EQUAL -1)
-		message(FATAL_ERROR "${fixture_name}: '${asset_field_line}' must not be in ${ASSET_FIELDS_LIST_NAME}\n${asset_fields_text}")
+		message(FATAL_ERROR "${fixture_name}: '${asset_field_name}' must not be in ${ASSET_FIELDS_LIST_NAME}\n${asset_fields_text}")
 	endif()
 endforeach()

@@ -3,7 +3,7 @@
 """
 Scripts/generators/asset_reference_field_list.py
 
-리플렉션 파서가 대상마다 쓴 칸 목록(`AssetReferenceFields.list`, `<이름>\\t<대상>` 줄)을 저장소의 표 `Config/Dev/AssetReferenceFields.generated.json` 으로 모은다.
+리플렉션 파서가 대상마다 쓴 칸 목록(`AssetReferenceFields.list`, `<이름>\\t<대상>\\t<쓰임>` 줄)을 저장소의 표 `Config/Dev/AssetReferenceFields.generated.json` 으로 모은다.
 
 - 표를 저장소에 두는 까닭: 커밋 전 린트(`Scripts/assets/asset_reference_scan.py`)와 `move-asset` 은 빌드 없이 돈다.
 - 표는 주인(`CONTENT_OWNER` — 엔진은 빈 글, 게임은 `game:<폴더>`)별이다. 한 구성은 게임 하나만 지으므로 이 구성이 짓는 주인의 줄만 갈아 끼우고 나머지는 그대로 둔다.
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Iterable
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
@@ -26,31 +27,46 @@ from common.shared_file_update import update_shared_text_file  # noqa: E402
 
 
 GAME_OWNER_PREFIX = "game:"   # 게임 주인 `game:<폴더>`(CMake CONTENT_OWNER)
+KEY_FIELD = "listField"                     # 경로 칸 이름 전부(검사 · 옮기기가 읽는다)
+KEY_WRITE_TARGET = "listWriteTargetField"   # 그중 값이 쓰는 자리(PROPERTY(WriteTarget)). 참조 검사가 있는지 보지 않는다
+USE_READ = "read"                           # 파서 목록 셋째 열(`ReflectionPipeline` 이 쓴다)
+USE_WRITE = "write"
 
 
-def read_built_owners(inputs_path: Path) -> dict[str, set[str]]:
-    """이 구성이 짓는 주인 → 경로 칸 이름들입니다. `inputs_path` 의 줄은 `<주인>TAB<목록>`(CMake), 목록의 줄은 `<이름>TAB<대상>`(파서)입니다.
-    목록이 없거나 줄 꼴이 틀리면 예외입니다 — 옛 파서의 세 열 줄을 짐작해 읽지 않는다(스탬프 머리가 바뀌어 다시 파싱된다)."""
-    map_owner: dict[str, set[str]] = {}
+def read_built_owners(inputs_path: Path) -> dict[str, tuple[set[str], set[str]]]:
+    """이 구성이 짓는 주인 → (경로 칸 이름들, 그중 쓰는 자리 이름들)입니다. `inputs_path` 의 줄은 `<주인>TAB<목록>`(CMake), 목록의 줄은 `<이름>TAB<대상>TAB<쓰임>`(파서)입니다.
+    목록이 없거나 줄 꼴이 틀리면 예외입니다. 다른 판 파서의 줄을 짐작해 읽지 않는다(파서가 바뀌면 모든 스탬프가 무효가 되어 다시 쓴다)."""
+    map_owner: dict[str, tuple[set[str], set[str]]] = {}
     for input_line in inputs_path.read_text(encoding="utf-8").splitlines():
         if not input_line.strip():
             continue
         owner, separator, list_path = input_line.partition("\t")
         if not separator or not list_path:
             raise ValueError(f"{inputs_path}: '<주인>TAB<목록>' 꼴이 아닌 줄: {input_line!r}")
-        set_field = map_owner.setdefault(owner, set())
+        set_field, set_write = map_owner.setdefault(owner, (set(), set()))
         for field_line in Path(list_path).read_text(encoding="utf-8").splitlines():
             list_column = field_line.split("\t")
-            if len(list_column) != 2 or not all(list_column):
-                raise ValueError(f"{list_path}: '<이름>TAB<대상>' 꼴이 아닌 줄: {field_line!r}")
+            if len(list_column) != 3 or not all(list_column) or list_column[2] not in (USE_READ, USE_WRITE):
+                raise ValueError(f"{list_path}: '<이름>TAB<대상>TAB<{USE_READ}|{USE_WRITE}>' 꼴이 아닌 줄: {field_line!r}")
             set_field.add(list_column[0])
+            if list_column[2] == USE_WRITE:
+                set_write.add(list_column[0])
     return map_owner
 
 
-def merge_owners(list_existing: list[dict], map_built: dict[str, set[str]]) -> list[dict]:
-    """있던 표에 이 구성의 주인 줄을 갈아 끼웁니다(검사 · 옮기기가 읽는 `listField` 하나). 주인 순으로 정렬합니다. 칸이 없는 주인은 적지 않는다."""
-    map_merged = {entry["owner"]: entry["listField"] for entry in list_existing} | {owner: sorted(set_field) for owner, set_field in map_built.items()}
-    return [{"owner": owner, "listField": list_field} for owner, list_field in sorted(map_merged.items()) if list_field]
+def make_row(owner: str, list_field: Iterable[str], list_write: Iterable[str]) -> dict:
+    """표의 주인 줄 하나입니다. 쓰는 자리가 없는 주인은 그 키를 적지 않는다."""
+    row = {"owner": owner, KEY_FIELD: sorted(list_field)}
+    if list_write:
+        row[KEY_WRITE_TARGET] = sorted(list_write)
+    return row
+
+
+def merge_owners(list_existing: list[dict], map_built: dict[str, tuple[set[str], set[str]]]) -> list[dict]:
+    """있던 표에 이 구성의 주인 줄을 갈아 끼웁니다. 주인 순으로 정렬합니다. 칸이 없는 주인은 적지 않고, 모르는 옛 키는 떨군다."""
+    map_merged = {entry["owner"]: make_row(entry["owner"], entry[KEY_FIELD], entry.get(KEY_WRITE_TARGET, [])) for entry in list_existing}
+    map_merged |= {owner: make_row(owner, set_field, set_write) for owner, (set_field, set_write) in map_built.items()}
+    return [row for _, row in sorted(map_merged.items()) if row[KEY_FIELD]]
 
 
 def drop_removed_games(list_owner: list[dict], set_game: set[str]) -> list[dict]:
@@ -62,7 +78,7 @@ def format_table(list_owner: list[dict]) -> str:
     return json.dumps({"listOwner": list_owner}, ensure_ascii=False, indent=2) + "\n"
 
 
-def update_table(output_path: Path, map_built: dict[str, set[str]], set_game: set[str]) -> bool:
+def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str]]], set_game: set[str]) -> bool:
     """저장소의 표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고 지운 게임의 줄을 뺍니다. 바뀌었으면 True."""
     def merge_text(current: str) -> str:
         return format_table(drop_removed_games(merge_owners(json.loads(current)["listOwner"], map_built), set_game))

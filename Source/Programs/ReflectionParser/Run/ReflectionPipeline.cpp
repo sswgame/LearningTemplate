@@ -596,23 +596,22 @@ namespace sw
             {
                 if ( prop._bAssetPath == SW_FALSE )
                     continue;
-                const string                             target = prop._assetType.empty() ? string( "-" ) : prop._assetType;
-                StringBuilder<constant::buffer::kMax256> textBuilder3;
-                textBuilder3.appendFormat( "%#\t%#", prop._name, target );
-                manifest._listAssetField.push_back( string( textBuilder3.view() ) );
-                // 속성으로 읽는 문서(`XMLFields::readProperties`)는 C++ 이름이 아니라 속성 이름(`_shaderPath` → `shaderPath`)으로 적는다 — 그 이름도 낸다.
-                // 예전에는 그 이름을 손 표(`AssetReferenceFields.json`)가 따로 적었다.
-                const string attribute = prop._externalKey.empty() ? makePropertyAttributeName( prop._name ) : prop._name;
+                // 속성으로 읽는 문서(`XMLFields::readProperties`)는 C++ 이름이 아니라 속성 이름(`_shaderPath` → `shaderPath`)으로 적는다. 그 이름과 별칭도 낸다.
+                const string        attribute = prop._externalKey.empty() ? makePropertyAttributeName( prop._name ) : prop._name;
+                vector<string_view> listFieldName{ prop._name };
                 if ( attribute != prop._name )
-                {
-                    StringBuilder<constant::buffer::kMax256> textBuilder2;
-                    textBuilder2.appendFormat( "%#\t%#", attribute, target );
-                    manifest._listAssetField.push_back( string( textBuilder2.view() ) );
-                }
+                    listFieldName.push_back( attribute );
                 for ( const string& alias : prop._listAlias )
                 {
+                    listFieldName.push_back( alias );
+                }
+                // 한 줄은 `<이름>\t<대상>\t<쓰임>` 이다. 쓰임 `write` 는 참조 검사가 있는지 보지 않는 쓰는 자리다(PROPERTY(WriteTarget)).
+                const string      target = prop._assetType.empty() ? string( "-" ) : prop._assetType;
+                const string_view use    = prop._bWriteTarget == SW_TRUE ? string_view( "write" ) : string_view( "read" );
+                for ( const string_view name : listFieldName )
+                {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%#\t%#", alias, target );
+                    textBuilder.appendFormat( "%#\t%#\t%#", name, target, use );
                     manifest._listAssetField.push_back( string( textBuilder.view() ) );
                 }
             }

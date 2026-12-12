@@ -281,10 +281,12 @@ namespace sw
         uint8         _bReadOnly     : 1;
         uint8         _bXMLAttribute : 1;
         uint8         _bAssetPath    : 1;
-        uint8         _bHasMinRange  : 1;
-        uint8         _bHasMaxRange  : 1;
-        uint8         _bIsContainer  : 1;
-        uint8         _bTransient    : 1;
+        /** @brief 값이 쓰는 자리인 `DataPath` 칸입니다(PROPERTY(WriteTarget)). `AssetReferenceFields.list` 의 셋째 열이 `write` 다. */
+        uint8 _bWriteTarget : 1;
+        uint8 _bHasMinRange : 1;
+        uint8 _bHasMaxRange : 1;
+        uint8 _bIsContainer : 1;
+        uint8 _bTransient   : 1;
         /** @brief 값이 비어 있으면 직렬화에서 생략합니다(PROPERTY(SkipIfEmpty)). */
         uint8 _bSkipIfEmpty : 1;
         /** @brief 데이터 파일이 반드시 적어야 하는 칸입니다(PROPERTY(Required)). */
@@ -370,6 +372,7 @@ namespace sw
             , _bReadOnly{ SW_FALSE }
             , _bXMLAttribute{ SW_FALSE }
             , _bAssetPath{ SW_FALSE }
+            , _bWriteTarget{ SW_FALSE }
             , _bHasMinRange{ SW_FALSE }
             , _bHasMaxRange{ SW_FALSE }
             , _bIsContainer{ SW_FALSE }

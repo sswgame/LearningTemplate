@@ -1056,7 +1056,7 @@ namespace sw
         DataPath _splashImage;
 
         /** @brief 원본 클립을 리타깃 프로필로 구운 클립의 폴더입니다(`<폴더>/<프로필 이름>/<원본 클립 파일 이름>`). 가져오기가 쓰고 애니메이션 셋이 읽는다(`AnimationSet::makeRetargetedClipPath`). */
-        PROPERTY( Required )
+        PROPERTY( Required, WriteTarget )
         DataPath _retargetedClipFolder;
 
         /** @brief 데이터 상속(`_base`, `DataInheritance`) 사슬의 깊이 상한입니다. 넘으면 그 파일은 로드 오류입니다. */

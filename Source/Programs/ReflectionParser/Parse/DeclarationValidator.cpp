@@ -388,6 +388,17 @@ namespace sw
         return false;
     }
 
+    bool DeclarationValidator::isWriteTargetAllowed( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    {
+        const bool bDataPath = prop._bAssetPath == SW_TRUE && prop._assetType.empty();
+        if ( prop._bWriteTarget == SW_FALSE || bDataPath )
+            return true;
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWriteTargetNotDataPath", site,
+                                "PROPERTY( WriteTarget ) '%#' (%#, %#): 쓰는 자리는 DataPath 칸(값 하나 · 한 겹 시퀀스)만 된다. AssetRef<T> 는 이미 있는 에셋을 가리킨다.", prop._name, owner,
+                                prop._typeName );
+        return false;
+    }
+
     bool DeclarationValidator::applyExternalKey( ParsedPropertyInfo& prop, const string_view site, const string_view owner )
     {
         if ( prop._externalKey.empty() )

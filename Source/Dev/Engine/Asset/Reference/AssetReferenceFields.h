@@ -221,7 +221,7 @@ namespace sw
          * @return 폴더를 훑지 못하면 오류를 남기고 비어 있습니다.
          */
         [[nodiscard]] optional<vector<string>> collectConfigFiles( const AbsolutePath& projectRoot ) const;
-        /** @brief @p field 가 쓰는 자리 칸(`_listWriteTargetField`)이면 true 입니다. 있는지 보지 않는다. */
+        /** @brief @p field 가 쓰는 자리 칸이면 true 입니다(생성 표 `listWriteTargetField` · `PROPERTY( WriteTarget )`, 옮기는 동안 설정의 `_listWriteTargetField` 도). 있는지 보지 않는다. */
         bool isWriteTarget( string_view field ) const;
         /**
          * @brief 설정 파일 하나(@p projectRelativePath, 글 @p text)의 패턴 칸 가운데 @p assets 에 맞는 에셋이 없는 것입니다(`_bMayMatchNothing` 칸은 빼고, 글 순서).

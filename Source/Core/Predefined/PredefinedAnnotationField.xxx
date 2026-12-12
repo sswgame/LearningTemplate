@@ -111,6 +111,9 @@ REGISTER_ANNOTATION_FIELD( Property, ReadOnly, _bReadOnly, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, XMLAttribute, _bXMLAttribute, Runtime )
 // 에셋 경로 칸입니다. 파서가 `AssetRef<T>` · `DataPath` 칸에 스스로 켠다(손으로 적으면 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, AssetPath, _bAssetPath, Runtime )
+// 값이 쓰는 자리(산출물 폴더 · 저장 파일)인 `DataPath` 칸이다. 참조 검사는 그 경로가 있는지 보지 않고, 에셋 옮기기는 경로를 고친다(생성 표 `AssetReferenceFields.list` 의 셋째 열 `write`).
+// 칸의 쓰임을 선언에 적는 자리는 언리얼 `UPROPERTY( meta = ( AllowedClasses ) )` 와 같다. `DataPath` 가 아닌 칸에 적으면 파서 오류
+REGISTER_ANNOTATION_FIELD( Property, WriteTarget, _bWriteTarget, Manual )
 // 어디에도 쓰지 않는 값이다. 인자가 이것 하나뿐이면 상태 선언일 뿐 리플렉션 칸을 만들지 않는다(반사 표에 없는 형식의 캐시 · 핸들도 적는다).
 // 칸으로 읽히는 값은 쓰임을 적은 키(ReadOnly · Watch · Interp · HideInInspector …)를 함께 적는다
 REGISTER_ANNOTATION_FIELD( Property, Transient, _bTransient, Runtime )
