@@ -202,8 +202,12 @@ namespace sw
         if ( bParamsRead == false )
             return XMLElementReadResult::makeFailed();
         InputCommandParser parser;
-        if ( params._buttons.empty() == false )
-            parser.setButtonNames( params._buttons );
+        if ( params._buttons.empty() == false && parser.setButtonNames( params._buttons ) == false )
+        {
+            context.addError( "FighterCatalog.ButtonNamesRefused", "buttons=\"%#\" needs 1 to 16 distinct names - a command naming a button past the 16th would match any input",
+                              params._buttons.c_str() );
+            return XMLElementReadResult::makeFailed();
+        }
 
         /** 표의 줄은 ( node, context ) 만 받으므로 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct FighterElementReader

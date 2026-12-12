@@ -167,6 +167,36 @@ namespace sw::editor
 
     void CharacterEditorPanel::gatherBodyTab()
     {
+        using State = BodyCustomizationViewState;
+        // 고른 구간 · 강조 드라이브는 줄 번호다. 옷을 바꾸거나 외형 데이터를 다시 읽으면 줄이 바뀌므로, 지난 상태에서 열쇠를 잡아 새 상태에서 다시 찾는다.
+        const bool              bHadSection = _bodySelectedSection.has_value() && *_bodySelectedSection < _bodyState._listSection.size();
+        const State::SectionRow sectionKey  = bHadSection ? _bodyState._listSection[*_bodySelectedSection] : State::SectionRow{};
+        const bool              bHadDrive   = _bodyHighlightDrive < _bodyState._listDrive.size();
+        const State::DriveRow   driveKey    = bHadDrive ? _bodyState._listDrive[_bodyHighlightDrive] : State::DriveRow{};
+        BodyCustomizationViewModel::gather( _document.getAppearanceModel(), _document.getDatabase(), resolvePreviewBody(), _bodyHighlightDrive, _bodyState );
+        _bodySelectedSection.reset();
+        for ( uint32 row = 0; bHadSection && row < static_cast<uint32>( _bodyState._listSection.size() ); ++row )
+        {
+            const State::SectionRow& candidate = _bodyState._listSection[row];
+            if ( candidate._owner == sectionKey._owner && candidate._visual == sectionKey._visual && candidate._part == sectionKey._part && candidate._section == sectionKey._section )
+            {
+                _bodySelectedSection = row;
+                break;
+            }
+        }
+        uint32 drive = constant::invalid_index::kUint32;
+        for ( uint32 row = 0; bHadDrive && row < static_cast<uint32>( _bodyState._listDrive.size() ); ++row )
+        {
+            if ( _bodyState._listDrive[row]._parameter == driveKey._parameter && _bodyState._listDrive[row]._drive == driveKey._drive )
+            {
+                drive = row;
+                break;
+            }
+        }
+        if ( drive == _bodyHighlightDrive )
+            return;
+        // 드라이브 줄이 옮겨졌다(외형 데이터를 다시 읽었다). 강조는 모으기가 번호로 칠하므로 새 번호로 한 번 더 모은다.
+        _bodyHighlightDrive = drive;
         BodyCustomizationViewModel::gather( _document.getAppearanceModel(), _document.getDatabase(), resolvePreviewBody(), _bodyHighlightDrive, _bodyState );
     }
 
@@ -290,6 +320,18 @@ namespace sw::editor
         }
         if ( _bBodyPickShown == SW_TRUE )
             Internal::addCross( _previewState._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
+    }
+
+    void CharacterEditorPanel::dropStalePickLayer()
+    {
+        if ( _bodyPickLayer == constant::invalid_index::kUint32 )
+            return;
+        const vector<SkinLayerValue>& listLayer = _document.getAppearanceModel().getSelection()._listSkinLayer;
+        if ( _bodyPickLayer < listLayer.size() && listLayer[_bodyPickLayer]._layer == _bodyPickLayerID )
+            return;
+        _bBodyPicking    = SW_FALSE;
+        _bodyPickLayer   = constant::invalid_index::kUint32;
+        _bodyPickLayerID = hashed_string{};
     }
 
     void CharacterEditorPanel::pickBodySurface( const Ray& ray )

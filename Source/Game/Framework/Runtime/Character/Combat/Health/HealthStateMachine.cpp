@@ -95,7 +95,7 @@ namespace sw
 
     void HealthStateMachine::setMaxHealth( float32 maxHealth, bool bFill )
     {
-        if ( maxHealth <= 0.0f )
+        if ( MathUtil::isFinite( maxHealth ) == false || maxHealth <= 0.0f )
             return;
         _settings._maxHealth = maxHealth;
         if ( isAlive() && bFill )
@@ -112,8 +112,9 @@ namespace sw
     HealthDamageResult HealthStateMachine::applyDamage( float32 amount, float32 poiseDamage, const optional<int32>& instigatorID )
     {
         HealthDamageResult result;
-        amount      = MathUtil::max( 0.0f, amount );
-        poiseDamage = MathUtil::max( 0.0f, poiseDamage );
+        // 0 을 뒤에 둬야 NaN 이 0 이 된다(`MathUtil::max` 는 NaN 이면 뒤 인자). 앞에 두면 NaN 이 실드 · 체력에 남아 다시는 죽지 않는다
+        amount      = MathUtil::max( amount, 0.0f );
+        poiseDamage = MathUtil::max( poiseDamage, 0.0f );
         if ( shouldIgnoreDamage() )
         {
             result._bIgnored = SW_TRUE;
@@ -190,7 +191,7 @@ namespace sw
 
     float32 HealthStateMachine::heal( float32 amount )
     {
-        if ( _state != LifeState::Alive || amount <= 0.0f )
+        if ( _state != LifeState::Alive || ( amount > 0.0f ) == false ) // NaN 도 거른다. 지나면 `min` 이 남은 칸 전부를 골라 가득 채운다
             return 0.0f;
         const float32 healed = MathUtil::min( amount, _settings._maxHealth - _health );
         _health += healed;
@@ -201,7 +202,7 @@ namespace sw
 
     float32 HealthStateMachine::addShield( float32 amount )
     {
-        if ( _state != LifeState::Alive || amount <= 0.0f )
+        if ( _state != LifeState::Alive || ( amount > 0.0f ) == false ) // NaN 도 거른다(`heal` 과 같다)
             return 0.0f;
         const float32 added = MathUtil::min( amount, _settings._maxShield - _shield );
         _shield += added;
@@ -257,7 +258,7 @@ namespace sw
     {
         if ( _state != LifeState::Downed )
             return false;
-        _reviveSpeedScale = MathUtil::max( 0.0f, speedScale );
+        _reviveSpeedScale = MathUtil::max( speedScale, 0.0f ); // NaN 은 0(멈춘 부활)이다. 앞에 두면 진행이 NaN 이 돼 끝나지 않는다
         _reviverID        = reviverID;
         if ( isReviving() == false )
         {

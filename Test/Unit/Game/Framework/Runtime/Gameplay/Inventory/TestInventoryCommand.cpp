@@ -85,7 +85,7 @@ SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
     command._count     = 2;
     command._equipSlot = sw::hashed_string( "MainHand" );
     sw::BitWriter commandWriter;
-    command.write( commandWriter );
+    SW_REQUIRE_TRUE( command.write( commandWriter ) );
 
     sw::ControlIntent intent{};
     intent._listCommandByte.assign( commandWriter.getBytes().data(), commandWriter.getBytes().data() + commandWriter.getByteCount() );
@@ -115,7 +115,7 @@ SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
     dye._value._number._x = 0.25f;
     dye._value._number._w = 1.0f;
     sw::BitWriter dyeWriter;
-    dye.write( dyeWriter );
+    SW_REQUIRE_TRUE( dye.write( dyeWriter ) );
     sw::InventoryCommand readDye{};
     sw::BitReader        dyeReader( dyeWriter.getBytes().data(), dyeWriter.getByteCount() );
     SW_REQUIRE_TRUE( readDye.read( dyeReader ) );
@@ -133,6 +133,26 @@ SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
     sw::InventoryCommand bad{};
     sw::BitReader        badReader( badWriter.getBytes().data(), badWriter.getByteCount() );
     SW_EXPECT_FALSE( bad.read( badReader ) );
+}
+
+/** @brief [InventoryCommandTest] 읽기 상한보다 긴 이름(월드 오브젝트 이름은 상한이 없다)은 쓰지 않고 거절한다. 상한 길이는 쓰고 다시 읽힌다 */
+SW_TEST_CASE( InventoryCommandTest, NameOverReadLimitIsNotWritten )
+{
+    SW_EXPECT_LOG( "InventoryCommand.NameTooLong" );
+    sw::InventoryCommand pickUp{};
+    pickUp._kind       = sw::InventoryCommandKind::PickUp;
+    pickUp._pickupName = sw::hashed_string( sw::string( static_cast<size_t>( sw::InventoryCommand::kMaxNameBytes ) + 1, 'a' ) );
+    sw::BitWriter tooLong;
+    SW_EXPECT_FALSE( pickUp.write( tooLong ) );
+    SW_EXPECT_EQUAL( 0, tooLong.getByteCount() );
+
+    pickUp._pickupName = sw::hashed_string( sw::string( static_cast<size_t>( sw::InventoryCommand::kMaxNameBytes ), 'a' ) );
+    sw::BitWriter atLimit;
+    SW_REQUIRE_TRUE( pickUp.write( atLimit ) );
+    sw::InventoryCommand read{};
+    sw::BitReader        reader( atLimit.getBytes().data(), atLimit.getByteCount() );
+    SW_REQUIRE_TRUE( read.read( reader ) );
+    SW_EXPECT_TRUE( read._pickupName == pickUp._pickupName );
 }
 
 /** @brief [InventoryCommandTest] 서버가 거절할 요청 — 범위 밖 칸 · 같은 칸 · 빈 칸 · 0 이하 수량 · 가진 것보다 많은 수량(복제) · 전부 나누기는 아무것도 바꾸지 않는다 */

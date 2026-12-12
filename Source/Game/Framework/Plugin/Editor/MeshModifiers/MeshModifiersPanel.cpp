@@ -425,6 +425,8 @@ namespace sw::editor
             session.applyEdit( [&]
             {
                 (void)stack.removeModifier( removeIndex ); // 방금 그린 번호라 범위 안이다
+                if ( removeIndex < selected )
+                    --selected; // 위 줄을 지우면 고른 모디파이어가 한 칸 당겨진다. 번호만 두면 그 아래 것을 고른 채가 된다
                 selected = MathUtil::min( selected, stack.getModifierCount() - 1 );
             } );
         }

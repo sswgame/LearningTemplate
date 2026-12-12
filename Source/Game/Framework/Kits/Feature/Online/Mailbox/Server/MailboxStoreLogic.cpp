@@ -545,23 +545,20 @@ namespace sw
     void MailboxStoreLogic::sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, MailboxSweepStats& outStats )
     {
         outStats = MailboxSweepStats{};
-        vector<ServiceRecord> listIndex;
-        if ( ServiceRecordReader::readPage( connection, ServiceMail::getExpiryTable(), "", "", maxCount, SortOrder::Ascending, listIndex )._result != ServiceStoreResult::Ok )
-        {
-            ++outStats._failedCount;
-            return;
-        }
-        for ( const ServiceRecord& index : listIndex )
-        {
+        // 정리하지 못한 줄(깨진 키 · 실패)은 인덱스에 남는다. 앞 maxCount 개만 읽으면 그런 줄이 쌓인 머리가 뒤의 만료를 영영 막고, 가득 찬 쪽이라 `_bMore` 로 매 틱 다시 돌았다.
+        // 그래서 쪽을 넘기며 정리한 수만 세고, maxCount 개를 정리했을 때만 `_bMore` 다.
+        int32                    sweptCount = 0;
+        const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, ServiceMail::getExpiryTable(), "", maxCount, [&]( const ServiceRecord& index ) -> bool
+           {
             UnixMilliseconds expires{};
             string_view      mailKey;
             if ( ServiceTTLRule::parseTTLIndexKey( index._key, expires, mailKey ) == false )
             {
                 ++outStats._failedCount;
-                continue;
+                return true;
             }
             if ( expires > now )
-                return; // 인덱스가 시각 순서이므로 나머지는 아직 정리할 때가 아니다
+                return false; // 인덱스가 시각 순서이므로 나머지는 아직 정리할 때가 아니다
             ServiceTransaction           transaction;
             bool                         bReturned  = false;
             bool                         bDiscarded = false;
@@ -570,7 +567,7 @@ namespace sw
                  ServiceCommitRunner::commitOnce( connection, transaction ) != ServiceStoreResult::Ok )
             {
                 ++outStats._failedCount;
-                continue;
+                return true;
             }
             for ( MailboxBalanceChange& change : listChange )
             {
@@ -582,7 +579,13 @@ namespace sw
                 ++outStats._discardedCount;
             else
                 ++outStats._removedCount;
-        }
-        outStats._bMore = static_cast<int32>( listIndex.size() ) == maxCount ? SW_TRUE : SW_FALSE;
+            ++sweptCount;
+            if ( sweptCount < maxCount )
+                return true;
+            outStats._bMore = SW_TRUE;
+            return false;
+        } );
+        if ( visited != ServiceStoreResult::Ok )
+            ++outStats._failedCount;
     }
 } // namespace sw

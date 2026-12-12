@@ -21,6 +21,9 @@ namespace sw
     {
         struct ReplayPlayerInternal
         {
+            /** @brief 기록 dt 합의 상한(약 3 년)입니다. int64 나노초(약 292 년)에 넉넉히 들어간다. */
+            static constexpr Duration kMaxRecordedLength = Duration::fromSeconds( int64{ 100'000'000 } );
+
             /** @brief 틱 하나의 기록 해시입니다. */
             struct TickHash
             {
@@ -162,6 +165,7 @@ namespace sw
         vector<float32> listDelta;
         listDelta.reserve( listDeltaEntry.size() );
         const uint32 firstTick = listDeltaEntry.front()._tick;
+        Duration     recorded  = Duration::zero();
         for ( const DeltaEntry& entry : listDeltaEntry )
         {
             if ( entry._tick != firstTick + static_cast<uint32>( listDelta.size() ) )
@@ -170,6 +174,16 @@ namespace sw
                                  firstTick + static_cast<uint32>( listDelta.size() ) - 1 );
                 return false;
             }
+            // 시간 찾기(`findTimeAtTick`)가 dt 를 int64 나노초로 더한다. 무한 · 큰 dt 를 받으면 그 변환과 합이 넘친다(정의되지 않은 동작)
+            Duration   delta         = Duration::zero();
+            const bool bDeltaInRange = Duration::fromKeyUnit( entry._seconds, constant::time::kNanosecondsPerSecond, delta ) && delta <= ReplayPlayerInternal::kMaxRecordedLength;
+            if ( bDeltaInRange == false || recorded > ReplayPlayerInternal::kMaxRecordedLength - delta )
+            {
+                SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaTooLong", "Replay player: refused to open - the frame delta of tick %# (%# s) takes the recording past %# s", entry._tick, entry._seconds,
+                                 ReplayPlayerInternal::kMaxRecordedLength.toSeconds() );
+                return false;
+            }
+            recorded += delta;
             listDelta.push_back( entry._seconds );
         }
         // 키 · 복원 틱은 파일 값이다. 첫 dt 틱 앞의 키로 되돌리면 dt 목록 앞을, 끝 틱 뒤면 뒤를 읽는다 — 기록한 틱 [첫 틱, 끝 틱] 밖은 거절한다.

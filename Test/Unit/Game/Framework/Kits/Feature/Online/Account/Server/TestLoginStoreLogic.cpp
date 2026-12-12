@@ -363,6 +363,39 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
 }
 
 /**
+ * @brief [LoginStoreLogicTest] 탈퇴 대기열 · 탈퇴 뒤 훅 대기열의 머리에 처리할 수 없는 항목(깨진 키)이 상한만큼 있어도 뒤의 계정을 지우고 훅을 부른다
+ * @details 변이: 앞 `maxCount` 개만 읽으면(옛 코드) 상한 1 의 회차를 깨진 키가 채워 계정을 영영 지우지 못하고 훅도 부르지 않는다.
+ */
+SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Kim_13", "correct horse" ) == LoginResult::Ok );
+    LoginGrant grant;
+    SW_REQUIRE_TRUE( fixture.login( "Kim_13", "correct horse", grant ) == LoginResult::Ok );
+    const UnixMilliseconds due = kNow + fixture.settings._deletionGraceMs;
+    {
+        LoginStoreResult result;
+        LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+        UnixMilliseconds outDue{ 0 };
+        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNow, outDue ) == LoginResult::Ok );
+    }
+    ServiceTransaction stuck; // `!` 는 16 진 키보다 앞에 놓인다
+    stuck.put( ServiceIndexTable{ "account_deletion" }, "!malformed" );
+    stuck.put( ServiceIndexTable{ "account_after_delete" }, "!malformed" );
+    SW_REQUIRE_TRUE( fixture.database.commit( stuck ) == ServiceStoreResult::Ok );
+
+    FakeAfterDeleteAccount hook;
+    hook._conflictCount = 0;
+    const vector<AfterDeleteAccountEntry> listHook{ AfterDeleteAccountEntry{ &hook, "fake" } };
+    LoginStoreResult                      result;
+    LoginStoreLogic                       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 1, listHook ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._listAccountID.size() );
+    SW_EXPECT_EQUAL( grant._identity._accountID, hook._listAccountID[0] );
+    SW_EXPECT_TRUE( fixture.login( "Kim_13", "correct horse", grant, due + Duration::fromMilliseconds( 2 ) ) == LoginResult::WrongCredentials );
+}
+
+/**
  * @brief [LoginStoreLogicTest] 판을 올린 탈퇴 훅만 탈퇴를 마친(묘비 선) 계정 모두에 다시 부른다. 판 1 훅 · 살아 있는 계정 · 유예 중인 탈퇴 예약 계정은 부르지 않는다
  * @details 상한 1 로 나눠도 끝까지 가고, 끝 표지 뒤 다시 돌려도 부르지 않는다. 훅이 Conflict 면 그 쪽 진행을 적지 않아 다음 호출이 같은 계정부터 다시 부른다.
  *          판을 또 올리면 처음부터 한 번 더 돈다. 변이: 진행에 커서를 적지 않으면 상한 1 에서 첫 계정만 거듭 불러 끝나지 않고, 판을 보지 않으면 판 1 훅도 불린다.

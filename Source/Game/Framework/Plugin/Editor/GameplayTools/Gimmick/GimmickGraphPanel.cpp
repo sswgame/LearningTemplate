@@ -84,7 +84,7 @@ namespace sw::editor
         _nodeGraph.shutdown();
     }
 
-    void GimmickGraphPanel::onReloaded( bool bLoadFailed )
+    void GimmickGraphPanel::onReloaded( GimmickSync sync, const hashed_string& selectedID, bool bLoadFailed )
     {
         if ( bLoadFailed )
             _statusText = SW_LOCKEY( "EdPlugin", "CouldNotReadTheCircuitProperties" );
@@ -95,10 +95,12 @@ namespace sw::editor
         }
         _bSeedComments = SW_TRUE;
         _signature     = _model.computeSignature();
-        if ( _model.findNodeIndex( _selectedNode ).has_value() == false )
-            _selectedNode = 0;
-        _formFrom = PortChoice{};
-        _formTo   = PortChoice{};
+        // 그래프 번호는 읽을 때마다 새로 매긴다. 번호로 두면 다른 회로 · 되돌린 회로의 엉뚱한 노드를 고른 채 보인다.
+        const bool             bKeepSelection = sync != GimmickSync::OwnerChanged && selectedID.empty() == false;
+        const optional<uint32> selectedIndex  = bKeepSelection ? _model.findNodeIndexByID( selectedID ) : nullopt;
+        _selectedNode                         = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._graphID : 0;
+        _formFrom                             = PortChoice{};
+        _formTo                               = PortChoice{};
         refreshIssues();
     }
 
@@ -140,8 +142,10 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawContent()
     {
-        bool              bLoadFailed = false;
-        const GimmickSync sync        = _session.sync( _model, _signature, bLoadFailed );
+        bool                   bLoadFailed   = false;
+        const optional<uint32> selectedIndex = _model.findNodeIndex( _selectedNode );
+        const hashed_string    selectedID    = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._id : hashed_string{};
+        const GimmickSync      sync          = _session.sync( _model, _signature, bLoadFailed );
         if ( sync == GimmickSync::NoCircuit )
         {
             _model.clear();
@@ -150,7 +154,7 @@ namespace sw::editor
             return;
         }
         if ( sync != GimmickSync::Unchanged )
-            onReloaded( bLoadFailed );
+            onReloaded( sync, selectedID, bLoadFailed );
         if ( sync == GimmickSync::OwnerChanged )
             _nodeGraph.requestContentFit();
 

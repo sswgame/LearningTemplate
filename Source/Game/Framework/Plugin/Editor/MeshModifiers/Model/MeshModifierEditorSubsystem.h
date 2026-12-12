@@ -201,9 +201,12 @@ namespace sw::editor
          */
         const MeshModifierBounds& getSelectedModifierInputBounds();
 
-        /** @brief 뷰포트와 패널이 함께 보는 격자 제어점 번호입니다. 고른 점이 없으면 -1 입니다(패널은 읽기만 하고 범위는 그리는 쪽이 자릅니다). */
-        int32 getSelectedControlPoint() const { return _selectedControlPoint.get(); }
-        void  setSelectedControlPoint( int32 index ) { _selectedControlPoint.select( index ); }
+        /**
+         * @brief 뷰포트와 패널이 함께 보는 격자 제어점 번호입니다. 고른 점이 없으면 -1 입니다(패널은 읽기만 하고 범위는 그리는 쪽이 자릅니다).
+         * @details 점은 고를 때의 모디파이어(`_pPointOwner`)의 것이다. 고른 번호에 다른 모디파이어가 있으면(다르게 고름 · 지우기 · 옮기기 · 되돌리기) -1 이다.
+         */
+        int32 getSelectedControlPoint() const;
+        void  setSelectedControlPoint( int32 index );
         /** @brief 제어점을 옮길 때 대칭 짝도 함께 옮기는지입니다(패널의 Mirror 체크와 뷰포트 끌기가 같이 씁니다). */
         bool isMirrorEditing() const { return _bMirrorEditing; }
         void setMirrorEditing( bool bMirrorEditing ) { _bMirrorEditing = bMirrorEditing; }
@@ -305,6 +308,7 @@ namespace sw::editor
         MeshModifierBounds          _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`getSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
         int32                       _stagePreviewIndex; ///< `_stagePreviewMesh` 를 만든 고른 번호(-1 이면 없음)
         ListSelection               _selectedControlPoint;
+        const MeshModifier*         _pPointOwner; ///< `_selectedControlPoint` 를 고를 때 고른 모디파이어. 스택이 `unique_ptr` 로 들어 지우기 · 옮기기에도 주소가 그대로다
         uint32                      _mirrorAxis;
     };
 } // namespace sw::editor

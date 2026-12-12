@@ -24,7 +24,98 @@ namespace
         unique_ptr<ILocalStore>           makeStore() { return make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( _root ), _seal.makeSealContext() ); }
         unique_ptr<LocalPlatformServices> makePlatform() { return make_unique<LocalPlatformServices>( makeStore() ); }
     };
+
+    /**
+     * @brief 쓰기는 모두 IOError 로 끝내는 저장소입니다(읽기 전용 · 가득 찬 디스크). 읽기는 없음으로 답하거나, @p bDropReads 면 답하지 않고 잃는다(계약 위반).
+     * @details 맡긴 쓰기 수를 바깥 칸 @p outWriteCount 에 센다 — 플랫폼이 저장소를 가지므로 테스트는 저장소를 들 수 없다.
+     */
+    class FailingWriteStore final : public ILocalStore
+    {
+    public:
+        FailingWriteStore( int32& outWriteCount, bool bDropReads )
+            : _rWriteCount{ outWriteCount }
+            , _bDropReads{ bDropReads ? SW_TRUE : SW_FALSE }
+        {
+        }
+
+        uint64 submitRead( string_view slot, LocalStoreSeal /*seal*/ ) override
+        {
+            const uint64 requestID = ++_lastRequestID;
+            if ( _bDropReads == SW_FALSE )
+                push( slot, requestID, LocalStoreOperation::Read, LocalStoreResult::NotFound );
+            return requestID;
+        }
+        uint64 submitWrite( string_view slot, vector<uint8> /*bytes*/, const LocalStoreWriteParams& /*params*/ ) override
+        {
+            ++_rWriteCount;
+            const uint64 requestID = ++_lastRequestID;
+            push( slot, requestID, LocalStoreOperation::Write, LocalStoreResult::IOError );
+            return requestID;
+        }
+        uint64 submitErase( string_view /*slot*/ ) override { return ++_lastRequestID; }
+        uint64 submitList( string_view /*groupPrefix*/ ) override { return ++_lastRequestID; }
+        int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override
+        {
+            const int32 count = static_cast<int32>( _listCompletion.size() );
+            for ( LocalStoreCompletion& completion : _listCompletion )
+            {
+                outListCompletion.push_back( std::move( completion ) );
+            }
+            _listCompletion.clear();
+            return count;
+        }
+        int32 getPendingCount() const override { return static_cast<int32>( _listCompletion.size() ); }
+        void  shutdown() override {}
+
+    private:
+        void push( string_view slot, uint64 requestID, LocalStoreOperation operation, LocalStoreResult result )
+        {
+            LocalStoreCompletion& completion = _listCompletion.emplace_back();
+            completion._slot                 = string( slot );
+            completion._requestID            = requestID;
+            completion._operation            = operation;
+            completion._result               = result;
+        }
+
+    private:
+        vector<LocalStoreCompletion> _listCompletion;
+        int32&                       _rWriteCount;
+        uint64                       _lastRequestID{ 0 };
+        uint8                        _bDropReads : 1;
+    };
 } // namespace
+
+/** @brief [LocalPlatformServicesTest] 쓰기가 잇달아 지면 `kMaxWriteRetries` 번까지만 다시 쓰고 멈춘다. 다음 바뀜은 다시 쓴다(예전에는 완료마다 다시 쓰고 경고를 쌓았다) */
+SW_TEST_CASE( LocalPlatformServicesTest, PersistentWriteFailureStopsRetrying )
+{
+    SW_EXPECT_LOG( "LocalPlatformServices.SlotNotSaved" );
+    SW_EXPECT_LOG( "LocalPlatformServices.SlotWritesGaveUp" );
+    int32                 writeCount = 0;
+    LocalPlatformServices platform{ make_unique<FailingWriteStore>( writeCount, false ) };
+    SW_REQUIRE_TRUE( platform.setStat( "kills", 1 ) );
+    for ( int32 frame = 0; frame < 10; ++frame )
+    {
+        platform.update();
+    }
+    SW_EXPECT_EQUAL( static_cast<int32>( LocalPlatformServices::kMaxWriteRetries ), writeCount ); // 첫 쓰기 + 다시 쓰기 둘
+    SW_REQUIRE_TRUE( platform.setStat( "kills", 2 ) );
+    platform.update();
+    platform.update();
+    SW_EXPECT_EQUAL( static_cast<int32>( LocalPlatformServices::kMaxWriteRetries ) + 1, writeCount );
+}
+
+/** @brief [LocalPlatformServicesTest] 저장소가 읽기 답을 잃으면(남은 일 0) 기다리지 않고 읽지 못한 슬롯으로 본다 — 그 실행은 그 슬롯을 쓰지 않는다 */
+SW_TEST_CASE( LocalPlatformServicesTest, DroppedReadIsAnIOError )
+{
+    SW_EXPECT_LOG( "LocalPlatformServices.SlotReadLost" );
+    SW_EXPECT_LOG( "LocalPlatformServices.SlotUnreadable" );
+    int32                 writeCount = 0;
+    LocalPlatformServices platform{ make_unique<FailingWriteStore>( writeCount, true ) };
+    SW_REQUIRE_TRUE( platform.unlockAchievement( "first_blood" ) );
+    SW_REQUIRE_TRUE( platform.setStat( "kills", 1 ) );
+    platform.update();
+    SW_EXPECT_EQUAL( 0, writeCount );
+}
 
 /** @brief [LocalPlatformServicesTest] 푼 업적과 통계는 `update` 뒤 다음 실행이 이어 읽는다. 이미 푼 업적을 다시 풀어도 하나다 */
 SW_TEST_CASE( LocalPlatformServicesTest, ProgressSurvivesARestart )

@@ -140,6 +140,15 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     maxPorts._descriptor._portCount = static_cast<uint8>( sw::ServerDescriptor::kMaxPortCount );
     SW_REQUIRE_TRUE( sw::ServerRecord::makeValue( maxPorts, value ) );
     SW_EXPECT_TRUE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
+    // 칸마다는 범위 안이어도 끝 포트가 65535 를 넘으면 읽지 않는다 — 읽으면 `pickShardPort` 가 낮은 포트로 감긴다
+    sw::ServerStatus pastPortRange = maxPorts;
+    pastPortRange._descriptor._port = static_cast<uint16>( sw::constant::network::kMaxPort - sw::ServerDescriptor::kMaxPortCount + 2 );
+    SW_REQUIRE_TRUE( sw::ServerRecord::makeValue( pastPortRange, value ) );
+    SW_EXPECT_FALSE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
+    pastPortRange._descriptor._port = static_cast<uint16>( sw::constant::network::kMaxPort - sw::ServerDescriptor::kMaxPortCount + 1 ); // 끝이 65535 이면 읽는다
+    SW_REQUIRE_TRUE( sw::ServerRecord::makeValue( pastPortRange, value ) );
+    SW_EXPECT_TRUE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
+    SW_EXPECT_FALSE( sw::ServerDescriptor::isValidPortRange( 0, 0 ) );
 
     sw::ServerStatus unknownState = status;
     unknownState._state           = sw::ServerState::Count;

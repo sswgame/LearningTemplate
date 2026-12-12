@@ -150,6 +150,35 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
     SW_EXPECT_EQUAL( size_t( 2 ), pLayered->_collision._listLayer.size() );
 }
 
+/** @brief [CameraPresetCatalogTest] 결함: 축 하나라도 boundsMin 이 boundsMax 보다 크거나 zoomMax 가 zoomMin 보다 작은 `<Confiner>` 를 받아 카메라가 상자 밖 모서리에 박혔다. 이제 파일째 거절한다 */
+SW_TEST_CASE( CameraPresetCatalogTest, InvertedConfinerRangesAreErrors )
+{
+    SW_EXPECT_LOG( "CameraPreset.ConfinerBoundsInverted" );
+    SW_EXPECT_LOG( "CameraPreset.ConfinerZoomMaxBelowZoomMin" );
+    SW_EXPECT_LOG( "CameraPreset.PresetInvalidFieldsSkipped" );
+    CameraPresetCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="boxed">
+        <View mode="OrthoTopDown" pitch="60" yaw="0" distance="30" offset="0,0,0"/>
+        <Confiner bounds="true" boundsMin="0,0,64" boundsMax="64,0,0"/>
+    </Preset>
+    <Preset id="zoomed">
+        <View mode="OrthoTopDown" pitch="60" yaw="0" distance="30" offset="0,0,0"/>
+        <Confiner zoomMin="90" zoomMax="12"/>
+    </Preset>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="boxed">
+        <View mode="OrthoTopDown" pitch="60" yaw="0" distance="30" offset="0,0,0"/>
+        <Confiner zoomMin="12" zoomMax="90" bounds="true" boundsMin="0,0,0" boundsMax="64,0,64"/>
+    </Preset>
+</CameraPresetCatalog>)",
+                                                  "test.cameras.xml" ) );
+}
+
 namespace CameraDirectorTestUtil
 {
     /** @brief 선택 프리셋 둘과 조준 · 실내 상황(실내가 우선순위가 높고 `*` 줄을 가진다)입니다. */

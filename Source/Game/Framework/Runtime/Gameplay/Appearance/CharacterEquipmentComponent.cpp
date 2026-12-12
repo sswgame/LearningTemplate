@@ -168,10 +168,9 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
     {
         GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
+        BitWriter         bytes;
+        if ( pOwner == nullptr || command.write( bytes ) == false )
             return nullopt;
-        BitWriter bytes;
-        command.write( bytes );
         optional<InventoryCommandResult> result = nullopt;
         (void)ControlSystem::acceptCommand( *pOwner, bytes, [this, &command, &result]( const AcceptedGameCommand& /*accepted*/ )
         { result = runCommand( command ); } );

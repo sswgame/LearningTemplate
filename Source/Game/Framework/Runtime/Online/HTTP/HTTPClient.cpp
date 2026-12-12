@@ -93,7 +93,7 @@ namespace sw
             failImmediately( requestID, "the request has no URL (only https, or plain http to a loopback host in a development build, is taken)" );
             return requestID;
         }
-        if ( static_cast<int32>( _mapCall.size() ) >= _settings->_maxConcurrentRequests )
+        if ( countPendingLocked() >= _settings->_maxConcurrentRequests )
         {
             failImmediately( requestID, "too many requests in flight" );
             return requestID;
@@ -263,7 +263,13 @@ namespace sw
     int32 HTTPClient::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        int32             count = static_cast<int32>( _listResolvingCall.size() );
+        return countPendingLocked();
+    }
+
+    int32 HTTPClient::countPendingLocked() const
+    {
+        // 끝났지만 닫힘 콜백을 기다리는 연결(id 0)은 세지 않는다
+        int32 count = static_cast<int32>( _listResolvingCall.size() );
         for ( const auto& [packed, call] : _mapCall )
         {
             (void)packed;

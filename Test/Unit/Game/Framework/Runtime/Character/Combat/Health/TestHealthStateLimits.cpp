@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 // 결함: 상태 바이트의 값이 최대를 넘어도 받아 체력 · 자원이 그릇보다 많은 채로 복원됐다 - 키트마다 손으로 막던 것을 읽기 입구에서 막는다.
 SW_TEST_CASE( HealthStateLimitsTest, VitalityRefusesHealthAboveItsMaximum )
 {
@@ -38,6 +40,36 @@ SW_TEST_CASE( HealthStateLimitsTest, VitalityRefusesHealthAboveItsMaximum )
     SW_REQUIRE_TRUE( shieldLowered.initialize( noShield ) );
     sw::Archive readingShield( archive.getData(), archive.getSize() );
     SW_EXPECT_FALSE( shieldLowered.readState( readingShield ) );
+}
+
+// 결함: 음수를 0 으로 자르던 `max( 0, amount )` 가 NaN 을 그대로 넘겨 체력 · 실드가 NaN 이 되고(다시는 죽지 않는다), `heal( NaN )` 은 `amount <= 0` 을 지나 가득 채웠다.
+SW_TEST_CASE( HealthStateLimitsTest, NaNAmountsChangeNothing )
+{
+    const float32   nan = std::numeric_limits<float32>::quiet_NaN();
+    sw::HealthRules settings;
+    settings._maxHealth = 100.0f;
+    settings._maxShield = 10.0f;
+    sw::HealthStateMachine health;
+    SW_REQUIRE_TRUE( health.initialize( settings ) );
+    const float32 shieldBefore = health.getShield();
+
+    (void)health.applyDamage( nan, nan );
+    SW_EXPECT_EQUAL( health.getHealth(), 100.0f );
+    SW_EXPECT_EQUAL( health.getShield(), shieldBefore );
+
+    (void)health.applyDamage( 50.0f );
+    const float32 hurt = health.getHealth();
+    SW_REQUIRE_TRUE( hurt < 100.0f );
+    SW_EXPECT_EQUAL( health.heal( nan ), 0.0f );
+    SW_EXPECT_EQUAL( health.getHealth(), hurt );
+    SW_EXPECT_EQUAL( health.addShield( nan ), 0.0f );
+
+    health.setMaxHealth( nan, true );
+    SW_EXPECT_EQUAL( health.getSettings()._maxHealth, 100.0f );
+    SW_EXPECT_EQUAL( health.getHealth(), hurt );
+
+    (void)health.applyDamage( 1000.0f );
+    SW_EXPECT_FALSE( health.isAlive() );
 }
 
 SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesValueAboveItsMaximum )

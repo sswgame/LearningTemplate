@@ -68,13 +68,22 @@ namespace sw
 
     bool TimingJudge::hasExpired( float32 targetTime, float32 now ) const
     {
-        if ( _listWindow.empty() )
-            return now - _offset > targetTime;
-        return now - _offset - targetTime > _listWindow.back()._lateWidthSeconds.toSecondsFloat32() * _scale;
+        // 창은 두 폭의 합으로 줄 세웠다. 이른 쪽 · 늦은 쪽을 따로 둔 창이면 맨 뒤 창의 늦은 폭이 가장 넓지 않을 수 있어 한 쪽씩 가장 넓은 것을 본다.
+        Duration widestLate = Duration::zero();
+        for ( const TimingWindow& window : _listWindow )
+        {
+            widestLate = MathUtil::max( widestLate, window._lateWidthSeconds );
+        }
+        return now - _offset - targetTime > widestLate.toSecondsFloat32() * _scale;
     }
 
     float32 TimingJudge::getEarliestWidth() const
     {
-        return _listWindow.empty() ? 0.0f : _listWindow.back()._earlyWidthSeconds.toSecondsFloat32() * _scale;
+        Duration widestEarly = Duration::zero();
+        for ( const TimingWindow& window : _listWindow )
+        {
+            widestEarly = MathUtil::max( widestEarly, window._earlyWidthSeconds );
+        }
+        return widestEarly.toSecondsFloat32() * _scale;
     }
 } // namespace sw

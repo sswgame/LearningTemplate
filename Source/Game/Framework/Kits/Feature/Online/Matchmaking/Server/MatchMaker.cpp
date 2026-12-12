@@ -98,7 +98,8 @@ namespace sw
 
     bool MatchMaker::isBackfillShapeValid( const MatchModeDef& mode, const MatchBackfillRequest& request )
     {
-        const bool bShapeOk = request._modeID == mode._modeID && static_cast<int32>( request._listOpenSlot.size() ) == mode._teamCount && request._matchID != 0;
+        const bool bShapeOk = request._modeID == mode._modeID && static_cast<int32>( request._listOpenSlot.size() ) == mode._teamCount && request._matchID != 0 &&
+                              ServerDescriptor::isValidPortRange( request._port, request._portCount ); // 채운 사람의 포트를 `pickShardPort` 가 고른다
         if ( bShapeOk == false )
             return false;
         for ( const int32 openSlot : request._listOpenSlot )

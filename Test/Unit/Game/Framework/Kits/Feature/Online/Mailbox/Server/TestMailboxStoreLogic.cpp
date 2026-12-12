@@ -164,6 +164,29 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 12 ) );
 }
 
+/**
+ * @brief [MailboxStoreLogicTest] 만료 색인 머리에 정리할 수 없는 줄(깨진 키)이 상한만큼 있어도 뒤의 만료를 정리하고, 정리할 것이 더 없으면 `_bMore` 를 켜지 않는다
+ * @details 변이: 앞 `maxCount` 개만 읽으면(옛 코드) 상한 1 의 회차를 깨진 줄이 채워 받은 우편을 영영 지우지 못하고, 쪽이 가득 찼다며 `_bMore` 로 매 틱 다시 돈다.
+ */
+SW_TEST_CASE( MailboxStoreLogicTest, SweepSkipsStuckHeadEntries )
+{
+    MemoryServiceDatabase database;
+    const FixedCapPolicy  policy{ 0 };
+    const string          mailKey = sendReward( database, "reward.stuck", "gold", 5 );
+    SW_REQUIRE_TRUE( claim( database, kRecipient, mailKey, policy ) == MailboxResult::Ok );
+    ServiceTransaction stuck;
+    stuck.put( ServiceMail::getExpiryTable(), "!malformed" ); // `!` 는 시각 키보다 앞에 놓인다
+    SW_REQUIRE_TRUE( database.commit( stuck ) == ServiceStoreResult::Ok );
+
+    MailboxSweepStats stats;
+    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 1000 ) + kClaimed, 1, stats );
+    SW_EXPECT_EQUAL( stats._removedCount, 1 );
+    SW_EXPECT_EQUAL( stats._failedCount, 1 );
+    SW_EXPECT_TRUE( stats._bMore == SW_FALSE );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
+    SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 1 ); // 깨진 줄은 남는다
+}
+
 /** @brief [MailboxStoreLogicTest] 받은 우편을 사용자가 지우면 보관 기간 색인도 함께 지워진다. 보관 기간이 없는 수령은 거절된다(설정 필수 값) */
 SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
 {

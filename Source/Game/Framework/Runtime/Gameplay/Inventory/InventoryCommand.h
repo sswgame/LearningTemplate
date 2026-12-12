@@ -61,6 +61,8 @@ namespace sw
     struct SW_GAME_API InventoryCommand
     {
         static constexpr int32 kNoSlot = -1;
+        /** @brief 이름 칸 하나의 바이트 상한입니다. `read` 가 이보다 긴 이름을 거절하므로 `write` 도 쓰지 않는다. */
+        static constexpr int32 kMaxNameBytes = 64;
 
         hashed_string        _equipSlot{};         ///< `Equip` · `Unequip` · `SetCustomization` 의 장비 칸 이름
         hashed_string        _itemID{};            ///< `Give` 의 아이템 id, `Craft` 의 레시피 id, `Buy` 의 상품 id
@@ -83,8 +85,11 @@ namespace sw
          */
         [[nodiscard]] InventoryCommandResult apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outListDropped ) const;
 
-        /** @brief 리플레이 명령 트랙에 싣습니다(`ControlSystem::acceptCommand`). */
-        void write( BitWriter& writer ) const;
+        /**
+         * @brief 리플레이 명령 트랙에 싣습니다(`ControlSystem::acceptCommand`).
+         * @return 이름 칸이 `kMaxNameBytes` 를 넘으면 오류를 남기고 아무것도 쓰지 않은 채 false 입니다. 부르는 쪽은 명령을 적용하지 않는다(재생이 그 바이트를 읽지 못해 갈린다).
+         */
+        [[nodiscard]] bool write( BitWriter& writer ) const;
         /** @brief `write` 의 바이트를 읽습니다. 넘침이거나 종류가 범위 밖이면 false 이고 값은 그대로입니다. 칸 · 수량 검사는 `validate` 가 한다. */
         [[nodiscard]] bool read( BitReader& reader );
     };

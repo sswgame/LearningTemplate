@@ -944,6 +944,7 @@ namespace sw::editor
         float3   eye{};
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
         (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, _previewState._listPickLine );
+        dropStalePickLayer();
         if ( _bBodyPicking == SW_FALSE )
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "PickActiveHint" ) );
@@ -1000,6 +1001,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SkinLayersEmpty" ) );
             return;
         }
+        dropStalePickLayer();
         // 목록 뒤가 위다 — 위층부터 그려 위가 위에 보이게 한다.
         for ( size_t reverse = state._listLayer.size(); reverse > 0; --reverse )
         {
@@ -1056,8 +1058,9 @@ namespace sw::editor
                 const bool bPlacing = _bBodyPicking == SW_TRUE && _bodyPickLayer == index;
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, EditorWidth::measured( ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x ) } ) )
                 {
-                    _bBodyPicking  = bPlacing ? SW_FALSE : SW_TRUE;
-                    _bodyPickLayer = bPlacing ? constant::invalid_index::kUint32 : index;
+                    _bBodyPicking    = bPlacing ? SW_FALSE : SW_TRUE;
+                    _bodyPickLayer   = bPlacing ? constant::invalid_index::kUint32 : index;
+                    _bodyPickLayerID = bPlacing ? hashed_string{} : value._layer;
                 }
                 if ( index == 0 || reverse == state._listLayer.size() )
                     EditorAutomationMarks::record( "charactereditor.body.placeLayer" );

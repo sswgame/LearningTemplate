@@ -73,7 +73,6 @@ namespace sw::editor
         , _newNotifyName{ "Notify" }
         , _previousScrubTime{ 0.0f }
         , _timelineState{}
-        , _selectedNotify{ EditorTimelinePress::kNoIndex }
     {
     }
 
@@ -106,22 +105,23 @@ namespace sw::editor
             {
                 const PairedAnimationNotifyDef& notify = content._listNotify[notifyIndex];
                 if ( notify._role == role._name )
-                    outListKey.emplace_back( static_cast<float64>( notify._time ), static_cast<int32>( notifyIndex ) == _panel._selectedNotify );
+                    outListKey.emplace_back( static_cast<float64>( notify._time ), static_cast<int32>( notifyIndex ) == _panel._model.getSelectedNotify() );
             }
         }
 
         void onRowPressed( int32 row, const EditorTimelinePress& press ) override
         {
             // 키가 아닌 곳을 누르면 고름을 풀고, 공유 시각을 옮기는 것은 위젯 결과(패널)가 한다.
-            _panel._selectedNotify = press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : EditorTimelinePress::kNoIndex;
+            _panel._model.selectNotify( press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : EditorTimelinePress::kNoIndex );
         }
 
         void onKeysMoved( float64 delta ) override
         {
             const vector<PairedAnimationNotifyDef>& listNotify = _panel._model.getContent()._listNotify;
-            if ( _panel._selectedNotify < 0 || static_cast<size_t>( _panel._selectedNotify ) >= listNotify.size() )
+            const int32                             selected   = _panel._model.getSelectedNotify();
+            if ( selected < 0 )
                 return;
-            const uint32  notifyIndex = static_cast<uint32>( _panel._selectedNotify );
+            const uint32  notifyIndex = static_cast<uint32>( selected );
             const float32 time        = MathUtil::clamp( listNotify[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, _panel._model.getContent()._duration.toSecondsFloat32() );
             _panel.reportEdit( _panel._model.setNotifyTime( notifyIndex, time ) );
         }
@@ -401,10 +401,7 @@ namespace sw::editor
                 removeIndex = notifyIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
-        {
             reportEdit( _model.removeNotify( removeIndex ) );
-            _selectedNotify = EditorTimelinePress::kNoIndex; // 뒤 알림의 번호가 당겨진다
-        }
 
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewNotify" ), _newNotifyName );

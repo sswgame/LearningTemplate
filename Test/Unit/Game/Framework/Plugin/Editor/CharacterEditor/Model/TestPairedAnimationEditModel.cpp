@@ -37,3 +37,27 @@ SW_TEST_CASE( PairedAnimationEditModelTest, DragIsOneUndoStep )
     SW_EXPECT_TRUE( before == model.getContent()._duration );
     SW_EXPECT_FALSE( model.isUnsaved() );
 }
+
+// 고른 알림은 번호라, 새 문서를 읽거나 알림을 지운 뒤에도 남으면 고르지 않은 키가 강조된다.
+SW_TEST_CASE( PairedAnimationEditModelTest, LoadAndRemoveClearNotifySelection )
+{
+    constexpr const utf8*    kAsset = "common/animation/bow_shoot.pairedanim.xml"; // 알림 ReleaseArrow 하나
+    CommandStack             modelStack{ kTestLimit };
+    PairedAnimationEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._listNotify.size() );
+    SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
+
+    model.selectNotify( 1 ); // 범위 밖은 고름을 푼다
+    SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
+    model.selectNotify( 0 );
+    SW_EXPECT_EQUAL( 0, model.getSelectedNotify() );
+    SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ToolAssetLoadResult::Loaded );
+    SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
+
+    model.selectNotify( 0 );
+    SW_REQUIRE_TRUE( model.removeNotify( 0 ).has_value() );
+    SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
+    SW_REQUIRE_TRUE( modelStack.undo() ); // 되돌려 알림이 돌아와도 고름은 풀린 채다
+    SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
+}
