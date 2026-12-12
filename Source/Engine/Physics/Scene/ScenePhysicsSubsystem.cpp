@@ -29,8 +29,7 @@
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/Component/BoxCollider2DComponent.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/Component/RigidBody2DComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/Physics/Component/RigidBodyBaseComponent.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
@@ -674,22 +673,22 @@ namespace sw
         _pFloor->_moves.untrack( pComponent->getTransformSlot(), pComponent );
     }
 
-    void ScenePhysicsSubsystem::registerBodyOwner( RigidBodyComponent& owner )
+    void ScenePhysicsSubsystem::registerBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner )
     {
         ScenePhysicsInternal::registerOwner( _listBodyPoseSlot3D, owner );
     }
 
-    void ScenePhysicsSubsystem::registerBodyOwner( RigidBody2DComponent& owner )
+    void ScenePhysicsSubsystem::registerBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner )
     {
         ScenePhysicsInternal::registerOwner( _listBodyPoseSlot2D, owner );
     }
 
-    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyComponent& owner )
+    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner )
     {
         ScenePhysicsInternal::unregisterOwner( _listBodyPoseSlot3D, owner );
     }
 
-    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBody2DComponent& owner )
+    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner )
     {
         ScenePhysicsInternal::unregisterOwner( _listBodyPoseSlot2D, owner );
     }

@@ -1,0 +1,657 @@
+#include "pch.h"
+
+#include "Engine/Physics/Component/RigidBodyBaseComponent.h"
+
+#include "Core/Hash/Hash.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/Physics/IPhysicsScene.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 3D · 2D 몸통이 갈리는 자리입니다. 바디 자세 형식(벡터 · 회전)으로 오버로드하고, 형식이 같은 자리는 `kPlanar` 로 가른다. */
+        struct RigidBodyBaseComponentInternal
+        {
+            template <typename TDimension>
+            static constexpr bool kPlanar = std::is_same_v<TDimension, PhysicsDimension2D>;
+
+            template <typename TDimension>
+            static IPhysicsScene<TDimension>* getScene( ScenePhysicsSubsystem& physics )
+            {
+                if constexpr ( kPlanar<TDimension> )
+                    return physics.getScene2D();
+                else
+                    return physics.getScene3D();
+            }
+
+            template <typename TDimension>
+            static IPhysicsScene<TDimension>* findScene( const ScenePhysicsSubsystem& physics )
+            {
+                if constexpr ( kPlanar<TDimension> )
+                    return physics.findScene2D();
+                else
+                    return physics.findScene3D();
+            }
+
+            /** @brief 바깥이 바꾼 몫 중 바디 자리의 것입니다. 2D 는 평면 몫만 본다(깊이(Z)만 바꾸는 정렬은 바디를 옮기지 않는다). */
+            template <typename TDimension>
+            static bool hasPositionChange( const PhysicsTransformChange& change )
+            {
+                if constexpr ( kPlanar<TDimension> )
+                    return change.hasPlanePosition();
+                else
+                    return change.hasPosition();
+            }
+
+            /** @brief 바깥이 바꾼 몫 중 바디 회전의 것입니다. 2D 는 Z 둘레 각만 본다(뒤집기(Y 회전)는 바디를 돌리지 않는다). */
+            template <typename TDimension>
+            static bool hasRotationChange( const PhysicsTransformChange& change )
+            {
+                if constexpr ( kPlanar<TDimension> )
+                    return change.hasPlaneAngle();
+                else
+                    return change.hasRotation();
+            }
+
+            static void toBodyPose( const float3& worldPosition, const quaternion& worldRotation, float3& outPosition, quaternion& outRotation )
+            {
+                outPosition = worldPosition;
+                outRotation = worldRotation;
+            }
+
+            static void toBodyPose( const float3& worldPosition, const quaternion& worldRotation, float2& outPosition, float32& outAngle )
+            {
+                outPosition = float2{ worldPosition._x, worldPosition._y };
+                outAngle    = PhysicsComponent::getAngle2D( worldRotation );
+            }
+
+            /** @brief 월드 원점 이동량을 바디 자리 형식으로 돌립니다(2D 는 평면 몫). */
+            static void toBodyVector( const float3& delta, float3& outShift ) { outShift = delta; }
+            static void toBodyVector( const float3& delta, float2& outShift ) { outShift = float2{ delta._x, delta._y }; }
+
+            /** @brief 바디 자리를 월드 자리로 돌립니다. 2D 는 Z 가 트랜스폼의 것이다(변경 번호가 같으면 지난번에 읽은 값 그대로). */
+            static float3 toWorldPosition( const float3& position, const float3& cached )
+            {
+                (void)cached;
+                return position;
+            }
+
+            static float3 toWorldPosition( const float2& position, const float3& cached ) { return float3{ position._x, position._y, cached._z }; }
+
+            /** @brief 바디 회전을 월드 회전으로 돌립니다. 2D 는 지금 월드 회전에서 Z 축 둘레 각만 바꾼다(다른 축 회전은 2D 물리가 모른다). */
+            static quaternion toWorldRotation( const quaternion& rotation, const quaternion& cached )
+            {
+                (void)cached;
+                return rotation;
+            }
+
+            static quaternion toWorldRotation( float32 angle, const quaternion& cached )
+            {
+                const float32    currentAngle = PhysicsComponent::getAngle2D( cached );
+                const quaternion delta        = PhysicsComponent::makeRotation2D( angle - currentAngle );
+                return delta * cached;
+            }
+
+            static quaternion interpolateRotation( const quaternion& from, const quaternion& to, float32 weight ) { return quaternion::slerp( from, to, weight ); }
+            static float32    interpolateRotation( float32 from, float32 to, float32 weight ) { return MathUtil::lerpAngle( from, to, weight ); }
+
+            static bool isAngularAtRest( const float3& angular ) { return angular.getLengthSquared() == 0.0f; }
+            static bool isAngularAtRest( float32 angular ) { return angular == 0.0f; }
+            static bool hasTorque( const float3& torque ) { return torque.getLengthSquared() > 0.0f; }
+            static bool hasTorque( float32 torque ) { return torque != 0.0f; }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    template <typename TDimension>
+    RigidBodyMotion<TDimension>::RigidBodyMotion( RigidBodyBaseComponent& owner )
+        : _worldRotation{}
+        , _kinematicStartRotation{}
+        , _kinematicTargetRotation{}
+        , _owner{ owner }
+        , _pPosePage{ nullptr }
+        , _worldPosition{}
+        , _worldScale{ 1.0f, 1.0f, 1.0f }
+        , _kinematicStartPosition{}
+        , _kinematicTargetPosition{}
+        , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
+        , _appliedBodyType{ PhysicsBodyType::Dynamic }
+        , _bRestPoseWritten{ SW_FALSE }
+    {
+        _poseSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage );
+    }
+
+    template <typename TDimension>
+    RigidBodyMotion<TDimension>::~RigidBodyMotion()
+    {
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().freeSlot( _poseSlot );
+    }
+
+    template <typename TDimension>
+    PhysicsBodyHandle RigidBodyMotion<TDimension>::getBodyHandle() const
+    {
+        return _pPosePage->_arrBody[getPoseIndex()];
+    }
+
+    template <typename TDimension>
+    typename RigidBodyMotion<TDimension>::Scene* RigidBodyMotion<TDimension>::findScene() const
+    {
+        const ScenePhysicsSubsystem* pPhysics = _owner.getScenePhysics();
+        return pPhysics != nullptr ? RigidBodyBaseComponentInternal::findScene<TDimension>( *pPhysics ) : nullptr;
+    }
+
+    template <typename TDimension>
+    typename RigidBodyMotion<TDimension>::Vector RigidBodyMotion<TDimension>::getLinearVelocity() const
+    {
+        return _pPosePage->_arrLinearVelocity[getPoseIndex()];
+    }
+
+    template <typename TDimension>
+    typename RigidBodyMotion<TDimension>::Angular RigidBodyMotion<TDimension>::getAngularVelocity() const
+    {
+        return _pPosePage->_arrAngularVelocity[getPoseIndex()];
+    }
+
+    template <typename TDimension>
+    float32 RigidBodyMotion<TDimension>::getBodyMass() const
+    {
+        const Scene* pScene = findScene();
+        return pScene != nullptr ? pScene->getBodyMass( getBodyHandle() ) : 0.0f;
+    }
+
+    template <typename TDimension>
+    bool RigidBodyMotion<TDimension>::isSleeping() const
+    {
+        const Scene* pScene = findScene();
+        return pScene != nullptr && pScene->isBodySleeping( getBodyHandle() );
+    }
+
+    template <typename TDimension>
+    SpinLock& RigidBodyMotion<TDimension>::getCommandLock() const
+    {
+        return _pPosePage->_arrCommandLock[getPoseIndex()];
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::addForce( const Vector& force )
+    {
+        _pPosePage->editCommand( getPoseIndex(), [&force]( PhysicsBodyCommand<TDimension>& command )
+        { command._force += force; } );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::addImpulse( const Vector& impulse )
+    {
+        _pPosePage->editCommand( getPoseIndex(), [&impulse]( PhysicsBodyCommand<TDimension>& command )
+        { command._impulse += impulse; } );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::addTorque( const Angular& torque )
+    {
+        _pPosePage->editCommand( getPoseIndex(), [&torque]( PhysicsBodyCommand<TDimension>& command )
+        { command._torque += torque; } );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::setLinearVelocity( const Vector& velocity )
+    {
+        _pPosePage->editCommand( getPoseIndex(), [&velocity]( PhysicsBodyCommand<TDimension>& command )
+        {
+            command._linearVelocity     = velocity;
+            command._bSetLinearVelocity = true;
+        } );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::setAngularVelocity( const Angular& velocity )
+    {
+        _pPosePage->editCommand( getPoseIndex(), [&velocity]( PhysicsBodyCommand<TDimension>& command )
+        {
+            command._angularVelocity     = velocity;
+            command._bSetAngularVelocity = true;
+        } );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::wake()
+    {
+        _pPosePage->editCommand( getPoseIndex(), []( PhysicsBodyCommand<TDimension>& command )
+        { command._bWake = true; } );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::resetMotion()
+    {
+        if ( _owner._bodyType != PhysicsBodyType::Dynamic )
+            return;
+        setLinearVelocity( Vector{} );
+        setAngularVelocity( Angular{} );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::serializeState( StateIO& io, const FormatDesc& format )
+    {
+        Vector     linear      = getLinearVelocity();
+        Angular    angular     = getAngularVelocity();
+        const bool bAtRest     = linear.getLengthSquared() == 0.0f && RigidBodyBaseComponentInternal::isAngularAtRest( angular );
+        const bool bNoVelocity = _owner._bodyType != PhysicsBodyType::Dynamic || bAtRest;
+        if ( io.isWriting() && bNoVelocity )
+            return; // 멈춘 바디는 실을 것이 없다 — 큰 씬의 정적 바디마다 칸을 쓰지 않는다
+        io.header( format );
+        io.value( linear );
+        io.value( angular );
+        if ( io.isWriting() )
+            return;
+        io.end();
+        if ( io.isOk() == false )
+            return;
+        setLinearVelocity( linear );
+        setAngularVelocity( angular );
+        // 바디가 서기 전에 다시 떠도 같은 값이게 지금 값 칸에도 둔다.
+        _pPosePage->_arrLinearVelocity[getPoseIndex()]  = linear;
+        _pPosePage->_arrAngularVelocity[getPoseIndex()] = angular;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::foldStateHash( Hasher& inoutBuilder ) const
+    {
+        // 속도는 동적 바디만 상태다. 키네마틱 속도는 트랜스폼의 자세 열에서 백엔드가 낸 결과라 백엔드 부동소수 잡음(회전판 각속도의 아랫자리)만 실어
+        // 키 복원 뒤 재생이 갈렸다. 키네마틱이 정말 다르게 움직이면 그 위의 동적 바디 해시가 잡는다(직렬화 `serializeState` 도 동적 바디 속도만 싣는다).
+        if ( _owner._bodyType != PhysicsBodyType::Dynamic )
+            return;
+        inoutBuilder.add( getLinearVelocity() );
+        inoutBuilder.add( getAngularVelocity() );
+    }
+
+    template <typename TDimension>
+    PhysicsBodyDesc<TDimension> RigidBodyMotion<TDimension>::makeBodyDesc( span<const ShapeDesc> listShape, const uint8 layer, const Vector& position, const Rotation& rotation,
+                                                                           const float3& scale ) const
+    {
+        PhysicsBodyDesc<TDimension> desc;
+        desc._listShape.reserve( listShape.size() );
+        for ( const ShapeDesc& shape : listShape )
+        {
+            desc._listShape.push_back( PhysicsComponent::makeScaledShape( shape, scale ) );
+        }
+        desc._position         = position;
+        desc._rotation         = rotation;
+        desc._userData         = _owner.getOwner()->getObjectID();
+        desc._material         = _owner._material;
+        desc._mass             = _owner._mass;
+        desc._linearDamping    = _owner._linearDamping;
+        desc._angularDamping   = _owner._angularDamping;
+        desc._gravityFactor    = _owner._gravityFactor;
+        desc._type             = _owner._bodyType;
+        desc._layer            = layer;
+        desc._bTrigger         = _owner._bTrigger;
+        desc._bContinuous      = _owner._bContinuous;
+        desc._bLockRotation    = _owner._bLockRotation;
+        desc._bAllowTypeChange = true; // 컴포넌트는 플레이 중에 종류를 바꿀 수 있다(문이 부서져 떨어진다)
+        return desc;
+    }
+
+    template <typename TDimension>
+    typename RigidBodyMotion<TDimension>::Scene* RigidBodyMotion<TDimension>::beginFrame( ScenePhysicsSubsystem& physics, span<const ShapeDesc> listShape )
+    {
+        if ( _owner.isSimulated() == false )
+        {
+            releaseBody( physics );
+            return nullptr;
+        }
+        Scene* pScene = RigidBodyBaseComponentInternal::getScene<TDimension>( physics );
+        if ( pScene == nullptr )
+            return nullptr;
+        if ( _owner.consumeRebuild() )
+            releaseBody( physics );
+
+        // 트랜스폼의 바깥 변화(코드 · 부모가 옮김)는 칸의 변경 번호로 안다 — 같으면 월드 행렬을 풀지 않는다(정적 · 잠든 바디 대부분).
+        PhysicsTransformChange       change = _owner.consumeTransformChange();
+        PhysicsBodyPage<TDimension>& page   = *_pPosePage;
+        const uint32                 index  = getPoseIndex();
+        PhysicsBodyHandle            body   = page._arrBody[index];
+        Vector                       position{};
+        Rotation                     rotation{};
+        // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysicsSubsystem::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
+        SW_ASSERT( body.isValid() == false || pScene->isBodyValid( body ) );
+        if ( body.isValid() == false )
+        {
+            if ( readWorldPose( position, rotation ) == false )
+                return nullptr; // 배율 0 — 바디를 만들지 않는다(`readWorldPose` 가 알렸다). 배율이 돌아오면 이 길로 만든다
+            createBody( physics, *pScene, listShape, position, rotation );
+            (void)_owner.consumeTeleport();
+            return page._arrBody[index].isValid() ? pScene : nullptr;
+        }
+
+        if ( _appliedBodyType != _owner._bodyType )
+        {
+            pScene->setBodyType( body, _owner._bodyType );
+            _appliedBodyType = _owner._bodyType;
+        }
+
+        const bool bTeleported = _owner.consumeTeleport();
+        if ( bTeleported )
+            change = PhysicsTransformChange::makeWhole();
+        const bool bMoved = change.hasChanged();
+        if ( bMoved && readWorldPose( position, rotation ) == false )
+        {
+            releaseBody( physics ); // 배율 0 — 셰이프를 지을 수 없어 시뮬레이션에서 뺀다. 배율이 돌아오면 다시 만든다
+            return nullptr;
+        }
+        if ( _owner.isShapeScaleStale( _worldScale ) )
+        {
+            body = applyScaledShape( physics, *pScene, listShape );
+            if ( body.isValid() == false )
+                return nullptr;
+        }
+        const bool bPositionChanged = RigidBodyBaseComponentInternal::hasPositionChange<TDimension>( change );
+        const bool bRotationChanged = RigidBodyBaseComponentInternal::hasRotationChange<TDimension>( change );
+        if ( _owner._bodyType == PhysicsBodyType::Kinematic && bTeleported == false )
+        {
+            // 목표는 트랜스폼이다 — 옮겨지지 않았으면 지난 목표가 곧 트랜스폼이다.
+            _kinematicStartPosition = page._arrCurrentPosition[index];
+            _kinematicStartRotation = page._arrCurrentRotation[index];
+            if ( bMoved )
+            {
+                _kinematicTargetPosition = position;
+                _kinematicTargetRotation = rotation;
+            }
+        }
+        else if ( bPositionChanged || bRotationChanged )
+        {
+            // 바깥이 쓰지 않은 몫은 시뮬레이션의 것이다 — 트랜스폼의 것은 두 스텝 사이를 그린 값이라 그것으로 옮기면 바디가 뒤로 간다. 보간도 쓴 몫만 끊는다.
+            if ( bPositionChanged == false )
+                position = page._arrCurrentPosition[index];
+            if ( bRotationChanged == false )
+                rotation = page._arrCurrentRotation[index];
+            pScene->setBodyTransform( body, position, rotation );
+            if ( bPositionChanged )
+                page.resetPosition( index, position );
+            if ( bRotationChanged )
+                page.resetRotation( index, rotation );
+            resetKinematic( position, rotation );
+        }
+        return pScene;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::applyPendingCommand( Scene& scene, const bool bKeepAwake )
+    {
+        const uint32                   index = getPoseIndex();
+        const PhysicsBodyHandle        body  = _pPosePage->_arrBody[index];
+        PhysicsBodyCommand<TDimension> command;
+        _pPosePage->editCommand( index, [&command]( PhysicsBodyCommand<TDimension>& pending )
+        {
+            command                      = pending;
+            pending._impulse             = Vector{};
+            pending._bSetLinearVelocity  = false;
+            pending._bSetAngularVelocity = false;
+            pending._bWake               = false;
+        } );
+        if ( command._bSetLinearVelocity )
+            scene.setLinearVelocity( body, command._linearVelocity );
+        if ( command._bSetAngularVelocity )
+            scene.setAngularVelocity( body, command._angularVelocity );
+        if ( command._impulse.getLengthSquared() > 0.0f )
+            scene.addImpulse( body, command._impulse );
+        if ( command._bWake || bKeepAwake )
+            scene.wakeBody( body ); // 잠든 바디는 힘을 받지 않는다
+    }
+
+    template <typename TDimension>
+    typename RigidBodyMotion<TDimension>::Scene* RigidBodyMotion<TDimension>::stepKinematic( const FixedStepContext& context )
+    {
+        ScenePhysicsSubsystem&  physics = context.getPhysics();
+        Scene*                  pScene  = RigidBodyBaseComponentInternal::findScene<TDimension>( physics );
+        const uint32            index   = getPoseIndex();
+        const PhysicsBodyHandle body    = _pPosePage->_arrBody[index];
+        if ( pScene == nullptr || body.isValid() == false )
+            return nullptr;
+        if ( _owner._bodyType == PhysicsBodyType::Kinematic )
+        {
+            // 서 있는 키네마틱 바디(목표가 지금 자리이고 지난 스텝에 잠들어 있었다)는 스텝마다 백엔드를 부르지 않는다. 지난 스텝에 깨어 있었으면
+            // 남은 속도를 0 으로 돌리려고 한 번 더 부른다.
+            const bool bResting = _kinematicStartPosition == _kinematicTargetPosition && _kinematicStartRotation == _kinematicTargetRotation &&
+                                  _pPosePage->_arrMovedStep[index] != physics.getStepCount();
+            if ( bResting )
+                return nullptr;
+            // 프레임의 새 자세까지를 스텝 수로 나눠 간다 — 스텝마다 같은 목표로 가면 첫 스텝에 다 가고 나머지는 서 있다.
+            const float32  fraction = static_cast<float32>( context.getStepIndex() + 1 ) / static_cast<float32>( context.getStepCount() );
+            const Vector   target   = Vector::lerp( _kinematicStartPosition, _kinematicTargetPosition, fraction );
+            const Rotation rotation = RigidBodyBaseComponentInternal::interpolateRotation( _kinematicStartRotation, _kinematicTargetRotation, fraction );
+            pScene->moveKinematic( body, target, rotation, context.getFixedDeltaTime().count() );
+            return nullptr;
+        }
+        return _owner._bodyType == PhysicsBodyType::Dynamic ? pScene : nullptr;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::pushDynamic( Scene& scene, const Vector* pExtraForce )
+    {
+        const uint32            index = getPoseIndex();
+        const PhysicsBodyHandle body  = _pPosePage->_arrBody[index];
+        Vector                  force{};
+        Angular                 torque{};
+        {
+            ScopedLock<SpinLock> lock{ _pPosePage->_arrCommandLock[index] };
+            force  = _pPosePage->_arrCommand[index]._force;
+            torque = _pPosePage->_arrCommand[index]._torque;
+        }
+        if ( pExtraForce != nullptr )
+            force = force + *pExtraForce;
+        if ( force.getLengthSquared() > 0.0f )
+            scene.addForce( body, force );
+        if ( RigidBodyBaseComponentInternal::hasTorque( torque ) )
+            scene.addTorque( body, torque );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::endFrame( const FixedStepContext& context )
+    {
+        ScenePhysicsSubsystem&       physics = context.getPhysics();
+        PhysicsBodyPage<TDimension>& page    = *_pPosePage;
+        const uint32                 index   = getPoseIndex();
+        // 힘 · 토크는 한 프레임짜리다.
+        page.editCommand( index, []( PhysicsBodyCommand<TDimension>& command )
+        {
+            command._force  = Vector{};
+            command._torque = Angular{};
+        } );
+        if ( page._arrBody[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )
+            return;
+        // 마지막 스텝에 잠들어 있었으면(움직인 바디 목록에 없었다) 보간할 사이가 없다. 그 자세를 한 번 쓴 뒤로는 깰 때까지 트랜스폼을 건드리지 않는다.
+        const bool bMovedLastStep = page._arrMovedStep[index] == physics.getStepCount();
+        if ( bMovedLastStep == false )
+        {
+            page.holdPose( index );
+            if ( _bRestPoseWritten )
+                return;
+        }
+        const float32    weight        = _owner._bInterpolate ? context.getAlpha() : 1.0f;
+        const Vector     position      = Vector::lerp( page._arrPreviousPosition[index], page._arrCurrentPosition[index], weight );
+        const Rotation   rotation      = RigidBodyBaseComponentInternal::interpolateRotation( page._arrPreviousRotation[index], page._arrCurrentRotation[index], weight );
+        const float3     worldPosition = RigidBodyBaseComponentInternal::toWorldPosition( position, _worldPosition );
+        const quaternion worldRotation = RigidBodyBaseComponentInternal::toWorldRotation( rotation, _worldRotation );
+        _bRestPoseWritten              = bMovedLastStep == false;
+        // 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
+        physics.queuePoseWrite( _owner, worldPosition, worldRotation, _worldScale );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::shiftOrigin( const float3& delta )
+    {
+        const uint32                 index = getPoseIndex();
+        PhysicsBodyPage<TDimension>& page  = *_pPosePage;
+        if ( page._arrBody[index].isValid() == false || _owner.absorbWorldOriginShift( delta ) == false )
+            return;
+        Vector shift{};
+        RigidBodyBaseComponentInternal::toBodyVector( delta, shift );
+        page._arrPreviousPosition[index] += shift;
+        page._arrCurrentPosition[index] += shift;
+        _kinematicStartPosition += shift;
+        _kinematicTargetPosition += shift;
+        // 변경 번호를 맞춰 트랜스폼을 다시 읽지 않으므로 읽어 둔 자리도 옮긴다. 2D 는 이 Z 로 자세를 쓴다.
+        _worldPosition += delta;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::restoreFromBody( const Scene& scene )
+    {
+        const uint32            index = getPoseIndex();
+        const PhysicsBodyHandle body  = _pPosePage->_arrBody[index];
+        if ( body.isValid() == false )
+            return;
+        Vector   position{};
+        Rotation rotation{};
+        if ( scene.getBodyTransform( body, position, rotation ) == false )
+            return;
+        // 강체 칸은 바디를 지은 자리(파생이면 주인이 세운 자리)를 든다. 키의 자세 · 속도로 맞추지 않으면 첫 스텝의 보간 · 잠든 바디의 자세 쓰기가 그 자리에서 출발한다.
+        _pPosePage->resetPose( index, position, rotation );
+        _pPosePage->_arrLinearVelocity[index]  = scene.getLinearVelocity( body );
+        _pPosePage->_arrAngularVelocity[index] = scene.getAngularVelocity( body );
+        _bRestPoseWritten                      = false;
+        if ( _owner._bodyType != PhysicsBodyType::Kinematic )
+            return;
+        _kinematicStartPosition = position;
+        _kinematicStartRotation = rotation;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::releaseBody( ScenePhysicsSubsystem& physics )
+    {
+        PhysicsBodyHandle& body = _pPosePage->_arrBody[getPoseIndex()];
+        if ( body.isValid() == false )
+            return;
+        physics.unregisterBodyOwner( *this );
+        Scene* pScene = RigidBodyBaseComponentInternal::findScene<TDimension>( physics );
+        if ( pScene != nullptr )
+            pScene->destroyBody( body );
+        body = PhysicsBodyHandle{};
+    }
+
+    template <typename TDimension>
+    uint32 RigidBodyMotion<TDimension>::getPoseIndex() const
+    {
+        return _poseSlot & PhysicsBodyPage<TDimension>::kSlotMask;
+    }
+
+    template <typename TDimension>
+    bool RigidBodyMotion<TDimension>::readWorldPose( Vector& outPosition, Rotation& outRotation )
+    {
+        if ( PhysicsComponent::readWorldPose( _owner, _worldPosition, _worldRotation, _worldScale ) == false )
+            return false;
+        RigidBodyBaseComponentInternal::toBodyPose( _worldPosition, _worldRotation, outPosition, outRotation );
+        return true;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::createBody( ScenePhysicsSubsystem& physics, Scene& scene, span<const ShapeDesc> listShape, const Vector& position, const Rotation& rotation )
+    {
+        const optional<uint8> layer = physics.resolveLayer( _owner._layer );
+        if ( layer.has_value() == false )
+            return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
+        const uint32 index          = getPoseIndex();
+        _pPosePage->_arrBody[index] = scene.createBody( makeBodyDesc( listShape, *layer, position, rotation, _worldScale ) );
+        if ( _pPosePage->_arrBody[index].isValid() )
+            _owner.markBodyCreated();
+        _pPosePage->resetPose( index, position, rotation );
+        _appliedBodyType = _owner._bodyType;
+        resetKinematic( position, rotation );
+        _bRestPoseWritten = false;
+        _owner.markShapeScale( _worldScale );
+        physics.registerBodyOwner( *this );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::resetKinematic( const Vector& position, const Rotation& rotation )
+    {
+        _kinematicStartPosition  = position;
+        _kinematicStartRotation  = rotation;
+        _kinematicTargetPosition = position;
+        _kinematicTargetRotation = rotation;
+    }
+
+    template <typename TDimension>
+    PhysicsBodyHandle RigidBodyMotion<TDimension>::applyScaledShape( ScenePhysicsSubsystem& physics, Scene& scene, span<const ShapeDesc> listShape )
+    {
+        // 셰이프는 지을 때 배율을 굽는다 — 바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작이 나므로 셰이프만 간다(감사 S-4).
+        const PhysicsBodyHandle body = _pPosePage->_arrBody[getPoseIndex()];
+        vector<ShapeDesc>       listScaled;
+        listScaled.reserve( listShape.size() );
+        for ( const ShapeDesc& shape : listShape )
+        {
+            listScaled.push_back( PhysicsComponent::makeScaledShape( shape, _worldScale ) );
+        }
+        if ( scene.setBodyShape( body, span<const ShapeDesc>{ listScaled.data(), listScaled.size() }, _owner._material, _owner._mass ) == false )
+        {
+            releaseBody( physics );
+            return PhysicsBodyHandle{};
+        }
+        _owner.markShapeScale( _worldScale );
+        return body;
+    }
+
+    template class SW_API RigidBodyMotion<PhysicsDimension3D>;
+    template class SW_API RigidBodyMotion<PhysicsDimension2D>;
+} // namespace sw
+
+namespace sw
+{
+    RigidBodyBaseComponent::RigidBodyBaseComponent( const float32 defaultDamping )
+        : PhysicsComponent{ PhysicsComponentPhase::Body }
+        , _linearDamping{ defaultDamping }
+        , _angularDamping{ defaultDamping }
+        , _bTrigger{ SW_FALSE }
+        , _bContinuous{ SW_FALSE }
+        , _bLockRotation{ SW_FALSE }
+        , _bInterpolate{ SW_TRUE }
+    {
+    }
+
+    void RigidBodyBaseComponent::setLayer( const hashed_string& layer )
+    {
+        _layer = layer;
+        requestRebuild();
+    }
+
+    void RigidBodyBaseComponent::setMaterial( const hashed_string& material )
+    {
+        _material = material;
+        requestRebuild();
+    }
+
+    void RigidBodyBaseComponent::setMass( const float32 mass )
+    {
+        _mass = mass;
+        requestRebuild();
+    }
+
+    void RigidBodyBaseComponent::setTrigger( const bool bTrigger )
+    {
+        _bTrigger = bTrigger;
+        requestRebuild();
+    }
+
+    void RigidBodyBaseComponent::setContinuous( const bool bContinuous )
+    {
+        _bContinuous = bContinuous;
+        requestRebuild();
+    }
+
+    void RigidBodyBaseComponent::setGravityFactor( const float32 factor )
+    {
+        _gravityFactor = factor;
+        requestRebuild();
+    }
+} // namespace sw

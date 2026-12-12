@@ -85,6 +85,8 @@ namespace sw
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
+        /** @brief 보간하는 두 자리와 읽어 둔 월드 자리를 옮깁니다 — 캐릭터 상태는 2D 씬이 옮긴다(`Box2DPhysicsScene::shiftOrigin`). */
+        void onWorldOriginShifted( const float3& delta ) override;
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;

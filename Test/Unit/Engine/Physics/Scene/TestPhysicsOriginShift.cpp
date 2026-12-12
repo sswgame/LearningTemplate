@@ -5,7 +5,9 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
@@ -75,6 +77,36 @@ namespace
             manager.endPlay();
         }
     };
+
+    /** @brief `PhysicsOriginShiftRun` 의 2D 판입니다(2D 강체 · 2D 캐릭터, 깊이 Z 가 0 이 아니다). */
+    struct PhysicsOriginShiftRun2D
+    {
+        float3 _body{};
+        float3 _character{};
+
+        explicit PhysicsOriginShiftRun2D( const double3& newOrigin )
+        {
+            constexpr float32               kOddFrame = 0.013f;
+            Scene                           scene{ "ShiftRun2D" };
+            GameObjectManager&              manager    = *scene.getObjectManager();
+            RigidBody2DComponent*           pBody      = manager.createGameObject( hashed_string( "Ball" ) )->addComponent<RigidBody2DComponent>();
+            CharacterController2DComponent* pCharacter = manager.createGameObject( hashed_string( "Walker" ) )->addComponent<CharacterController2DComponent>();
+            pBody->setWorldPosition( float3{ 0.0f, 500.0f, 2.0f } );
+            pCharacter->setWorldPosition( float3{ 50.0f, 500.0f, 2.0f } );
+            manager.beginPlay();
+            manager.update( kOddFrame );
+            pBody->setLinearVelocity( float2{ 60.0f, 0.0f } );
+            for ( int32 frame = 0; frame < 40; ++frame )
+            {
+                manager.update( kOddFrame );
+                if ( frame == 20 || frame == 25 )
+                    SW_EXPECT_TRUE( scene.shiftWorldOrigin( frame == 20 ? newOrigin : double3{} ) );
+            }
+            _body      = pBody->getWorldPosition();
+            _character = pCharacter->getWorldPosition();
+            manager.endPlay();
+        }
+    };
 } // namespace
 
 /** @brief [PhysicsOriginShiftTest] 결함: 원점을 옮길 때 움직이는 몸을 그린 자리(두 스텝 사이)로 되돌려 한 스텝치까지 잃었다 — 옮긴 것과 옮기지 않은 것의 끝 자리가 같다 */
@@ -86,6 +118,23 @@ SW_TEST_CASE( PhysicsOriginShiftTest, MovingBodiesKeepTheirSimulatedPlace )
     SW_EXPECT_NEAR( still._body._x, shifted._body._x, 2.0e-2f );
     SW_EXPECT_NEAR( still._body._y, shifted._body._y, 2.0e-2f );
     SW_EXPECT_NEAR( still._character._y, shifted._character._y, 2.0e-2f );
+}
+
+/**
+ * @brief [PhysicsOriginShiftTest] 결함: 2D 강체 · 2D 캐릭터는 원점 이동을 받지 않아, 다음 프레임이 옮긴 트랜스폼(그린 자리)으로 순간이동하고 깊이 Z 를 옛 값으로 덮었다
+ * @details 옮긴 것과 옮기지 않은 것의 끝 자리(평면과 깊이)가 같다. 변이: `RigidBodyMotion::shiftOrigin` 이 `_worldPosition` 을 옮기지 않으면 바디의 Z 가 갈린다.
+ */
+SW_TEST_CASE( PhysicsOriginShiftTest, PlanarBodiesKeepTheirSimulatedPlace )
+{
+    const PhysicsOriginShiftRun2D still( double3{} );
+    const PhysicsOriginShiftRun2D shifted( double3{ 128.0, 0.0, 64.0 } );
+    SW_REQUIRE_TRUE( still._body._x > 20.0f && still._character._y < 499.0f );
+    SW_EXPECT_NEAR( still._body._x, shifted._body._x, 2.0e-2f );
+    SW_EXPECT_NEAR( still._body._y, shifted._body._y, 2.0e-2f );
+    SW_EXPECT_NEAR( still._body._z, shifted._body._z, 1.0e-4f );
+    SW_EXPECT_NEAR( still._character._x, shifted._character._x, 2.0e-2f );
+    SW_EXPECT_NEAR( still._character._y, shifted._character._y, 2.0e-2f );
+    SW_EXPECT_NEAR( still._character._z, shifted._character._z, 1.0e-4f );
 }
 
 /**
