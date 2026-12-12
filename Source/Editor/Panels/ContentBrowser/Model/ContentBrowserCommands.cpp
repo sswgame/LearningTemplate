@@ -53,25 +53,23 @@ namespace sw::editor
                 return path.empty() == false && EditorAssetIndex::isTextAsset( path );
             }
 
-            static EditorSourceControlSubsystem& getSourceControl() { return ContentBrowserViewModel::getSourceControl(); }
-
             static bool canLock( const EditorCommandTarget& target )
             {
-                return hasFileTarget( target ) && getSourceControl().getProvider().canLock() && getSourceControl().findLock( findTargetPath( target ) ) == nullptr;
+                return hasFileTarget( target ) && ContentBrowserViewModel::getSourceControl().getProvider().canLock() && ContentBrowserViewModel::getSourceControl().findLock( findTargetPath( target ) ) == nullptr;
             }
 
             static bool canUnlock( const EditorCommandTarget& target )
             {
-                return hasFileTarget( target ) && getSourceControl().getProvider().canLock() && getSourceControl().findLock( findTargetPath( target ) ) != nullptr;
+                return hasFileTarget( target ) && ContentBrowserViewModel::getSourceControl().getProvider().canLock() && ContentBrowserViewModel::getSourceControl().findLock( findTargetPath( target ) ) != nullptr;
             }
 
-            static bool canRefreshSourceControl( const EditorCommandTarget& target ) { return hasFileTarget( target ) && getSourceControl().getProvider().canLock(); }
+            static bool canRefreshSourceControl( const EditorCommandTarget& target ) { return hasFileTarget( target ) && ContentBrowserViewModel::getSourceControl().getProvider().canLock(); }
 
-            static void lockAsset( const EditorCommandTarget& target ) { (void)getSourceControl().requestLock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
+            static void lockAsset( const EditorCommandTarget& target ) { (void)ContentBrowserViewModel::getSourceControl().requestLock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
 
-            static void unlockAsset( const EditorCommandTarget& target ) { (void)getSourceControl().requestUnlock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
+            static void unlockAsset( const EditorCommandTarget& target ) { (void)ContentBrowserViewModel::getSourceControl().requestUnlock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
 
-            static void refreshSourceControl( const EditorCommandTarget& /*target*/ ) { getSourceControl().requestRefresh(); }
+            static void refreshSourceControl( const EditorCommandTarget& /*target*/ ) { ContentBrowserViewModel::getSourceControl().requestRefresh(); }
 
             static void showInExplorer( const EditorCommandTarget& target ) { ContentBrowserViewModel::showInFileExplorer( findTargetPath( target ).str() ); }
 

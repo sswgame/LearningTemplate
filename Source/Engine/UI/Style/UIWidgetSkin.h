@@ -50,16 +50,16 @@ namespace sw
             UIBrush      _box{};
             float4       _boxPadding{}; ///< 상자 안에서 표시가 놓이는 안쪽 여백
             UIBrush      _mark{};
-            float32      _labelGap{ 0.0f };      ///< 상자와 글 사이 틈(`.label` 의 왼쪽 여백)
-            float32      _disabledAlpha{ 0.0f }; ///< 꺼진 상자의 색이 넘지 않는 불투명도
+            float32      _labelGap{ 0.0f };        ///< 상자와 글 사이 틈(`.label` 의 왼쪽 여백)
+            float32      _disabledOpacity{ 0.0f }; ///< 꺼진 상자의 불투명도 배율(`makeStateColor`)
         };
 
         /** @brief 콤보 상자와 좌우 선택의 화살표입니다. */
         struct Arrow
         {
             float4  _color{};
-            float32 _areaWidth{ 0.0f };     ///< 화살표가 차지하는 너비
-            float32 _disabledAlpha{ 0.0f }; ///< 꺼진 화살표가 넘지 않는 불투명도
+            float32 _areaWidth{ 0.0f };       ///< 화살표가 차지하는 너비
+            float32 _disabledOpacity{ 0.0f }; ///< 꺼진 화살표의 불투명도 배율(`makeStateColor`)
         };
 
         struct ComboBox
@@ -90,7 +90,7 @@ namespace sw
             float4  _fillColor{};
             float4  _thumbColor{};
             float32 _thumbSize{ 0.0f };
-            float32 _disabledOpacity{ 0.0f }; ///< 꺼진 슬라이더의 불투명도 배율
+            float32 _disabledOpacity{ 0.0f }; ///< 꺼진 슬라이더의 불투명도 배율(`makeStateColor`)
         };
 
         struct ProgressBar
@@ -134,6 +134,14 @@ namespace sw
         [[nodiscard]] static expected<UIWidgetSkin> build( const UIStyleSheetAsset& sheet );
         /** @brief 지금 엔진 겉모습입니다(`UIWidgetSkinSubsystem::getSkin`). 시트를 읽지 못했으면 멈춥니다. */
         static const UIWidgetSkin& get();
+        /**
+         * @brief 위젯 부품의 상태 색입니다. 켜져 있으면 그대로, 꺼졌으면 알파에 시트의 `:disabled` `_opacity`(@p disabledOpacity)를 곱합니다.
+         * @details CSS `opacity` · 유니티 USS `opacity` · UMG RenderOpacity 처럼 곱한다. 같은 시트 칸을 위젯마다 상한이나 배율로 달리 읽지 않게 여기 하나에 둔다.
+         */
+        static float4 makeStateColor( const float4& color, bool bEnabled, float32 disabledOpacity )
+        {
+            return float4{ color._x, color._y, color._z, bEnabled ? color._w : color._w * disabledOpacity };
+        }
     };
 } // namespace sw
 

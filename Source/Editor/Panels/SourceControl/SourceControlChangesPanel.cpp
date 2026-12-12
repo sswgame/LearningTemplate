@@ -70,11 +70,9 @@ namespace sw::editor
         {
             static constexpr const utf8* kRevertPopupName = "Revert File##SourceControlRevert";
 
-            static EditorSourceControlSubsystem& getSourceControl() { return SourceControlChangesViewModel::getSourceControl(); }
-
             static const SourceControlChange* findChange( string_view path )
             {
-                for ( const SourceControlChange& change : getSourceControl().getChanges() )
+                for ( const SourceControlChange& change : SourceControlChangesViewModel::getSourceControl().getChanges() )
                 {
                     if ( change._path == path )
                         return &change;
@@ -87,7 +85,7 @@ namespace sw::editor
             {
                 if ( SourceControlChangesViewModel::findSourceControl() == nullptr )
                     return false;
-                const EditorSourceControlSubsystem& sourceControl = getSourceControl();
+                const EditorSourceControlSubsystem& sourceControl = SourceControlChangesViewModel::getSourceControl();
                 outValue                                          = sourceControl.hasStatus() ? static_cast<float64>( sourceControl.getChanges().size() ) : -1.0;
                 return true;
             }
@@ -97,7 +95,7 @@ namespace sw::editor
             {
                 if ( SourceControlChangesViewModel::findSourceControl() == nullptr )
                     return false;
-                outValue = getSourceControl().getProvider().canTrackChanges() ? 1.0 : 0.0;
+                outValue = SourceControlChangesViewModel::getSourceControl().getProvider().canTrackChanges() ? 1.0 : 0.0;
                 return true;
             }
 
@@ -106,7 +104,7 @@ namespace sw::editor
             {
                 if ( SourceControlChangesViewModel::findSourceControl() == nullptr )
                     return false;
-                outValue = static_cast<float64>( getSourceControl().getDetailLines().size() );
+                outValue = static_cast<float64>( SourceControlChangesViewModel::getSourceControl().getDetailLines().size() );
                 return true;
             }
         };
@@ -133,7 +131,7 @@ namespace sw::editor
     void SourceControlChangesPanel::drawContent()
     {
         using Internal                              = SourceControlChangesPanelInternal;
-        EditorSourceControlSubsystem& sourceControl = Internal::getSourceControl();
+        EditorSourceControlSubsystem& sourceControl = SourceControlChangesViewModel::getSourceControl();
         if ( _bRequested == SW_FALSE )
         {
             (void)sourceControl.requestStatus(); // git 이 없으면 아래 빈 칸 글이 이유를 말한다
@@ -215,7 +213,7 @@ namespace sw::editor
     void SourceControlChangesPanel::drawSelectedDetail()
     {
         using Internal                              = SourceControlChangesPanelInternal;
-        EditorSourceControlSubsystem& sourceControl = Internal::getSourceControl();
+        EditorSourceControlSubsystem& sourceControl = SourceControlChangesViewModel::getSourceControl();
         const SourceControlChange*    pSelected     = Internal::findChange( _selectedPath );
         if ( pSelected == nullptr )
         {
@@ -292,7 +290,7 @@ namespace sw::editor
         {
             const SourceControlChange* pChange = Internal::findChange( _revertPath );
             if ( pChange != nullptr )
-                (void)Internal::getSourceControl().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
+                (void)SourceControlChangesViewModel::getSourceControl().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
             _revertPath.clear();
             ImGui::CloseCurrentPopup();
         }

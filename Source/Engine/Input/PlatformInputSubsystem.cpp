@@ -105,8 +105,7 @@ namespace sw
             // 키 표는 모든 플랫폼에서 짓는다(InputKeyTable — 데스크톱 단위 테스트 PlatformInputTest 가 본다). 여기는 플랫폼 입력에서 code 를 꺼내 넘기기만 한다.
             static Key mapKey( const PlatformInputEvent& input ) { return InputKeyTable::mapWebKeyCode( string_view( input._arrText ) ); }
     #elif defined( SW_PLATFORM_ANDROID )
-            static Key           mapKey( const PlatformInputEvent& input ) { return InputKeyTable::mapAndroidKeyCode( input._keyCode ); }
-            static GamepadButton mapGamepadKey( int32 code ) { return InputKeyTable::mapAndroidGamepadKeyCode( code ); }
+            static Key mapKey( const PlatformInputEvent& input ) { return InputKeyTable::mapAndroidKeyCode( input._keyCode ); }
 
             /** @brief 해트 축 하나(@p value)를 D패드 두 버튼(@p negative · @p positive)의 원시 이벤트로 냅니다 — 해트 값 하나가 두 버튼의 상태를 다 정한다. */
             static void postHatAxis( InputSubsystem& manager, float32 value, GamepadButton negative, GamepadButton positive, uint8 padIndex )
@@ -265,7 +264,7 @@ namespace sw
                     Internal::postGamepadAxis( *this, input._keyCode, input._wheel, padIndex );
                     break;
                 }
-                const GamepadButton button = Internal::mapGamepadKey( input._keyCode );
+                const GamepadButton button = InputKeyTable::mapAndroidGamepadKeyCode( input._keyCode );
                 if ( button != GamepadButton::Count )
                     postRawEvent( input._kind == PlatformInputKind::GamepadKeyDown ? RawInputEvent::makeGamepadButtonDown( button, padIndex ) : RawInputEvent::makeGamepadButtonUp( button, padIndex ) );
     #elif defined( SW_PLATFORM_WEB )

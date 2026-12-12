@@ -273,9 +273,7 @@ namespace sw
         const float32              centerX = isRightToLeft() ? skin._areaWidth * 0.5f : size._x - skin._areaWidth * 0.5f;
         const float32              top     = size._y * 0.5f - Internal::kArrowHalfHeight;
         CanvasBrush                arrow{};
-        arrow._color = _arrowColor;
-        if ( isEnabledInHierarchy() == false )
-            arrow._color._w = MathUtil::min( _arrowColor._w, skin._disabledAlpha );
+        arrow._color = UIWidgetSkin::makeStateColor( _arrowColor, isEnabledInHierarchy(), skin._disabledOpacity );
         for ( size_t step = 0; step < SW_COUNT_OF( Internal::kArrArrowWidth ); ++step )
         {
             const float32 width = Internal::kArrArrowWidth[step];

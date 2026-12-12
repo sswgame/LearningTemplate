@@ -33,15 +33,7 @@ namespace sw
             /// @brief 의사 문화권을 쓰는 구성인지입니다. 배포는 그 표를 짓지도 고르지도 않는다(배포 분기를 이 한 곳에 둔다).
             static constexpr bool kPseudoCultures = build::kShipping == false;
 
-            /**
-             * @brief 에셋 id 의 글을 읽습니다(낱개 파일 또는 팩).
-             * @details 프로젝트 · 테이블 · 번역 경로는 모두 에셋 id 다. 루트 밖 폴더(테스트 임시 폴더, 도구 작업 폴더)는 `AssetPaths::mountDiskDomain`
-             *          으로 붙여 id 로 부른다 — 예전에는 디스크를 먼저 보고 없으면 에셋으로 다시 찾아 두 종류의 경로가 한 입구로 들어왔다.
-             */
-            [[nodiscard]] static bool readLocalizationFile( const AssetID& assetID, string& outText ) { return AssetIO::readTextAsset( assetID, outText ); }
-
-            /** @brief 그 파일이 있는지 확인합니다. 없는 번역 테이블을 읽어 "File not found" 오류를 남기지 않게 먼저 묻습니다. */
-            static bool hasLocalizationFile( const AssetID& assetID ) { return AssetIO::hasAsset( assetID ); }
+            // 프로젝트 · 테이블 · 번역 경로는 모두 에셋 id 라 `AssetIO` 로 읽는다. 루트 밖 폴더(테스트 임시 폴더, 도구 작업 폴더)는 `AssetPaths::mountDiskDomain` 으로 붙인다.
 
             /**
              * @brief @p code 와 그 부모 코드들(`ko_kr` → `ko`)을 사슬 끝에 붙입니다(이미 있으면 건너뜀).
@@ -138,14 +130,12 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool LocalizationSubsystem::loadCultureTable( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        string            text;
-        if ( LocalizationManagerInternal::readLocalizationFile( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationSubsystem.CultureTableCannotRead", "Culture table '%#' cannot be read", assetPath );
+        // 주인의 id 입구를 지난다 — 읽기 · 해석 오류가 `<cultures>` 가 아니라 에셋 경로를 적는다.
+        CultureTable loaded;
+        if ( loaded.loadFromAsset( assetID ) == false )
             return false;
-        }
-        return loadCultureTableFromDetachedText( text );
+        applyCultureTable( std::move( loaded ) );
+        return true;
     }
 
     bool LocalizationSubsystem::loadCultureTableFromDetachedText( string_view xmlText )
@@ -157,6 +147,12 @@ namespace sw
             SW_LOG_ERROR_ID( "LocalizationSubsystem.CultureTableNotLoaded", "Culture table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
             return false;
         }
+        applyCultureTable( std::move( loaded ) );
+        return true;
+    }
+
+    void LocalizationSubsystem::applyCultureTable( CultureTable&& loaded )
+    {
         {
             UniqueLock<shared_mutex> lock{ _mutex };
             _cultureTable = std::move( loaded );
@@ -164,7 +160,6 @@ namespace sw
             rebuildLookupChainLocked();
         }
         _textRevision.fetch_add( 1, std::memory_order_relaxed );
-        return true;
     }
 
     CultureInfo LocalizationSubsystem::resolveCulture( string_view culture ) const
@@ -200,7 +195,7 @@ namespace sw
     {
         const string_view projectPath = assetID.view();
         string            text;
-        if ( LocalizationManagerInternal::readLocalizationFile( assetID, text ) == false )
+        if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectCannotRead", "Localization project '%#' cannot be read", projectPath );
             return false;
@@ -223,7 +218,7 @@ namespace sw
             const string tablePath = LocalizationProject::makeSiblingPath( projectPath, tableName );
             outProject._listFilePath.push_back( tablePath );
             SourceStringTable    table;
-            const expected<void> read = LocalizationManagerInternal::readLocalizationFile( AssetID{ tablePath }, text )
+            const expected<void> read = AssetIO::readTextAsset( AssetID{ tablePath }, text )
                                           ? table.loadFromDetachedText( text, tablePath )
                                           : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
             if ( read.has_value() == false )
@@ -248,9 +243,9 @@ namespace sw
         {
             const string translationPath = LocalizationProject::makeTranslationPath( projectPath, culture );
             outProject._listFilePath.push_back( translationPath );
-            if ( LocalizationManagerInternal::hasLocalizationFile( AssetID{ translationPath } ) == false )
+            if ( AssetIO::hasAsset( AssetID{ translationPath } ) == false )
                 continue; // 아직 번역이 없는 문화권이다. 수집과 가져오기가 만든다
-            if ( LocalizationManagerInternal::readLocalizationFile( AssetID{ translationPath }, text ) == false )
+            if ( AssetIO::readTextAsset( AssetID{ translationPath }, text ) == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.TranslationTableCannotRead", "Translation table '%#' cannot be read", translationPath.c_str() );
                 bAllRead = false;
@@ -280,7 +275,7 @@ namespace sw
     {
         const string_view projectPath = assetID.view();
         string            text;
-        if ( LocalizationManagerInternal::readLocalizationFile( assetID, text ) == false )
+        if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectCannotRead", "Localization project '%#' cannot be read", projectPath );
             return false;

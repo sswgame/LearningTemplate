@@ -34,8 +34,6 @@ namespace sw
                 return {};
             }
 
-            static bool equalsText( string_view lhs, string_view rhs ) { return StringUtil::equals( lhs, rhs ); }
-
             /**
              * @brief 파일이 적은 주인 @p owner 의 판입니다. 판이 부호 없는 정수가 아니면 비어 있습니다(형식 오류).
              * @details 파일에 없는 주인은 저장할 때 없던 스키마라 올릴 값도 없다 — 지금 판이다.
@@ -57,7 +55,7 @@ namespace sw
                     for ( size_t entryIndex = inoutListEntry.size(); entryIndex > 0; --entryIndex )
                     {
                         UserSettingsFileEntry& entry = inoutListEntry[entryIndex - 1];
-                        if ( equalsText( entry._key, step._key ) == false )
+                        if ( StringUtil::equals( entry._key, step._key ) == false )
                             continue;
                         switch ( step._operation )
                         {
@@ -73,7 +71,7 @@ namespace sw
                             }
                             case UserSettingsUpgradeOperation::MapValue:
                             {
-                                if ( equalsText( entry._value, step._fromValue ) )
+                                if ( StringUtil::equals( entry._value, step._fromValue ) )
                                 {
                                     entry._value = step._toValue;
                                     entry._rawJSON.clear();

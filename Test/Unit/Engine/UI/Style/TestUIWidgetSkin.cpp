@@ -106,6 +106,20 @@ SW_TEST_CASE( UIWidgetSkinTest, StatesInheritTheBaseRule )
     SW_EXPECT_TRUE( button._disabled._color._w < button._normal._color._w );
 }
 
+/**
+ * @brief [UIWidgetSkinTest] 꺼진 부품의 알파는 시트의 `:disabled` `_opacity` 를 곱한 값이고, 켜진 부품의 색은 그대로다
+ * @details 변이: 위젯마다 같은 칸을 상한(min)이나 배율로 달리 읽던 모양이다. 상한이면 0.9 × 0.4 가 0.4 로 남는다.
+ */
+SW_TEST_CASE( UIWidgetSkinTest, DisabledOpacityMultipliesAlpha )
+{
+    const float4 color{ 0.2f, 0.4f, 0.6f, 0.9f };
+    SW_EXPECT_TRUE( ( UIWidgetSkin::makeStateColor( color, true, 0.4f ) == color ) );
+    const float4 disabled = UIWidgetSkin::makeStateColor( color, false, 0.4f );
+    SW_EXPECT_TRUE( ( float4{ disabled._x, disabled._y, disabled._z, 0.0f } == float4{ 0.2f, 0.4f, 0.6f, 0.0f } ) );
+    SW_EXPECT_NEAR( 0.36f, disabled._w, 0.0001f );
+    SW_EXPECT_NEAR( 0.4f, UIWidgetSkin::makeStateColor( float4{ 1.0f, 1.0f, 1.0f, 1.0f }, false, 0.4f )._w, 0.0001f );
+}
+
 /** @brief [UIWidgetSkinTest] 칸이 빠지면(바탕 · 상태 · 부품) 그 칸의 이름을 적은 오류다 — 다른 값으로 대신하지 않는다 */
 SW_TEST_CASE( UIWidgetSkinTest, MissingValuesAreErrors )
 {

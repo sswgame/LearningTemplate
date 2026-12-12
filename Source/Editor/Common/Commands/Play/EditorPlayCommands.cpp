@@ -73,8 +73,6 @@ namespace sw::editor
                 return isSessionRunning() && editor::getMainSceneSelection().getSelectedObjectCount() > 0;
             }
 
-            static void runToggleEject() { EditorPlayCommands::toggleEject(); }
-
             // 씬은 Stop 이 남긴 상태를 적용할 때 바뀐다(`applyKeptStates` 도 거래를 받는다). 이 호출은 상태를 모으라고 보낼 뿐이지만 같은 형식을 따른다.
             static void runKeepChanges( EditorTransaction& /*transaction*/ ) { EditorPlayCommands::keepSelectedChanges(); }
 
@@ -85,7 +83,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_COMMAND( PlayEject, "play.eject", &EditorPlayCommandsInternal::runToggleEject, &EditorPlayCommandsInternal::isSessionRunning, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlayEject, "play.eject", &EditorPlayCommands::toggleEject, &EditorPlayCommandsInternal::isSessionRunning, NoScene, nullptr );
     SW_EDITOR_COMMAND( PlayKeepChanges, "play.keepChanges", &EditorPlayCommandsInternal::runKeepChanges, &EditorPlayCommandsInternal::canKeepChanges, SceneDuringPlay, nullptr );
     SW_EDITOR_COMMAND( PlayStandalone, "play.standalone", &EditorPlayCommandsInternal::runLaunchStandalone, nullptr, NoScene, nullptr );
 

@@ -3,7 +3,6 @@
 #include "Engine/UI/Widgets/RotatorWidget.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
@@ -153,9 +152,7 @@ namespace sw
         const float2&              size    = getGeometry()._size;
         const bool                 bActive = _listOption.size() >= 2 && isEnabledInHierarchy();
         CanvasBrush                arrow{};
-        arrow._color = _arrowColor;
-        if ( bActive == false )
-            arrow._color._w = MathUtil::min( _arrowColor._w, skin._disabledAlpha );
+        arrow._color         = UIWidgetSkin::makeStateColor( _arrowColor, bActive, skin._disabledOpacity );
         const float32 center = static_cast<float32>( Internal::kArrowSteps - 1 ) * 0.5f;
         const float32 top    = size._y * 0.5f - static_cast<float32>( Internal::kArrowSteps ) * 0.5f * Internal::kArrowThickness;
         for ( uint32 side = 0; side < 2; ++side )

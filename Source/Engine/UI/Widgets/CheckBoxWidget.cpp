@@ -13,18 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct CheckBoxWidgetInternal
-        {
-            /** @brief 꺼진 위젯의 색은 @p disabledAlpha 를 넘지 않습니다. */
-            static float4 makeStateColor( const float4& color, bool bEnabled, float32 disabledAlpha )
-            {
-                return float4{ color._x, color._y, color._z, bEnabled ? color._w : MathUtil::min( color._w, disabledAlpha ) };
-            }
-        };
-    } // namespace
-
     CheckBoxWidget::CheckBoxWidget()
         : ButtonWidget{}
         , _onCheckedChanged{}
@@ -100,15 +88,14 @@ namespace sw
 
     void CheckBoxWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
     {
-        using Internal = CheckBoxWidgetInternal;
         ButtonWidget::paint( painter, context ); // 호버와 누름 바탕
         const UIWidgetSkin::CheckBox& skin = UIWidgetSkin::get()._checkBox;
         const float2&                 size = getGeometry()._size;
         const float2                  boxPosition{ isRightToLeft() ? size._x - skin._boxSize._x : 0.0f, ( size._y - skin._boxSize._y ) * 0.5f };
         const bool                    bEnabled = isEnabledInHierarchy();
         CanvasBrush                   box{};
-        box._color        = Internal::makeStateColor( _boxColor, bEnabled, skin._disabledAlpha );
-        box._borderColor  = Internal::makeStateColor( _boxBorderColor, bEnabled, skin._disabledAlpha );
+        box._color        = UIWidgetSkin::makeStateColor( _boxColor, bEnabled, skin._disabledOpacity );
+        box._borderColor  = UIWidgetSkin::makeStateColor( _boxBorderColor, bEnabled, skin._disabledOpacity );
         box._borderWidth  = skin._box._borderWidth;
         box._cornerRadius = skin._box._cornerRadius;
         painter.fillRect( boxPosition, skin._boxSize, box );
@@ -116,7 +103,7 @@ namespace sw
             return;
         const float4& inset = skin._boxPadding;
         CanvasBrush   mark{};
-        mark._color        = Internal::makeStateColor( _markColor, bEnabled, skin._disabledAlpha );
+        mark._color        = UIWidgetSkin::makeStateColor( _markColor, bEnabled, skin._disabledOpacity );
         mark._cornerRadius = skin._mark._cornerRadius;
         painter.fillRect( float2{ boxPosition._x + inset._x, boxPosition._y + inset._y }, float2{ skin._boxSize._x - inset._x - inset._z, skin._boxSize._y - inset._y - inset._w }, mark );
     }

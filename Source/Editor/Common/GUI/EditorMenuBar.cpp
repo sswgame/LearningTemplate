@@ -35,17 +35,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct EditorMenuBarInternal
-        {
-            static EditorMenuBarUIState& getState() { return EditorMenuBarViewModel::editUIState(); }
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     void EditorMenuBar::draw( EditorDockLayout& dockLayout )
     {
         const EditorMenuScope menuBar = EditorWidgets::beginMainMenuBar();
@@ -109,7 +98,7 @@ namespace sw::editor
         if ( menu.isOpen() == false )
             return;
 
-        string& layoutName = EditorMenuBarInternal::getState()._layoutName;
+        string& layoutName = EditorMenuBarViewModel::editUIState()._layoutName;
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldWideEm" ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
@@ -143,7 +132,7 @@ namespace sw::editor
         // 상태 영역은 지난 프레임에 측정한 너비로 오른쪽 끝에 붙인다. 메뉴와 겹칠 위치면 이번 프레임은 그리지 않는다 — 창을 줄여도 메뉴가
         // 가려지지 않고, 넓히면 다시 나온다. 첫 프레임은 너비를 모르므로 오른쪽 끝에서 그려 측정한다.
         const float32 menuEndX     = ImGui::GetCursorPosX();
-        const float32 statusStartX = ImGui::GetWindowWidth() - EditorMenuBarInternal::getState()._statusAreaWidth - ImGui::GetStyle().WindowPadding.x;
+        const float32 statusStartX = ImGui::GetWindowWidth() - EditorMenuBarViewModel::editUIState()._statusAreaWidth - ImGui::GetStyle().WindowPadding.x;
         if ( statusStartX < menuEndX )
             return;
 
@@ -152,7 +141,7 @@ namespace sw::editor
             const EditorChromeScope groupScope = EditorChrome::beginGroup();
             drawStatusContent( pCompiler );
         }
-        EditorMenuBarInternal::getState()._statusAreaWidth = ImGui::GetItemRectSize().x;
+        EditorMenuBarViewModel::editUIState()._statusAreaWidth = ImGui::GetItemRectSize().x;
     }
 
     void EditorMenuBar::drawStatusContent( IModuleCompiler* pCompiler )
@@ -238,18 +227,18 @@ namespace sw::editor
 
     void EditorMenuBar::drawThemeDialog()
     {
-        if ( EditorMenuBarInternal::getState()._bShowThemePreferences )
-            EditorThemeUtil::drawThemePreferencesDialog( &EditorMenuBarInternal::getState()._bShowThemePreferences );
+        if ( EditorMenuBarViewModel::editUIState()._bShowThemePreferences )
+            EditorThemeUtil::drawThemePreferencesDialog( &EditorMenuBarViewModel::editUIState()._bShowThemePreferences );
     }
 
     void EditorMenuBar::openThemeDialog()
     {
-        EditorMenuBarInternal::getState()._bShowThemePreferences = true;
+        EditorMenuBarViewModel::editUIState()._bShowThemePreferences = true;
     }
 
     void EditorMenuBar::closeThemeDialog()
     {
-        EditorMenuBarInternal::getState()._bShowThemePreferences = false;
+        EditorMenuBarViewModel::editUIState()._bShowThemePreferences = false;
     }
 
     void EditorMenuBar::processOpenPanelRequests()

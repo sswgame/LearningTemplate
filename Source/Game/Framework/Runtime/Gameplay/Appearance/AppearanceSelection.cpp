@@ -31,19 +31,14 @@ namespace sw
             static constexpr int32  kVersionBits   = 8;
             static constexpr uint32 kChecksumBytes = 4;
 
-            static uint32 toHash32( const hashed_string& name ) { return CustomizationSchemaDef::toSavedHash( name ); }
-
-            /** @brief 받는 쪽이 알지 못하는 해시의 임시 이름(`#1a2b3c4d`)입니다. 펼칠 때 "지워진 콘텐츠" 로 보고되고, 스키마 판 올림이 옛 이름과 맞춘다. */
-            static hashed_string makePlaceholder( uint32 hash ) { return CustomizationSchemaDef::makeHashPlaceholder( hash ); }
-
             static hashed_string findByHash( uint32 hash, const vector<hashed_string>& listCandidate )
             {
                 for ( const hashed_string& candidate : listCandidate )
                 {
-                    if ( toHash32( candidate ) == hash )
+                    if ( CustomizationSchemaDef::toSavedHash( candidate ) == hash )
                         return candidate;
                 }
-                return makePlaceholder( hash );
+                return CustomizationSchemaDef::makeHashPlaceholder( hash );
             }
 
             /** @brief 빈 이름이 아니면 더합니다. 중복은 다 모은 뒤 `removeRepeatedNames` 가 한 번 거른다. */
@@ -169,7 +164,7 @@ namespace sw
             /** @brief 값 하나를 씁니다(이름 해시 · 종류 · 값). 슬라이더는 실제 값이라 스키마 범위가 바뀌어도 뜻이 그대로다. */
             static void writeValue( BitWriter& writer, const CustomizationParamDef& param, const CustomizationValue& value )
             {
-                writer.writeUint32( toHash32( param._name ) );
+                writer.writeUint32( CustomizationSchemaDef::toSavedHash( param._name ) );
                 writer.writeBits( static_cast<uint32>( param._kind ), kKindBits );
                 switch ( param._kind )
                 {
@@ -189,7 +184,7 @@ namespace sw
                     case CustomizationKind::Choice:
                     case CustomizationKind::Attachment:
                     {
-                        writer.writeUint32( toHash32( value._option ) );
+                        writer.writeUint32( CustomizationSchemaDef::toSavedHash( value._option ) );
                         break;
                     }
                 }
@@ -257,12 +252,12 @@ namespace sw
                     {
                         for ( const CustomizationParamDef& param : pSchema->_listParameter )
                         {
-                            if ( toHash32( param._name ) == nameHash && param._kind == kind )
+                            if ( CustomizationSchemaDef::toSavedHash( param._name ) == nameHash && param._kind == kind )
                                 pParam = &param;
                         }
                     }
                     CustomizationValue value;
-                    value._parameter = pParam != nullptr ? pParam->_name : makePlaceholder( nameHash );
+                    value._parameter = pParam != nullptr ? pParam->_name : CustomizationSchemaDef::makeHashPlaceholder( nameHash );
                     switch ( kind )
                     {
                         case CustomizationKind::Slider:
@@ -284,12 +279,12 @@ namespace sw
                         case CustomizationKind::Attachment:
                         {
                             const uint32 optionHash = reader.readUint32();
-                            value._option           = makePlaceholder( optionHash );
+                            value._option           = CustomizationSchemaDef::makeHashPlaceholder( optionHash );
                             if ( pParam != nullptr )
                             {
                                 for ( const CustomizationOptionDef& option : pParam->_listOption )
                                 {
-                                    if ( toHash32( option._name ) == optionHash )
+                                    if ( CustomizationSchemaDef::toSavedHash( option._name ) == optionHash )
                                         value._option = option._name;
                                 }
                             }
@@ -629,32 +624,32 @@ namespace sw
     void AppearanceSelection::writeSelection( BitWriter& writer, const AppearanceSelection& selection, const AppearanceDatabase& database )
     {
         using Internal = AppearanceSelectionInternal;
-        writer.writeUint32( Internal::toHash32( selection._basePresetID ) );
+        writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._basePresetID ) );
         writer.writeVarUint( selection._seed );
-        writer.writeUint32( Internal::toHash32( selection._schema ) );
-        writer.writeUint32( Internal::toHash32( selection._bodyType ) );
-        writer.writeUint32( Internal::toHash32( selection._bodyShape ) );
-        writer.writeUint32( Internal::toHash32( selection._face ) );
+        writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._schema ) );
+        writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._bodyType ) );
+        writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._bodyShape ) );
+        writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._face ) );
         Internal::writeVarCount( writer, selection._listCategory.size() );
         for ( const hashed_string& category : selection._listCategory )
         {
-            writer.writeUint32( Internal::toHash32( category ) );
+            writer.writeUint32( CustomizationSchemaDef::toSavedHash( category ) );
         }
         Internal::writeAllValues( writer, selection, database.getSchemas().findSchema( selection._schema ) );
         Internal::writeVarCount( writer, selection._listSlot.size() );
         for ( const AppearanceSlotRequest& request : selection._listSlot )
         {
-            writer.writeUint32( Internal::toHash32( request._slot ) );
-            writer.writeUint32( Internal::toHash32( request._itemID ) );
-            writer.writeUint32( Internal::toHash32( request._visibleVisual ) );
-            writer.writeUint32( Internal::toHash32( request._state ) );
+            writer.writeUint32( CustomizationSchemaDef::toSavedHash( request._slot ) );
+            writer.writeUint32( CustomizationSchemaDef::toSavedHash( request._itemID ) );
+            writer.writeUint32( CustomizationSchemaDef::toSavedHash( request._visibleVisual ) );
+            writer.writeUint32( CustomizationSchemaDef::toSavedHash( request._state ) );
             writer.writeBits( unorm8::fromFloat( request._damage ).getRaw(), Internal::kDamageBits );
             writer.writeBool( request._bSuppressed == SW_TRUE );
             writer.writeBool( request._bHiddenByPlayer == SW_TRUE );
             Internal::writeVarCount( writer, request._listDetachedPart.size() );
             for ( const hashed_string& part : request._listDetachedPart )
             {
-                writer.writeUint32( Internal::toHash32( part ) );
+                writer.writeUint32( CustomizationSchemaDef::toSavedHash( part ) );
             }
             const ItemVisualDef* pShown = Internal::findShownVisual( database, request._itemID, request._visibleVisual );
             Internal::writeValues( writer, request._customization, Internal::findVisualSchema( database, pShown ) );
@@ -663,7 +658,7 @@ namespace sw
         Internal::writeVarCount( writer, selection._listSkinLayer.size() );
         for ( const SkinLayerValue& layer : selection._listSkinLayer )
         {
-            writer.writeUint32( Internal::toHash32( layer._layer ) );
+            writer.writeUint32( CustomizationSchemaDef::toSavedHash( layer._layer ) );
             writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._r ), Internal::kColorBits );
             writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._g ), Internal::kColorBits );
             writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._b ), Internal::kColorBits );

@@ -41,8 +41,6 @@ namespace sw::editor
                 uint32                                   _generation{ constant::invalid_index::kUint32 };
             };
 
-            static const EditorComponentIconTable& table() { return EditorIconGlyphTable::getComponentIconTable(); }
-
             static NamedRow makeRow( string_view iconName, string_view colorName, bool bBillboard )
             {
                 return NamedRow{ hashed_string{ iconName }, hashed_string{ string_view{ EditorComponentIconTable::makeColorKey( colorName ) } }, bBillboard };
@@ -50,7 +48,7 @@ namespace sw::editor
 
             static NamedRow findRowUncached( const TypeInfo* pType )
             {
-                const EditorComponentIconTable& iconTable = table();
+                const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
                 for ( const TypeInfo* pCurrent : pType != nullptr ? pType->getTypeChain() : TypeChain{} )
                 {
                     const string* pIcon = pCurrent->findCustomMeta( "Icon" );
@@ -106,7 +104,7 @@ namespace sw::editor
     bool EditorComponentIconRow::validateNames()
     {
         using Internal                            = EditorComponentIconInternal;
-        const EditorComponentIconTable& iconTable = Internal::table();
+        const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
         bool                            bValid    = Internal::validateRowNames( "The default component row", iconTable._defaultIcon, iconTable._neutralColor );
         bValid                                    = Internal::validateRowNames( "The object row", iconTable._objectIcon, iconTable._neutralColor ) && bValid;
         for ( const EditorComponentCategoryIcon& row : iconTable._listCategory )
@@ -150,7 +148,7 @@ namespace sw::editor
         EditorComponentIconInternal::RowCache& cache = EditorComponentIconInternal::validCache();
         if ( cache._bObjectRow == false )
         {
-            const EditorComponentIconTable& iconTable = EditorComponentIconInternal::table();
+            const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
             cache._objectRow                          = EditorComponentIconInternal::makeRow( iconTable._objectIcon, iconTable._neutralColor, false );
             cache._bObjectRow                         = true;
         }

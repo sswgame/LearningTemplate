@@ -167,10 +167,6 @@ namespace sw::editor
                 inoutDesc._outlineMode  = ToonOutlineMode::None;
             }
 
-            static string  formatNumber( float32 value ) { return ModelImportUtil::formatMaterialNumber( value ); }
-            static string  formatColor( const float4& color ) { return ModelImportUtil::formatMaterialColor( color ); }
-            static XMLNode findProperty( const XMLNode& properties, string_view name ) { return ToonMaterialDef::findMaterialProperty( properties, name ); }
-
             /**
              * @brief VRM 0.x 셰이더 프로퍼티 표 셋을 읽습니다. 적지 않은 키는 칸 초기값(UniVRM 셰이더 기본값)이다.
              * @details 모르는 키 · 옮기지 않는 텍스처는 무시 목록에 간다. 옮기지 않는 실수는 효과 없는 값에서 벗어났을 때만, 텍스처 타일링은 항등이 아닐 때만 올린다.
@@ -468,7 +464,6 @@ namespace sw::editor
 
     string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, const DataPath& toonTemplate )
     {
-        using Internal = VrmMaterialImporterInternal;
         string templateText;
         if ( AssetIO::readTextAsset( AssetID{ toonTemplate.get() }, templateText ) == false )
         {
@@ -495,7 +490,7 @@ namespace sw::editor
         bool bMissingProperty = false;
         auto setValue         = [&]( string_view name, const string& value )
         {
-            const XMLNode item = Internal::findProperty( properties, name );
+            const XMLNode item = findMaterialProperty( properties, name );
             if ( item.isValid() == false )
             {
                 bMissingProperty = true;
@@ -505,7 +500,7 @@ namespace sw::editor
         };
         auto setTexture = [&]( string_view name, optional<uint32> textureIndex )
         {
-            const XMLNode item = Internal::findProperty( properties, name );
+            const XMLNode item = findMaterialProperty( properties, name );
             if ( item.isValid() == false )
             {
                 bMissingProperty = true;
@@ -516,29 +511,29 @@ namespace sw::editor
             if ( bCanAssignTexture )
                 item.setAttribute( "assetPath", string_view( listTexturePath[*textureIndex] ) );
         };
-        setValue( "_baseColor", Internal::formatColor( desc._baseColor ) );
-        setValue( "_shadeColor", Internal::formatColor( desc._shadeColor ) );
-        setValue( "_emissiveColor", Internal::formatColor( desc._emissiveColor ) );
-        setValue( "_rimColor", Internal::formatColor( desc._rimColor ) );
-        setValue( "_matcapColor", Internal::formatColor( desc._matcapColor ) );
-        setValue( "_outlineColor", Internal::formatColor( desc._outlineColor ) );
-        setValue( "_shadingShift", Internal::formatNumber( desc._shadingShift ) );
-        setValue( "_shadingToony", Internal::formatNumber( desc._shadingToony ) );
-        setValue( "_shadowReceive", Internal::formatNumber( desc._shadowReceive ) );
-        setValue( "_emissiveStrength", Internal::formatNumber( desc._emissiveStrength ) );
-        setValue( "_rimFresnelPower", Internal::formatNumber( desc._rimFresnelPower ) );
-        setValue( "_rimLift", Internal::formatNumber( desc._rimLift ) );
-        setValue( "_rimLightingMix", Internal::formatNumber( desc._rimLightingMix ) );
-        setValue( "_outlineWidth", Internal::formatNumber( desc._outlineWidth ) );
+        setValue( "_baseColor", ModelImportUtil::formatMaterialColor( desc._baseColor ) );
+        setValue( "_shadeColor", ModelImportUtil::formatMaterialColor( desc._shadeColor ) );
+        setValue( "_emissiveColor", ModelImportUtil::formatMaterialColor( desc._emissiveColor ) );
+        setValue( "_rimColor", ModelImportUtil::formatMaterialColor( desc._rimColor ) );
+        setValue( "_matcapColor", ModelImportUtil::formatMaterialColor( desc._matcapColor ) );
+        setValue( "_outlineColor", ModelImportUtil::formatMaterialColor( desc._outlineColor ) );
+        setValue( "_shadingShift", ModelImportUtil::formatMaterialNumber( desc._shadingShift ) );
+        setValue( "_shadingToony", ModelImportUtil::formatMaterialNumber( desc._shadingToony ) );
+        setValue( "_shadowReceive", ModelImportUtil::formatMaterialNumber( desc._shadowReceive ) );
+        setValue( "_emissiveStrength", ModelImportUtil::formatMaterialNumber( desc._emissiveStrength ) );
+        setValue( "_rimFresnelPower", ModelImportUtil::formatMaterialNumber( desc._rimFresnelPower ) );
+        setValue( "_rimLift", ModelImportUtil::formatMaterialNumber( desc._rimLift ) );
+        setValue( "_rimLightingMix", ModelImportUtil::formatMaterialNumber( desc._rimLightingMix ) );
+        setValue( "_outlineWidth", ModelImportUtil::formatMaterialNumber( desc._outlineWidth ) );
         setValue( "_outlineWidthMode", desc._outlineMode == ToonOutlineMode::Screen ? "1" : "0" );
-        setValue( "_outlineLightingMix", Internal::formatNumber( desc._outlineLightingMix ) );
-        setValue( "_outlineMaxDistance", Internal::formatNumber( desc._outlineMaxDistance ) );
-        setValue( "_alphaCutoff", Internal::formatNumber( desc._alphaCutoff ) );
-        setValue( "_normalScale", Internal::formatNumber( desc._normalScale ) );
-        setValue( "_shadingShiftTextureScale", Internal::formatNumber( desc._shadingShiftTextureScale ) );
-        setValue( "_uvAnimationScrollSpeedX", Internal::formatNumber( desc._uvAnimationScrollXSpeed ) );
-        setValue( "_uvAnimationScrollSpeedY", Internal::formatNumber( desc._uvAnimationScrollYSpeed ) );
-        setValue( "_uvAnimationRotationSpeed", Internal::formatNumber( desc._uvAnimationRotationSpeed ) );
+        setValue( "_outlineLightingMix", ModelImportUtil::formatMaterialNumber( desc._outlineLightingMix ) );
+        setValue( "_outlineMaxDistance", ModelImportUtil::formatMaterialNumber( desc._outlineMaxDistance ) );
+        setValue( "_alphaCutoff", ModelImportUtil::formatMaterialNumber( desc._alphaCutoff ) );
+        setValue( "_normalScale", ModelImportUtil::formatMaterialNumber( desc._normalScale ) );
+        setValue( "_shadingShiftTextureScale", ModelImportUtil::formatMaterialNumber( desc._shadingShiftTextureScale ) );
+        setValue( "_uvAnimationScrollSpeedX", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollXSpeed ) );
+        setValue( "_uvAnimationScrollSpeedY", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollYSpeed ) );
+        setValue( "_uvAnimationRotationSpeed", ModelImportUtil::formatMaterialNumber( desc._uvAnimationRotationSpeed ) );
         setTexture( "_baseColorMap", desc._baseColorTexture );
         setTexture( "_shadeMap", desc._shadeTexture );
         setTexture( "_emissiveMap", desc._emissiveTexture );

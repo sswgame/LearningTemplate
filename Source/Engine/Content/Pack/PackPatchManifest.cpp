@@ -26,8 +26,6 @@ namespace sw
             static constexpr size_t      kSignatureSize      = 64; ///< ES256 은 r ‖ s(각 32 바이트)
             static constexpr size_t      kSignatureHexDigits = kSignatureSize * 2;
 
-            static string toHex( const uint8* pBytes, size_t size ) { return HexUtil::encodeBytes( pBytes, size ); }
-
             /** @brief 소문자 16 진 글을 바이트로 읽습니다. 홀수 길이나 소문자 16 진이 아닌 글자가 있으면 false 입니다. */
             [[nodiscard]] static bool fromHex( string_view text, vector<uint8>& outBytes )
             {
@@ -214,7 +212,7 @@ namespace sw
         // 서명은 색인 구역의 요약에 건다. 블록 요약이 색인 안에 있어 페이로드도 묶이고, 서명 비용이 팩 크기와 무관하다.
         // 사본에서 만들고 성공해야 넘긴다. 실패한 목록이 "요약만 있고 서명 없는" 꼴(읽기가 거절하는 모양)로 남지 않는다.
         PackPatchManifest signedManifest = inOutManifest;
-        signedManifest._indexSHA256Hex   = PackPatchInternal::toHex( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );
+        signedManifest._indexSHA256Hex   = HexUtil::encodeBytes( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );
         signedManifest._signatureHex.clear();
         if ( PackPatchInternal::hasLineBreakField( signedManifest ) )
         {
@@ -245,7 +243,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack list signature is %# bytes - ES256 gives %#", listSignature.size(), PackPatchInternal::kSignatureSize );
             return false;
         }
-        outSignatureHex = PackPatchInternal::toHex( listSignature.data(), listSignature.size() );
+        outSignatureHex = HexUtil::encodeBytes( listSignature.data(), listSignature.size() );
         return true;
     }
 

@@ -359,6 +359,8 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // 2) 활성 조건. 등록 줄이 함수 포인터로 가리킨다
             // ------------------------------------------------------------------------------
+            // 아래 둘은 이름만 옮기는 전달이지만 지우지 않는다. `RenderDocCapture` 는 DevTools.dll 에서 가져온 함수라 MSVC 에서 그 주소가 상수식이 아니고,
+            // `SW_EDITOR_COMMAND` 는 동작 · 활성 조건을 템플릿 인자로 받는다.
             /** @brief RenderDoc 으로 다음 프레임을 캡처합니다(`viewport.renderDocCapture`). */
             static void commandRenderDocCapture() { RenderDocCapture::triggerCapture(); }
 
