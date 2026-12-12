@@ -11,8 +11,6 @@
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 
-#include <type_traits>
-
 namespace sw
 {
     namespace
@@ -23,104 +21,91 @@ namespace sw
             static constexpr uint32 kMinBytesPerResult = sizeof( uint32 ) * 4;               ///< 씬 · 미니게임 · 결과 이름 길이 + 값 수
             static constexpr uint32 kMinBytesPerValue  = sizeof( uint32 ) + sizeof( int64 ); ///< 이름 길이 + 수
 
-            /** @brief 씬을 GUID 참조로 적습니다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다. */
-            static void writeScene( Archive& arch, const string& scenePath )
+            /** @brief 씬을 GUID 참조로 놓습니다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다. 읽을 때 풀리지 않거나 빈 씬이면 거절합니다. */
+            static void serializeScene( StateIO& io, string& inoutScenePath )
             {
-                arch.writeString( AssetIndex::makeIndexedReferenceText( scenePath ) );
+                string reference = io.isWriting() ? AssetIndex::makeIndexedReferenceText( inoutScenePath ) : string{};
+                io.value( reference );
+                if ( io.isWriting() || io.isOk() == false )
+                    return;
+                expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( reference );
+                if ( io.check( scene.has_value() && scene->_path.empty() == false ) )
+                    inoutScenePath = std::move( scene->_path );
             }
 
-            /** @brief 넘기지 못한 결과 하나를 씁니다. */
-            static void writeResult( Archive& arch, const MinigamePendingResult& pending )
+            /** @brief 넘기지 못한 결과 하나입니다. */
+            static void serializeResult( StateIO& io, MinigamePendingResult& inoutPending )
             {
-                writeScene( arch, pending._scenePath );
-                arch.writeString( pending._result._minigame.view() );
-                arch.writeString( pending._result._resultName.view() );
-                arch << static_cast<uint32>( pending._result._listValue.size() );
-                for ( const MinigameResultValue& value : pending._result._listValue )
+                serializeScene( io, inoutPending._scenePath );
+                io.value( inoutPending._result._minigame );
+                io.value( inoutPending._result._resultName );
+                io.list( inoutPending._result._listValue, kMinBytesPerValue, [&io]( MinigameResultValue& value )
                 {
-                    arch.writeString( value._name.view() );
-                    arch << value._amount;
+                    io.value( value._name );
+                    io.value( value._amount );
+                } );
+            }
+
+            /** @brief 찍은 씬은 세이브 봉투만 싣는다(스냅숏 목적의 봉투는 같은 실행 안에서만 쓴다). 안에 든 옛 판 봉투는 바깥 봉투처럼 한 번 올린다. */
+            static void serializePoint( StateIO& io, MinigameSuspendedScene& inoutSuspended )
+            {
+                serializeScene( io, inoutSuspended._scenePath );
+                if ( io.isWriting() )
+                {
+                    io.getArchive().writeSection( inoutSuspended._saveSnapshot.data(), inoutSuspended._saveSnapshot.size() );
+                    return;
+                }
+                if ( io.check( io.getArchive().readSection( inoutSuspended._saveSnapshot ) && inoutSuspended._saveSnapshot.empty() == false ) )
+                    io.check( GameStateSnapshot::upgradeEnvelope( inoutSuspended._saveSnapshot ) ); // 실패 까닭은 판 올림이 남겼다
+            }
+            static void serializePoint( StateIO& io, MinigameSubLevelReturn& inoutSubLevel )
+            {
+                serializeScene( io, inoutSubLevel._scenePath );
+                io.value( inoutSubLevel._subLevelName );
+                io.check( inoutSubLevel._subLevelName.empty() == false );
+            }
+            static void serializePoint( StateIO& /*io*/, MinigameEntranceReturn& /*inoutEntrance*/ ) {}
+
+            /** @brief 갈래 번호 @p kind 의 빈 값을 @p outPoint 에 놓습니다. 갈래를 더해도 고칠 곳이 없다. */
+            template <size_t kIndex = 0>
+            static void emplaceKind( MinigameReturnPoint& outPoint, size_t kind )
+            {
+                if constexpr ( kIndex < std::variant_size_v<MinigameReturnPoint> )
+                {
+                    if ( kind == kIndex )
+                    {
+                        outPoint.emplace<kIndex>();
+                        return;
+                    }
+                    emplaceKind<kIndex + 1>( outPoint, kind );
                 }
             }
 
-            /** @brief `writeResult` 의 짝입니다. 잘렸거나 씬이 없으면 없음입니다. */
-            static optional<MinigamePendingResult> readResult( Archive& arch )
+            /** @brief 칸 하나입니다 — 미니게임 이름, 돌아올 자리의 갈래 번호와 그 값. 빈 이름 · 모르는 갈래는 거절합니다. */
+            static void serializeFrame( StateIO& io, MinigameSavedFrame& inoutFrame )
             {
-                const expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( arch.readString() );
-                MinigamePendingResult                pending;
-                pending._result._minigame   = hashed_string( arch.readString() );
-                pending._result._resultName = hashed_string( arch.readString() );
-                const uint32 count          = arch.readCount( kMinBytesPerValue );
-                for ( uint32 index = 0; index < count && arch.isError() == false; ++index )
-                {
-                    MinigameResultValue value;
-                    value._name = hashed_string( arch.readString() );
-                    arch >> value._amount;
-                    pending._result._listValue.push_back( std::move( value ) );
-                }
-                const bool bSceneRead = scene.has_value() && scene->_path.empty() == false;
-                if ( arch.isError() || bSceneRead == false )
-                    return nullopt;
-                pending._scenePath = scene->_path;
-                return pending;
+                io.value( inoutFrame._minigame );
+                uint8 kind = static_cast<uint8>( inoutFrame._returnPoint.index() );
+                io.value( kind );
+                if ( io.check( inoutFrame._minigame.empty() == false && kind < std::variant_size_v<MinigameReturnPoint> ) == false )
+                    return;
+                if ( io.isReading() )
+                    emplaceKind( inoutFrame._returnPoint, kind );
+                std::visit( [&io]( auto& value )
+                { serializePoint( io, value ); }, inoutFrame._returnPoint );
             }
 
-            /** @brief 돌아올 자리 하나를 갈래 번호와 함께 씁니다. */
-            static void writeReturnPoint( Archive& arch, const MinigameReturnPoint& returnPoint )
+            /** @brief 세이브에 싣는 돌아올 자리입니다. 찍은 씬은 스냅숏 목적의 봉투를 빼고 옮긴다(`serializePoint` 가 싣지 않는다). */
+            static MinigameReturnPoint makeSavedReturnPoint( const MinigameReturnPoint& returnPoint )
             {
-                arch << static_cast<uint8>( returnPoint.index() );
-                std::visit( [&arch]( const auto& value )
-                {
-                    using T = std::decay_t<decltype( value )>;
-                    if constexpr ( std::is_same_v<T, MinigameSuspendedScene> )
-                    {
-                        writeScene( arch, value._scenePath );
-                        arch.writeSection( value._saveSnapshot.data(), value._saveSnapshot.size() );
-                    }
-                    else if constexpr ( std::is_same_v<T, MinigameSubLevelReturn> )
-                    {
-                        writeScene( arch, value._scenePath );
-                        arch.writeString( value._subLevelName.view() );
-                    }
-                    else
-                    {
-                        static_assert( std::is_same_v<T, MinigameEntranceReturn>, "every return point kind is written to a save" );
-                    }
-                }, returnPoint );
-            }
-
-            /** @brief `writeReturnPoint` 의 짝입니다. 모르는 갈래거나 잘렸거나 씬이 없으면 없음입니다. 안에 든 옛 판 봉투는 바깥 봉투처럼 한 번 올린다. */
-            static optional<MinigameReturnPoint> readReturnPoint( Archive& arch )
-            {
-                uint8 kind = 0;
-                arch >> kind;
-                if ( arch.isError() || kind >= std::variant_size_v<MinigameReturnPoint> )
-                    return nullopt;
-                if ( kind == MinigameReturnPoint{ MinigameEntranceReturn{} }.index() )
-                    return MinigameReturnPoint{ MinigameEntranceReturn{} };
-                const expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( arch.readString() ); // GUID 참조라 씬을 옮긴 뒤에도 제 씬을 찾는다
-                if ( scene.has_value() == false )
-                    return nullopt;
-                const string& scenePath = scene->_path;
-                if ( kind == MinigameReturnPoint{ MinigameSubLevelReturn{} }.index() )
-                {
-                    const string subLevelName = arch.readString();
-                    const bool   bNamesRead   = scenePath.empty() == false && subLevelName.empty() == false;
-                    if ( arch.isError() || bNamesRead == false )
-                        return nullopt;
-                    return MinigameReturnPoint{
-                        MinigameSubLevelReturn{ scenePath, hashed_string( subLevelName ) }
-                    };
-                }
-                MinigameSuspendedScene suspended;
-                suspended._scenePath       = scenePath;
-                const bool bSnapshotRead   = arch.readSection( suspended._saveSnapshot ) && arch.isError() == false;
-                const bool bSuspendedValid = bSnapshotRead && scenePath.empty() == false && suspended._saveSnapshot.empty() == false;
-                if ( bSuspendedValid == false )
-                    return nullopt;
-                if ( GameStateSnapshot::upgradeEnvelope( suspended._saveSnapshot ) == false )
-                    return nullopt; // 까닭은 판 올림이 남겼다
-                return MinigameReturnPoint{ std::move( suspended ) };
+                const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &returnPoint );
+                if ( pSuspended == nullptr )
+                    return returnPoint;
+                MinigameSuspendedScene saved;
+                saved._scenePath    = pSuspended->_scenePath;
+                saved._saveSnapshot = pSuspended->_saveSnapshot;
+                saved._bServerWorld = pSuspended->_bServerWorld;
+                return MinigameReturnPoint{ std::move( saved ) };
             }
         };
     } // namespace
@@ -141,56 +126,44 @@ namespace sw
             _saveBlock = saveLock.block( hashed_string( kSaveBlockReason ) );
     }
 
+    void MinigameSavedState::serializeState( StateIO& io )
+    {
+        io.list( _listFrame, MinigameStackInternal::kMinBytesPerFrame, [&io]( MinigameSavedFrame& frame )
+        { MinigameStackInternal::serializeFrame( io, frame ); } );
+        io.list( _listResult, MinigameStackInternal::kMinBytesPerResult, [&io]( MinigamePendingResult& pending )
+        { MinigameStackInternal::serializeResult( io, pending ); } );
+        io.end();
+    }
+
     void MinigameStack::writeSaveState( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
         if ( _listFrame.empty() && _listResult.empty() )
             return;
-        Archive arch;
-        arch << static_cast<uint32>( _listFrame.size() );
+        MinigameSavedState state;
+        state._listFrame.reserve( _listFrame.size() );
         for ( const MinigameFrame& frame : _listFrame )
         {
-            arch.writeString( frame._definition._name.view() );
-            MinigameStackInternal::writeReturnPoint( arch, frame._returnPoint );
+            state._listFrame.push_back( MinigameSavedFrame{ frame._definition._name, MinigameStackInternal::makeSavedReturnPoint( frame._returnPoint ) } );
         }
-        arch << static_cast<uint32>( _listResult.size() );
-        for ( const MinigamePendingResult& pending : _listResult )
-        {
-            MinigameStackInternal::writeResult( arch, pending );
-        }
+        state._listResult = _listResult;
+        Archive arch;
+        state.writeState( arch );
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }
 
     bool MinigameStack::readSaveState( const vector<uint8>& bytes, MinigameSavedState& outState )
     {
-        MinigameSavedState          state;
-        vector<MinigameSavedFrame>& listFrame = state._listFrame;
+        MinigameSavedState state;
         if ( bytes.empty() == false )
         {
-            Archive      arch( bytes.data(), bytes.size() );
-            const uint32 count = arch.readCount( MinigameStackInternal::kMinBytesPerFrame );
-            for ( uint32 index = 0; index < count && arch.isError() == false; ++index )
-            {
-                const string                  name        = arch.readString();
-                optional<MinigameReturnPoint> returnPoint = MinigameStackInternal::readReturnPoint( arch );
-                if ( name.empty() || returnPoint.has_value() == false )
-                    break;
-                listFrame.push_back( MinigameSavedFrame{ hashed_string( name ), std::move( *returnPoint ) } );
-            }
-            const uint32 resultCount = listFrame.size() == count ? arch.readCount( MinigameStackInternal::kMinBytesPerResult ) : 0;
-            for ( uint32 index = 0; index < resultCount && arch.isError() == false; ++index )
-            {
-                optional<MinigamePendingResult> pending = MinigameStackInternal::readResult( arch );
-                if ( pending.has_value() == false )
-                    break;
-                state._listResult.push_back( std::move( *pending ) );
-            }
-            const bool bRead       = arch.isError() == false && listFrame.size() == count && state._listResult.size() == resultCount && arch.getRemainingBytes() == 0;
-            const bool bEmptyState = count == 0 && resultCount == 0;
+            Archive    arch( bytes.data(), bytes.size() );
+            const bool bRead = state.readState( arch );
+            // 빈 스택은 바이트를 쓰지 않는다(`writeSaveState`) — 칸도 결과도 없는 바이트는 깨진 것이다.
+            const bool bEmptyState = state._listFrame.empty() && state._listResult.empty();
             if ( bRead == false || bEmptyState )
             {
-                SW_LOG_ERROR_ID( "MinigameStack.SaveStateNotRead", "The minigames this save was made in could not be read (%# of %# frames) - the save is not used",
-                                 static_cast<uint32>( listFrame.size() ), count );
+                SW_LOG_ERROR_ID( "MinigameStack.SaveStateNotRead", "The minigames this save was made in could not be read - the save is not used" );
                 return false;
             }
         }

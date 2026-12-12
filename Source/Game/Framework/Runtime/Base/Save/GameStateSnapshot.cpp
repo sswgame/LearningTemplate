@@ -23,6 +23,7 @@
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
@@ -177,6 +178,9 @@ namespace sw
             SceneDataLayerSubsystem::SaveState _dataLayers;
             SceneSubLevelSubsystem::SaveState  _subLevels;
             double3                            _worldOrigin{}; ///< 씬 섹션 오브젝트의 자리가 기준한 월드 원점(`Scene::getWorldOrigin`) — 오브젝트를 만들기 전에 돌린다(셀 · 레이어 · 하위 레벨의 떠 둔 상태는 엔티티마다 원점을 든다)
+
+            /** @brief 쓰기 · 읽기(검증 — 씬을 건드리지 않는다) 한 선언입니다. 잘렸거나 셀 · 레이어 · 하위 레벨 몫을 풀지 못하면 읽기가 진다. */
+            SW_DECLARE_STATE_IO();
         };
 
         struct ScenePartInternal
@@ -221,46 +225,29 @@ namespace sw
                 GameObjectManager* const pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 if ( pManager == nullptr )
                     return;
-                vector<uint8> bytesStreaming;
-                pManager->getSubsystem<SceneStreamingSubsystem>().writeSaveState( bytesStreaming );
-                vector<uint8> bytesDataLayers;
-                pManager->getSubsystem<SceneDataLayerSubsystem>().writeSaveState( bytesDataLayers );
-                vector<uint8> bytesSubLevels;
-                pManager->getSubsystem<SceneSubLevelSubsystem>().writeSaveState( bytesSubLevels );
+                ScenePart part;
+                pManager->getSubsystem<SceneStreamingSubsystem>().captureSaveState( part._streaming );
+                pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers );
+                pManager->getSubsystem<SceneSubLevelSubsystem>().captureSaveState( part._subLevels );
 
-                vector<Scene::SavedFileID> listFileID;
-                pManager->forEachGameObject( key, [pScene, &listFileID]( const GameObject* pObject )
+                pManager->forEachGameObject( key, [pScene, &part]( const GameObject* pObject )
                 {
                     const uint64 fileID = pScene->findFileID( pObject->getObjectID() );
                     if ( fileID != 0 )
-                        listFileID.push_back( Scene::SavedFileID{ pObject->getObjectID(), fileID } );
+                        part._listFileID.push_back( Scene::SavedFileID{ pObject->getObjectID(), fileID } );
                 } );
                 // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 순회 차례 대신 id 차례로 적는다.
-                VectorUtil::sort( listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
+                VectorUtil::sort( part._listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
                 // 파생 오브젝트는 씬 섹션에 없다. 주인 안의 자리를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
                 // 주인이 파생이어도 적는다(플레이어가 세운 몸의 외형 부품). 복원이 그 주인을 먼저 짝지은 뒤 찾는다.
-                vector<DerivedObjectID> listDerived;
-                collectDerivedIdentity( *pManager, listDerived );
-                VectorUtil::sort( listDerived, []( const DerivedObjectID& lhs, const DerivedObjectID& rhs )
+                collectDerivedIdentity( *pManager, part._listDerived );
+                VectorUtil::sort( part._listDerived, []( const DerivedObjectID& lhs, const DerivedObjectID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
+                part._worldOrigin = pScene->getWorldOrigin();
 
                 Archive arch;
-                arch << static_cast<uint32>( listFileID.size() );
-                for ( const Scene::SavedFileID& entry : listFileID )
-                {
-                    arch << entry._objectID << entry._fileID;
-                }
-                const double3& origin = pScene->getWorldOrigin();
-                arch << origin._x << origin._y << origin._z;
-                arch.writeSection( bytesStreaming.data(), bytesStreaming.size() );
-                arch.writeSection( bytesDataLayers.data(), bytesDataLayers.size() );
-                arch.writeSection( bytesSubLevels.data(), bytesSubLevels.size() );
-                arch << static_cast<uint32>( listDerived.size() );
-                for ( const DerivedObjectID& entry : listDerived )
-                {
-                    arch << entry._objectID << entry._spawnerID << entry._orderKey << entry._componentIndex;
-                }
+                part.writeState( arch );
                 outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
             }
 
@@ -268,35 +255,25 @@ namespace sw
             [[nodiscard]] static bool read( const vector<uint8>& bytes, ScenePart& outPart )
             {
                 Archive arch( bytes.data(), bytes.size() );
-                uint32  fileIDCount{ 0 };
-                fileIDCount = arch.readCount( sizeof( uint64 ) * 2 );
-                if ( arch.isError() )
-                    return false;
-                outPart._listFileID.resize( fileIDCount );
-                for ( Scene::SavedFileID& entry : outPart._listFileID )
+                return outPart.readState( arch );
+            }
+
+            /**
+             * @brief 씬 서브시스템 하나의 세이브 몫을 섹션 하나로 쓰거나 읽습니다. 읽기는 그 서브시스템의 읽기 입구(@p read — 오류 로그 · 풀리지 않는 하위 레벨 빼기)를 지난다.
+             */
+            template <typename TState>
+            static void serializeSubsystemPart( StateIO& io, TState& inoutState, bool ( *read )( const uint8*, size_t, TState& ) )
+            {
+                if ( io.isWriting() )
                 {
-                    arch >> entry._objectID >> entry._fileID;
+                    Archive part;
+                    inoutState.writeState( part );
+                    io.getArchive().writeSection( part.getData(), part.getSize() );
+                    return;
                 }
-                arch >> outPart._worldOrigin._x >> outPart._worldOrigin._y >> outPart._worldOrigin._z;
-                vector<uint8> bytesStreaming;
-                vector<uint8> bytesDataLayers;
-                vector<uint8> bytesSubLevels;
-                const bool    bSectionsRead = arch.readSection( bytesStreaming ) && arch.readSection( bytesDataLayers ) && arch.readSection( bytesSubLevels ) && arch.isError() == false;
-                if ( bSectionsRead == false )
-                    return false;
-                const uint32 derivedCount = arch.readCount( sizeof( uint64 ) * 3 + sizeof( uint32 ) );
-                if ( arch.isError() )
-                    return false;
-                outPart._listDerived.resize( derivedCount );
-                for ( DerivedObjectID& entry : outPart._listDerived )
-                {
-                    arch >> entry._objectID >> entry._spawnerID >> entry._orderKey >> entry._componentIndex;
-                }
-                if ( arch.isError() )
-                    return false;
-                return SceneStreamingSubsystem::readSaveState( bytesStreaming.data(), bytesStreaming.size(), outPart._streaming ) &&
-                       SceneDataLayerSubsystem::readSaveState( bytesDataLayers.data(), bytesDataLayers.size(), outPart._dataLayers ) &&
-                       SceneSubLevelSubsystem::readSaveState( bytesSubLevels.data(), bytesSubLevels.size(), outPart._subLevels );
+                vector<uint8> bytes;
+                if ( io.check( io.getArchive().readSection( bytes ) ) )
+                    io.check( read( bytes.data(), bytes.size(), inoutState ) );
             }
 
             /**
@@ -389,6 +366,29 @@ namespace sw
                 }
             }
         };
+
+        void ScenePart::serializeState( StateIO& io )
+        {
+            io.list( _listFileID, sizeof( uint64 ) * 2, [&io]( Scene::SavedFileID& entry )
+            {
+                io.value( entry._objectID );
+                io.value( entry._fileID );
+            } );
+            io.value( _worldOrigin._x );
+            io.value( _worldOrigin._y );
+            io.value( _worldOrigin._z );
+            ScenePartInternal::serializeSubsystemPart( io, _streaming, &SceneStreamingSubsystem::readSaveState );
+            ScenePartInternal::serializeSubsystemPart( io, _dataLayers, &SceneDataLayerSubsystem::readSaveState );
+            ScenePartInternal::serializeSubsystemPart( io, _subLevels, &SceneSubLevelSubsystem::readSaveState );
+            io.list( _listDerived, sizeof( uint64 ) * 3 + sizeof( uint32 ), [&io]( DerivedObjectID& entry )
+            {
+                io.value( entry._objectID );
+                io.value( entry._spawnerID );
+                io.value( entry._orderKey );
+                io.value( entry._componentIndex );
+            } );
+            io.end();
+        }
 
         struct GameStateSnapshotInternal
         {

@@ -529,18 +529,12 @@ SW_TEST_CASE( SceneSubLevelTest, MissingSceneDropsOnlyThatSubLevel )
     SW_EXPECT_LOG( "SceneSubLevels.SaveSceneMissing" );
     const test::ScopedScratchDomain domain;
     const string                    shopPath = Util::writeShop( domain );
-    vector<uint8>                   emptyNodes;
-    SceneDocument::writeSavedNodes( {}, emptyNodes );
+    // 지운 씬은 색인에 없는 GUID 참조로 놓인다(색인에 없는 경로 글은 쓸 때 그대로 적힌다).
+    SceneSubLevelSubsystem::SaveState saved;
+    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{ string( "Gone" ), string( "guid:0000000000000000000000000000dead" ), {}, {}, false } );
+    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{ string( "Shop" ), shopPath, {}, {}, false } );
     Archive arch;
-    arch << uint32{ 2 };
-    const string listReference[] = { string( "guid:0000000000000000000000000000dead" ), AssetIndex::makeIndexedReferenceText( shopPath ) };
-    const utf8*  listName[]      = { "Gone", "Shop" };
-    for ( uint32 index = 0; index < 2; ++index )
-    {
-        arch << string_view( listName[index] ) << string_view( listReference[index] ) << float3{} << float3{};
-        arch.writeSection( emptyNodes.data(), emptyNodes.size() );
-        arch << uint8{ 0 };
-    }
+    saved.writeState( arch );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( arch.getData(), arch.getSize(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );

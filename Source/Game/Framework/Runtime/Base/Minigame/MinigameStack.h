@@ -15,6 +15,8 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Serialization/Serializer/StateIO.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
 
@@ -109,11 +111,14 @@ namespace sw
         MinigameResult _result;
     };
 
-    /** @brief 세이브에 실린 미니게임 상태입니다(`MinigameStack::writeSaveState`). */
-    struct MinigameSavedState
+    /** @brief 세이브에 실린 미니게임 상태입니다(`MinigameStack::writeSaveState`). 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
+    struct SW_GAME_API MinigameSavedState
     {
         vector<MinigameSavedFrame>    _listFrame;  ///< 아래부터 위로
         vector<MinigamePendingResult> _listResult; ///< 넘기지 못한 결과(건 순서대로)
+
+        /** @brief 칸마다 미니게임 이름 · 돌아올 자리 갈래 번호와 그 값, 결과마다 받을 씬 · 이름 · 값입니다. 씬은 GUID 참조로 놓고, 찍은 씬은 세이브 봉투만 싣는다. */
+        SW_DECLARE_STATE_IO();
     };
 
     /**

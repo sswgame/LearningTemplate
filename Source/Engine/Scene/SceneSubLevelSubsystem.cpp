@@ -464,33 +464,68 @@ namespace sw
         return nullopt;
     }
 
+    void SceneSubLevelSubsystem::SavedSubLevel::serializeState( StateIO& io )
+    {
+        // 씬은 GUID 로 적는다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다.
+        string sceneReference = io.isWriting() ? AssetIndex::makeIndexedReferenceText( _scenePath ) : string{};
+        io.value( _name );
+        io.value( sceneReference );
+        io.value( _placement._position );
+        io.value( _placement._rotation );
+        // NaN 자리는 앵커를 NaN 에 세워 멤버의 월드 자리 · 셀 판정 · 물리가 모두 뒤틀린다. 깨진 세이브로 보고 쓰지 않는다.
+        if ( io.check( _name.empty() == false && _placement.isFinite() ) == false )
+            return;
+        SceneDocument::serializeSavedNodes( io, _listNode, "save game (sub-levels)", computeAnchorFileID( _name ) );
+        io.flag( _bRead );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 씬을 지우거나 옮긴 패치 뒤의 세이브다. 그 하위 레벨만 빼고 나머지는 복원한다(언리얼도 없는 레벨은 그 레벨만 못 올린다) — 빈 경로가 그 표시다.
+        expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( sceneReference );
+        if ( scene.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "SceneSubLevels.SaveSceneMissing", "Save game sub-level '%#' names scene '%#' that is not in the content - that sub-level is not restored", _name, sceneReference );
+            _scenePath.clear();
+            return;
+        }
+        _scenePath = std::move( scene->_path );
+    }
+
+    void SceneSubLevelSubsystem::SaveState::serializeState( StateIO& io )
+    {
+        io.list( _listSubLevel, sizeof( uint32 ) * 3, [&io]( SavedSubLevel& subLevel )
+        { io.value( subLevel ); } );
+        io.end();
+    }
+
     void SceneSubLevelSubsystem::writeSaveState( vector<uint8>& outBytes ) const
     {
-        Archive                 arch;
-        vector<const SubLevel*> listSaved;
+        SaveState state;
+        captureSaveState( state );
+        Archive arch;
+        state.writeState( arch );
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+    }
+
+    void SceneSubLevelSubsystem::captureSaveState( SaveState& outState ) const
+    {
+        SaveState& state = outState;
+        state            = SaveState{};
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
             const bool bSaved = pSubLevel->_state != SubLevelState::Failed && pSubLevel->_state != SubLevelState::Removing;
-            if ( bSaved )
-                listSaved.push_back( pSubLevel.get() );
-        }
-        arch << static_cast<uint32>( listSaved.size() );
-        for ( const SubLevel* pSubLevel : listSaved )
-        {
-            // 씬은 GUID 로 적는다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다.
-            const string sceneReference = AssetIndex::makeIndexedReferenceText( pSubLevel->_scenePath );
-            arch << string_view( pSubLevel->_name ) << string_view( sceneReference ) << pSubLevel->_placement._position << pSubLevel->_placement._rotation;
+            if ( bSaved == false )
+                continue;
+            SavedSubLevel& saved = state._listSubLevel.emplace_back();
+            saved._name          = pSubLevel->_name;
+            saved._scenePath     = pSubLevel->_scenePath;
+            saved._placement     = pSubLevel->_placement;
+            saved._bRead         = pSubLevel->_state != SubLevelState::Loading; // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
             // 다 지었으면 지금 떠서(앵커 포함 — 앵커가 옮겨졌을 수 있다), 짓는 중이면 아직 지을 내용 그대로다(앵커는 다시 세울 때 만든다).
-            vector<SceneDocument::SceneObjectNode> listCaptured;
-            const bool                             bLoaded = pSubLevel->_state == SubLevelState::Loaded && _pScene != nullptr;
-            if ( bLoaded )
-                _pScene->captureCellNodes( pSubLevel->_listObjectID, listCaptured );
-            vector<uint8> bytes;
-            SceneDocument::writeSavedNodes( bLoaded ? listCaptured : pSubLevel->_listNode, bytes );
-            arch.writeSection( bytes.data(), bytes.size() );
-            arch << static_cast<uint8>( pSubLevel->_state != SubLevelState::Loading ? 1u : 0u ); // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
+            if ( pSubLevel->_state == SubLevelState::Loaded && _pScene != nullptr )
+                _pScene->captureCellNodes( pSubLevel->_listObjectID, saved._listNode );
+            else
+                saved._listNode = pSubLevel->_listNode;
         }
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }
 
     bool SceneSubLevelSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
@@ -499,41 +534,14 @@ namespace sw
         if ( pData == nullptr )
             return false;
         Archive arch( pData, size );
-        uint32  count{ 0 };
-        count = arch.readCount( sizeof( uint32 ) * 3 );
-        if ( arch.isError() )
-            return false;
-        outState._listSubLevel.reserve( count );
-        for ( uint32 index = 0; index < count; ++index )
+        if ( outState.readState( arch ) == false )
         {
-            SavedSubLevel saved;
-            string        sceneReference;
-            arch >> saved._name >> sceneReference >> saved._placement._position >> saved._placement._rotation;
-            vector<uint8> bytes;
-            uint8         read{ 0 };
-            const bool    bSection = arch.readSection( bytes );
-            arch >> read;
-            saved._bRead = read != 0;
-            // NaN 자리는 앵커를 NaN 에 세워 멤버의 월드 자리 · 셀 판정 · 물리가 모두 뒤틀린다. 깨진 세이브로 보고 쓰지 않는다.
-            const bool bHeadRead  = bSection && arch.isError() == false;
-            const bool bHeadValid = bHeadRead && saved._name.empty() == false && saved._placement.isFinite();
-            if ( bHeadValid == false || SceneDocument::readSavedNodes( bytes.data(), bytes.size(), saved._listNode, "save game (sub-levels)", computeAnchorFileID( saved._name ) ) == false )
-            {
-                SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );
-                outState = SaveState{};
-                return false;
-            }
-            // 씬을 지우거나 옮긴 패치 뒤의 세이브다. 그 하위 레벨만 빼고 나머지는 복원한다(언리얼도 없는 레벨은 그 레벨만 못 올린다).
-            expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( sceneReference );
-            if ( scene.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "SceneSubLevels.SaveSceneMissing", "Save game sub-level '%#' names scene '%#' that is not in the content - that sub-level is not restored", saved._name, sceneReference );
-                continue;
-            }
-            saved._scenePath = std::move( scene->_path );
-            outState._listSubLevel.push_back( std::move( saved ) );
+            SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );
+            return false;
         }
-        return arch.isError() == false;
+        (void)VectorUtil::removeIf( outState._listSubLevel, []( const SavedSubLevel& saved )
+        { return saved._scenePath.empty(); } );
+        return true;
     }
 
     void SceneSubLevelSubsystem::applySaveState( Scene& scene, SaveState state )

@@ -227,38 +227,50 @@ namespace sw
         return false;
     }
 
+    void SceneDataLayerSubsystem::SavedGroup::serializeState( StateIO& io )
+    {
+        io.list( _listLayer );
+        io.flag( _bStateHeld );
+        SceneDocument::serializeSavedNodes( io, _listHeldNode, "save game (data layers)" );
+    }
+
+    void SceneDataLayerSubsystem::SaveState::serializeState( StateIO& io )
+    {
+        io.list( _listActiveLayer );
+        io.list( _listGroup, sizeof( uint32 ) * 2 + sizeof( uint8 ), [&io]( SavedGroup& group )
+        { io.value( group ); } );
+        io.end();
+    }
+
     void SceneDataLayerSubsystem::writeSaveState( vector<uint8>& outBytes ) const
     {
-        Archive        arch;
-        vector<string> listActive;
-        if ( _pScene != nullptr )
-            collectActiveLayers( listActive );
-        arch << static_cast<uint32>( listActive.size() );
-        for ( const string& layer : listActive )
-        {
-            arch << string_view( layer );
-        }
-        const uint32 groupCount = _pScene != nullptr ? static_cast<uint32>( _listGroup.size() ) : 0u;
-        arch << groupCount;
-        for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
-        {
-            const Group& group = _listGroup[groupIndex];
-            arch << static_cast<uint32>( group._listLayer.size() );
-            for ( const string& layer : group._listLayer )
-            {
-                arch << string_view( layer );
-            }
-            // 지은 묶음은 지금 떠서 싣는다(그동안 바뀌었을 수 있다). 내려간 묶음은 떠 둔 상태가 있으면 그것을, 없으면 문서 그대로라 싣지 않는다.
-            vector<SceneDocument::SceneObjectNode> listCaptured;
-            if ( group._bBuilt )
-                _pScene->captureCellNodes( group._listObjectID, listCaptured );
-            const bool    bHeld = group._bBuilt || group._bStateHeld;
-            vector<uint8> bytes;
-            SceneDocument::writeSavedNodes( group._bBuilt ? listCaptured : ( bHeld ? group._listHeldNode : vector<SceneDocument::SceneObjectNode>{} ), bytes );
-            arch << static_cast<uint8>( bHeld ? 1u : 0u );
-            arch.writeSection( bytes.data(), bytes.size() );
-        }
+        SaveState state;
+        captureSaveState( state );
+        Archive arch;
+        state.writeState( arch );
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+    }
+
+    void SceneDataLayerSubsystem::captureSaveState( SaveState& outState ) const
+    {
+        SaveState& state = outState;
+        state            = SaveState{};
+        if ( _pScene != nullptr )
+        {
+            collectActiveLayers( state._listActiveLayer );
+            state._listGroup.reserve( _listGroup.size() );
+            for ( const Group& group : _listGroup )
+            {
+                // 지은 묶음은 지금 떠서 싣는다(그동안 바뀌었을 수 있다). 내려간 묶음은 떠 둔 상태가 있으면 그것을, 없으면 문서 그대로라 싣지 않는다.
+                SavedGroup& saved = state._listGroup.emplace_back();
+                saved._listLayer  = group._listLayer;
+                saved._bStateHeld = group._bBuilt || group._bStateHeld;
+                if ( group._bBuilt )
+                    _pScene->captureCellNodes( group._listObjectID, saved._listHeldNode );
+                else if ( group._bStateHeld )
+                    saved._listHeldNode = group._listHeldNode;
+            }
+        }
     }
 
     bool SceneDataLayerSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
@@ -267,44 +279,10 @@ namespace sw
         if ( pData == nullptr )
             return false;
         Archive arch( pData, size );
-        uint32  activeCount{ 0 };
-        activeCount = arch.readCount( sizeof( uint32 ) );
-        if ( arch.isError() )
-            return false;
-        outState._listActiveLayer.resize( activeCount );
-        for ( string& layer : outState._listActiveLayer )
-        {
-            arch >> layer;
-        }
-        uint32 groupCount{ 0 };
-        groupCount = arch.readCount( sizeof( uint32 ) * 2 + sizeof( uint8 ) );
-        if ( arch.isError() )
-            return false;
-        outState._listGroup.resize( groupCount );
-        for ( SavedGroup& group : outState._listGroup )
-        {
-            uint32 layerCount{ 0 };
-            layerCount = arch.readCount( sizeof( uint32 ) );
-            if ( arch.isError() )
-                return false;
-            group._listLayer.resize( layerCount );
-            for ( string& layer : group._listLayer )
-            {
-                arch >> layer;
-            }
-            uint8 held{ 0 };
-            arch >> held;
-            group._bStateHeld = held != 0;
-            vector<uint8> bytes;
-            const bool    bSectionRead = arch.readSection( bytes ) && arch.isError() == false;
-            if ( bSectionRead == false || SceneDocument::readSavedNodes( bytes.data(), bytes.size(), group._listHeldNode, "save game (data layers)" ) == false )
-            {
-                SW_LOG_ERROR_ID( "SceneDataLayers.SaveGroupsCorrupted", "Save game data layer groups could not be read - the save is not used" );
-                outState = SaveState{};
-                return false;
-            }
-        }
-        return arch.isError() == false;
+        if ( outState.readState( arch ) )
+            return true;
+        SW_LOG_ERROR_ID( "SceneDataLayers.SaveGroupsCorrupted", "Save game data layer groups could not be read - the save is not used" );
+        return false;
     }
 
     void SceneDataLayerSubsystem::applySaveState( SaveState state )
