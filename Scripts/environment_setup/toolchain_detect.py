@@ -123,17 +123,13 @@ def find_tool_root(
 # 호스트 SDK / 컴파일러 / 빌드 도구 경로
 # ==============================================================================
 
-def find_manifest_tool_path(llvm_path: str, sdk_dir: str, sdk_version: str) -> str:
+def find_manifest_tool_path(sdk_dir: str, sdk_version: str) -> str:
     """
-    Windows 매니페스트 도구 경로. LLVM 키트의 llvm-mt.exe, 없으면 SDK `bin/<판>/` 다음 SDK `bin/10.*`(높은 판부터)를 보고 판마다 x64 → x86 차례다.
+    Windows SDK 의 mt.exe 경로. SDK `bin/<판>/` 다음 SDK `bin/10.*`(높은 판부터)를 보고 판마다 x64 → x86 차례다.
     본 프로젝트와 vcpkg 포트가 이 값 하나(toolchain_config.json `manifest_tool_path`)를 읽는다. Windows 가 아니거나 못 찾으면 빈 문자열이다.
+    llvm-mt 는 보지 않는다: libxml2 없이 지은 llvm-mt 는 매니페스트를 합치지 못하고(고정 키트에는 없다), clang-cl 이 Windows 를 겨냥하면 SDK 는 늘 있다.
     """
-    if not is_windows_host():
-        return ""
-    llvm_mt = Path(llvm_path) / "bin" / "llvm-mt.exe"
-    if llvm_path and llvm_mt.is_file():
-        return normalize_path(llvm_mt)
-    if not sdk_dir:
+    if not is_windows_host() or not sdk_dir:
         return ""
     bin_root = Path(sdk_dir) / "bin"
     # 레지스트리가 고른 Include 판에 bin 이 없는 설치가 있어 bin 의 다른 판도 본다.

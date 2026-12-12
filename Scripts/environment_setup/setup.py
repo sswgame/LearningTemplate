@@ -32,7 +32,6 @@ from common.project_constants import (
     FILE_PARSER_DEFAULTS,
     FILE_TOOLCHAIN_CONFIG,
     KEY_CLANG_FLAGS,
-    KEY_LIBCLANG_DLL_PATH,
     KEY_LLVM_PATH,
     KEY_NINJA_PATH,
     KEY_PARSER_ARGS_DEFAULT,
@@ -137,9 +136,8 @@ class EnvironmentSetupManager:
             path = setup_llvm(allow_bootstrap=self.install)
             llvm_path = normalize_path(path or "")
 
-        libclang_path = get_or_find_cached(
-            self.existing_config, KEY_LIBCLANG_DLL_PATH, find_lib_clang_dll_path, llvm_path
-        )
+        # 캐시에서 받지 않는다 — LLVM 이 바뀌면 옛 키트의 DLL 이 새 키트의 libclang.lib 와 짝지어진다. 고른 LLVM 안에서만 찾는다.
+        libclang_path = find_lib_clang_dll_path(llvm_path) if llvm_path else ""
         if llvm_path:
             ensure_clang_format(llvm_path, allow_download=True)
         return llvm_path, libclang_path
@@ -190,7 +188,7 @@ class EnvironmentSetupManager:
             windows_sdk_dir=sdk_directory,
             windows_sdk_version=sdk_version,
             # 캐시에서 받지 않고 매번 푼다 — LLVM · SDK 가 바뀌면 옛 값이 남는다(파일 몇 개만 본다)
-            manifest_tool_path=find_manifest_tool_path(llvm_path, sdk_directory, sdk_version),
+            manifest_tool_path=find_manifest_tool_path(sdk_directory, sdk_version),
             vcpkg_root=vcpkg_path,
             ninja_path=ninja_path,
         )

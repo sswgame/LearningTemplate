@@ -1,5 +1,5 @@
 """
-find_manifest_tool_path 회귀 검사 — 키트의 llvm-mt 가 SDK 보다 앞서고, SDK 는 고른 판 → bin 의 높은 판, 판마다 x64 → x86 차례이며, 없으면 빈 문자열이다.
+find_manifest_tool_path 회귀 검사 — SDK mt.exe 를 고른 판 → bin 의 높은 판, 판마다 x64 → x86 차례로 찾고, 없으면 빈 문자열이다.
 
 실행: python -X utf8 Scripts/environment_setup/tests/test_manifest_tool_path.py. 임시 폴더에 빈 파일만 만든다.
 """
@@ -24,7 +24,6 @@ class ManifestToolPathTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self._root = Path(folder.name)
         self._sdk = self._root / "Kits"
-        self._llvm = self._root / "LLVM"
         patcher = mock.patch.object(toolchain_detect, "is_windows_host", lambda: True)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -35,12 +34,7 @@ class ManifestToolPathTest(unittest.TestCase):
         return normalize_path(path)
 
     def _find(self, version: str = "10.0.2") -> str:
-        return toolchain_detect.find_manifest_tool_path(str(self._llvm), str(self._sdk), version)
-
-    def test_kit_llvm_mt_wins(self) -> None:
-        self._touch(self._sdk / "bin" / "10.0.2" / "x64" / "mt.exe")
-        expected = self._touch(self._llvm / "bin" / "llvm-mt.exe")
-        self.assertEqual(self._find(), expected)
+        return toolchain_detect.find_manifest_tool_path(str(self._sdk), version)
 
     def test_x64_before_x86(self) -> None:
         self._touch(self._sdk / "bin" / "10.0.2" / "x86" / "mt.exe")
@@ -56,7 +50,7 @@ class ManifestToolPathTest(unittest.TestCase):
 
     def test_empty_when_missing(self) -> None:
         self.assertEqual(self._find(), "")
-        self.assertEqual(toolchain_detect.find_manifest_tool_path("", "", ""), "")
+        self.assertEqual(toolchain_detect.find_manifest_tool_path("", ""), "")
 
     def test_empty_on_other_host(self) -> None:
         self._touch(self._sdk / "bin" / "10.0.2" / "x64" / "mt.exe")

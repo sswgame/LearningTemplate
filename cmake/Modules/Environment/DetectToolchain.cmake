@@ -81,7 +81,7 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 				set(CMAKE_RC_COMPILER "${SW_TOOLCHAIN_LLVM_PATH}/bin/llvm-rc.exe" CACHE FILEPATH "RC 컴파일러" FORCE)
 			endif()
 
-			# 정적 아카이버(llvm-lib) · 매니페스트 도구(setup 이 고른 manifest_tool_path)
+			# 정적 아카이버(llvm-lib) · 매니페스트 도구(setup 이 고른 SDK mt.exe, manifest_tool_path)
 			include("${CMAKE_CURRENT_LIST_DIR}/ToolchainBinaries.cmake")
 			include("${CMAKE_CURRENT_LIST_DIR}/WindowsToolPaths.cmake")
 			sw_find_windows_archive_and_mt(ar mt)

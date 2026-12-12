@@ -10,7 +10,7 @@ include_guard(GLOBAL)
 # 1) sw_find_windows_archive_and_mt — llvm-lib(아카이버) / 매니페스트 도구 경로. 없으면 빈 문자열(부르는 쪽이 멈춘다)
 #   llvm-lib 은 지금 컴파일러 옆을 본다(`sw_pinned_archiver_path` — 비트코드를 읽으려면 같은 LLVM 이어야 한다). MSVC lib.exe 는 쓰지 않는다:
 #   clang-cl 의 `-flto` 오브젝트를 못 읽고(LNK1107), setup 이 고르는 LLVM 키트는 llvm-lib 을 늘 갖는다(`is_minimal_llvm_root`).
-#   매니페스트 도구는 setup 이 고른 `manifest_tool_path`(키트의 llvm-mt → Windows SDK mt.exe)다.
+#   매니페스트 도구는 setup 이 고른 `manifest_tool_path`(Windows SDK mt.exe, vcpkg 포트와 같은 값)다.
 # ------------------------------------------------------------------------------
 function(sw_find_windows_archive_and_mt OUT_AR OUT_MT)
 	sw_pinned_archiver_path(ar "llvm-lib.exe")

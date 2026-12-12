@@ -2,7 +2,7 @@
 # @file cmake/Toolchain/Vcpkg/Vcpkg.cmake
 # @brief vcpkg 통합 모듈: root 탐색 · triplet · manifest hash/stamp · install gate · INTERFACE
 #
-# VcpkgGate.cmake(project() 전)에서 include. 역할:
+# 최상위 CMakeLists.txt 가 DetectToolchain 다음, project() 전에 include. 역할:
 # 1. vcpkg 루트 확인 (setup 이 적은 toolchain_config.json 의 vcpkg_root)
 # 2. VCPKG_TARGET_TRIPLET 자동 결정
 # 3. install 게이트 — 읽기 전용(사용자가 끈 설치 · 소스 트리 밖 설치 폴더, VcpkgInstallPolicy.cmake)이면 설치 · 스탬프 쓰기를 하지 않는다.
