@@ -263,7 +263,7 @@ namespace sw
         const expected<void> path  = _gamePack.makeOwnedDataPath( owner, kind.view(), outPath );
         if ( path.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %# (%#)", _name.c_str(), pKind, path.error().message(), path.error().detail() );
+        SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %#", _name.c_str(), pKind, path.error() );
         return false;
     }
 

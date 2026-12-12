@@ -144,7 +144,7 @@ namespace
             if ( result.has_value() )
                 return false;
             StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
+            text.appendFormat( "%#", result.error() );
             return text.view().find( pExpectedPart ) != string_view::npos;
         }
     };

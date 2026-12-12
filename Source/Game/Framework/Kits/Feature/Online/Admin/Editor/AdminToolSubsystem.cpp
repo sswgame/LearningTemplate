@@ -62,7 +62,7 @@ namespace sw::editor
         {
             useFake();
             StringBuilder<constant::buffer::kMax256> statusLine;
-            statusLine.appendFormat( "GM connection failed: %# (%#)", opened.error().message(), opened.error().detail() );
+            statusLine.appendFormat( "GM connection failed: %#", opened.error() );
             _statusLine = string( statusLine.view() );
             return opened;
         }

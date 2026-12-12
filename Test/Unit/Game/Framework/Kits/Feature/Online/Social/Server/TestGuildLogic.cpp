@@ -819,7 +819,7 @@ SW_TEST_CASE( GuildLogicTest, SocialKitWithoutEconomyKitStopsStartup )
                                                         test::OnlineRuntimeFixture::withBaseSettings( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "social": {} } })" ), kNow );
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> errorBuilder;
-    errorBuilder.appendFormat( "%# %#", failed.error().message(), failed.error().detail() );
+    errorBuilder.appendFormat( "%#", failed.error() );
     SW_EXPECT_TRUE( string( errorBuilder.view() ).find( "needs economy" ) != string::npos );
 }
 

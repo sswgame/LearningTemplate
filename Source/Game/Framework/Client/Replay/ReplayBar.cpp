@@ -42,7 +42,7 @@ namespace sw
             /** @brief 실패한 막대 조작의 까닭을 경고로 남깁니다. 조작은 사용자 입력이라 재생을 멈추지 않는다. */
             static void warnRefused( const utf8* pAction, const Error& error )
             {
-                SW_LOG_WARNING_ID( "ReplayBar.ActionRefused", "Replay bar: could not %#: %# (%#)", pAction, error.message(), error.detail() );
+                SW_LOG_WARNING_ID( "ReplayBar.ActionRefused", "Replay bar: could not %#: %#", pAction, error );
             }
         };
     } // namespace

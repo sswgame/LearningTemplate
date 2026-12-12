@@ -157,7 +157,7 @@ namespace sw
         if ( sameOrigin.has_value() == false )
         {
             // 토큰 모양은 위에서 걸렀으니 설정의 기반 주소 탓이다. 제공자 토큰을 다른 출처로 보내지 않는다.
-            SW_LOG_ERROR_ID( "ApnsPushProvider.RequestLeavesBaseURL", "The APNs request was not sent: %# (%#)", sameOrigin.error().message(), sameOrigin.error().detail() );
+            SW_LOG_ERROR_ID( "ApnsPushProvider.RequestLeavesBaseURL", "The APNs request was not sent: %#", sameOrigin.error() );
             complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
         }

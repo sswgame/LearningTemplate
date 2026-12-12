@@ -174,10 +174,7 @@ namespace sw
             _bRestartAfterReload          = SW_FALSE;
             const expected<void> launched = launchRuntime();
             if ( launched.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "OnlineServerService.RestartFailed", "Online services could not be restarted after the module reload - fix the error and reload again: %# (%#)", launched.error().message(),
-                                 launched.error().detail() );
-            }
+                SW_LOG_ERROR_ID( "OnlineServerService.RestartFailed", "Online services could not be restarted after the module reload - fix the error and reload again: %#", launched.error() );
         }
         if ( _bRunning == SW_FALSE )
             return;

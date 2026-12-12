@@ -16,7 +16,7 @@ namespace sw
         expected<void> initialized = pBridge->initialize();
         if ( initialized.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "SteamPlatformServices.SteamSDKInitializationFailed", "Steam SDK initialization failed: %# (%#)", initialized.error().message(), initialized.error().detail() );
+            SW_LOG_ERROR_ID( "SteamPlatformServices.SteamSDKInitializationFailed", "Steam SDK initialization failed: %#", initialized.error() );
             return unexpected( initialized.error() );
         }
         // 생성자가 private 라 createWith 의 람다(이 멤버 함수 문맥)에서 만든다 — 맨 new 는 sw default_delete(Memory::free)와 힙이 어긋난다.

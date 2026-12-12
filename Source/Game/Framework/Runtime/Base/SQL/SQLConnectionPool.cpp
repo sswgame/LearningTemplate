@@ -226,7 +226,7 @@ namespace sw
         if ( opened.has_value() )
             connection = std::move( *opened );
         else
-            SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot", "SQL worker %# could not connect: %# (%#)", workerIndex, opened.error().message(), opened.error().detail() );
+            SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot", "SQL worker %# could not connect: %#", workerIndex, opened.error() );
         for ( ;; )
         {
             unique_ptr<ISQLJob> job;
@@ -249,7 +249,7 @@ namespace sw
                 connection                                    = reopened.has_value() ? std::move( *reopened ) : unique_ptr<ISQLConnection>{};
                 if ( reopened.has_value() == false )
                 {
-                    SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot2", "SQL worker %# could not reconnect: %# (%#)", workerIndex, reopened.error().message(), reopened.error().detail() );
+                    SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot2", "SQL worker %# could not reconnect: %#", workerIndex, reopened.error() );
                     retryAt = Deadline::after( SystemMonotonicClock::get(), backoff.takeDelay( SQLConnectionPoolInternal::kMaxRetryDelay ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
                 }
                 else

@@ -149,7 +149,7 @@ namespace sw
                 AutomationScenario   declaration;
                 const expected<void> parsed = declaration.parse( text, loadPath.str() );
                 if ( parsed.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the load declaration does not parse", parsed.error().message() }.appendDetail( parsed.error().detail() ) );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the load declaration does not parse", parsed.error() } );
                 const AutomationLoad& load = declaration.getTestParams()._load;
                 if ( load._bDeclared == false || load._clientCount == 0 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUpSeconds=\"S\" durationSeconds=\"S\"/> with clients > 0", loadPath.str() } );
@@ -187,7 +187,7 @@ namespace sw
                 const expected<void>      loaded         = loadedScenario.has_value() ? readLoad( params._loadPath, *loadedScenario ) : expected<void>( unexpected( loadedScenario.error() ) );
                 if ( loaded.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#: %#", loaded.error().message(), loaded.error().detail() );
+                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", loaded.error() );
                     return Exit::kExitUsage;
                 }
                 const LoadBotScenario& scenario = *loadedScenario;
@@ -228,7 +228,7 @@ namespace sw
                                                                                     : expected<void>( unexpected( Error{ ErrorKind::ExternalFailure, "no platform stream transport" } ) );
                     if ( started.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotLocalServerDid", "OnlineLoadBot: local server did not start: %#: %#", started.error().message(), started.error().detail() );
+                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotLocalServerDid", "OnlineLoadBot: local server did not start: %#", started.error() );
                         return Exit::kExitUsage;
                     }
                     // 포트 0 이면 OS 가 고른 포트다 — 받은 포트로 붙는다.
@@ -252,7 +252,7 @@ namespace sw
                     expected<unique_ptr<ITLSContext>> created = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), params._tlsTrustFile.str(), "" );
                     if ( created.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotTLSClientContext", "OnlineLoadBot: TLS client context failed: %# (%#)", created.error().message(), created.error().detail() );
+                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotTLSClientContext", "OnlineLoadBot: TLS client context failed: %#", created.error() );
                         return Exit::kExitUsage;
                     }
                     tlsContext                  = std::move( *created );
@@ -265,7 +265,7 @@ namespace sw
                                                                                      : expected<void>( unexpected( Error{ ErrorKind::ExternalFailure, "no platform stream transport" } ) );
                 if ( runnerStarted.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#: %#", runnerStarted.error().message(), runnerStarted.error().detail() );
+                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", runnerStarted.error() );
                     return Exit::kExitUsage;
                 }
                 SW_LOG_INFO_ID( "OnlineLoadBot.OnlineLoadBotScenarioBotsAgainst", "OnlineLoadBot: scenario '%#' with %# bots against %#", scenario._name, scenario._botCount, runnerSettings._serverAddress.toString() );
@@ -288,7 +288,7 @@ namespace sw
                     if ( audit.has_value() && pStats != nullptr )
                         runner.getMutableMetrics().setServerStats( LoadBotLocalServer::makeServerStats( *pStats, *audit ) );
                     else if ( audit.has_value() == false )
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.LedgerAuditUnread", "OnlineLoadBot: the ledger audit could not run: %#", audit.error().message() );
+                        SW_LOG_ERROR_ID( "OnlineLoadBot.LedgerAuditUnread", "OnlineLoadBot: the ledger audit could not run: %#", audit.error() );
                     bLedgerFailed = audit.has_value() == false || pStats == nullptr || audit->isBalanced() == false;
                 }
                 const LoadBotMetrics& metrics = runner.getMetrics();
@@ -298,7 +298,7 @@ namespace sw
                 {
                     const expected<string> report = metrics.formatJSON( runner.getScenario(), elapsed );
                     if ( report.has_value() == false )
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.ReportNotWritable", "OnlineLoadBot: report could not be written as JSON: %# (%#)", report.error().message(), report.error().detail() );
+                        SW_LOG_ERROR_ID( "OnlineLoadBot.ReportNotWritable", "OnlineLoadBot: report could not be written as JSON: %#", report.error() );
                     bReportFailed = report.has_value() == false || FileUtil::writeFile( params._reportPath, *report ).has_value() == false;
                 }
                 if ( bReportFailed )

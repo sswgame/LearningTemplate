@@ -69,7 +69,7 @@ namespace sw::editor
         else
         {
             StringBuilder<constant::buffer::kMax512> error;
-            error.appendFormat( "%# (%#)", started.error().message(), started.error().detail() );
+            error.appendFormat( "%#", started.error() );
             _lastError = string( error.view() );
         }
     }

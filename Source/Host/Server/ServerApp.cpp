@@ -632,7 +632,7 @@ namespace sw
         const expected<void> started = pService->startService( *_serverServiceContext ); // 서버 문맥 서브시스템이 서비스 시작 전에 만든다
         if ( started.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Server.ServerServiceFailedStart", "Server service failed to start: %# (%#)", started.error().message(), started.error().detail() );
+            SW_LOG_ERROR_ID( "Server.ServerServiceFailedStart", "Server service failed to start: %#", started.error() );
             return false;
         }
         _pServerService = pService;

@@ -323,8 +323,7 @@ namespace sw
             const expected<void> appended = inoutEntry._expr.appendCall( pName, listArgument, bNegate );
             if ( appended.has_value() )
                 return;
-            context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %# (%#)", ownerName, toString( inoutEntry._clause ), appended.error().message(),
-                              appended.error().detail() );
+            context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %#", ownerName, toString( inoutEntry._clause ), appended.error() );
             bValid = false;
         };
         const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, const vector<string_view>& listArgument )

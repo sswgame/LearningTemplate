@@ -394,8 +394,7 @@ namespace sw
         const expected<void> settingsFound = _gamePack.makeSettingsPath( settingsPath );
         if ( settingsFound.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "GameInstance.GameSettingsNotDeclared", "Game pack '%#' has no game settings for its input maps: %# (%#)", _gamePack._packRoot.c_str(), settingsFound.error().message(),
-                             settingsFound.error().detail() );
+            SW_LOG_ERROR_ID( "GameInstance.GameSettingsNotDeclared", "Game pack '%#' has no game settings for its input maps: %#", _gamePack._packRoot.c_str(), settingsFound.error() );
             return false;
         }
         const AssetID   settingsAssetID{ settingsPath };
@@ -507,8 +506,8 @@ namespace sw
         const expected<void> path = _gamePack.makeRequiredDataPath( kindLabel, outPath );
         if ( path.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataNo", "Required game data '%#' has no path in pack '%#': %# (%#) - the game does not start", kindLabel, _gamePack._packRoot.c_str(),
-                         path.error().message(), path.error().detail() );
+        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataNo", "Required game data '%#' has no path in pack '%#': %# - the game does not start", kindLabel, _gamePack._packRoot.c_str(),
+                         path.error() );
         return false;
     }
 

@@ -77,7 +77,7 @@ namespace sw
                 if ( read.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> reply;
-                    reply.appendFormat( "hub.online: %# (%#)", read.error().message(), read.error().detail() );
+                    reply.appendFormat( "hub.online: %#", read.error() );
                     return DevCommandFailure::make( reply.view() );
                 }
                 pFlow->requestLogin( *pSession, loginName, password );

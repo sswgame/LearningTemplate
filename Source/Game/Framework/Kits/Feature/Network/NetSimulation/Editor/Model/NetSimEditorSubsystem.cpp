@@ -94,7 +94,7 @@ namespace sw::editor
             if ( client.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> detailBuilder;
-                detailBuilder.appendFormat( "client %#: %#", index + 1, client.error().message() );
+                detailBuilder.appendFormat( "client %#: %#", index + 1, client.error() );
                 stop();
                 return unexpected( Error{ ErrorKind::ExternalFailure, "a client did not start", detailBuilder.view() } );
             }

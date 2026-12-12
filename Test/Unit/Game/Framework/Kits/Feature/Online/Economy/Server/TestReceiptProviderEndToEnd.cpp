@@ -322,7 +322,7 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, MissingSecretStopsAssembly )
     const auto failed1 = assemble();
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
-    error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
+    error1Builder.appendFormat( "%#", failed1.error() );
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.find( kSteamEnv ) != string::npos );
     SW_EXPECT_EQUAL( 0, _providers.getProviderCount() );
@@ -369,7 +369,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
         const auto                 failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), WallClock::nowUnixMilliseconds() );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
-        error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
+        error1Builder.appendFormat( "%#", failed1.error() );
         const sw::string error1( error1Builder.view() );
         SW_EXPECT_TRUE( error1.find( "receiptTrustFile" ) != string::npos );
     }

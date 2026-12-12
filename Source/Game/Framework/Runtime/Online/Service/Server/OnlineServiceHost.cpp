@@ -369,7 +369,7 @@ namespace sw
             const expected<void> exposure = OnlineServiceHostInternal::validateExposure( *pService, _listenerTransport->hasAdminListener() );
             if ( exposure.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "OnlineHost.ExposureRefused", "%# (%#)", exposure.error().message(), exposure.error().detail() );
+                SW_LOG_ERROR_ID( "OnlineHost.ExposureRefused", "%#", exposure.error() );
                 return false;
             }
             for ( uint16 offset = 0; offset < OnlineMethodRange::kMethodCount; ++offset )

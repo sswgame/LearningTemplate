@@ -93,8 +93,7 @@ namespace sw
         expected<unique_ptr<ILocalStore>> store = LocalStoreFactory::createLocalStore( gameName, config, LocalSealContext{} );
         if ( store.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %# (%#)", folder.c_str(), store.error().message(),
-                             store.error().detail() );
+            SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %#", folder.c_str(), store.error() );
             return SubsystemInitResult::Failed;
         }
         unique_ptr<LocalPlatformServices> pLocal = make_unique<LocalPlatformServices>( std::move( *store ) );

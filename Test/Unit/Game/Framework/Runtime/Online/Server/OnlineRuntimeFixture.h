@@ -81,7 +81,7 @@ namespace sw::test
             if ( started.has_value() )
                 return string{};
             StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "%# %#", started.error().message(), started.error().detail() );
+            text.appendFormat( "%#", started.error() );
             return string( text.view() );
         }
 

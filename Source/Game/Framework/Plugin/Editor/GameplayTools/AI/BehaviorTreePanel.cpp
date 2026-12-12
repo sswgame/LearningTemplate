@@ -139,7 +139,7 @@ namespace sw::editor
         if ( saveText.has_value() == false )
         {
             _statusText = EditorDisplayNameUtil::makeStatusText( saveText.error() );
-            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeVariantNotSaved", "Behavior tree '%#' was not saved: %# (%#)", path.c_str(), saveText.error().message(), saveText.error().detail() );
+            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeVariantNotSaved", "Behavior tree '%#' was not saved: %#", path.c_str(), saveText.error() );
             return false;
         }
         const string           completeText = _model.write(); // 차이(`_base`)면 부모와 같은 칸을 뺐다 — 펼친 글이 짝이다
@@ -172,7 +172,7 @@ namespace sw::editor
         if ( parsed.has_value() == false )
         {
             // 되돌리기 글은 이 창이 쓴 XML 이다. 읽지 못하면 결함이므로 알리고 지금 모델을 둔다.
-            SW_LOG_WARNING_ID( "BehaviorTreePanel.BehaviorTreeUndoSnapshot", "Behavior tree undo snapshot could not be read: %# (%#)", parsed.error().message(), parsed.error().detail() );
+            SW_LOG_WARNING_ID( "BehaviorTreePanel.BehaviorTreeUndoSnapshot", "Behavior tree undo snapshot could not be read: %#", parsed.error() );
             return false;
         }
         _model.setBaseID( baseID );
