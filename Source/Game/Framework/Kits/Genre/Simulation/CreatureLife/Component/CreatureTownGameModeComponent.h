@@ -93,7 +93,7 @@ namespace sw
         [[nodiscard]] bool placeObjects( const vector<CreatureTownPlacement>& listPlacement );
         /** @brief 마을에 사는 생물이 카탈로그의 부탁 가운데 아직 받지 않은 것을 합니다. */
         void startOfferedRequests( const QuestLog& questLog );
-        /** @brief 지갑이 낼 수 있고 업그레이드 서식지가 없으면 마을 업그레이드을 삽니다. */
+        /** @brief 지갑이 낼 수 있고 업그레이드 서식지가 없으면 마을 업그레이드를 삽니다. 셀이 모두 오브젝트를 받고 하나라도 바뀔 때만 치릅니다. */
         void buyUpgrade( Wallet& wallet, int32 day );
         /** @brief 마을이 낸 알림(서식지 · 방문 · 호감도 · 부탁 · 능력 · 매력)을 소리와 로그로 알립니다. */
         void reportTownEvents( int32 day );

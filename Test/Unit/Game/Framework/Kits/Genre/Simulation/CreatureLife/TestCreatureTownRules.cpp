@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Engine/Base/WorldOrigin.h"
+
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -8,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
@@ -171,6 +174,29 @@ SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
     SW_EXPECT_TRUE( _questLog.getStatus( "more_berries" ) == sw::QuestStatus::Completed );
     SW_EXPECT_EQUAL( 0, _town.deliverItem( deliveredItem, 2, inventory ) ); // 열린 부탁이 없다
     SW_EXPECT_EQUAL( 2, inventory.getItemCount( deliveredItem ) );
+}
+
+/**
+ * @brief [CreatureTownRulesTest] 놓기 전 검사는 놓기와 같은 판정이다. 마을 밖 · 남의 땅은 받지 않고, 같은 오브젝트 · 비우기는 땅과 상관없이 받는다.
+ *        디렉터의 업그레이드는 돈을 치르기 전에 이 검사로 거른다(남의 땅이면 치르지 않는다).
+ */
+SW_TEST_CASE_F( CreatureTownRulesTest, PlacementCheckMatchesSetObject )
+{
+    sw::LandRegistry land;
+    land.initialize( kRulesTownSize, kRulesTownSize, 1.0f, sw::AbsolutePosition{} );
+    const uint16 farmOwner = land.registerOwner( "Farming" );
+    SW_REQUIRE_TRUE( land.claimRect( farmOwner, 1, 1, 1, 1, sw::LandClaim::Walkable ) );
+    SW_REQUIRE_TRUE( _town.setObject( 0, 0, "tree" ) );
+    SW_REQUIRE_TRUE( _town.claimLand( land, sw::int2{ 0, 0 } ) );
+
+    SW_EXPECT_FALSE( _town.canSetObject( kRulesTownSize, 0, "tree" ) ); // 마을 밖
+    SW_EXPECT_FALSE( _town.canSetObject( 1, 1, "tree" ) );              // 다른 키트의 땅
+    SW_EXPECT_FALSE( _town.setObject( 1, 1, "tree" ) );
+    SW_EXPECT_TRUE( _town.canSetObject( 1, 1, {} ) );     // 비우기는 남의 칸을 건드리지 않는다
+    SW_EXPECT_TRUE( _town.canSetObject( 0, 0, "tree" ) ); // 이미 놓였다
+    SW_EXPECT_TRUE( _town.canSetObject( 2, 2, "tree" ) );
+    SW_REQUIRE_TRUE( _town.setObject( 2, 2, "tree" ) );
+    SW_EXPECT_TRUE( land.getOwnerName( 2, 2 ) == sw::hashed_string( "CreatureLife" ) );
 }
 
 namespace

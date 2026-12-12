@@ -138,7 +138,7 @@ namespace sw
     bool CreatureTown::setObject( int32 x, int32 y, const hashed_string& object )
     {
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
-        if ( tileIndex.has_value() == false )
+        if ( tileIndex.has_value() == false || canSetObject( x, y, object ) == false )
             return false;
         hashed_string& tileObject = _listObject[*tileIndex];
         if ( tileObject == object )
@@ -150,6 +150,12 @@ namespace sw
         tileObject = object;
         refreshHabitats();
         return true;
+    }
+
+    bool CreatureTown::canSetObject( int32 x, int32 y, const hashed_string& object ) const
+    {
+        const hashed_string* const pTileObject = findObject( x, y );
+        return pTileObject != nullptr && ( *pTileObject == object || object.empty() || _land.isUsable( x, y ) );
     }
 
     bool CreatureTown::isBlockingObject( const hashed_string& object ) const

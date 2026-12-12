@@ -76,6 +76,17 @@ namespace sw
         ReputationComponent* pReputation = PlayerComponentUtil::openOn<ReputationComponent>( *pPlayerState, *_pFriendshipCatalog );
         if ( pQuestLog == nullptr || pReputation == nullptr || initializeTown( _town, *pState, *pReputation, *pQuestLog ) == false )
             return false;
+        // 업그레이드 오브젝트가 없거나 마을 밖이면 영영 사지 못한다. 데이터 오류라 판을 열 때 멈춘다.
+        bool bUpgradeInTown = _upgradeHabitat.empty() || _listUpgradeObject.empty() == false;
+        for ( const CreatureTownPlacement& placement : _listUpgradeObject )
+        {
+            bUpgradeInTown = bUpgradeInTown && _town.findObject( placement._x, placement._y ) != nullptr;
+        }
+        if ( bUpgradeInTown == false )
+        {
+            SW_LOG_ERROR_ID( "CreatureTown.UpgradeOutsideTown", "[CreatureTown] 업그레이드 서식지 '%#' 의 오브젝트가 없거나 마을 밖에 있습니다 - 씬의 업그레이드 배치와 마을 크기를 확인하세요", _upgradeHabitat.c_str() );
+            return false;
+        }
         if ( pState->isFreshGame() && placeObjects( _listStartObject ) == false )
             return false;
         _town.pollEvents( _listTownEvent ); // 시작 배치가 이룬 서식지는 새 소식이 아니다
@@ -206,10 +217,21 @@ namespace sw
 
     void CreatureTownGameModeComponent::buyUpgrade( Wallet& wallet, int32 day )
     {
-        const bool bCanBuy = _upgradeHabitat.empty() == false && _town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.canAfford( Wallet::getDefaultCurrency(), _upgradePrice );
-        if ( bCanBuy == false || wallet.trySpend( Wallet::getDefaultCurrency(), _upgradePrice ) == false )
+        const bool bWantsUpgrade = _upgradeHabitat.empty() == false && _town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.canAfford( Wallet::getDefaultCurrency(), _upgradePrice );
+        if ( bWantsUpgrade == false )
             return;
-        (void)placeObjects( _listUpgradeObject ); // 놓지 못한 줄은 오류를 남겼다
+        // 셀이 모두 받고 하나라도 바뀔 때만 산다. 남의 땅이거나 이미 같은 물건이 놓였는데 서식지가 서지 않으면(먼저 맞는 다른 서식지), 사도 서식지가 없어 틱마다 다시 치른다.
+        bool bChangesTown = false;
+        for ( const CreatureTownPlacement& placement : _listUpgradeObject )
+        {
+            if ( _town.canSetObject( placement._x, placement._y, placement._object.key() ) == false )
+                return;
+            const hashed_string* const pTileObject = _town.findObject( placement._x, placement._y );
+            bChangesTown                           = bChangesTown || ( pTileObject != nullptr && *pTileObject != placement._object.key() );
+        }
+        if ( bChangesTown == false || wallet.trySpend( Wallet::getDefaultCurrency(), _upgradePrice ) == false )
+            return;
+        (void)placeObjects( _listUpgradeObject ); // 놓기 전에 모든 셀이 받는 것을 보았다
         ++_townRevision;
         SW_LOG_INFO_ID( "CreatureTown.UpgradeBought", "[CreatureTown] '%#' built on day %#", _upgradeHabitat.c_str(), day );
     }
