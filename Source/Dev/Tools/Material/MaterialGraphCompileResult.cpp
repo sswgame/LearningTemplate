@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -607,11 +608,11 @@ namespace sw
                 {
                     const string localName       = readSettingText( kind, node, "Parameter" );
                     const bool   bUnderscoreName = StringUtil::isIdentifier( localName ) && localName.front() == '_';
-                    const bool   bReservedName   = bUnderscoreName && ( MaterialPacking::isPaddingMember( localName ) || localName == "_alphaCutoff" );
+                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == "_alphaCutoff" );
                     if ( bUnderscoreName == false || bReservedName )
                     {
                         string message{ "parameter name '" };
-                        message.append( localName ).append( "' must be an identifier starting with '_' and not _alphaCutoff or _swPad*" );
+                        message.append( localName ).append( "' must be an identifier starting with '_' and not _alphaCutoff or " ).append( shaderslot::kMaterialPaddingFieldPrefix ).append( "<number>" );
                         report( scope, node._name, "BadParameter", std::move( message ) );
                         return {};
                     }
@@ -1445,7 +1446,7 @@ namespace sw
                     for ( uint32 padIndex = 0; scalarCount % 4 != 0; ++padIndex, ++scalarCount )
                     {
                         fixed_string<constant::buffer::kMax64> line;
-                        line.assignFormat( "    uint _swPad%#;\n", padIndex );
+                        line.assignFormat( "    SW_MATERIAL_PADDING( %# );\n", padIndex );
                         text.append( line.c_str() );
                     }
                     return text;

@@ -187,8 +187,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentNamesDifferingOnlyInCaseAreDupl
     StringBuilder<constant::buffer::kMax256> passAttributesBuilder;
     passAttributesBuilder.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
     const string_view   passAttributes = passAttributesBuilder.view();
-    const string        attachments    = "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
-                                         "<RenderPassAttachment _name=\"scenedepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>";
+    const string        attachments    = "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                                         "<RenderPassAttachment _name=\"scenedepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>";
     RenderPipelineAsset asset;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "", attachments ) ) );
 }
@@ -221,9 +221,9 @@ namespace
         static string makeXML( string_view attributes, string_view inputs, string_view outputs )
         {
             string xml = "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                         "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                         "<RenderPassAttachment _name=\"B\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                         "<RenderPassAttachment _name=\"D\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"A\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                         "<RenderPassAttachment _name=\"B\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                         "<RenderPassAttachment _name=\"D\" _role=\"SceneDepthCopy\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
                          "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" ";
             xml.append( attributes );
             xml += "><_listInput>";
@@ -255,9 +255,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, GraphCycleIsALoadError )
     {
         StringBuilder<constant::buffer::kMax2048> xml;
         xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                    "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                    "<RenderPassAttachment _name=\"B\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                    "<RenderPassAttachment _name=\"C\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                    "<RenderPassAttachment _name=\"A\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                    "<RenderPassAttachment _name=\"B\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                    "<RenderPassAttachment _name=\"C\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
                     "</_listAttachment><_listPass>" );
         xml.appendFormat( "<RenderGraphPassDesc _name=\"First\" _type=\"Compute\" %#><_listInput><item>A</item></_listInput><_listOutput><item>B</item></_listOutput></RenderGraphPassDesc>",
                           ComputePassTestUtil::withShader() );
@@ -619,7 +619,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PermutationNameIsDefinedOnce )
 {
     StringBuilder<constant::buffer::kMax256> passAttributes;
     passAttributes.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
-    const string_view   depth = "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>";
+    const string_view   depth = "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>";
     RenderPipelineAsset asset;
     SW_EXPECT_TRUE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes.view(), "", "", depth, "<item>X=1</item><item>Y</item>" ) ) );
 
@@ -650,8 +650,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, ViewPassTypeIsDeclaredOnce )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     StringBuilder<constant::buffer::kMax2048> xml;
     xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                "<RenderPassAttachment _name=\"SceneColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/></_listAttachment><_listPass>" );
+                "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/></_listAttachment><_listPass>" );
     for ( const utf8* pName : { "First", "Second" } )
     {
         xml.appendFormat( "<RenderGraphPassDesc _name=\"%#\" _type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>", pName,
@@ -676,7 +676,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FogVolumeOutputsMatchTheFroxelGrid )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     // 크기만 틀린 froxel 패스다. 다른 칸은 엔진 파이프라인의 VolumetricFog 패스와 같게 둔다(풀스크린 상태, 기록 첨부). 다른 검증 오류가 섞이면 크기 검증을 빼도 로드가 진다.
     const string_view   screenSizedXML = "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                                         "<RenderPassAttachment _name=\"Froxels\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"DontCare\" _history=\"FixedWeight\"/>"
+                                         "<RenderPassAttachment _name=\"Froxels\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"DontCare\" _history=\"FixedWeight\"/>"
                                          "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"VolumetricFog\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
                                          "<_listInput/><_listOutput><item>Froxels</item></_listOutput><_listPermutation/></RenderGraphPassDesc></_listPass></RenderPipelineDesc>";
     RenderPipelineAsset screenSized;
@@ -912,8 +912,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     {
         StringBuilder<constant::buffer::kMax1024> xml;
         xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                    "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>" );
-        xml.appendFormat( "<RenderPassAttachment _name=\"Lut\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\" %#/>", outputAttributes );
+                    "<RenderPassAttachment _name=\"A\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>" );
+        xml.appendFormat( "<RenderPassAttachment _name=\"Lut\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\" %#/>", outputAttributes );
         xml.appendFormat( "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %#><_listInput><item>A</item></_listInput><_listOutput><item>Lut</item></_listOutput>"
                           "</RenderGraphPassDesc></_listPass></RenderPipelineDesc>",
                           ComputePassTestUtil::withShader() );
@@ -970,8 +970,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentHistoryChoosesItsBlend )
     {
         StringBuilder<constant::buffer::kMax1024> xml;
         xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                    "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>" );
-        xml.appendFormat( "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\" %#/>", historyAttribute );
+                    "<RenderPassAttachment _name=\"A\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>" );
+        xml.appendFormat( "<RenderPassAttachment _name=\"Out\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\" %#/>", historyAttribute );
         xml.appendFormat( "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %#><_listInput><item>A</item></_listInput><_listOutput><item>Out</item></_listOutput>"
                           "</RenderGraphPassDesc></_listPass></RenderPipelineDesc>",
                           ComputePassTestUtil::withShader() );
@@ -1004,11 +1004,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, NamedComputeBindingTakesValues )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>" );
-        xml.append( "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                    "<RenderPassAttachment _name=\"B\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                    "<RenderPassAttachment _name=\"C\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                    "<RenderPassAttachment _name=\"D\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
-                    "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+        xml.append( "<RenderPassAttachment _name=\"A\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                    "<RenderPassAttachment _name=\"B\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                    "<RenderPassAttachment _name=\"C\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                    "<RenderPassAttachment _name=\"D\" _role=\"SceneDepthCopy\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                    "<RenderPassAttachment _name=\"Out\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
                     "</_listAttachment><_listPass>" );
         xml.appendFormat( "<RenderGraphPassDesc _name=\"Pass\" _type=\"%#\" _inputBinding=\"%#\" %#><_listInput>%#</_listInput><_listOutput><item>Out</item></_listOutput><_listValue>", type, binding,
                           ComputePassTestUtil::withShader(), inputs );
@@ -1051,9 +1051,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                    "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                    "<RenderPassAttachment _name=\"D\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
-                    "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _history=\"Feedback\"/>"
+                    "<RenderPassAttachment _name=\"A\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                    "<RenderPassAttachment _name=\"D\" _role=\"SceneDepthCopy\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                    "<RenderPassAttachment _name=\"Out\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _history=\"Feedback\"/>"
                     "</_listAttachment><_listPass>" );
         xml.appendFormat( "<RenderGraphPassDesc _name=\"Pass\" _type=\"Fullscreen\" _inputBinding=\"%#\" %# %#><_listInput>%#</_listInput><_listOutput><item>Out</item></_listOutput><_listValue>",
                           binding, shader, ComputePassTestUtil::kNoState, inputs );
@@ -1095,8 +1095,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 그림자 패스의 깊이 첨부는 그림자 역할(ShadowMap · LocalShadowMap)을 적어야 한다 — 역할이 그릴 타일을 고른다. 역할 없는 깊이는 읽기 오류다
- * @details 변이: `validateShadowDepthRoles` 를 지우면 역할 없는 그림자 패스가 읽혀 마지막 단언이 진다(실행은 방향광 캐스케이드로 짐작해 그렸다).
+ * @brief [RenderPipelineAssetTest] 그림자 패스의 깊이 첨부는 그림자 역할(ShadowMap · LocalShadowMap)을 적어야 한다 — 역할이 그릴 타일을 고른다. 장면 깊이 역할을 적은 깊이는 읽기 오류다
+ * @details 변이: `validateShadowDepthRoles` 를 지우면 그림자 역할이 아닌 그림자 패스가 읽혀 마지막 단언이 진다(실행은 방향광 캐스케이드로 짐작해 그렸다).
  */
 SW_TEST_CASE( RenderPipelineAssetTest, ShadowPassNeedsShadowDepthRole )
 {
@@ -1117,8 +1117,69 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowPassNeedsShadowDepthRole )
     SW_EXPECT_LOG( "RenderPipelineAsset.PassShadowDepthRole" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
-    RenderPipelineAsset missingRole;
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( missingRole, makeXML( "" ) ) );
+    RenderPipelineAsset sceneDepthRole;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( sceneDepthRole, makeXML( "SceneDepth" ) ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 첨부는 모두 `_role` 을 적는다. 빠지면 읽기 오류이고, 모르는 글도 오류다. 역할은 이름이 아니라 선언에서 온다
+ * @details 변이: 역할을 이름 · 포맷으로 짐작하던 규칙(고정 이름 표, 깊이는 SceneDepth)을 되살리면 `SceneVelocity` 라는 이름의 SourceColor 첨부가 Velocity 로 걸려 첫 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, AttachmentRoleIsDeclaredNotGuessedFromName )
+{
+    const auto makeXML = []( string_view velocityRole )
+    {
+        StringBuilder<constant::buffer::kMax1024> attachments;
+        attachments.appendFormat( "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                                  "<RenderPassAttachment _name=\"SceneVelocity\" %# _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>",
+                                  velocityRole );
+        return RenderPipelineTestUtil::makeXML( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\" _cullMode=\"Back\"", "", "",
+                                                attachments.view() );
+    };
+    RenderPipelineAsset declared;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( declared, makeXML( "_role=\"SourceColor\"" ) ) );
+    for ( const RenderPassAttachment& attachment : declared.getDesc()._listAttachment )
+    {
+        const EngineTextureRole expected = attachment._name == hashed_string( "SceneDepth" ) ? EngineTextureRole::SceneDepth : EngineTextureRole::SourceColor;
+        SW_EXPECT_TRUE( attachment._resolvedRole == expected );
+    }
+
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    RenderPipelineAsset missing;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( missing, makeXML( "" ) ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentUnknownRoleMust" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset unknown;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( unknown, makeXML( "_role=\"Velocityy\"" ) ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 프레임이 이름으로 찾는 장면 깊이는 이름과 역할이 함께 간다 — 역할만 SceneDepth 인 다른 이름, 이름만 SceneDepth 인 다른 역할은 읽기 오류다
+ * @details 변이: `validateEngineNamedAttachment` 를 지우면 둘 다 읽혀(깊이 기록 · HZB 가 그 파이프라인에서 오류 없이 빠진다) 두 거절 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, EngineNamedAttachmentKeepsNameAndRoleTogether )
+{
+    const auto makeXML = []( string_view depthName, string_view extraAttachment )
+    {
+        StringBuilder<constant::buffer::kMax512> attachments;
+        attachments.appendFormat( "<RenderPassAttachment _name=\"%#\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>%#", depthName, extraAttachment );
+        StringBuilder<constant::buffer::kMax256> pass;
+        pass.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"%#\" %#", depthName, RenderPipelineTestUtil::kOpaqueState );
+        return RenderPipelineTestUtil::makeXML( pass.view(), "", "", attachments.view() );
+    };
+    RenderPipelineAsset engineNamed;
+    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( engineNamed, makeXML( "SceneDepth", "" ) ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentEngineNameRole" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset renamed;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( renamed, makeXML( "MainDepth", "" ) ) );
+    RenderPipelineAsset otherRole; // G버퍼 알베도 이름에 다른 역할
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load(
+        otherRole, makeXML( "SceneDepth", "<RenderPassAttachment _name=\"GBufferAlbedo\" _role=\"SourceColor\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>" ) ) );
 }
 
 /**
@@ -1132,8 +1193,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
     {
         StringBuilder<constant::buffer::kMax1024> xml;
         xml.appendFormat( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                          "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
-                          "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" %#/>"
+                          "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                          "<RenderPassAttachment _name=\"Out\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" %#/>"
                           "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"ContactShadow\" %# %#>"
                           "<_listInput><item>SceneDepth</item></_listInput><_listOutput><item>Out</item></_listOutput></RenderGraphPassDesc></_listPass></RenderPipelineDesc>",
                           outputAttributes, ComputePassTestUtil::kNoState, passAttributes );
@@ -1190,8 +1251,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineComputeHistoryRoleIsRejected )
     {
         StringBuilder<constant::buffer::kMax1024> xml;
         xml.appendFormat( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                          "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                          "<RenderPassAttachment _name=\"B\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _history=\"FixedWeight\"/>"
+                          "<RenderPassAttachment _name=\"A\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
+                          "<RenderPassAttachment _name=\"B\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _history=\"FixedWeight\"/>"
                           "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %# %#>"
                           "<_listInput><item>A</item></_listInput><_listOutput><item>B</item></_listOutput></RenderGraphPassDesc></_listPass></RenderPipelineDesc>",
                           ComputePassTestUtil::withShader(), passAttributes );
@@ -1393,7 +1454,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MistypedEnumsAreLoadErrors )
     StringBuilder<constant::buffer::kMax256> opaquePass;
     opaquePass.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( opaquePass.view(), "", "",
-                                                                                           "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM\"/>" ) ) );
+                                                                                           "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM\"/>" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\" _cullMode=\"Back\" _depthCompare=\"Lesser\"" ) );
 }
 
@@ -1462,14 +1523,14 @@ SW_TEST_CASE( RenderPipelineAssetTest, DiscardedAttachmentCannotBeRead )
     passAttributesBuilder.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", Util::kOpaqueState );
     const string_view   passAttributes = passAttributesBuilder.view();
     RenderPipelineAsset asset;
-    SW_REQUIRE_TRUE( Util::load( asset, Util::makeXML( passAttributes, "", "", "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"0.5\" _clearStencil=\"3\" _storeOp=\"DontCare\"/>" ) ) );
+    SW_REQUIRE_TRUE( Util::load( asset, Util::makeXML( passAttributes, "", "", "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"0.5\" _clearStencil=\"3\" _storeOp=\"DontCare\"/>" ) ) );
     const RHIAttachmentOps ops = asset.getDesc()._listAttachment[1].getOps();
     SW_EXPECT_NEAR( 0.5f, ops._clearDepth, 1e-6f );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( ops._clearStencil ) );
     SW_EXPECT_TRUE( ops._storeOp == RHIRenderPassStoreOp::DontCare );
 
     // 같은 첨부를 여는 패스가 둘이면 뒤 패스가 정의되지 않은 값을 읽는다. 뒤 패스는 다른 종류다 — 같은 종류를 두 번 두면 그 규칙(`PassTypeDuplicated`)이 먼저 난다.
-    string                                   xml = Util::makeXML( passAttributes, "", "", "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _storeOp=\"DontCare\"/>" );
+    string                                   xml = Util::makeXML( passAttributes, "", "", "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _storeOp=\"DontCare\"/>" );
     StringBuilder<constant::buffer::kMax512> secondPass;
     secondPass.appendFormat( "<RenderGraphPassDesc _name=\"Second\" _type=\"ForwardOnlyOpaque\" _depthAttachment=\"SceneDepth\" %#><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>",
                              Util::kOpaqueState );
@@ -1485,11 +1546,11 @@ namespace
         static string makeXML( string_view passType, string_view outputs, string_view velocityFormat = "R16G16_FLOAT", string_view passState = RenderPipelineTestUtil::kOpaqueState )
         {
             string xml = "<RenderPipelineDesc _name=\"Velocity\"><_listAttachment>"
-                         "<RenderPassAttachment _name=\"SceneColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"SceneVelocity\" _format=\"";
+                         "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"SceneVelocity\" _role=\"Velocity\" _format=\"";
             xml.append( velocityFormat );
             xml += "\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
-                   "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                   "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
                    "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"";
             xml.append( passType );
             xml += "\" _depthAttachment=\"SceneDepth\" ";
@@ -1669,10 +1730,10 @@ namespace
             static constexpr const utf8*              kState = "_vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\"";
             StringBuilder<constant::buffer::kMax4096> xml;
             xml.append( "<RenderPipelineDesc _name=\"InputRole\"><_listAttachment>"
-                        "<RenderPassAttachment _name=\"Scene\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Scene\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
                         "<RenderPassAttachment _name=\"Bright\" _role=\"BloomBright\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"2\"/>"
-                        "<RenderPassAttachment _name=\"Mip2\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"4\"/>"
-                        "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Mip2\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"4\"/>"
+                        "<RenderPassAttachment _name=\"Out\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
                         "</_listAttachment><_listPass>" );
             xml.appendFormat( "<RenderGraphPassDesc _name=\"Down1\" _type=\"BloomDownsample\" %#><_listInput><item>Scene</item></_listInput><_listOutput><item>Bright</item></_listOutput></RenderGraphPassDesc>", kState );
             xml.appendFormat( "<RenderGraphPassDesc _name=\"Down2\" _type=\"BloomDownsample\" %#><_listInput><item>Bright</item></_listInput><_listInputRole>%#</_listInputRole>"
@@ -1764,7 +1825,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::SceneColorCopy ) );
     SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::Distortion ) );
     SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::SceneDepth ) );
-    SW_EXPECT_TRUE( resolveRenderPassInputRole( "SceneDistortion", false, "" ) == EngineTextureRole::Distortion );
 }
 
 /** @brief [RenderPipelineAssetTest] 엔진 포워드 · 디퍼드 · 모바일은 반투명 앞에서 왜곡을 누적하고 적용한다 — 적용 패스는 누적 패스 뒤, 반투명 앞이고 장면 색에 쓴다 */
@@ -1799,9 +1859,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionApplyNeedsItsInputs )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     const string        xml = "<RenderPipelineDesc _name=\"DistortionApply\"><_listAttachment>"
-                              "<RenderPassAttachment _name=\"SceneColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                              "<RenderPassAttachment _name=\"SceneColorCopy\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                              "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                              "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                              "<RenderPassAttachment _name=\"SceneColorCopy\" _role=\"SceneColorCopy\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                              "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
                               "</_listAttachment><_listPass>"
                               "<RenderGraphPassDesc _name=\"Apply\" _type=\"DistortionApply\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
                               "<_listInput><item>SceneColorCopy</item><item>SceneDepth</item></_listInput><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>"
@@ -1818,10 +1878,10 @@ namespace
         static string makeXML( string_view passes )
         {
             string xml = "<RenderPipelineDesc _name=\"PostMaterial\"><_listAttachment>"
-                         "<RenderPassAttachment _name=\"HDR\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"HDRPost\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"HDRAgain\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"LDR\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"HDR\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"HDRPost\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"HDRAgain\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"LDR\" _role=\"SourceColor\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
                          "</_listAttachment><_listPass>";
             xml.append( passes );
             xml.append( "</_listPass></RenderPipelineDesc>" );
@@ -1891,8 +1951,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     const string        xml = "<RenderPipelineDesc _name=\"Decal\"><_listAttachment>"
-                              "<RenderPassAttachment _name=\"SceneColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                              "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                              "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                              "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
                               "</_listAttachment><_listPass>"
                               "<RenderGraphPassDesc _name=\"Decal\" _type=\"Decal\" _cullMode=\"Front\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
                               "<_listInput><item>SceneDepth</item></_listInput><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>"

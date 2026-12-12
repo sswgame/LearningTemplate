@@ -46,7 +46,7 @@ namespace sw
          *          레이아웃은 여전히 디바이스 백엔드로 빌드한 것을 씁니다.
          */
         uint32 _elementStride{ 0 };
-        /// @brief StructuredBuffer<T> 원소의 멤버(이름, 타입, 오프셋)입니다. `_elementStride` 와 같이 채웁니다. 머티리얼 폴백 원소가 텍스처 인덱스 필드를 찾는 데 씁니다.
+        /// @brief StructuredBuffer<T> 원소의 멤버(이름, 타입, 오프셋)입니다. `_elementStride` 와 같이 채웁니다.
         vector<ShaderVariableInfo> _listElementMember;
     };
 } // namespace sw
@@ -120,8 +120,8 @@ namespace sw
         /** @brief 슬롯이 하나도 없으면 true 입니다(컴파일이나 리플렉션 실패 등). */
         bool isEmpty() const { return _listSlot.empty(); }
         /**
-         * @brief 이 레이아웃 한 벌의 정체성입니다. 레이아웃을 키로 쓰는 표는 주소 대신 이것을 든다(`FramePSOManager::_mapLayoutMaterialFallback`).
-         * @details 핫 리로드가 지운 레이아웃 자리(캐시 항목)에 다시 지은 레이아웃은 주소가 같아도 정체성이 다르다 — 옛 stride 로 만든 값을 집지 않는다.
+         * @brief 이 레이아웃 한 벌의 정체성입니다. 레이아웃을 키로 쓰는 표는 주소 대신 이것을 든다.
+         * @details 핫 리로드가 지운 레이아웃 자리(캐시 항목)에 다시 지은 레이아웃은 주소가 같아도 정체성이 다르다. 그래서 옛 레이아웃으로 만든 값을 집지 않는다.
          */
         const IdentityToken& getIdentity() const { return _identity; }
 

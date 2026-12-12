@@ -39,28 +39,6 @@ namespace sw
 
         static uint32 alignOffset( uint32 offset, uint32 typeSize );
 
-        /// @brief 셰이더 머티리얼 원소(`SW_MATERIAL_BEGIN`)에서 텍스처 인덱스 필드 이름의 접미사입니다(`albedoMap`, `normalMap`).
-        static constexpr const utf8* kTextureIndexMemberSuffix = "Map";
-
-        /**
-         * @brief 셰이더 머티리얼 원소의 멤버가 텍스처 인덱스 필드인지 판정합니다. 스칼라 `uint` 이고 이름이 `kTextureIndexMemberSuffix` 로 끝나면 텍스처 인덱스 필드입니다.
-         * @details 리플렉션은 텍스처 인덱스도 그냥 `uint` 로 알려 주므로(`pointFilter` 같은 플래그와 구분되지 않습니다) 셰이더 쪽 이름 규칙이 구분 기준입니다.
-         *          유니티 셰이더의 `_MainTex`, `_BumpMap` 처럼 이름이 텍스처 슬롯을 말합니다. 규칙은 `binding.hlsli` 의 `SW_MATERIAL_BEGIN` 옆에 적혀 있습니다.
-         */
-        static bool isTextureIndexMember( const ShaderVariableInfo& member );
-        /**
-         * @brief 셰이더 머티리얼 원소의 채움 칸(`_swPad#`)이면 true 입니다. 원소 크기를 16 바이트 배수로 맞추는 자리라 머티리얼 속성이 아니다(값을 적지 않는다).
-         * @details 규칙은 `binding.hlsli` 의 `SW_MATERIAL_BEGIN` 옆 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(`ShaderBindingValidatorIssue`).
-         */
-        static bool isPaddingMember( string_view memberName );
-
-        /**
-         * @brief 머티리얼 없는 배치에 쓰는 폴백 원소 하나의 바이트를 만듭니다. 텍스처 인덱스 필드는 `kInvalidDescriptorIndex`, 나머지는 0 입니다.
-         * @details 0 은 Vulkan bindless 의 첫 실제 텍스처이고 DX11 과 GL 에서는 머티리얼 텍스처 서수 0 이므로 유효한 인덱스입니다.
-         *          `kInvalidDescriptorIndex` 는 셰이더의 `MaterialTexture::sampleIndex` 가 "텍스처 없음"(흰색)으로 읽습니다. 네 백엔드가 같은 값을 냅니다.
-         */
-        static vector<uint8> makeFallbackElement( const vector<ShaderVariableInfo>& listMember, uint32 stride );
-
         /**
          * @brief 머티리얼의 불리언 글(`true` · `false` · `1` · `0` · `yes` · `no` · `on` · `off`)을 읽습니다. 머티리얼의 불리언 글은 모두 여기를 지납니다.
          * @details 비었거나 불리언이 아닌 글이면 `name`(파라미터 · 필드 이름)과 함께 오류를 남기고 false 이며 @p outValue 는 그대로입니다.

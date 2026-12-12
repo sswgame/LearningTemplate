@@ -661,37 +661,28 @@ namespace sw
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LightGrid, *pGridBuffer );
     }
 
-    void FrameRecorder::registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso )
+    bool FrameRecorder::registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso )
     {
         // 배치의 셰이더 타입에 해당하는 머티리얼 데이터 버퍼. 이름 "SwMaterials" ↔ binding.hlsli 의 g_SwMaterials(t5).
         // 바인더가 리플렉션 슬롯에 걸고, 셰이더는 인스턴스의 materialIndex 로 원소를 읽는다(드로우별 CB 바인딩 없음).
-        if ( binding._materialBuffer == nullptr || binding._materialSRV == kInvalidDescriptorIndex )
+        if ( binding.hasMaterialBuffer() )
         {
-            // 머티리얼 없는 배치. 빈 슬롯으로 그리지 않는다(Vulkan 은 partially-bound 슬롯을 실제로 읽으면 정의되지 않는다).
-            // 폴백은 이 PSO 셰이더의 레이아웃(stride · 텍스처 인덱스 필드)으로 만든 것을 고른다. 공용 256 바이트를 걸면 DX11 이 드로우마다
-            // "structure stride 256 vs 24" 를 낸다(SRV 의 구조 stride 는 셰이더 선언과 같아야 한다).
-            const ShaderBindingLayout* pLayout = ( context._lastLayoutPSO == pso ) ? context._pLastLayout : _psoManager.findLayout( pso );
-            const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( EngineStructuredBuffer::Materials ) : nullptr;
-            if ( pSlot == nullptr || pSlot->_elementStride == 0 )
-                return; // 셰이더가 머티리얼 버퍼를 선언하지 않았다. 걸 것도 없다.
-            const RHIStructuredBuffer* pFallback            = _state._gpuScene.findMaterialFallback( pLayout );
-            const bool                 bUseFallbackMaterial = pFallback != nullptr && pFallback->isValid() && pFallback->_srv != kInvalidDescriptorIndex;
-            if ( bUseFallbackMaterial )
-            {
-                context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Materials, pFallback->_buffer, pFallback->_srv );
-                context._drawRoot._materialCount = 1u;
-            }
-            else if ( _bMaterialFallbackMissingLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
-            {
-                // 여기서 조용히 나가면 t5 가 빈 채로 드로우가 나가고 Vulkan 은 디바이스를 잃는다.
-                // 막는 것은 ensureMaterialPSOs 쪽이고, 그래도 새면 원인을 알 수 있게 남긴다.
-                SW_LOG_ERROR_ID( "FrameRecorder.NoMaterialFallbackBuffer", "No material fallback buffer for stride %# - this draw goes out with g_SwMaterials empty.",
-                                 pSlot->_elementStride );
-            }
-            return;
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Materials, binding._materialBuffer, binding._materialSRV );
+            context._drawRoot._materialCount = binding._materialCount;
+            return true;
         }
-        context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Materials, binding._materialBuffer, binding._materialSRV );
-        context._drawRoot._materialCount = binding._materialCount;
+        // 그룹 버퍼가 없는 배치는 머티리얼 버퍼를 읽지 않는 셰이더로만 그린다(`GPUMeshBatchBinding::canDrawWithMaterialSlot`).
+        const ShaderBindingLayout* pLayout = ( context._lastLayoutPSO == pso ) ? context._pLastLayout : _psoManager.findLayout( pso );
+        const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( EngineStructuredBuffer::Materials ) : nullptr;
+        if ( binding.canDrawWithMaterialSlot( pSlot != nullptr ) )
+            return true;
+        if ( _bMaterialBufferMissingLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
+        {
+            SW_LOG_ERROR_ID( "FrameRecorder.NoMaterialBuffer",
+                             "머티리얼 버퍼가 없는 배치를 그리지 않는다(PSO %#, 원소 stride %# - 0 이면 리플렉션이 g_SwMaterials 원소 레이아웃을 주지 않았다). 원인은 앞선 머티리얼 · 업로드 오류다.",
+                             pso.getPacked(), pSlot->_elementStride );
+        }
+        return false;
     }
 
     RHIBufferSRVIndex FrameRecorder::resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
@@ -1042,7 +1033,7 @@ namespace sw
         if ( batchPSO == nullptr )
             return false;
         if ( context._lastLayoutPSO != batchPSO )
-            rememberLayout( context, batchPSO, headPSO._pLayout ); // 바인더 · 머티리얼 폴백이 저장소(뮤텍스)를 묻지 않는다
+            rememberLayout( context, batchPSO, headPSO._pLayout ); // 바인더 · 머티리얼 버퍼 검사가 저장소(뮤텍스)를 묻지 않는다
         if ( batchPSO != inoutState._boundPSO )
         {
             context.setPipeline( batchPSO ); // 정점 슬롯을 비운다 — 스트림은 아래에서 다시 건다
@@ -1059,8 +1050,9 @@ namespace sw
             inoutState._boundVertexBuffer = headBinding._vertexBuffer;
         }
 
-        // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다.
-        registerMaterialBuffer( context, headBinding, batchPSO );
+        // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다(머티리얼 버퍼가 같은 배치만 묶인다 — `canShareMaterialBinding`).
+        if ( registerMaterialBuffer( context, headBinding, batchPSO ) == false )
+            return false;
         // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
         const RHITextureSRVIndex* pEmulatedTextureSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
         if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )

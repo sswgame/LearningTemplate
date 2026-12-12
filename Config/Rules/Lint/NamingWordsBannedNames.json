@@ -5364,7 +5364,7 @@
     "PostProcessMaterialSet": "PostProcessMaterialManager — Set 은 이름 → 항목 묶음만. 머티리얼 참조를 프레임을 넘어 쥐고 놓는다(수명)",
     "MaterialPSOVariantSet": "MaterialPSOVariantManager — Set 은 이름 → 항목 묶음만. 머티리얼 PSO 변형을 만들고 배치 PSO 표를 짓는다(FramePSOManager 의 머티리얼 쪽)",
     "DeferredTileLightingPSOSet": "DeferredTileLightingPSOTable — Set 은 이름 → 항목 묶음만. 타일 종류 번호마다 칸 하나인 고정 표",
-    "MaterialFallbackBufferSet": "MaterialFallbackBufferManager — Set 은 이름 → 항목 묶음만. 폴백 버퍼를 만들고 놓으며 수명을 쥔다",
+    "MaterialFallbackBufferSet": "없앴다 — 머티리얼 버퍼가 없는 배치는 그리지 않는다(GPUMeshBatchBinding::canDrawWithMaterialSlot)",
     "UIBindingSet": "UIBindingManager — Set 은 이름 → 항목 묶음만. 화면 바인딩의 연결 · 구독 수명을 쥔다",
     "UIStyleSet": "UIStyleResolver — Set 은 이름 → 항목 묶음만. 시트 규칙을 맞춰 계산된 스타일을 낸다(CSS style resolver)",
     "PreloadSet": "PreloadJob — Set 은 이름 → 항목 묶음만. 진행 · 취소가 있는 비동기 일 하나(형식 끝말 Job)",
@@ -7737,6 +7737,19 @@
     "kIsReadableMember": "kIsReadableValue — JSON 멤버의 Duration 은 단위를 받는 readMember( key, requirement, unitNanoseconds, Duration& ) 로 읽는다",
     "findDurationKeyUnit": "PropertyInfo::getDurationKeyUnit — 등록 때 이름을 보지 않고 메타데이터의 Units 를 읽는다",
     "_durationKeyUnit": "PropertyInfo::getDurationKeyUnit — 단위는 PropertyMetadata::_unit 하나에 둔다(원소 칸 사본도 같은 단위)",
+    "resolveRenderPassInputRole": "RenderPassAttachment::_resolvedRole — 첨부는 `_role` 을 필수로 적고 로드가 tryParseAttachmentRole 로 한 번 푼다. 이름 · 포맷으로 역할을 짐작하지 않는다",
+    "s_arrFixedRoleName": "RenderPassAttachment::_role — 이름이 곧 역할인 표는 없다. 첨부가 역할을 선언한다",
+    "FixedRoleName": "RenderPassAttachment::_role — 이름이 곧 역할인 표는 없다. 첨부가 역할을 선언한다",
+    "isGradientChannel": "CatalogCurve::_gradientChannel — 채널은 `REFLECT( Meta = \"ColorGradient\" )` 형식의 칸 선언 차례다. 원소 이름(`_red` …)으로 짐작하지 않는다",
+    "isIDColumn": "CatalogInheritanceView::findKeyAttribute — 열쇠 칸은 규칙 표(datacataloginheritance.xml)의 선언이다. 칸 이름(`id` · `_id`)으로 짐작하지 않는다",
+    "isNameColumn": "CatalogInheritanceView::findKeyAttribute — 겹치지 않게 채우는 칸은 선언한 열쇠 하나다. 이름 칸은 겹쳐도 된다",
+    "isPaddingMember": "shaderslot::isMaterialPaddingField — 채움 칸은 binding.hlsli 의 SW_MATERIAL_PADDING( n ) 선언이고 앞말은 C++ 상수 하나(kMaterialPaddingFieldPrefix)가 셰이더에 내려준다",
+    "isTextureIndexMember": "Material::matchPropertiesToSchema — 텍스처 칸은 .material 의 type 선언이 정하고 셰이더 칸이 스칼라 uint 인지 대조한다. 이름 끝(Map)으로 짐작하지 않는다",
+    "kTextureIndexMemberSuffix": "없앴다 — 텍스처 칸은 이름 끝이 아니라 .material 의 type 선언이다",
+    "makeFallbackElement": "없앴다 — 리플렉션만으로는 어느 칸이 텍스처인지 몰라 대신 원소를 짓지 않는다. 머티리얼 버퍼가 없는 배치는 그리지 않는다",
+    "MaterialFallbackBufferManager": "없앴다 — 머티리얼 버퍼가 없는 배치는 그리지 않는다(GPUMeshBatchBinding::canDrawWithMaterialSlot · FrameRecorder::registerMaterialBuffer)",
+    "ensureMaterialFallbackBuffers": "없앴다 — 대신 머티리얼 버퍼를 짓지 않는다",
+    "findMaterialFallback": "없앴다 — 대신 머티리얼 버퍼를 짓지 않는다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

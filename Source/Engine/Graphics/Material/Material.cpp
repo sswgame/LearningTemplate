@@ -661,12 +661,8 @@ namespace sw
             return false;
         }
 
-        if ( _data._listProperty.empty() )
-        {
-            fillPropertiesFromSchema( *pSchemaCb );
-            _bufferGeneration.bump( this ); // 위에서 stride 가 바뀌었다 — 사본이 stride 를 싣는다(예전에는 다음 값 변경까지 옛 stride 사본이 남을 수 있었다)
-            return true;
-        }
+        // 프로퍼티를 적지 않은 머티리얼도 같은 길이다. 셰이더 칸마다 "적지 않았다" 오류가 난다. 리플렉션으로 채우지 않는 것은 리플렉션이 어느 uint 가 텍스처 번호인지 모르기 때문이다.
+        // 그 뜻은 `.material` 의 type 선언에만 있다(유니티 ShaderLab Properties 의 2D · 언리얼 텍스처 파라미터도 선언이 정한다).
         const bool bAllPacked = matchPropertiesToSchema( *pSchemaCb );
         packPropertiesIntoBytes( pSchemaCb->_totalSize );
         // 불일치는 오류다 — 일부만 맞춘 바이트(적지 않은 칸의 0 = Vulkan 의 첫 실제 텍스처)를 올리지 않는다. 바이트가 비면 렌더 사본도 비어
@@ -681,43 +677,6 @@ namespace sw
         _data._bytes.clear();
         _elementStride = 0;
         _bufferGeneration.bump( this );
-    }
-
-    void Material::fillPropertiesFromSchema( const ShaderBufferInfo& schema )
-    {
-        for ( const ShaderVariableInfo& var : schema._listVariable )
-        {
-            if ( MaterialPacking::isPaddingMember( var._name ) )
-                continue; // 채움 칸은 머티리얼 속성이 아니다
-            MaterialProperty prop{};
-            prop._name       = var._name;
-            prop._offset     = var._offset;
-            prop._size       = var._size;
-            prop._shaderType = MaterialPacking::shaderTypeFromReflection( var );
-            prop._type       = prop._shaderType;
-            // 텍스처 인덱스 필드(이름 규칙 — MaterialPacking::isTextureIndexMember)는 텍스처 속성으로 둔다. uint 로 두면 0 이 들어가는데,
-            // 0 은 Vulkan 의 첫 실제 텍스처 · DX11 · GL 의 서수 0 이다. 텍스처 속성은 붙은 것이 없으면 kInvalidDescriptorIndex 를 넣는다.
-            if ( MaterialPacking::isTextureIndexMember( var ) )
-                prop._type = MaterialPropertyKind::Texture2D;
-            _data._listProperty.push_back( prop );
-        }
-        rebuildPropertyNames();
-        rebuildPackedBuffer();
-        // 순서대로 다시 쌓은 뒤 리플렉션 오프셋을 되돌린다
-        for ( MaterialProperty& prop : _data._listProperty )
-        {
-            for ( const ShaderVariableInfo& var : schema._listVariable )
-            {
-                if ( var._name == prop._name )
-                {
-                    prop._offset = var._offset;
-                    prop._size   = var._size;
-                    break;
-                }
-            }
-        }
-        packPropertiesIntoBytes( schema._totalSize );
-        SW_LOG_TRACE_ID( "Material.FilledPropertiesShaderReflection", "Filled %# properties from shader reflection.", _data._listProperty.size() );
     }
 
     bool Material::matchPropertiesToSchema( const ShaderBufferInfo& schema )
@@ -748,6 +707,15 @@ namespace sw
                 continue;
             }
             const ShaderVariableInfo& var = *pVar;
+            // 텍스처 칸은 셰이더에서 번호 하나(스칼라 uint)다. 선언과 셰이더 칸이 어긋나면 번호가 다른 뜻의 칸에 들어간다.
+            const bool bScalarUint = var._scalar == ShaderScalarKind::Uint && var._rows == 1 && var._columns == 1;
+            if ( MaterialPacking::isTextureType( prop._type ) && bScalarUint == false )
+            {
+                SW_LOG_ERROR_ID( "Material.TextureFieldNotUint", "머티리얼 '%#' 의 텍스처 프로퍼티 '%#' 에 맞는 셰이더 칸이 스칼라 uint 가 아니다 - 셰이더 구조체의 칸을 uint 로 선언한다(%#)", _desc._name.c_str(),
+                                 prop._name.c_str(), _desc._shaderPath.c_str() );
+                bAllPacked = false;
+                continue;
+            }
             // 칸 형식은 셰이더가 정한다 — `.material` 에는 적지 않는다(언리얼 머티리얼 파라미터 · 유니티 ShaderLab Properties 도 칸 형식을 셰이더에서 얻는다). 리플렉션 전의 기본 형식(`getDefaultShaderTypeFor`)은 여기서 바뀐다.
             const MaterialPropertyKind reflected = MaterialPacking::shaderTypeFromReflection( var );
             if ( reflected != MaterialPropertyKind::Unknown )
@@ -766,7 +734,7 @@ namespace sw
         // 셰이더 구조체엔 있는데 머티리얼에 없는 필드는 값을 적은 사람이 없다 — 0 으로 채우지 않고 알린다(텍스처 인덱스의 0 은 Vulkan 의 첫 실제 텍스처다).
         for ( const ShaderVariableInfo& var : schema._listVariable )
         {
-            bool bListed = MaterialPacking::isPaddingMember( var._name ); // 채움 칸은 적지 않는다
+            bool bListed = shaderslot::isMaterialPaddingField( var._name ); // 채움 칸(SW_MATERIAL_PADDING)은 적지 않는다
             for ( const MaterialProperty& prop : _data._listProperty )
             {
                 if ( prop._name == var._name )

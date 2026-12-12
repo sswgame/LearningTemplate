@@ -47,36 +47,6 @@ namespace sw
             {         EngineTextureRole::CloudShadow,  true},
             {           EngineTextureRole::FogVolume,  true},
         } );
-
-        /// 이름이 곧 역할인 첨부입니다. 파이프라인이 이 이름을 쓰면 그 역할로 걸립니다.
-        struct FixedRoleName
-        {
-            const utf8*       _pName;
-            EngineTextureRole _role;
-        };
-        constexpr FixedRoleName s_arrFixedRoleName[] = {
-            {          "GBufferAlbedo",        EngineTextureRole::GBufferAlbedo},
-            {          "GBufferNormal",        EngineTextureRole::GBufferNormal},
-            {        "GBufferMaterial",      EngineTextureRole::GBufferMaterial},
-            {      "GBufferCustomData",    EngineTextureRole::GBufferCustomData},
-            {                "AOColor",     EngineTextureRole::AmbientOcclusion},
-            {            "BloomBright",          EngineTextureRole::BloomBright},
-            {         "SceneColorCopy",       EngineTextureRole::SceneColorCopy},
-            {         "SceneDepthCopy",       EngineTextureRole::SceneDepthCopy},
-            {          "SceneVelocity",             EngineTextureRole::Velocity},
-            {        "SceneDistortion",           EngineTextureRole::Distortion},
-            {      "ContactShadowMask",        EngineTextureRole::ContactShadow},
-            {    "VelocityNeighborMax",  EngineTextureRole::VelocityNeighborMax},
-            {               "DBufferA",             EngineTextureRole::DBufferA},
-            {               "DBufferB",             EngineTextureRole::DBufferB},
-            {               "DBufferC",             EngineTextureRole::DBufferC},
-            {          "SkyCloudColor",            EngineTextureRole::SkyClouds},
-            {    "SkyTransmittanceLUT",     EngineTextureRole::SkyTransmittance},
-            {             "SkyViewLUT",              EngineTextureRole::SkyView},
-            {"SkyAerialPerspectiveLUT", EngineTextureRole::SkyAerialPerspective},
-            {         "CloudShadowMap",          EngineTextureRole::CloudShadow},
-            {              "FogVolume",            EngineTextureRole::FogVolume},
-        };
     } // namespace
 
     const utf8* getEngineTextureRoleName( EngineTextureRole role )
@@ -115,19 +85,6 @@ namespace sw
             return false;
         outRole = role;
         return true;
-    }
-
-    EngineTextureRole resolveRenderPassInputRole( string_view attachmentName, bool bDepthFormat, string_view declaredRole )
-    {
-        EngineTextureRole declared{ EngineTextureRole::Invalid };
-        if ( declaredRole.empty() == false && tryParseAttachmentRole( declaredRole, declared ) )
-            return declared;
-        for ( const FixedRoleName& fixed : s_arrFixedRoleName )
-        {
-            if ( attachmentName == fixed._pName )
-                return fixed._role;
-        }
-        return bDepthFormat ? EngineTextureRole::SceneDepth : EngineTextureRole::SourceColor;
     }
 
     bool RenderPassInputSignature::hasRole( EngineTextureRole role ) const

@@ -13,9 +13,9 @@
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<!-- DBuffer 데칼 셋(deferredpipeline.xml · forwardprepasspipeline.xml 과 같다). -->
-		<RenderPassAttachment _name="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
-		<RenderPassAttachment _name="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
-		<RenderPassAttachment _name="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferA" _role="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferB" _role="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferC" _role="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="DepthPrepass" _after="Shadow" _type="DepthPrepass" _depthAttachment="SceneDepth" _shaderPath="guid:777a8d03e1be7553c570340051c7cc1a" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="Back" _bEnableDepthTest="true" _bEnableDepthWrite="true" _minPostQuality="0">

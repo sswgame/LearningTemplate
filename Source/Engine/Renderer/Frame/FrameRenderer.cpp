@@ -770,7 +770,6 @@ namespace sw
 
     void FrameRenderer::prepareFrameUploads( const RHIUploadPhase& phase )
     {
-        IRHIDevice* const pDevice = &phase.getDevice();
         uploadGPUScene( phase );
         // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameFeatureTable.cpp).
         runFrameFeaturePhase( FrameFeaturePhase::BeginRenderFrame, phase );
@@ -795,8 +794,6 @@ namespace sw
             _psoManager.warmPinnedMaterialPSOs( *_host._pPinnedMaterials, viewModeMask );
         // 빌더 스레드를 쓰지 않는 경로(GL · `-gv_psoAsync=0`)는 방금 넣은 줄을 이 자리에서 만들어 같은 프레임에 그린다.
         _psoManager.pollMaterialPSOBuilds();
-        // 새로 합친 변형의 레이아웃에 폴백 머티리얼 버퍼를 맞춘다(씬이 쥔다 — 기록 앞이라 버퍼를 만들 수 있다).
-        _state._gpuScene.ensureMaterialFallbackBuffers( pDevice, _psoManager.getCache() );
         // 이번 프레임의 PSO 가 정해졌다 — 드로우가 잠금 없이 읽을 표로 푼다.
         _psoManager.buildBatchPSOTable( viewModeMask );
 
@@ -1061,10 +1058,9 @@ namespace sw
         // 패스 실행의 상주 자원(assert 링 · NaN 감시 · 컬링 자리표)을 PSO 보다 먼저 만든다 — assert 변형 PSO 는 assert 링 없이는 돌릴 수 없다.
         _passExecutor.ensureResources();
 
-        // 엔진 패스 PSO · 출력 포맷 변형과 그 레이아웃의 머티리얼 폴백 버퍼(셋업에서만 만든다 — 패스는 병렬로 기록된다).
+        // 엔진 패스 PSO · 출력 포맷 변형(셋업에서만 만든다 — 패스는 병렬로 기록된다).
         _psoManager.createPassPSOs();
         createFeaturePSOs();
-        _state._gpuScene.ensureMaterialFallbackBuffers( _pDevice, _psoManager.getCache() );
 
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
         _bPassResourcesReady           = SW_TRUE;
@@ -1105,7 +1101,7 @@ namespace sw
             _state._graph.releaseDeviceResources();
         _state._frameGraph.releaseDeviceResources();
 
-        // PSO · 레이아웃. 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다(`FramePSOManager::release`). 머티리얼 폴백 버퍼는 씬의 GPU 자원과 함께 놓는다.
+        // PSO · 레이아웃. 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다(`FramePSOManager::release`).
         _psoManager.release();
 
         _state._gpuScene.releaseGPU( _pDevice );

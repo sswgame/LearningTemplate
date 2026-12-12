@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPathFilter.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -32,9 +33,6 @@ namespace sw::editor
     {
         struct InspectorImportEditModelInternal
         {
-            /** @brief 규칙을 고르는 칸 — 예외로 쓸 수 없고 표에도 보이지 않는다(임포터가 거절하는 키와 같다). */
-            static bool isSelectorKey( string_view key ) { return key == "name" || key == "filter" || key == "inherits"; }
-
             /** @brief 원본 @p assetID 의 서술 디스크 경로입니다. 에셋 id 가 아니면 빈 글입니다. */
             static DiskPath findMetaPath( string_view assetID )
             {
@@ -173,8 +171,8 @@ namespace sw::editor
         {
             InspectorImportRow row;
             row._key = XMLFields::getAttributeName( prop );
-            if ( InspectorImportEditModelInternal::isSelectorKey( row._key ) )
-                continue;
+            if ( AssetImportPathFilter::isSelectorKey( row._key ) )
+                continue; // 규칙을 고르는 칸은 예외로 쓸 수 없어 표에도 보이지 않는다(임포터와 같은 판정)
             row._valueText = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pRule }, context );
             _listRow.push_back( std::move( row ) );
         }
@@ -237,7 +235,7 @@ namespace sw::editor
     {
         AssetMeta  meta;
         const bool bMetaRead = _kind != SourceKind::None && meta.parseXML( _metaText, _assetID ).has_value();
-        if ( bMetaRead == false || InspectorImportEditModelInternal::isSelectorKey( key ) )
+        if ( bMetaRead == false || AssetImportPathFilter::isSelectorKey( key ) )
             return false;
         vector<AssetImportOverride> listOverride = meta._listImportOverride;
         bool                        bFound       = false;

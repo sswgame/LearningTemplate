@@ -603,32 +603,6 @@ namespace sw
         return MathUtil::align( offset, align );
     }
 
-    bool MaterialPacking::isPaddingMember( string_view memberName )
-    {
-        return StringUtil::startsWith( memberName, "_swPad" );
-    }
-
-    bool MaterialPacking::isTextureIndexMember( const ShaderVariableInfo& member )
-    {
-        // 성분 종류를 직접 본다. `shaderTypeFromReflection` 은 Bool 도 Uint 로 묶으므로 그 결과로 가르면 `bool useNormalMap` 이 텍스처 인덱스가 된다.
-        const bool bScalarUint = member._scalar == ShaderScalarKind::Uint && member._rows == 1 && member._columns == 1;
-        return bScalarUint && StringUtil::endsWith( member._name, string_view{ kTextureIndexMemberSuffix } );
-    }
-
-    vector<uint8> MaterialPacking::makeFallbackElement( const vector<ShaderVariableInfo>& listMember, uint32 stride )
-    {
-        vector<uint8> bytes( stride, 0 );
-        const uint32  noTexture = kInvalidDescriptorIndex;
-        const uint32  indexSize = static_cast<uint32>( sizeof( noTexture ) );
-        for ( const ShaderVariableInfo& member : listMember )
-        {
-            const bool bFits = member._offset + indexSize <= stride;
-            if ( bFits && isTextureIndexMember( member ) )
-                Memory::copy( bytes.data() + member._offset, &noTexture, indexSize );
-        }
-        return bytes;
-    }
-
     bool MaterialPacking::parseBoolToken( string_view token, string_view name, const utf8* pID, bool& outValue )
     {
         bool value{ false };

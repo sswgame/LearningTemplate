@@ -1146,9 +1146,9 @@ static float Appearance::computeLODFadeAppearance( float instanceAppearance, uin
 //      원소 레이아웃은 네 백엔드가 같다 — SPIR-V 도 DX 패킹(-fvk-use-dx-layout, ShaderCompiler.cpp)으로 쿠킹하고
 //      ShaderBindingValidatorTest.ReflectionNamesAreUniformAcrossBackends 가 쿠킹된 바이너리로 확인한다.
 //      인덱스는 g_SwMaterialCount 로 클램프한다 — 잘못된 인덱스가 백엔드마다 다른 OOB 결과를 내지 않도록.
-//      **텍스처 인덱스 필드는 uint 이고 이름이 Map 으로 끝난다**(albedoMap · normalMap · splatMap). 리플렉션은 그 필드도 그냥 uint 라
-//      이름이 표식이다(MaterialUtil::isTextureIndexMember). 머티리얼 없는 배치의 폴백 원소는 그 필드를 kInvalidIndex 로 채운다 — 0 은
-//      Vulkan 의 첫 실제 텍스처 · DX11 · GL 의 서수 0 이다. 텍스처가 아닌 uint(pointFilter)는 Map 으로 끝나는 이름을 쓰지 않는다.
+//      **텍스처 인덱스 필드는 스칼라 uint 다.** 어느 칸이 텍스처인지는 `.material` 의 type 선언(Texture2D 등)이 정한다. 리플렉션은 그 칸도
+//      그냥 uint 라 이름 · 형식으로 짐작하지 않는다(Material::matchPropertiesToSchema 가 선언과 칸을 대조한다). 머티리얼 버퍼가 없는 배치는
+//      그리지 않는다(FrameRecorder::registerMaterialBuffer). 대신 원소로 그리면 텍스처 칸의 0 이 Vulkan 의 첫 실제 텍스처 · DX11 · GL 의 서수 0 이 된다.
 //      **머티리얼은 픽셀 단계에서만 읽는다.** 정점 · 픽셀 두 단계가 g_SwMaterials 를 함께 읽으면 GL(ARB_gl_spirv) 드라이버가 구조 버퍼의
 //      이름 없는 멤버를 단계마다 다른 SPIR-V id 로 이름 짓고("_struct14_member0" · "_struct19_member0") 링크를 거절한다 — 그 배치는 패스
 //      셰이더로 물러나 그려진다. 정점에서 필요한 값(sprite_2d 의 uvRect)은 픽셀에서 적용한다(아핀이면 결과가 같다).
@@ -1160,8 +1160,13 @@ static uint MaterialBuffer::clampIndex( uint index )
     return ( materialCount == 0 ) ? 0 : min( index, materialCount - 1 );
 }
 // 원소 크기는 16 바이트의 배수, 3 · 4 성분 벡터는 16 바이트 경계에서 시작해야 한다(DX 의 촘촘한 배치 = GL std430 — ShaderBindingValidator 가 막는다).
-// 모자라면 끝에 `uint _swPad#;` 을 둔다(머티리얼 속성이 아니다 — Material::fillPropertiesFromSchema 가 건너뛴다).
-#define SW_MATERIAL_BEGIN struct MaterialData
+// 모자라면 끝에 `SW_MATERIAL_PADDING( 0 );` 처럼 번호를 붙여 채움 칸을 둔다. 이름 앞말은 엔진이 주고(shaderslot::kMaterialPaddingFieldPrefix) 머티리얼은 같은 값으로
+// 채움 칸을 가린다(shaderslot::isMaterialPaddingField). 손으로 이름을 지어 적지 않는다.
+#if !defined( SW_MATERIAL_PADDING_FIELD )
+    #error "SW_MATERIAL_PADDING_FIELD 가 없다 - ShaderCompiler::appendEngineDefines 가 shaderslot::kMaterialPaddingFieldPrefix 로 넣는다"
+#endif
+#define SW_MATERIAL_PADDING( index ) uint SW_CAT( SW_MATERIAL_PADDING_FIELD, index )
+#define SW_MATERIAL_BEGIN            struct MaterialData
 #define SW_MATERIAL_END \
     ;                   \
     SW_DECLARE_STRUCTURED_BUFFER( MaterialData, g_SwMaterials, SW_SLOT_MATERIAL_BUFFER );

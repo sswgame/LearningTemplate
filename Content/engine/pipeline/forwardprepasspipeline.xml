@@ -21,13 +21,13 @@
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<!-- 화면 공간 가림 — r 가림, gba 굽은 노멀(gtao.hlsl). 디퍼드의 AOColor 와 같은 형식이다. 후처리 품질이 낮아 패스가 돌지 않으면 만들지도 않는다(포워드 불투명은 1 을 읽는다). -->
-		<RenderPassAttachment _name="AOColor" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="AOColor" _role="AmbientOcclusion" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
 		<!-- 접촉 그림자 마스크 — 채널 넷이 접촉 그림자를 켠 빛 넷이다. 깊이 프리패스가 장면 깊이를 먼저 써 두므로 포워드도 조명 앞에 걸을 수 있다. -->
-		<RenderPassAttachment _name="ContactShadowMask" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="ContactShadowMask" _role="ContactShadow" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
 		<!-- DBuffer 데칼 셋 — 디퍼드와 같다(deferredpipeline.xml). 깊이 프리패스가 장면 깊이를 먼저 써 두므로 포워드도 데칼을 받는다(언리얼 포워드 셰이딩의 DBuffer). -->
-		<RenderPassAttachment _name="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
-		<RenderPassAttachment _name="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
-		<RenderPassAttachment _name="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferA" _role="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferB" _role="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="DBufferC" _role="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="DepthPrepass" _after="Shadow" _type="DepthPrepass" _depthAttachment="SceneDepth" _shaderPath="guid:777a8d03e1be7553c570340051c7cc1a" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="Back" _bEnableDepthTest="true" _bEnableDepthWrite="true" _minPostQuality="0">

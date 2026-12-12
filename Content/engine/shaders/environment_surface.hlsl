@@ -81,9 +81,9 @@ SW_MATERIAL_BEGIN
     uint   _normalMap;
     uint   _ormMap;
     // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
-    uint _swPad0;
-    uint _swPad1;
-    uint _swPad2;
+    SW_MATERIAL_PADDING( 0 );
+    SW_MATERIAL_PADDING( 1 );
+    SW_MATERIAL_PADDING( 2 );
 }
 SW_MATERIAL_END
 

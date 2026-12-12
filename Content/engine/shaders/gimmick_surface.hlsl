@@ -41,9 +41,9 @@ SW_MATERIAL_BEGIN
     float  _dissolve;    // 녹아 사라짐 문턱(0 = 다 보인다, 1 = 다 사라졌다)
     float  _alphaCutoff; // MATERIAL_ALPHA_CUTOFF(녹아 사라짐 부모)일 때 이 값보다 작은 알파를 버린다
     // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
-    uint _swPad0;
-    uint _swPad1;
-    uint _swPad2;
+    SW_MATERIAL_PADDING( 0 );
+    SW_MATERIAL_PADDING( 1 );
+    SW_MATERIAL_PADDING( 2 );
 }
 SW_MATERIAL_END
 

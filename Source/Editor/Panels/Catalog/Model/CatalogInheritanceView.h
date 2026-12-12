@@ -29,14 +29,17 @@ namespace sw::editor
 
         /** @brief 부모 파일을 읽는 곳입니다. 없으면 보기가 꺼져 있습니다. 소유하지 않습니다. */
         void setSource( DataInheritanceSource* pSource ) { _pSource = pSource; }
-        /** @brief 원문이 바뀔 때마다 다시 펼칩니다. 규칙 표(`DataCatalogInheritance::kTableAssetID`)에 없는 루트이면 꺼집니다. */
+        /** @brief 원문이 바뀔 때마다 다시 펼칩니다. 규칙 표(`DataCatalogInheritance::kTableAssetID`)에 없는 루트이거나 부모를 읽는 곳이 없으면 꺼집니다(열쇠 선언은 읽는 곳 없이도 읽는다). */
         void rebuild( string_view text, const CatalogXMLText& parsed );
 
         /** @brief 규칙 표에 있는 카탈로그를 보고 있으면 true 입니다. */
         bool isActive() const { return _bActive == SW_TRUE; }
         /** @brief 펼치지 못했으면 이유입니다(자세한 오류는 로그). 고치는 중에 잠시 깨질 수 있어 편집을 막지 않습니다. */
         const string& getError() const { return _error; }
-        /** @brief 항목 종류 @p kind 의 id 칸입니다. 규칙에 없는 종류이면 nullptr 입니다. */
+        /**
+         * @brief 규칙 표가 항목 종류 @p kind 에 선언한 id 칸입니다. 규칙에 없는 루트 · 종류이면 nullptr 입니다.
+         * @details 부모를 읽는 곳이 없어도 답한다. 새 행 · 복사한 행의 겹치지 않는 id 와 겹친 id 경고가 이 선언만 본다(언리얼 DataTable 의 RowName 처럼 열쇠는 선언이고 칸 이름으로 짐작하지 않는다).
+         */
         const string* findKeyAttribute( string_view kind ) const;
         /** @brief 행 @p row 가 칸 @p column 을 적지 않으면 물려받을 값입니다. 없으면 nullptr 이고, 포인터는 다음 `rebuild` 까지 유효합니다. */
         const utf8* findInherited( const CatalogXMLElement& row, string_view column ) const;
@@ -77,5 +80,6 @@ namespace sw::editor
         string                 _error;
         DataInheritanceSource* _pSource;
         uint8                  _bActive : 1;
+        uint8                  _bListed : 1; ///< 루트가 규칙 표에 있어 `_schema` 를 읽었다(부모를 읽는 곳과 따로)
     };
 } // namespace sw::editor

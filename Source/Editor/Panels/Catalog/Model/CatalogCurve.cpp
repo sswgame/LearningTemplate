@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -11,8 +12,13 @@
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Curve/FloatCurve.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <algorithm>
 
@@ -42,9 +48,51 @@ namespace sw::editor
                 return string{ getEnumName( interpolation ) };
             }
 
-            static bool isGradientChannel( string_view name )
+            /**
+             * @brief @p pType 원소 아래 @p childName 원소의 반사 형식입니다. 모르면 nullptr 입니다.
+             * @details 칸이면 그 값 형식(목록 칸은 원소 형식)이고, 칸이 아니면 목록 원소다 — 원소 이름이 @p pType 이거나 그 파생 형식 이름일 때만 그 형식이다(`<_listEmitter><VFXEmitterDef>`).
+             */
+            [[nodiscard]] static const TypeInfo* findChildType( const TypeInfo* pType, string_view childName )
             {
-                return name == "_red" || name == "_green" || name == "_blue" || name == "_alpha";
+                if ( pType == nullptr )
+                    return nullptr;
+                const SerializeContext& context   = SerializeContext::getDefault( SerializePurpose::Authoring );
+                const PropertyInfo*     pProperty = pType->findPropertyByNameText( childName );
+                if ( pProperty == nullptr )
+                {
+                    const TypeInfo* pItemType = context.getTypeRegistry().findType( hashed_string( childName ) );
+                    return pItemType != nullptr && pItemType->isDerivedFrom( pType ) ? pItemType : nullptr;
+                }
+                if ( pProperty->_bIsContainer == SW_TRUE )
+                    return ValueSerializer::findNestedObjectType( pProperty->_elementTypeName, pProperty->findElementBinding(), context );
+                return ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), context );
+            }
+
+            /** @brief 원소 @p elementIndex 의 반사 형식입니다. 루트 원소 이름의 형식에서 칸을 따라 내려간다. 모르면 nullptr 입니다. */
+            [[nodiscard]] static const TypeInfo* findElementType( const CatalogXMLText& parsed, int32 elementIndex )
+            {
+                const CatalogXMLElement& element = parsed.getElement( elementIndex );
+                if ( element._parent.has_value() == false )
+                    return SerializeContext::getDefault( SerializePurpose::Authoring ).getTypeRegistry().findType( hashed_string( element._name ) );
+                return findChildType( findElementType( parsed, *element._parent ), element._name );
+            }
+
+            /** @brief @p pType 이 그래디언트(`CatalogGradient::kMeta` 를 단 칸 넷의 형식)이고 @p childName 이 그 칸이면 선언 차례입니다. 아니면 비어 있습니다. */
+            [[nodiscard]] static optional<uint32> findGradientChannel( const TypeInfo* pType, string_view childName )
+            {
+                const bool bGradient = pType != nullptr && pType->findCustomMeta( hashed_string( CatalogGradient::kMeta ) ) != nullptr;
+                if ( bGradient == false )
+                    return nullopt;
+                const PropertyListView listProperty = pType->getPropertiesWithBase();
+                const PropertyInfo*    pProperty    = pType->findPropertyByNameText( childName );
+                if ( listProperty.size() != CatalogGradient::kChannelCount || pProperty == nullptr )
+                    return nullopt;
+                for ( uint32 channel = 0; channel < CatalogGradient::kChannelCount; ++channel )
+                {
+                    if ( &listProperty[channel] == pProperty )
+                        return channel;
+                }
+                return nullopt;
             }
 
             /** @brief 속성 값을 실수로 읽습니다. 없거나 숫자가 아니면 false 입니다. */
@@ -90,14 +138,9 @@ namespace sw::editor
                 }
             }
 
-            static void visit( const CatalogXMLText& parsed, int32 elementIndex, const string& prefix, vector<CatalogCurve>& outListCurve )
+            static void visit( const CatalogXMLText& parsed, int32 elementIndex, const TypeInfo* pElementType, const string& prefix, vector<CatalogCurve>& outListCurve )
             {
-                const CatalogXMLElement& element        = parsed.getElement( elementIndex );
-                bool                     bHasCurveChild = false;
-                for ( const int32 childIndex : element._listChild )
-                {
-                    bHasCurveChild = bHasCurveChild || findChildNamed( parsed, parsed.getElement( childIndex ), CatalogCurve::kKeyListName ).has_value();
-                }
+                const CatalogXMLElement& element = parsed.getElement( elementIndex );
                 for ( const int32 childIndex : element._listChild )
                 {
                     const CatalogXMLElement& child = parsed.getElement( childIndex );
@@ -109,21 +152,22 @@ namespace sw::editor
                     labelBuilder.append( makeSegment( child ) );
                     const string          label( labelBuilder.view() );
                     const optional<int32> listKeyIndex = findChildNamed( parsed, child, CatalogCurve::kKeyListName );
-                    // 키가 없는 채널(`<_red/>`)은 모양만으로는 곡선인지 알 수 없다 - 형제에 곡선이 있는 색 채널 이름일 때만 빈 곡선으로 본다.
-                    const bool bEmptyChannel = child._listChild.empty() && bHasCurveChild && isGradientChannel( child._name );
-                    if ( listKeyIndex.has_value() || bEmptyChannel )
+                    // 키가 없는 채널(`<_red/>`)은 모양만으로는 곡선인지 알 수 없다 - 그래디언트 형식이 선언한 칸이면 빈 곡선이다.
+                    const optional<uint32> gradientChannel = findGradientChannel( pElementType, child._name );
+                    if ( listKeyIndex.has_value() || gradientChannel.has_value() )
                     {
                         CatalogCurve curve;
-                        curve._label        = label;
-                        curve._channel      = child._name;
-                        curve._elementIndex = childIndex;
-                        curve._parentIndex  = elementIndex;
+                        curve._label           = label;
+                        curve._channel         = child._name;
+                        curve._elementIndex    = childIndex;
+                        curve._parentIndex     = elementIndex;
+                        curve._gradientChannel = gradientChannel;
                         if ( listKeyIndex.has_value() )
                             readKeys( parsed, parsed.getElement( *listKeyIndex ), curve._listKey );
                         outListCurve.push_back( std::move( curve ) );
                         continue;
                     }
-                    visit( parsed, childIndex, label, outListCurve );
+                    visit( parsed, childIndex, findChildType( pElementType, child._name ), label, outListCurve );
                 }
             }
         };
@@ -138,7 +182,7 @@ namespace sw::editor
         const bool bInvalid = parsed.isParsed() == false || ownerElement < 0 || static_cast<size_t>( ownerElement ) >= parsed.getElements().size();
         if ( bInvalid )
             return;
-        CatalogCurveModelInternal::visit( parsed, ownerElement, string{}, outListCurve );
+        CatalogCurveModelInternal::visit( parsed, ownerElement, CatalogCurveModelInternal::findElementType( parsed, ownerElement ), string{}, outListCurve );
     }
 
     void CatalogCurve::collectGradients( const vector<CatalogCurve>& listCurve, vector<CatalogGradient>& outListGradient )
@@ -146,30 +190,23 @@ namespace sw::editor
         outListGradient.clear();
         for ( size_t index = 0; index < listCurve.size(); ++index )
         {
-            if ( listCurve[index]._channel != "_red" )
+            if ( listCurve[index]._gradientChannel.has_value() == false || *listCurve[index]._gradientChannel != 0 )
                 continue;
-            optional<int32> green;
-            optional<int32> blue;
-            optional<int32> alpha;
+            optional<int32> arrChannel[CatalogGradient::kChannelCount];
             for ( size_t other = 0; other < listCurve.size(); ++other )
             {
-                if ( listCurve[other]._parentIndex != listCurve[index]._parentIndex )
-                    continue;
-                if ( listCurve[other]._channel == "_green" )
-                    green = static_cast<int32>( other );
-                else if ( listCurve[other]._channel == "_blue" )
-                    blue = static_cast<int32>( other );
-                else if ( listCurve[other]._channel == "_alpha" )
-                    alpha = static_cast<int32>( other );
+                const CatalogCurve& curve = listCurve[other];
+                if ( curve._parentIndex == listCurve[index]._parentIndex && curve._gradientChannel.has_value() )
+                    arrChannel[*curve._gradientChannel] = static_cast<int32>( other );
             }
-            const bool bAllChannels = green.has_value() && blue.has_value() && alpha.has_value();
+            const bool bAllChannels = arrChannel[1].has_value() && arrChannel[2].has_value() && arrChannel[3].has_value();
             if ( bAllChannels == false )
                 continue;
             CatalogGradient gradient;
             gradient._red   = static_cast<int32>( index );
-            gradient._green = *green;
-            gradient._blue  = *blue;
-            gradient._alpha = *alpha;
+            gradient._green = *arrChannel[1];
+            gradient._blue  = *arrChannel[2];
+            gradient._alpha = *arrChannel[3];
             // 라벨은 빨강 곡선의 라벨에서 마지막 채널 구간을 뺀 것이다.
             const string& redLabel = listCurve[index]._label;
             const size_t  slash    = redLabel.rfind( '/' );

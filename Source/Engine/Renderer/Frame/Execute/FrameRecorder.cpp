@@ -145,7 +145,7 @@ namespace sw
         , _baseFallbackPSOBatchCount{ 0 }
         , _disabledInputRoleMask{ 0 }
         , _lastRenderedExtraViewCount{ 0 }
-        , _bMaterialFallbackMissingLogged{ 0 }
+        , _bMaterialBufferMissingLogged{ 0 }
         , _bMissingColorTargetLogged{ 0 }
         , _bHasExecutedDepthPrepass{ 0 }
     {

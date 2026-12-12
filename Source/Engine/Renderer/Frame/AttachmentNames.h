@@ -21,7 +21,7 @@ namespace sw
      */
     struct AttachmentNames
     {
-        /// 첨부 이름 리터럴입니다(파이프라인 XML 의 첨부 `_name`).
+        /// 첨부 이름 리터럴입니다(파이프라인 XML 의 첨부 `_name`). 장면 깊이 · G버퍼 알베도는 이름과 역할이 같은지 로드가 본다(`validateEngineNamedAttachment`).
         static constexpr const utf8* kSwapchain         = "Swapchain";
         static constexpr const utf8* kSceneColor        = "SceneColor";
         static constexpr const utf8* kSceneDepth        = "SceneDepth";

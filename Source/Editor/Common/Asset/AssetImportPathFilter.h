@@ -190,12 +190,15 @@ namespace sw::editor
          */
         [[nodiscard]] static bool readSourceMeta( const AbsolutePath& sourcePath, AssetMeta& outMeta );
 
+        /** @brief 규칙을 고르는 칸(`name` · `filter` · `inherits`)이면 true 입니다. 예외로 쓸 수 없다 — 임포트(`makeOverrideObject`)와 인스펙터 표가 이 한 곳을 본다. */
+        static bool isSelectorKey( string_view key );
+
         /**
          * @brief 서술의 예외 @p listOverride 를 규칙 파일과 같은 꼴의 JSON 객체(`{"키": 값, …}`)로 @p outDoc 에 짓습니다 — 규칙과 같은 파서로 마지막 층을 읽게 한다.
-         * @details 값은 규칙 파일 JSON 값의 글이다(`false` · `"raw"` · `{"pieces": 24}`). 이름이 식별자가 아니거나 겹치거나 @p listForbiddenKey(규칙을 고르는 칸 —
-         *          `name` · `filter`)이면, 값이 JSON 값 하나가 아니면 오류입니다(대상은 칸 이름).
+         * @details 값은 규칙 파일 JSON 값의 글이다(`false` · `"raw"` · `{"pieces": 24}`). 이름이 식별자가 아니거나 겹치거나 규칙을 고르는 칸(`isSelectorKey`)이면,
+         *          값이 JSON 값 하나가 아니면 오류입니다(대상은 칸 이름).
          */
-        [[nodiscard]] static expected<void> makeOverrideObject( const vector<AssetImportOverride>& listOverride, std::initializer_list<string_view> listForbiddenKey, JSONDocument& outDoc );
+        [[nodiscard]] static expected<void> makeOverrideObject( const vector<AssetImportOverride>& listOverride, JSONDocument& outDoc );
 
         /** @brief `makeOverrideObject` 의 오류를 규칙 선택 결과(`AssetImportRuleMatch::_error`)의 한 문장으로 씁니다. */
         static string describeOverrideError( string_view label, const Error& error )

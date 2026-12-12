@@ -19,12 +19,6 @@ namespace sw::editor
     {
         struct CatalogDocumentInternal
         {
-            /** @brief 파일이 원소를 짚는 id 칸이면 true 입니다. 로더가 겹침을 거절하는 칸입니다. */
-            static bool isIDColumn( string_view column ) { return column == "id" || column == "_id"; }
-
-            /** @brief 사람이 지어 주는 이름 칸이면 true 입니다(id 포함). 새 행 · 복사한 행은 이 칸을 표 안에서 겹치지 않게 채웁니다. */
-            static bool isNameColumn( string_view column ) { return isIDColumn( column ) || column == "name" || column == "_name"; }
-
             static const CatalogDocument::Group* findGroup( const vector<CatalogDocument::Group>& listGroup, string_view name )
             {
                 for ( const CatalogDocument::Group& group : listGroup )
@@ -51,25 +45,20 @@ namespace sw::editor
                 return EditorNaming::makeUnique( base, "_", isTaken );
             }
 
-            /** @brief 표에서 두 행이 같이 쓰는 첫 id 입니다. 없으면 빈 글입니다. */
-            static string findDuplicateID( const CatalogDocument& document, const CatalogDocument::Group& group )
+            /** @brief 표에서 두 행이 같이 쓰는 첫 id(규칙 표가 선언한 열쇠 칸 @p pKey 의 값)입니다. 열쇠가 없거나 겹침이 없으면 빈 글입니다. */
+            static string findDuplicateID( const CatalogDocument& document, const CatalogDocument::Group& group, const string* pKey )
             {
-                for ( const string& column : group._listColumn )
+                if ( pKey == nullptr )
+                    return string();
+                vector<string> listValue;
+                for ( const int32 rowIndex : group._listRow )
                 {
-                    if ( isIDColumn( column ) == false )
-                        continue;
-                    vector<string> listValue;
-                    for ( const int32 rowIndex : group._listRow )
-                    {
-                        const string* pValue = document.findCellValue( rowIndex, column );
-                        if ( pValue != nullptr && pValue->empty() == false )
-                            listValue.push_back( *pValue );
-                    }
-                    const string* pDuplicate = VectorUtil::findDuplicate( listValue );
-                    if ( pDuplicate != nullptr )
-                        return *pDuplicate;
+                    const string* pValue = document.findCellValue( rowIndex, *pKey );
+                    if ( pValue != nullptr && pValue->empty() == false )
+                        listValue.push_back( *pValue );
                 }
-                return string();
+                const string* pDuplicate = VectorUtil::findDuplicate( listValue );
+                return pDuplicate != nullptr ? *pDuplicate : string();
             }
         };
     } // namespace
@@ -250,7 +239,7 @@ namespace sw::editor
         }
         for ( Group& group : _listGroup )
         {
-            group._duplicateID = CatalogDocumentInternal::findDuplicateID( *this, group ); // 그리기마다 세면 행 수의 제곱이다 — 원문이 바뀔 때만 센다
+            group._duplicateID = CatalogDocumentInternal::findDuplicateID( *this, group, _inheritance.findKeyAttribute( group._name ) ); // 그리기마다 세면 행 수의 제곱이다 — 원문이 바뀔 때만 센다
         }
     }
 
@@ -331,20 +320,25 @@ namespace sw::editor
             return false;
         }
         vector<CatalogXMLNewAttribute> listAttribute;
-        const Group*                   pGroup = Internal::findGroup( _listGroup, groupName );
+        const Group*                   pGroup  = Internal::findGroup( _listGroup, groupName );
+        const string*                  pKey    = _inheritance.findKeyAttribute( groupName );
+        bool                           bHasKey = false;
         if ( pGroup != nullptr )
         {
             for ( const string& column : pGroup->_listColumn )
             {
                 const string* pLastValue = findCellValue( pGroup->_listRow.back(), column );
-                if ( Internal::isNameColumn( column ) )
+                const bool    bKey       = pKey != nullptr && column == *pKey;
+                bHasKey                  = bHasKey || bKey;
+                if ( bKey )
                     listAttribute.push_back( CatalogXMLNewAttribute{ column, Internal::makeUniqueValue( *this, *pGroup, column, "new" ) } );
                 else if ( pLastValue != nullptr )
                     listAttribute.push_back( CatalogXMLNewAttribute{ column, *pLastValue } );
             }
         }
-        if ( listAttribute.empty() )
-            listAttribute.push_back( CatalogXMLNewAttribute{ "id", "new" } );
+        // 열쇠는 규칙 표의 선언만 채운다. 선언이 없는 종류의 첫 행은 칸 없이 시작한다(칸 이름으로 id 를 짐작하지 않는다).
+        if ( pKey != nullptr && bHasKey == false )
+            listAttribute.insert( listAttribute.begin(), CatalogXMLNewAttribute{ *pKey, pGroup != nullptr ? Internal::makeUniqueValue( *this, *pGroup, *pKey, "new" ) : string( "new" ) } );
         return applyEdit( CatalogXMLText::appendChildElement( _text, _parsed.getElement( _parsed.getRootIndex() ), _parsed.getElements(), groupName, listAttribute ) );
     }
 
@@ -393,42 +387,40 @@ namespace sw::editor
             return false;
         }
         string edited = std::move( *duplicated );
-        // 복사본의 이름 칸을 하나씩 바꾼다. 바꿀 때마다 위치가 밀리므로 다시 훑는다. 복사본은 원본의 다음 형제다(원본의 인덱스는 그대로다).
-        CatalogXMLText draft;
-        for ( const CatalogXMLAttribute& attribute : original._listAttribute )
+        // 복사본의 열쇠 칸(규칙 표의 선언)만 겹치지 않게 바꾼다. 이름 칸은 겹쳐도 로더가 받는다. 복사본은 원본의 다음 형제다(원본의 인덱스는 그대로다).
+        const string*          pKey     = _inheritance.findKeyAttribute( original._name );
+        const optional<uint32> keyIndex = pKey != nullptr ? original.findAttribute( *pKey ) : nullopt;
+        if ( keyIndex.has_value() == false )
+            return replaceTextChecked( edited );
+        CatalogXMLText       draft;
+        const expected<void> draftParsed = draft.parse( edited );
+        if ( draftParsed.has_value() == false )
         {
-            if ( Internal::isNameColumn( attribute._name ) == false )
-                continue;
-            const expected<void> draftParsed = draft.parse( edited );
-            if ( draftParsed.has_value() == false )
-            {
-                setError( draftParsed.error() );
-                return false;
-            }
-            const vector<int32>& listRow = draft.getRowIndices();
-            optional<int32>      copyIndex;
-            for ( size_t rowPosition = 0; rowPosition + 1 < listRow.size(); ++rowPosition )
-            {
-                if ( listRow[rowPosition] == elementIndex )
-                    copyIndex = listRow[rowPosition + 1];
-            }
-            if ( copyIndex.has_value() == false )
-            {
-                _error = "the duplicated row was not found after the original";
-                return false;
-            }
-            StringBuilder<constant::buffer::kMax256> copyBase; // 파일에 저장되는 id 의 바탕이라 자르지 않는다
-            copyBase.appendFormat( "%#_copy", attribute._value );
-            const string     copiedValue = Internal::makeUniqueValue( *this, *pGroup, attribute._name, copyBase.view() );
-            expected<string> editedAgain = CatalogXMLText::setAttributeValue( edited, draft.getElement( *copyIndex ), attribute._name, copiedValue );
-            if ( editedAgain.has_value() == false )
-            {
-                setError( editedAgain.error() );
-                return false;
-            }
-            edited = std::move( *editedAgain );
+            setError( draftParsed.error() );
+            return false;
         }
-        return replaceTextChecked( edited );
+        const vector<int32>& listRow = draft.getRowIndices();
+        optional<int32>      copyIndex;
+        for ( size_t rowPosition = 0; rowPosition + 1 < listRow.size(); ++rowPosition )
+        {
+            if ( listRow[rowPosition] == elementIndex )
+                copyIndex = listRow[rowPosition + 1];
+        }
+        if ( copyIndex.has_value() == false )
+        {
+            _error = "the duplicated row was not found after the original";
+            return false;
+        }
+        StringBuilder<constant::buffer::kMax256> copyBase; // 파일에 저장되는 id 의 바탕이라 자르지 않는다
+        copyBase.appendFormat( "%#_copy", original._listAttribute[*keyIndex]._value );
+        const string           copiedValue = Internal::makeUniqueValue( *this, *pGroup, *pKey, copyBase.view() );
+        const expected<string> editedAgain = CatalogXMLText::setAttributeValue( edited, draft.getElement( *copyIndex ), *pKey, copiedValue );
+        if ( editedAgain.has_value() == false )
+        {
+            setError( editedAgain.error() );
+            return false;
+        }
+        return replaceTextChecked( *editedAgain );
     }
 
     bool CatalogDocument::createVariant( int32 elementIndex )

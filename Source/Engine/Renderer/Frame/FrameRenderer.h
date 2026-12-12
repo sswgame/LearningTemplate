@@ -434,7 +434,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief @p pipeline 으로 그래프 · 패스 자원 · 트랜지언트를 다시 짓습니다(`selectPipeline`). 읽지 못한 파이프라인이거나 패스가 없으면 false 입니다. */
         [[nodiscard]] bool rebuildPipeline( const RenderPipelineRequest& pipeline );
-        /** @brief 패스용 상주 GPU 자원을 확보합니다. 패스 CB 링, 컴퓨트 CB 테이블, 엔진 PSO, Present 변형, 머티리얼 폴백이 해당합니다. */
+        /** @brief 패스용 상주 GPU 자원을 확보합니다. 패스 CB 링, 컴퓨트 CB 테이블, 엔진 PSO, Present 변형이 해당합니다. */
         void ensurePassResources();
         /** @brief 기능 표의 셋업 단계(기능 PSO 짓기 · 셰이더 데우기)를 돕니다. 패스 PSO 를 만든 뒤에 부른다. */
         void createFeaturePSOs();

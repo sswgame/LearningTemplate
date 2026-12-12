@@ -112,6 +112,33 @@ SW_TEST_CASE( GPUCompactSegmentTest, TextureOnlyDifferenceSplitsOnlyEmulatedBind
 }
 
 /**
+ * @brief [GPUCompactSegmentTest] 머티리얼 버퍼를 읽는 셰이더는 그룹 버퍼와 SRV 가 함께 걸린 배치만 그리고, 읽지 않는 셰이더는 버퍼 없이도 그린다
+ * @details 머티리얼 없는 배치를 대신 원소로 그리지 않는다(`FrameRecorder::registerMaterialBuffer`). 변이: SRV 나 버퍼 하나만 보면 반쪽 바인딩 경우가 true 가 된다.
+ *          버퍼가 없는 머리는 버퍼가 있는 배치와 묶이지 않아(`canShareMaterialBinding`) 건너뛰어도 남의 드로우를 함께 버리지 않는다.
+ */
+SW_TEST_CASE( GPUCompactSegmentTest, MaterialReadingShaderNeedsGroupBuffer )
+{
+    GPUMeshBatchBinding none{};
+    SW_EXPECT_FALSE( none.canDrawWithMaterialSlot( true ) );
+    SW_EXPECT_TRUE( none.canDrawWithMaterialSlot( false ) );
+
+    GPUMeshBatchBinding bound{};
+    bound._materialBuffer = RHIBufferHandle{ 31 };
+    bound._materialSRV    = RHIBufferSRVIndex{ 4 };
+    bound._materialCount  = 1;
+    SW_EXPECT_TRUE( bound.canDrawWithMaterialSlot( true ) );
+
+    GPUMeshBatchBinding bufferOnly = bound;
+    bufferOnly._materialSRV        = kInvalidDescriptorIndex;
+    SW_EXPECT_FALSE( bufferOnly.canDrawWithMaterialSlot( true ) );
+    GPUMeshBatchBinding srvOnly = bound;
+    srvOnly._materialBuffer     = RHIBufferHandle{ 0 };
+    SW_EXPECT_FALSE( srvOnly.canDrawWithMaterialSlot( true ) );
+
+    SW_EXPECT_FALSE( GPUMeshBatchBinding::canShareMaterialBinding( bound, none, false ) );
+}
+
+/**
  * @brief [GPUCompactSegmentTest] 묶음이 구간 여럿으로 빈틈없이 나뉠 때만 모은 인자로 그린다
  * @details 변이: 구간 머리가 아닌 자리나 구간 중간에서 끝나는 묶음을 받으면 남의 배치를 그린다.
  */

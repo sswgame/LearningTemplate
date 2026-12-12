@@ -339,13 +339,45 @@ namespace sw
                 return pAttachment != nullptr && pAttachment->_format == constant::render::kDepthStencilFormat;
             }
 
-            /** @brief 1) 첨부: 포맷이 렌더 타깃이 될 수 있는가, 이름이 겹치지 않는가, 나눗수 · 역할 표기가 맞는가. */
-            static uint32 validateAttachments( const RenderPipelineDesc& desc, string_view sourcePath )
+            /**
+             * @brief 1-1) 프레임 코드가 이름으로 찾는 첨부(`AttachmentNames` 의 장면 깊이 · G버퍼 알베도)는 이름이 역할 이름과 같아야 한다. 둘 중 하나만 바꾸면 깊이 기록 · HZB · 타일 분류가 오류 없이 빠진다.
+             * @details 언리얼 FSceneTextures 처럼 엔진이 쥐는 장면 텍스처는 이름이 고정이다. 그 밖의 첨부(그림자 아틀라스 포함)는 역할로 찾으므로 이름이 자유다.
+             */
+            static uint32 validateEngineNamedAttachment( const RenderPassAttachment& attachment, string_view sourcePath )
+            {
+                static constexpr EngineTextureRole kArrEngineNamedRole[] = { EngineTextureRole::SceneDepth, EngineTextureRole::GBufferAlbedo };
+                if ( attachment._resolvedRole == EngineTextureRole::Invalid )
+                    return 0; // 모르는 역할은 위에서 알렸다
+                for ( const EngineTextureRole role : kArrEngineNamedRole )
+                {
+                    const utf8* const pRoleName = getEngineTextureRoleName( role );
+                    const bool        bNamed    = attachment._name == hashed_string( pRoleName );
+                    if ( bNamed == ( attachment._resolvedRole == role ) )
+                        continue;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentEngineNameRole", "[%#] 첨부 '%#'(역할 '%#'): 프레임이 %# 첨부를 이름으로 찾는다 - 이름 '%#' 과 _role=\"%#\" 을 함께 적는다",
+                                     sourcePath, attachment._name, attachment._role, pRoleName, pRoleName, pRoleName );
+                    return 1;
+                }
+                return 0;
+            }
+
+            /** @brief 1) 첨부: 포맷이 렌더 타깃이 될 수 있는가, 이름이 겹치지 않는가, 나눗수 · 역할 표기가 맞는가. 역할을 `_resolvedRole` 에 푼다(뒤 규칙 · 실행이 읽는다). */
+            static uint32 validateAttachments( RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
                 for ( uint32 attachmentIndex = 0; attachmentIndex < desc._listAttachment.size(); ++attachmentIndex )
                 {
-                    const RenderPassAttachment& attachment = desc._listAttachment[attachmentIndex];
+                    RenderPassAttachment& attachment = desc._listAttachment[attachmentIndex];
+                    // 역할은 선언한 글만 받는다. 이름 · 포맷으로 짐작하면 첨부 이름을 바꿀 때 입력 계약이 말없이 깨진다.
+                    if ( tryParseAttachmentRole( attachment._role, attachment._resolvedRole ) == false )
+                    {
+                        attachment._resolvedRole = EngineTextureRole::Invalid;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of SourceColor, SceneDepth, GBufferAlbedo, GBufferNormal, GBufferMaterial, "
+                                                                                          "GBufferCustomData, ShadowMap, AmbientOcclusion, BloomBright, SceneColorCopy, SceneDepthCopy, Velocity, Distortion, ContactShadow, SkyClouds, FogVolume",
+                                         sourcePath, attachment._name, attachment._role );
+                        ++issueCount;
+                    }
+                    issueCount += validateEngineNamedAttachment( attachment, sourcePath );
                     if ( RHIFormatInfo::isRenderable( attachment._format ) == false )
                     {
                         // 이름은 맞지만 첨부가 될 수 없는 포맷(Unknown · 블록 압축 · R32G32B32_FLOAT) — 트랜지언트를 만들 때 백엔드가 실패한다.
@@ -364,11 +396,9 @@ namespace sw
                     if ( attachment.isFixedSize() )
                     {
                         // 고정 크기는 배율 규칙과 함께 쓰지 않는다 — 어느 쪽이 크기를 정하는지 둘이 되면 렌더 배율이 바뀔 때 PSO · 뷰포트가 갈린다.
-                        const bool              bBothAxes = attachment._width != 0 && attachment._height != 0;
-                        const bool              bScaled   = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
-                        const EngineTextureRole fixedRole =
-                            resolveRenderPassInputRole( attachment._name.view(), isDepthAttachment( &attachment ), string_view( attachment._role ) );
-                        const bool bShadowAtlas  = fixedRole == EngineTextureRole::ShadowMap || fixedRole == EngineTextureRole::LocalShadowMap;
+                        const bool bBothAxes     = attachment._width != 0 && attachment._height != 0;
+                        const bool bScaled       = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
+                        const bool bShadowAtlas  = attachment._resolvedRole == EngineTextureRole::ShadowMap || attachment._resolvedRole == EngineTextureRole::LocalShadowMap;
                         const bool bNotFixedPair = bBothAxes == false || bScaled;
                         if ( bNotFixedPair || bShadowAtlas )
                         {
@@ -382,15 +412,6 @@ namespace sw
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentResolutionDivisorOnlyAccepted", "[%#] attachment '%#': _resolutionDivisor %# - only powers of two up to %# are accepted", sourcePath,
                                          attachment._name, attachment._resolutionDivisor, kMaxResolutionDivisor );
-                        ++issueCount;
-                    }
-                    // 역할 선언은 아는 글이어야 한다. 모르는 글을 조용히 이름 · 포맷 규칙으로 넘기면 선언한 사람이 왜 안 걸리는지 모른다.
-                    EngineTextureRole declaredRole{ EngineTextureRole::Invalid };
-                    if ( attachment._role.empty() == false && tryParseAttachmentRole( attachment._role, declaredRole ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of SourceColor, SceneDepth, GBufferAlbedo, GBufferNormal, GBufferMaterial, "
-                                                                                          "GBufferCustomData, ShadowMap, AmbientOcclusion, BloomBright, SceneColorCopy, SceneDepthCopy, Velocity, Distortion, ContactShadow, SkyClouds, FogVolume",
-                                         sourcePath, attachment._name, attachment._role );
                         ++issueCount;
                     }
                 }
@@ -575,11 +596,10 @@ namespace sw
                 vector<size_t> listOpener;
                 for ( RenderPassAttachment& attachment : desc._listAttachment )
                 {
-                    attachment._bRenderPassLocal  = SW_FALSE;
-                    const hashed_string&    name  = attachment._name;
-                    const EngineTextureRole role  = resolveRenderPassInputRole( name.view(), isDepthAttachment( &attachment ), string_view( attachment._role ) );
-                    const bool              bKept = attachment.hasHistory() || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
-                                       isEngineExtractedRole( role ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, true ) ||
+                    attachment._bRenderPassLocal = SW_FALSE;
+                    const hashed_string& name    = attachment._name;
+                    const bool           bKept   = attachment.hasHistory() || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
+                                       isEngineExtractedRole( attachment._resolvedRole ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, true ) ||
                                        RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, false );
                     if ( bKept )
                         continue;
@@ -1180,7 +1200,7 @@ namespace sw
                 return issueCount;
             }
 
-            /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 첨부의 선언(`_role`)이 먼저, 그다음 원본 이름 · 포맷이다. */
+            /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 패스의 `_listInputRole`, 없으면 첨부가 선언한 역할(`_resolvedRole`)이다. */
             static void resolvePass( const RenderPipelineDesc& desc, RenderGraphPassDesc& pass )
             {
                 // 머티리얼 거르기 — 서술이 적은 칸이 표의 기본값을 덮는다(유니티 LightMode 태그를 렌더러 쪽에서 고르는 자리)
@@ -1190,8 +1210,7 @@ namespace sw
                 if ( pass._excludedMaterialDefine.empty() == false )
                     pass._resolvedMaterialFilter._excludedDefine = pass._excludedMaterialDefine;
                 const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : findAttachment( desc, pass._depthAttachment );
-                pass._resolvedDepthRole            = pass._depthAttachment.empty() ? EngineTextureRole::Invalid
-                                                                                   : resolveRenderPassInputRole( pass._depthAttachment.view(), true, pDepth != nullptr ? string_view( pDepth->_role ) : string_view{} );
+                pass._resolvedDepthRole            = pDepth != nullptr ? pDepth->_resolvedRole : EngineTextureRole::Invalid;
                 pass._listResolvedInput.clear();
                 pass._listResolvedColorOutput.clear();
                 auto resolveAttachment = [&desc]( const hashed_string& attachmentName, string_view passRole ) -> RenderGraphPassDesc::ResolvedAttachment
@@ -1199,10 +1218,11 @@ namespace sw
                     const RenderPassAttachment*             pAttachment = findAttachment( desc, attachmentName );
                     RenderGraphPassDesc::ResolvedAttachment resolved{};
                     resolved._attachment = attachmentName;
-                    // 패스가 적은 역할이 첨부 선언을 덮는다. 모르는 글은 검증(`validatePassInputRoles`)이 알린다.
-                    const string_view declaredRole = passRole.empty() == false ? passRole : pAttachment != nullptr ? string_view( pAttachment->_role )
-                                                                                                                   : string_view{};
-                    resolved._role                 = resolveRenderPassInputRole( attachmentName.view(), isDepthAttachment( pAttachment ), declaredRole );
+                    // 패스가 적은 역할이 첨부 선언을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validatePassInputRoles`)이 알린다.
+                    if ( passRole.empty() == false )
+                        (void)tryParseAttachmentRole( passRole, resolved._role ); // 실패하면 쓰지 않는다
+                    else if ( pAttachment != nullptr )
+                        resolved._role = pAttachment->_resolvedRole;
                     if ( pAttachment != nullptr && pAttachment->hasHistory() )
                     {
                         resolved._historyBlend = pAttachment->_history;

@@ -22,12 +22,12 @@ namespace sw::test
 
         /** @brief 메시 패스 하나를 든 파이프라인 XML 입니다. @p pipelineExtra 는 루트 안에 그대로 넣습니다. */
         static string makeXML( string_view passAttributes, string_view rootAttributes = "", string_view pipelineExtra = "",
-                               string_view attachments  = "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>",
+                               string_view attachments  = "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>",
                                string_view permutations = "" )
         {
             string xml = "<RenderPipelineDesc _name=\"Test\" ";
             xml.append( rootAttributes );
-            xml += "><_listAttachment><RenderPassAttachment _name=\"SceneColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>";
+            xml += "><_listAttachment><RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>";
             xml.append( attachments );
             xml += "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" ";
             xml.append( passAttributes );

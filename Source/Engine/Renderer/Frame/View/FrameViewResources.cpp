@@ -663,7 +663,7 @@ namespace sw
                     continue;
                 }
                 const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
-                const EngineTextureRole role   = resolveRenderPassInputRole( attachment._name.view(), bDepth, attachment._role );
+                const EngineTextureRole role   = attachment._resolvedRole;
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
                 const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
                 // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudSettings::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.

@@ -6,6 +6,7 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -75,6 +76,38 @@ namespace
 
         static constexpr uint8  kUntouchedByte = 7;
         static constexpr uint32 kUntouchedWord = 0x07070707u;
+
+        /** @brief 머티리얼 원소(g_SwMaterials) 스키마 하나를 담은 리플렉션입니다: `_tint` float4 · `_albedoMap`(@p albedoScalar) · `_pointFilter` uint · 채움 칸 둘. */
+        static ShaderReflectionData makeSchema( ShaderScalarKind albedoScalar )
+        {
+            ShaderBufferInfo element{};
+            element._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
+            element._totalSize = 32;
+            element._listVariable.push_back( makeMember( "_tint", ShaderScalarKind::Float, 0, 16, 4 ) );
+            element._listVariable.push_back( makeMember( "_albedoMap", albedoScalar, 16, 4 ) );
+            element._listVariable.push_back( makeMember( "_pointFilter", ShaderScalarKind::Uint, 20, 4 ) );
+            element._listVariable.push_back( makeMember( string( shaderslot::kMaterialPaddingFieldPrefix ).append( "0" ).c_str(), ShaderScalarKind::Uint, 24, 4 ) );
+            element._listVariable.push_back( makeMember( string( shaderslot::kMaterialPaddingFieldPrefix ).append( "1" ).c_str(), ShaderScalarKind::Uint, 28, 4 ) );
+            ShaderReflectionData reflection;
+            reflection._listStructuredElement.push_back( element );
+            return reflection;
+        }
+
+        static constexpr const utf8* kSchemaMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="Schema" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_tint" type="Color" defaultValue="1 1 1 1"/>
+		<item name="_albedoMap" type="Texture2D"/>
+		<item name="_pointFilter" type="Bool" defaultValue="false"/>
+	</_properties>
+</MaterialDef>
+)";
+
+        static constexpr const utf8* kNoPropertyMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="NoProperty" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties/>
+</MaterialDef>
+)";
     };
 } // namespace
 
@@ -194,74 +227,36 @@ SW_TEST_CASE( MaterialPackingTest, AlignOffsetBoundaries )
 }
 
 /**
- * @brief [MaterialPackingTest] 채움 칸은 `_swPad` 로 시작하는 이름이다
+ * @brief [MaterialPackingTest] 텍스처 칸은 `.material` 의 type 선언으로만 정해진다. 셰이더 칸이 스칼라 uint 가 아니면 오류이고, 채움 칸(SW_MATERIAL_PADDING)은 적지 않아도 된다
+ * @details 변이: 텍스처 선언과 셰이더 칸을 대조하지 않으면 float 칸 경우가 true 가 되고, 채움 칸 판정을 빼면 첫 경우가 "적지 않은 칸" 으로 진다.
  */
-SW_TEST_CASE( MaterialPackingTest, PaddingMemberIsNamePrefix )
+SW_TEST_CASE( MaterialPackingTest, TextureFieldComesFromDeclaration )
 {
-    SW_EXPECT_TRUE( MaterialPacking::isPaddingMember( "_swPad" ) );
-    SW_EXPECT_TRUE( MaterialPacking::isPaddingMember( "_swPad3" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isPaddingMember( "_swPa" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isPaddingMember( "x_swPad" ) );
+    using Util                    = MaterialPackingTestUtil;
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( Util::kSchemaMaterial ) );
+    SW_EXPECT_TRUE( material->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarKind::Uint ) ) );
+    SW_EXPECT_EQUAL( 32u, material->getElementStride() );
+
+    shared_ptr<Material> floatField = Material::create();
+    SW_REQUIRE_TRUE( floatField->loadFromDetachedText( Util::kSchemaMaterial ) );
+    SW_EXPECT_FALSE( floatField->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarKind::Float ) ) );
+    SW_EXPECT_LOG( "Material.TextureFieldNotUint" );
+    SW_EXPECT_TRUE( floatField->getBuffer().empty() ); // 어긋난 바이트를 올리지 않는다
 }
 
 /**
- * @brief [MaterialPackingTest] 텍스처 인덱스 필드는 `uint` 이고 이름이 Map 으로 끝나는 멤버뿐이다 — `bool useNormalMap` 은 아니다(결함: Bool 이 Uint 로 묶여 플래그가 텍스처 속성이 되었다)
+ * @brief [MaterialPackingTest] 프로퍼티를 적지 않은 머티리얼은 리플렉션으로 채우지 않고 셰이더 칸마다 오류다 — 리플렉션은 어느 uint 가 텍스처 번호인지 모른다
+ * @details 변이: 빈 목록을 리플렉션으로 채우면 true 가 되고 로그가 나오지 않는다.
  */
-SW_TEST_CASE( MaterialPackingTest, TextureIndexMemberNeedsUintAndSuffix )
+SW_TEST_CASE( MaterialPackingTest, MaterialWithoutPropertiesIsALayoutError )
 {
-    using Util = MaterialPackingTestUtil;
-    SW_EXPECT_TRUE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Uint, 0, 4 ) ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "pointFilter", ShaderScalarKind::Uint, 0, 4 ) ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "mapScale", ShaderScalarKind::Uint, 0, 4 ) ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Float, 0, 4 ) ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Unknown, 0, 4 ) ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Uint, 0, 8, 2 ) ) ); // uint2 는 인덱스 하나가 아니다
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "useNormalMap", ShaderScalarKind::Bool, 0, 4 ) ) );
-}
-
-/**
- * @brief [MaterialPackingTest] 폴백 원소: 텍스처 인덱스 필드만 kInvalidDescriptorIndex 이고 나머지는 0 이다
- */
-SW_TEST_CASE( MaterialPackingTest, FallbackElementMarksOnlyTextureIndices )
-{
-    using Util = MaterialPackingTestUtil;
-    vector<ShaderVariableInfo> listMember;
-    listMember.push_back( Util::makeMember( "albedoMap", ShaderScalarKind::Uint, 0, 4 ) );
-    listMember.push_back( Util::makeMember( "pointFilter", ShaderScalarKind::Uint, 4, 4 ) );
-    listMember.push_back( Util::makeMember( "normalMap", ShaderScalarKind::Uint, 8, 4 ) );
-    listMember.push_back( Util::makeMember( "useShadowMap", ShaderScalarKind::Bool, 12, 4 ) );
-    listMember.push_back( Util::makeMember( "tint", ShaderScalarKind::Float, 16, 16, 4 ) );
-
-    const vector<uint8> bytes = MaterialPacking::makeFallbackElement( listMember, 32 );
-    SW_REQUIRE_EQUAL( size_t{ 32 }, bytes.size() );
-    SW_EXPECT_EQUAL( kInvalidDescriptorIndex, Util::readUint( bytes, 0 ) );
-    SW_EXPECT_EQUAL( 0u, Util::readUint( bytes, 4 ) );
-    SW_EXPECT_EQUAL( kInvalidDescriptorIndex, Util::readUint( bytes, 8 ) );
-    SW_EXPECT_EQUAL( 0u, Util::readUint( bytes, 12 ) );
-    SW_EXPECT_EQUAL( 0u, Util::readUint( bytes, 16 ) );
-}
-
-/**
- * @brief [MaterialPackingTest] 폴백 원소의 경계: 끝에 꼭 맞는 필드는 쓰고, 1 바이트라도 넘치는 필드는 쓰지 않는다
- */
-SW_TEST_CASE( MaterialPackingTest, FallbackElementStaysInsideStride )
-{
-    using Util = MaterialPackingTestUtil;
-    vector<ShaderVariableInfo> listMember;
-    listMember.push_back( Util::makeMember( "lastMap", ShaderScalarKind::Uint, 12, 4 ) );
-
-    const vector<uint8> bytesFit = MaterialPacking::makeFallbackElement( listMember, 16 );
-    SW_REQUIRE_EQUAL( size_t{ 16 }, bytesFit.size() );
-    SW_EXPECT_EQUAL( kInvalidDescriptorIndex, Util::readUint( bytesFit, 12 ) );
-
-    const vector<uint8> bytesShort = MaterialPacking::makeFallbackElement( listMember, 15 );
-    SW_REQUIRE_EQUAL( size_t{ 15 }, bytesShort.size() );
-    for ( const uint8 byte : bytesShort )
-    {
-        SW_EXPECT_EQUAL( uint8{ 0 }, byte );
-    }
-
-    SW_EXPECT_TRUE( MaterialPacking::makeFallbackElement( listMember, 0 ).empty() );
+    using Util                    = MaterialPackingTestUtil;
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( Util::kNoPropertyMaterial ) );
+    SW_EXPECT_FALSE( material->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarKind::Uint ) ) );
+    SW_EXPECT_LOG( "Material.ShaderFieldNotListed" );
+    SW_EXPECT_TRUE( material->getProperties().empty() );
 }
 
 /**
