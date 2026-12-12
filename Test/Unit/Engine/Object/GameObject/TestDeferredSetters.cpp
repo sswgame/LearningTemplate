@@ -41,7 +41,7 @@ namespace
         void runInTick( Delegate<void( Component& )> func )
         {
             _pProbe->_onFirstTick = std::move( func );
-            _manager.update( kFrameSeconds );
+            _manager.update( GameSeconds{ kFrameSeconds } );
             SW_REQUIRE_TRUE( _pProbe->_bRanFrozen ); // 정말 틱 중(구조가 얼었을 때) 불렀다
         }
     };

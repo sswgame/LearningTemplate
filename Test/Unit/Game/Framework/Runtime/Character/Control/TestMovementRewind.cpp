@@ -55,7 +55,7 @@ namespace
             pWalker->addComponent<PawnComponent>()->setAutoPossess( PawnAutoPossess::None );
             _pMovement = pWalker->addComponent<CharacterMovementComponent>();
             _manager.beginPlay();
-            _manager.update( kFrame ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
+            _manager.update( GameSeconds{ kFrame } ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
             _pMovement->setNetDriven( true );
         }
 
@@ -143,7 +143,7 @@ SW_TEST_CASE( MovementRewindTest, ReplayDoesNotPushTheWorld )
         pCrate->setMass( 5.0f ); // 캐릭터가 미는 힘(100 N)이 마찰을 이긴다
         for ( int32 frame = 0; frame < 30; ++frame )
         {
-            world._manager.update( TestMovementRewindWorld::kFrame ); // 상자가 선다
+            world._manager.update( GameSeconds{ TestMovementRewindWorld::kFrame } ); // 상자가 선다
         }
         const float3       rest  = pCrate->getWorldPosition();
         CharacterMoveState state = world._pMovement->getState();
@@ -156,7 +156,7 @@ SW_TEST_CASE( MovementRewindTest, ReplayDoesNotPushTheWorld )
         }
         for ( int32 frame = 0; frame < 30; ++frame )
         {
-            world._manager.update( TestMovementRewindWorld::kFrame );
+            world._manager.update( GameSeconds{ TestMovementRewindWorld::kFrame } );
         }
         const float32 moved = ( pCrate->getWorldPosition() - rest ).getLength();
         if ( pass == CharacterMotionPass::Replay )
@@ -178,7 +178,7 @@ SW_TEST_CASE( MovementRewindTest, FixedStepsLeaveANetDrivenBodyAlone )
     world._pController->setMotionDisplay( state._motion._position, 1.0f, float3{ 0.25f, 0.0f, 0.0f } );
     for ( int32 frame = 0; frame < 20; ++frame )
     {
-        world._manager.update( TestMovementRewindWorld::kFrame );
+        world._manager.update( GameSeconds{ TestMovementRewindWorld::kFrame } );
     }
     SW_EXPECT_TRUE( world._pMovement->getState()._motion._position == state._motion._position );
     const float3 shown = world._pController->getWorldPosition();
@@ -187,7 +187,7 @@ SW_TEST_CASE( MovementRewindTest, FixedStepsLeaveANetDrivenBodyAlone )
 
     // 코드가 옮기면(순간이동) 그 자리가 시뮬레이션 자리가 된다.
     world._pController->teleportTo( float3{ 2.0f, 4.0f, 2.0f } );
-    world._manager.update( TestMovementRewindWorld::kFrame );
+    world._manager.update( GameSeconds{ TestMovementRewindWorld::kFrame } );
     SW_EXPECT_NEAR( 2.0f, world._pMovement->getState()._motion._position._x, 1.0e-4f );
     SW_EXPECT_NEAR( 4.0f, world._pMovement->getState()._motion._position._y, 1.0e-4f );
 }

@@ -136,7 +136,7 @@ namespace sw
         void endWorld();
 
         /** @brief 셀을 올리고 내립니다(파일 머리말의 갱신). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /**
          * @brief 매니저가 오브젝트를 비웠습니다(세이브 복원). 조각을 문서 내용으로 되돌리고 월드는 놓지 않습니다 — 다음 갱신이 원점 둘레를 다시 짓고, 복원은 그 전에 세이브의 상태를 얹는다(`applySaveState`).
          * @details 씬을 내릴 때는 씬이 먼저 `endWorld` 를 부른다 — 매니저 소멸의 비우기에서는 받은 월드가 없다.

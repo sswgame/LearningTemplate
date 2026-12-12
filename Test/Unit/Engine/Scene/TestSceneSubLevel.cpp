@@ -135,7 +135,7 @@ SW_TEST_CASE( SceneSubLevelTest, AnchorBelongsToTheSubLevelWhileBuilding )
     SubLevelState state{ SubLevelState::Loading };
     SW_REQUIRE_TRUE( test::waitUntil( [&]()
     {
-        subLevels.update( 0.0f ); // 문서 읽기가 끝난 갱신이 첫 씬 오브젝트까지 짓는다
+        subLevels.update( GameSeconds{ 0.0f } ); // 문서 읽기가 끝난 갱신이 첫 씬 오브젝트까지 짓는다
         return subLevels.findSubLevelState( "Shop", state ) && state != SubLevelState::Loading;
     } ) );
     SW_REQUIRE_TRUE( state == SubLevelState::Building );
@@ -165,7 +165,7 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
     SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
     SW_EXPECT_TRUE( state == SubLevelState::Loading );              // 문서는 워커가 읽는다 — 게임 스레드는 기다리지 않는다
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) ); // 받기만 한다 — 짓는 것은 갱신이다
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
 
@@ -190,7 +190,7 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
     SW_EXPECT_EQUAL( uint64{ 2 }, scene.getOrAssignFileID( pSpawned->getObjectID() ) );
 
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop" ) );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) );
@@ -222,7 +222,7 @@ SW_TEST_CASE( SceneSubLevelTest, SameSceneTwiceDoesNotShareIds )
     SW_EXPECT_LOG( "SceneSubLevels.SceneNotLoaded" );
     SW_EXPECT_FALSE( subLevels.addSubLevel( scene, "East", shopPath, SceneSubLevelSubsystem::Placement{} ) );
     SW_EXPECT_TRUE( subLevels.addSubLevel( scene, "Nowhere", "missing/nothing.scene.xml", SceneSubLevelSubsystem::Placement{} ) ); // 읽기는 비동기다 — 없는 씬은 읽은 뒤 안다
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
     SW_REQUIRE_EQUAL( 2u, subLevels.getLoadedSubLevelCount() );
     SubLevelState nowhere{ SubLevelState::Queued };
@@ -281,7 +281,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
                                                                          float3{ 100.0f, 0.0f, 0.0f },
                                                                          float3{}
     } ) );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
 
     GameObject* pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
@@ -301,7 +301,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );                                                     // 비우면 버린다 — 세이브가 다시 세운다
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), "broken" ).has_value() ); // 복원은 문서를 다시 읽지 않는다
     subLevels.applySaveState( scene, std::move( state ) );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop" ) );
@@ -342,7 +342,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
     subLevels.applySaveState( scene, std::move( state ) );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
@@ -394,7 +394,7 @@ SW_TEST_CASE( SceneSubLevelTest, RemoveWhileReadingLeavesNothing )
     SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{} ) );
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Ground" ) );
@@ -416,7 +416,7 @@ SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
     SW_EXPECT_TRUE( subLevels.isBuildHeld( "Shop" ) );
     for ( int32 frame = 0; frame < 3; ++frame )
     {
-        subLevels.update( 0.0f );
+        subLevels.update( GameSeconds{ 0.0f } );
     }
     SubLevelState state{ SubLevelState::Loading };
     SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
@@ -428,7 +428,7 @@ SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
 
     subLevels.releaseBuild( "Shop" );
     SW_EXPECT_FALSE( subLevels.isBuildHeld( "Shop" ) );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
     SW_EXPECT_TRUE( state == SubLevelState::Loaded );
 }
@@ -447,7 +447,7 @@ SW_TEST_CASE( SceneSubLevelTest, RemoveThenAddSameNameRebuilds )
                                                                          float3{ 100.0f, 0.0f, 0.0f },
                                                                          float3{}
     } ) );
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
     const GameObject* pOldBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
@@ -464,7 +464,7 @@ SW_TEST_CASE( SceneSubLevelTest, RemoveThenAddSameNameRebuilds )
     SW_EXPECT_TRUE( state == SubLevelState::Loading ); // 이름으로 찾으면 새것이다
     SW_EXPECT_EQUAL( 2u, subLevels.getSubLevelCount() );
 
-    subLevels.update( 0.0f );
+    subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
     SW_EXPECT_EQUAL( 1u, subLevels.getSubLevelCount() );
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );

@@ -430,7 +430,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharactersWalkingTowardKeepApart )
     pRight->setMoveVelocity( float3{ -2.0f, 0.0f, 0.0f } );
     for ( uint32 frame = 0; frame < 90; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         SW_REQUIRE_TRUE( pLeft->getSimulatedPosition()._x < pRight->getSimulatedPosition()._x );
     }
     const float32 gap = pRight->getSimulatedPosition()._x - pLeft->getSimulatedPosition()._x;
@@ -467,7 +467,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
     uint32 end   = 0;
     for ( uint32 frame = 0; frame < 120; ++frame ) // 2 초 — x = -3 에서 x = 3 까지 트리거(x 는 -0.5 ~ 0.5)를 지나친다
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         begin += Internal::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::Begin );
         end += Internal::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::End );
     }
@@ -522,17 +522,17 @@ SW_TEST_CASE( PhysicsCharacterTest, HeightReductionShortensTheCapsuleInPlace )
     CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Sinker", float3{ 0.0f, 0.05f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pWalker );
     manager.beginPlay();
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     const float32 authored = pWalker->getHalfHeight();
     const float32 before   = pWalker->getScaledCapsule()._halfHeight;
 
     pWalker->setHeightReduction( 0.4f );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_NEAR( before - 0.2f, pWalker->getScaledCapsule()._halfHeight, 1.0e-4f );
     SW_EXPECT_EQUAL( authored, pWalker->getHalfHeight() ); // 지은 칸은 그대로
 
     pWalker->setHeightReduction( 0.0f );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_NEAR( before, pWalker->getScaledCapsule()._halfHeight, 1.0e-4f );
 }
 
@@ -552,13 +552,13 @@ SW_TEST_CASE( PhysicsCharacterTest, TurningDoesNotPullTheWalkerBack )
         CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Turner", float3{ 0.0f, 0.05f, 0.0f } );
         SW_REQUIRE_NOT_NULL( pWalker );
         manager.beginPlay();
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         pWalker->setMoveVelocity( float3{ 0.0f, 0.0f, 3.0f } );
         for ( uint32 frame = 0; frame < 30; ++frame )
         {
             if ( run == 1 )
                 pWalker->setLocalRotation( float3{ 0.0f, 0.05f * static_cast<float32>( frame + 1u ), 0.0f } );
-            manager.update( Internal::kFrame );
+            manager.update( GameSeconds{ Internal::kFrame } );
         }
         arrDistance[run] = pWalker->getSimulatedPosition()._z;
     }
@@ -586,7 +586,7 @@ SW_TEST_CASE( PhysicsScene3DTest, PartialTransformWritesKeepTheSimulatedRest )
         pBody->setBodyType( PhysicsBodyType::Dynamic );
         pBody->setLocalPosition( float3{ 0.0f, 50.0f, 0.0f } );
         manager.beginPlay();
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         pBody->setAngularVelocity( float3{ 0.0f, 1.0f, 0.0f } );
         for ( uint32 frame = 0; frame < 30; ++frame )
         {
@@ -594,7 +594,7 @@ SW_TEST_CASE( PhysicsScene3DTest, PartialTransformWritesKeepTheSimulatedRest )
                 pBody->setLocalRotation( float3{ 0.0f, 0.05f * static_cast<float32>( frame + 1u ), 0.0f } );
             if ( run == 2 )
                 pBody->setLocalPosition( pBody->getLocalPosition() + float3{ 0.1f, 0.0f, 0.0f } );
-            manager.update( Internal::kFrame );
+            manager.update( GameSeconds{ Internal::kFrame } );
         }
         arrFinalPosition[run] = pBody->getWorldPosition();
         arrFinalYaw[run]      = pBody->getLocalRotation()._y;
@@ -621,7 +621,7 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_REQUIRE_TRUE( pWalker->isGrounded() );
     SW_EXPECT_NEAR( 0.0f, pWalker->getVelocity().getLength(), 0.01f );
@@ -629,12 +629,12 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
     pWalker->setMoveVelocity( float3{ 2.0f, 0.0f, 0.0f } );
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_NEAR( 2.0f, pWalker->getVelocity()._x, 0.05f );
     for ( uint32 frame = 0; frame < 80; ++frame ) // 벽(x 1.5)까지 걸어 막힌다
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_NEAR( 0.0f, pWalker->getVelocity()._x, 0.05f );
     SW_EXPECT_NEAR( 2.0f, pWalker->getRequestedStepVelocity()._x, 1.0e-4f );
@@ -653,15 +653,15 @@ SW_TEST_CASE( PhysicsCharacterTest, CeilingStopsTheJump )
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_REQUIRE_TRUE( pWalker->isGrounded() );
     pWalker->jump( 5.0f );
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     SW_REQUIRE_FALSE( pWalker->isGrounded() );
     for ( uint32 frame = 0; frame < 29; ++frame ) // 반 초 — 끊기면 0.3 초 안에 디디고, 붙어 있으면 0.5 초에야 떨어지기 시작한다
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_TRUE( pWalker->isGrounded() );
 }
@@ -679,7 +679,7 @@ SW_TEST_CASE( PhysicsCharacterTest, FreeSpotAvoidsStandingCharacters )
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_TRUE( pStanding->isSpotFree( float3{} ) ); // 제 속 바디
     SW_EXPECT_FALSE( pNew->isSpotFree( float3{} ) );

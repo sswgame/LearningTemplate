@@ -35,10 +35,10 @@ namespace sw
         return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFreezeEnvironmentTime == SW_TRUE;
     }
 
-    void SceneEnvironmentSubsystem::update( float32 deltaTime )
+    void SceneEnvironmentSubsystem::update( GameSeconds deltaTime )
     {
         if ( isEnvironmentTimeFrozen() == false ) // 결정적 사진은 바람 시간을 0 에 멈춘다
-            _environment._w += deltaTime;
+            _environment._w += deltaTime.count();
         float3 viewPosition{};
         if ( EnvironmentUtil::findViewPosition( _manager, viewPosition ) )
             _environment = float4{ viewPosition._x, viewPosition._y, viewPosition._z, _environment._w };

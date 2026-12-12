@@ -69,7 +69,7 @@ namespace sw
          * @brief 단계 목록이 부르는 진행입니다(`FlushEnd` — 틱이 옮긴 자리로). 카메라는 매니저의 이번 프레임 게임 카메라(`getFrameCamera`),
          *        가림은 같은 씬의 물리 서비스로 잰다. 미리보기 정책이 끈 씬은 넣지 않는다.
          */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 미리보기 정책의 오디오 켜기(`ScenePreviewPolicy::_bAudio`)를 따릅니다 — 미리보기 창이 게임의 소리를 흔들지 않게. */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy ) override;
         /** @brief 씬을 비울 때 부릅니다. 엔진에 걸어 둔 것(리스너 칸 · 리버브 존 스냅샷)을 내립니다. 등록은 컴포넌트가 스스로 푼다. */

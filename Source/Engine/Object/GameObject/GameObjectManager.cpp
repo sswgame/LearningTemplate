@@ -64,7 +64,7 @@ namespace sw
         struct SceneFrameStepBody
         {
             SceneFrameStep _step;
-            void ( GameObjectManager::*_pfnRun )( float32 );
+            void ( GameObjectManager::*_pfnRun )( GameSeconds );
         };
 
         /** @brief 단계 표가 열거자마다 한 칸씩 열거자 순서대로 들었으면 true 입니다. 칸이 빠지거나 차례가 바뀌면 `update` 의 `static_assert` 가 막는다. */
@@ -188,14 +188,14 @@ namespace sw
     }
 
     TickContext::TickContext( GameObject& self, const TickTurn& turn )
-        : TickContext{ self, GameSeconds{ turn._deltaTime } }
+        : TickContext{ self, turn._deltaTime }
     {
         _intervalCount = turn._intervalCount;
     }
 
-    void ISceneParallelFrameSystem::runMain( GameObjectManager& manager, float32 deltaTime )
+    void ISceneParallelFrameSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )
     {
-        SceneJobContext context{ manager, manager._structuralChangeBuffer, GameSeconds{ deltaTime } };
+        SceneJobContext context{ manager, manager._structuralChangeBuffer, deltaTime };
         runOnAnyThread( context );
     }
 
@@ -959,10 +959,10 @@ namespace sw
         SW_ASSERT( false && "typed component handle resolved to another type" );
     }
 
-    void GameObjectManager::update( float32 deltaTime )
+    void GameObjectManager::update( GameSeconds deltaTime )
     {
         ++_updateCount;
-        if ( deltaTime > 0.0f )
+        if ( deltaTime > GameSeconds{} )
             ++_runningUpdateCount;
         // 순서는 `SceneFrameStep` 의 열거자 순서이고, 표가 어긋나면 아래 static_assert 가 막는다.
         static constexpr SceneFrameStepBody kArrFrameStepBody[] = {
@@ -996,32 +996,32 @@ namespace sw
         }
     }
 
-    void GameObjectManager::runFrameStepMainThreadTasks( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepMainThreadTasks( GameSeconds /*deltaTime*/ )
     {
         if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().dispatchMainThreadTasks();
     }
 
-    void GameObjectManager::runFrameStepDestroy( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepDestroy( GameSeconds /*deltaTime*/ )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.destroy" );
         processDeferredDestruction();
         _pState->_tagIndex.releaseRetiredSnapshots(); // 틱이 없는 자리 — 옛 태그 스냅샷을 읽는 질의가 없다
     }
 
-    void GameObjectManager::runFrameStepMerge( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepMerge( GameSeconds /*deltaTime*/ )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.merge" );
         mergePendingAdds();
     }
 
-    void GameObjectManager::runFrameStepBeginPlay( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepBeginPlay( GameSeconds /*deltaTime*/ )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.beginPlay" );
         dispatchPendingBeginPlay();
     }
 
-    void GameObjectManager::runFrameStepAssetArrival( float32 deltaTime )
+    void GameObjectManager::runFrameStepAssetArrival( GameSeconds deltaTime )
     {
         if ( _pState->_primitiveRegistry.countAssetWaiters() == 0 )
             return;
@@ -1029,7 +1029,7 @@ namespace sw
         _pState->_primitiveRegistry.updateAssetWaiters( deltaTime );
     }
 
-    void GameObjectManager::runFrameStepFrameSystems( float32 deltaTime )
+    void GameObjectManager::runFrameStepFrameSystems( GameSeconds deltaTime )
     {
         if ( _pState->_frameSystems.isEmpty() )
             return;
@@ -1039,7 +1039,7 @@ namespace sw
         _pState->_frameSystems.run( *this, _structuralChangeBuffer, deltaTime );
     }
 
-    void GameObjectManager::runFrameStepTickPrePhysics( float32 deltaTime )
+    void GameObjectManager::runFrameStepTickPrePhysics( GameSeconds deltaTime )
     {
         _pState->_tickScheduler.advanceTime( deltaTime ); // 두 틱 단계가 같은 프레임 시간을 본다 — 오브젝트가 없어도 흐른다(주기의 위상이 씬의 시간이다)
         // 오브젝트가 없으면 컴포넌트 틱만 건너뛴다(적용 · 병합 · 파괴는 늘 돈다).
@@ -1047,12 +1047,12 @@ namespace sw
             _pState->_tickScheduler.tickPhase( 0, static_cast<uint32>( TickGroup::PostPhysics ) );
     }
 
-    void GameObjectManager::runFrameStepApplyPrePhysics( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepApplyPrePhysics( GameSeconds /*deltaTime*/ )
     {
         _structuralChangeBuffer.flush( *this );
     }
 
-    void GameObjectManager::runFrameStepNavigation( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepNavigation( GameSeconds /*deltaTime*/ )
     {
         // 내비게이션(`SceneNavigationSubsystem`)은 이 단계에 등록된 씬 서브시스템다(`update` 가 단계 끝에 부른다). 끝난 타일 재베이크 · 비동기 경로 결과를 끼우고, 군중 진행을 워커에 넘긴다.
         // 군중 결과(자리 · 컨트롤러 속도)는 `FlushPostAnimation` 본문 앞(`completeFrameJob`)에서 쓴다 — 그 사이 애니메이션이 군중과 겹쳐 돈다.
@@ -1070,7 +1070,7 @@ namespace sw
         }
     }
 
-    void GameObjectManager::updateSceneSubsystems( SceneFrameStep step, float32 deltaTime )
+    void GameObjectManager::updateSceneSubsystems( SceneFrameStep step, GameSeconds deltaTime )
     {
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
@@ -1082,12 +1082,12 @@ namespace sw
         }
     }
 
-    void GameObjectManager::runFrameStepAnimation( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepAnimation( GameSeconds /*deltaTime*/ )
     {
         // 애니메이션 평가(`AnimationSubsystem`)는 이 단계에 등록된 씬 서브시스템다. 래그돌의 바디 자세는 물리 뒤에 읽혀 다음 포즈에 섞인다.
     }
 
-    void GameObjectManager::runFrameStepFlushPostAnimation( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepFlushPostAnimation( GameSeconds /*deltaTime*/ )
     {
         if ( hasDirtySceneTransforms() )
         {
@@ -1096,36 +1096,36 @@ namespace sw
         }
     }
 
-    void GameObjectManager::runFrameStepPhysics( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepPhysics( GameSeconds /*deltaTime*/ )
     {
         // 물리 서비스(`ScenePhysicsSubsystem`) — 강체와 2D 콜라이더(센서)가 이 프레임에 적용된 월드 자리로 겹침을 측정한다(고정 스텝 · 보간한 자리를 트랜스폼에 쓰고
         // 접촉 이벤트를 나눠 준다). 단계 끝에 부르고, 끈 씬(`setPhysicsStepEnabled( false )`)은 서비스가 건너뛴다. 이벤트 처리가 지운 것은 마지막 단계가 놓는다.
     }
 
-    void GameObjectManager::runFrameStepFlushPostPhysics( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepFlushPostPhysics( GameSeconds /*deltaTime*/ )
     {
         // 물리가 쓴 자리가 이번 프레임의 그림과 PostPhysics 틱에 들게 바로 펼친다.
         if ( hasDirtySceneTransforms() )
             flushSceneTransforms();
     }
 
-    void GameObjectManager::runFrameStepSpatialIndex( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepSpatialIndex( GameSeconds /*deltaTime*/ )
     {
         // 공간 색인(`SceneSpatialGridSubsystem`)은 이 단계에 등록된 씬 서브시스템다. 단계를 따로 둔 것은 같은 단계 안의 서비스 순서(의존)가 아니라 표가 접촉 처리(`ScenePhysicsEventsSubsystem`) 뒤를 정하게 하려는 것이다.
     }
 
-    void GameObjectManager::runFrameStepTickPostPhysics( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepTickPostPhysics( GameSeconds /*deltaTime*/ )
     {
         if ( _pState->_registry.hasMergedObjects() )
             _pState->_tickScheduler.tickPhase( static_cast<uint32>( TickGroup::PostPhysics ), TickRegistry::kGroupCount );
     }
 
-    void GameObjectManager::runFrameStepApplyPostPhysics( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepApplyPostPhysics( GameSeconds /*deltaTime*/ )
     {
         _structuralChangeBuffer.flush( *this );
     }
 
-    void GameObjectManager::runFrameStepFlushEnd( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepFlushEnd( GameSeconds /*deltaTime*/ )
     {
         if ( hasDirtySceneTransforms() )
         {
@@ -1134,7 +1134,7 @@ namespace sw
         }
     }
 
-    void GameObjectManager::runFrameStepDestroyPost( float32 /*deltaTime*/ )
+    void GameObjectManager::runFrameStepDestroyPost( GameSeconds /*deltaTime*/ )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.destroyPost" );
         processDeferredDestruction();

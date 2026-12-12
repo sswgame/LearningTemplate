@@ -98,7 +98,7 @@ namespace
         /** @brief 수명 훅만 센다 — 씬 매니저가 없는 테스트라 첫 씬(바탕의 기본)을 요청하지 않는다. */
         void startFirstScene() override {}
         void onShutdown() override { ++_shutdownCount; }
-        void onUpdate( float32 deltaTime ) override
+        void onUpdate( sw::GameSeconds deltaTime ) override
         {
             (void)deltaTime;
             if ( _pUpdateOrder != nullptr )
@@ -136,7 +136,7 @@ namespace
             : _order{ order }
         {
         }
-        void update( float32 /*deltaTime*/ ) override { _order.push_back( "devPart" ); }
+        void update( sw::GameSeconds /*deltaTime*/ ) override { _order.push_back( "devPart" ); }
 
     private:
         sw::vector<sw::string>& _order;
@@ -333,15 +333,15 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     clientParams._role          = NetSessionRole::Client;
     clientParams._serverAddress = silentServer;
     SW_REQUIRE_TRUE( session.initialize( clientParams ) );
-    game.update( 1.0f / 60.0f );
+    game.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( game.getSaveLock().isBlocked() );
     SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
-    game.update( 1.0f / 60.0f );
+    game.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
 
     SW_REQUIRE_TRUE( session.initialize( serverParams ) );
-    game.update( 1.0f / 60.0f );
+    game.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
     SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
@@ -366,7 +366,7 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
     const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&order]( const LocalStoreCompletion& /*completion*/ )
     { order.push_back( "saveCompletion" ); } ) );
-    game.update( 1.0f / 60.0f );
+    game.update( GameSeconds{ 1.0f / 60.0f } );
     game.shutdown();
     SW_REQUIRE_EQUAL( size_t( 3 ), order.size() );
     SW_EXPECT_EQUAL( string( "saveCompletion" ), order[0] );

@@ -94,10 +94,10 @@ SW_TEST_CASE( TeleportTriggerTest, ArrivalOutsideThePairIsForgotten )
     pRoot->setLocalPosition( float3{ 20.0f, 2.0f, 0.0f } ); // 잰 순간 볼륨 밖이다
     for ( int32 frame = 0; frame < 3; ++frame )
     {
-        manager.update( 1.0f / 60.0f );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
     pRoot->setLocalPosition( float3{ 10.5f, 2.0f, 0.0f } );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_NEAR( 0.0f, pRoot->getWorldPosition()._x, 1.0e-4f ); // B 가 A 로 옮겼다
 }
 

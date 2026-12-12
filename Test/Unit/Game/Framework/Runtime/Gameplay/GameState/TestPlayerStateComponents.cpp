@@ -241,7 +241,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     {
         const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
         objects.processDeferredDestruction();
         objects.mergePendingAdds();
     };
@@ -313,7 +313,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     {
         const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
         objects.processDeferredDestruction();
         objects.mergePendingAdds();
     };

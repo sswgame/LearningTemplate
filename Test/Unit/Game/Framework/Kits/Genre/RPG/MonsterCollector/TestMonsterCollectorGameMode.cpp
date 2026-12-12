@@ -70,7 +70,7 @@ namespace
         void beginPlay()
         {
             _manager.beginPlay();
-            _manager.update( kCollectorFrame );
+            _manager.update( GameSeconds{ kCollectorFrame } );
         }
 
         /** @brief 다음 조우까지 동쪽으로 4 m 걷습니다(유예 세 걸음 뒤의 걸음). */
@@ -79,7 +79,7 @@ namespace
             for ( int32 frame = 0; frame < 8; ++frame )
             {
                 (void)_pGameMode->submitMove( float2{ 1.0f, 0.0f } );
-                _manager.update( kCollectorFrame );
+                _manager.update( GameSeconds{ kCollectorFrame } );
             }
         }
     };
@@ -200,7 +200,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ForgedStrideIsRefused )
     game::ScopedGameScope scopedScope( source._scope );
     source.beginPlay();
     (void)source._pGameMode->submitMove( float2{ 1.0f, 0.0f } );
-    source._manager.update( kCollectorFrame );
+    source._manager.update( GameSeconds{ kCollectorFrame } );
     SW_REQUIRE_TRUE( source._pGameMode->getPlayerX() > 0.0f );
     MonsterCollectorGameModeComponent::StaticType()->findProperty( "_stride" )->getValuePointer<RateAccumulator>( source._pGameMode )->_fraction = 1.0e9f;
     Archive state;

@@ -38,6 +38,6 @@ SW_TEST_CASE( WeatherWaveTest, NoWeatherKeepsTheWrittenWaves )
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->setWaveAmplitudeScale( 3.0f );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_NEAR( 1.0f, pWater->getWaveAmplitudeScale(), 1.0e-6f );
 }

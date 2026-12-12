@@ -83,7 +83,7 @@ namespace sw
         /**
          * @brief 카탈로그 다시 걸기 → 미니게임 → 씬 흐름(`GameSceneSubsystem::update` — 페이드 · 로딩 화면 · 끝난 씬 로드의 `SceneLoadCompletedEvent`) → 세이브 완료 → 넷 세션 → onUpdate → 개발 부분 → 자동 저장 순으로 한 프레임을 넘깁니다.
          */
-        void update( float32 deltaTime ) final;
+        void update( GameSeconds deltaTime ) final;
 
         // --------------------------------------------------------------------------
         // 런타임 상태 직렬화 / 스냅샷 (Dev HotReload & Shipping 체크포인트/세이브)
@@ -190,7 +190,7 @@ namespace sw
         /** @brief 파생 종료 훅입니다. */
         virtual void onShutdown() {}
         /** @brief 파생 프레임 훅입니다. */
-        virtual void onUpdate( float32 deltaTime ) { (void)deltaTime; }
+        virtual void onUpdate( GameSeconds deltaTime ) { (void)deltaTime; }
 
         // --------------------------------------------------------------------------
         // 파생 클래스 전용 상태 스냅샷 리플렉션 훅

@@ -191,7 +191,7 @@ namespace
         /** @brief 내비게이션 갱신 한 번(갱신 → 결과 쓰기 — 매니저의 `Navigation` · `FlushPostAnimation` 단계 차례)입니다. */
         void step()
         {
-            getNavigation().update( kDeltaTime );
+            getNavigation().update( GameSeconds{ kDeltaTime } );
             getNavigation().completeFrameJob();
         }
 

@@ -141,7 +141,7 @@ namespace sw
             _pEngineUI->setOnScreenSuppressed( _frameState._bGameplayActive == SW_FALSE );
     }
 
-    void GameHostLoop::updateGameFrame( float32 fixedDeltaTime, uint32 fixedStepCount, float32 deltaTime )
+    void GameHostLoop::updateGameFrame( StepSeconds fixedDeltaTime, uint32 fixedStepCount, GameSeconds deltaTime )
     {
         // 게임 모듈의 시간도 프로파일 표에 올린다 — 계측 밖이면 "frame breakdown" 에 게임 코드가 쓰는 시간이 한 줄도 없다.
         {
@@ -157,18 +157,18 @@ namespace sw
         }
     }
 
-    void GameHostLoop::updateGame( float32 deltaTime )
+    void GameHostLoop::updateGame( GameSeconds deltaTime )
     {
         const bool bCanUpdate = _game != nullptr && _gameAPI.update != nullptr && _frameState._bGameplayActive == SW_TRUE;
         if ( bCanUpdate )
-            _gameAPI.update( _game, deltaTime );
+            _gameAPI.update( _game, deltaTime.count() ); // C-ABI 표는 맨 float 를 받는다. 모듈 쪽 표 항목이 다시 형식으로 받는다(`SW_IMPLEMENT_GAME_MODULE`)
     }
 
-    void GameHostLoop::fixedUpdateGame( float32 fixedDeltaTime )
+    void GameHostLoop::fixedUpdateGame( StepSeconds fixedDeltaTime )
     {
         const bool bCanFixedUpdate = _game != nullptr && _gameAPI.fixedUpdate != nullptr && _frameState._bGameplayActive == SW_TRUE;
         if ( bCanFixedUpdate )
-            _gameAPI.fixedUpdate( _game, fixedDeltaTime );
+            _gameAPI.fixedUpdate( _game, fixedDeltaTime.count() );
     }
 
     void GameHostLoop::updateHostModuleUI()

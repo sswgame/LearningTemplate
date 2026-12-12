@@ -1608,9 +1608,9 @@ namespace sw
         }
     }
 
-    void StressTestScene::update( float32 deltaTime )
+    void StressTestScene::update( GameSeconds deltaTime )
     {
-        _benchElapsed += deltaTime;
+        _benchElapsed += deltaTime.count();
 
         // 에디터 뷰포트 카메라는 게임 onInitialize 보다 늦게 만들어진다. 한 번만 다시 맞춘다.
         if ( _bRefreshedCameras == SW_FALSE && _benchElapsed > _settings._cameraRefreshDelaySeconds.toSecondsFloat32() )
@@ -2061,7 +2061,7 @@ namespace sw
         }
     }
 
-    void StressTestScene::updateRigCharacters( float32 deltaTime )
+    void StressTestScene::updateRigCharacters( GameSeconds deltaTime )
     {
         (void)deltaTime;
         if ( _listRigBody.empty() )

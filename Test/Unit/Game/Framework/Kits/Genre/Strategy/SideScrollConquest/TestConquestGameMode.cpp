@@ -69,7 +69,7 @@ namespace
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kConquestFrame );
+                _manager.update( GameSeconds{ kConquestFrame } );
             }
         }
 

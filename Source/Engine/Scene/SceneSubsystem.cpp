@@ -864,7 +864,7 @@ namespace sw
         if ( _pActiveScene == nullptr || _activeUpdateHoldCount > 0 )
             return;
 
-        _pActiveScene->update( deltaTime.count() );
+        _pActiveScene->update( deltaTime );
     }
 
     Subscription SceneSubsystem::holdActiveSceneUpdate()
@@ -1019,7 +1019,7 @@ namespace sw
             const bool bManagerTicks = entry._policy._tick == ScenePreviewTick::WhenDrawn;
             if ( bManagerTicks == false || VectorUtil::contains( listDrawnSceneKey, SceneKey::makePreview( entry._key ) ) == false )
                 continue;
-            entry._scene->update( unscaledDeltaTime.count() * entry._policy._timeScale ); // 미리보기 씬의 게임 시간 = 실제 시간 × 정책 배율
+            entry._scene->update( GameSeconds{ unscaledDeltaTime.count() * entry._policy._timeScale } ); // 미리보기 씬의 게임 시간 = 실제 시간 × 정책 배율
             ++entry._tickCount;
         }
     }

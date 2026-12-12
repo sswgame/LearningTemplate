@@ -140,7 +140,7 @@ namespace
         {
             for ( int32 frame = 0; frame < kBattleRoyaleGameModeFrameLimit && _pGameMode->getMatchPhase() != phase; ++frame )
             {
-                _manager.update( kBattleRoyaleGameModeFrame );
+                _manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
             }
             return _pGameMode->getMatchPhase() == phase;
         }
@@ -161,7 +161,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, StateCarriesTheMatchSeed )
         game::ScopedGameScope scopedScope( first._scope );
         first._manager.beginPlay();
         SW_REQUIRE_TRUE( first._pGameMode->isStarted() );
-        first._manager.update( kBattleRoyaleGameModeFrame );
+        first._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
         written = first._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer );
         Archive archive;
         first._pGameMode->writeState( archive );
@@ -173,7 +173,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, StateCarriesTheMatchSeed )
     game::ScopedGameScope scopedScope( second._scope );
     second._manager.beginPlay();
     SW_REQUIRE_TRUE( second._pGameMode->isStarted() );
-    second._manager.update( kBattleRoyaleGameModeFrame );
+    second._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     SW_EXPECT_TRUE( float3::getDistance( written._value, second._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value ) > 1.0f ); // 다른 씨앗은 다른 비행 경로다
     sw::ComponentStateCodec::restoreComponent( *second._pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( written._value, second._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value ), 1.0e-3f );
@@ -197,14 +197,14 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, RestoredKeyStepsLikeTheRecord )
         SW_REQUIRE_TRUE( recorded.runUntil( BattleRoyalePhase::Battle ) );
         for ( int32 frame = 0; frame < 3; ++frame )
         {
-            recorded._manager.update( kBattleRoyaleGameModeFrame ); // 컴퓨터가 길을 구하고 기다리는 중에 키를 뜬다
+            recorded._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } ); // 컴퓨터가 길을 구하고 기다리는 중에 키를 뜬다
         }
         Archive key;
         recorded._pGameMode->writeState( key );
         keyBytes.assign( key.getData(), key.getData() + key.getSize() );
         for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
         {
-            recorded._manager.update( kBattleRoyaleGameModeFrame );
+            recorded._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
         }
         Archive after;
         recorded._pGameMode->writeState( after );
@@ -220,7 +220,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, RestoredKeyStepsLikeTheRecord )
     SW_REQUIRE_TRUE( replayed._pGameMode->getMatchPhase() == BattleRoyalePhase::Battle );
     for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
     {
-        replayed._manager.update( kBattleRoyaleGameModeFrame );
+        replayed._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     }
     Archive after;
     replayed._pGameMode->writeState( after );
@@ -263,11 +263,11 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     SW_EXPECT_EQUAL( BattleRoyaleDropStage::OnPlane, test._pGameMode->getPlayerDropStage() );
     SW_EXPECT_TRUE( test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y > 0.0f );
-    test._manager.update( kBattleRoyaleGameModeFrame );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( float2{ 0.0f, 0.0f }, false, false, true ) );
     for ( int32 frame = 0; frame < 2; ++frame )
     {
-        test._manager.update( kBattleRoyaleGameModeFrame );
+        test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     }
     SW_EXPECT_EQUAL( BattleRoyaleDropStage::Falling, test._pGameMode->getPlayerDropStage() );
 
@@ -315,7 +315,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, BetterWeaponAndAmmoArePickedUp )
     SW_EXPECT_EQUAL( 12, test._pGameMode->getPlayerMagazine() );
     SW_EXPECT_EQUAL( 24, test._pGameMode->getPlayerSpareAmmo() );
     SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) );
-    test._manager.update( kBattleRoyaleGameModeFrame * 2.0f );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 2.0f } );
     const ItemDef* const pItem = test._pGameMode->findPlayerWeaponItem();
     SW_REQUIRE_NOT_NULL( pItem );
     SW_EXPECT_TRUE( pItem->_id == hashed_string( "scifi_rifle" ) );

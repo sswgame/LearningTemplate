@@ -84,13 +84,13 @@ SW_TEST_CASE( CharacterCommandStoreTest, PendingInputIsConsumedOnceByThePhysicsS
     CharacterControllerComponent* pRoot          = TestCharacterCommandStoreInternal::addCharacter( manager, "Root", float3{ 0.0f, 50.0f, 10.0f } );
     CharacterControllerComponent* pJumpCharacter = TestCharacterCommandStoreInternal::addCharacter( manager, "Jumper", float3{ 0.0f, 50.0f, 20.0f } );
     manager.beginPlay();
-    manager.update( TestCharacterCommandStoreInternal::kFrame ); // 첫 물리 프레임이 캐릭터를 짓는다
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } ); // 첫 물리 프레임이 캐릭터를 짓는다
 
     pRoot->addRootMotionDisplacement( float3{ 1.0f, 5.0f, 0.0f } ); // 수직은 버린다
     pJumpCharacter->jump( 6.0f );
     for ( uint32 frame = 0; frame < 20; ++frame )
     {
-        manager.update( TestCharacterCommandStoreInternal::kFrame );
+        manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     }
 
     const float3 idle           = pIdle->getSimulatedPosition();
@@ -144,13 +144,13 @@ SW_TEST_CASE( CharacterCommandStoreTest, ResetPhysicsTeleportDropsInheritedMotio
     pBody->setBodyType( PhysicsBodyType::Dynamic );
     pBody->setLocalPosition( float3{ 0.0f, 50.0f, 20.0f } );
     manager.beginPlay();
-    manager.update( TestCharacterCommandStoreInternal::kFrame ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
 
     pCharacter->launch( float3{ 5.0f, 0.0f, 0.0f } );
     pBody->setAngularVelocity( float3{ 0.0f, 3.0f, 0.0f } );
     for ( uint32 frame = 0; frame < 20; ++frame )
     {
-        manager.update( TestCharacterCommandStoreInternal::kFrame );
+        manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     }
     SW_REQUIRE_TRUE( pCharacter->getVelocity()._y < -2.0f );
     SW_REQUIRE_TRUE( pCharacter->getVelocity()._x > 4.0f );
@@ -158,7 +158,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, ResetPhysicsTeleportDropsInheritedMotio
 
     pCharacter->teleportTo( float3{ 0.0f, 60.0f, 0.0f }, TeleportType::ResetPhysics );
     pBody->teleportTo( float3{ 0.0f, 60.0f, 20.0f }, TeleportType::ResetPhysics );
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
 
     const float32 oneFrameOfGravity = 9.81f * TestCharacterCommandStoreInternal::kFrame * 2.0f; // 한 프레임 스텝 수 여유
     const float3  character         = pCharacter->getVelocity();
@@ -180,12 +180,12 @@ SW_TEST_CASE( CharacterCommandStoreTest, ManualRootMotionDoesNotPileUpBetweenSte
     CharacterControllerComponent* pCharacter = TestCharacterCommandStoreInternal::addCharacter( manager, "NetPawn", float3{ 0.0f, 50.0f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pCharacter );
     manager.beginPlay();
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     pCharacter->setManualSimulation( true );
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
         pCharacter->addRootMotionDisplacement( float3{ 0.1f, 0.0f, 0.0f } );
-        manager.update( TestCharacterCommandStoreInternal::kFrame );
+        manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     }
     constexpr float32          kStep    = 1.0f / 30.0f;
     const CharacterMotionState start    = pCharacter->getMotionState();
@@ -194,7 +194,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, ManualRootMotionDoesNotPileUpBetweenSte
     const CharacterMotionState first = pCharacter->simulateMotion( start, CharacterMotionInput{}, kStep, CharacterMotionPass::Live );
     SW_EXPECT_NEAR( 0.2f, first._position._x - start._position._x, 1.0e-3f );
     // 루트 모션이 없는 프레임의 걸음은 더 가지 않는다.
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     const CharacterMotionState second = pCharacter->simulateMotion( first, CharacterMotionInput{}, kStep, CharacterMotionPass::Live );
     SW_EXPECT_NEAR( 0.0f, second._position._x - first._position._x, 1.0e-3f );
 }
@@ -211,13 +211,13 @@ SW_TEST_CASE( CharacterCommandStoreTest, ManualSimulationSwitchDropsUnconsumedOn
     SW_REQUIRE_NOT_NULL( pIdle );
     SW_REQUIRE_NOT_NULL( pRemote );
     manager.beginPlay();
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     pIdle->setManualSimulation( true );
     pRemote->setManualSimulation( true );
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
         pRemote->addRootMotionDisplacement( float3{ 0.1f, 0.0f, 0.0f } );
-        manager.update( TestCharacterCommandStoreInternal::kFrame );
+        manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     }
     pRemote->launch( float3{ 6.0f, 8.0f, 0.0f } );
     pRemote->jump( 9.0f );
@@ -228,7 +228,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, ManualSimulationSwitchDropsUnconsumedOn
     SW_EXPECT_EQUAL( 1.0f, pRemote->getRequestedMoveVelocity()._z );
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
-        manager.update( TestCharacterCommandStoreInternal::kFrame );
+        manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     }
     SW_EXPECT_NEAR( pIdle->getSimulatedPosition()._x, pRemote->getSimulatedPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( pIdle->getSimulatedPosition()._y, pRemote->getSimulatedPosition()._y, 1.0e-3f );
@@ -245,15 +245,15 @@ SW_TEST_CASE( CharacterCommandStoreTest, TeleportPhysicsKeepsTheFall )
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( TestCharacterCommandStoreInternal::kFrame );
+        manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     }
     const float32 falling = pCharacter->getVelocity()._y;
     SW_REQUIRE_TRUE( falling < -2.0f );
     pCharacter->teleportTo( float3{ 100.0f, 80.0f, 0.0f } );
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     SW_EXPECT_TRUE( pCharacter->getVelocity()._y < falling );
     pCharacter->teleportTo( float3{ 0.0f, 80.0f, 0.0f }, TeleportType::WorldOriginShift );
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     SW_EXPECT_TRUE( pCharacter->getVelocity()._y < falling );
 }
 
@@ -266,20 +266,20 @@ SW_TEST_CASE( CharacterCommandStoreTest, ResetPhysicsTeleportStopsThe2DCharacter
     CharacterController2DComponent* pCharacter = manager.createGameObject( hashed_string( "Walker2D" ) )->addComponent<CharacterController2DComponent>();
     pCharacter->setLocalPosition( float3{ 0.0f, 50.0f, 0.0f } );
     manager.beginPlay();
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     pCharacter->launch( float2{ 5.0f, 0.5f } );
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( TestCharacterCommandStoreInternal::kFrame );
+        manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     }
     SW_REQUIRE_TRUE( pCharacter->getVelocity()._x > 4.0f );
     const float32 falling = pCharacter->getVelocity()._y;
     SW_REQUIRE_TRUE( falling < -2.0f );
     pCharacter->teleportTo( float3{ 0.0f, 80.0f, 0.0f } );
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     SW_EXPECT_TRUE( pCharacter->getVelocity()._y < falling );
     pCharacter->teleportTo( float3{ 0.0f, 90.0f, 0.0f }, TeleportType::ResetPhysics );
-    manager.update( TestCharacterCommandStoreInternal::kFrame );
+    manager.update( GameSeconds{ TestCharacterCommandStoreInternal::kFrame } );
     SW_EXPECT_NEAR( 0.0f, pCharacter->getVelocity()._x, 1.0e-3f );
     SW_EXPECT_TRUE( pCharacter->getVelocity()._y > -2.0f );
 }
@@ -294,12 +294,12 @@ SW_TEST_CASE( CharacterCommandStoreTest, ClimbVelocityReplacesGravityForOneFrame
     CharacterControllerComponent* pCharacter = Internal::addCharacter( manager, "Climber", float3{ 0.0f, 50.0f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pCharacter );
     manager.beginPlay();
-    manager.update( Internal::kFrame ); // 첫 물리 프레임이 캐릭터를 짓는다
+    manager.update( GameSeconds{ Internal::kFrame } ); // 첫 물리 프레임이 캐릭터를 짓는다
     const float3 start = pCharacter->getSimulatedPosition();
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
         pCharacter->applyClimbVelocity( float3{ 0.5f, 2.0f, 0.0f } );
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     const float3 risen = pCharacter->getSimulatedPosition();
     SW_EXPECT_TRUE( pCharacter->getMovementMode() == CharacterMovementMode::Climbing );
@@ -308,7 +308,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, ClimbVelocityReplacesGravityForOneFrame
 
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_TRUE( pCharacter->getMovementMode() == CharacterMovementMode::Falling );
     SW_EXPECT_TRUE( pCharacter->getSimulatedPosition()._y < risen._y );
@@ -328,7 +328,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, VerticalMoveSpeedOnlySwims )
     CharacterControllerComponent* pAir  = Internal::addCharacter( manager, "Air", float3{ 0.0f, 50.0f, 30.0f } );
     CharacterControllerComponent* pFall = Internal::addCharacter( manager, "Fall", float3{ 0.0f, 50.0f, 40.0f } );
     manager.beginPlay();
-    manager.update( Internal::kFrame );
+    manager.update( GameSeconds{ Internal::kFrame } );
     pUp->setVerticalMoveSpeed( 2.0f );
     pDown->setVerticalMoveSpeed( -2.0f );
     pAir->setVerticalMoveSpeed( 2.0f );
@@ -342,7 +342,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, VerticalMoveSpeedOnlySwims )
         {
             pCharacter->applyPhysicsField( water );
         }
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_TRUE( pUp->getMovementMode() == CharacterMovementMode::Swimming );
     SW_EXPECT_NEAR( 2.0f, pUp->getSimulatedPosition()._y - pIdle->getSimulatedPosition()._y, 0.2f );

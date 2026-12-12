@@ -128,10 +128,10 @@ namespace
         for ( uint32 tick = startTick; tick < startTick + tickCount; ++tick )
         {
             const float32 deltaSeconds = makeRecordedDelta( tick );
-            SW_EXPECT_TRUE( recorder.captureKeyIfDue( deltaSeconds ) );
+            SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ deltaSeconds } ) );
             recorder.recordStateHash( world.getHeadHash() );
             recorder.recordObjectHashes( world.makeHeadObjects() );
-            recorder.recordFrameDelta( deltaSeconds );
+            recorder.recordFrameDelta( GameSeconds{ deltaSeconds } );
             (void)world.stepReplayTick( deltaSeconds ); // 해시는 위에서 지금 틱으로 적었다
         }
         return recorder.getFile();
@@ -162,13 +162,13 @@ SW_TEST_CASE( ReplayPlayerTest, RecorderCapturesStartKeyIntervalKeysAndRecapture
     SW_REQUIRE_TRUE( started.has_value() );
     ReplayRecorder& recorder = *started;
     SW_EXPECT_EQUAL( 3u, recorder.getStartTick() );
-    SW_EXPECT_TRUE( recorder.captureKeyIfDue( 0.0f ) );         // 붙잡힌 프레임: 찍지 않고 틱 3 의 키를 낡았다고 표시
-    SW_EXPECT_TRUE( recorder.captureKeyIfDue( 1.0f / 60.0f ) ); // 틱 3 이 도는 프레임: 다시 찍는다
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 0.0f } ) );         // 붙잡힌 프레임: 찍지 않고 틱 3 의 키를 낡았다고 표시
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 1.0f / 60.0f } ) ); // 틱 3 이 도는 프레임: 다시 찍는다
     world.stepTick();
-    SW_EXPECT_TRUE( recorder.captureKeyIfDue( 1.0f / 60.0f ) ); // 틱 4: 간격의 배수
-    SW_EXPECT_TRUE( recorder.captureKeyIfDue( 1.0f / 60.0f ) ); // 같은 틱에 다시 불러도 찍지 않는다
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 1.0f / 60.0f } ) ); // 틱 4: 간격의 배수
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 1.0f / 60.0f } ) ); // 같은 틱에 다시 불러도 찍지 않는다
     world.stepTick();
-    SW_EXPECT_TRUE( recorder.captureKeyIfDue( 1.0f / 60.0f ) ); // 틱 5: 차례가 아니다
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 1.0f / 60.0f } ) ); // 틱 5: 차례가 아니다
     const vector<uint32> listKeyTick = collectKeyTicks( recorder.getFile() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listKeyTick.size() );
     SW_EXPECT_EQUAL( 3u, listKeyTick[0] );

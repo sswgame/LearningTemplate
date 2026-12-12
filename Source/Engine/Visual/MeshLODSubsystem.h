@@ -48,7 +48,7 @@ namespace sw
         MeshLODSubsystem& operator=( const MeshLODSubsystem& ) = delete;
 
         /** @brief 프레임 단계 `FlushEnd` 에서 LOD 목록(`PrimitiveRegistry::getLODPrimitives`)의 단계를 고릅니다. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비울 때 놓을 것이 없습니다 — 목록은 컴포넌트가 떨어질 때 빠지고, 뷰는 다음 씬에서도 씁니다. */
         void onSceneCleared() override {}
 

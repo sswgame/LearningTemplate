@@ -194,7 +194,7 @@ SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
     SW_REQUIRE_TRUE( started.has_value() );
     ReplayRecorder& recorder = *started;
     world.setTick( 1 );
-    recorder.recordFrameDelta( 0.0166667f );
+    recorder.recordFrameDelta( GameSeconds{ 0.0166667f } );
     recorder.recordSeed( 0xABCD'EF01'2345'6789ull );
     world.setTick( 2 );
     recorder.recordArrival( 77 );

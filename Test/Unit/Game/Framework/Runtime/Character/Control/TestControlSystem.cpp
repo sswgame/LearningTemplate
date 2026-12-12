@@ -50,7 +50,7 @@ namespace
             _manager.beginPlay();
         }
 
-        void update() { _manager.update( 1.0f / 60.0f ); }
+        void update() { _manager.update( GameSeconds{ 1.0f / 60.0f } ); }
 
         static ControlIntent makeMove( float32 forward )
         {
@@ -458,11 +458,11 @@ SW_TEST_CASE( ControlSystemTest, AutoPossessSpawnsAnAIThatDiesWithThePawn )
     GameObject*       pObject = manager.createGameObject( hashed_string( "Guard" ) );
     PawnComponent*    pPawn   = pObject->addComponent<PawnComponent>();
     pPawn->setAutoPossess( PawnAutoPossess::AI );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_FALSE( pPawn->isPossessed() ); // 플레이 전에는 쥐지 않는다
 
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_TRUE( pPawn->isPossessed() );
     const ControllerComponent* pController = manager.resolveComponent( pPawn->getController() );
     SW_REQUIRE_NOT_NULL( pController );
@@ -471,8 +471,8 @@ SW_TEST_CASE( ControlSystemTest, AutoPossessSpawnsAnAIThatDiesWithThePawn )
     const GameObjectHandle controllerObject = pController->getOwner()->getHandle();
 
     manager.destroyGameObject( pObject );
-    manager.update( 1.0f / 60.0f );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( controllerObject ) == nullptr );
 }
 
@@ -481,7 +481,7 @@ SW_TEST_CASE( ControlSystemTest, AIPositionsFollowTheWorldOrigin )
 {
     GameObjectManager      manager;
     AIControllerComponent* pAI = manager.createGameObject( hashed_string( "AI" ) )->addComponent<AIControllerComponent>();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     pAI->moveTo( float3{ 1010.0f, 2.0f, 5.0f } );
     Blackboard& blackboard = pAI->getBlackboard();
     blackboard.declare( ControlTestUtil::kGoalKey, ControlTestUtil::kDistanceKey );
@@ -507,7 +507,7 @@ SW_TEST_CASE( ControlSystemTest, PooledPawnDropsItsAIAndIsPossessedAgainWhenReus
     PawnComponent* pPawn = pObject->getComponent<PawnComponent>();
     SW_REQUIRE_NOT_NULL( pPawn );
     pPawn->setAutoPossess( PawnAutoPossess::AI );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_TRUE( pPawn->isPossessed() );
     const ControllerComponent* pFirstController = manager.resolveComponent( pPawn->getController() );
     SW_REQUIRE_NOT_NULL( pFirstController );
@@ -515,13 +515,13 @@ SW_TEST_CASE( ControlSystemTest, PooledPawnDropsItsAIAndIsPossessedAgainWhenReus
 
     pool.release( manager, pObject->getHandle() );
     SW_EXPECT_FALSE( pPawn->isPossessed() );
-    manager.update( 1.0f / 60.0f );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( firstControllerObject ) == nullptr );
     SW_EXPECT_FALSE( pPawn->isPossessed() ); // 꺼져 쉬는 폰은 쥐지 않는다
 
     SW_REQUIRE_TRUE( pool.acquire( manager, "Guard" ) == pObject );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pPawn->isPossessed() );
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getCreatedCount().get() );
 }
@@ -535,8 +535,8 @@ SW_TEST_CASE( ControlSystemTest, SystemLeavesWhenNothingUsesIt )
     (void)pObject->addComponent<PawnComponent>();
     SW_EXPECT_TRUE( ControlSystem::find( manager ) != nullptr );
     manager.destroyGameObject( pObject );
-    manager.update( 1.0f / 60.0f );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( ControlSystem::find( manager ) == nullptr );
 }
 
@@ -773,7 +773,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     pKeyed->setAutoPossess( PawnAutoPossess::AI );
     pLater->setAutoPossess( PawnAutoPossess::AI );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pKeyed->getController() ) );
     SW_REQUIRE_NOT_NULL( pAI );
     pAI->setStateName( hashed_string( "Seen" ) ); // 기본 조종자는 블랙보드 키를 선언하지 않아 상태 이름으로 판단 상태를 싣는다
@@ -799,7 +799,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     SW_EXPECT_EQUAL( 0u, skipped );
     SW_EXPECT_TRUE( restoredManager.findGameObjectByName( hashed_string( "IntentTrack.Enemy" ) ) == nullptr );
 
-    restoredManager.update( 1.0f / 60.0f );
+    restoredManager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( ControlSystem::findControllerKind( restoredManager, *pRestored ) == PawnControllerKind::AI );
     SW_EXPECT_TRUE( ControlSystem::findControllerKind( restoredManager, *pSpawned ) == PawnControllerKind::AI );
     const AIControllerComponent* pRestoredAI = static_cast<const AIControllerComponent*>( restoredManager.resolveComponent( pRestored->getController() ) );
@@ -888,7 +888,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     PawnComponent*    pPawn = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
     pPawn->setAutoPossess( PawnAutoPossess::AI );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pPawn->getController() ) );
     SW_REQUIRE_NOT_NULL( pAI );
     SW_EXPECT_TRUE( pAI->getOwner()->isTransient() ); // 파생이라 씬 섹션에 실리지 않는다
@@ -904,7 +904,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     ComponentStateCodec::restoreObject( *pRestored->getOwner(), bytes );
     restoredManager.beginPlay();
     SW_EXPECT_TRUE( pRestored->isPossessed() ); // 실린 조종자 상태가 있어 시작에서 바로 세웠다
-    restoredManager.update( 1.0f / 60.0f );
+    restoredManager.update( GameSeconds{ 1.0f / 60.0f } );
     const AIControllerComponent* pRestoredAI = static_cast<const AIControllerComponent*>( restoredManager.resolveComponent( pRestored->getController() ) );
     SW_REQUIRE_NOT_NULL( pRestoredAI );
     SW_EXPECT_TRUE( pRestoredAI->hasDestination() );
@@ -925,7 +925,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerKeepsTheRestoredRotation )
     PawnComponent*    pPawn = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
     pPawn->setAutoPossess( PawnAutoPossess::AI );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pPawn->getController() ) );
     SW_REQUIRE_NOT_NULL( pAI );
     pAI->setControlRotation( 0.75f, -0.25f ); // 의도의 회전과 다르다(다음 조종 프레임 전)
@@ -956,7 +956,7 @@ SW_TEST_CASE( ControlSystemTest, FreshAIPawnPossessesOnTheFirstControlFrame )
     pPawn->setAutoPossess( PawnAutoPossess::AI );
     manager.beginPlay();
     SW_EXPECT_FALSE( pPawn->isPossessed() );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pPawn->isPossessed() );
 }
 
@@ -983,8 +983,8 @@ SW_TEST_CASE( ControlSystemTest, PendingControlRotationTravelsWithThePawn )
     pRestored->setAutoPossess( PawnAutoPossess::AI );
     ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
     restoredManager.beginPlay();
-    manager.update( 1.0f / 60.0f );
-    restoredManager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    restoredManager.update( GameSeconds{ 1.0f / 60.0f } );
     const ControllerComponent* pRecorded = manager.resolveComponent( pPawn->getController() );
     const ControllerComponent* pReplayed = restoredManager.resolveComponent( pRestored->getController() );
     SW_REQUIRE_NOT_NULL( pRecorded );

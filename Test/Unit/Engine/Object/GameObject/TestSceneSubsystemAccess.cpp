@@ -19,7 +19,7 @@ namespace
     public:
         explicit AccessProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
         const utf8* getSubsystemName() const override { return "AccessProbeSubsystem"; }
-        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void        onSceneCleared() override {}
     };
 
@@ -29,7 +29,7 @@ namespace
     public:
         explicit AccessProbeJobSubsystem( GameObjectManager& manager ) { (void)manager; }
         const utf8* getSubsystemName() const override { return "AccessProbeJobSubsystem"; }
-        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        update( GameSeconds deltaTime ) override { (void)deltaTime; }
         void        onSceneCleared() override {}
     };
 

@@ -180,13 +180,13 @@ SW_TEST_CASE( GameModeTest, ReloadedCatalogRebindsTheRunningGame )
     const RuleViewCatalog* const pFirst     = pGameMode->_pBound;
     const RuleViewDef* const     pFirstView = pGameMode->_pView;
     SW_REQUIRE_NOT_NULL( pFirstView );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 0u, pGameMode->_restoredCount );
 
     SW_REQUIRE_TRUE( writeViews( R"(<RuleViewCatalog><View id="marine" mesh="game/x/a.mesh" width="5"/></RuleViewCatalog>)" ) );
     SW_REQUIRE_TRUE( SharedAssetCache<RuleViewCatalog>::reloadShared( id ) );
     SW_EXPECT_TRUE( pGameMode->_pViews.get() == pFirst ); // 다시 읽혔지만 아직 묶지 않았다
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_restoredCount );
     SW_EXPECT_TRUE( pGameMode->_pBound != pFirst );
     SW_EXPECT_TRUE( pGameMode->_pViews.get() == pGameMode->_pBound );
@@ -196,19 +196,19 @@ SW_TEST_CASE( GameModeTest, ReloadedCatalogRebindsTheRunningGame )
     SW_EXPECT_NEAR( 3.0f, pFirstView->_width, 1.0e-5f ); // 앞 판은 다음 판을 열 때까지 산다
     SW_EXPECT_EQUAL( 1, pGameMode->_roundCount );
     SW_EXPECT_EQUAL( 1, pGameMode->_winner );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_restoredCount ); // 한 번 읽기에 한 번
 
     SW_EXPECT_LOG( "GameMode.ReloadedAssetRefused" );
     SW_REQUIRE_TRUE( writeViews( R"(<RuleViewCatalog><View id="tank" mesh="game/x/a.mesh" width="5"/></RuleViewCatalog>)" ) );
     SW_REQUIRE_TRUE( SharedAssetCache<RuleViewCatalog>::reloadShared( id ) );
     const RuleViewDef* const pKept = pGameMode->_pView;
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_refusedCount );
     SW_EXPECT_TRUE( pGameMode->_pView == pKept );
     SW_EXPECT_TRUE( pGameMode->_pViews.get() == pSecond.get() ); // 거절한 판을 뷰에도 보이지 않는다
     SW_EXPECT_TRUE( pGameMode->_pBound == pSecond.get() );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pGameMode->_refusedCount ); // 거절한 판은 다시 시도하지 않는다
     SW_EXPECT_NEAR( 5.0f, pKept->_width, 1.0e-5f );
     SW_EXPECT_EQUAL( 1, pGameMode->_winner );

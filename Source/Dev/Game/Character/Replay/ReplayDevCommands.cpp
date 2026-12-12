@@ -99,7 +99,7 @@ namespace sw
                 // 탐색은 한 번에 상한만큼 나눠 돈다. 갈라지면 세션이 재생을 멈춰 고리가 끝난다.
                 while ( replay.isPlaying() && replay.findPlayer()->isSeeking() )
                 {
-                    replay.update( 0.0f );
+                    replay.update( GameSeconds{} );
                 }
                 SceneSubsystem* const          pSceneManager = game::findSubsystem<SceneSubsystem>();
                 Scene* const                   pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;

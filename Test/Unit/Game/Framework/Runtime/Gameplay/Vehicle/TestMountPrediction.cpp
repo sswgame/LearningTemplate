@@ -84,7 +84,7 @@ SW_TEST_CASE( MountPredictionTest, NetStepMatchesTheTick )
     MountMoveState state = pTicked->getState();
     for ( const ControlIntent& intent : listIntent )
     {
-        manager.update( kMountTestTick );
+        manager.update( GameSeconds{ kMountTestTick } );
         state = pTicked->simulate( state, intent, kMountTestTick );
     }
     const float3 ticked = pTicked->getState()._position;
@@ -103,7 +103,7 @@ SW_TEST_CASE( MountPredictionTest, NetDrivenMountIgnoresTheTick )
     state._position      = float3{ 3.0f, 0.0f, 4.0f };
     state._forwardSpeed  = 5.0f;
     pMount->setState( state, float3{ 3.5f, 0.0f, 4.0f } );
-    manager.update( kMountTestTick );
+    manager.update( GameSeconds{ kMountTestTick } );
     SW_EXPECT_NEAR( 3.0f, pMount->getState()._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 3.5f, pMount->getOwner()->getPrimarySceneComponent()->getWorldPosition()._x, 1.0e-5f );
 }

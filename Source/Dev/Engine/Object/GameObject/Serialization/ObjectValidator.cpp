@@ -133,7 +133,7 @@ namespace sw
     {
     }
 
-    void SceneValidationIssuesSubsystem::update( float32 /*deltaTime*/ )
+    void SceneValidationIssuesSubsystem::update( GameSeconds /*deltaTime*/ )
     {
     }
 

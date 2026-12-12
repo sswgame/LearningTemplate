@@ -34,12 +34,12 @@ namespace sw
         _bInitialized    = SW_FALSE;
     }
 
-    void UserSettingsHost::update( float32 deltaSeconds )
+    void UserSettingsHost::update( RealSeconds deltaTime )
     {
         if ( _bInitialized == SW_FALSE || engine::isEveryEngineSubsystemBound() == false )
             return;
         UserSettingsSubsystem& settings = engine::getSubsystem<UserSettingsSubsystem>();
-        settings.update( deltaSeconds );
+        settings.update( deltaTime );
         DisplaySettingsRequest request;
         if ( settings.consumeDisplayRequest( request ) )
             applyDisplayRequest( request );

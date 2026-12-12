@@ -243,12 +243,12 @@ namespace sw
         return access;
     }
 
-    void ControlSystem::runMain( GameObjectManager& manager, float32 deltaTime )
+    void ControlSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )
     {
         // 틱은 시뮬레이션 시간이다. 게임 시간이 멈춘 프레임(정지 · 시나리오 붙잡기 · 리플레이 재생 중 호스트의 씬 틱, deltaTime 0)에는 빙의도 의도도 손대지 않는다.
         // 여기서 조종자가 의도를 내면 기록 조종자가 트랙을 한 칸 넘기고 AI 가 판단을 돌려, 키를 되돌린 뒤 dt 0 프레임을 지난 재생이 첫 틱부터 기록과 갈렸다.
         // 언리얼도 일시 정지 동안 폰 · AI 컨트롤러를 틱하지 않는다(`bTickEvenWhenPaused` 를 켠 액터만 돈다).
-        if ( ( deltaTime > 0.0f ) == false )
+        if ( ( deltaTime > GameSeconds{} ) == false )
             return;
         // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindWorld::stepReplayTick`).
         // 언리얼 데모 재생은 패킷을 다시 틀어 해시로 견주지 않는다. 의도 재생은 결정성에 기대므로 갈라짐을 틱마다 같은 자리에서 잡는다.
@@ -271,7 +271,7 @@ namespace sw
         ControlFrameContext context{};
         context._pInput        = findInputManager();
         context._pInputCapture = findInputCapture();
-        context._deltaTime     = GameSeconds{ deltaTime };
+        context._deltaTime     = deltaTime;
         context._tick          = _tick;
         context._viewTick      = _viewTick;
 

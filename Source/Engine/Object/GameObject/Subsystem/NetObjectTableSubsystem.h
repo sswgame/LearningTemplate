@@ -60,7 +60,7 @@ namespace sw
         NetObjectTableSubsystem& operator=( const NetObjectTableSubsystem& ) = delete;
 
         /** @brief 프레임마다 할 일이 없습니다(번호는 부르는 쪽이 정할 때 바뀐다). */
-        void update( float32 deltaTime ) override { (void)deltaTime; }
+        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 씬 번호와 생성 번호를 모두 지웁니다. */
         void onSceneCleared() override;
 

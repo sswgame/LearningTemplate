@@ -79,7 +79,7 @@ namespace
             SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
             const StreamingSource    source{ position, streaming.getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
-            streaming.update( 0.0f );
+            streaming.update( GameSeconds{ 0.0f } );
             scene.getObjectManager()->mergePendingAdds();
             scene.getObjectManager()->processDeferredDestruction();
         }

@@ -168,12 +168,12 @@ namespace sw
             releaseEngineState();
     }
 
-    void SceneAudioSubsystem::update( const float32 deltaTime )
+    void SceneAudioSubsystem::update( GameSeconds deltaTime )
     {
         if ( _bUpdateEnabled == false )
             return;
         const ScenePhysicsSubsystem& physics = _manager.getSubsystem<ScenePhysicsSubsystem>();
-        update( deltaTime, _manager.getFrameCamera(), physics.findScene3D(), physics.findScene2D() );
+        update( deltaTime.count(), _manager.getFrameCamera(), physics.findScene3D(), physics.findScene2D() );
     }
 
     void SceneAudioSubsystem::update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )

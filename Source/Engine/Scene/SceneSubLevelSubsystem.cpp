@@ -272,7 +272,7 @@ namespace sw
         subLevel._pRead.reset();
     }
 
-    void SceneSubLevelSubsystem::update( float32 deltaTime )
+    void SceneSubLevelSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         if ( _pScene == nullptr )

@@ -104,13 +104,13 @@ SW_TEST_CASE( SceneStreamingSourcesTest, LoadedCellsAreUnionOfSourceRadii )
         StreamingSource{float3{ 45.0f, 0.0f, 5.0f }, 12.0f, Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 3 ) | ( 1u << 4 ) | ( 1u << 5 ), Internal::collectLoadedMask( streaming ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( streaming.getActiveSources().size() ) );
 
     // B 만 남으면 A 의 셀 0 만 내린다.
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &arrSource[1], 1 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 3 ) | ( 1u << 4 ) | ( 1u << 5 ), Internal::collectLoadedMask( streaming ) );
 }
 
@@ -136,7 +136,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, InvalidSourceRadiusIsRefused )
         };
         SW_EXPECT_FALSE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     }
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u << 0, Internal::collectLoadedMask( streaming ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
@@ -156,9 +156,9 @@ SW_TEST_CASE( SceneStreamingSourcesTest, UrgentSourceCellsBuildFirst )
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u << 5, Internal::collectLoadedMask( streaming ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 5 ), Internal::collectLoadedMask( streaming ) );
 }
 
@@ -173,7 +173,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, CellStreamingCompletedSkipsEmptyCells )
         0.0f, Priority::Normal
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_TRUE( streaming.isCellStreamingCompleted( StreamingCellCoord{ 0, 0 } ) );   // 올랐다
     SW_EXPECT_FALSE( streaming.isCellStreamingCompleted( StreamingCellCoord{ 3, 0 } ) );  // 조각이 있고 원점 밖이다
     SW_EXPECT_TRUE( streaming.isCellStreamingCompleted( StreamingCellCoord{ 40, 40 } ) ); // 조각이 없다 — 기다릴 것이 없다
@@ -213,7 +213,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, HugeOrNaNCoordinatesStayBounded )
         kHuge, Priority::Normal
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &wideSource, 1 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << Internal::kCellCount ) - 1u, Internal::collectLoadedMask( streaming ) );
 
     // 거대 위치: 포화한 셀 하나만 보고 아무 셀도 덮지 않는다 — 올라 있던 셀은 모두 내린다.
@@ -222,7 +222,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, HugeOrNaNCoordinatesStayBounded )
         6.0f, Priority::Normal
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &farSource, 1 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, Internal::collectLoadedMask( streaming ) );
 }
 
@@ -239,7 +239,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, NonFiniteCameraSourceIsRefused )
     SW_EXPECT_FALSE( streaming.setCameraSource( float3{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() } ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), Internal::collectLoadedMask( streaming ) ); // 격자 반경 6 m — 셀 1 은 5 m 떨어졌다
 }
 
@@ -277,7 +277,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
             20.0f, Priority::Normal
         };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
-        streaming.update( 0.0f );
+        streaming.update( GameSeconds{ 0.0f } );
     };
     moveTo( 70.0f ); // 다리 끝에서 25 m — 반경 밖
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );

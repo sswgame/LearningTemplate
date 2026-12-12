@@ -85,7 +85,7 @@ namespace sw
                 _devTools.addToHostScope( host, engine, _fileWatch );
             }
 
-            void pollShellActions( float32 deltaTime, HostKind hostKind ) override
+            void pollShellActions( RealSeconds deltaTime, HostKind hostKind ) override
             {
                 // 디버그 키(개발 콘솔 키 · 리로드 단축키)는 구성과 상관없이 이번 프레임 것으로 갱신한다 — 리로드 단축키를 요청으로 바꾸는 것만 동적 모듈 구성의 일이다.
                 DebugKeyActionsSubsystem& debugKeys = engine::getSubsystem<DebugKeyActionsSubsystem>();

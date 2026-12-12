@@ -50,8 +50,8 @@ SW_TEST_CASE( FrameClockTest, VariableDeltaIsClampedAndSplitIntoFixedSteps )
     clock.advance( kLongerThanAnyClamp );
     const FrameTime frame = timeline.advance();
 
-    SW_EXPECT_NEAR( 0.25f, frame._deltaTime, 0.0001f );
-    SW_EXPECT_NEAR( 0.0625f, frame._fixedDeltaTime, 0.0001f );
+    SW_EXPECT_NEAR( 0.25f, frame._deltaTime.count(), 0.0001f );
+    SW_EXPECT_NEAR( 0.0625f, frame._fixedDeltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 4u, frame._fixedStepCount );
 }
 
@@ -90,17 +90,17 @@ SW_TEST_CASE( FrameClockTest, TimeScaleMultipliesTheClampedDelta )
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime slow = timeline.advance( 0.5f );
-    SW_EXPECT_NEAR( 0.125f, slow._deltaTime, 0.0001f );
+    SW_EXPECT_NEAR( 0.125f, slow._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 2u, slow._fixedStepCount );
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime fast = timeline.advance( 2.0f );
-    SW_EXPECT_NEAR( 0.5f, fast._deltaTime, 0.0001f );
+    SW_EXPECT_NEAR( 0.5f, fast._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 8u, fast._fixedStepCount );
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime frozen = timeline.advance( 0.0f );
-    SW_EXPECT_NEAR( 0.0f, frozen._deltaTime, 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, frozen._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 0u, frozen._fixedStepCount );
 }
 
@@ -117,11 +117,11 @@ SW_TEST_CASE( FrameClockTest, UnconfiguredTimelineWaitsForTheConfiguredPolicy )
     timeline.start();
 
     // 정책만 본다 — 경과는 덮어쓴 프레임 시간으로 준다(벽시계를 재우지 않는다).
-    const FrameTime frame = timeline.advance( 1.0f, kLongerThanAnyClamp.toSecondsFloat32() );
+    const FrameTime frame = timeline.advance( 1.0f, RealSeconds{ kLongerThanAnyClamp.toSecondsFloat32() } );
 
     const FrameClockParams policy = makeTimestepDefaults();
-    SW_EXPECT_NEAR( policy._maxFrameDeltaTime, frame._deltaTime, 0.0001f );
-    SW_EXPECT_NEAR( policy._fixedDeltaTime, frame._fixedDeltaTime, 0.0001f );
+    SW_EXPECT_NEAR( policy._maxFrameDeltaTime, frame._deltaTime.count(), 0.0001f );
+    SW_EXPECT_NEAR( policy._fixedDeltaTime, frame._fixedDeltaTime.count(), 0.0001f );
     SW_EXPECT_TRUE_MSG( frame._fixedStepCount <= policy._maxFixedStepPerFrame, "상한을 넘겨 스텝을 돌렸다" );
     // 둘의 몫은 6 이다 — 부동소수 나눗셈이라 5 로 떨어질 수 있어 아래를 열어 둔다.
     SW_EXPECT_TRUE( frame._fixedStepCount >= 5u );
@@ -147,7 +147,7 @@ SW_TEST_CASE( FrameClockTest, StartRewindsTheTimerBeforeTheFirstFrame )
     // 루프에 들어가 한 프레임(0.1 초)을 보낸다. 타이머가 아예 돌지 않았다면 0 이고, start 이전의 시간이 섞이면 상한(0.25)이다.
     clock.advance( sw::Duration::fromMilliseconds( 100 ) );
     const FrameTime firstFrame = timeline.advance();
-    SW_EXPECT_NEAR( 0.1f, firstFrame._deltaTime, 1e-5f );
+    SW_EXPECT_NEAR( 0.1f, firstFrame._deltaTime.count(), 1e-5f );
 }
 
 /**
@@ -169,8 +169,8 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
             // 벽시계를 한 번 크게 흔든다 — 덮어쓴 시간이면 결과가 같아야 한다.
             if ( frameIndex == 3 )
                 clock.advance( kLongerThanAnyClamp );
-            const FrameTime frame = timeline.advance( 1.0f, overrideSeconds );
-            SW_EXPECT_NEAR( overrideSeconds, frame._deltaTime, 1e-6f );
+            const FrameTime frame = timeline.advance( 1.0f, RealSeconds{ overrideSeconds } );
+            SW_EXPECT_NEAR( overrideSeconds, frame._deltaTime.count(), 1e-6f );
             SW_EXPECT_EQUAL( 1u, frame._fixedStepCount );
         }
     }
@@ -185,11 +185,11 @@ SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
     FrameClock timeline{ makeTimestepDefaults() };
     timeline.configure( FrameClockParams{ 0.1f, 1.0f / 60.0f, 6 } );
     timeline.start();
-    const FrameTime paused = timeline.advance( 0.0f, 0.02f );
-    SW_EXPECT_NEAR( 0.0f, paused._deltaTime, 1e-6f );
+    const FrameTime paused = timeline.advance( 0.0f, RealSeconds{ 0.02f } );
+    SW_EXPECT_NEAR( 0.0f, paused._deltaTime.count(), 1e-6f );
     SW_EXPECT_EQUAL( 0u, paused._fixedStepCount );
-    SW_EXPECT_NEAR( 0.02f, paused._unscaledDeltaTime, 1e-6f );
-    const FrameTime fast = timeline.advance( 4.0f, 0.5f );
-    SW_EXPECT_NEAR( 0.1f, fast._unscaledDeltaTime, 1e-6f ); // 최대 델타로 자른 값, 배율은 곱하지 않는다
-    SW_EXPECT_NEAR( 0.4f, fast._deltaTime, 1e-5f );
+    SW_EXPECT_NEAR( 0.02f, paused._unscaledDeltaTime.count(), 1e-6f );
+    const FrameTime fast = timeline.advance( 4.0f, RealSeconds{ 0.5f } );
+    SW_EXPECT_NEAR( 0.1f, fast._unscaledDeltaTime.count(), 1e-6f ); // 최대 델타로 자른 값, 배율은 곱하지 않는다
+    SW_EXPECT_NEAR( 0.4f, fast._deltaTime.count(), 1e-5f );
 }

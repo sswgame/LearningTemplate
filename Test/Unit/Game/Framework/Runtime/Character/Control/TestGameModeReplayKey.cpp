@@ -122,7 +122,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
     pDirector->addEnemy();
     for ( uint32 step = 0; step < 20; ++step )
     {
-        manager.update( kStep ); // 키는 적이 떨어지는 중에 찍는다
+        manager.update( GameSeconds{ kStep } ); // 키는 적이 떨어지는 중에 찍는다
     }
     constexpr size_t kEnemyCount = 3;
     SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kEnemyCount );
@@ -217,7 +217,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
     pDirector->addEnemy();
     for ( uint32 step = 0; step < 10; ++step )
     {
-        manager.update( kStep ); // 몸 상태가 처음 값에서 멀어진 뒤에 찍는다
+        manager.update( GameSeconds{ kStep } ); // 몸 상태가 처음 값에서 멀어진 뒤에 찍는다
     }
     constexpr size_t kBodyCount = 2;
     SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kBodyCount );
@@ -301,7 +301,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
     pDirector->addEnemy();
     for ( uint32 step = 0; step < 10; ++step )
     {
-        manager.update( kStep ); // 상태가 처음 값에서 멀어진 뒤에 찍는다
+        manager.update( GameSeconds{ kStep } ); // 상태가 처음 값에서 멀어진 뒤에 찍는다
     }
     constexpr size_t kUnitCount = 2;
     SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kUnitCount );
@@ -384,7 +384,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, DecoratedBodyKeepsTheKeyState )
     pDirector->addEnemy();
     for ( uint32 step = 0; step < 10; ++step )
     {
-        manager.update( kStep ); // 수가 꾸미기 값에서 멀어진 뒤에 찍는다
+        manager.update( GameSeconds{ kStep } ); // 수가 꾸미기 값에서 멀어진 뒤에 찍는다
     }
     constexpr size_t kBodyCount = 2;
     SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kBodyCount );
@@ -471,7 +471,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
         manager.beginPlay();  // 판을 열며 첫 유닛을 세운다
     pDirector->spawnEffect(); // 복원이 다시 세우지 않는 파생
     pDirector->addEnemy();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     constexpr size_t kUnitCount = 2;
     SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kUnitCount );
     SW_REQUIRE_EQUAL( pDirector->_listController.size(), kUnitCount );
@@ -538,7 +538,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, NonDirectorOwnerBodyFollowsTheKey )
         manager.beginPlay(); // 주인이 시작하며 몸을 세운다
     for ( uint32 step = 0; step < 10; ++step )
     {
-        manager.update( kStep );
+        manager.update( GameSeconds{ kStep } );
     }
     const GameObjectHandle captured = pOwner->_body;
     SW_REQUIRE_NOT_NULL( manager.resolveGameObject( captured ) );

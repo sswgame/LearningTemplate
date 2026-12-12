@@ -173,7 +173,7 @@ namespace sw
         /** @brief 한 프레임 돕니다 — 보낸 명령 하나가 걸음 하나다. */
         void advanceFrame( float32 deltaTime = kFrame )
         {
-            _manager.update( deltaTime );
+            _manager.update( GameSeconds{ deltaTime } );
             (void)_peers.takeSent(); // 보낸 것은 상대가 모두 받았다 — 쌓아 두면 신뢰 창이 차 연결이 닫힌다
         }
         /** @brief 앉은 차례 @p seatIndex 의 플레이어입니다. */

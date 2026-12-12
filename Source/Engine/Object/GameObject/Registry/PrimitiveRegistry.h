@@ -26,6 +26,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
@@ -63,9 +64,9 @@ namespace sw
          * @brief 에셋 로드(또는 그 뒤의 등장 · 조립)를 기다리는 컴포넌트가 프레임마다 받는 함수입니다. 아직 기다리면 true, 다 끝났으면 false 를 반환합니다.
          * @details 씬 컴포넌트에 묶지 않는다 — 메시를 직접 그리지 않고 읽은 에셋으로 다른 컴포넌트를 조립하는 컴포넌트(외형)도 같은 목록에 걸어야
          *          자동화의 "에셋 일 0" 이 그 조립까지 센다(따로 세는 길을 두지 않는다).
-         * @param deltaSeconds 이번 씬 프레임의 시간(초)입니다 — 등장 비율을 올리고 내리는 데 쓴다(`MeshComponent::beginAppearance`).
+         * @param deltaTime 이번 씬 프레임의 시간입니다 — 등장 비율을 올리고 내리는 데 쓴다(`MeshComponent::beginAppearance`).
          */
-        using AssetWaitFunction = bool ( * )( Component& component, float32 deltaSeconds );
+        using AssetWaitFunction = bool ( * )( Component& component, GameSeconds deltaTime );
         /** @brief 빈 레지스트리를 만듭니다. */
         PrimitiveRegistry() = default;
         /**
@@ -198,13 +199,13 @@ namespace sw
          * @brief 기다리는 프리미티브의 함수를 한 번씩 부르고 다 받은 것을 뺍니다(씬 프레임 `AssetArrival` 단계, 게임 스레드, 병렬 구간 밖).
          * @details 함수 안에서 다시 `addAssetWaiter` 를 불러도 된다(다른 메시로 바꿔 다시 기다리는 경우) — 반환값이 남길지를 정한다.
          */
-        void updateAssetWaiters( float32 deltaSeconds );
+        void updateAssetWaiters( GameSeconds deltaTime );
         /**
          * @brief 대기자를 한 번 돌며 시간에 묶인 대기(메시 등장 · 사라지기 디더)를 한 걸음에 끝냅니다. 로드 · 조립처럼 시간이 아닌 일을 기다리는 대기자는 남는다.
          * @details 게임 시간을 흘리지 않고 그림을 찍는 쪽(초상화 스튜디오, 렌더 정착 동안 게임 시간을 멈추는 자동화)이 부른다. 경과 0 인 도착 단계로는 등장이 끝나지 않아
          *          "에셋 일 0" 이 오지 않는다. 언리얼이 카메라 컷에서 거리 페이드 전환을 끄는(`bDisableDistanceBasedFadeTransitions`) 자리다.
          */
-        void finishTimedAssetWaits() { updateAssetWaiters( kFinishTimedWaitSeconds ); }
+        void finishTimedAssetWaits() { updateAssetWaiters( GameSeconds{ kFinishTimedWaitSeconds } ); }
         /** @brief `finishTimedAssetWaits` 가 넘기는 경과(초)입니다. 어느 등장 시간(`MeshComponent::_appearSeconds`)보다 길다. */
         static constexpr float32 kFinishTimedWaitSeconds = 1.0e6f;
         /** @brief 에셋을 기다리는 컴포넌트 수입니다(테스트 · 진단 · 자동화의 캡처 대기). */

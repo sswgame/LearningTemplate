@@ -36,7 +36,7 @@ namespace
         {
             (void)_pDirector->submitPlayerInput( input.getVector2D( hashed_string( "Move" ) ), input.wasActionTriggered( hashed_string( "Attack" ) ),
                                                  input.wasActionTriggered( hashed_string( "Dash" ) ) );
-            _manager.update( 1.0f / 60.0f );
+            _manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
     };
 } // namespace

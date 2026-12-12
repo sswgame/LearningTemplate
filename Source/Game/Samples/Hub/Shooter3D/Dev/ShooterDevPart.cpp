@@ -80,7 +80,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "ShooterGameMode.MotionTraceCouldNot", "[Shooter] motion trace '%#' could not be written", gv_shooterMotionTrace.get().c_str() );
             }
 
-            void update( float32 deltaTime ) override
+            void update( GameSeconds deltaTime ) override
             {
                 SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
                 Scene* const             pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
@@ -108,7 +108,7 @@ namespace sw
              * @details 게임 갱신은 씬 틱 밖이라 읽는 월드 · 본은 지난 프레임에 그려진 그대로다. 총 · 손 · 카메라를 같은 월드 공간에 두어 떨림을 프레임별로 대조한다.
              *          뼈 이름은 몸 스켈레톤(UBC)의 이름이다 — 없으면 0 으로 적고 넘어가지 않고 오류를 한 번 남긴다(KayKit 이름이 남아 모든 뼈 칸이 0 이던 기록이었다).
              */
-            void appendMotionTrace( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, float32 deltaTime )
+            void appendMotionTrace( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, GameSeconds deltaTime )
             {
                 const GameObject* const             pPlayerObject = manager.resolveGameObject( gameMode.getPlayer() );
                 const ShooterPlayerComponent* const pPlayer       = pPlayerObject != nullptr ? pPlayerObject->getComponent<ShooterPlayerComponent>() : nullptr;
@@ -192,7 +192,7 @@ namespace sw
                 }
                 const float3                              feet = pPlayer->getFeetPosition()._value;
                 StringBuilder<constant::buffer::kMax1024> row;
-                row.appendFormat( "%#,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", _traceFrame, deltaTime, feet._x, feet._z, pPlayer->getLookYaw(), body._x, body._y, body._z, bodyYaw );
+                row.appendFormat( "%#,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", _traceFrame, deltaTime.count(), feet._x, feet._z, pPlayer->getLookYaw(), body._x, body._y, body._z, bodyYaw );
                 for ( const float3& bone : arrBone )
                 {
                     row.appendFormat( ",%.4f,%.4f,%.4f", bone._x, bone._y, bone._z );

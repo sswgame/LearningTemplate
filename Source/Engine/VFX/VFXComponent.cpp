@@ -583,7 +583,7 @@ namespace sw
         return bAllArrived;
     }
 
-    bool VFXComponent::updateMeshArrival( Component& component, float32 /*deltaSeconds*/ )
+    bool VFXComponent::updateMeshArrival( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 VFX 컴포넌트 자신뿐이다(`rebuildMeshEmitters`).
         VFXComponent& self = static_cast<VFXComponent&>( component );

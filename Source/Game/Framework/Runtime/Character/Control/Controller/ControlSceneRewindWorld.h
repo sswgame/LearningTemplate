@@ -15,6 +15,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
@@ -51,8 +52,8 @@ namespace sw
         const vector<SceneObjectHash>* findTickObjectHashes() const override;
 
     private:
-        /** @brief 장면 한 프레임을 @p deltaSeconds 로 돕니다. 이 매니저를 가진 활성 씬이 있으면 `Scene::update`, 없으면(테스트 세계) 매니저만 돈다. */
-        void advanceScene( float32 deltaSeconds );
+        /** @brief 장면 한 프레임을 @p deltaTime 으로 돕니다. 이 매니저를 가진 활성 씬이 있으면 `Scene::update`, 없으면(테스트 세계) 매니저만 돈다. */
+        void advanceScene( GameSeconds deltaTime );
 
     private:
         IGameStateHost&      _instance;

@@ -609,7 +609,7 @@ namespace sw
             _pRecording->_pRecorder->recordSeed( seed );
     }
 
-    void ReplaySubsystem::update( float32 deltaSeconds )
+    void ReplaySubsystem::update( GameSeconds deltaTime )
     {
         if ( _bLaunchPending != SW_FALSE )
             startLaunchRequest();
@@ -642,7 +642,7 @@ namespace sw
                 recording._pRecorder->recordArrival( cellKey );
             }
         }
-        (void)recording._pRecorder->captureKeyIfDue( deltaSeconds ); // 찍지 못하면 기록기가 오류를 남겼다. 기록은 잇는다
+        (void)recording._pRecorder->captureKeyIfDue( deltaTime ); // 찍지 못하면 기록기가 오류를 남겼다. 기록은 잇는다
         // 틱 수로 끝내는 명령줄 기록(`-replayRecordTicks`) — 벽시계가 아니라 돈 틱으로 끝나 기동이 느린 기계에서도 같은 길이다.
         const bool bLimitReached = _launchRecordTickLimit != 0 && recording._world.getTick() - recording._pRecorder->getStartTick() >= _launchRecordTickLimit;
         if ( bLimitReached )

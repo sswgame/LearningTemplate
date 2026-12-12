@@ -81,7 +81,7 @@ namespace
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kRhythmFrame );
+                _manager.update( GameSeconds{ kRhythmFrame } );
             }
         }
 

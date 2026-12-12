@@ -69,12 +69,12 @@ namespace
         HubSimulationComponent* pHub                                                                       = manager.createGameObject( hashed_string( "HubServer" ) )->addComponent<HubSimulationComponent>();
         *HubSimulationComponent::StaticType()->findProperty( "_rules" )->getValuePointer<HubRules>( pHub ) = rules;
         manager.beginPlay();
-        manager.update( 1.0f / 60.0f );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
         SW_EXPECT_EQUAL( 1, pHub->getRulesValid() );
         if ( bCloseSession )
         {
             link.closeSession();
-            manager.update( 1.0f / 60.0f );
+            manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
         return pHub->getNetRole();
     }

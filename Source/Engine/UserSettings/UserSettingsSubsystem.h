@@ -293,7 +293,7 @@ namespace sw
         /** @brief 확인 대기 중인 값을 받아들입니다. */
         void confirmChanges();
         /** @brief 확인 대기 카운트다운을 진행합니다. 0 이 되면 바뀐 값을 되돌려 적용하고 저장합니다. 호스트가 프레임마다 부릅니다. */
-        void update( float32 deltaSeconds );
+        void update( RealSeconds deltaTime );
         /** @brief 다음 실행에 닿을 값(`NeedsRestart`)이 확정돼 있으면 true 입니다. */
         bool isRestartRequired() const;
 

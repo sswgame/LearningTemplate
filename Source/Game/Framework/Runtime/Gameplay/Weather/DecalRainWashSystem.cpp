@@ -45,11 +45,11 @@ namespace sw
         manager.removeFrameSystem<DecalRainWashSystem>();
     }
 
-    void DecalRainWashSystem::runMain( GameObjectManager& manager, float32 deltaTime )
+    void DecalRainWashSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )
     {
-        if ( deltaTime <= 0.0f )
+        if ( deltaTime <= GameSeconds{} )
             return;
-        _pendingSeconds += deltaTime;
+        _pendingSeconds += deltaTime.count();
         if ( _pendingSeconds < kWashIntervalSeconds.toSecondsFloat32() ) // 누적기(`_pendingSeconds`)와 같은 float 로 견준다
             return;
         const float32 seconds = _pendingSeconds;

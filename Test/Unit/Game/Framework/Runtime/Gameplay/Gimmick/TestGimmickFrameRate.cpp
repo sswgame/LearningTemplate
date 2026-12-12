@@ -35,7 +35,7 @@ namespace
             const int32   frameCount = fixedStepCount * frameRate / 60;
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                manager.update( deltaTime );
+                manager.update( GameSeconds{ deltaTime } );
             }
         }
 

@@ -29,7 +29,7 @@ namespace
             addBox( "Building", float3{ 22.0f, buildingHeight * 0.5f, 30.0f }, float3{ 2.0f, buildingHeight * 0.5f, 10.0f } );
             _terrain.initialize( _manager, BattleRoyaleBodyDesc{} );
             _manager.beginPlay();
-            _manager.update( kBattleRoyaleTerrainFrame ); // 첫 물리 프레임이 바디를 짓는다
+            _manager.update( GameSeconds{ kBattleRoyaleTerrainFrame } ); // 첫 물리 프레임이 바디를 짓는다
         }
 
         ~BattleRoyaleTerrainTest() { _manager.endPlay(); }

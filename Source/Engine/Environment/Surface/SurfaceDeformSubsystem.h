@@ -57,7 +57,7 @@ namespace sw
         SurfaceDeformSubsystem& operator=( const SurfaceDeformSubsystem& ) = delete;
 
         /** @brief 창을 카메라에 맞추고, 칸을 메우고, 붙잡은 도장을 다시 찍고, 바뀐 칸을 텍스처로 보냅니다. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비울 때 격자 · 붙잡은 도장 · 텍스처를 버립니다. */
         void onSceneCleared() override;
         /** @brief 격자의 칸 자리와 붙잡은 도장을 옮깁니다. */

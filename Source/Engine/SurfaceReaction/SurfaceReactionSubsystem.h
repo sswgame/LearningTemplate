@@ -130,7 +130,7 @@ namespace sw
         SurfaceReactionSubsystem& operator=( const SurfaceReactionSubsystem& ) = delete;
 
         /** @brief 이번 프레임의 물리 접촉 사건(3D · 2D)을 판정해 냅니다. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 잡은 반복 소리를 놓고 기억 · 데칼 목록을 비웁니다. */
         void onSceneCleared() override;
 

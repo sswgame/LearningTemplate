@@ -39,7 +39,7 @@ namespace
         {
             PairedAnimationSystem* pSystem = PairedAnimationSystem::find( manager );
             SW_REQUIRE_NOT_NULL( pSystem );
-            pSystem->runMain( manager, kDeltaSeconds );
+            pSystem->runMain( manager, GameSeconds{ kDeltaSeconds } );
             for ( SkeletalAnimatorComponent* pAnimator : { &attacker, &victim } )
             {
                 const AnimationPlayer& player = pAnimator->getGraphPlayer().getPlayer();

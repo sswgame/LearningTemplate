@@ -327,7 +327,7 @@ namespace sw
         return pLayer != nullptr ? pLayer->_cellSize * 0.5f : 0.0f; // 셀은 항목 반 크기 두 배보다 작아지지 않는다
     }
 
-    void SceneSpatialGridSubsystem::update( float32 deltaTime )
+    void SceneSpatialGridSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         waitBackBufferRebuild();

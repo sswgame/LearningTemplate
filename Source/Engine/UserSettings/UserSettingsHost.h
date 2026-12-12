@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
@@ -33,7 +34,7 @@ namespace sw
         void shutdown();
 
         /** @brief 카운트다운을 진행하고 쌓인 화면 요청을 적용합니다. */
-        void update( float32 deltaSeconds );
+        void update( RealSeconds deltaTime );
 
     private:
         void applyDisplayRequest( const DisplaySettingsRequest& request );

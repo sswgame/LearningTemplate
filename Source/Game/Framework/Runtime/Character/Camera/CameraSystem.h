@@ -48,7 +48,7 @@ namespace sw
         static void releaseIfUnused( GameObjectManager& manager );
 
         /** @brief 이번 프레임의 카메라 일(`runFramePass`)을 늦은 틱 뒤 큐의 맨 앞에 닿게 넣습니다(파일 머리말의 "거기 닿는 길"). */
-        void runMain( GameObjectManager& manager, float32 deltaTime ) override;
+        void runMain( GameObjectManager& manager, GameSeconds deltaTime ) override;
         /** @brief 틱 뒤 큐에 일을 넣기만 한다 — 씬 데이터를 읽거나 쓰지 않는다. */
         SceneFrameAccess getFrameAccess() const override;
 

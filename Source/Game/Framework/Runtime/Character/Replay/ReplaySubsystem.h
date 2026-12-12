@@ -18,6 +18,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Replay/ReplayFile.h"
 
@@ -165,10 +166,10 @@ namespace sw
         /** @brief 서버 씨앗을 받는 칸입니다. 게임 범위에 `WorldSeedSink` 로 드러낸다(`GameInstance` 생성자). 받은 씨앗은 지금 틱에 적는다. */
         WorldSeedSink& getWorldSeedSink() { return _seedSink; }
         /**
-         * @brief 프레임 하나를 돌기 전에 부릅니다(`GameInstance::update` 끝). @p deltaSeconds 는 이번 프레임에 장면이 받을 게임 dt 다.
+         * @brief 프레임 하나를 돌기 전에 부릅니다(`GameInstance::update` 끝). @p deltaTime 은 이번 프레임에 장면이 받을 게임 dt 다.
          * @details 첫 씬이 서면 명령줄 요청(`ReplayLaunchSubsystem`)을 한 번 건다. 기록 중이 아니면 그 밖에 할 일이 없다. 조종 시스템이 기록기를 놓았거나 활성 장면이 바뀌었으면 기록을 멈춘다.
          */
-        void update( float32 deltaSeconds );
+        void update( GameSeconds deltaTime );
 
     private:
         /** @brief 기록 하나(세계 · 기록기 · 스트리밍 번호). 기록기가 세계 주소를 빌리므로 힙에 둔다(정의는 .cpp). */

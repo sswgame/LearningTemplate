@@ -277,12 +277,12 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerLoadsOnlyWhenActive )
     SW_EXPECT_EQUAL( size_t{ 3 }, written._listSceneObjectNode.size() ); // 끈 레이어의 씬 오브젝트를 잃지 않는다
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) != nullptr );
     SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "NightSnow" ) ) != nullptr ); // 둘 다 켜졌다
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Night", false ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     const GameObject* pNightSnow = objects.findGameObjectByName( hashed_string( "NightSnow" ) );
     SW_EXPECT_TRUE( pNightSnow == nullptr || pNightSnow->isPendingDestroy() );
     const GameObject* pSnow = objects.findGameObjectByName( hashed_string( "Snow" ) );
@@ -412,7 +412,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
     SW_EXPECT_EQUAL( 2, pState->_steps ); // 세이브에 싣는 뜨기는 알리지 않는다
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     objects.processDeferredDestruction();
     SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) == nullptr );
     SceneDocument written{};
@@ -422,7 +422,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
     SW_EXPECT_TRUE( pWritten->_statePurpose == SerializePurpose::Authoring ); // 끈 묶음은 문서 그대로 다시 쓴다 — 떠 둔 스냅숏을 저작 파일에 쓰지 않는다
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     const GameObject* pBack = objects.findGameObjectByName( hashed_string( "Snow" ) );
     SW_REQUIRE_TRUE( pBack != nullptr && pBack->getPrimarySceneComponent() != nullptr );
     SW_EXPECT_EQUAL( 5.0f, pBack->getPrimarySceneComponent()->getLocalPosition()._x );
@@ -461,7 +461,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
     scene.rebindRestoredFileIDs( {} );
     SW_EXPECT_TRUE( layers.isLayerActive( "Winter" ) ); // 비워도 켜진 레이어는 남는다
     layers.applySaveState( std::move( state ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     vector<GameObject*> listSnow;
     objects.findGameObjectsByBaseName( "Snow", listSnow );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSnow.size() );
@@ -700,12 +700,12 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldLayerObjectKeepsItsOriginalAcrossLayer
     SW_EXPECT_EQUAL( size_t{ 1 }, scene.getUnresolvedSceneObjectCount() );
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     objects.processDeferredDestruction();
     SW_EXPECT_EQUAL( size_t{ 0 }, scene.getUnresolvedSceneObjectCount() ); // 원문은 묶음이 들고 있다 — 지운 오브젝트 몫이 씬 표에 남지 않는다
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "Broken" ) ) != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, scene.getUnresolvedSceneObjectCount() );
 
@@ -758,7 +758,7 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
     objects.mergePendingAdds();
     scene.rebindRestoredFileIDs( { Scene::SavedFileID{ pAlways->getObjectID(), 1 } } );
     layers.applySaveState( std::move( state ) );
-    layers.update( 0.0f );
+    layers.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "BrokenLayer" ) ) != nullptr );
     SW_EXPECT_EQUAL( size_t{ 2 }, scene.getUnresolvedSceneObjectCount() );
 

@@ -88,7 +88,7 @@ SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    streaming.update( 0.0f ); // 셀 5 만 짓는다 — 셀 0 은 내용을 든 채 짓기를 기다린다
+    streaming.update( GameSeconds{ 0.0f } ); // 셀 5 만 짓는다 — 셀 0 은 내용을 든 채 짓기를 기다린다
 
     vector<SceneStreamingSubsystem::LoadQueueEntry> listEntry;
     streaming.collectLoadQueue( listEntry );
@@ -100,7 +100,7 @@ SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder
     SW_EXPECT_EQUAL( 1u, streaming.getHLODCount() );
     SW_EXPECT_EQUAL( 1u, streaming.getShownHLODCount() );
 
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     streaming.collectLoadQueue( listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
     SW_EXPECT_EQUAL( 0u, streaming.getShownHLODCount() );

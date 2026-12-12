@@ -27,6 +27,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
@@ -56,7 +57,7 @@ namespace sw
         ~ISceneSubsystem() override = default;
 
         /** @brief 이번 프레임을 진행합니다(게임 스레드, 등록 줄의 단계에서). 매니저가 서브시스템 형식의 할당 태그(`kSubsystemMemoryTag`)를 걸고 부른다. */
-        virtual void update( float32 deltaTime ) = 0;
+        virtual void update( GameSeconds deltaTime ) = 0;
         /**
          * @brief `update` 가 워커에 넘긴 일을 기다리고 결과를 씁니다(게임 스레드, 등록 줄의 `_completeStep` 단계 본문 앞). 넘기는 일이 없는 서브시스템에는 불리지 않습니다.
          * @details 넘긴 일이 없는 프레임(빈 씬)에도 불린다 — 할 일이 없으면 바로 돌아온다. 씬을 비울 때(`onSceneCleared`)는 서브시스템이 스스로 기다린다.

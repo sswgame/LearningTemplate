@@ -35,7 +35,7 @@ namespace sw
         FoliageTerrainFollowerSubsystem( const FoliageTerrainFollowerSubsystem& )            = delete;
         FoliageTerrainFollowerSubsystem& operator=( const FoliageTerrainFollowerSubsystem& ) = delete;
 
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 지난 씬의 서명 · 폴리지 수 · 따라가기를 버립니다. 남기면 다음 씬이 같은 값으로 시작할 때 첫 맞추기를 놓친다. */
         void onSceneCleared() override;
 
@@ -69,7 +69,7 @@ namespace sw
         _bFollowing       = SW_FALSE;
     }
 
-    void FoliageTerrainFollowerSubsystem::update( float32 /*deltaTime*/ )
+    void FoliageTerrainFollowerSubsystem::update( GameSeconds /*deltaTime*/ )
     {
         // 지형 편집은 변경 알림으로 받는다 — 지형 세대를 접은 값이 바뀌었거나 폴리지가 들고 났을 때만 폴리지마다 아래 지형을 찾는다.
         // 프레임마다 폴리지마다 지형을 찾아 세대를 견주지 않는다(언리얼 폴리지도 랜드스케이프 편집 알림을 받아 다시 놓는다).

@@ -72,7 +72,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kDeltaTime );
+                _manager.update( GameSeconds{ kDeltaTime } );
             }
         }
 
@@ -311,7 +311,7 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
     SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ParallelProbe" ), make_unique<ParallelProbeSystem>( false ) ) );
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     const ParallelProbeSystem* pProbe = static_cast<const ParallelProbeSystem*>( manager.findFrameSystem( hashed_string( "ParallelProbe" ) ) );
     SW_REQUIRE_TRUE( pProbe != nullptr );
     SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_runCount );
@@ -342,7 +342,7 @@ namespace
         bool       _bRemoved{ false };
         bool       _bPendingAfterRemove{ false };
 
-        void runMain( GameObjectManager& manager, float32 /*deltaTime*/ ) override
+        void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
         {
             _bDeferredDuringRun = manager.isComponentDestroyDeferred();
             if ( _pTarget == nullptr )
@@ -373,7 +373,7 @@ SW_TEST_CASE( TickModesTest, MainFrameSystemDefersComponentRemoval )
     GameObject* pObject  = manager.createGameObject( hashed_string( "Target" ) );
     pSystemRaw->_pTarget = pObject->addComponent<SceneComponent>();
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_TRUE( pSystemRaw->_bDeferredDuringRun );
     SW_EXPECT_TRUE( pSystemRaw->_bRemoved );
@@ -464,7 +464,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kDeltaTime );
+                _manager.update( GameSeconds{ kDeltaTime } );
             }
         }
 
@@ -598,7 +598,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kMainChainDeltaTime );
+                _manager.update( GameSeconds{ kMainChainDeltaTime } );
             }
         }
 
@@ -679,7 +679,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 
-    rig._manager.update( kMainChainDeltaTime );
+    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
     const TickRegistry& registry = rig._manager.getTickRegistry();
     const TickStage*    pStage   = findMainTickStage( registry, pFollower );
     SW_REQUIRE_TRUE( pStage != nullptr );
@@ -689,7 +689,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 
     SW_EXPECT_TRUE( pFollower->removeTickPrerequisite( rig._pLeader->getTickHandle() ) );
     SW_EXPECT_FALSE( pFollower->removeTickPrerequisite( rig._pLeader->getTickHandle() ) ); // 이미 빠졌다
-    rig._manager.update( kMainChainDeltaTime );
+    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( findMainTickStage( registry, pFollower ) == nullptr );
     SW_EXPECT_FALSE( registry.hasPrerequisites() );
     SW_EXPECT_EQUAL( uint32{ 2 }, pFollower->_frame ); // 기본 경로로 돌아가 계속 돈다
@@ -702,7 +702,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
     MainTickLeaderRig           rig{ services, TickPrerequisiteKind::ReadsWrites };
-    rig._manager.update( kMainChainDeltaTime );
+    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
     const TickRegistry& registry = rig._manager.getTickRegistry();
     const TickStage*    pStage   = findMainTickStage( registry, rig._pFollower );
     SW_REQUIRE_TRUE( pStage != nullptr );
@@ -711,8 +711,8 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
     rig._manager.destroyGameObject( rig._pLeader->getOwner() );
     rig._pLeader = nullptr;
     rig._manager.processDeferredDestruction();
-    rig._manager.update( kMainChainDeltaTime );
-    rig._manager.update( kMainChainDeltaTime );
+    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
+    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
     pStage = findMainTickStage( registry, rig._pFollower );
     SW_REQUIRE_TRUE( pStage != nullptr ); // 선행 목록은 그대로라 스테이지에 남는다 — 찾지 못한 대상은 순서를 만들지 않는다
     SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::DuringPhysics ), static_cast<uint32>( pStage->_group ) );
@@ -738,7 +738,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
         bListDuringTick = self.findTickPrerequisites( 0 ) != nullptr;
     } );
     manager.beginPlay();
-    manager.update( kMainChainDeltaTime );
+    manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( pProbe->_bRanFrozen );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bListDuringTick ); // 틱 중에는 목록이 얼어 있다
@@ -746,7 +746,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 
-    manager.update( kMainChainDeltaTime );
+    manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( findMainTickStage( manager.getTickRegistry(), pProbe ) != nullptr );
 }
 
@@ -766,7 +766,7 @@ SW_TEST_CASE( TickModesTest, OtherObjectLookupInSameParallelGroupAsserts )
     const SceneComponent* pTargetRoot = pTarget->addComponent<SceneComponent>();
     (void)pTarget->addComponent<TickModeMainTestComponent>(); // 기본 그룹(DuringPhysics)에서 틱한다
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f ); // 틱 항목을 짓는다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 틱 항목을 짓는다
     SW_REQUIRE_TRUE( pTargetRoot != nullptr );
     const ComponentHandle targetRootHandle = pTargetRoot->getHandle();
 

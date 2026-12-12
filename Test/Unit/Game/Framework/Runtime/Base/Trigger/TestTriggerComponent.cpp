@@ -53,7 +53,7 @@ namespace
                 onCompleted( true );
                 return true;
             } ) ) );
-            _autosave.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
+            _autosave.update( GameSeconds{} ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
             _pStore->update();
             SW_REQUIRE_TRUE( _scope.registerBorrowed( &_autosave ) );
 
@@ -70,7 +70,7 @@ namespace
         void moveWalkerAndTick( float32 x )
         {
             _pWalkerRoot->setWorldPosition( float3{ x, 0.0f, 0.0f } );
-            _manager.update( 1.0f / 60.0f );
+            _manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
     };
 } // namespace
@@ -162,7 +162,7 @@ SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
     for ( uint32 frame = 0; frame < 40; ++frame )
     {
-        rig._manager.update( 1.0f / 60.0f );
+        rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_EQUAL( 2, rig._pVolume->getFireCount() );

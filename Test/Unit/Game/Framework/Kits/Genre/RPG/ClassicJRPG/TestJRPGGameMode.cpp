@@ -124,7 +124,7 @@ namespace
         void beginPlay()
         {
             _manager.beginPlay();
-            _manager.update( kJRPGFrame );
+            _manager.update( GameSeconds{ kJRPGFrame } );
         }
 
         /** @brief 동쪽으로 걸으며 @p frameCount 프레임을 돌립니다. 전투가 열리면 걷기 명령은 거절된다. */
@@ -133,7 +133,7 @@ namespace
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
                 (void)_pGameMode->submitMove( float2{ 1.0f, 0.0f } );
-                _manager.update( kJRPGFrame );
+                _manager.update( GameSeconds{ kJRPGFrame } );
             }
         }
 
@@ -220,7 +220,7 @@ SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards 
     SW_EXPECT_EQUAL( 11, fixture._pGameMode->getGold() );      // 시작 5 + 3 × 2
     SW_EXPECT_EQUAL( 12, fixture._pGameMode->getLeaderXP() );  // 24 를 둘이 나눈다
     SW_EXPECT_EQUAL( 100, fixture._pGameMode->getLeaderHP() ); // 적은 움직이기 전에 쓰러졌다
-    fixture._manager.update( kJRPGFrame );                     // 명령이 쌓은 소리를 낸다
+    fixture._manager.update( GameSeconds{ kJRPGFrame } );                     // 명령이 쌓은 소리를 낸다
     SW_EXPECT_EQUAL( 2, fixture._soundPlayer.countPosted( "JRPGDefeated" ) );
     fixture._manager.endPlay();
 }
@@ -293,7 +293,7 @@ SW_TEST_CASE( JRPGGameModeTest, TimedPressStrikesTwiceAndAMissedPressDoesNot )
     SW_EXPECT_FALSE( fixture._pGameMode->submitCommand( JRPGCommand::makeDefend() ) ); // 타이밍 단계에는 명령이 없다
     for ( int32 frame = 0; frame < 12; ++frame )                                       // 누르지 않으면 0.5 초(네 프레임)씩 세 차례가 지난다
     {
-        fixture._manager.update( kJRPGFrame );
+        fixture._manager.update( GameSeconds{ kJRPGFrame } );
     }
     SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getTimedCount() );
@@ -302,8 +302,8 @@ SW_TEST_CASE( JRPGGameModeTest, TimedPressStrikesTwiceAndAMissedPressDoesNot )
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitCommand( JRPGCommand::makeDefend() ) );
-    fixture._manager.update( kJRPGFrame );
-    fixture._manager.update( kJRPGFrame ); // 0.25 초 — 누를 때
+    fixture._manager.update( GameSeconds{ kJRPGFrame } );
+    fixture._manager.update( GameSeconds{ kJRPGFrame } ); // 0.25 초 — 누를 때
     SW_REQUIRE_TRUE( fixture._pGameMode->submitTiming() );
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getTimingStep() ); // 방어한 멤버는 건너뛰고 막기
     SW_REQUIRE_TRUE( fixture._pGameMode->submitTiming() );     // 너무 이르다 — 막지 못한다
@@ -345,8 +345,8 @@ SW_TEST_CASE( JRPGGameModeTest, GearAndTimingSurviveARoundTrip )
     SW_REQUIRE_TRUE( source._pGameMode->submitEquip() );
     source.walkEast( 8 );
     SW_REQUIRE_TRUE( source.attackWithAll() );
-    source._manager.update( kJRPGFrame );
-    source._manager.update( kJRPGFrame );
+    source._manager.update( GameSeconds{ kJRPGFrame } );
+    source._manager.update( GameSeconds{ kJRPGFrame } );
     SW_REQUIRE_TRUE( source._pGameMode->submitTiming() );
     Archive state;
     source._pGameMode->writeState( state );
@@ -397,7 +397,7 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     fixture.beginPlay();
     for ( int32 frame = 0; frame < 200 && fixture._pGameMode->isMatchEnded() == false; ++frame )
     {
-        fixture._manager.update( kJRPGFrame );
+        fixture._manager.update( GameSeconds{ kJRPGFrame } );
     }
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 100, fixture._pGameMode->getLeaderAttack() );

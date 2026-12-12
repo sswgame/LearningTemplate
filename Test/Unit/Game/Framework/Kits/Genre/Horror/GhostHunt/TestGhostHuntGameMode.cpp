@@ -82,7 +82,7 @@ namespace
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다
-                manager.update( kGhostHuntGameModeStep );
+                manager.update( GameSeconds{ kGhostHuntGameModeStep } );
             }
         }
     };

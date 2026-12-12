@@ -428,7 +428,7 @@ namespace sw
         return slot._bFromDocument && bPending && isEverySlotLayerActive( slot );
     }
 
-    void SceneStreamingSubsystem::update( float32 deltaTime )
+    void SceneStreamingSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         if ( _pScene == nullptr )

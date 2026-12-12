@@ -519,7 +519,7 @@ namespace sw
         SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataCould", "Required game data '%#' (%#) could not be loaded: %# - the game does not start", kindLabel, path.c_str(), pReason );
     }
 
-    void GameInstance::update( float32 deltaTime )
+    void GameInstance::update( GameSeconds deltaTime )
     {
         // 프레임 순서(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 · 끝난 로드 알림) → 넷 세션 → 파생 프레임 훅 → 리플레이 키.
         for ( const Delegate<void()>& follow : _listFollowedService )

@@ -34,12 +34,12 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearAlsoReapsObjectsCreatedByTeardownCallback
     LifetimeSpawnOnDestroyTestComponent* const pSpawnComponent = pSpawner->addComponent<LifetimeSpawnOnDestroyTestComponent>();
     pSpawnComponent->_pSpawnCount                              = &spawnCount;
     manager.beginPlay();
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
 
     manager.clear();
     SW_EXPECT_EQUAL( 1u, spawnCount ); // 해체 콜백이 정말 만들었다
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) ) == nullptr );
-    manager.update( kFrameSeconds ); // 대기 목록이 비었으니 합치기가 풀린 메모리를 읽지 않는다
+    manager.update( GameSeconds{ kFrameSeconds } ); // 대기 목록이 비었으니 합치기가 풀린 메모리를 읽지 않는다
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "Spawner" ) ) == nullptr );
 }
 
@@ -57,12 +57,12 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearReapsAChainThatUsesEveryRound )
     pSpawnComponent->_pSpawnCount                              = &spawnCount;
     pSpawnComponent->_chainLength                              = GameObjectRegistry::kMaxClearRounds - 2; // 컴포넌트 든 오브젝트 15 개 + 맨 끝의 빈 오브젝트 = 16 라운드
     manager.beginPlay();
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
 
     manager.clear();
     SW_EXPECT_EQUAL( GameObjectRegistry::kMaxClearRounds - 1, spawnCount );
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) ) == nullptr );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
 }
 
 /**
@@ -83,7 +83,7 @@ SW_TEST_CASE( ObjectLifetimeTest, DeepHierarchyActivationAndDestroyDoNotRecurse 
         SW_REQUIRE_TRUE( pChild->attachToParent( pLeaf ) );
         pLeaf = pChild;
     }
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_REQUIRE_TRUE( pLeaf->isActiveInHierarchy() );
 
     pRoot->setActive( false );
@@ -94,7 +94,7 @@ SW_TEST_CASE( ObjectLifetimeTest, DeepHierarchyActivationAndDestroyDoNotRecurse 
     const GameObjectHandle leafHandle = pLeaf->getHandle();
     manager.destroyGameObject( pRoot );
     SW_EXPECT_TRUE( pLeaf->isPendingDestroy() );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_TRUE( manager.resolveGameObject( leafHandle ) == nullptr );
 }
 
@@ -108,7 +108,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentRemovedFromADyingObjectIsDeferred )
     GameObject*                pObject        = manager.createGameObject( hashed_string( "Dying" ) );
     TickModeMainTestComponent* pTickComponent = pObject->addComponent<TickModeMainTestComponent>();
     manager.beginPlay();
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     const GameObjectHandle handle = pObject->getHandle();
 
     manager.destroyGameObject( pObject );
@@ -116,8 +116,8 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentRemovedFromADyingObjectIsDeferred )
     SW_REQUIRE_EQUAL( size_t( 1 ), pObject->getComponents().size() ); // 아직 해체하지 않았다(삭제 대기로 목록에 남는다) — 지연 파괴가 오브젝트와 함께 거둔다
     SW_EXPECT_TRUE( pTickComponent->isPendingDestroy() );
 
-    manager.update( kFrameSeconds );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_TRUE( manager.resolveGameObject( handle ) == nullptr );
 }
 
@@ -139,10 +139,10 @@ SW_TEST_CASE( ObjectLifetimeTest, AllComponentsEndPlayBeforeAnyIsDestroyed )
     pSecond->_pSibling                           = pFirst;
     pSecond->_pSiblingAliveAtEnd                 = &bFirstAliveAtEnd;
     manager.beginPlay();
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
 
     manager.destroyGameObject( pObject );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_FALSE( bFirstAlive ); // 정말 소멸했다
     SW_EXPECT_TRUE( bFirstAliveAtEnd );
 }
@@ -176,7 +176,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentBucketEmptiesWhenItsObjectIsDestroyed
     SW_EXPECT_TRUE( bucketCountWithComponent >= 1u );
 
     manager.destroyGameObject( pObject );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_TRUE( manager.getTypedComponentBucketCount() < bucketCountWithComponent );
 }
 
@@ -198,7 +198,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot
 
     const uint64 secondID = pSecond->getObjectID();
     manager.destroyGameObject( pSecond );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_EQUAL( 0u, manager.getOverflowObjectCount() );
     SW_EXPECT_TRUE( manager.findGameObjectByID( secondID ) == nullptr );
     SW_EXPECT_TRUE( manager.findGameObjectByID( pFirst->getObjectID() ) == pFirst );
@@ -216,7 +216,7 @@ SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgai
     GameObject*       pFirst  = manager.createGameObject( hashed_string( "IterOwner" ) );
     GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "IterSharer" ), pFirst->getObjectID() + kSlotCount );
     SW_REQUIRE_EQUAL( 1u, manager.getOverflowObjectCount() ); // 넘침 맵 찾기가 잠그는 길을 탄다
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
 
     uint32 visitCount = 0;
     uint32 foundCount = 0;
@@ -250,7 +250,7 @@ SW_TEST_CASE( ObjectLifetimeTest, DestroyByHandleRemovesOnlyThatLife )
     manager.destroyGameObject( GameObjectHandle{} );
     manager.destroyGameObject( otherLife );
     manager.destroyGameObject( targetHandle );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_TRUE( manager.resolveGameObject( keptHandle ) == pKept );
     SW_EXPECT_TRUE( manager.resolveGameObject( targetHandle ) == nullptr );
 
@@ -259,7 +259,7 @@ SW_TEST_CASE( ObjectLifetimeTest, DestroyByHandleRemovesOnlyThatLife )
     listHandle.push_back( targetHandle ); // 이미 지운 대상
     manager.destroyGameObjects( listHandle );
     SW_EXPECT_TRUE( listHandle.empty() );
-    manager.update( kFrameSeconds );
+    manager.update( GameSeconds{ kFrameSeconds } );
     SW_EXPECT_TRUE( manager.resolveGameObject( keptHandle ) == nullptr );
 }
 
@@ -323,7 +323,7 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
         GameObject* const pBullet = manager.createGameObject( hashed_string( "PoolChurnBullet" ) );
         SW_REQUIRE_NOT_NULL( pBullet );
         manager.destroyGameObject( pBullet );
-        manager.update( kFrameSeconds );
+        manager.update( GameSeconds{ kFrameSeconds } );
     }
     SW_EXPECT_TRUE( hashed_string::findInterned( "PoolChurnBullet_3" ).empty() ); // 번호 2 만 돌려 썼다
     // 상한은 풀 전체가 아니라 번호 이름이 새로 넣은 몫을 센다. 돌려 쓴 번호는 다시 세지 않는다(앞 실행이 이미 넣었으면 0).

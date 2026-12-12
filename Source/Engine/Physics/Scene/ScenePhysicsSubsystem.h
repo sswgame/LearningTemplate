@@ -170,7 +170,7 @@ namespace sw
         /** @brief 바디를 모두 옮깁니다(`IPhysicsScene::shiftOrigin`) — 컴포넌트가 주인이 아닌 래그돌 · 파편 · 천 바디까지. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 물리를 진행합니다(`Physics` 단계, 게임 스레드). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 미리보기 정책의 고정 스텝(`ScenePreviewPolicy::_fixedStepOverride`)을 적용합니다. */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy ) override;
 
@@ -485,7 +485,7 @@ namespace sw
 
         explicit ScenePhysicsEventsSubsystem( GameObjectManager& manager );
         /** @brief 마지막 물리 프레임의 이벤트를 나눠 줍니다. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 들고 있는 것이 없다 — 남은 이벤트는 `ScenePhysicsSubsystem` 가 든다. */
         void onSceneCleared() override {}
 

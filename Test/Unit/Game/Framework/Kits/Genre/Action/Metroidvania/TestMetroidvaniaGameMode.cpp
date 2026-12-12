@@ -84,7 +84,7 @@ namespace
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kMetroidvaniaGameModeFrame );
+                _manager.update( GameSeconds{ kMetroidvaniaGameModeFrame } );
             }
         }
     };

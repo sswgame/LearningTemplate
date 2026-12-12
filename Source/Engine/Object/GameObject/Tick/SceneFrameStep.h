@@ -14,7 +14,7 @@ namespace sw
      * @brief 씬 한 프레임(`GameObjectManager::update`)의 단계입니다. 이름은 `getEnumName` 으로 읽습니다.
      * @details 열거자 순서가 실행 순서입니다. 프레임 순서를 설명하는 곳은 이 열거형 하나이고, 다른 주석(`TickGroup` · `ScenePhysicsSubsystem` · 매니저)은 이 열거형을 가리킵니다.
      *          등록 검사(`GameObjectManager::validateSceneSubsystemJobs`)가 단계를 `<` 로 견주므로 순서를 바꾸면 뜻이 바뀝니다.
-     *          - 단계 본문은 매니저의 `runFrameStep<Name>( float32 deltaTime )` 하나입니다. `update` 의 단계 표(`kArrFrameStepBody`)가 열거자마다 본문을 하나씩 들고,
+     *          - 단계 본문은 매니저의 `runFrameStep<Name>( GameSeconds deltaTime )` 하나입니다. `update` 의 단계 표(`kArrFrameStepBody`)가 열거자마다 본문을 하나씩 들고,
      *            칸이 빠지거나 차례가 어긋나면 `static_assert` 가 막습니다. 프로파일 스코프(`GT.Scene.tick.*`)는 본문이 듭니다.
      *          - 모든 단계 본문 앞에서 그 단계에 마치기로 한 씬 서브시스템의 프레임 일(`SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB`)을 마칩니다(`completeFrameJob`, 워커 일의 결과를 쓴다).
      *          - 모든 단계 끝에 매니저가 그 단계에 등록한 씬 서브시스템(`SW_SCENE_SUBSYSTEM( Type, 단계, 접근 )`)의 `update` 를 부릅니다. 본문은 서비스를 부르지 않으므로

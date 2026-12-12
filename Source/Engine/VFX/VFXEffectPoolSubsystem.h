@@ -47,7 +47,7 @@ namespace sw
         VFXEffectPoolSubsystem& operator=( const VFXEffectPoolSubsystem& ) = delete;
 
         /** @brief 할 일이 없다 — 효과는 제 컴포넌트가 돌리고 끝나면 논다. */
-        void update( float32 deltaTime ) override { (void)deltaTime; }
+        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 씬을 비울 때 풀을 버립니다(풀 오브젝트는 씬과 함께 사라진다). */
         void onSceneCleared() override;
 

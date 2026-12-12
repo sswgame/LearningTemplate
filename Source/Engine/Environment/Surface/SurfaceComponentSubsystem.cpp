@@ -42,7 +42,7 @@ namespace sw
         SurfaceComponentSubsystem& operator=( const SurfaceComponentSubsystem& ) = delete;
 
         /** @brief 켜진 표면 컴포넌트를 타입마다 등록 순서로 돕니다 — 발 아래 읽기 → 도장 → 지면 머티리얼. */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 들고 있는 것이 없다 — 컴포넌트가 자기 상태를 든다. */
         void onSceneCleared() override {}
 
@@ -60,7 +60,7 @@ namespace sw
     {
     }
 
-    void SurfaceComponentSubsystem::update( float32 deltaTime )
+    void SurfaceComponentSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
         GameObjectManager& manager = *_pManager;

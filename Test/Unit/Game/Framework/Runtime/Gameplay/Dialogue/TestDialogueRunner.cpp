@@ -487,7 +487,7 @@ SW_TEST_CASE( DialogueRunnerTest, ProgressSurvivesRestore )
     (void)other.add( kStart, DialogueAssetNodeKind::Start );
     DialogueRunnerComponent* pOther = restoredManager.createGameObject( hashed_string( "Other" ) )->addComponent<DialogueRunnerComponent>();
     pOther->setGraph( other._asset );
-    restoredManager.update( 1.0f / 60.0f );
+    restoredManager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
     ComponentStateCodec::restoreComponent( *pOther, std::move( bytes ) );
     SW_EXPECT_TRUE( pOther->getState() == DialogueRunnerState::Idle );

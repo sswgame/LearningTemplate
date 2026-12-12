@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/GameObject/Tick/SceneFrameAccess.h"
 #include "Engine/Profiling/ProfileScopeID.h"
@@ -77,7 +78,7 @@ namespace sw
          * @details 시스템이 시스템을 붙이거나 뗄 수 있다 — 붙인 것은 다음 프레임부터, 뗀 것은 빈 칸으로 남았다가 끝에 걷힌다. 컴포넌트 제거 동결은 부르는 쪽이 쥔다.
          * @param commandBuffer 워커 시스템의 틱 뒤 큐(매니저의 명령 버퍼)
          */
-        void run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, float32 deltaTime );
+        void run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, GameSeconds deltaTime );
 
     private:
         struct Entry

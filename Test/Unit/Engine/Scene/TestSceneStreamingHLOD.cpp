@@ -113,13 +113,13 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyShownOnlyWhileFragmentIsNotLoaded )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
     Internal::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f }, Priority::Normal );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( Internal::isProxyActive( scene, 0 ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 2 ) );
 
     Internal::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f }, Priority::Normal );
-    streaming.update( 0.0f ); // 같은 갱신에서 셀 0 을 내리고 셀 2 를 짓는다 — 대리도 같은 프레임에 맞춘다
+    streaming.update( GameSeconds{ 0.0f } ); // 같은 갱신에서 셀 0 을 내리고 셀 2 를 짓는다 — 대리도 같은 프레임에 맞춘다
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 0 ) );
@@ -140,10 +140,10 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyStaysUntilFragmentIsBuilt )
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 0 ) );
-    streaming.update( 0.0f );
+    streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( Internal::isProxyActive( scene, 0 ) );
 }

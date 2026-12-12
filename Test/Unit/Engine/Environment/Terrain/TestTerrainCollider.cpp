@@ -96,7 +96,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     uint32 edges = 0;
     for ( uint32 frame = 0; frame < 60; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         edges += Internal::countEdges( physics, pCrate->getBodyHandle() );
     }
     // 지형에 닿았다(시작 하나). 60 프레임이면 상자는 잠든다 — 잠들어도 끝이 나지 않는다(Jolt 의 잠듦 제거는 쉼으로 둔다, `suspendSubContact`).
@@ -115,7 +115,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     uint32 restart = 0;
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
-        manager.update( Internal::kFrame );
+        manager.update( GameSeconds{ Internal::kFrame } );
         restart += Internal::countEdges( physics, pCrate->getBodyHandle() );
     }
     SW_EXPECT_TRUE( pCollider->getChunkBuildCount().get() > buildCount ); // 청크 셰이프를 새 높이로 지었다

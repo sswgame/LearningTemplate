@@ -68,7 +68,7 @@ namespace
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( 1.0f / 60.0f );
+                _manager.update( GameSeconds{ 1.0f / 60.0f } );
             }
         }
 
@@ -223,7 +223,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsABodyBornInside
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
-        manager.update( kFrame );
+        manager.update( GameSeconds{ kFrame } );
     }
 
     GameObject* pRider = manager.createGameObject( hashed_string( "RespawnedRider" ) );
@@ -241,23 +241,23 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsABodyBornInside
     uint32                       frameCount = 0;
     while ( physics.getStepCount() == stepStart && frameCount < 1000 )
     {
-        manager.update( kFrame / 64.0f ); // 고정 스텝보다 훨씬 짧은 프레임
+        manager.update( GameSeconds{ kFrame / 64.0f } ); // 고정 스텝보다 훨씬 짧은 프레임
         ++frameCount;
     }
     SW_REQUIRE_TRUE( frameCount > static_cast<uint32>( TriggerSpawnWindow::kFrames ) );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_REQUIRE_EQUAL( 1u, physics.getOverlapTracker().getOverlapCount( pRider->getObjectID() ) ); // 진입은 왔다
     SW_EXPECT_FALSE( pTrigger->hasFired() );
 
     pRiderBody->setLocalPosition( float3{ 10.0f, 0.0f, 0.0f } );
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
-        manager.update( kFrame );
+        manager.update( GameSeconds{ kFrame } );
     }
     pRiderBody->setLocalPosition( float3{ 0.0f, 0.0f, 0.0f } );
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
-        manager.update( kFrame );
+        manager.update( GameSeconds{ kFrame } );
     }
     SW_EXPECT_TRUE( pTrigger->hasFired() );
 }

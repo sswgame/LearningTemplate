@@ -29,7 +29,7 @@ SW_TEST_CASE( WeatherShelterTest, RoofClosesTheSky )
     pBody->setBodyType( PhysicsBodyType::Static );
     pBody->setLocalPosition( float3{ 0.0f, 3.0f, 0.0f } );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f ); // 바디는 첫 물리 프레임에 생긴다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 바디는 첫 물리 프레임에 생긴다
     const float3 inside{ 0.0f, 1.0f, 0.0f };
     const float3 outside{ 30.0f, 1.0f, 0.0f };
     const float3 edge{ 4.5f, 1.0f, 0.0f };

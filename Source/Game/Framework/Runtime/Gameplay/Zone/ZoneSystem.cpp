@@ -68,7 +68,7 @@ namespace sw
             manager.removeFrameSystem<ZoneSystem>();
     }
 
-    void ZoneSystem::runMain( GameObjectManager& manager, float32 deltaTime )
+    void ZoneSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )
     {
         // 일은 시스템을 붙잡지 않고 매니저에서 다시 찾는다 — 큐가 돌기 전에 마지막 지역 컴포넌트가 떠나 시스템이 떨어졌을 수 있다.
         GameObjectManager* pManager = &manager;
@@ -86,21 +86,21 @@ namespace sw
         return SceneFrameAccess{};
     }
 
-    void ZoneSystem::runFramePass( GameObjectManager& manager, float32 deltaTime )
+    void ZoneSystem::runFramePass( GameObjectManager& manager, GameSeconds deltaTime )
     {
-        if ( deltaTime > 0.0f )
+        if ( deltaTime > GameSeconds{} )
         {
             ZoneSystemInternal::releaseInactive<ZoneVolumeComponent>( manager, _listHandleScratch );
             ZoneSystemInternal::releaseInactive<ZoneContactComponent>( manager, _listHandleScratch );
             manager.forEachActiveRegistered<ZoneVolumeComponent>( _listHandleScratch, [&manager, deltaTime]( ZoneVolumeComponent& volume )
-            { volume.updateZone( manager, deltaTime ); } );
+            { volume.updateZone( manager, deltaTime.count() ); } );
             manager.forEachActiveRegistered<ZoneContactComponent>( _listHandleScratch, [&manager, deltaTime]( ZoneContactComponent& contact )
-            { contact.updateContacts( manager, deltaTime ); } );
+            { contact.updateContacts( manager, deltaTime.count() ); } );
         }
         manager.forEachActiveRegistered<RemoveStacksOnJumpComponent>( _listHandleScratch, []( RemoveStacksOnJumpComponent& escape )
         { escape.updateRemoveStacksOnJump(); } );
         // 화면 반응은 이번 프레임 볼륨 · 접촉이 건 태그를 본다(일시정지면 가중치가 그대로다).
         manager.forEachActiveRegistered<TagPostProcessComponent>( _listHandleScratch, [&manager, deltaTime]( TagPostProcessComponent& screen )
-        { screen.updateScreen( manager, deltaTime ); } );
+        { screen.updateScreen( manager, deltaTime.count() ); } );
     }
 } // namespace sw

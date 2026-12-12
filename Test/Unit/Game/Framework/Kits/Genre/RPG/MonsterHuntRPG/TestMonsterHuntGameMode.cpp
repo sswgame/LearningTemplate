@@ -111,14 +111,14 @@ namespace
         void beginPlay()
         {
             _manager.beginPlay();
-            _manager.update( kHuntFrame );
+            _manager.update( GameSeconds{ kHuntFrame } );
         }
 
         void update( int32 frameCount )
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( kHuntFrame );
+                _manager.update( GameSeconds{ kHuntFrame } );
             }
         }
 

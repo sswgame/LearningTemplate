@@ -45,7 +45,7 @@ namespace
             intent.addTrigger( buttonIndex, 0.0f, 0.0f, ControlViewTick::makePresent() );
             intent._arrAnalog[0] = switchAxis;
             _pRemote->receiveIntent( _tick++, intent );
-            _manager.update( 1.0f / 60.0f );
+            _manager.update( GameSeconds{ 1.0f / 60.0f } );
             return ShooterPlayerComponent::chooseWeaponSlot( *_pPawn, _pPawn->getIntent(), currentSlot );
         }
     };
@@ -78,7 +78,7 @@ SW_TEST_CASE( ShooterWeaponSwitchTest, NothingHappensWithoutATrigger )
     Rig rig;
     SW_EXPECT_EQUAL( 1, rig.choose( 1, -1, 1.0f ) );
     SW_EXPECT_EQUAL( 2, rig.choose( 1, Rig::kSwitchButton, 1.0f ) );
-    rig._manager.update( 1.0f / 60.0f ); // 마지막 의도를 잇되 발동은 지났다
+    rig._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 마지막 의도를 잇되 발동은 지났다
     SW_EXPECT_EQUAL( 1, ShooterPlayerComponent::chooseWeaponSlot( *rig._pPawn, rig._pPawn->getIntent(), 1 ) );
 
     rig._pPawn->setButtonNames( { hashed_string( "Fire" ) } );

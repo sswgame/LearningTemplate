@@ -142,7 +142,7 @@ namespace sw
         return true;
     }
 
-    void ControlSceneRewindWorld::advanceScene( float32 deltaSeconds )
+    void ControlSceneRewindWorld::advanceScene( GameSeconds deltaTime )
     {
         const uint32 tickBefore = getTick();
         // 디렉터 뷰는 이 틱 동안 실제 입력 대신 기록한 디렉터 입력을 낸다(`GameModeInput`). 호스트 프레임에서는 걸려 있지 않다.
@@ -158,9 +158,9 @@ namespace sw
         const SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
         Scene* const                pScene  = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() == &_manager )
-            pScene->update( deltaSeconds );
+            pScene->update( deltaTime );
         else
-            _manager.update( deltaSeconds );
+            _manager.update( deltaTime );
         if ( ControlSystem* const pControl = ControlSystem::find( _manager ) )
             pControl->setPlaybackHistory( nullptr );
         // 이 틱이 큐에 넣은 이벤트를 다음 틱 앞에 나눈다(플레이의 프레임 경계와 같은 자리).
@@ -178,14 +178,14 @@ namespace sw
 
     void ControlSceneRewindWorld::stepTick()
     {
-        advanceScene( _fixedDeltaSeconds );
+        advanceScene( StepSeconds{ _fixedDeltaSeconds } );
     }
 
     uint64 ControlSceneRewindWorld::stepReplayTick( float32 deltaSeconds )
     {
         // 키로 되돌리면 조종 시스템이 새로 붙어 깃발이 지워지므로 틱마다 켠다.
         ControlSystem::getOrCreate( _manager ).setStateHashMeasured( true );
-        advanceScene( deltaSeconds );
+        advanceScene( GameSeconds{ deltaSeconds } ); // 기록 파일에서 읽은 프레임 dt 다
         const ControlSystem* const pControl = ControlSystem::find( _manager );
         return pControl != nullptr ? pControl->getTickStateHash() : 0;
     }

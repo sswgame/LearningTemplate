@@ -391,13 +391,13 @@ SW_TEST_CASE( IntentRewindTest, SceneReplayMatchesRecordedHashes )
     SW_REQUIRE_TRUE( started.has_value() );
     ReplayRecorder& recorder = *started;
     SW_REQUIRE_TRUE( control.attachReplayRecorder( recorder ) );
-    SW_EXPECT_TRUE( recorder.captureKeyIfDue( 0.0f ) );
-    pManager->update( 0.0f );
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 0.0f } ) );
+    pManager->update( GameSeconds{ 0.0f } );
     for ( uint32 tick = 0; tick < kTickCount; ++tick )
     {
         const float32 deltaSeconds = tick % 5 == 0 ? 1.0f / 30.0f : 1.0f / 60.0f;
-        SW_EXPECT_TRUE( recorder.captureKeyIfDue( deltaSeconds ) );
-        pManager->update( deltaSeconds );
+        SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ deltaSeconds } ) );
+        pManager->update( GameSeconds{ deltaSeconds } );
     }
     control.detachReplayRecorder();
     SW_REQUIRE_EQUAL( kTickCount, world.getTick() );
@@ -446,8 +446,8 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     {
         if ( tick == kSeedTick )
             replay.getWorldSeedSink().notifyDrawn( kSeed );
-        replay.update( 1.0f / 60.0f );
-        pManager->update( 1.0f / 60.0f );
+        replay.update( GameSeconds{ 1.0f / 60.0f } );
+        pManager->update( GameSeconds{ 1.0f / 60.0f } );
     }
     const expected<ReplayFile> finished = replay.finishRecording();
     SW_REQUIRE_TRUE( finished.has_value() );
@@ -502,8 +502,8 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
     SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
     for ( uint32 tick = 0; tick < kTickCount; ++tick )
     {
-        replay.update( 1.0f / 60.0f );
-        pManager->update( 1.0f / 60.0f );
+        replay.update( GameSeconds{ 1.0f / 60.0f } );
+        pManager->update( GameSeconds{ 1.0f / 60.0f } );
     }
     expected<ReplayFile> finished = replay.finishRecording();
     SW_REQUIRE_TRUE( finished.has_value() );
@@ -515,7 +515,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
     const ControlSystem* pControl = ControlSystem::find( *pManager );
     SW_REQUIRE_NOT_NULL( pControl );
     SW_EXPECT_EQUAL( 0u, pControl->getTick() );
-    replay.update( 1.0f / 60.0f );
+    replay.update( GameSeconds{ 1.0f / 60.0f } );
     pControl = ControlSystem::find( *pManager );
     SW_REQUIRE_NOT_NULL( pControl );
     SW_EXPECT_EQUAL( 1u, pControl->getTick() );
@@ -523,7 +523,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
     SW_REQUIRE_TRUE( replay.seekPlayback( 6 ).has_value() );
     for ( uint32 frame = 0; frame < kTickCount && replay.isPlaying() && replay.findPlayer()->isSeeking(); ++frame )
     {
-        replay.update( 1.0f / 60.0f );
+        replay.update( GameSeconds{ 1.0f / 60.0f } );
     }
     pControl = ControlSystem::find( *pManager );
     SW_REQUIRE_NOT_NULL( pControl );
@@ -531,7 +531,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
 
     for ( uint32 frame = 0; frame < kTickCount && replay.isPlaying(); ++frame )
     {
-        replay.update( 1.0f / 60.0f );
+        replay.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_FALSE( replay.isPlaying() );
     SW_EXPECT_FALSE( timeScale.isPaused() );
@@ -566,8 +566,8 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
     SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
     for ( uint32 tick = 0; tick < kDeathTick; ++tick )
     {
-        replay.update( 1.0f / 60.0f );
-        pManager->update( 1.0f / 60.0f );
+        replay.update( GameSeconds{ 1.0f / 60.0f } );
+        pManager->update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "Downed" ) ) );
     const uint64 deathHash = ControlSystem::computeStateHash( *pManager );
@@ -579,8 +579,8 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
     SW_EXPECT_EQUAL( kDeathTick, replay.findPlayer()->getEndTick() );
     for ( uint32 frame = 0; frame < kDeathTick && replay.isPlaying(); ++frame )
     {
-        replay.update( 0.0f );
-        pManager->update( 0.0f );
+        replay.update( GameSeconds{ 0.0f } );
+        pManager->update( GameSeconds{ 0.0f } );
     }
     SW_EXPECT_FALSE( replay.isPlaying() );
     SW_EXPECT_FALSE( timeScale.isPaused() );
@@ -593,8 +593,8 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
 
     for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
     {
-        replay.update( 1.0f / 60.0f );
-        pManager->update( 1.0f / 60.0f );
+        replay.update( GameSeconds{ 1.0f / 60.0f } );
+        pManager->update( GameSeconds{ 1.0f / 60.0f } );
     }
     expected<ReplayFile> finished = replay.finishRecording();
     SW_REQUIRE_TRUE( finished.has_value() );
@@ -656,7 +656,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     // 기록도 재생과 같은 길(`ControlSceneRewindWorld::stepTick` → 활성 씬 `update`)로 돈다.
     for ( uint32 tick = 0; tick < kTickCount; ++tick )
     {
-        SW_EXPECT_TRUE( recorder.captureKeyIfDue( kFrame ) );
+        SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ kFrame } ) );
         world.stepTick();
     }
     control.detachReplayRecorder();

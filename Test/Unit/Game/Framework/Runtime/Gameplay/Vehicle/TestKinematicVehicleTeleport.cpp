@@ -36,15 +36,15 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, TeleportMovesTheMotor )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pVehicle->isReady() );
     pVehicle->getMotor().setVelocity( float3{ 0.0f, 0.0f, 20.0f } );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
 
     pRoot->teleportTo( float3{ 100.0f, 0.0f, 0.0f } );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_NEAR( 100.0f, pRoot->getWorldPosition()._x, 1.0f );
     SW_EXPECT_TRUE( pVehicle->getMotor().getForwardSpeed() > 10.0f );
 
     pRoot->teleportTo( float3{ -50.0f, 0.0f, 30.0f }, TeleportType::ResetPhysics );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_NEAR( -50.0f, pRoot->getWorldPosition()._x, 1.0f );
     SW_EXPECT_NEAR( 30.0f, pRoot->getWorldPosition()._z, 1.0f );
     SW_EXPECT_NEAR( 0.0f, pVehicle->getMotor().getForwardSpeed(), 1.0e-3f );
@@ -73,7 +73,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pVehicle->isReady() );
     pVehicle->getMotor().setVelocity( float3{ 0.0f, 0.0f, 20.0f } );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     const float32 speed = pVehicle->getMotor().getForwardSpeed();
     SW_REQUIRE_TRUE( speed > 10.0f );
     Archive archive;
@@ -95,7 +95,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
     pVehicle->getMotor().setVelocity( float3{} );
     pVehicle->getOwner()->getPrimarySceneComponent()->teleportTo( float3{ 0.0f, 0.0f, 5.0f }, TeleportType::ResetPhysics );
     ComponentStateCodec::restoreComponent( *pVehicle, std::move( bytes ) );
-    manager.update( kFrame );
+    manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pVehicle->getMotor().getForwardSpeed() > 10.0f );
     manager.endPlay();
     restoredManager.endPlay();

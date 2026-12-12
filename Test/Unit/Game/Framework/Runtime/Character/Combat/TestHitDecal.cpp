@@ -60,7 +60,7 @@ SW_TEST_CASE( HitDecalTest, SurfaceBehindThenBelow )
     SW_REQUIRE_NOT_NULL( pWall );
     SW_REQUIRE_NOT_NULL( pCrate );
     manager.beginPlay();
-    manager.update( 1.0f / 60.0f ); // 바디는 첫 물리 프레임에 생긴다
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 바디는 첫 물리 프레임에 생긴다
 
     CharacterRayHit surface;
     SW_REQUIRE_TRUE( HitDecalComponent::findSurface( manager, Util::makeHit( float3{ 0.0f, 0.0f, 1.0f } ), Util::kReach, 0, surface ) );

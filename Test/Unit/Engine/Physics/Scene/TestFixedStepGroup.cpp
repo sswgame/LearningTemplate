@@ -258,8 +258,8 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
     SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::FrameBegin, rig._pLate ) );
 
     rig._manager.destroyGameObject( rig._pBody->getOwner() );
-    rig._manager.update( 1.0f / 60.0f ); // 지연 파괴가 해제(`onUnregister`)에서 목록에서 뺀다
-    rig._manager.update( 1.0f / 60.0f );
+    rig._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 지연 파괴가 해제(`onUnregister`)에서 목록에서 뺀다
+    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, list.getMemberCount() );
 }
 

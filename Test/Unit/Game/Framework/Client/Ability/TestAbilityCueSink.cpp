@@ -28,7 +28,7 @@ SW_TEST_CASE( AbilityCueSinkTest, EmptyCueSpawnsNothing )
     AbilityPresentationDef cue;
     cue._cueTag = "AbilityCueSinkTest.Empty"_tag;
     pSink->presentCue( manager, cue, float3{ 1.0f, 2.0f, 3.0f } );
-    manager.update( 1.0f / 60.0f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( countBefore, manager.getAllGameObjects( SceneIterationTestAccess::getKey() ).size() );
 }
 

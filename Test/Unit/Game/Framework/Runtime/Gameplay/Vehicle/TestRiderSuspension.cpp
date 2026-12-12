@@ -75,20 +75,20 @@ SW_TEST_CASE( RiderSuspensionTest, ImpulsesWhileSuspendedAreDropped )
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
     RiderSuspensionRig rig;
     rig._manager.beginPlay();
-    rig._manager.update( kRiderFrame );
+    rig._manager.update( GameSeconds{ kRiderFrame } );
     {
         const Subscription suspension = rig._pController->suspend();
         for ( int32 frame = 0; frame < 30; ++frame )
         {
             rig._pController->launch( float3{ 0.0f, 20.0f, 0.0f } );
             rig._pController->addRootMotionDisplacement( float3{ 0.5f, 0.0f, 0.0f } );
-            rig._manager.update( kRiderFrame );
+            rig._manager.update( GameSeconds{ kRiderFrame } );
         }
     }
     const float3 before = rig._pController->getWorldPosition();
     for ( int32 frame = 0; frame < 4; ++frame )
     {
-        rig._manager.update( kRiderFrame );
+        rig._manager.update( GameSeconds{ kRiderFrame } );
     }
     const float3 after = rig._pController->getWorldPosition();
     SW_EXPECT_NEAR( before._x, after._x, 1.0e-3f );
@@ -102,15 +102,15 @@ SW_TEST_CASE( RiderSuspensionTest, MotionResettingTeleportClearsTheWalkVelocity 
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
     RiderSuspensionRig rig;
     rig._manager.beginPlay();
-    rig._manager.update( kRiderFrame );
+    rig._manager.update( GameSeconds{ kRiderFrame } );
     CharacterMoveState state = rig._pMovement->getState();
     state._velocity          = float3{ 7.0f, 0.0f, 0.0f };
     rig._pMovement->setState( state );
     rig._pController->teleportTo( float3{ 10.0f, 0.0f, 0.0f } );
-    rig._manager.update( kRiderFrame );
+    rig._manager.update( GameSeconds{ kRiderFrame } );
     SW_EXPECT_TRUE( rig._pMovement->getHorizontalVelocity()._x > 4.0f ); // 이어 간다(감속만 한다)
     rig._pController->teleportTo( float3{ 20.0f, 0.0f, 0.0f }, TeleportType::ResetPhysics );
-    rig._manager.update( kRiderFrame );
+    rig._manager.update( GameSeconds{ kRiderFrame } );
     SW_EXPECT_NEAR( 0.0f, rig._pMovement->getHorizontalVelocity()._x, 1.0e-4f );
     rig._manager.endPlay();
 }
@@ -124,7 +124,7 @@ SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
     (void)pRider->addComponent<RigidBodyComponent>();
     rig._manager.beginPlay();
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
-    rig._manager.update( kRiderFrame ); // 붙인 컴포넌트가 시작한다
+    rig._manager.update( GameSeconds{ kRiderFrame } ); // 붙인 컴포넌트가 시작한다
     SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, true ) );
     SW_EXPECT_TRUE( rig._pController->isSuspended() );
     SW_EXPECT_TRUE( rig._pSeat->isFree() );
@@ -134,7 +134,7 @@ SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
     HealthChangedEvent revived{};
     revived._kind = HealthChangeKind::Reset;
     pFall->onHealthChanged( revived );
-    rig._manager.update( kRiderFrame );
+    rig._manager.update( GameSeconds{ kRiderFrame } );
     SW_EXPECT_FALSE( rig._pController->isSuspended() );
     rig._manager.endPlay();
 }

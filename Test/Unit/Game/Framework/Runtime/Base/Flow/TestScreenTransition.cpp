@@ -55,8 +55,8 @@ namespace
         while ( transition.fade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
         {
             clock.advance( sw::Duration::fromMilliseconds( wallStepMilliseconds + static_cast<int64>( frameCount % 3 ) * 7 ) );
-            const FrameTime frame = frameClock.advance( timeScale, fixedFrameDelta );
-            transition.update( frame._unscaledDeltaTime );
+            const FrameTime frame = frameClock.advance( timeScale, RealSeconds{ fixedFrameDelta } );
+            transition.update( frame._unscaledDeltaTime.count() );
             ++frameCount;
         }
         return frameCount;

@@ -38,7 +38,7 @@ namespace sw
         SceneValidationIssuesSubsystem& operator=( const SceneValidationIssuesSubsystem& ) = delete;
 
         /** @brief 프레임마다 할 일이 없습니다(결과는 검증하는 쪽이 바꾼다). */
-        void update( float32 deltaTime ) override;
+        void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비울 때 결과도 버립니다. */
         void onSceneCleared() override;
 

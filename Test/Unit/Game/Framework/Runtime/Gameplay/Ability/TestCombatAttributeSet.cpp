@@ -456,7 +456,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         fatalCountInTick  = fatalCount;
         damageCountInTick = damageEventCount;
     } );
-    rig._manager.update( 1.0f / 60.0f );
+    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( 0u, fatalCountInTick );
     SW_EXPECT_EQUAL( 0u, damageCountInTick );
@@ -483,7 +483,7 @@ SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesA
         AbilitySystemComponent::sendGameplayEventToTarget( rig._pAbilities, payload._eventTag, payload );
         eventCountInTick = rig._listEventTag.size();
     } );
-    rig._manager.update( 1.0f / 60.0f );
+    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( size_t( 0 ), eventCountInTick );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listEventTag.size() );

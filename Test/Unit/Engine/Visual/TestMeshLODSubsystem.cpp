@@ -182,7 +182,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
         listExpected.push_back( MeshLODSubsystem::selectNextLOD( *mesh, *allowedError, pMesh->getLODIndex() ) );
     }
 
-    lodSystem.update( 0.0f );
+    lodSystem.update( GameSeconds{ 0.0f } );
 
     unordered_set<uint32> uniqueSetLOD;
     for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
@@ -227,7 +227,7 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
 
     MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
     lodSystem.setViews( vector<LODView>{ TestMeshLODSystemInternal::makeView() } );
-    lodSystem.update( 0.0f );
+    lodSystem.update( GameSeconds{ 0.0f } );
     const uint32 picked = pMesh->getLODIndex();
     SW_REQUIRE_TRUE( picked + 1 < mesh->getLODCount() ); // 가장 거친 단계가 아니어야 판정이 뜻을 가진다
 
@@ -235,7 +235,7 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
     SW_EXPECT_FALSE( lodSystem.hasViews() );
     SW_EXPECT_FALSE( lodSystem.computeAllowedError( *pMesh ).has_value() ); // 무한이 아니라 값 없음 — 무한이면 고르는 쪽이 가장 거친 단계로 간다
     SW_EXPECT_TRUE( lodSystem.needsCPUSelection() );
-    lodSystem.update( 0.0f );
+    lodSystem.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( picked, pMesh->getLODIndex() );
 }
 

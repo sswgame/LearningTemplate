@@ -98,7 +98,7 @@ namespace sw
         FractureLeafShapeTableSubsystem& operator=( const FractureLeafShapeTableSubsystem& ) = delete;
 
         /** @brief 프레임마다 할 일이 없습니다. */
-        void update( float32 deltaTime ) override { (void)deltaTime; }
+        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 표를 비웁니다. 쥔 파괴물의 묶음은 그대로 살고 놓을 때 사라집니다. */
         void onSceneCleared() override { _table.clear(); }
 

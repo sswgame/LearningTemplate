@@ -90,9 +90,9 @@ SW_TEST_CASE( MarkerDocumentTest, DamageNumberExpiresWithItsDefaultLifeTime )
     SW_REQUIRE_TRUE( lifeTime > 0.0f );
     const GameObjectHandle handle = pObject->getHandle();
     manager.beginPlay();
-    manager.update( lifeTime * 0.5f );
+    manager.update( GameSeconds{ lifeTime * 0.5f } );
     SW_EXPECT_NOT_NULL( manager.resolveGameObject( handle ) );
-    manager.update( lifeTime );
-    manager.update( lifeTime );
+    manager.update( GameSeconds{ lifeTime } );
+    manager.update( GameSeconds{ lifeTime } );
     SW_EXPECT_NULL( manager.resolveGameObject( handle ) );
 }

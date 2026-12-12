@@ -54,11 +54,11 @@ namespace sw
         return true;
     }
 
-    void SceneNetLinkSubsystem::update( float32 deltaTime )
+    void SceneNetLinkSubsystem::update( GameSeconds deltaTime )
     {
         const bool bOwnsClock = isBound() && _value._pRouter->getWorldLinkSerial() == _worldLinkSerial; // 나가는 씬과 들어온 씬이 겹치는 동안 두 번 흘리지 않는다
         if ( bOwnsClock )
-            _value._pRouter->advanceWorldClock( *_value._pPeers, GameSeconds{ deltaTime } ); // 씬 서비스의 update 는 씬의 게임 시간이다
+            _value._pRouter->advanceWorldClock( *_value._pPeers, deltaTime );
     }
 
     NetClock& SceneNetLinkSubsystem::getServerClock()

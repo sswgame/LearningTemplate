@@ -154,13 +154,13 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
     restored._manager.beginPlay();
     SW_REQUIRE_TRUE( restored._pGameMode->isStarted() );
     SW_EXPECT_TRUE( restored._pRunner->getState() == DialogueRunnerState::ShowingDialogue );
-    restored._manager.update( Internal::kFrame );
+    restored._manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_TRUE( restored._pGameMode->isTalking() );
 
     // 제자리 복원(되감기): 러너가 대화를 닫은 판이면 앞 대화 상대를 버린다.
     restored._pRunner->stopDialogue();
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( gameModeBytes ) );
-    restored._manager.update( Internal::kFrame );
+    restored._manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_FALSE( restored._pGameMode->isTalking() );
 
     saved._manager.endPlay();

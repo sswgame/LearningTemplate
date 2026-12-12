@@ -45,7 +45,7 @@ namespace
             pWalker->addComponent<PawnComponent>()->setAutoPossess( PawnAutoPossess::None );
             _pMovement = pWalker->addComponent<CharacterMovementComponent>();
             _manager.beginPlay();
-            _manager.update( 1.0f / 60.0f ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
+            _manager.update( GameSeconds{ 1.0f / 60.0f } ); // 첫 물리 프레임이 캐릭터 · 바디를 짓는다
             _pMovement->setNetDriven( true );
             _state = _pMovement->getState();
         }

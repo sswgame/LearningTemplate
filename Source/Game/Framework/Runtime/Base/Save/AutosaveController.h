@@ -151,7 +151,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( const AutosaveRules& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad );
         /** @brief 플레이 시간을 넘기고(간격 저장), 쌓인 요청을 막기가 없을 때 하나로 저장합니다. 게임 업데이트에서 부릅니다. */
-        void update( float32 deltaTime );
+        void update( GameSeconds deltaTime );
 
         /** @brief 자동 저장을 요청합니다. 그 까닭이 정책에서 꺼져 있으면 무시합니다. 다음 `update` 가 저장합니다. */
         void requestSave( AutosaveTrigger trigger, const hashed_string& label = hashed_string{} );
