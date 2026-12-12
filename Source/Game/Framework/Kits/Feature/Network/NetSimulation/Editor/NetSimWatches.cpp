@@ -38,15 +38,6 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool tryGetTick( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const NetSimEditorSubsystem* pSession = findRunningSession();
-                if ( pSession == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pSession->getHarness()->getTick() );
-                return true;
-            }
-
             /** @brief 서버 하나와 살아 있는 클라이언트의 합입니다. */
             [[nodiscard]] static bool tryGetWorldCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -192,7 +183,6 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorNetSimRunning, "Editor.NetSimRunning", "1 while the In process tab runs a one-process play session", &NetSimAutomationInternal::tryGetRunning, Simulation );
-    SW_AUTOMATION_WATCH( editorNetSimTick, "Editor.NetSimTick", "Fixed steps the one-process harness has run (no value while no session runs)", &NetSimAutomationInternal::tryGetTick, Simulation );
     SW_AUTOMATION_WATCH( editorNetSimWorldCount, "Editor.NetSimWorldCount", "Worlds of the one-process play session: the server plus the live clients", &NetSimAutomationInternal::tryGetWorldCount, Simulation );
     SW_AUTOMATION_WATCH( editorNetSimInputFocus, "Editor.NetSimInputFocus", "World that takes the human input in the one-process play session (0 server, N client, -1 none)",
                          &NetSimAutomationInternal::tryGetInputFocus, Simulation );

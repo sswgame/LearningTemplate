@@ -46,6 +46,7 @@ namespace sw::editor
                 , _skippedCount{ 0 }
                 , _bMarksWereEnabled{ SW_FALSE }
                 , _bStableForPending{ SW_FALSE }
+                , _bStopping{ SW_FALSE }
             {
             }
 
@@ -139,19 +140,36 @@ namespace sw::editor
             }
 
             /**
-             * @brief 시나리오 체인의 다음 단계 앞에서 끝난 실행의 결과를 비웁니다(새 프로세스처럼). 도는 실행은 둔다.
-             * @details 앞 단계(`selftests`)의 결과가 남아 Test Runner 를 다루는 단계(`testrunner`)가 통과 수 0 에서 시작하지 못했다.
+             * @brief 시나리오 체인의 다음 단계 앞에서 결과를 비우고, 아직 도는 실행은 거둡니다(새 프로세스처럼).
+             * @details 결과가 남으면 Test Runner 를 다루는 단계(`testrunner`)가 통과 수 0 에서 시작하지 못한다. 앞 단계가 시한에 걸려 실행이 남으면
+             *          그 케이스가 다음 단계 동안 패널을 열고 닫아 뒤 단계가 지고, 남은 케이스의 실패 줄이 뒤 단계의 로그 게이트에 걸린다(cdc2a5d054 의 selftests → sequencerplayback · shadingpathview · shadowcascadeview).
+             *          언리얼 Automation 도 테스트가 시한에 걸리면 남은 latent command 를 버린다. 거두는 동안 실행기가 알리는 남은 케이스는 기록하지 않는다 — 앞 단계는 이미 시간 초과로 졌다.
              */
             void resetToFreshEditor() override
             {
-                if ( _pRun == nullptr )
-                    _listResult.clear();
+                if ( _pRun != nullptr )
+                {
+                    SW_LOG_INFO_ID( "EditorSelfTest.RunCancelled", "앞 단계가 남긴 에디터 자체 테스트 실행을 거둔다(%#)", describeProgress().c_str() );
+                    // 도중인 케이스의 프로브 상태는 여기(호스트 스레드)서 놓는다. 실행기 스레드는 맡긴 본문을 기다리는 중이라 지금 만지지 않고,
+                    // 그대로 두면 컨텍스트가 실행기 스레드에서 사라지며 프로브 소멸자가 호스트 쪽 콜백 · 등록을 그 스레드에서 되돌린다(`TestStepContext::clearTestState`).
+                    if ( test::TestStepContext* pContext = test::findRunningStepContext() )
+                        pContext->clearTestState();
+                    _bStopping = SW_TRUE;
+                    _pRun.reset(); // 소멸자가 남은 본문을 부르지 않고 실행기 스레드를 끝까지 보낸 뒤 합류한다
+                    _bStopping = SW_FALSE;
+                    _stabilityWait.reset();
+                    _bStableForPending = SW_FALSE;
+                    (void)EditorAutomationMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
+                }
+                _listResult.clear();
             }
 
         private:
             /** @brief 케이스 판정 하나를 결과 목록과 로그에 남깁니다(실행기의 케이스 줄 꼴). 실패는 오류 로그라 `[Error]` 를 세는 쪽도 본다. */
             void recordResult( const test::TestCaseResult& caseResult )
             {
+                if ( _bStopping == SW_TRUE )
+                    return; // 거두는 중이다(`resetToFreshEditor`) — 실행기 스레드가 부르지만 이 스레드는 합류를 기다리므로 깃발을 함께 만지지 않는다
                 if ( caseResult._bSkipped )
                 {
                     ++_skippedCount; // 통과 · 실패 어느 쪽으로도 세지 않는다(실행기가 까닭을 찍는다)
@@ -207,6 +225,7 @@ namespace sw::editor
             uint32                             _skippedCount;
             uint8                              _bMarksWereEnabled : 1; ///< 시작 전 레이블 기록 상태(끝나면 되돌린다)
             uint8                              _bStableForPending : 1; ///< 맡긴 본문 앞의 정지 대기를 마쳤다(`WaitStable` 본문을 두 번 기다리지 않는다)
+            uint8                              _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)
         };
     } // namespace
 } // namespace sw::editor
