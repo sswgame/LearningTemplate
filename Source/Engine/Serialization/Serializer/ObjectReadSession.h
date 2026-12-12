@@ -77,7 +77,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 읽기 한 번(최상위 객체와 그 안쪽 객체 · 컨테이너)이 모으는 orphan 의 상한입니다. 개수는 목록 원소, 바이트는 원문(바이너리 · 글 · 적힌 이름)의 합이다.
-         * @details 중첩은 세지 않는다(문서 입구 `XMLDocument::kMaxDepth` · JSON 파서가 묶는다). 몇 바이트짜리 모르는 칸 하나가 큰 orphan 항목이 되므로 개수를 따로 묶는다.
+         * @details 중첩은 세지 않는다(XML · JSON 문서 입구가 `ReadLimits::kMaxDocumentDepth` 로 묶는다). 몇 바이트짜리 모르는 칸 하나가 큰 orphan 항목이 되므로 개수를 따로 묶는다.
          *          개수 상한은 `appendOrphan` 의 바이트 셈(더할 때마다 목록 전체)이 상한 개수에서도 수백만 번 덧셈에 그치게 정했다.
          */
         static constexpr ReadLimits kOrphanLimits{ 4096, uint64{ 64 } << 20, 0 };

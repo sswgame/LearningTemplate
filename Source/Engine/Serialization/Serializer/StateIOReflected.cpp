@@ -191,8 +191,8 @@ namespace sw
             static void appendCanonical( const TypeRegistry& registry, const TypeInfo& type, const bool bStateRoleOnly, const uint32 depth, string& inoutCanonical,
                                          ValidationContext* pContext )
             {
-                if ( depth > constant::reflection::kMaxParentChainDepth )
-                    reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kMaxParentChainDepth );
+                if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
+                    reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
                     if ( isCarried( prop, bStateRoleOnly ) == false )
@@ -375,7 +375,7 @@ namespace sw
         using Internal               = StateIOReflectedInternal;
         using LeafKind               = Internal::LeafKind;
         const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
-        if ( depth > constant::reflection::kMaxParentChainDepth )
+        if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
         {
             fail();
             return;

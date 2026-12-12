@@ -8,6 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -113,7 +114,7 @@ namespace sw
      * @brief `<LootCatalog><Table id="wolf" rolls="1" rollsMax="2" none="10"><Entry item="pelt" weight="10" min="1" max="2"/><Entry table="gems" weight="1"/>
      *        <Always item="meat" chance="0.75"/></Table></LootCatalog>` 를 읽고 굴립니다.
      * @details 결과는 `ItemStackList` 에 추가하며 같은 아이템은 합친다. 통화 줄(`<Entry currency="Coins" min="5" max="10"/>`)은 지갑에 더한다.
-     *          테이블 안의 테이블은 8 단계까지만 따라간다. 서로를 참조하는 테이블에서 멈추기 위해서다.
+     *          테이블 안의 테이블은 `kDepthLimits` 깊이까지만 따라간다. 서로를 참조하는 테이블에서 멈추기 위해서다.
      *          난수는 부르는 쪽이 넘긴다. 시드가 같으면 같은 전리품이 나오므로 리플레이와 테스트에 쓸 수 있다.
      */
     class SW_GAME_API LootCatalog : public GameCatalog<LootTableDef, XMLCatalog<LootCatalog>>
@@ -128,7 +129,8 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `LootCatalog.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDef kAssetType{ "LootCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        static constexpr int32 kMaxDepth = 8;
+        /** @brief 테이블 안의 테이블을 따라가는 깊이 상한입니다(뿌리 테이블이 깊이 0). 서로를 참조하는 테이블에서 멈춘다. */
+        static constexpr ReadLimits kDepthLimits = ReadLimits::depthOnly( 8 );
         /**
          * @brief 굴리기 한 번이 판정하는 줄(항상 주는 항목 · 뽑기 한 번)의 상한입니다. 넘으면 오류를 남기고 거기서 멈춥니다.
          * @details 깊이 상한만으로는 서로를 부르는 표의 굴림 수가 깊이만큼 거듭제곱으로 불어 게임 스레드가 멈춘다(`rolls="100"` 이면 100^8). 쓰는 표는 굴림 수가 한 자리다.
@@ -169,11 +171,11 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTable( const XMLNode& node, ValidationContext& context );
         bool                         rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
-        void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const;
-        void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const;
+        void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
+        void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
         /** @brief 안쪽 표로 들어갈 때마다 @p inoutSteps 를 하나 쓴다. 굴리기와 같은 까닭(서로 부르는 표가 깊이만큼 거듭제곱으로 분다)이다. */
-        float32 computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const;
-        float32 computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const;
+        float32 computeEntryChance( const LootEntry& entry, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const;
+        float32 computeTableChance( const LootTableDef& table, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<LootCatalog>::acquire` 로 한 벌을 받습니다. */

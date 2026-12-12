@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -39,16 +40,16 @@ namespace sw
         static void fillLayoutSchemaFacts( CXCursor cursor, CXType fieldType, ParsedPropertyInfo& prop, const ParserSession& session );
 
     private:
-        static constexpr int32 kMaxLayoutTypeDepth = 4;
-        static bool            isLayoutIntegerKind( CXTypeKind kind ) noexcept;
-        static bool            isLayoutPointerKind( CXTypeKind kind ) noexcept;
+        static constexpr ReadLimits kLayoutTypeLimits = ReadLimits::depthOnly( 4 ); ///< 컨테이너 원소로 내려가는 중첩 상한
+        static bool                 isLayoutIntegerKind( CXTypeKind kind ) noexcept;
+        static bool                 isLayoutPointerKind( CXTypeKind kind ) noexcept;
         /** @brief 열거형 선언에서 열거자 · `ENUM( Count, Flags )` 를 읽습니다. 다른 헤더의 열거형이면 그 헤더의 수집이 애노테이션 오류를 알립니다. */
         static shared_ptr<ParsedLayoutEnum> collectLayoutEnum( CXCursor declaration, const ParserSession& session );
         /**
          * @brief 필드(또는 원소) 타입 하나를 분류합니다. 컨테이너는 원소를 재귀로 분류합니다.
          * @param type 사용자 별칭을 벗긴 선언 타입
          */
-        static shared_ptr<ParsedLayoutType> classifyLayoutType( CXType type, const ParserSession& session, int32 depth );
+        static shared_ptr<ParsedLayoutType> classifyLayoutType( CXType type, const ParserSession& session, uint32 depth );
     };
 
     shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::makeIneligibleLayoutType( shared_ptr<ParsedLayoutType> type, const string_view reason )
@@ -91,12 +92,12 @@ namespace sw
         return result;
     }
 
-    shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::classifyLayoutType( const CXType type, const ParserSession& session, const int32 depth )
+    shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::classifyLayoutType( const CXType type, const ParserSession& session, const uint32 depth )
     {
         shared_ptr<ParsedLayoutType> result    = make_shared<ParsedLayoutType>();
         const CXType                 canonical = clang_getCanonicalType( type );
         result->_typeName                      = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( type ) ) );
-        if ( depth > kMaxLayoutTypeDepth )
+        if ( kLayoutTypeLimits.allowsDepth( depth ) == false )
             return makeIneligibleLayoutType( result, "containers nested too deeply" );
 
         const CXTypeKind kind = canonical.kind;

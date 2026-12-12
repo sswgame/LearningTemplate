@@ -742,11 +742,8 @@ namespace sw
 
             static void gatherNode( const XMLNode& node, string_view originName, TextGatherer& gatherer, uint32 depth )
             {
-                if ( depth > 64 )
-                {
-                    gatherer.addIssue( originName, "XML is nested deeper than 64 levels - the deeper text was not gathered", LogLevel::Error );
+                if ( gatherer.allowsXMLDepth( originName, depth ) == false )
                     return;
-                }
                 const utf8*     pName = node.getName();
                 const TypeInfo* pType = StringUtil::isNullOrEmpty( pName ) ? nullptr : editor::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) );
                 if ( pType != nullptr )
@@ -912,6 +909,16 @@ namespace sw
         issue._location        = string( location );
         issue._message         = string( message );
         issue._severity        = severity;
+    }
+
+    bool TextGatherer::allowsXMLDepth( string_view location, uint32 depth )
+    {
+        if ( kXMLLimits.allowsDepth( depth ) )
+            return true;
+        StringBuilder<constant::buffer::kMax128> message;
+        message.appendFormat( "XML is nested deeper than %# levels - the deeper text was not gathered", kXMLLimits._maxDepth );
+        addIssue( location, message.view(), LogLevel::Error );
+        return false;
     }
 
     TextGatherReport TextGatherer::mergeInto( SourceStringTable& inoutGatherTable, const vector<const SourceStringTable*>& listOtherTable ) const

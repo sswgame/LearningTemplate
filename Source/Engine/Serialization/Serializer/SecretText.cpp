@@ -5,6 +5,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -30,13 +31,13 @@ namespace sw
         struct SecretShapeInternal
         {
             /** @brief 들어가는 구조체 깊이의 상한입니다. 컨테이너로 자기를 품는 형식에서 끝없이 돌지 않게 한다. */
-            static constexpr int32 kMaxScanDepth = 16;
+            static constexpr ReadLimits kScanLimits = ReadLimits::depthOnly( 16 );
 
-            [[nodiscard]] static bool hasSecret( const hashed_string& typeName, const SerializeContext& context, const int32 depth )
+            [[nodiscard]] static bool hasSecret( const hashed_string& typeName, const SerializeContext& context, const uint32 depth )
             {
                 if ( SecretShape::isSecretType( typeName ) )
                     return true;
-                const TypeInfo* const pNested = depth < kMaxScanDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
+                const TypeInfo* const pNested = depth < kScanLimits._maxDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
                 if ( pNested == nullptr )
                     return false;
                 for ( const PropertyInfo& nestedProp : pNested->getPropertiesWithBase() )
@@ -47,7 +48,7 @@ namespace sw
                 return false;
             }
 
-            [[nodiscard]] static bool hasSecret( const PropertyInfo& prop, const SerializeContext& context, const int32 depth )
+            [[nodiscard]] static bool hasSecret( const PropertyInfo& prop, const SerializeContext& context, const uint32 depth )
             {
                 if ( prop._bIsContainer == SW_FALSE )
                     return hasSecret( prop._typeName, context, depth );

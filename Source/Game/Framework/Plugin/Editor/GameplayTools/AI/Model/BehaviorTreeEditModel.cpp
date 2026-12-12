@@ -131,7 +131,7 @@ namespace sw::editor
             const BehaviorTreeEditNode* pParent = find( parentID );
             if ( pParent == nullptr || canHoldChild( *pParent ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the parent does not exist or cannot take a child" } );
-            if ( getDepth( parentID ) + 1 > BehaviorTreeNames::kMaxDepth )
+            if ( BehaviorTreeNames::kDepthLimits.allowsDepth( getDepth( parentID ) + 1 ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the node would be nested too deep" } );
         }
 
@@ -239,7 +239,7 @@ namespace sw::editor
         }
         if ( canHoldChild( *pNewParent ) == false )
             return false;
-        if ( getDepth( newParentID ) + 1 + getSubtreeHeight( id ) > BehaviorTreeNames::kMaxDepth )
+        if ( BehaviorTreeNames::kDepthLimits.allowsDepth( getDepth( newParentID ) + 1 + getSubtreeHeight( id ) ) == false )
             return false;
         detachFromParent( *pNode );
         pNode->_parent = newParentID;
@@ -364,7 +364,7 @@ namespace sw::editor
             error.appendDetail( " (known: " ).appendDetail( BehaviorTreeNames::joinNodeTypeNames() ).appendDetail( ")" );
             return unexpected( error );
         }
-        if ( depth > BehaviorTreeNames::kMaxDepth )
+        if ( BehaviorTreeNames::kDepthLimits.allowsDepth( depth ) == false )
             return unexpected( Internal::makeNodeError( node, "The node is nested too deep" ) );
         const bool bLeaf = BehaviorTreeNames::isLeaf( type );
         if ( bLeaf && node.findChild().isValid() )
@@ -538,7 +538,7 @@ namespace sw::editor
         const BehaviorTreeEditNode* pParent = find( parentID );
         if ( pParent == nullptr || canHoldChild( *pParent ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "That node cannot take a child here (a leaf, or a decorator that already has one)" } );
-        if ( getDepth( parentID ) + 1 + pasted.getSubtreeHeight( pasted._rootID ) > BehaviorTreeNames::kMaxDepth )
+        if ( BehaviorTreeNames::kDepthLimits.allowsDepth( getDepth( parentID ) + 1 + pasted.getSubtreeHeight( pasted._rootID ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Pasting there would pass the depth limit" } );
         const uint32    newID     = graftSubtree( pasted, pasted._rootID, parentID );
         vector<uint32>& listChild = find( parentID )->_listChild;

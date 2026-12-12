@@ -169,10 +169,10 @@ SW_TEST_CASE( ConditionExprTest, InvalidTextFailsToCompile )
     SW_EXPECT_FALSE( bare.has_value() );
     SW_EXPECT_FALSE( bare.has_value() == false && bare.error().detail().empty() );
 
-    string deep( static_cast<size_t>( ConditionExpr::kMaxDepth ) + 1, '!' );
+    string deep( static_cast<size_t>( ConditionExpr::kDepthLimits._maxDepth ) + 1, '!' );
     deep += "x";
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( deep, expr, XTestUtil::getNames() ).has_value() );
-    string notTooDeep( static_cast<size_t>( ConditionExpr::kMaxDepth ) - 2, '!' );
+    string notTooDeep( static_cast<size_t>( ConditionExpr::kDepthLimits._maxDepth ) - 2, '!' );
     notTooDeep += "x";
     SW_EXPECT_TRUE( ConditionExpr::tryCompile( notTooDeep, expr, XTestUtil::getNames() ).has_value() );
 }

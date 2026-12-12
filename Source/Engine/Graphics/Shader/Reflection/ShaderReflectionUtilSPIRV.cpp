@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -211,7 +212,7 @@ namespace sw
                 uint64 computeWorkgroupBytes( uint32 typeID, uint32 depth ) const
                 {
                     const auto it = _mapType.find( typeID );
-                    if ( it == _mapType.end() || depth > kMaxTypeDepth )
+                    if ( it == _mapType.end() || kTypeLimits.allowsDepth( depth ) == false )
                         return 0;
                     const SPIRVType& type = it->second;
                     switch ( type._kind )
@@ -397,7 +398,7 @@ namespace sw
             };
 
             /** @brief 타입 사슬(벡터 → 성분, 배열 → 원소)을 따라가는 깊이의 상한입니다. 고리를 이룬 깨진 모듈에서 재귀가 스택을 넘기지 않게 한다. */
-            static constexpr uint32 kMaxTypeDepth = 16;
+            static constexpr ReadLimits kTypeLimits = ReadLimits::depthOnly( 16 );
             /** @brief 4 바이트 칸 하나로 읽는 성분의 비트 폭입니다. 다른 폭(16 · 64)의 성분은 수 종류를 `Unknown` 으로 낸다. */
             static constexpr uint32 kCellScalarBits = 32;
 
@@ -413,7 +414,7 @@ namespace sw
                 outVariable._rows    = 1;
                 outVariable._columns = 1;
                 auto it              = mapType.find( typeID );
-                if ( it == mapType.end() || depth > kMaxTypeDepth )
+                if ( it == mapType.end() || kTypeLimits.allowsDepth( depth ) == false )
                     return;
 
                 const SPIRVType& spirvType = it->second;

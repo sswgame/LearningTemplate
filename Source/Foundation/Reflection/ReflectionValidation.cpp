@@ -48,7 +48,7 @@ namespace sw
              */
             static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, const uint32 depth )
             {
-                if ( DataValidator::getEntries().getItems().empty() || depth > constant::reflection::kMaxValueDepth )
+                if ( DataValidator::getEntries().getItems().empty() || constant::reflection::kValueLimits.allowsDepth( depth ) == false )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
@@ -125,7 +125,7 @@ namespace sw
              */
             static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver, const bool bReadOnly, const uint32 depth )
             {
-                if ( depth > constant::reflection::kMaxValueDepth )
+                if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
@@ -158,11 +158,11 @@ namespace sw
                 const bool bHasAny = bReadOnly ? type.hasReadValidator() : hasAnyValidator( type, registry );
                 if ( pInstance == nullptr || bHasAny == false )
                     return 0;
-                if ( depth > constant::reflection::kMaxValueDepth )
+                if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
                 {
                     context.setScope( type._fullyQualifiedName, hashed_string{} );
                     context.addError( "Reflection.ValueNestingTooDeep", "Validation of '%#' went deeper than %# nested values - the rest of this value is not validated",
-                                      type._fullyQualifiedName.c_str(), constant::reflection::kMaxValueDepth );
+                                      type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
                     return 1;
                 }
                 const size_t issueCountBefore = context.getIssues().size();

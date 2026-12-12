@@ -423,7 +423,7 @@ SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
 }
 
 /**
- * @brief [UIDocumentTest] 만들기: 문서마다 깊이 상한 안이어도 조각을 이은 트리나 붙일 패널의 깊이까지 더한 트리가 `Widget::kMaxTreeDepth` 를 넘으면 거절한다.
+ * @brief [UIDocumentTest] 만들기: 문서마다 깊이 상한 안이어도 조각을 이은 트리나 붙일 패널의 깊이까지 더한 트리가 `Widget::kTreeLimits` 깊이를 넘으면 거절한다.
  *        트리 재귀(스타일 · 레이아웃 · 그리기 · 포커스 탐색)가 스택을 다 쓰지 않게 만들 때 막는다.
  */
 SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
@@ -443,7 +443,7 @@ SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
         xml += "</UIDocument>";
         return xml;
     };
-    constexpr uint32 kHalf = Widget::kMaxTreeDepth / 2 + 1; // 둘을 이으면 상한을 넘고, 하나씩은 상한 안이다
+    constexpr uint32 kHalf = Widget::kTreeLimits._maxDepth / 2 + 1; // 둘을 이으면 상한을 넘고, 하나씩은 상한 안이다
 
     UIDocumentCacheSubsystem cache;
     cache.registerMemoryDocument( "engine/ui/deep.ui.xml", makeNested( kHalf, "" ) );
@@ -457,6 +457,6 @@ SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
     UIDocumentAsset shallow;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "" ), "engine/ui/shallow.ui.xml", AssetComposeContext::forDocument(), shallow ).has_value() );
     SW_EXPECT_TRUE( shallow.instantiate( cache, AssetTagSet{}, listBinding, 0 ).has_value() );
-    error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, listBinding, Widget::kMaxTreeDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
+    error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, listBinding, Widget::kTreeLimits._maxDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
     SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
 }

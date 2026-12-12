@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -38,7 +39,7 @@ namespace sw
         /** @brief 자식이 정확히 하나인 종류(반전 · 성공 강제 · 반복 · 쿨다운 · 시간 제한 · 블랙보드 조건)입니다. */
         static bool isDecorator( BehaviorNodeKind type );
         /** @brief 중첩 깊이 상한입니다. 손으로 쓴 트리가 이보다 깊을 일이 없다 - 깨진 파일이 스택을 먹지 않게 한다(편집기도 이 깊이까지만 더한다). */
-        static constexpr uint32 kMaxDepth = 32;
+        static constexpr ReadLimits kDepthLimits = ReadLimits::depthOnly( 32 );
     };
 } // namespace sw
 

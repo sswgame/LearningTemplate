@@ -25,6 +25,14 @@ namespace sw
 
         /** @brief 비트 스트림(`BitReader` · `BitWriter`)의 비트 위치가 int32 라 한 스트림이 담는 바이트 상한입니다. 쓰기도 이 값을 넘지 않아 쓴 스트림은 늘 읽힌다. */
         static constexpr int32 kMaxBitStreamByteCount = std::numeric_limits<int32>::max() / 8;
+        /**
+         * @brief XML · JSON 문서 입구(`XMLDocument` 글 파싱 · `XMLBinary` 쿠킹본 검증 · `JSONDocument` 엄격 파싱)가 받는 중첩 깊이입니다.
+         * @details 문서를 재귀로 도는 코드(합치기 · 되살리기 · 직렬화 · 상속 합치기)가 모드 글 하나에 C 스택을 다 쓰지 않게 막는다. 자산마다 더 좁은 상한은 그 주인 형식의 `depthOnly` 값이다.
+         */
+        static constexpr uint32 kMaxDocumentDepth = 256;
+
+        /** @brief 중첩 깊이 @p maxDepth 만 묶는 입구의 상한입니다. 개수 · 바이트 칸은 0 이라 그 판정을 물으면 거절한다. */
+        [[nodiscard]] static constexpr ReadLimits depthOnly( uint32 maxDepth ) noexcept { return ReadLimits{ 0, 0, maxDepth }; }
 
         /** @brief 선언 개수가 상한 안이고, 원소 하나가 적어도 @p minElementSize 를 차지할 때 남은 @p availableSize 에 담기면 true 입니다. 할당은 이 답을 본 뒤에 한다. */
         [[nodiscard]] constexpr bool allowsCount( uint64 declaredCount, uint64 minElementSize, uint64 availableSize ) const noexcept
@@ -58,6 +66,9 @@ namespace sw
     struct WriteLimits
     {
         static constexpr int32 kMaxBitStreamBitCount = ReadLimits::kMaxBitStreamByteCount * 8;
+        /** @brief 차례로 쓰는 쓰기기(`JSONWriter` · `XMLWriter`)가 여는 중첩 깊이입니다. 고정 배열 크기라 할당하지 않는다. */
+        static constexpr uint32 kMaxWriterDepth = 32;
+        static_assert( kMaxWriterDepth <= ReadLimits::kMaxDocumentDepth, "쓰기기가 쓴 문서는 문서 입구 깊이 안이어야 다시 읽힌다" );
 
         /** @brief 지금 @p currentBitCount 비트에 @p addedBitCount 비트를 더해도 비트 스트림 상한 안이면 true 입니다. 더하지 않고 빼서 비교한다(int32 넘침). */
         [[nodiscard]] static constexpr bool canAppendBits( int64 currentBitCount, int64 addedBitCount ) noexcept

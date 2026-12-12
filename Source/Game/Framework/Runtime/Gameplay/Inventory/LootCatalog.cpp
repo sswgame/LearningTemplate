@@ -127,12 +127,12 @@ namespace sw
         return true;
     }
 
-    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const
+    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const
     {
         if ( entry._tableID.empty() == false )
         {
             const LootTableDef* pTable = find( entry._tableID );
-            if ( pTable != nullptr && depth + 1 < kMaxDepth )
+            if ( pTable != nullptr && depth + 1 < kDepthLimits._maxDepth )
                 rollTable( *pTable, random, outItems, pOutWallet, luck, depth + 1, inoutSteps );
             return;
         }
@@ -150,7 +150,7 @@ namespace sw
         outItems.addItem( entry._itemID, count );
     }
 
-    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth, RollSteps& inoutSteps ) const
+    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const
     {
         for ( const LootEntry& entry : table._listAlways )
         {
@@ -172,17 +172,17 @@ namespace sw
         }
     }
 
-    float32 LootCatalog::computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const
+    float32 LootCatalog::computeEntryChance( const LootEntry& entry, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const
     {
         if ( entry._tableID.empty() == false )
         {
             const LootTableDef* pTable = find( entry._tableID );
-            return pTable != nullptr && depth + 1 < kMaxDepth && inoutSteps.spend() ? computeTableChance( *pTable, itemID, depth + 1, inoutSteps ) : 0.0f;
+            return pTable != nullptr && depth + 1 < kDepthLimits._maxDepth && inoutSteps.spend() ? computeTableChance( *pTable, itemID, depth + 1, inoutSteps ) : 0.0f;
         }
         return entry._itemID.empty() == false && entry._itemID == itemID && entry._maxCount > 0 ? 1.0f : 0.0f; // 통화 줄은 아이템 id 가 비었다
     }
 
-    float32 LootCatalog::computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth, RollSteps& inoutSteps ) const
+    float32 LootCatalog::computeTableChance( const LootTableDef& table, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const
     {
         float32 missChance = 1.0f;
         for ( const LootEntry& entry : table._listAlways )

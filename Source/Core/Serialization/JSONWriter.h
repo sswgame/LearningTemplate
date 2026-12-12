@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Serialization/ReadLimits.h"
 
 namespace sw
 {
@@ -51,9 +52,6 @@ namespace sw
     class SW_API JSONWriter
     {
     public:
-        /** @brief 중첩 깊이 한도입니다. 고정 배열이라 할당하지 않는다. */
-        static constexpr uint32 kMaxDepth = 32;
-
         /** @brief 쓰기기가 가진 버퍼에 씁니다. 다 쓰면 `finish` 로 `JSONText` 를 꺼낸다(서명 · 전송할 페이로드). */
         explicit JSONWriter( int32 indent = -1 );
         /** @brief @p outJSON 끝에 덧붙여 씁니다. 큰 출력은 부르는 쪽이 `reserve` 해 둔다. */
@@ -132,7 +130,7 @@ namespace sw
         uint32  _capacity;
         int32   _indent;
         size_t  _writtenSize;
-        Scope   _arrScope[kMaxDepth];
+        Scope   _arrScope[WriteLimits::kMaxWriterDepth];
         uint32  _depth;
         uint8   _bAfterKey    : 1;
         uint8   _bRootWritten : 1;

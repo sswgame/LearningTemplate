@@ -575,7 +575,7 @@ namespace sw
             // 부모 이름을 따라 올라가며 바뀐 타입을 만나는지 본다. 묘비도 따라간다(해제가 내려가는 타입의 자손을 찾는다). 순환은 깊이 상한에서 끊긴다.
             const TypeInfo* pCurrent  = pInfo.get();
             bool            bAffected = ContainerUtil::contains( uniqueRoot, pCurrent );
-            for ( uint32 depth = 0; bAffected == false && depth < constant::reflection::kMaxParentChainDepth && pCurrent->_parentFQN.empty() == false; ++depth )
+            for ( uint32 depth = 0; bAffected == false && depth < constant::reflection::kParentChainLimits._maxDepth && pCurrent->_parentFQN.empty() == false; ++depth )
             {
                 pCurrent = findTypeLocked( pCurrent->_parentFQN, true );
                 if ( pCurrent == nullptr )

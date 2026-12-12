@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Serialization/ReadLimits.h"
 
 namespace sw::constant::reflection
 {
@@ -48,15 +49,15 @@ namespace sw::constant::reflection
      * @brief 부모 체인을 걸을 때의 걸음 상한입니다.
      * @details `_parentFQN` 은 코드젠이 적는 값이지만 `registerClass` 는 공개 API 라 순환(A→B→A)을
      *          막지 못합니다. 방문 목록을 힙에 만들어 막는 대신 걸음 수를 세면, 캐스트 한 번에 할당이
-     *          없고 순환이어도 여기서 멈춥니다. 실제 체인은 다섯을 넘지 않습니다.
+     *          없고 순환이어도 여기서 멈춥니다. 실제 체인은 다섯을 넘지 않습니다. 깊이 칸은 사슬 배열(`TypeChain`)의 칸 수이기도 하다.
      */
-    inline constexpr uint32 kMaxParentChainDepth = 32;
+    inline constexpr ReadLimits kParentChainLimits = ReadLimits::depthOnly( 32 );
     /**
      * @brief 값 하나를 걸을 때(구조체 값 · 시퀀스 원소로 내려가기) 중첩 깊이의 상한입니다.
      * @details 재귀 데이터(`struct Node { vector<Node> _listChild; }`)는 데이터가 깊이를 정해 상한에 닿을 수 있다. 닿으면 걷기 · 검증은 오류로 알리고 멈춘다.
-     *          조용히 끝내면 저장이 칸을 빠뜨리고 검증이 통과로 끝난다. 타입 그래프의 순환 막기(값 타입이 서로를 담는 사슬)도 이 상한을 쓴다.
+     *          조용히 끝내면 저장이 칸을 빠뜨리고 검증이 통과로 끝난다. 타입 그래프의 순환 막기(값 타입이 서로를 담는 사슬 — 상태 배치 해시 · 상태 읽기 포함)도 이 상한을 쓴다.
      */
-    inline constexpr uint32 kMaxValueDepth = 32;
+    inline constexpr ReadLimits kValueLimits = ReadLimits::depthOnly( 32 );
     /**
      * @brief 형식 하나가 (조상 포함) 내보내는 리플렉션 인터페이스(`REFLECT_INTERFACE`)의 상한입니다.
      * @details 찾기는 표를 선형으로 본다 — 상한이 작아야 컴포넌트마다 몇 칸 비교로 끝난다(언리얼 `UClass::Interfaces` 도 보통 한두 칸이다).

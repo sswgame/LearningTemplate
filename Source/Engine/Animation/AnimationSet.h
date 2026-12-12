@@ -13,6 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -86,10 +87,12 @@ namespace sw
         };
         /** @brief 이 에셋 종류입니다(등록은 `AnimationSet.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "AnimationSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
-        /** @brief `set` 사슬의 최대 길이입니다. 넘으면 오류입니다(`_base` 사슬은 `DataInheritance` 가 본다). */
-        static constexpr uint32 kMaxChainDepth = 8;
-        /** @brief 한 번 읽을 때 `set` 으로 여는 서로 다른 셋 파일의 최대 수입니다. 같은 파일은 한 번만 읽으므로 이 수가 디스크 읽기 상한입니다. */
-        static constexpr uint32 kMaxChainedSets = 64;
+        /**
+         * @brief `set` 사슬의 상한입니다. 넘으면 오류입니다.
+         * @details 깊이는 사슬의 최대 길이다(`_base` 사슬은 `DataInheritance` 가 본다). 개수는 한 번 읽을 때 `set` 으로 여는 서로 다른 셋 파일 수이고,
+         *          같은 파일은 한 번만 읽으므로 디스크 읽기 상한이기도 하다. 바이트는 셋 파일마다 문서 입구가 본다.
+         */
+        static constexpr ReadLimits kChainLimits{ 64, 0, 8 };
 
         /** @brief 이름의 클립 경로입니다(대소문자 무시). 없으면 nullptr 입니다. */
         [[nodiscard]] const string* findClipPath( const hashed_string& name ) const;

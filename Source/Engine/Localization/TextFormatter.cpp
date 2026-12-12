@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/set.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
@@ -39,7 +40,8 @@ namespace sw
         class TextFormatParser
         {
         public:
-            static constexpr uint32 kMaxDepth = 16;
+            /** @brief 분기 본문 안의 메시지 중첩 상한입니다. 번역 글이 재귀 하강 파서의 스택을 다 쓰지 않게 한다. */
+            static constexpr ReadLimits kMessageLimits = ReadLimits::depthOnly( 16 );
             /** @brief `{n, number, ::currency/USD}` 의 스켈레톤 머리입니다(ICU). 뒤가 통화 코드입니다. */
             static constexpr string_view kCurrencySkeleton = "::currency/";
 
@@ -114,7 +116,7 @@ namespace sw
              */
             bool parseMessage( uint32 depth, bool bInPlural, bool bEmit, string& outText )
             {
-                if ( depth > kMaxDepth )
+                if ( kMessageLimits.allowsDepth( depth ) == false )
                     return fail( "message nesting is too deep" );
                 string rawRun;
                 string resolvedRun;

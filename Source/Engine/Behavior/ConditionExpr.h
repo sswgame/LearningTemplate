@@ -22,6 +22,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -138,9 +139,9 @@ namespace sw
     class SW_API ConditionExpr
     {
     public:
-        static constexpr int32   kMaxDepth       = 32; ///< 괄호 · `!` 중첩 상한(잘못된 식이 스택을 다 쓰지 않게)
-        static constexpr int32   kMaxStack       = 64; ///< 평가 스택 상한. 넘는 식은 읽기 오류다
-        static constexpr float64 kEqualTolerance = 1.0e-5;
+        static constexpr ReadLimits kDepthLimits    = ReadLimits::depthOnly( 32 ); ///< 괄호 · `!` 중첩 상한(잘못된 식이 스택을 다 쓰지 않게)
+        static constexpr int32      kMaxStack       = 64;                          ///< 평가 스택 상한. 넘는 식은 읽기 오류다
+        static constexpr float64    kEqualTolerance = 1.0e-5;
 
         ConditionExpr();
 

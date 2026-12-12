@@ -174,9 +174,9 @@ namespace sw
         _bFailed      = SW_FALSE;
     }
 
-    StreamParseResult RESPParser::parseValue( size_t& inoutOffset, int32 depth, RESPValue& outValue )
+    StreamParseResult RESPParser::parseValue( size_t& inoutOffset, uint32 depth, RESPValue& outValue )
     {
-        if ( depth > kMaxNestedDepth )
+        if ( kValueLimits.allowsDepth( depth ) == false )
             return fail( "RESP value nests too deep" );
         size_t                  lineBegin  = 0;
         size_t                  lineEnd    = 0;
@@ -220,7 +220,7 @@ namespace sw
                     inoutOffset    = afterLine;
                     return StreamParseResult::Complete;
                 }
-                if ( size > kMaxBulkSize )
+                if ( kValueLimits.allowsByteCount( static_cast<uint64>( size ) ) == false ) // 여기서 size 는 0 이상이다
                     return fail( "RESP bulk string exceeds the size limit" );
                 const size_t bodyEnd = afterLine + static_cast<size_t>( size );
                 if ( _buffer.size() < bodyEnd + 2 )
@@ -243,7 +243,7 @@ namespace sw
                     inoutOffset    = afterLine;
                     return StreamParseResult::Complete;
                 }
-                if ( count > kMaxArrayCount )
+                if ( kValueLimits.allowsCounted( static_cast<uint64>( count ) ) == false ) // 여기서 count 는 0 이상이다
                     return fail( "RESP array exceeds the element limit" );
                 // 원소 하나는 적어도 표시 + CRLF 3 바이트다. 미리 잡는 수는 받은 바이트가 담을 수 있는 원소 수까지다 — 머리 한 줄 `*1048576` 이
                 // 바이트가 오기 전에 원소 2^20 개를 잡지 않는다. 원소는 읽은 만큼만 늘린다(깨진 원소 · 너무 깊은 중첩은 바이트를 기다리지 않고 오류다).

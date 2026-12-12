@@ -3,7 +3,7 @@
  * @brief RESP2 인코더와 증분 파서입니다. Valkey 와 Garnet 이 함께 지원하는 다섯 종류(`+` `-` `:` `$` `*`)만 다룹니다.
  * @details - 명령은 항상 벌크 문자열 배열로 보낸다(`*3\r\n$3\r\nSET\r\n…`). 인라인 명령은 쓰지 않는다.
  *          - 파서는 바이트가 몇 조각으로 나뉘어 와도, 한 바이트씩 와도 같은 값을 낸다. 끝나지 않은 값은 버퍼에 두고 `NeedMore` 를 반환한다.
- *          - 상한은 벌크 1 MiB, 줄 64 KiB, 배열 원소 2^20, 중첩 8이다. 넘으면 `Failed` 를 반환하고 연결을 닫는다(이후 `next` 도 Failed). 계약의 값 상한 64 KiB 보다 충분히 크다.
+ *          - 상한은 `RESPParser::kValueLimits`(벌크 바이트 · 배열 원소 · 중첩)와 `kMaxLineSize`(줄)다. 넘으면 `Failed` 를 반환하고 연결을 닫는다(이후 `next` 도 Failed). 계약의 값 상한 64 KiB 보다 충분히 크다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -11,6 +11,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Network/StreamParseResult.h"
 
@@ -87,10 +88,9 @@ namespace sw
     class SW_KIT_SERVER_API RESPParser
     {
     public:
-        static constexpr int64 kMaxBulkSize    = static_cast<int64>( constant::memory::kBytesPerMegabyte );
-        static constexpr int64 kMaxLineSize    = 64ll * 1024;
-        static constexpr int64 kMaxArrayCount  = 1 << 20;
-        static constexpr int32 kMaxNestedDepth = 8;
+        /** @brief 값 하나의 상한입니다. 개수는 배열 원소, 바이트는 벌크 문자열 하나, 깊이는 배열 중첩(맨 위 값이 0)이다. */
+        static constexpr ReadLimits kValueLimits{ 1 << 20, constant::memory::kBytesPerMegabyte, 8 };
+        static constexpr int64      kMaxLineSize = 64ll * 1024;
 
         RESPParser();
 
@@ -104,7 +104,7 @@ namespace sw
 
     private:
         /** @brief @p inoutOffset 에서 값 하나를 읽습니다. 끝나지 않았으면 NeedMore 를 반환하고 @p inoutOffset 은 그대로 둡니다. */
-        StreamParseResult parseValue( size_t& inoutOffset, int32 depth, RESPValue& outValue );
+        StreamParseResult parseValue( size_t& inoutOffset, uint32 depth, RESPValue& outValue );
         /** @brief CRLF 로 끝나는 줄 하나를 찾아 [@p outLineBegin, @p outLineEnd) 로 돌려줍니다. */
         StreamParseResult findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd );
         StreamParseResult fail( const utf8* pFailureText );

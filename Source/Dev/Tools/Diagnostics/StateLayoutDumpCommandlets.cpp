@@ -29,7 +29,7 @@ namespace sw
         {
             static void appendLayout( const TypeRegistry& registry, const TypeInfo& type, bool bStateRoleOnly, uint32 depth, string& inoutText )
             {
-                if ( depth > constant::reflection::kMaxParentChainDepth )
+                if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
                     return; // 자기를 담는 구조체 — 상태 읽기가 프로세스를 멈춘다
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {

@@ -89,7 +89,7 @@ namespace sw
     {
         if ( prepareValue() == false )
             return;
-        if ( _depth >= kMaxDepth )
+        if ( _depth >= WriteLimits::kMaxWriterDepth )
         {
             fail();
             return;
@@ -107,7 +107,7 @@ namespace sw
     {
         if ( prepareValue() == false )
             return;
-        if ( _depth >= kMaxDepth )
+        if ( _depth >= WriteLimits::kMaxWriterDepth )
         {
             fail();
             return;
