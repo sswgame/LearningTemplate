@@ -124,8 +124,9 @@ namespace sw
         UIScreen* pScreen = ui.findScreen( shop );
         if ( pScreen == nullptr || pScreen->isClosing() )
             return;
-        ShopScreen& screen = static_cast<ShopScreen&>( *pScreen );
-        if ( result != ConfirmDialogResult::Accepted || screen._pProvider == nullptr || offerIndex >= screen._listOffer.size() )
+        ShopScreen& screen      = static_cast<ShopScreen&>( *pScreen );
+        const bool  bOfferValid = screen._pProvider != nullptr && offerIndex < screen._listOffer.size();
+        if ( result != ConfirmDialogResult::Accepted || bOfferValid == false )
         {
             screen._bBusy = SW_FALSE;
             screen.rebuild();
@@ -161,7 +162,9 @@ namespace sw
     void ShopScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        if ( _pProvider != nullptr && ( _bBuilt == SW_FALSE || _pProvider->getRevision() != _shownRevision ) )
+        if ( _pProvider == nullptr )
+            return;
+        if ( _bBuilt == SW_FALSE || _pProvider->getRevision() != _shownRevision )
             rebuild();
     }
 

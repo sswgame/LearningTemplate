@@ -225,7 +225,8 @@ namespace sw
 
     void ReplayBar::onScrub( float32 value )
     {
-        if ( _bSyncing != SW_FALSE || _pReplay == nullptr || _pReplay->isPlaying() == false )
+        const bool bPlaying = _pReplay != nullptr && _pReplay->isPlaying();
+        if ( _bSyncing != SW_FALSE || bPlaying == false )
             return;
         const expected<void> sought = _pReplay->seekPlayback( static_cast<uint32>( MathUtil::max( MathUtil::round( value ), 0.0f ) ) );
         if ( sought.has_value() == false )
