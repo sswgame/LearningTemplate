@@ -94,7 +94,8 @@ namespace sw
         for ( const float3& point : listControlPoint )
         {
             // NaN 점은 길이를 NaN 으로 만들어 거리 → 매개변수 변환이 구간 번호(int32)로 NaN 을 바꾼다
-            if ( MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false || MathUtil::isFinite( point._z ) == false )
+            const bool bFinitePoint = MathUtil::isFinite( point._x ) && MathUtil::isFinite( point._y ) && MathUtil::isFinite( point._z );
+            if ( bFinitePoint == false )
                 return false;
         }
 

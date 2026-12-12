@@ -232,7 +232,8 @@ namespace sw
     void MailboxService::handleMailPresenceResult( AccountID accountID, const AccountPresenceResult& result, const MailboxNewMail& newMail )
     {
         // 계정은 찾기 결과가 아니라 맡길 때 잡은 값이다. 결과의 계정 id 는 접속해 있지 않으면 0 이라 기기 푸시가 나가지 않았다
-        if ( result.isOnline() && _presenceFinds.hasPresence() && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushName::NewMail, newMail ) )
+        const bool bOnOtherServer = result.isOnline() && _presenceFinds.hasPresence();
+        if ( bOnOtherServer && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushName::NewMail, newMail ) )
             return; // 다른 서버에 붙어 있다
         // 찾기 실패(접속 여부를 모름)도 기기 푸시로 알린다. 접속해 있었다면 한 번 더 받을 뿐이고, 알림 기록은 이미 가져와 다시 돌지 않는다
         sendOfflinePush( accountID );

@@ -57,7 +57,8 @@ namespace sw
                 const int64 rollout      = reader.readVarInt();
                 outValue._bClientVisible = reader.readBool() ? SW_TRUE : SW_FALSE;
                 // 좁히기 전에 범위를 본다. int32 로 먼저 자르면 2^32 + 100 같은 값이 100 으로 바뀌어 검사를 지난다.
-                if ( reader.hasFailed() || rollout < 0 || rollout > RemoteConfigValue::kFullRolloutPoints )
+                const bool bRolloutInRange = 0 <= rollout && rollout <= RemoteConfigValue::kFullRolloutPoints;
+                if ( reader.hasFailed() || bRolloutInRange == false )
                     return false;
                 outValue._rolloutBasisPoints = static_cast<int32>( rollout );
                 return isValidValue( outValue );

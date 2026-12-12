@@ -31,7 +31,7 @@ SW_TEST_CASE( StaticGameModuleLoaderTest, StartFailsWithoutGameInstance )
             StaticGameModuleLoader   loader{ *pLoop };
             SW_EXPECT_FALSE( loader.startGameInstance() );
         }
-        if ( pScenes != nullptr && bWasPlaying && pScenes->isWorldPlaying() == false )
+        if ( bWasPlaying && pScenes->isWorldPlaying() == false ) // bWasPlaying 이 참이면 pScenes 는 널이 아니다
             pScenes->setWorldPlaying( true );
         if ( pScenes != nullptr && bWasSaveBlock == false )
             pScenes->setSaveBlockReason( {} );

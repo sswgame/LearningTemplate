@@ -88,7 +88,8 @@ namespace sw
 
     void AIDirectorIntensityModel::update( float32 deltaTime )
     {
-        if ( _pDef == nullptr || MathUtil::isFinite( deltaTime ) == false || deltaTime <= 0.0f )
+        const bool bTimeAdvanced = MathUtil::isFinite( deltaTime ) && deltaTime > 0.0f;
+        if ( _pDef == nullptr || bTimeAdvanced == false )
             return;
         bool bCombatNow = false;
         for ( size_t index = 0; index < _pDef->_listSignal.size(); ++index )

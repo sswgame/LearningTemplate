@@ -241,7 +241,8 @@ namespace sw
                 break;
             }
         }
-        if ( _bSkillCheckPending != SW_FALSE && ( _bCompleted != SW_FALSE || hasParticipant( _skillCheckParticipant ) == false ) )
+        const bool bCheckOwnerGone = _bCompleted != SW_FALSE || hasParticipant( _skillCheckParticipant ) == false;
+        if ( _bSkillCheckPending != SW_FALSE && bCheckOwnerGone )
             context.addError( "interaction has a pending skill check for someone who is not interacting" );
     }
 

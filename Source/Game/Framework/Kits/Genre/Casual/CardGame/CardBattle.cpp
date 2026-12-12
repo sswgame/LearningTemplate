@@ -51,7 +51,8 @@ namespace sw
                     const bool       bKind = parseEffectKind( kindName, effect._kind );
                     effect._amount         = amount;
                     // 이 목록은 칸 읽기(readProperties)를 거치지 않으므로 `_amount` 의 `PROPERTY( Min )` 을 여기서 본다. 음수 공격은 상대 방어를 채운다.
-                    if ( bKind && bAmount && ConfigRangeUtil::describeRangeErrors( effect ).empty() )
+                    const bool bParsed = bKind && bAmount;
+                    if ( bParsed && ConfigRangeUtil::describeRangeErrors( effect ).empty() )
                     {
                         outListEffect.push_back( effect );
                     }
