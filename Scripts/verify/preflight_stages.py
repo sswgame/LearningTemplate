@@ -204,7 +204,7 @@ class SanitizerCpuJob(CpuFailedTestsJob):
         for run in list_run:
             log = run.output.with_suffix(".stdout.log")
             shell.announce(f"ASan {run.item}")
-            code = shell.run(run.command, log.as_posix(), folder=run.working_directory)
+            code = shell.run(run.command, log.as_posix(), folder=run.working_directory, timeout_seconds=run.timeout_seconds)   # ctest 를 거치지 않아 항목의 TIMEOUT 을 직접 건다
             if shell.options.dry_run:
                 continue
             run.result = ProcessResult(return_code=code, stdout="\n".join(read_lines(log)))

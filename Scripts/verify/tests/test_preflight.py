@@ -921,6 +921,16 @@ class TimeLimitTest(PreflightTest):
         shell.after_output = lambda: time.sleep(0.2)
         self.assertNotEqual(shell.run(["x"], "x.log"), 0)
 
+    def test_own_limit_shorter_than_stage_limit_fails_the_run(self) -> None:
+        """ctest 를 거치지 않는 실행(ASan 의 좁힌 단위)은 제 시한을 건다 — 기동에서 멈춘 App 이 단계 시한까지 갈래를 막지 않게."""
+        reset_failures(self.root)
+        shell = self.shell()
+        shell.enter_stage("cpu", "단계 1/1 cpu")
+        shell.after_output = lambda: time.sleep(0.3)
+        self.assertNotEqual(shell.run(["App.exe", "--test"], "x.log", timeout_seconds=0.05), 0)
+        self.assertEqual([(failure.kind, failure.reason) for failure in read_failures(self.root)], [("Timeout", "실행 시한 0.05 초를 넘겨 자식 프로세스 트리를 끝냈다")])
+        self.assertEqual(self.shell().run(["App.exe"], "y.log", timeout_seconds=7200), 0, "단계 시한보다 긴 실행 시한은 단계 시한이 이긴다(여기서는 넘지 않는다)")
+
 
 class MemoryJobsTest(unittest.TestCase):
     """동시 수는 코어 상한과 남은 커밋 메모리 가운데 작은 쪽이고, 추정치가 없으면 멈춘다. 메모리가 바닥나 진 줄은 따로 센다."""

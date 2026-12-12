@@ -1,5 +1,5 @@
 """
-cpu 의 ASan nogpu 범위 판정(`sanitizer_scope.decide_sanitizer_plan`) — 좁힌 단위 실행 · 닿음 상한을 넘을 때의 몫 실행 · 앞 실행의 진 ctest 이름.
+cpu 의 ASan nogpu 범위 판정(`sanitizer_scope.py`) — 좁힌 단위 실행 · 닿음 상한을 넘을 때의 몫 실행 · 앞 실행의 두 칸(진 ctest 이름 · 진 실행을 고른 파일)으로 잇기.
 
 실행: python -X utf8 Scripts/verify/tests/test_sanitizer_scope.py (CTest `Scripts.SanitizerScope`). git · ctest 를 띄우지 않는다(App 인자 표만 읽는다).
 """
@@ -9,13 +9,15 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.app_arguments import read_value  # noqa: E402
+from verify import sanitizer_scope  # noqa: E402
 from verify.affected_unit_tests import select_nearest  # noqa: E402
 from verify.changed_tests import ChangedFile, CtestItem, UnitScope  # noqa: E402
-from verify.sanitizer_scope import decide_sanitizer_plan  # noqa: E402
+from verify.sanitizer_scope import SanitizerPlan, decide_sanitizer_plan, read_sanitizer_plan  # noqa: E402
 
 OUTPUT = Path("O")
 SHARDS = [CtestItem(f"UnitTests.{index}", ("App.exe", "--test", f"--test-shard={index}/2", "-log-file=L/U.log", "--test-report=R/U.json"), "B/Bin", 600, ("nogpu",))
@@ -57,6 +59,54 @@ class SanitizerScopeTest(unittest.TestCase):
         self.assertEqual(plan.list_ctest, ())
         self.assertEqual(sorted(read_value(plan.list_run[0].command, "test-source").split(",")), ["Source/Engine/A/TestA.cpp"],
                          "map_folder 에 든 것만 싣는다(닿는 테스트는 select_unit_tests 가 map_folder 에 넣는다)")
+
+
+class ReadSanitizerPlanTest(unittest.TestCase):
+    """앞 실행의 두 칸(진 ctest 이름 · 진 실행을 고른 파일)을 범위에 어떻게 싣는가 — git · 포함 표 · ctest 는 가짜로 바꾼다."""
+
+    BASE, FAILED, HEAD = "b" * 40, "f" * 40, "h" * 40
+    NAME_STATUS = "M\tTest/Unit/Engine/A/TestA.cpp\nM\tSource/Engine/B/B.h\nM\tdocs/NEXT.md\n"
+
+    def plan(self, resume_names: tuple[str, tuple[str, ...]] | None, resume_files: tuple[str, tuple[str, ...]] | None, since: str,
+             empty: bool = False) -> tuple[SanitizerPlan, list[str]]:
+        """(범위, select_unit_scope 가 받은 바뀐 파일)."""
+        list_seen: list[str] = []
+
+        def run_git(arguments: list[str], cwd: Path) -> str:
+            return self.NAME_STATUS if arguments[1] == "--name-status" else since
+
+        def select(project_root: Path, list_changed: list[ChangedFile]) -> UnitScope:
+            list_seen.extend(changed.path for changed in list_changed)
+            return UnitScope({}, select_nearest([], {}, 1), []) if empty else make_scope()
+
+        with mock.patch.object(sanitizer_scope, "run_git_or_raise", side_effect=run_git), mock.patch.object(sanitizer_scope, "select_unit_scope", side_effect=select), \
+                mock.patch.object(sanitizer_scope, "read_ctest_items", return_value=ITEMS), mock.patch.object(sanitizer_scope, "read_verify_list", return_value=["docs/"]), \
+                mock.patch.object(sanitizer_scope, "get_main_working_tree", return_value=Path("R")):
+            return read_sanitizer_plan(Path("R"), "Ninja-Release-ASan", self.HEAD, self.BASE, resume_names, resume_files), list_seen
+
+    def test_full_does_not_touch_git(self) -> None:
+        with mock.patch.object(sanitizer_scope, "run_git_or_raise", side_effect=AssertionError("git 을 묻지 않는다")):
+            plan = read_sanitizer_plan(Path("R"), "P", self.HEAD, None, (self.FAILED, ("UnitTests.0",)), None)
+        self.assertEqual((plan.list_ctest, plan.list_run), (None, ()))
+
+    def test_without_resume_reads_every_input_change_since_base(self) -> None:
+        plan, list_seen = self.plan(None, None, "")
+        self.assertEqual(list_seen, ["Test/Unit/Engine/A/TestA.cpp", "Source/Engine/B/B.h"], "입력이 아닌 경로(_nonInputPaths)는 뺀다")
+        self.assertEqual((plan.list_ctest, [run.item for run in plan.list_run]), ((), ["UnitTests"]))
+
+    def test_failed_names_narrow_to_changes_since_the_failure_and_run_again(self) -> None:
+        plan, list_seen = self.plan((self.FAILED, ("UnitTests.1",)), None, "Source/Engine/B/B.h\n")
+        self.assertEqual(list_seen, ["Source/Engine/B/B.h"], "진 커밋 뒤 바뀐 것만 본다(진 커밋까지는 그 실행이 봤다)")
+        self.assertEqual(plan.list_ctest, ("UnitTests.1",))
+
+    def test_failed_files_stay_in_scope_without_later_changes(self) -> None:
+        plan, list_seen = self.plan(None, (self.FAILED, ("Test/Unit/Engine/A/TestA.cpp",)), "")
+        self.assertEqual(list_seen, ["Test/Unit/Engine/A/TestA.cpp"], "진 실행을 고른 파일은 그 뒤 바뀌지 않아도 다시 고른다")
+        self.assertEqual(plan.list_ctest, ())
+
+    def test_failed_names_run_even_when_nothing_is_in_scope(self) -> None:
+        plan, _ = self.plan((self.FAILED, ("UnitTests.1",)), None, "", empty=True)
+        self.assertEqual((plan.list_ctest, plan.list_run), (("UnitTests.1",), ()), "범위가 비어도 진 이름은 버리지 않는다")
 
 
 if __name__ == "__main__":
