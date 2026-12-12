@@ -177,12 +177,13 @@ namespace sw
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
             (void)services.registerBorrowed( pStateStore ); // 새 범위라 겹치지 않는다
-        api.registerService( &services );
+        const auto linkSubsystemSlots = [&api, &services]()
+        { api.registerService( &services ); };
         const auto initializeHeadless = [&api]( EditorHandle editor )
         { return api.initializeHeadless( editor ); };
         EditorHandle editor = nullptr;
         bool         bPassed{ false };
-        if ( ModuleInstanceUtil::createInstance( api, editor, initializeHeadless, nullptr, false, "Editor" ) )
+        if ( ModuleInstanceUtil::createInstance( api, editor, linkSubsystemSlots, initializeHeadless, nullptr, false, "Editor" ) )
         {
             bPassed = UnitTestRun::run( commandLine, "/Editor/", "editorApp" ); // 에디터 모듈은 모두 `Editor/` 폴더다(확장 · 플러그인도)
             api.requestBackgroundStop( editor );

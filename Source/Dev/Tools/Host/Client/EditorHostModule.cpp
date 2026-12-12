@@ -281,9 +281,7 @@ namespace sw
     {
         if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( library, kEditorModuleSymbols, _editorAPI ) == false )
             return false;
-
-        relinkEditorSubsystems();
-
+        // 서비스 범위는 인스턴스를 만들 때 묶는다(`createEditorInstance`).
         if ( _reloadManager.registerModuleTypes( sw::config::kTargetEditorModule ) == false )
             return false;
         return _editorAPI.create != nullptr && _editorAPI.destroy != nullptr;
@@ -297,8 +295,6 @@ namespace sw
             onAfterEditorReload( _reloadManager.getModuleHandle( sw::config::kTargetEditorModule ) );
             return _editor != nullptr;
         }
-
-        relinkEditorSubsystems();
         return createEditorInstance();
     }
 
@@ -323,7 +319,9 @@ namespace sw
             RHI* const pRHI = _loop.getRHI();
             return _editorAPI.initialize( pHandle, _loop.getWindow(), pRHI != nullptr && pRHI->hasDevice() ? &pRHI->getDevice() : nullptr );
         };
-        const bool bCreated   = ModuleInstanceUtil::createInstance( _editorAPI, _editor, initializeEditor, _loop.getRHI(), true, "Editor" );
+        const auto linkEditorSubsystemSlots = [this]()
+        { relinkEditorSubsystems(); };
+        const bool bCreated   = ModuleInstanceUtil::createInstance( _editorAPI, _editor, linkEditorSubsystemSlots, initializeEditor, _loop.getRHI(), true, "Editor" );
         _bFreshEditorInstance = bCreated ? SW_TRUE : SW_FALSE;
         return bCreated;
     }

@@ -304,9 +304,7 @@ namespace sw
         _gameAPI = {};
         if ( _moduleLoader->exportGameAPITable( library, _gameAPI ) == false )
             return false;
-
-        relinkGameSubsystems();
-
+        // 서비스 범위는 인스턴스를 만들 때 묶는다(`createGameInstance`) — 내리기가 늘 풀어서 만들기마다 다시 묶어야 한다.
         if ( _moduleLoader->registerModuleTypes( sw::config::kTargetGameModule ) == false )
             return false;
         return _gameAPI.create != nullptr && _gameAPI.destroy != nullptr;
@@ -461,7 +459,6 @@ namespace sw
             return _game != nullptr;
         }
 
-        relinkGameSubsystems();
         if ( createGameInstance() == false )
             return false;
 
@@ -526,8 +523,10 @@ namespace sw
     bool GameHostLoop::createGameInstance()
     {
         // RHI 를 받은 호스트(App)는 디바이스가 있어야 만든다. 전용 서버는 RHI 가 없고 게임을 디바이스 없이 만든다.
+        const auto linkGameSubsystemSlots = [this]()
+        { relinkGameSubsystems(); };
         const auto initializeGame = [this]( void* pHandle )
         { return _gameAPI.initialize( pHandle, _pWindow ); };
-        return ModuleInstanceUtil::createInstance( _gameAPI, _game, initializeGame, _pRHI, _pRHI != nullptr, "Game" );
+        return ModuleInstanceUtil::createInstance( _gameAPI, _game, linkGameSubsystemSlots, initializeGame, _pRHI, _pRHI != nullptr, "Game" );
     }
 } // namespace sw

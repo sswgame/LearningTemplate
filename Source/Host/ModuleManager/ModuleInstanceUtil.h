@@ -88,9 +88,12 @@ namespace sw
          * @brief 바인딩한 API 표로 인스턴스를 만들고 초기화합니다(에디터 · 게임 공통). 실패하면 만든 것을 부수고 핸들을 비웁니다.
          * @p initialize 는 핸들 하나를 받아 그 모듈 종류의 초기화를 부릅니다(인자가 종류마다 다르다). @note @p bRequireDevice 면 디바이스가 없을 때 만들지 않습니다. `RHI::getDevice()` 는 널 참조를 반환하므로 묻는 것 자체가 죽는
          *       길이고, 만들어 봐야 초기화가 실패할 것이 정해져 있습니다. 전용 서버의 게임은 디바이스 없이(nullptr) 만듭니다.
+         * @p linkSubsystemSlots 는 모듈에 호스트 서비스 범위를 묶는다(표의 `registerService`). `destroyInstance` 가 늘 묶기를 풀므로 만들 때마다 다시 묶어야 한다 —
+         * 인자로 받아 묶지 않고 만드는 길(게임 재시작이 그랬다: 새 게임이 범위 없이 엔진 폴백 창구로 돌았다)을 없앤다.
          */
-        template <typename TAPI, typename TInitialize>
-        [[nodiscard]] static bool createInstance( const TAPI& api, InstanceHandleOf<TAPI>& pOutHandle, const TInitialize& initialize, RHI* pRHI, bool bRequireDevice, const utf8* pModuleLabel )
+        template <typename TAPI, typename TLinkSubsystemSlots, typename TInitialize>
+        [[nodiscard]] static bool createInstance( const TAPI& api, InstanceHandleOf<TAPI>& pOutHandle, const TLinkSubsystemSlots& linkSubsystemSlots, const TInitialize& initialize, RHI* pRHI,
+                                                  bool bRequireDevice, const utf8* pModuleLabel )
         {
             pOutHandle            = nullptr;
             const bool bHasDevice = pRHI != nullptr && pRHI->hasDevice();
@@ -100,6 +103,7 @@ namespace sw
                 return false;
             }
 
+            linkSubsystemSlots();
             pOutHandle = api.create();
             if ( pOutHandle == nullptr )
             {
