@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -651,17 +652,13 @@ namespace sw
         // 파일마다 조상 폴더(`a/b/c.x` → `a/b` · `a`)를 한 번 색인한다 — 폴더 참조마다 파일 목록 전체를 훑지 않는다.
         for ( const string& assetID : files._setPackable )
         {
-            for ( size_t slash = assetID.rfind( '/' ); slash != string::npos && slash > 0; slash = assetID.rfind( '/', slash - 1 ) )
-            {
-                _mapPackableUnder[assetID.substr( 0, slash )].push_back( assetID );
-            }
+            PathRules::forEachAncestorFolder( assetID, [this, &assetID]( string_view folder )
+            { _mapPackableUnder[string( folder )].push_back( assetID ); } );
         }
         for ( const string& assetID : files._setExisting )
         {
-            for ( size_t slash = assetID.rfind( '/' ); slash != string::npos && slash > 0; slash = assetID.rfind( '/', slash - 1 ) )
-            {
-                _setExistingFolder.insert( assetID.substr( 0, slash ) );
-            }
+            PathRules::forEachAncestorFolder( assetID, [this]( string_view folder )
+            { _setExistingFolder.insert( string( folder ) ); } );
         }
         for ( const string& field : rules._listUnfollowedField )
         {

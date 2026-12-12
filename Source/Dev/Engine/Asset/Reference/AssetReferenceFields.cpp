@@ -13,6 +13,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -265,13 +266,9 @@ namespace sw
     void AssetIDSet::addFile( string_view assetID )
     {
         const string lowered = PathText::normalizePath( assetID ).str();
-        size_t       slash   = lowered.rfind( '/' );
-        while ( slash != string::npos && slash > 0 )
-        {
-            if ( _setFolder.insert( lowered.substr( 0, slash ) ).second == false )
-                break; // 위 폴더들은 이미 들어 있다
-            slash = lowered.rfind( '/', slash - 1 );
-        }
+        // 이미 든 폴더에서 멈춘다(그 위 폴더들도 이미 들어 있다)
+        PathRules::forEachAncestorFolder( lowered, [this]( string_view folder )
+        { return _setFolder.insert( string( folder ) ).second; } );
         _setFile.insert( lowered );
     }
 

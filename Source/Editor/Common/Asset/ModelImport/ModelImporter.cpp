@@ -18,6 +18,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -952,13 +953,13 @@ namespace sw::editor
                 const bool bMeshFile = MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
                 if ( bMeshFile && ContainerUtil::contains( uniqueFootprint, EditorFileTransaction::makeFootprint( path ) ) )
                     return true;
-                const string key = PathText::normalizePath( path ).str();
-                for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
+                bool bInside = false;
+                PathRules::forEachAncestorFolder( PathText::normalizePath( path ).view(), [&uniqueFootprint, &bInside]( string_view folder )
                 {
-                    if ( ContainerUtil::contains( uniqueFootprint, key.substr( 0, slash ) ) )
-                        return true;
-                }
-                return false;
+                    bInside = ContainerUtil::contains( uniqueFootprint, string( folder ) );
+                    return bInside == false;
+                } );
+                return bInside;
             }
 
             /** @brief 부착 메시를 옆 폴더에 쓰고 부착 표를 만듭니다(모델마다 다르므로 공용 스켈레톤이 아니라 모델 옆 파일에 든다). 쓰기에 실패하면 오류를 남기고 false 입니다. */

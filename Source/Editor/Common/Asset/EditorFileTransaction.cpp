@@ -6,6 +6,7 @@
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -142,13 +143,13 @@ namespace sw::editor
             {
                 if ( VectorUtil::contains( listKeep, EditorFileTransaction::makeFootprint( path ) ) )
                     return true;
-                const string key = PathText::normalizePath( path ).str();
-                for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
+                bool bKept = false;
+                PathRules::forEachAncestorFolder( PathText::normalizePath( path ).view(), [&listKeep, &bKept]( string_view folder )
                 {
-                    if ( VectorUtil::contains( listKeep, key.substr( 0, slash ) ) )
-                        return true;
-                }
-                return false;
+                    bKept = VectorUtil::contains( listKeep, string( folder ) );
+                    return bKept == false;
+                } );
+                return bKept;
             }
 
             /** @brief Fill 단계의 폴더 아래에서 이 트랜잭션이 만든 파일(자취 밖)입니다. 폴더가 없으면 빈 목록입니다. */

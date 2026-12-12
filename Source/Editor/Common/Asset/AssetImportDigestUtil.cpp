@@ -14,6 +14,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -749,14 +750,12 @@ namespace sw::editor
                     }
 
                     // 가장 바깥의 조상 자리(경로 구간 경계)가 사슬의 뿌리다.
-                    string      root = key;
-                    string_view parent{ key };
-                    for ( size_t slash = parent.rfind( '/' ); slash != string_view::npos; slash = parent.rfind( '/' ) )
+                    string root = key;
+                    PathRules::forEachAncestorFolder( key, [&uniqueKey, &root]( string_view parent )
                     {
-                        parent = parent.substr( 0, slash );
                         if ( uniqueKey.find( string( parent ) ) != uniqueKey.end() )
-                            root = string( parent );
-                    }
+                            root = string( parent ); // 가까운 조상부터 걸으니 마지막에 찾은 것이 가장 바깥이다
+                    } );
 
                     const auto itChain = mapRootToChain.find( root );
                     if ( itChain == mapRootToChain.end() )
@@ -987,11 +986,8 @@ namespace sw::editor
             /** @brief 남은 원본의 결과 @p importedPath 의 자리(`EditorFileTransaction::makeFootprint`)에서 그 조상 자리(`a/b/c` → `a/b` · `a`)를 모읍니다. */
             static void collectFootprintAncestors( const string& importedPath, unordered_set<string>& outUniqueAncestor )
             {
-                const string key = EditorFileTransaction::makeFootprint( importedPath );
-                for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
-                {
-                    outUniqueAncestor.insert( key.substr( 0, slash ) );
-                }
+                PathRules::forEachAncestorFolder( EditorFileTransaction::makeFootprint( importedPath ), [&outUniqueAncestor]( string_view folder )
+                { outUniqueAncestor.insert( string( folder ) ); } );
             }
 
             /**

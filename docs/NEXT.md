@@ -26,9 +26,6 @@
 라. 정적 등록 · 서브시스템 단일화
 - 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 43 곳 · DelegateSlot 23 · MulticastDelegate 82 · SubscriptionList 115 · RegistrationSlot 19)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
 
-바. 반사로 바꾸기(폴더별 병렬)
-- `Source/Dev/Game` 의 `#include "Game/…"` 는 56 파일 230 줄이다(남은 것은 디버그 섹션 · 자동화 단계 · 인자를 손으로 읽는 명령 · 여러 형식을 훑는 감시 값). 이 수를 기준선으로 두어 늘지 않게 막는다.
-
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
@@ -44,6 +41,7 @@
 - 쓰기 입구 비용을 잰다: `App -scenario=engine/automation/editor/saveroundtripcatalog.scenario.xml -EnableEditor -unattended` 를 Tracy(또는 VS 성능 프로파일러 샘플링)로 떠서 `FileWriteTarget::open`(쓰기마다 폴더 핸들 열기 + 실제 경로 읽기)과 `AutomationScratchWorkspace` 의 `allowWrite`(`canReach` · `isUnder` 의 `resolveRealPath` 최대 4 번) 몫을 본다. 걸리면 지킬 뿌리의 실제 경로를 쓰기 문을 세울 때 한 번 잡는다(쓰기 문 서명을 상태를 쥐는 델리게이트로).
 - `ctest --test-dir build/Ninja-Release -R Pack.CookedContent` 를 돌리고 모든 쿠킹에서 `PackCookNoIdentity` 0 을 본다.
 - `py -3 -m Scripts server-image` 를 돌린다.
+- `App -renderdoc` 로 뜬 dx12 · vk 캡처(`<DevCommand line="renderdoc.capture"/>`, `-unattended` 없이)에 `py -3 -m Scripts render-doc-inspect --png` 를 돌려 패스 트리 · 마지막 드로우 그림이 나오는지 본다(처음 띄울 때 qrenderdoc 분석 동의 창에 한 번 답한다).
 - 임포트 산출물을 Content 로 옮긴 뒤(커밋 05a813673e) 남은 확인: 쿠킹(`Pack.CookedContent`)과 에디터 콘텐츠 브라우저 시나리오(`contentbrowser` · `savedsearch` · `placement` · `flowedit` · `selectionsync` — `content.open game/testbed/models`)를 돌린다. 이어서 `App --gather-text` 결과를 커밋한다.
 - 슈터 적 풀링: `shooter3d_enemydeath` · `shooter3d_dismemberment` · `shooter3d_effectpool` 로 다시 꺼낸 적이 래그돌 · 절단 · 무기 · 빙의 없이 서는지 본다.
 - `impostorforest` 여유(9.1 %/10 %)가 `-scenario-backends=all` 에서 남는지 보고, 판 자기 그림자 PDO 를 머티리얼 훅으로 넣는다(`impostor.hlsl` 은 깊이를 내지 않는다).
@@ -61,12 +59,9 @@
 ## 3. 단일화
 
 - 통합 빌드 뒤 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
-- 자동 플레이 조종 동기화 4 벌과 뷰 동기화 모델 셋을 하나로 모은다.
-- 그래프 문서 기반(`EditorGraphDocumentPanelBase`)을 쓰지 않는 그래프 편집기 2 개를 옮긴다: `MaterialGraphPanel`(미리보기 패널 파생이라 두 기반이 `EditorDocumentPanel` 에서 겹친다. 미리보기를 멤버로 내리거나 미리보기 기반에 그래프 캔버스를 더한다), `GimmickGraphPanel`(문서 패널이 아니다. 문서로 열 대상부터 정한다).
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
 - 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
 - XML · JSON 문서 입구(`XMLDocument` · `JSONDocument` · `XMLBinary`)에 개수 · 바이트 상한을 `ReadLimits` 로 둔다. 가장 큰 자산을 먼저 재서 값을 정한다(메인 폴더). 파일 서빙 입구(`FileServeContentSource` · `FileServeDeviceSource`)가 소켓으로 받은 콘텐츠도 이 입구로 들어온다.
-- 조건식 컴파일 뒤 `forEachCall` 로 인자를 따로 대조하는 곳(`AssetTags::compileTest` · 지역 `compileExpr`)을 칸 형식으로 모은다(어트리뷰트 이름 등록표가 먼저 있어야 한다).
 
 ## 4. 리플레이
 
@@ -94,8 +89,6 @@
 
 ## 10. 에이전트 도구
 
-- 검증 시간을 줄인다(우선): `cpu` 의 ASan nogpu(`SanitizerCpuJob`)가 늘 `ctest -L nogpu` 전부를 돈다. `changed` 의 `select_unit_tests` · `make_unit_runs` 처럼 바뀐 파일이 닿는 단위 테스트만 ASan 프리셋으로 돌게 하고, 전부 도는 길은 `--full` 에만 남긴다. 단위 테스트가 `UnitTests.<i>` 몫으로 나뉘는 구조와 어떻게 맞추는지 먼저 정한다.
-- RenderDoc `.rdc` 를 RenderDoc 파이썬 API 로 읽는 `Scripts` 명령과 `scenario-debug` 절을 둔다. 헤드리스 파이썬 실행법은 공식 문서로 먼저 확인하고 실제 `-renderdoc` 캡처로 검증한다. 서드파티 RenderDoc MCP 는 등록하지 않는다. w-renderdoc 병합 뒤 `.git/info/exclude` 의 `Tools/RenderDoc/` 줄을 지운다.
 - 새 에이전트 정의(scout · mechanical · implementer)가 합쳐진 뒤 `scout` 를 한 번 띄워 hand-back 이 오는지 본다.
 
 ## 사용자에게 받을 것
