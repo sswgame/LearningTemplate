@@ -93,8 +93,9 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             // 아직 이름이 실리지 않은 칸일 수 있다. 슬롯을 잡는 것과 이름을 적는 것은 별개의 두 단계다.
-            const utf8* pExisting = _arrScope[index]._pName.load( std::memory_order_acquire );
-            if ( pExisting != nullptr && _arrScope[index]._pGroup == pGroup && StringUtil::equals( pExisting, pName ) )
+            const utf8* pExisting  = _arrScope[index]._pName.load( std::memory_order_acquire );
+            const bool  bSameGroup = pExisting != nullptr && _arrScope[index]._pGroup == pGroup;
+            if ( bSameGroup && StringUtil::equals( pExisting, pName ) )
                 return index;
         }
 

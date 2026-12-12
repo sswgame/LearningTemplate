@@ -231,8 +231,11 @@ namespace sw
                 size_t cursor = 0;
                 while ( cursor < cells.size() )
                 {
-                    while ( cursor < cells.size() && ( cells[cursor] == ' ' || cells[cursor] == '\n' || cells[cursor] == '\r' || cells[cursor] == '\t' ) )
+                    while ( cursor < cells.size() )
                     {
+                        const bool bBlank = cells[cursor] == ' ' || cells[cursor] == '\n' || cells[cursor] == '\r' || cells[cursor] == '\t';
+                        if ( bBlank == false )
+                            break;
                         ++cursor;
                     }
                     const size_t start = cursor;

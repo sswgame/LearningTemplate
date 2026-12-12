@@ -201,8 +201,9 @@ namespace sw
             const bool        bOrder  = clusterIndex == 0 || Internal::isTileBefore( _listCluster[clusterIndex - 1], cluster ) ||
                                 ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
             // 간선 묶음은 클러스터 순으로 빈틈없이 잇는다.
-            const bool bEdges = cluster._firstEdge == nextEdge && static_cast<uint64>( cluster._edgeCount ) <= edgeCount - nextEdge;
-            if ( bOrder == false || bEdges == false || cluster._center.isFinite() == false )
+            const bool bEdges   = cluster._firstEdge == nextEdge && static_cast<uint64>( cluster._edgeCount ) <= edgeCount - nextEdge;
+            const bool bInOrder = bOrder && bEdges;
+            if ( bInOrder == false || cluster._center.isFinite() == false )
                 return false;
             nextEdge += cluster._edgeCount;
         }
@@ -210,7 +211,8 @@ namespace sw
             return false;
         for ( const NavClusterEdge& edge : _listEdge )
         {
-            if ( edge._target >= _listCluster.size() || MathUtil::isFinite( edge._cost ) == false || edge._cost < 0.0f )
+            const bool bCostInvalid = MathUtil::isFinite( edge._cost ) == false || edge._cost < 0.0f;
+            if ( edge._target >= _listCluster.size() || bCostInvalid )
                 return false;
         }
         return true;

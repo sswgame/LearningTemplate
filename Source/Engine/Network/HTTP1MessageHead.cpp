@@ -56,9 +56,11 @@ namespace sw
                 const size_t secondSpace = firstSpace == string_view::npos ? string_view::npos : line.find( ' ', firstSpace + 1 );
                 if ( secondSpace == string_view::npos )
                     return reject( out, "malformed request line" );
-                const string_view method = line.substr( 0, firstSpace );
-                const string_view target = line.substr( firstSpace + 1, secondSpace - firstSpace - 1 );
-                if ( isToken( method ) == false || isVersion( line.substr( secondSpace + 1 ) ) == false || target.empty() || target.front() != '/' )
+                const string_view method          = line.substr( 0, firstSpace );
+                const string_view target          = line.substr( firstSpace + 1, secondSpace - firstSpace - 1 );
+                const bool        bLineShapeValid = isToken( method ) && isVersion( line.substr( secondSpace + 1 ) );
+                const bool        bOriginTarget   = target.empty() == false && target.front() == '/';
+                if ( bLineShapeValid == false || bOriginTarget == false )
                     return reject( out, "malformed request line" );
                 for ( const utf8 ch : target )
                 {
@@ -73,9 +75,10 @@ namespace sw
             /** @brief `HTTP/1.x SP 3DIGIT[ SP 이유]` 입니다. */
             static bool parseStatusLine( string_view line, HTTP1MessageHead& out )
             {
-                const size_t codeAt = kVersion11.size() + 1;
-                if ( line.size() < codeAt + kStatusDigits || isVersion( line.substr( 0, kVersion11.size() ) ) == false || line[kVersion11.size()] != ' ' ||
-                     ( line.size() > codeAt + kStatusDigits && line[codeAt + kStatusDigits] != ' ' ) )
+                const size_t codeAt        = kVersion11.size() + 1;
+                const bool   bVersionFirst = line.size() >= codeAt + kStatusDigits && isVersion( line.substr( 0, kVersion11.size() ) ) && line[kVersion11.size()] == ' ';
+                const bool   bReasonJoined = bVersionFirst && line.size() > codeAt + kStatusDigits && line[codeAt + kStatusDigits] != ' ';
+                if ( bVersionFirst == false || bReasonJoined )
                     return reject( out, "malformed status line" );
                 uint64 statusValue = 0;
                 if ( StringUtil::parseDecimalDigits( line.substr( codeAt, kStatusDigits ), statusValue ) == false )
@@ -205,7 +208,10 @@ namespace sw
         {
             ++digits;
         }
-        if ( digits == 0 || digits > Internal::kMaxChunkDigits || ( digits < line.size() && line[digits] != ';' ) || Internal::hasLineBreakOrNul( line ) )
+        const bool bDigitCountValid = 0 < digits && digits <= Internal::kMaxChunkDigits;
+        const bool bExtensionValid  = digits >= line.size() || line[digits] == ';';
+        const bool bShapeValid      = bDigitCountValid && bExtensionValid;
+        if ( bShapeValid == false || Internal::hasLineBreakOrNul( line ) )
             return false;
         return StringUtil::parseUint64( line.substr( 0, digits ), outSize, Internal::kHexBase );
     }

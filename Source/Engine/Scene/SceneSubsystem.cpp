@@ -557,7 +557,8 @@ namespace sw
     void SceneSubsystem::suspendPendingLoad()
     {
         // 청크를 기다리는 로드는 아직 아무것도 짓지 않았다 — 그대로 두면 다음 갱신이 이어 간다.
-        if ( _asyncLoad == nullptr || _bLoadInFlight.load( std::memory_order_acquire ) == false || _chunkWaitPath.empty() == false )
+        const bool bLoading = _asyncLoad != nullptr && _bLoadInFlight.load( std::memory_order_acquire );
+        if ( bLoading == false || _chunkWaitPath.empty() == false )
             return;
         _asyncLoad->_stop.requestStop();
         _asyncLoad->_bAccepting.store( false, std::memory_order_release );

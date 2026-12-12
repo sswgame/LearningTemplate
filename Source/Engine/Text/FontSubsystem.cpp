@@ -265,7 +265,8 @@ namespace sw
                 return chain._arrFace[index];
             }
         }
-        if ( TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false && tryClaimWarning( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
+        const bool bDrawnCodepoint = TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false;
+        if ( bDrawnCodepoint && tryClaimWarning( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
         {
             SW_LOG_WARNING_ID( "Text.GlyphMissing", "[Text] No font in the fallback chain has a glyph for codepoint %# - it draws as a box (install a system font that covers it)",
                                codepoint );

@@ -252,8 +252,11 @@ namespace sw
                             else
                             {
                                 // 기회가 없다(한 단어가 줄보다 길다). 그 위치에서 끊되, 닫는 부호를 줄 머리로, 여는 부호를 줄 끝으로 보내지 않게 한 글자 물린다.
-                                while ( lineEnd > lineStart + 1 && ( isBreakForbiddenBefore( _listShaped[lineEnd]._codepoint ) || isBreakForbiddenAfter( _listShaped[lineEnd - 1]._codepoint ) ) )
+                                while ( lineEnd > lineStart + 1 )
                                 {
+                                    const bool bBreakForbidden = isBreakForbiddenBefore( _listShaped[lineEnd]._codepoint ) || isBreakForbiddenAfter( _listShaped[lineEnd - 1]._codepoint );
+                                    if ( bBreakForbidden == false )
+                                        break;
                                     --lineEnd;
                                 }
                             }

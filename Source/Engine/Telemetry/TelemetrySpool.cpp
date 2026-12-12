@@ -124,8 +124,11 @@ namespace sw
     void TelemetrySpool::wait( uint64 jobID, const ITelemetryUploader* pReleasedUploader )
     {
         UniqueLock<mutex> lock{ _mutex };
-        while ( _completedJob < jobID || ( pReleasedUploader != nullptr && _pUploadingWith == pReleasedUploader ) )
+        for ( ;; )
         {
+            const bool bUploaderBusy = pReleasedUploader != nullptr && _pUploadingWith == pReleasedUploader;
+            if ( _completedJob >= jobID && bUploaderBusy == false )
+                break;
             _progress.wait( lock );
         }
         // 기다림과 바꾸기를 한 잠금 안에서 — 그 사이 다른 일이 이 업로더로 보내기 시작할 수 없다.

@@ -206,8 +206,8 @@ namespace sw
                     for ( const AbsolutePath& path : listFile )
                     {
                         const string name{ PathText::getFileNamePart( path.str() ) };
-                        if ( StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) || StringUtil::endsWith( name, suffix ) == false ||
-                             FileUtil::isPathUnderFolder( crashFolder, path ) == false )
+                        const bool   bDumpName = StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) == false && StringUtil::endsWith( name, suffix );
+                        if ( bDumpName == false || FileUtil::isPathUnderFolder( crashFolder, path ) == false )
                             continue;
                         listLog.push_back( path );
                     }

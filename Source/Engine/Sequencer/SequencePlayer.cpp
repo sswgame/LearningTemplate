@@ -144,8 +144,10 @@ namespace sw
 
     SequencePlaybackStep SequencePlayer::update( float32 deltaSeconds )
     {
-        const int32 frameBefore = getCurrentFrame();
-        if ( _bPlaying == SW_FALSE || _bPaused == SW_TRUE || MathUtil::isFinite( deltaSeconds ) == false || deltaSeconds <= 0.0f )
+        const int32 frameBefore   = getCurrentFrame();
+        const bool  bStopped      = _bPlaying == SW_FALSE || _bPaused == SW_TRUE;
+        const bool  bDeltaInvalid = MathUtil::isFinite( deltaSeconds ) == false || deltaSeconds <= 0.0f;
+        if ( bStopped || bDeltaInvalid )
             return SequencePlaybackStep::makeEmpty( frameBefore );
 
         SequencePlaybackStep step        = SequencePlaybackStep::makeEmpty( frameBefore );
@@ -249,7 +251,8 @@ namespace sw
 
     bool SequencePlayer::setPlaybackRange( int32 startFrame, int32 endFrame )
     {
-        if ( startFrame < _asset._frameMin || endFrame > _asset._frameMax || startFrame >= endFrame )
+        const bool bOutsideAsset = startFrame < _asset._frameMin || endFrame > _asset._frameMax;
+        if ( bOutsideAsset || startFrame >= endFrame )
         {
             SW_LOG_ERROR_ID( "SequencePlayer.PlaybackRangeInvalid", "Sequence playback range %#..%# must lie inside %#..%# with start before end - keeping %#..%#", startFrame, endFrame,
                              _asset._frameMin, _asset._frameMax, _rangeStart, _rangeEnd );
@@ -291,7 +294,8 @@ namespace sw
         const bool bRangeInside    = _asset._frameMin <= rangeStart && rangeStart <= rangeEnd && rangeEnd <= _asset._frameMax;
         const bool bPositionInside = static_cast<int64>( rangeStart ) * kSequenceTicksPerFrame <= position && position <= static_cast<int64>( rangeEnd ) * kSequenceTicksPerFrame;
         const bool bCarryInside    = 0.0f <= tickCarry && tickCarry < 1.0f; // NaN 도 거른다
-        if ( io.check( bRangeInside && bPositionInside && bCarryInside ) == false )
+        const bool bStateValid     = bRangeInside && bPositionInside && bCarryInside;
+        if ( io.check( bStateValid ) == false )
             return;
         _positionTicks = position;
         _tickCarry.reset();

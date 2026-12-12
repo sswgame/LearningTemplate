@@ -145,8 +145,11 @@ namespace sw
                 continue;
             }
             const size_t runStart = index;
-            while ( index < count && ( listClass[index] == BidiClass::Neutral || listClass[index] == BidiClass::Boundary ) )
+            while ( index < count )
             {
+                const bool bNeutral = listClass[index] == BidiClass::Neutral || listClass[index] == BidiClass::Boundary;
+                if ( bNeutral == false )
+                    break;
                 ++index;
             }
             bool bBeforeRight = bRightPara;

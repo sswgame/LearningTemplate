@@ -200,7 +200,8 @@ namespace sw
                 inputHash              = reader.readPod<uint64>();
                 const bool bTile       = reader.hasFailed() == false;
                 // 타일 바이트는 머리의 순서대로 빈틈없이 놓인다 — 그 밖의 구간(겹침 · 틈 · 내용 밖)은 깨진 파일이다.
-                if ( bTile == false || range._offset != nextContentOffset || range._size > contentSize - nextContentOffset )
+                const bool bRangeInOrder = range._offset == nextContentOffset && range._size <= contentSize - nextContentOffset;
+                if ( bTile == false || bRangeInOrder == false )
                     return false;
                 if ( pContent != nullptr )
                     tile._bytes.assign( pContent + range._offset, pContent + range._offset + range._size );
@@ -212,7 +213,9 @@ namespace sw
             } );
             return bTiles && entry._clusterGraph.read( reader );
         } );
-        if ( bEntriesRead == false || reader.isFullyRead() == false || nextContentOffset != contentSize || headSizeField != headSize )
+        const bool bFullyRead        = bEntriesRead && reader.isFullyRead();
+        const bool bSizesMatch       = nextContentOffset == contentSize && headSizeField == headSize;
+        if ( bFullyRead == false || bSizesMatch == false )
         {
             SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", sourceLabel );
             _listEntry.clear();

@@ -228,7 +228,8 @@ namespace sw
                         SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
                         return false;
                     }
-                    if ( node._instanceAnchorFileID == 0 && node._fileID != wideFileID && node._fileID > SceneDocument::kMaxLocalFileID )
+                    const bool bLocalNode = node._instanceAnchorFileID == 0 && node._fileID != wideFileID;
+                    if ( bLocalNode && node._fileID > SceneDocument::kMaxLocalFileID )
                     {
                         SW_LOG_ERROR_ID( "SceneDocument.FileIDTooLarge", "Entity '%#' in %# has the file id %#, above the limit %# - the scene is not loaded", node._name, absPath, node._fileID,
                                          SceneDocument::kMaxLocalFileID );
@@ -291,7 +292,8 @@ namespace sw
 
                 if ( outNode._name.empty() )
                     outNode._name = kDefaultSceneObject;
-                if ( outNode._sceneInstance.empty() == false && ( outNode._prefab.empty() == false || outNode._embeddedXML.empty() ) )
+                const bool bInstanceShapeInvalid = outNode._prefab.empty() == false || outNode._embeddedXML.empty();
+                if ( outNode._sceneInstance.empty() == false && bInstanceShapeInvalid )
                 {
                     SW_LOG_ERROR_ID( "SceneDocument.InstanceAnchorShape", "Scene instance '%#' in %# must hold a <%#> with its transform and no prefab - the scene is not loaded", outNode._name, absPath, kGameObject );
                     return false;
@@ -612,7 +614,8 @@ namespace sw
     {
         XMLDocument fullDoc;
         XMLDocument parentDoc;
-        if ( _baseScenePath.empty() || buildXML( fullDoc ) == false || parent.buildXML( parentDoc ) == false )
+        const bool  bFullBuilt = _baseScenePath.empty() == false && buildXML( fullDoc );
+        if ( bFullBuilt == false || parent.buildXML( parentDoc ) == false )
             return false;
         if ( AssetComposer::saveDelta( absPath, fullDoc.getRoot().toString(), parentDoc.getRoot().toString(), SceneDocumentInternal::makeInheritanceSchema(), _baseScenePath ) == false )
             return false;
@@ -753,7 +756,8 @@ namespace sw
             arch >> cell._contentBounds._minX >> cell._contentBounds._minZ >> cell._contentBounds._maxX >> cell._contentBounds._maxZ;
             const bool bFileIDsRead = SceneDocumentInternal::readFileIDList( arch, cell._listFileID );
             // NaN · 무한 경계(손댄 파일)는 `Archive` 의 실수 읽기가 오류로 막는다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginWorld`)이 메모리 문서와 함께 본다.
-            if ( bLayersRead == false || bFileIDsRead == false || arch.isError() )
+            const bool bCellRead = bLayersRead && bFileIDsRead;
+            if ( bCellRead == false || arch.isError() )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamCorrupted", "Binary scene stream corrupted in %#", absPath );
                 return false;
@@ -896,8 +900,8 @@ namespace sw
         outListNode.clear();
         Archive arch( pData, size );
         // 다시 지을 때 부착 · 핸들이 파일 id 로 이어지므로 쿠킹 씬과 같은 규칙(0 · 겹침 거절)을 쓴다. 뜰 때 id 가 없던 것도 새 id 를 받았다(`Scene::captureCellNodes`).
-        if ( pData == nullptr || SceneDocumentInternal::readSceneObjects( arch, outListNode, sourcePath ) == false ||
-             SceneDocumentInternal::validateFileIDs( outListNode, sourcePath, wideFileID ) == false )
+        const bool bObjectsRead = pData != nullptr && SceneDocumentInternal::readSceneObjects( arch, outListNode, sourcePath );
+        if ( bObjectsRead == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath, wideFileID ) == false )
         {
             outListNode.clear();
             return false;

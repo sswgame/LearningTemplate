@@ -79,8 +79,9 @@ namespace sw
     uint32 ServerObservability::writeFrameCrashTail( void* pUser, utf8* pOutText, uint32 capacity )
     {
         // 이력 링 버퍼를 직접 읽는다 — 할당 · 잠금 없음. 실을 틱 수는 설정이 정한다(문맥 파일 버퍼 8KB 안).
-        const ServerObservability* pSelf = static_cast<const ServerObservability*>( pUser );
-        if ( pSelf == nullptr || pSelf->_frameHistory == nullptr || pSelf->_pServerConfig == nullptr )
+        const ServerObservability* pSelf  = static_cast<const ServerObservability*>( pUser );
+        const bool                 bReady = pSelf != nullptr && pSelf->_frameHistory != nullptr && pSelf->_pServerConfig != nullptr;
+        if ( bReady == false )
             return 0u;
         return pSelf->_frameHistory->writeCrashTail( pOutText, capacity, static_cast<uint32>( pSelf->_pServerConfig->_ops._crashTailTicks ) );
     }

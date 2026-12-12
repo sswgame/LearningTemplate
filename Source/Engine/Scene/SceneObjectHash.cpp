@@ -446,7 +446,8 @@ namespace sw
     bool StateHashHistorySubsystem::isValidChannelName( string_view name )
     {
         constexpr size_t kMaxNameLength = 32;
-        if ( name.empty() || name.size() > kMaxNameLength || name == kSceneChannelName )
+        const bool       bLengthValid   = name.empty() == false && name.size() <= kMaxNameLength;
+        if ( bLengthValid == false || name == kSceneChannelName )
             return false;
         for ( const utf8 ch : name )
         {

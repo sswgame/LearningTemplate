@@ -70,8 +70,10 @@ namespace sw
             {
                 if ( value.empty() )
                     return false;
-                const utf8 first = value.front();
-                if ( ( 'a' <= first && first <= 'z' ) == false && ( 'A' <= first && first <= 'Z' ) == false )
+                const utf8 first  = value.front();
+                const bool bLower = 'a' <= first && first <= 'z';
+                const bool bUpper = 'A' <= first && first <= 'Z';
+                if ( bLower == false && bUpper == false )
                     return false;
                 for ( const utf8 character : value )
                 {

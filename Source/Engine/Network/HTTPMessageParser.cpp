@@ -176,10 +176,11 @@ namespace sw
             return value;
         };
         const CalendarDate date{ readDigits( kYearOffset, kYearDigit ), static_cast<int32>( month / kMonthNameSize ) + 1, static_cast<int32>( readDigits( kDayOffset, kTwoDigit ) ) };
-        const int64        hour   = readDigits( kHourOffset, kTwoDigit );
-        const int64        minute = readDigits( kMinuteOffset, kTwoDigit );
-        const int64        second = readDigits( kSecondOffset, kTwoDigit );
-        if ( date.isValid() == false || hour >= kHourCount || minute >= kMinuteCount || second > kMaxSecond )
+        const int64        hour         = readDigits( kHourOffset, kTwoDigit );
+        const int64        minute       = readDigits( kMinuteOffset, kTwoDigit );
+        const int64        second       = readDigits( kSecondOffset, kTwoDigit );
+        const bool         bTimeInRange = hour < kHourCount && minute < kMinuteCount && second <= kMaxSecond;
+        if ( date.isValid() == false || bTimeInRange == false )
             return nullopt;
         const int64 seconds = date.toUnixDays() * constant::time::kSecondsPerDay + hour * constant::time::kSecondsPerHour + minute * constant::time::kSecondsPerMinute + second;
         return seconds * constant::time::kMillisecondsPerSecond;
@@ -284,7 +285,8 @@ namespace sw
         }
         for ( const utf8 ch : _value )
         {
-            if ( ch == '\r' || ch == '\n' || ch == '\0' )
+            const bool bLineBreakOrNul = ch == '\r' || ch == '\n' || ch == '\0';
+            if ( bLineBreakOrNul )
                 return false;
         }
         return true;
@@ -502,7 +504,8 @@ namespace sw
         }
         uint64     chunkSize    = 0;
         const bool bLineTooLong = static_cast<int32>( lineEnd ) > Internal::kMaxChunkLine; // 확장(`;이름=값`)을 길게 붙여도 줄 상한은 같다
-        if ( bLineTooLong || HTTP1MessageHead::parseChunkSize( _buffer.view().substr( 0, lineEnd ), chunkSize ) == false || chunkSize > static_cast<uint64>( Internal::kMaxChunkSize ) )
+        const bool bSizeParsed  = bLineTooLong == false && HTTP1MessageHead::parseChunkSize( _buffer.view().substr( 0, lineEnd ), chunkSize );
+        if ( bSizeParsed == false || chunkSize > static_cast<uint64>( Internal::kMaxChunkSize ) )
         {
             fail( "malformed chunk size" );
             return false;

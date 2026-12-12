@@ -50,8 +50,9 @@ namespace sw
             {
                 for ( const Component* pComponent : pObject->getComponents() )
                 {
-                    AABB box{};
-                    if ( pComponent == nullptr || pComponent->isSceneComponent() == false || static_cast<const SceneComponent*>( pComponent )->computeStreamingBounds( box ) == false )
+                    AABB       box{};
+                    const bool bSceneComponent = pComponent != nullptr && pComponent->isSceneComponent();
+                    if ( bSceneComponent == false || static_cast<const SceneComponent*>( pComponent )->computeStreamingBounds( box ) == false )
                         continue;
                     inoutBounds.include( StreamingCellBounds{ box._min._x, box._min._z, box._max._x, box._max._z } );
                 }
@@ -277,7 +278,8 @@ namespace sw
                 const PropertyInfo* pPositionProp = pMeshType->findPropertyInHierarchy( hashed_string( "_localPosition" ) );
                 outTypes._pMergedPartsProp        = pInstancedType->findPropertyInHierarchy( hashed_string( "_listPart" ) );
                 const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->_containerWrapper != nullptr && outTypes._pMergedPartsProp->_containerWrapper->asSequence() != nullptr;
-                if ( bPropertiesKnown == false || pPositionProp == nullptr || bPartsKnown == false )
+                const bool bPlacementKnown        = bPropertiesKnown && pPositionProp != nullptr;
+                if ( bPlacementKnown == false || bPartsKnown == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCellSplitter.HLODPropertiesMissing", "Scene cook: '%#' streams but '%#' or '%#' lacks a property the HLOD builder reads", scenePath, SceneMeshTypeNames::kMesh, SceneMeshTypeNames::kInstancedMesh );
                     return false;

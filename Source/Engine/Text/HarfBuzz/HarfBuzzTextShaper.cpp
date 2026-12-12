@@ -52,9 +52,10 @@ namespace sw
                 size_t              offset       = 0;
                 while ( offset < run._text.size() )
                 {
-                    const size_t      start      = offset;
-                    const hb_script_t charScript = hb_unicode_script( pUnicode, StringUtil::decodeUTF8( run._text, offset ) );
-                    if ( charScript == HB_SCRIPT_COMMON || charScript == HB_SCRIPT_INHERITED || charScript == HB_SCRIPT_UNKNOWN || charScript == script )
+                    const size_t      start         = offset;
+                    const hb_script_t charScript    = hb_unicode_script( pUnicode, StringUtil::decodeUTF8( run._text, offset ) );
+                    const bool        bSharedScript = charScript == HB_SCRIPT_COMMON || charScript == HB_SCRIPT_INHERITED || charScript == HB_SCRIPT_UNKNOWN;
+                    if ( bSharedScript || charScript == script )
                         continue;
                     if ( script != HB_SCRIPT_COMMON )
                     {

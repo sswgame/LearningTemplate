@@ -564,8 +564,9 @@ namespace sw
         {
             for ( const uint32 slotIndex : _listScratchLoad )
             {
-                const CellSlot& slot = getSlot( slotIndex );
-                if ( slot._state != pass || ( pass == CellState::Ready && isEveryEarlierSlotBuilt( slotIndex ) == false ) )
+                const CellSlot& slot             = getSlot( slotIndex );
+                const bool      bWaitsForEarlier = slot._state == pass && pass == CellState::Ready && isEveryEarlierSlotBuilt( slotIndex ) == false;
+                if ( slot._state != pass || bWaitsForEarlier )
                     continue;
                 if ( bProgressed && budget.isExhausted() )
                     return; // 남은 셀은 다음 프레임에 잇는다
@@ -788,7 +789,8 @@ namespace sw
         vector<MoveCandidate>          listMove;
         _pScene->getObjectManager()->forEachGameObject( SceneIterationKey{}, [this, &listMove, bStreamSpawns, &netObjects, &subLevels]( const GameObject* pObject )
         {
-            if ( pObject->getParent() != nullptr || pObject->isTransient() || pObject->isPendingDestroy() )
+            const bool bDerived = pObject->isTransient() || pObject->isPendingDestroy();
+            if ( pObject->getParent() != nullptr || bDerived )
                 return; // 자식은 루트와 함께 간다 · 파생 오브젝트는 세운 쪽이 다시 세운다
             StreamingCellCoord cell{};
             if ( computeObjectCell( *pObject, cell ) == false )
@@ -807,7 +809,8 @@ namespace sw
             // 하위 레벨 멤버는 앵커에서 떼어 루트가 되어도 하위 레벨 몫이다. 셀에 넣으면 두 묶음에 들어 셀과 함께 지워지고 세이브에 두 번 실린다(`Scene::collectCellGroup` 과 같은 규칙).
             const bool bReplicated = ( netObjects.findID( *pObject ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
             const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findSceneObjectDataLayers( objectID ) != nullptr || bReplicated || subLevels.isSubLevelObject( objectID );
-            if ( bStreamSpawns && bResident == false && isWithinSources( _grid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
+            const bool bMayMove    = bStreamSpawns && bResident == false;
+            if ( bMayMove && isWithinSources( _grid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
                 listMove.push_back( MoveCandidate{ objectID, kNoSlot, cell } );
         } );
         for ( const MoveCandidate& candidate : listMove )
@@ -854,7 +857,9 @@ namespace sw
         }
         const bool bKeepAlive = to._state == CellState::Loaded;
         // 실패한 조각에는 넘기지 않는다(주인과 함께 떠 둔다). 주인이 남고 옮길 조각이 반경 안인데 아직 오르지 않았으면 오른 뒤에 넘긴다.
-        if ( bKeepAlive == false && ( to._state == CellState::Failed || ( bInRange && bFromUnloading == false ) ) )
+        const bool bWaitsForLoad = bInRange && bFromUnloading == false;
+        const bool bCannotMove   = to._state == CellState::Failed || bWaitsForLoad;
+        if ( bKeepAlive == false && bCannotMove )
             return;
 
         if ( fromIndex != kNoSlot )
@@ -1093,7 +1098,8 @@ namespace sw
         vector<const CellSlot*> listSaved;
         for ( const unique_ptr<CellSlot>& pSlot : _listCell )
         {
-            if ( pSlot->_state == CellState::Loaded || pSlot->_bContentHeld || pSlot->_listArrivedNode.empty() == false )
+            const bool bHasContent = pSlot->_state == CellState::Loaded || pSlot->_bContentHeld || pSlot->_listArrivedNode.empty() == false;
+            if ( bHasContent )
                 listSaved.push_back( pSlot.get() );
         }
         Archive arch;
@@ -1146,9 +1152,10 @@ namespace sw
             }
             uint8 held{ 0 };
             arch >> held;
-            saved._bContentHeld = ( held & SceneStreamingSaveInternal::kSavedHeldBit ) != 0;
-            saved._bLoaded      = ( held & SceneStreamingSaveInternal::kSavedLoadedBit ) != 0;
-            if ( SceneStreamingSaveInternal::readNodes( arch, saved._listNode ) == false || SceneStreamingSaveInternal::readNodes( arch, saved._listArrivedNode ) == false || arch.isError() )
+            saved._bContentHeld   = ( held & SceneStreamingSaveInternal::kSavedHeldBit ) != 0;
+            saved._bLoaded        = ( held & SceneStreamingSaveInternal::kSavedLoadedBit ) != 0;
+            const bool bNodesRead = SceneStreamingSaveInternal::readNodes( arch, saved._listNode ) && SceneStreamingSaveInternal::readNodes( arch, saved._listArrivedNode );
+            if ( bNodesRead == false || arch.isError() )
             {
                 SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsCorrupted", "Save game streaming cell %# of %# could not be read - the save is not used", cellIndex, cellCount );
                 outState._listCell.clear();

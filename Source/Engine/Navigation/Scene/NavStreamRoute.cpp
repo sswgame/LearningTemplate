@@ -94,11 +94,12 @@ namespace sw
         outPlan        = NavRoutePlan{};
         if ( usesRoutes( runtime ) == false )
             return false;
-        const NavClusterGraph& graph        = runtime._clusterGraph;
-        const NavTileGrid&     grid         = runtime._pNavMesh->getTileGrid();
-        const uint32           startCluster = Internal::findNearbyCluster( graph, grid, start );
-        const uint32           goalCluster  = Internal::findNearbyCluster( graph, grid, end );
-        if ( startCluster == NavClusterGraph::kNoCluster || goalCluster == NavClusterGraph::kNoCluster || graph.findRoute( startCluster, goalCluster, outPlan._listCluster ) == false )
+        const NavClusterGraph& graph             = runtime._clusterGraph;
+        const NavTileGrid&     grid              = runtime._pNavMesh->getTileGrid();
+        const uint32           startCluster      = Internal::findNearbyCluster( graph, grid, start );
+        const uint32           goalCluster       = Internal::findNearbyCluster( graph, grid, end );
+        const bool             bBothClusterFound = startCluster != NavClusterGraph::kNoCluster && goalCluster != NavClusterGraph::kNoCluster;
+        if ( bBothClusterFound == false || graph.findRoute( startCluster, goalCluster, outPlan._listCluster ) == false )
             return false;
         const vector<NavCluster>& listCluster = graph.getClusterList();
         const int2                startTile   = Internal::computeTile( grid, start );
@@ -191,7 +192,8 @@ namespace sw
 
     void NavStreamRoute::refreshAgent( NavMeshAgentComponent& agent, NavMeshState& runtime, const float3& currentPosition )
     {
-        if ( usesRoutes( runtime ) == false || agent._bHasDestination == SW_FALSE || agent._bDestinationDirty == SW_TRUE )
+        const bool bDestinationKept = agent._bHasDestination != SW_FALSE && agent._bDestinationDirty != SW_TRUE;
+        if ( usesRoutes( runtime ) == false || bDestinationKept == false )
             return;
         const uint32 revision         = runtime._pNavMesh->getRevision();
         const bool   bRevisionChanged = revision != agent._routeRevision;
@@ -201,7 +203,8 @@ namespace sw
             const bool bLoaded        = isPositionLoaded( runtime, agent.getWorldOrigin().toAbsolute( currentPosition ) );
             const bool bJustEntered   = bLoaded && agent._bVirtualOverLoaded == SW_FALSE;
             agent._bVirtualOverLoaded = bLoaded ? SW_TRUE : SW_FALSE;
-            if ( bLoaded && ( bRevisionChanged || bJustEntered ) )
+            const bool bTileChanged   = bRevisionChanged || bJustEntered;
+            if ( bLoaded && bTileChanged )
                 agent._bDestinationDirty = SW_TRUE;
             agent._routeRevision = revision;
             return;
@@ -226,7 +229,8 @@ namespace sw
             const bool bWasVirtual = agent._bVirtualMove == SW_TRUE;
             clearAgentRoute( agent );
             NavCrowdAgentState state;
-            if ( bWasVirtual || ( crowd.findAgentState( agent._crowdAgentID, state ) && state._bOnNavMesh == false ) )
+            const bool         bOffNavMesh = bWasVirtual == false && crowd.findAgentState( agent._crowdAgentID, state ) && state._bOnNavMesh == false;
+            if ( bWasVirtual || bOffNavMesh )
                 crowd.teleportAgent( agent._crowdAgentID, start ); // 내려갔다 다시 오른 타일 위의 에이전트는 Detour 가 스스로 되살리지 않는다
             agent._moveStatus = crowd.requestMoveTarget( agent._crowdAgentID, end ) ? NavMoveStatus::Moving : NavMoveStatus::Failed;
             return;
@@ -245,7 +249,9 @@ namespace sw
         if ( agent._bVirtualMove == SW_TRUE && route._frontier == 0 )
             return; // 오른 타일 하나를 지나는 중이다 — 그 너머가 이어질 때까지 가상 이동을 잇는다
         NavCrowdAgentState state;
-        if ( agent._bVirtualMove == SW_TRUE || ( crowd.findAgentState( agent._crowdAgentID, state ) && state._bOnNavMesh == false ) )
+        const bool         bVirtualMove = agent._bVirtualMove == SW_TRUE;
+        const bool         bOffNavMesh  = bVirtualMove == false && crowd.findAgentState( agent._crowdAgentID, state ) && state._bOnNavMesh == false;
+        if ( bVirtualMove || bOffNavMesh )
             crowd.teleportAgent( agent._crowdAgentID, start );
         agent._bVirtualMove = SW_FALSE;
         const float3 target = computeFrontierTarget( runtime, route, end, runtime._searchExtent, runtime._filter );

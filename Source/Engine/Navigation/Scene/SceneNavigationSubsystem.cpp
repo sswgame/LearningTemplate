@@ -511,7 +511,8 @@ namespace sw
         const NavMeshAssetEntry* pEntry = pAsset->findEntry( agentType._name );
         if ( pEntry == nullptr )
             return reject( "has no entry for this agent type" );
-        if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) || ( bStreamTiles == false && pEntry->_inputHash != inputHash ) )
+        const bool bInputChanged = bStreamTiles == false && pEntry->_inputHash != inputHash;
+        if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) || bInputChanged )
             return reject( "does not match the scene or the settings" );
         const Stopwatch stopwatch;
         if ( bStreamTiles )
@@ -994,7 +995,9 @@ namespace sw
         {
             for ( const StreamingCellBounds& bounds : listChangedBounds )
             {
-                if ( bounds._minX <= region._max._x && bounds._maxX >= region._min._x && bounds._minZ <= region._max._z && bounds._maxZ >= region._min._z )
+                const bool bOverlapsX = bounds._minX <= region._max._x && bounds._maxX >= region._min._x;
+                const bool bOverlapsZ = bounds._minZ <= region._max._z && bounds._maxZ >= region._min._z;
+                if ( bOverlapsX && bOverlapsZ )
                     return true;
             }
             return false;
@@ -1107,12 +1110,13 @@ namespace sw
                     }
                     continue;
                 }
-                const AABB region = runtime._pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ );
+                const AABB region        = runtime._pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ );
+                const bool bRefreshReady = tile._state == AsyncLoadState::Ready && bGeometryRefreshed;
                 if ( tile._state == AsyncLoadState::Idle && bInLoad )
                 {
                     resolveTileInput( tile, region );
                 }
-                else if ( tile._state == AsyncLoadState::Ready && bGeometryRefreshed && overlapsChangedCell( region ) )
+                else if ( bRefreshReady && overlapsChangedCell( region ) )
                 {
                     // 오르내린 셀이 이 타일 영역에 닿았다 — 입력이 바뀌었으면 다시 정한다(같으면 그대로 둔다).
                     if ( runtime._pGeometry->computeRegionHash( region ) != tile._geometryHash )
