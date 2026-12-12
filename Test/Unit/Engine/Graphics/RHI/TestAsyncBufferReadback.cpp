@@ -187,7 +187,7 @@ SW_TEST_CASE( AsyncBufferReadbackWithMetaTest, LatestValueOlderThanTheMetaRingIs
 
 /**
  * @brief [AsyncBufferReadbackWithMetaTest] 읽기 버퍼가 모두 쓰이는 중이면 요청이 false 이고, 요청 번호와 메타 칸은 그대로다
- * @details 변이: 진 요청이 번호를 쓰거나 메타를 칸에 두면 뒤 요청의 번호가 6 이 되거나 50 이 나와 진다.
+ * @details 변이: 진 요청이 번호를 쓰면 뒤 요청의 번호가 6 이 되어 진다.
  */
 SW_TEST_CASE( AsyncBufferReadbackWithMetaTest, RequestBeyondTheSlotsIsRejectedWithoutTakingASerial )
 {
