@@ -5,6 +5,7 @@
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Log/FatalFormat.h"
 
 namespace sw
 {
@@ -12,6 +13,8 @@ namespace sw
     {
         /** @brief `stop` 이 막힌 읽기의 취소를 다시 거는 간격입니다. 멈춤 확인과 읽기 진입 사이에 온 취소는 걸린 읽기가 없어 헛돈다 — 그때만 이만큼 늦는다. */
         constexpr uint32 kCancelRetryMilliseconds = 10;
+        /** @brief 취소를 다시 거는 횟수의 상한입니다(간격과 곱해 5 초). 취소가 듣지 않는 입력이면 종료가 영영 서지 않게 오류로 멈춘다. */
+        constexpr uint32 kMaxCancelRetry = 500;
     } // namespace
 
     StandardInputReader::StandardInputReader()
@@ -43,8 +46,12 @@ namespace sw
         {
             _thread.request_stop();
             // 읽기 스레드가 끝났다고 알릴 때까지 기다리며 막힌 읽기를 취소한다. 대개 첫 취소에 끝나고 그 알림이 바로 깨운다.
+            uint32 retryCount = 0;
             while ( _readLoopDone.load( std::memory_order_acquire ) == 0 )
             {
+                if ( retryCount == kMaxCancelRetry )
+                    reportFatalError( "표준 입력 읽기 스레드가 취소를 %# 번 걸어도 끝나지 않았다", kMaxCancelRetry );
+                ++retryCount;
                 cancelReadPlatform();
                 (void)Futex::waitFor( _readLoopDone, 0, kCancelRetryMilliseconds );
             }
