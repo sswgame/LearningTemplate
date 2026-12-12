@@ -41,5 +41,11 @@
 	<DevCommand line="net.status"/>
 	<DevCommand line="net.disconnect" expect="Failed"/>
 	<DevCommand line="net.reconnect" expect="Failed"/>
+	<DevCommand line="net.emulation"/> <!-- 묻기는 세션이 없다는 답으로 끝난다 -->
+	<DevCommand line="net.emulation both lossPercent=30" expect="Failed"/> <!-- 바꿀 세션이 없다 -->
+	<!-- 범위 밖 지연은 걸지 않고 진다(1..5000 ms) -->
+	<DevCommand line="profile.stall 0" expect="Failed"/>
+	<DevCommand line="profile.stall 6000" expect="Failed"/>
+	<DevCommand line="automation.hang 0" expect="Failed"/>
 	<Pass/>
 </Scenario>

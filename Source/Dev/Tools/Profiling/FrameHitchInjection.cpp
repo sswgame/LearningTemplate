@@ -33,7 +33,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandFailure::make( replyBuilder.view() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
                 }
                 DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )

@@ -74,12 +74,24 @@ namespace sw
             {
                 NetSessionSubsystem* const   pSession = engine::findSubsystem<NetSessionSubsystem>();
                 NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
+                // 묻기(인자 없음 · stats)는 없다는 답으로 끝나고, 바꾸기는 진다 — 성공 답이면 걸지 않은 조건을 건 것으로 읽는다.
+                const bool bQuery = listArgument.empty() || listArgument[0] == "stats";
                 if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
-                    return DevCommandReply::ok( "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)" );
+                {
+                    constexpr const utf8* kNoSession = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
+                    if ( bQuery )
+                        return DevCommandReply::ok( kNoSession );
+                    return DevCommandFailure::make( kNoSession );
+                }
                 // 샤드마다 흉내가 하나씩이고 모두 같은 조건이다 — 첫 샤드에서 읽고, 바꿀 때는 모두에 건다.
                 NetEmulationTransport* pEmulation = pTool->find( *pSession, 0 );
                 if ( pEmulation == nullptr )
-                    return DevCommandReply::ok( "net emulation: the session opened before the emulation was installed" );
+                {
+                    constexpr const utf8* kNotInstalled = "net emulation: the session opened before the emulation was installed";
+                    if ( bQuery )
+                        return DevCommandReply::ok( kNotInstalled );
+                    return DevCommandFailure::make( kNotInstalled );
+                }
                 if ( listArgument.empty() )
                     return DevCommandReply::ok( describeEmulation( *pEmulation ) );
                 const string& verb = listArgument[0];
@@ -122,7 +134,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax512> reply;
                         reply.appendFormat( "unknown preset '%#' (%#)", listArgument[1], presetTable.makePresetNames() );
-                        return DevCommandReply::ok( string( reply.view() ) );
+                        return DevCommandFailure::make( reply.view() );
                     }
                     overrideStart = 2;
                 }
@@ -139,7 +151,7 @@ namespace sw
                     const Error&                             error = upConditions.has_value() ? downConditions.error() : upConditions.error();
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "net.emulation: %# '%#'", error.message(), error.detail() );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                 {
