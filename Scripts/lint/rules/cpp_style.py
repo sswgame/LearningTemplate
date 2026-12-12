@@ -76,6 +76,8 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 .cpp 로 옮긴다. 규칙 문서에만 있어 2026-12-12 에 439 헤더 525 곳이 남아 있었다.
    판정(`lint/forward_declarations.py`)은 거짓 후보가 커밋을 막지 않게 보수적이고, include 한 헤더의 글이 필요해 `evaluate` 가 색인으로 낸다.
    완전한 형식이 필요한데 판정이 못 보는 자리는 `Config/Rules/Lint/CppStyle.json` 의 `_forwardDeclaration` 에 `헤더|include` → 까닭으로 적는다.
+29. 세 부분 이상인 조건(`docs/agents/CppStyle.md` "C++ style"): `if` · `while` 조건에 `&&` · `||` 가 둘 이상이면 짚는다. 부분에 지역 변수로 이름을 붙여 둘 이하로 줄인다.
+   람다 몸통(`{ … }`) 안의 연산자는 그 조건의 부분이 아니라 세지 않는다. 문서에만 있어 08b3585ef6 이 네 부분짜리 조건을 넣고도 통과했다. 예외는 없다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -895,6 +897,38 @@ def find_range_check_problems(code: str) -> list[tuple[int, str]]:
                                                       "(CppStyle.md Layout and branches)") for match in RANGE_CHECK.finditer(code)]
 
 
+CONDITION_HEAD = re.compile(r"\b(?:if|while)\b(?:\s*constexpr)?\s*\(")
+LOGICAL_OPERATOR = re.compile(r"&&|\|\|")
+MAX_CONDITION_OPERATORS = 1   # 부분 둘까지
+
+
+def find_long_condition_problems(code: str) -> list[tuple[int, str]]:
+    """`&&` · `||` 로 이은 부분이 셋 이상인 `if` · `while` 조건을 짚는다(규칙 29). 람다 몸통 안의 연산자는 세지 않는다."""
+    if "&&" not in code and "||" not in code:
+        return []
+    list_problem: list[tuple[int, str]] = []
+    for head in CONDITION_HEAD.finditer(code):
+        paren_depth, brace_depth, operator_count, position = 1, 0, 0, head.end()
+        while position < len(code) and paren_depth > 0:
+            letter = code[position]
+            if letter == "{":
+                brace_depth += 1
+            elif letter == "}":
+                brace_depth -= 1
+            elif brace_depth == 0:
+                if letter == "(":
+                    paren_depth += 1
+                elif letter == ")":
+                    paren_depth -= 1
+                elif LOGICAL_OPERATOR.match(code, position):
+                    operator_count += 1
+                    position += 1
+            position += 1
+        if operator_count > MAX_CONDITION_OPERATORS:
+            list_problem.append((get_line_of(code, head.start()), f"조건의 부분이 {operator_count + 1} 개다 — 부분에 지역 변수로 이름을 붙여 둘 이하로 줄인다(`const bool bX = …;`)"))
+    return list_problem
+
+
 def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
     """브라우저 JS 를 C++ 매크로 본문에 쓰지 않는다 — 포맷터가 JS 연산자를 띄운다. `Web/*.js` 라이브러리로 옮긴다(규칙 11)."""
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` — 브라우저 JS 는 기능 옆 Web/*.js(addToLibrary)에 두고 C++ 는 extern \"C\" 로 선언한다") for match in INLINE_BROWSER_JS.finditer(code)]
@@ -1079,7 +1113,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -1127,6 +1161,7 @@ class CppStyleRule(LintRule):
         list_finding += find_duration_float_problems(code, file.path, self.duration_float_names)
         list_plain += find_loop_brace_problems(code)
         list_plain += find_range_check_problems(code)
+        list_plain += find_long_condition_problems(code)
         list_plain += find_if_init_problems(code)
         list_plain += find_if_brace_problems(code, file.text)
         list_plain += find_case_brace_problems(code)
@@ -1144,6 +1179,11 @@ class CppStyleRule(LintRule):
         return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
+        long_conditions = ("void f()\n{\n    if ( a && b && c ) {}\n    while ( a || g( b && c ) ) {}\n    if constexpr ( a || b || c ) {}\n    if ( a ) {}\n    else if ( a && ( b || c ) ) {}\n}\n")
+        assert [line for line, _ in find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"
+        short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"
+                            "    if ( a && any( list, []( int32 x ) { return x > 0 && x < 9 && x != 5; } ) ) {}\n}\n")
+        assert find_long_condition_problems(short_conditions) == [], "two parts · range checks · return expressions · lambda bodies pass"
         assert find_file_tag_problems("/**\n * @file A.h\n */", "Source/X/A.h") == []
         assert find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
         assert find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름
