@@ -7,6 +7,7 @@
  *          기록 첫 바이트는 형식 버전(2 — 게임 포트 수가 생겼다)이고, 다른 버전은 읽지 않는다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -80,8 +81,17 @@ namespace sw
         /** @brief 첫 포트 @p firstPort 부터 @p portCount 개인 서버에서 @p accountID 의 포트입니다. 배정(디렉터리 · 매칭 · 백필)이 모두 이 규칙 하나를 쓴다. */
         static uint16 pickShardPort( uint16 firstPort, uint8 portCount, uint64 accountID )
         {
-            SW_ASSERT( portCount > 0 );
+            SW_ASSERT( isValidPortRange( firstPort, portCount ) );
             return static_cast<uint16>( firstPort + accountID % portCount );
+        }
+        /**
+         * @brief 첫 포트 @p firstPort 부터 @p portCount 개가 1..`kMaxPortCount` 개이고 포트 범위 안에서 끝나는지입니다.
+         * @details 등록(`ServerRegistration::initialize`)과 읽는 쪽(`ServerRecord::decode` · 백필 요청)이 이 규칙 하나를 본다. 칸마다의 `PROPERTY( Min, Max )` 는
+         *          둘의 합을 보지 못한다. 끝이 65535 를 넘으면 `pickShardPort` 가 낮은 포트로 감겨 다른 서비스의 포트를 알린다.
+         */
+        static constexpr bool isValidPortRange( uint16 firstPort, int32 portCount )
+        {
+            return 1 <= portCount && portCount <= kMaxPortCount && static_cast<int32>( firstPort ) + portCount - 1 <= constant::network::kMaxPort;
         }
     };
 } // namespace sw
@@ -145,7 +155,7 @@ namespace sw
 
         /** @brief 서버 기록의 휘발 값입니다(`CacheRecordTable<ServerStatus>`). 선언 범위 밖이면 오류 로그를 남기고 false 입니다. */
         [[nodiscard]] static bool makeValue( const ServerStatus& status, CacheValue& outValue );
-        /** @brief 서버 기록을 읽습니다. 없거나 다른 판 · 깨진 값 · 누구도 가질 수 없는 상태면 false 입니다. */
+        /** @brief 서버 기록을 읽습니다. 없거나 다른 판 · 깨진 값 · 누구도 가질 수 없는 상태 · 포트 범위를 넘는 포트(`ServerDescriptor::isValidPortRange`)면 false 입니다. */
         [[nodiscard]] static bool decode( const CacheReply& reply, ServerStatus& outStatus );
     };
 } // namespace sw

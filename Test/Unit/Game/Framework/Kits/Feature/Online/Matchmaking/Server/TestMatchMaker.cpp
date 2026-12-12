@@ -175,6 +175,11 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     MatchBackfillRequest wrongMode = request;
     wrongMode._modeID              = "other";
     SW_EXPECT_TRUE( maker.addBackfill( wrongMode ).hasError( OnlineError::kInvalidRequest ) );
+    MatchBackfillRequest pastPortRange = request; // 칸마다는 범위 안이지만 끝 포트가 65535 를 넘는다 — 받으면 채운 사람의 포트가 낮은 포트로 감긴다
+    pastPortRange._matchID             = 901;
+    pastPortRange._port                = static_cast<uint16>( constant::network::kMaxPort - ServerDescriptor::kMaxPortCount + 2 );
+    pastPortRange._portCount           = static_cast<uint8>( ServerDescriptor::kMaxPortCount );
+    SW_EXPECT_TRUE( maker.addBackfill( pastPortRange ).hasError( OnlineError::kInvalidRequest ) );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1520, "eu", 0, 2 ) ) == MatchmakingResult::Ok ); // 빈 슬롯 하나에 둘은 안 들어간다
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1510, "eu", 0 ) ) == MatchmakingResult::Ok );
 

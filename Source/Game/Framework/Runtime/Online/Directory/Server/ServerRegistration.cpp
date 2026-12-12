@@ -18,7 +18,8 @@ namespace sw
     bool ServerRecord::decode( const CacheReply& reply, ServerStatus& outStatus )
     {
         ServerStatus status;
-        if ( CacheRecordTable<ServerStatus>{}.decode( reply, status ) == false || status._state == ServerState::Count )
+        const bool   bReadable = CacheRecordTable<ServerStatus>{}.decode( reply, status ) && status._state != ServerState::Count;
+        if ( bReadable == false || ServerDescriptor::isValidPortRange( status._descriptor._port, status._descriptor._portCount ) == false )
             return false;
         outStatus = std::move( status );
         return true;
@@ -36,9 +37,8 @@ namespace sw
     {
         const bool bNamesOk   = ServerRecord::isValidName( descriptor._kind ) && ServerRecord::isValidName( descriptor._region );
         const bool bAddressOk = descriptor._address.size() <= static_cast<size_t>( ServerRecord::kMaxAddressSize );
-        // 포트 수는 읽는 쪽(`ServerRecord::decode`, `PROPERTY( Min, Max )`)과 같은 범위다. 밖이면 모든 읽는 쪽이 기록을 거절해 서버가 목록에서 조용히 빠진다.
-        const bool bPortsOk = 1 <= descriptor._portCount && descriptor._portCount <= ServerDescriptor::kMaxPortCount &&
-                              static_cast<int32>( descriptor._port ) + descriptor._portCount - 1 <= 0xFFFF;
+        // 읽는 쪽(`ServerRecord::decode`)과 같은 규칙이다. 밖이면 모든 읽는 쪽이 기록을 거절해 서버가 목록에서 조용히 빠진다.
+        const bool bPortsOk           = ServerDescriptor::isValidPortRange( descriptor._port, descriptor._portCount );
         const bool bInvalidDescriptor = pRouter == nullptr || descriptor._serverID == 0 || bNamesOk == false || bAddressOk == false || bPortsOk == false;
         if ( bInvalidDescriptor )
         {
