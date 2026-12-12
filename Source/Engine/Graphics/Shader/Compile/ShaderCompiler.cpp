@@ -176,8 +176,10 @@ namespace sw
                 const shared_ptr<const ShaderSourceResolver> pResolver = pSession != nullptr ? pSession->getResolver() : makeResolver();
                 if ( pResolver == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "Shader include domains cannot be found (see the _listAssetSearchPriority error above)" } );
-                ShaderCompileDesc                  desc  = makeFullDesc( requestDesc );
-                const expected<ShaderCompileInput> input = pSession != nullptr ? pSession->resolve( desc._source ) : pResolver->resolve( desc._source );
+                ShaderCompileDesc desc = makeFullDesc( requestDesc );
+                // 묶음은 표가 든 답을 함께 쥔다(변형마다 복사하지 않는다). 묶음 밖 한 건은 한 번 읽은 답을 담는다.
+                const shared_ptr<const expected<ShaderCompileInput>> pInput = pSession != nullptr ? pSession->resolve( desc._source ) : shared_ptr<const expected<ShaderCompileInput>>{ sw::make_shared<expected<ShaderCompileInput>>( pResolver->resolve( desc._source ) ) };
+                const expected<ShaderCompileInput>&                  input  = *pInput;
                 if ( input.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnresolved", "%#: %#", input.error().message(), input.error().detail() );
@@ -580,10 +582,10 @@ namespace sw
                     const ShaderCompileDesc& desc = ( *_pListDesc )[index];
                     if ( desc._enginePolicy.has_value() == false )
                         return;
-                    const expected<ShaderCompileInput> input = _pSession->resolve( desc._source );
-                    if ( input.has_value() == false )
+                    const shared_ptr<const expected<ShaderCompileInput>> pInput = _pSession->resolve( desc._source );
+                    if ( pInput->has_value() == false )
                         return;
-                    const expected<uint64> hash = ContentHash::computeFile( input->_source );
+                    const expected<uint64> hash = ContentHash::computeFile( ( *pInput )->_source );
                     if ( hash.has_value() ) // 소스를 읽지 못하면 동작이 없다 — 그 요청은 지금 바이트코드가 없는 것으로 센다
                         outAction = makeCompileAction( makeFullDesc( desc ), *hash );
                 }
