@@ -34,6 +34,20 @@ namespace sw
     {
         /** @brief `Scene.TransformHash` 가 위치를 자르는 단위(1 mm)입니다. */
         constexpr float32 kHashUnitsPerMeter = 1000.0f;
+        /** @brief 해시 칸의 끝입니다. int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다. */
+        constexpr float32 kMaxHashUnits = 9.0e18f;
+
+        /**
+         * @brief 위치 한 축을 1 mm 칸 수로 바꿉니다. 물리가 터져 NaN · 무한대 · 터무니없이 먼 값이 오면 int64 변환이 미정의라 끝값으로 묶는다(NaN 은 음의 끝).
+         * @details 범위 안 값은 예전과 같은 float32 계산이라 기록해 둔 해시(`<Record>`)가 그대로다.
+         */
+        [[nodiscard]] int64 toHashUnits( float32 meters )
+        {
+            const float32 units = meters * kHashUnitsPerMeter;
+            if ( -kMaxHashUnits < units && units < kMaxHashUnits )
+                return MathUtil::roundToInt<int64>( units );
+            return static_cast<int64>( 0.0f < units ? kMaxHashUnits : -kMaxHashUnits ); // NaN 은 비교가 거짓이라 음의 끝이다
+        }
 
         /** @brief 감시 값 `Scene.ObjectCount` 입니다. 활성 씬의 오브젝트 수입니다(핫 리로드 · 백엔드 교체 앞뒤로 씬이 그대로인지 볼 때 씁니다). */
         [[nodiscard]] bool tryGetSceneObjectCount( const GameObjectManager* pManager, float64& outValue )
@@ -175,9 +189,9 @@ namespace sw
                 const float3          position = pScene != nullptr ? pScene->getWorldPosition() : float3{};
                 // 이름 해시를 첫 상태로 둔다. 시나리오가 기록한 값(`<Record>`)이 그대로다.
                 Hasher hasher{ static_cast<uint64>( pObject->getName().getHash() ) };
-                hasher.add( MathUtil::roundToInt<int64>( position._x * kHashUnitsPerMeter ) );
-                hasher.add( MathUtil::roundToInt<int64>( position._y * kHashUnitsPerMeter ) );
-                hasher.add( MathUtil::roundToInt<int64>( position._z * kHashUnitsPerMeter ) );
+                hasher.add( toHashUnits( position._x ) );
+                hasher.add( toHashUnits( position._y ) );
+                hasher.add( toHashUnits( position._z ) );
                 sum += static_cast<uint32>( RandomMix::mix64( hasher.finish() ) );
                 if ( gv_automationHashDump != 0 )
                     SW_LOG_INFO_ID( "Automation.HashItem", "[Scenario] hash item %# %# %# %#", pObject->getName().c_str(), position._x, position._y, position._z );
