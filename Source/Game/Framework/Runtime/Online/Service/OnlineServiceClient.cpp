@@ -518,7 +518,8 @@ namespace sw
 
     bool OnlineServiceClient::scheduleRetry( QueuedCall& inoutCall, const NetResponse& response )
     {
-        if ( response._status != NetRequestStatus::ApplicationError || response._bodySize < 2 || inoutCall._retryCount >= _settings._retryPolicy._maxRetryCount )
+        const bool bHasErrorBody = response._status == NetRequestStatus::ApplicationError && response._bodySize >= 2;
+        if ( bHasErrorBody == false || inoutCall._retryCount >= _settings._retryPolicy._maxRetryCount )
             return false;
         const uint16 errorCode   = ByteReader( response._pBody, static_cast<size_t>( response._bodySize ) ).readUint16();
         const bool   bNotApplied = errorCode == OnlineError::kBusy || errorCode == OnlineError::kRateLimited;

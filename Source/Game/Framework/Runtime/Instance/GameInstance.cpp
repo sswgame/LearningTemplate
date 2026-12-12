@@ -178,7 +178,8 @@ namespace sw
             return false;
         }
         // UI(입력 포획 창구로 본다) · 사용자 설정은 Client 호스트 서브시스템다. 창이 있는 호스트(클라이언트)에 없으면 호스트의 결함이라 멈춘다 — 타이틀 명령 · 설정 재적용을 조용히 건너뛰지 않는다.
-        if ( pWindow != nullptr && ( game::findSubsystem<IInputCaptureQuery>() == nullptr || game::findSubsystem<UserSettingsSubsystem>() == nullptr ) )
+        const bool bClientServiceMissing = game::findSubsystem<IInputCaptureQuery>() == nullptr || game::findSubsystem<UserSettingsSubsystem>() == nullptr;
+        if ( pWindow != nullptr && bClientServiceMissing )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart2", "Game instance cannot start - a windowed (client) host must bind the engine services UISubsystem and UserSettingsSubsystem to the game services" );
             return false;
@@ -242,7 +243,8 @@ namespace sw
             _gameScope.setParentScope( game::findGameScope() );
         game::setGameScope( &_gameScope );
         // 자신도 건다 — 도는 인스턴스(`findRunningInstance`)는 지금 게임 범위에서 찾는다.
-        if ( registerScopedSubsystem( this ) == false || registerScopedSubsystem( &_gamePack._data ) == false || registerScopedSubsystem( &_saveLock ) == false || applyPackConfig() == false )
+        const bool bScopeRegistered = registerScopedSubsystem( this ) && registerScopedSubsystem( &_gamePack._data ) && registerScopedSubsystem( &_saveLock );
+        if ( bScopeRegistered == false || applyPackConfig() == false )
             return false;
         // 인스턴스 서브시스템을 onInitialize 앞에 세운다(의존 순서: 화면 전환 · 로딩 화면 → 씬 흐름) — 씬 흐름이 씬 로드 받아들임 알림을 걸어 첫 씬 요청(`startFirstScene`)이
         // 로딩 화면을 띄우고, 파생이 네트워크 역할을 보고 키트 처리기를 단다. 하나라도 서지 않으면(로딩 팁 파일을 못 읽었다) 게임을 띄우지 않는다 — 파생 초기화도 부르지 않는다.
@@ -288,7 +290,8 @@ namespace sw
                 pLinkSceneManager->setNetLink( netSession.makeNetLink() );
         }
         // 사운드 이벤트는 gamesettings 가 기준이다. 적었는데 못 읽으면 게임을 띄우지 않는다(소리 없이 진행하지 않는다). 입력 맵을 적었는데 입력 서비스가 없어도 같다.
-        if ( loadAudioEvents() == false || loadDeclaredCharacterData() == false || startAutosave() == false )
+        const bool bDataLoaded = loadAudioEvents() && loadDeclaredCharacterData();
+        if ( bDataLoaded == false || startAutosave() == false )
             return false;
         updateNetSaveBlock();
         _bDerivedEntered = SW_TRUE;
@@ -581,8 +584,9 @@ namespace sw
 
     void GameInstance::leaveServerWorld()
     {
-        GameSceneSubsystem& sceneFlow = getSubsystem<GameSceneSubsystem>();
-        if ( isInServerWorld() == false || sceneFlow.hasPendingSceneLoad() || sceneFlow.hasSessionTravel() )
+        GameSceneSubsystem& sceneFlow  = getSubsystem<GameSceneSubsystem>();
+        const bool          bTraveling = sceneFlow.hasPendingSceneLoad() || sceneFlow.hasSessionTravel();
+        if ( isInServerWorld() == false || bTraveling )
             return;
         if ( _preSessionSave.empty() )
         {
@@ -594,8 +598,9 @@ namespace sw
         SW_LOG_INFO_ID( "GameInstance.LeaveServerWorld", "Leaving the server's world - returning to the place before the net session" );
         getSubsystem<SaveGameSubsystem>().applySlot( string( GameInstanceInternal::kPreSessionName ), bytes, SW_DELEGATE_LAMBDA( SaveGameSubsystem::AppliedFunction, [this]( bool bRestored )
         {
-            const GameSceneSubsystem& flow = getSubsystem<GameSceneSubsystem>();
-            if ( bRestored == false && flow.hasPendingSceneLoad() == false && flow.hasSessionTravel() == false )
+            const GameSceneSubsystem& flow  = getSubsystem<GameSceneSubsystem>();
+            const bool                bIdle = flow.hasPendingSceneLoad() == false && flow.hasSessionTravel() == false;
+            if ( bRestored == false && bIdle )
                 requestHomeScene(); // 까닭은 적용 길이 남겼다
         } ),
                                                      sceneFlow.beginSessionTravel() );

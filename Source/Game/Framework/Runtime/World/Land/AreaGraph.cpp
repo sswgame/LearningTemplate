@@ -233,7 +233,9 @@ namespace sw
     {
         for ( const AreaLink& link : _listLink )
         {
-            if ( ( link._from == firstID && link._to == secondID ) || ( link._from == secondID && link._to == firstID ) )
+            const bool bForward  = link._from == firstID && link._to == secondID;
+            const bool bBackward = link._from == secondID && link._to == firstID;
+            if ( bForward || bBackward )
                 return &link;
         }
         return nullptr;
@@ -384,9 +386,10 @@ namespace sw
             const bool bFromVisited = _listVisited[static_cast<size_t>( link._fromIndex )] == SW_TRUE;
             const bool bToVisited   = _listVisited[static_cast<size_t>( link._toIndex )] == SW_TRUE;
             // 방문한 쪽에서 나가 아직 가 보지 않은 쪽으로 — 일방통행은 정방향만.
-            const bool bForward  = bFromVisited && bToVisited == false;
-            const bool bBackward = bToVisited && bFromVisited == false && link._bOneWay == SW_FALSE;
-            if ( ( bForward || bBackward ) && isUnlocked( link, flags ) == false )
+            const bool bForward     = bFromVisited && bToVisited == false;
+            const bool bBackward    = bToVisited && bFromVisited == false && link._bOneWay == SW_FALSE;
+            const bool bToUnvisited = bForward || bBackward;
+            if ( bToUnvisited && isUnlocked( link, flags ) == false )
                 outListLink.push_back( &link );
         }
     }

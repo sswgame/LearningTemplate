@@ -963,7 +963,8 @@ namespace sw
     {
         using Internal = OpenSSLNetSecurityInternal;
         outSignatureBytes.clear();
-        if ( dataSize < 0 || ( pData == nullptr && dataSize > 0 ) )
+        const bool bMissingData = pData == nullptr && dataSize > 0;
+        if ( dataSize < 0 || bMissingData )
             return false;
         BIO*        pKeyBio    = BIO_new_mem_buf( privateKeyPem.data(), static_cast<int32>( privateKeyPem.size() ) );
         EVP_PKEY*   pKey       = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, nullptr, nullptr ) : nullptr;

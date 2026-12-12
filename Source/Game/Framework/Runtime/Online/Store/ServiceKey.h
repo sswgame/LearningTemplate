@@ -152,7 +152,8 @@ namespace sw
             {
                 if ( *pLayout != '%' )
                     continue;
-                if ( arrKind[index] == Kind::Text && pLayout[1] == 's' && pLayout[2] != '\0' )
+                const bool bTextColumn = arrKind[index] == Kind::Text && pLayout[1] == 's';
+                if ( bTextColumn && pLayout[2] != '\0' )
                     return true;
                 ++pLayout;
                 ++index;
@@ -171,8 +172,10 @@ namespace sw
             {
                 if ( pLayout[0] != '%' )
                     continue;
-                const bool bText = pLayout[1] == 's' || pLayout[1] == 'p';
-                if ( ( pLayout[1] == 's' && pLayout[2] == '%' ) || ( bText && bAfterPath ) )
+                const bool bText           = pLayout[1] == 's' || pLayout[1] == 'p';
+                const bool bTextThenColumn = pLayout[1] == 's' && pLayout[2] == '%';
+                const bool bTextAfterPath  = bText && bAfterPath;
+                if ( bTextThenColumn || bTextAfterPath )
                     return false;
                 bAfterPath = bAfterPath || pLayout[1] == 'p';
                 ++pLayout;
