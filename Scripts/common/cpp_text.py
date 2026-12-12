@@ -42,16 +42,20 @@ def strip_code(text: str) -> str:
     return blank_preprocessor(strip_comments_and_strings(text))
 
 
+BRACE = re.compile(r"[{}]")   # 짝 찾기는 괄호 글자만 건너 본다. 글자마다 파이썬으로 돌면 cpp-style 시간의 1 할이 넘었다
+PAREN = re.compile(r"[()]")
+
+
 def match_brace(text: str, open_index: int) -> int:
     """@p open_index 의 `{` 를 닫는 `}` 자리. 닫히지 않으면 글 길이다(자르기 `text[open:close]` 가 끝까지 간다)."""
     depth = 0
-    for index in range(open_index, len(text)):
-        if text[index] == "{":
+    for match in BRACE.finditer(text, open_index):
+        if match.group() == "{":
             depth += 1
-        elif text[index] == "}":
+        else:
             depth -= 1
             if depth == 0:
-                return index
+                return match.start()
     return len(text)
 
 
@@ -65,12 +69,12 @@ BODY_OPEN = re.compile(r"\s*(?:const\s*|noexcept\s*|override\s*|final\s*|->\s*[\
 def find_param_list_end(code: str, index: int) -> int:
     """인자 목록 안의 @p index 에서 그 목록을 닫는 `)` 위치입니다(없으면 글 끝)."""
     depth = 0
-    for position in range(index, len(code)):
-        if code[position] == "(":
+    for match in PAREN.finditer(code, index):
+        if match.group() == "(":
             depth += 1
-        elif code[position] == ")":
-            if depth == 0:
-                return position
+        elif depth == 0:
+            return match.start()
+        else:
             depth -= 1
     return len(code)
 

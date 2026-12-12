@@ -538,6 +538,7 @@ class NamingWordsRule(LintRule):
     blocks = "표에 없는 낱말(모든 이름 · 파일 · 폴더의 모든 낱말) · 금지 동사 · 금지 명사 · 금지 구절 · 끝말 모양 · 금지 이름 · 약어 표기(모두 대문자)"
     why_not_type = "업계 용어인지는 형식이 말하지 못한다"
     tables = ("", "BannedNames", "Baseline")
+    caches_inspect = True
 
     @functools.cached_property
     def names(self) -> NameTable:

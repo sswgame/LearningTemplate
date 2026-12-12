@@ -54,6 +54,7 @@ class DevMacrosRule(LintRule):
     why_not_type = "같은 DLL 안의 배포 분기는 형식이 가르지 못한다. Dev 모듈로 옮기는 동안 늘지 않게만 막는다"
     tables = ("Baseline",)
     inputs = (CONFIG_RELATIVE,)
+    caches_inspect = True
     baseline_comment = ("배포 분기 래칫 기준선(Scripts/lint/rules/dev_macros.py). 런타임 모듈 파일마다 SW_SHIPPING 조건 줄 · kShipping · SW_DEV_ONLY_FUNCTION 수다. "
                         "늘면 커밋이 멈추고, 줄면 `py -3 -m Scripts lint dev-macros --ratchet` 으로 낮춘다. 손으로 올리지 않는다.")
 

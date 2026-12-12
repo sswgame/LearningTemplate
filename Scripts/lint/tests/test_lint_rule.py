@@ -15,9 +15,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.git import run_git  # noqa: E402
 from lint import lint_rule  # noqa: E402
+from lint.index_cache import get_dirty_files, get_working_tree_key  # noqa: E402
 from lint.lint_rule import LintRule, SourceFile, find_orphan_tables, find_rules, inspect_files  # noqa: E402
-from lint.lint_scope import LintScope  # noqa: E402
+from lint.lint_scope import LintScope, clear_read_cache, read_checkout_changes  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -51,6 +53,41 @@ class LintRuleTest(unittest.TestCase):
                 found, _ = inspect_files(root, {map_rule["word"]: scope, map_rule["long"]: LintScope(("b.h",), (), False)})
         self.assertEqual(found, {"word": {"a.h": 1}, "long": {}})   # 주석 · 전처리 줄의 낱말은 세지 않는다
         self.assertEqual(sorted(Path(call.args[0]).name for call in read.call_args_list), ["a.h", "b.h"])
+
+    def test_whole_repo_results_are_cached_by_content(self) -> None:
+        """캐시 규칙은 내용이 같은 파일을 다시 읽지 않고 같은 결과를 내며, 바뀐 파일 · 바뀐 판(규칙 · 표)은 다시 본다. 결과가 없는 파일도 다시 보지 않는다."""
+
+        class CachedRule(WordRule):
+            id = "cached"
+            caches_inspect = True
+            result_version = "v1"
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)   # 캐시 뿌리는 메인 작업 폴더(공통 .git 의 부모)다
+            (root / "a.h").write_text("bad bad\n", encoding="utf-8")
+            (root / "b.h").write_text("good\n", encoding="utf-8")
+            rule = CachedRule(root)
+            scope = LintScope(("a.h", "b.h"), (), True)
+
+            def run() -> tuple[dict, list[str]]:
+                get_working_tree_key.cache_clear()   # 한 번의 린트는 프로세스 하나다 — 실행 사이에 바뀐 글을 보게 한다
+                get_dirty_files.cache_clear()
+                read_checkout_changes.cache_clear()
+                clear_read_cache()
+                with mock.patch.object(lint_rule, "find_rules", return_value={rule.id: rule}), mock.patch.object(lint_rule, "read_text", wraps=lint_rule.read_text) as read:
+                    found, _ = inspect_files(root, {rule: scope})
+                return found, sorted(Path(call.args[0]).name for call in read.call_args_list)
+
+            self.assertEqual(run(), ({"cached": {"a.h": 2}}, ["a.h", "b.h"]))
+            self.assertEqual(run(), ({"cached": {"a.h": 2}}, []))   # 결과 없는 b.h 도 다시 읽지 않는다
+            (root / "b.h").write_text("bad\n", encoding="utf-8")
+            self.assertEqual(run(), ({"cached": {"a.h": 2, "b.h": 1}}, ["b.h"]))
+            CachedRule.result_version = "v2"   # 규칙 코드 · 표가 바뀌었다
+            self.assertEqual(run(), ({"cached": {"a.h": 2, "b.h": 1}}, ["a.h", "b.h"]))
+            with mock.patch.object(lint_rule, "find_rules", return_value={rule.id: rule}), mock.patch.object(lint_rule, "read_text", wraps=lint_rule.read_text) as read:
+                self.assertEqual(inspect_files(root, {rule: LintScope(("a.h",), (), False)})[0], {"cached": {"a.h": 2}})
+            self.assertEqual(read.call_count, 1)   # 커밋 훅 범위는 캐시를 쓰지 않는다
 
     def test_discovered_rules_own_every_table(self) -> None:
         map_rule = find_rules(PROJECT_ROOT)

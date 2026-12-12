@@ -96,6 +96,7 @@ class NamingContractsRule(LintRule):
     blocks = "동사의 약속과 어긋난 선언(실패하는 get · find, 비 const 조회, 멈추지 않는 require, OrAdd · AndCache)이 파일마다 늘어남"
     why_not_type = "동사의 뜻은 형식이 모른다"
     tables = ("Baseline",)
+    caches_inspect = True
     baseline_comment = ("naming-contracts 의 기준선. 파일 → 꼴 → 선언 수. 규칙을 세울 때 있던 이름만 둔다. "
                         "줄면 `py -3 -m Scripts lint naming-contracts --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 

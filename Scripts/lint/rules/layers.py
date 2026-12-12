@@ -469,6 +469,7 @@ class LayersRule(LintRule):
     # 읽는 표만 적는다. 폴더(`Config/Rules/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.
     inputs = tuple(f"Config/Rules/Layers/{module}Layers.toml" for module in ("Core", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE, GRID_FILE, DEV_FOLDERS_FILE)
     parts = (UpwardIncludePart, SameLayerCyclePart, UpwardNamePart, LayerGridPart)
+    caches_inspect = True
     baseline_comment = ("층 격자 기준선(layers 의 grid) — 파일 → 격자를 어긴 include → 수. 고친 줄은 `py -3 -m Scripts lint layers --ratchet` 이 뺀다. "
                         "새 어긋남은 받지 않는다(층 격자는 Config/Rules/Layers/LayerGrid.toml).")
 

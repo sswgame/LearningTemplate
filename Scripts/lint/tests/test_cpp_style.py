@@ -2,24 +2,28 @@
 cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) · PROPERTY 칸의 상수 기본값은 선언 자리(규칙 20) · if/else 중괄호(규칙 21) · case 중괄호(규칙 22) · 시설 대신 쓴 표준 함수(규칙 23) · 앞 선언으로 충분한 헤더 include(규칙 28).
 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 걸리고, 인자 값 · 비트필드 · 선언 기본값과 다른 값은 안 걸린다.
 
-실행: python -X utf8 Scripts/lint/tests/test_cpp_style.py (CTest `Scripts.CppStyle`). 저장소 파일을 읽지 않는다.
+실행: python -X utf8 Scripts/lint/tests/test_cpp_style.py (CTest `Scripts.CppStyle`). 저장소 파일을 읽지 않는다(색인 테스트는 임시 저장소를 만든다).
 """
 
 from __future__ import annotations
 
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cpp_text import strip_code  # noqa: E402
+from common.git import run_git  # noqa: E402
+from lint.rules import cpp_style  # noqa: E402
 from lint.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
 from lint.rules.cpp_style import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
                                   find_loop_brace_problems, find_range_check_problems, find_statement_end)
 from lint.rules.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
-                                  find_property_ctor_problems, inspect_property_ctor_constants)
+                                  find_pending_property_ctor_problems, find_property_ctor_problems, inspect_property_ctor_constants, PROPERTY_CTOR_PENDING)
 
 HEADER = """REFLECT( Category = "Test" )
 class Turret
@@ -70,6 +74,32 @@ class PropertyCtorDefaultTest(unittest.TestCase):
                                                          "    PROPERTY( Transient, ReadOnly ) int32 _shown;\n")
         source = "Turret::Turret()\n    : _scratch{ 0.0f }\n    , _step{ 0 }\n    , _shown{ 0 }\n{\n}\n"
         self.assertEqual(problem_lines(source, header), [4])
+
+    def test_delegate_alias_after_macro_line_is_collected(self) -> None:
+        """`;` 없는 별칭 매크로 정의 줄 다음의 별칭도 모은다(git grep 출력은 줄을 잇는다)."""
+        output = ("#define SW_DECLARE_DELEGATE( ReturnType, DelegateName, ... ) using DelegateName = sw::Delegate<ReturnType( __VA_ARGS__ )>\n"
+                  "using OnHit = sw::Delegate<void()>;\nusing OnHitAlias = OnHit;\nSW_DECLARE_DELEGATE( void, OnDone );\nusing Other = vector<int32>;\n")
+        self.assertEqual(cpp_style.collect_delegate_names(output), frozenset({"Delegate", "DelegateName", "OnHit", "OnHitAlias", "OnDone"}))
+
+    def test_header_facts_survive_runs_on_other_files(self) -> None:
+        """파일 하나만 보는 실행(커밋 훅 · lint-shape 탐침)이 다른 짝 헤더의 색인을 버리지 않는다. 다음 저장소 전체 실행이 헤더를 다시 뽑지 않는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)   # 색인 뿌리(`Saved/Lint`)는 메인 작업 폴더다
+            for name in ("A", "B"):
+                (root / "Source/X").mkdir(parents=True, exist_ok=True)
+                (root / f"Source/X/{name}.h").write_text(HEADER.replace("Turret", name), encoding="utf-8")
+                (root / f"Source/X/{name}.cpp").write_text(f"{name}::{name}() : _count{{ 2 }} {{}}\n", encoding="utf-8")
+
+            def run(list_name: list[str]) -> tuple[int, list[str]]:
+                found = {f"Source/X/{name}.cpp": [(1, f"{name}|_count|2", PROPERTY_CTOR_PENDING, "")] for name in list_name}
+                with mock.patch.object(cpp_style, "extract_header_property_defaults", wraps=extract_header_property_defaults) as extract:
+                    count = len(find_pending_property_ctor_problems(root, found))
+                return count, sorted(call.args[0] for call in extract.call_args_list)
+
+            self.assertEqual(run(["A", "B"]), (2, ["Source/X/A.h", "Source/X/B.h"]))
+            self.assertEqual(run(["A"]), (1, []))
+            self.assertEqual(run(["A", "B"]), (2, []))   # 고치기 전에는 B.h 를 다시 뽑았다
 
 
 REFLECTED ="""REFLECT( Category = "Test", Tooltip = "a (b)" )

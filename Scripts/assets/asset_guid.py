@@ -32,8 +32,8 @@ from common.config_file import require_config
 from common.content_roots import load_content_roots
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.project_paths import get_project_root
-from lint.index_cache import Facts, decode_text, get_index_keys, open_facts, read_index_blobs
-from lint.lint_scope import LintScope, read_index_keys, read_text
+from lint.index_cache import Facts, decode_text, get_dirty_files, get_index_keys, open_facts, read_index_blobs
+from lint.lint_scope import LintScope, read_checkout_changes, read_index_keys, read_text
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
 # 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인)은 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` 하나다 — C++ `AssetPaths`(`ContentRootKind`)가 같은 표를 생성 헤더로 읽는다.
@@ -555,11 +555,16 @@ def list_worktree_ids(project_root: Path) -> list[str]:
 
 
 def read_worktree_texts(project_root: Path, list_id: list[str], rules: Rules) -> dict[str, str | None]:
-    map_text: dict[str, str | None] = {}
-    for asset_id in list_id:
-        kind = classify(asset_id, rules)
-        map_text[asset_id] = _decode((project_root / make_source_disk_path(asset_id)).read_bytes()) if kind in (HEADER, SIDECAR) else ""
-    return map_text
+    """
+    머리 글 · .meta 의 작업 트리 글(다른 종류는 빈 글). 인덱스와 같은 파일은 `git cat-file --batch` 한 번으로 블롭을 읽고(바이트가 같다) 바뀐 · 새 파일만 연다.
+    파일마다 열면 Windows 실시간 검사가 열기마다 약 4 ms 라 `lint --all` 에서 Content 5,500 파일에 20 초가 넘었다.
+    바뀐 파일은 프로세스가 처음 물은 `git status`(`get_dirty_files`)로 가른다. 그 뒤에 파일을 쓴 쪽은 다시 읽기 전에 그 캐시를 비운다(`fix_worktree`).
+    """
+    map_path = {asset_id: make_source_disk_path(asset_id) for asset_id in list_id if classify(asset_id, rules) in (HEADER, SIDECAR)}
+    set_dirty = get_dirty_files(project_root)
+    map_blob = read_index_blobs(project_root, [path for path in map_path.values() if path not in set_dirty])
+    return {asset_id: _decode(map_blob[map_path[asset_id]] if map_path[asset_id] in map_blob else (project_root / map_path[asset_id]).read_bytes())
+            if asset_id in map_path else "" for asset_id in list_id}
 
 
 def read_head_identities(project_root: Path, list_id: list[str], rules: Rules) -> dict[str, str]:
@@ -812,6 +817,8 @@ def fix_worktree(project_root: Path) -> int:
           f"다시 붙인 .meta {counts['meta-reattached']} · 복사본 새 GUID {counts['copy-renewed']}")
     for orphan in list_unattached:
         print(f"  - {make_source_disk_path(orphan)}: 다시 붙일 원본을 하나로 정하지 못했다 — 원본을 지웠으면 .meta 도 지우고, 옮겼으면 그 자리 곁으로 손으로 옮긴다")
+    get_dirty_files.cache_clear()   # 방금 쓴 파일은 인덱스와 달라졌다. 옛 상태로 읽으면 고치기 전 블롭을 읽는다
+    read_checkout_changes.cache_clear()
     list_left, _ = collect_issues(read_worktree_texts(project_root, list_worktree_ids(project_root), rules), rules)
     for issue in list_left:
         print(f"  - {issue}")

@@ -97,7 +97,7 @@ from lint import forward_declarations
 from lint.class_members import ClassInfo, collect_classes, is_constructor_head
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope
+from lint.lint_scope import LintScope, list_repo_files
 from lint.rule_tables import ExceptionTable, get_table_path
 from lint.rules.header_include_limits import read_edges
 
@@ -332,7 +332,10 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
     if not map_pending:
         return []
     list_header = sorted({path[:-len(".cpp")] + ".h" for path in map_pending})
-    facts = open_facts(root, "cpp-style-property-defaults", [__file__], list_header, extract_header_property_defaults, want=list_header)
+    # 색인에는 짝 .cpp 가 있는 헤더를 모두 넘긴다. 묻는 헤더만 넘기면 색인이 나머지를 지운 파일로 보고 버려서, 파일 하나만 보는 실행 다음의 lint --all 이 헤더 약 640 개를 다시 뽑는다
+    set_repo = set(list_repo_files(root))
+    set_paired = {path[:-len(".cpp")] + ".h" for path in set_repo if path.endswith(".cpp")} & set_repo
+    facts = open_facts(root, "cpp-style-property-defaults", [__file__], sorted(set_paired | set(list_header)), extract_header_property_defaults, want=list_header)
     list_problem: list[str] = []
     for path, list_finding in map_pending.items():
         classes = facts.map_fact.get(path[:-len(".cpp")] + ".h", {})
@@ -978,13 +981,12 @@ DELEGATE_FOLDER = "Source/Core/Delegate/"   # 맨 API 의 정의 · 구현 · �
 DELEGATE_CREATE = re.compile(r"(\w+)\s*(?:<[^;{}]*>)?\s*::\s*(?:template\s+)?create\s*[<(]")
 # DELEGATE_CREATE 의 꼬리. 이것이 없는 파일은 위 식도 맞지 않는다. 위 식은 낱말 자리마다 `<…>` 를 `;` 까지 훑어 cpp-style 의 가장 느린 판정이었다
 DELEGATE_CREATE_TAIL = re.compile(r"::\s*(?:template\s+)?create\s*[<(]")
-DELEGATE_ALIAS = re.compile(r"SW_DECLARE_DELEGATE\s*\(\s*[^,]+,\s*(\w+)|\busing\s+(\w+)\s*=\s*(?:\w+\s*::\s*)*(\w+)\s*(?:<[^;]*>)?\s*;")
+# 한 줄 안에서만 맞춘다. git grep 출력은 여러 파일의 줄을 잇는데, `;` 없는 줄(별칭 매크로 정의)의 `<` 가 다음 줄들을 삼켜 그 별칭을 놓쳤다
+DELEGATE_ALIAS = re.compile(r"SW_DECLARE_DELEGATE[ \t]*\([ \t]*[^,\n]+,[ \t]*(\w+)|\busing[ \t]+(\w+)[ \t]*=[ \t]*(?:\w+[ \t]*::[ \t]*)*(\w+)[ \t]*(?:<[^;\n]*>)?[ \t]*;")
 
 
-@functools.lru_cache(maxsize=1)
-def load_delegate_names(project_root: str) -> frozenset[str]:
-    """`Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`) — 별칭의 별칭까지 닫는다(프로세스마다 git grep 한 번)."""
-    output = search_tracked_files(Path(project_root), "-h", "-E", r"SW_DECLARE_DELEGATE|using\s+\w+\s*=", "--", "Source/*.h", "Source/*.cpp", "Source/*.inl")
+def collect_delegate_names(output: str) -> frozenset[str]:
+    """별칭 줄들(`git grep -h` 출력)에서 `Delegate` 를 가리키는 이름 — 별칭의 별칭까지 닫는다."""
     list_alias = [match.groups() for match in DELEGATE_ALIAS.finditer(output)]
     names = {"Delegate", *(declared for declared, _, _ in list_alias if declared)}
     while added := {alias for _, alias, target in list_alias if target in names and alias not in names}:
@@ -992,14 +994,26 @@ def load_delegate_names(project_root: str) -> frozenset[str]:
     return frozenset(names)
 
 
-def find_bare_delegate_create_problems(code: str, relative: str, names: frozenset[str] | None = None) -> list[tuple[int, str]]:
-    """델리게이트형의 맨 create 를 막는다(규칙 12). 이름 표는 맨 create 모양이 있는 파일에서만 모은다."""
+@functools.lru_cache(maxsize=1)
+def load_delegate_names(project_root: str) -> frozenset[str]:
+    """`Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`)(프로세스마다 git grep 한 번)."""
+    return collect_delegate_names(search_tracked_files(Path(project_root), "-h", "-E", r"SW_DECLARE_DELEGATE|using\s+\w+\s*=", "--", "Source/*.h", "Source/*.cpp", "Source/*.inl"))
+
+
+DELEGATE_CREATE_MESSAGE = "델리게이트는 SW_DELEGATE_FUNCTION · SW_DELEGATE_METHOD · SW_DELEGATE_LAMBDA 로 붙인다"
+DELEGATE_PENDING = "_delegateCreatePending"   # 맨 create 자리(이름). 델리게이트 이름인지는 `evaluate` 가 저장소의 별칭 표로 가른다
+
+
+def find_delegate_create_candidates(code: str, relative: str) -> list[tuple[int, str]]:
+    """맨 `X::create` 자리의 (줄, X) — X 가 델리게이트형인지는 저장소 전체의 별칭으로 정해져 파일 하나만 보는 inspect 는 묻지 않는다(결과를 내용 키로 캐시한다)."""
     if to_source_form(relative).startswith(DELEGATE_FOLDER):   # 델리게이트 자신과 그 단위 테스트(`Test/Unit/Core/Delegate/`)
         return []
-    list_match = list(DELEGATE_CREATE.finditer(code)) if DELEGATE_CREATE_TAIL.search(code) else []
-    if list_match and names is None:
-        names = load_delegate_names(str(Path(__file__).resolve().parents[3]))
-    return [(get_line_of(code, match.start()), "델리게이트는 SW_DELEGATE_FUNCTION · SW_DELEGATE_METHOD · SW_DELEGATE_LAMBDA 로 붙인다") for match in list_match if match.group(1) in names]
+    return [(get_line_of(code, match.start()), match.group(1)) for match in DELEGATE_CREATE.finditer(code)] if DELEGATE_CREATE_TAIL.search(code) else []
+
+
+def find_bare_delegate_create_problems(code: str, relative: str, names: frozenset[str]) -> list[tuple[int, str]]:
+    """델리게이트형의 맨 create 를 막는다(규칙 12)."""
+    return [(line, DELEGATE_CREATE_MESSAGE) for line, name in find_delegate_create_candidates(code, relative) if name in names]
 
 
 
@@ -1117,6 +1131,7 @@ class CppStyleRule(LintRule):
     blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
+    caches_inspect = True   # 델리게이트 별칭처럼 저장소 전체가 정하는 판정은 evaluate 가 내고, inspect 는 파일 글만 본다
 
     @functools.cached_property
     def state_mutator_minimum(self) -> int:
@@ -1152,7 +1167,7 @@ class CppStyleRule(LintRule):
         list_plain += find_inline_browser_js_problems(code)
         list_plain += find_online_protocol_table_problems(code, file.path)
         list_plain += find_net_message_table_problems(code, file.path)
-        list_plain += find_bare_delegate_create_problems(code, file.path)
+        list_finding += [(line, name, DELEGATE_PENDING, "") for line, name in find_delegate_create_candidates(code, file.path)]
         list_plain += find_visible_type_auto_problems(code)
         list_plain += find_not_operator_problems(code)
         if "PROPERTY" in code or file.path.endswith(".cpp"):
@@ -1172,9 +1187,21 @@ class CppStyleRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", FORWARD_SECTION)
-        list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
-                        sorted({(line, message) for line, message, section, key in list_finding
-                                if section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and table.allows(section, key))})]
+        has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
+        delegate_names = load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
+
+        def list_file_problems(list_finding: list[Finding]) -> list[tuple[int, str]]:
+            """파일 하나의 inspect 자리 가운데 이 파일만으로 난 위반(줄 순). 짝 헤더 · include 그래프가 필요한 자리는 아래에서 따로 낸다."""
+            set_problem: set[tuple[int, str]] = set()
+            for line, message, section, key in list_finding:
+                if section == DELEGATE_PENDING:
+                    if message in delegate_names:
+                        set_problem.add((line, DELEGATE_CREATE_MESSAGE))
+                elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and table.allows(section, key)):
+                    set_problem.add((line, message))
+            return sorted(set_problem)
+
+        list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in list_file_problems(list_finding)]
         list_problem += find_pending_property_ctor_problems(self.root, found)
         list_problem += find_pending_forward_declaration_problems(self.root, found, table)
         return list_problem + table.list_problems(scope.whole_repo)

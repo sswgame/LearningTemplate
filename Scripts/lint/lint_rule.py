@@ -18,6 +18,7 @@ from __future__ import annotations
 import abc
 import collections
 import functools
+import hashlib
 import importlib
 import json
 import sys
@@ -31,6 +32,7 @@ from common.project_paths import is_test_path
 from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
 from common.parallel import flat_map_in_processes
+from lint.index_cache import ResultStore, get_working_tree_key
 from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
 RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙(`LintRule` 하위 클래스)만 둔다. 도우미 · 명령은 lint/ 에 남는다
@@ -115,6 +117,10 @@ class LintRule(abc.ABC):
     skip_roots: tuple[str, ...] = ()          # 이 앞머리 아래는 뺀다
     skip_tests: bool = False                  # 테스트 소스(`is_test_path`)를 뺀다 — 테스트 경로 글자를 규칙마다 적지 않는다
     baseline_comment: str = ""               # 기준선(`tables` 의 `Baseline`)을 처음 만들 때의 머리 글
+    # `inspect` 결과를 내용 키로 캐시해도 되는가(`lint --all` 이 바뀐 파일만 다시 본다, `result_version`). 결과가 파일 글 · 규칙 모듈의 import 닫힘 · 표(`list_tables`,
+    # 기준선 빼고) · `result_inputs` 로만 정해지는 규칙만 참으로 둔다. 다른 파일의 있음(`is_file`) · git 을 inspect 에서 묻는 규칙은 거짓이다.
+    caches_inspect: bool = False
+    result_inputs: Sequence[str] = ()   # `list_tables` 밖에 inspect 가 읽는 파일(다른 규칙이 주인인 표)
     # 판정 갈래 — 비지 않으면 기본 selects · inspect · evaluate · self_check 가 갈래마다 나눠 맡는다(같은 기전의 판정을 규칙 하나 · 표 하나로).
     parts: Sequence[type[RulePart]] = ()
 
@@ -187,6 +193,19 @@ class LintRule(abc.ABC):
     def list_tables(self) -> list[str]:
         """규칙이 읽는 표 — 린트 표, 예외 파일과 입력 표(파일 · 폴더)."""
         return [*(self.get_table(kind) for kind in self.tables), *([self.exceptions.split()[0]] if self.exceptions else []), *self.inputs]
+
+    @functools.cached_property
+    def result_version(self) -> str:
+        """`inspect` 결과 캐시의 판 — 파이썬 판, 규칙 모듈의 import 닫힘(`SourceFile` 을 짓는 `lint_rule` · `cpp_text` 포함), 기준선 밖 표와 `result_inputs` 의 바이트."""
+        baseline = self.get_table("Baseline")
+        list_input = sorted({*list_imported_module_files(type(self).__module__), *(table for table in self.list_tables() if table != baseline), *self.result_inputs})
+        digest = hashlib.sha1(sys.version.encode("utf-8"))
+        for relative in list_input:
+            path = self.root / relative
+            for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
+                digest.update(f"\0{file.relative_to(self.root).as_posix()}\0".encode("utf-8"))
+                digest.update(file.read_bytes() if file.is_file() else b"-")
+        return digest.hexdigest()
 
     def list_own_inputs(self) -> list[str]:
         """스테이지에 있으면 이 규칙을 저장소 전체로 돌릴 파일 · 폴더 — 규칙 모듈, 이 규칙만 import 하는 도우미, 표."""
@@ -315,19 +334,35 @@ def _inspect_job(root: Path, job: tuple[str, tuple[str, ...]]) -> list[tuple[str
 
 
 def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[dict[str, dict[str, Any]], collections.Counter[str]]:
-    """규칙마다의 범위에서 고른 파일을 파일마다 한 번씩 본다 — (규칙 → 경로 순의 찾은 것, 규칙 → 초의 합)."""
+    """
+    규칙마다의 범위에서 고른 파일을 파일마다 한 번씩 본다 — (규칙 → 경로 순의 찾은 것, 규칙 → 초의 합).
+    저장소 전체 범위의 캐시 규칙(`caches_inspect`)은 내용 키가 같은 파일의 결과를 저장(`ResultStore`)에서 꺼내고 나머지만 본다.
+    """
+    map_store = {rule.id: ResultStore(root, f"inspect-{rule.id}", rule.result_version) for rule, scope in map_scope.items() if scope.whole_repo and rule.caches_inspect}
     map_job: dict[str, list[str]] = {}
-    for rule, scope in map_scope.items():
-        for path in scope.list_file:
-            if rule.selects(path):
-                map_job.setdefault(path, []).append(rule.id)
     map_found: dict[str, dict[str, Any]] = {rule.id: {} for rule in map_scope}
+    for rule, scope in map_scope.items():
+        store = map_store.get(rule.id)
+        for path in scope.list_file:
+            if not rule.selects(path):
+                continue
+            key = get_working_tree_key(root, path) if store is not None else None
+            cached = store.find(path, key) if key is not None else None
+            if cached is None:
+                map_job.setdefault(path, []).append(rule.id)
+            elif cached[0]:
+                map_found[rule.id][path] = cached[0]
     seconds: collections.Counter[str] = collections.Counter()
     for path, found, file_seconds in flat_map_in_processes(functools.partial(_inspect_job, root), [(path, tuple(map_job[path])) for path in sorted(map_job)]):
-        for rule_id, value in found.items():
-            map_found[rule_id][path] = value
+        for rule_id in map_job[path]:
+            if rule_id in found:
+                map_found[rule_id][path] = found[rule_id]
+            if rule_id in map_store and (key := get_working_tree_key(root, path)) is not None:
+                map_store[rule_id].record(path, key, found.get(rule_id))
         seconds.update(file_seconds)
-    return map_found, seconds
+    for store in map_store.values():
+        store.save()
+    return {rule_id: dict(sorted(found.items())) for rule_id, found in map_found.items()}, seconds
 
 
 def find_orphan_tables(root: Path) -> list[str]:
