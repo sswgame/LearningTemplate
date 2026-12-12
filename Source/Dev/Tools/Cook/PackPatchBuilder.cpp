@@ -210,6 +210,38 @@ namespace sw
                 outResult = *closed;
                 return true;
             }
+
+            /**
+             * @brief 패치 목록에 서명하고(서명자가 있으면) 목록과 새 빌드의 내용 목록을 씁니다. 목록을 쓴 뒤 내용 목록을 쓰지 못하면 목록을 지운다.
+             * @return 서명하거나 쓰지 못하면 오류를 남기고 false 입니다. 패치 팩은 부르는 쪽이 지운다.
+             */
+            [[nodiscard]] static bool signAndWriteLists( const PackPatchBuildParams& params, const PackWriteResult& writeResult, const AbsolutePath& packPath, const AbsolutePath& manifestPath,
+                                                         const AbsolutePath& recordPath, const PackBuildRecord& current, PackPatchManifest& inoutManifest )
+            {
+                // 서명은 쓰기가 센 색인 요약에 건다 — 색인은 블록 요약을 담아 페이로드까지 묶는다. 팩을 다시 읽지 않는다.
+                if ( params._signer.has_value() )
+                {
+                    if ( writeResult._indexDigest.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PatchPackNoIndexDigest", "Patch pack '%#' has no index digest to sign", packPath.str() );
+                        return false;
+                    }
+                    if ( PackPatchManifest::sign( params._signer->getProvider(), params._signer->getPrivateKeyPem().reveal(), *writeResult._indexDigest, inoutManifest ) == false )
+                        return false;
+                }
+                bool bWritten = FileUtil::writeFile( manifestPath, PackManifestXML::makeText( inoutManifest ) ).has_value();
+                if ( bWritten && FileUtil::writeFile( recordPath, PackManifestXML::makeText( current ) ).has_value() == false )
+                {
+                    (void)FileUtil::removeFile( manifestPath );
+                    bWritten = false;
+                }
+                if ( bWritten == false )
+                {
+                    SW_LOG_ERROR_ID( "PackPatchBuilder.PatchFilesCouldNot", "Patch files could not be written to '%#'", params._outputFolder.str() );
+                    return false;
+                }
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -324,22 +356,10 @@ namespace sw
         PackWriteResult    writeResult;
         if ( Internal::writeChangedFiles( params, listPackPath, listSource, delta, packPath, writeResult ) == false )
             return false;
-        // 서명은 쓰기가 센 색인 요약에 건다 — 색인은 블록 요약을 담아 페이로드까지 묶는다. 팩을 다시 읽지 않는다.
-        if ( params._signer.has_value() )
+        // 팩을 바꿔 끼운 뒤의 실패는 쓴 것을 지운다. 목록 없이 남은 patch_ 팩을 그 폴더째 내보내면 PackManager 가 도메인 팩으로 마운트하려다 Pack.MountDomainMismatch 로 거절한다.
+        if ( Internal::signAndWriteLists( params, writeResult, packPath, manifestPath, recordPath, current, manifest ) == false )
         {
-            if ( writeResult._indexDigest.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "PackPatchBuilder.PatchPackNoIndexDigest", "Patch pack '%#' has no index digest to sign", packPath.str() );
-                return false;
-            }
-            if ( PackPatchManifest::sign( params._signer->getProvider(), params._signer->getPrivateKeyPem().reveal(), *writeResult._indexDigest, manifest ) == false )
-                return false;
-        }
-        const bool bWritten = FileUtil::writeFile( manifestPath, PackManifestXML::makeText( manifest ) ).has_value() &&
-                              FileUtil::writeFile( recordPath, PackManifestXML::makeText( current ) ).has_value();
-        if ( bWritten == false )
-        {
-            SW_LOG_ERROR_ID( "PackPatchBuilder.PatchFilesCouldNot", "Patch files could not be written to '%#'", params._outputFolder.str() );
+            (void)FileUtil::removeFile( packPath );
             return false;
         }
         SW_LOG_INFO_ID( "PackPatchBuilder.PackPatchChangedRemoved", "Pack patch %# -> %#: %# changed, %# removed -> %#", previous._build, params._newBuild, delta._listChangedPath.size(), delta._listRemovedPath.size(), packPath.str() );
