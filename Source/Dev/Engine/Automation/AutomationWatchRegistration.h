@@ -83,9 +83,7 @@ namespace sw
         /** @brief 씬 감시 값 항목입니다(`SW_AUTOMATION_WATCH`). 등록 매크로마다 위치 인자 열두 개를 적지 않게 종류마다 생성 함수를 둔다. */
         static constexpr AutomationWatchRegistration makeWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationReadSource source )
         {
-            AutomationWatchRegistration registration{ pName, pTooltip };
-            registration._pFunction = pFunction;
-            registration._source    = source;
+            AutomationWatchRegistration registration{ pName, pTooltip, pFunction, nullptr, false, false, false, nullptr, nullptr, false, source };
             return registration;
         }
         /** @brief 측정 감시 값 항목입니다(`SW_AUTOMATION_MEASURED_WATCH`). */
@@ -107,20 +105,14 @@ namespace sw
         /** @brief 씬을 도는 감시 값 항목입니다(`SW_AUTOMATION_SCENE_WATCH`). */
         static constexpr AutomationWatchRegistration makeSceneWatch( const utf8* pName, const utf8* pTooltip, AutomationSceneWatchFunction pSceneFunction, AutomationReadSource source )
         {
-            AutomationWatchRegistration registration{ pName, pTooltip };
-            registration._pSceneFunction = pSceneFunction;
-            registration._source         = source;
+            AutomationWatchRegistration registration{ pName, pTooltip, nullptr, nullptr, false, false, false, pSceneFunction, nullptr, false, source };
             return registration;
         }
         /** @brief 질의 감시 값 항목입니다(`SW_AUTOMATION_QUERY_WATCH`). */
         static constexpr AutomationWatchRegistration makeQueryWatch( const utf8* pName, const utf8* pTooltip, AutomationQueryWatchFunction pQueryFunction, bool bNeedsTarget, bool bNeedsKey,
                                                                      AutomationReadSource source )
         {
-            AutomationWatchRegistration registration{ pName, pTooltip };
-            registration._pQueryFunction = pQueryFunction;
-            registration._bNeedsTarget   = bNeedsTarget;
-            registration._bNeedsKey      = bNeedsKey;
-            registration._source         = source;
+            AutomationWatchRegistration registration{ pName, pTooltip, nullptr, pQueryFunction, bNeedsTarget, bNeedsKey, false, nullptr, nullptr, false, source };
             return registration;
         }
 

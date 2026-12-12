@@ -3,7 +3,7 @@
  * @brief 팩 하나의 태그 선언 파일(`<팩>/data/tags.xml`)입니다. 읽어서 태그 등록 표(`TagRegistry`)에 선언합니다.
  * @details 계층은 `<Tag>` 를 겹쳐 적는다 — `<Tag name="Ammo"><Tag name="Rifle"/></Tag>` 가 `Ammo` 와 그 자식 `Ammo.Rifle` 을 선언한다.
  *          이름 칸에는 점을 쓰지 않는다. 부모는 표의 나무가 정하고 이름 글자를 잘라 찾지 않는다.
- *          팩마다 제 콘텐츠와 그 층 코드가 쓰는 태그를 적는다(언리얼 플러그인 `Config/Tags/*.ini` 와 같다). 기동 단계 `DeclarationTableSubsystem` 이 마운트된 팩의 표를 모아 읽고,
+ *          팩마다 제 콘텐츠와 그 층 코드가 쓰는 태그를 적는다(언리얼 플러그인 `Config/Tags/<이름>.ini` 와 같다). 기동 단계 `DeclarationTableSubsystem` 이 마운트된 팩의 표를 모아 읽고,
  *          틀린 표는 기동을 멈춘다 — 표에 없는 태그를 담은 데이터는 로드 오류다.
  */
 #pragma once

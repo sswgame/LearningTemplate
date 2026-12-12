@@ -68,7 +68,7 @@ namespace sw
      * @class IServerService
      * @brief 서버 루프가 돌리는 서비스 하나의 창구입니다. 모든 함수는 서버의 게임 스레드에서 불립니다.
      */
-    class SW_API IServerService
+    class IServerService
     {
     public:
         IServerService()          = default;

@@ -109,7 +109,7 @@ namespace sw
      * @struct GameCookRules
      * @brief 게임 하나가 엔진 쿠킹 규칙(`PackConfig::_cookRules`) 뒤에 더하는 규칙입니다(`Config/Game/<게임>.json` 의 `_cookRules`).
      * @details 게임 코드 · 데이터만 아는 값(이름으로 이어 붙이는 모델 경로, 그 게임의 프리셋 칸)을 엔진 공용 설정에 두지 않는다. 항상 담기 패턴은 엔진 규칙과 같은
-     *          에셋 id 패턴(`game/nilecity/models/**`)이고 그 게임 몫의 팩(게임 팩 + 의존 팩) 가운데 한 팩 안이어야 한다(밖이면 합치기 오류). 칸이 없으면 더할 것이 없다.
+     *          에셋 id 패턴(`game/nilecity/models/` 아래 전부)이고 그 게임 몫의 팩(게임 팩 + 의존 팩) 가운데 한 팩 안이어야 한다(밖이면 합치기 오류). 칸이 없으면 더할 것이 없다.
      */
     REFLECT()
     struct SW_API GameCookRules
