@@ -23,7 +23,7 @@ namespace sw
         {
             Pending, ///< 아직 내지 않았다
             Ready,   ///< 값을 냈다
-            Missing, ///< 값을 낼 수 없었다(읽기 실패 등 - 까닭은 내는 쪽이 로그로 남긴다)
+            Missing, ///< 값을 낼 수 없었다(읽기 실패 등 - 까닭은 내는 쪽이 로그로 남긴다) · 낸 값이 유한하지 않았다(`publish`)
         };
 
         /** @brief 엔진 안에서 만듭니다(제어 블록이 엔진 코드에 있다). */
@@ -35,12 +35,11 @@ namespace sw
         {
         }
 
-        /** @brief 값을 냅니다(한 번, 아무 스레드). */
-        void publish( float64 value )
-        {
-            _value = value;
-            _state.store( static_cast<uint8>( State::Ready ), std::memory_order_release );
-        }
+        /**
+         * @brief 값을 냅니다(한 번, 아무 스레드).
+         * @details 유한하지 않은 값(NaN · 무한)은 잰 값이 아니라 Missing 으로 둔다. NaN 은 어떤 상한 비교(`value > limit`)도 거짓이라 Ready 로 두면 판정이 통과로 읽는다.
+         */
+        void publish( float64 value );
         /** @brief 값을 낼 수 없었음을 알립니다(한 번, 아무 스레드). */
         void abandon() { _state.store( static_cast<uint8>( State::Missing ), std::memory_order_release ); }
         /** @brief 지금 상태입니다. Ready 면 @p outValue 에 값을 담습니다. */
