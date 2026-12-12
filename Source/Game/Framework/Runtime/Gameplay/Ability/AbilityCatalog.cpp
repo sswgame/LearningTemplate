@@ -7,6 +7,7 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Behavior/AttributeRegistry.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -263,20 +264,19 @@ namespace sw
         return _abilitySets.find( setID );
     }
 
-    bool AbilityCatalog::hasAttribute( const hashed_string& attribute ) const
+    expected<int32> AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
     {
-        for ( const AbilitySetDef& set : _abilitySets.getAll() )
+        // shortcut: 선언을 빼지 않아 지운 세트의 이름도 표에 남는다(카탈로그를 다시 읽어도 그대로), 모드 팩이 세션 중에 붙었다 떨어지게 되면 이름마다 선언한 세트 수를 세어 뺀다.
+        for ( const AbilitySetAttributeSetEntry& attributeSet : def._listAttributeSet )
         {
-            for ( const AbilitySetAttributeSetEntry& attributeSet : set._listAttributeSet )
+            for ( const AbilitySetAttributeEntry& entry : attributeSet._listAttribute )
             {
-                for ( const AbilitySetAttributeEntry& entry : attributeSet._listAttribute )
-                {
-                    if ( entry._attribute == attribute )
-                        return true;
-                }
+                const expected<DeclaredNameResult<AttributeName>> declared = AttributeRegistry::declare( entry._attribute );
+                if ( declared.has_value() == false )
+                    return unexpected( declared.error() );
             }
         }
-        return false;
+        return _abilitySets.tryAdd( def );
     }
 
     XMLElementReadResult AbilityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

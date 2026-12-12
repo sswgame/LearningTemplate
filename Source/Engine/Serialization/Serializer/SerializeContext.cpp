@@ -19,7 +19,9 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Behavior/AttributeRegistry.h"
 #include "Engine/Behavior/FlagRegistry.h"
+#include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
@@ -139,7 +141,7 @@ namespace sw
             }
 
             /**
-             * @brief 선언된 이름 칸(`TagID` · `FlagName`)의 글을 @p TName 으로 풉니다. 빈 글은 빈 이름이고, 선언되지 않은 이름은 실패다.
+             * @brief 선언된 이름 칸(`TagID` · `FlagName` · `AttributeName`)의 글을 @p TName 으로 풉니다. 빈 글은 빈 이름이고, 선언되지 않은 이름은 실패다.
              * @details 빈 이름으로 읽으면 오타가 "없음" 으로 조용히 남는다. 그 형식의 표(`TName::Registry`)의 `resolve` 가 이름과 함께 오류를 남긴다.
              */
             template <typename TName>
@@ -733,6 +735,7 @@ namespace sw
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readAtomicBoolText ) );
         Internal::registerDeclaredNameHandlers<TagID>( context, hashed_string( PredefinedNameType::NameType_TagID ) );
         Internal::registerDeclaredNameHandlers<FlagName>( context, hashed_string( FlagName::kTypeName ) );
+        Internal::registerDeclaredNameHandlers<AttributeName>( context, hashed_string( AttributeName::kTypeName ) );
         context.registerTextHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeStringText ),
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readStringText ) );
         context.registerTextHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeHashedStringText ),
@@ -746,6 +749,7 @@ namespace sw
         Internal::registerTimePointTextHandler<MonotonicNanoseconds>( context, ReflectBuiltinOf<MonotonicNanoseconds>::kIndex );
 
         DataPath::registerSerializeHandler( context );
+        AssetTagName::registerSerializeHandler( context );
         AssetRefBase::registerSerializeHandler( context );
         CatalogKeyBase::registerSerializeHandler( context );
         Secret32::registerSerializeHandler( context );

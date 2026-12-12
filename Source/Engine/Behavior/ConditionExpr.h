@@ -86,14 +86,18 @@ namespace sw
         using IsDeclaredFunction = bool ( * )( string_view name );
 
         const utf8*        _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
-        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 그냥 이름인가. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`). 명시 호출(`flag(x)`)의 인자는 칸 형식이 대조한다
+        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 그냥 이름인가. nullptr 이면 모든 그냥 이름을 넘기고 조건의 칸 형식이 대조한다. 명시 호출(`flag(x)`)의 인자도 칸 형식이 대조한다
+        bool               _bOnlyCondition{ false };  ///< 식이 `_pCondition` 하나만 부르는가(`only`). 다른 호출과 인자 없는 등록 이름은 오류다
 
         /** @brief 그냥 이름을 받지 않습니다. 식은 호출과 인자 없는 등록 이름만 씁니다. */
         static ConditionNameResolver none() { return {}; }
         /** @brief @p pfnIsDeclared 가 받는 이름만 조건 @p pCondition 이 읽습니다. 게임 플래그는 `GameFlags::makeNameResolver`(팩의 플래그 표)다. */
         static ConditionNameResolver declared( const utf8* pCondition, IsDeclaredFunction pfnIsDeclared ) { return ConditionNameResolver{ pCondition, pfnIsDeclared }; }
-        /** @brief 그냥 이름을 모두 조건 @p pCondition 에 넘깁니다. 컴파일한 뒤 `forEachCall` 로 그 조건의 인자를 모두 대조하는 쪽만 씁니다(`AssetTags::compileTest`). */
-        static ConditionNameResolver checkedByCaller( const utf8* pCondition ) { return ConditionNameResolver{ pCondition, nullptr }; }
+        /**
+         * @brief 식이 조건 @p pCondition 하나만 부릅니다. 그냥 이름은 모두 그 조건의 인자이고, 이름 대조는 그 조건의 칸 형식이 합니다(에셋 조건 `_when` 의 `AssetTagName`).
+         * @details 다른 조건(게임 상태를 묻는 조건)을 막는다. 쿠킹 때 평가하는 식이 게임 조건을 부르면 쿠커에 없는 문맥을 읽는다.
+         */
+        static ConditionNameResolver only( const utf8* pCondition ) { return ConditionNameResolver{ pCondition, nullptr, true }; }
     };
 } // namespace sw
 
@@ -172,7 +176,8 @@ namespace sw
 
         /**
          * @brief 식이 부르는 조건마다 @p visit( 함수, 인자 ) 를 식의 순서대로 부릅니다. 인자는 그 조건의 칸 구조체입니다.
-         * @details 함수 포인터는 무엇을 묻는지 답하지 못한다 — 식을 읽는 쪽이 "어느 이름을 묻는가" 를 알아야 할 때 쓴다(에셋 조건 `_when` 이 쿠킹 축과 로드 축을 가른다).
+         * @details 함수 포인터는 무엇을 묻는지 답하지 못한다. 식을 읽는 쪽이 "어느 이름을 묻는가" 를 모을 때 쓴다(에셋 조건 `_when` 이 로드 축 태그를 모은다).
+         *          인자 대조에는 쓰지 않는다. 이름 대조는 인자 칸 형식이 읽을 때 한다(`FlagName` · `TagID` · `AttributeName` · `AssetTagName`).
          */
         template <typename TVisit>
         void forEachCall( TVisit&& visit ) const

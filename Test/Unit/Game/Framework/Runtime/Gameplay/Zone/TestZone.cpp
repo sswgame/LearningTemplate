@@ -81,7 +81,7 @@ namespace
             burn._listModifier.push_back( modifier );
             (void)_catalog.addEffect( burn );
 
-            // 식이 읽는 속성은 카탈로그의 세트와 대조한다 — 대상의 세트는 위에서 코드로 붙였다.
+            // 식이 읽는 속성은 카탈로그의 세트가 선언한다(어트리뷰트 선언 표). 대상의 세트는 위에서 코드로 붙였다.
             AbilitySetAttributeEntry fireResist;
             fireResist._attribute = kFireResist;
             AbilitySetAttributeSetEntry attributeSet;
@@ -359,35 +359,34 @@ SW_TEST_CASE( ZoneTest, FirstMatchingCaseAndExpressionValues )
 }
 
 /**
- * @brief [ZoneTest] 속성 읽기는 범위 · 속성을 읽을 때 정한다 — 그냥 이름(옛 `target.FireResist` · 오타 `targt.fire`), 모르는 범위, 카탈로그에 없는 속성, 카탈로그 없음은 로드 실패다
+ * @brief [ZoneTest] 속성 읽기는 범위 · 속성을 읽을 때 정한다 — 그냥 이름(옛 `target.FireResist` · 오타 `targt.fire`), 모르는 범위, 어느 세트도 선언하지 않은 속성은 로드 실패다
  * @details 예전에는 이름 머리 `target.` 를 평가 때마다 글자로 갈라, 오타가 값 없음(NaN)이 되어 효과가 소리 없이 꺼졌다.
- *          변이: `compileExpr` 의 그냥 이름 거절(nullptr)을 기본(`flag`)으로 돌리면 첫 두 단언이 진다.
+ *          속성 이름은 인자 칸(`AttributeName`)이 어트리뷰트 선언 표와 대조한다. 표는 카탈로그가 세트를 더할 때 채운다(`AbilityCatalog::addAbilitySet`).
+ *          변이: `compileExpr` 의 그냥 이름 거절(nullptr)을 기본(`flag`)으로 돌리면 첫 두 단언이 진다. 칸을 `hashed_string` 으로 돌리면 `FireResit` 단언이 진다.
  */
 SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
 {
     ZoneFixture         fixture;
     ZoneCompiledProfile compiled;
-    const auto          compileDamage = [&]( const utf8* pDamage, const AbilityCatalog* pCatalog )
+    const auto          compileDamage = [&]( const utf8* pDamage )
     {
         ZoneProfile profile;
         profile._listModule.push_back( ZoneFixture::makeModule( "burn", "Action", {
                                                                                       { "damage", pDamage }
         } ) );
-        return compiled.compile( profile, "test", pCatalog );
+        return compiled.compile( profile, "test", &fixture._catalog );
     };
 
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
-    SW_EXPECT_FALSE( compileDamage( "20 * (1 - targt.fire)", &fixture._catalog ) );
-    SW_EXPECT_FALSE( compileDamage( "20 * (1 - target.FireResist)", &fixture._catalog ) );
+    SW_EXPECT_FALSE( compileDamage( "20 * (1 - targt.fire)" ) );
+    SW_EXPECT_FALSE( compileDamage( "20 * (1 - target.FireResist)" ) );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
-    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Targt, FireResist)", &fixture._catalog ) );
-    SW_EXPECT_LOG( "Zone.AttributeUnknown" );
-    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Target, FireResit)", &fixture._catalog ) );
-    SW_EXPECT_LOG( "Zone.AttributeNoCatalog" );
-    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Target, FireResist)", nullptr ) );
+    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Targt, FireResist)" ) );
+    SW_EXPECT_LOG( "AttributeRegistry.Undeclared" );
+    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Target, FireResit)" ) );
     SW_EXPECT_TRUE( compiled.isEmpty() );
 
-    SW_REQUIRE_TRUE( compileDamage( "zoneAttribute(Target, FireResist)", &fixture._catalog ) );
+    SW_REQUIRE_TRUE( compileDamage( "zoneAttribute(Target, FireResist)" ) );
     const ZoneCompiledParam* pDamage = compiled.getModules()[0].findParam( hashed_string( "damage" ) );
     SW_REQUIRE_NOT_NULL( pDamage );
     ZoneSample      sample;
