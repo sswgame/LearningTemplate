@@ -1,13 +1,16 @@
 // RaceDetectContext — 읽기끼리 · 같은 스레드의 재진입(컨테이너의 가드 메서드가 가드 메서드를 부름)은 경합이 아니고, 주인이 나가면 다음 스레드가 조용히 들어오며, 복사본은 0 에서 시작하는지.
-// 진짜 경합(다른 스레드가 동시에 들어옴)은 여기서 볼 수 없다 — 보고 뒤 디버거로 멈추기(`SW_DEBUG_BREAK`) 때문이다. Release 는 추적이 없어 모두 그냥 지난다.
+// 진짜 경합(다른 스레드가 동시에 들어옴)은 여기서 볼 수 없다 — 보고 뒤 디버거로 멈추기(`SW_DEBUG_BREAK`) 때문이다. 경합이 아니어야 할 꼴이 경합으로 잡히면 그 자리에서 멈춰 사례가 진다. 배포 구성은 추적이 없어 모두 그냥 지난다.
 #include "pch.h"
 
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/deque.h"
 #include "Core/Container/map.h"
 #include "Core/Container/set.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
@@ -153,7 +156,106 @@ namespace
     void ignoreDataRaceReportForTestOther( const utf8*, const void*, uint32, uint32 )
     {
     }
+
+    struct RaceDetectContextTestUtil
+    {
+        /** @brief 복사 중인 원소가 들어왔음과 놓아도 됨을 주고받는 두 칸입니다(std::latch 두 개와 같다). */
+        struct CopyLatch
+        {
+            atomic<uint32> _entered{ 0 };
+            atomic<uint32> _released{ 0 };
+        };
+
+        /** @brief 복사 생성자가 래치가 풀릴 때까지 멈추는 원소입니다. 컨테이너 대입이 원본의 읽기 가드를 쥔 채 이 안에 머문다. 이동은 멈추지 않는다. */
+        struct BlockingCopy
+        {
+            CopyLatch* _pLatch;
+
+            explicit BlockingCopy( CopyLatch* pLatch )
+                : _pLatch{ pLatch }
+            {
+            }
+            BlockingCopy( const BlockingCopy& other )
+                : _pLatch{ other._pLatch }
+            {
+                _pLatch->_entered.store( 1, std::memory_order_release );
+                Futex::wakeAll( _pLatch->_entered );
+                while ( _pLatch->_released.load( std::memory_order_acquire ) == 0 )
+                {
+                    Futex::wait( _pLatch->_released, 0 );
+                }
+            }
+            BlockingCopy( BlockingCopy&& ) noexcept            = default;
+            BlockingCopy& operator=( const BlockingCopy& )     = default;
+            BlockingCopy& operator=( BlockingCopy&& ) noexcept = default;
+            ~BlockingCopy()                                    = default;
+        };
+
+        /**
+         * @brief 다른 스레드가 `target = source` 로 @p source 의 읽기 가드를 쥔 동안 이 스레드에서 @p access 를 부릅니다.
+         * @details 원소 복사가 래치에서 멈추므로 겹침은 시간이 아니라 사건으로 정해진다. @p access 가 쓰기 가드를 잡으면 경합 보고 뒤 멈춘다.
+         */
+        template <typename TContainer, typename FAccess>
+        static void accessWhileOtherThreadCopies( TContainer& source, CopyLatch& latch, FAccess&& access )
+        {
+            TContainer target;
+            thread     copyThread( ThreadTestAccess::getKey(), [&target, &source]()
+                    {
+                target = source;
+            } );
+            while ( latch._entered.load( std::memory_order_acquire ) == 0 )
+            {
+                Futex::wait( latch._entered, 0 );
+            }
+            access();
+            latch._released.store( 1, std::memory_order_release );
+            Futex::wakeAll( latch._released );
+            copyThread.join();
+        }
+    };
 } // namespace
+
+/**
+ * @brief 원소를 내주는 조회(at · operator[] · front · back · data)는 const 판이 아니어도 읽기다 — 다른 스레드가 같은 컨테이너를 읽는 동안 불러도 경합이 아니다.
+ * @details 표준은 이 조회를 레이스 판정에서 const 로 본다([container.requirements.dataraces]). 쓰기 가드였을 때는 작업 스레드가 공유 목록을
+ *          `listNode[index]` 로 읽기만 해도 쓰기끼리 겹친 것으로 보고 멈췄다(TaskNodePool 동시 떼기 사례의 작업 스레드 크래시, 1fa3b42ebe).
+ */
+SW_TEST_CASE( DataRaceDetectorTest, ElementAccessWhileAnotherThreadReadsIsNotARace )
+{
+    using Util = RaceDetectContextTestUtil;
+    {
+        Util::CopyLatch            latch;
+        vector<Util::BlockingCopy> source;
+        source.reserve( 2 );
+        source.emplace_back( &latch );
+        source.emplace_back( &latch );
+        const Util::BlockingCopy* pFirst = nullptr;
+        const Util::BlockingCopy* pLast  = nullptr;
+        Util::accessWhileOtherThreadCopies( source, latch, [&source, &pFirst, &pLast]()
+        {
+            pFirst = &source[0];
+            SW_EXPECT_TRUE( &source.at( 1 ) == &source.back() );
+            SW_EXPECT_TRUE( &source.front() == source.data() );
+            pLast = &source.back();
+        } );
+        SW_EXPECT_TRUE( pFirst == source.data() );
+        SW_EXPECT_TRUE( pLast == source.data() + 1 );
+    }
+    {
+        Util::CopyLatch           latch;
+        deque<Util::BlockingCopy> source;
+        source.emplace_back( &latch );
+        source.emplace_back( &latch );
+        const Util::BlockingCopy* pFirst = nullptr;
+        Util::accessWhileOtherThreadCopies( source, latch, [&source, &pFirst]()
+        {
+            pFirst = &source[0];
+            SW_EXPECT_TRUE( &source.at( 1 ) == &source.back() );
+            SW_EXPECT_TRUE( &source.front() == pFirst );
+        } );
+        SW_EXPECT_TRUE( pFirst == &source.front() );
+    }
+}
 
 /**
  * @brief [DataRaceDetectorTest] 경합 보고 함수 칸은 하나다 — 엔진 보고기를 떼어 둔 범위에서 건 뒤 둘째 등록은 단언하고 덮지 않으며, 범위가 끝나면 엔진 보고기가 돌아온다

@@ -905,10 +905,12 @@ namespace sw
         return *this;
     }
 
+    // 원소를 내주는 조회(at · operator[] · front · back · data)는 const 판이 아니어도 읽기 가드다. 표준이 레이스 판정에서 const 로
+    // 보는 연산이고([container.requirements.dataraces]), 여러 스레드가 서로 다른 원소를 고치는 것은 레이스가 아니다(begin · end 와 같은 규칙).
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::at( size_type position )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE_READ();
         SW_CHECK_INDEX( position, _size );
         return _pData[position];
     }
@@ -924,7 +926,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::operator[]( size_type position )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE_READ();
         SW_CHECK_INDEX( position, _size );
         return _pData[position];
     }
@@ -940,7 +942,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::front()
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE_READ();
         SW_CHECK_INDEX( 0, _size );
         return _pData[0];
     }
@@ -956,7 +958,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::back()
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE_READ();
         SW_CHECK_INDEX( 0, _size );
         return _pData[_size - 1];
     }
@@ -972,7 +974,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline T* vector<T, Allocator>::data() noexcept
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE_READ();
         return _pData;
     }
 

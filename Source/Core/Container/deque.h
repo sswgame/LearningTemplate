@@ -571,13 +571,14 @@ namespace sw
         void assign( std::initializer_list<T> ilist ) { assign( ilist.begin(), ilist.end() ); }
 
         // ------------------------------------------------------------------------------
-        // 2) 조회 — const 가 아닌 접근은 참조가 밖으로 나가므로 쓰기 가드를 잡는다
+        // 2) 조회 — const 가 아닌 원소 접근도 읽기 가드다. 가드는 반환과 함께 끝나 밖으로 나간 참조의 쓰기를 덮지 못하고,
+        //    표준이 레이스 판정에서 const 로 보는 연산이다([container.requirements.dataraces], 서로 다른 원소 쓰기는 레이스가 아니다)
         // ------------------------------------------------------------------------------
         allocator_type get_allocator() const noexcept { return _storage.get_allocator(); }
 
         reference at( size_type position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( position, _storage.size() );
             return *_storage.slotAt( position );
         }
@@ -592,7 +593,7 @@ namespace sw
         /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
         reference operator[]( size_type position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( position, _storage.size() );
             return *_storage.slotAt( position );
         }
@@ -607,7 +608,7 @@ namespace sw
 
         reference front()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( 0, _storage.size() );
             return *_storage.slotAt( 0 );
         }
@@ -621,7 +622,7 @@ namespace sw
 
         reference back()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( 0, _storage.size() );
             return *_storage.slotAt( _storage.size() - 1 );
         }

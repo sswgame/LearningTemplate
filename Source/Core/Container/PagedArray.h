@@ -316,12 +316,13 @@ namespace sw
         }
 
         // ------------------------------------------------------------------------------
-        // 2) 조회 — const 가 아닌 접근은 참조가 밖으로 나가므로 쓰기 가드를 잡는다
+        // 2) 조회 — const 가 아닌 원소 접근도 읽기 가드다(`vector::at` 의 주석과 같은 까닭: 가드는 반환과 함께 끝나 밖으로 나간
+        //    참조를 덮지 못하고, 표준이 레이스 판정에서 const 로 보는 연산이다)
         // ------------------------------------------------------------------------------
         /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
         reference operator[]( size_type position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( position, _size );
             return *slotAt( position );
         }

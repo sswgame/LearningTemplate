@@ -464,12 +464,13 @@ namespace sw
         allocator_type get_allocator() const noexcept { return Allocator(); }
 
         // ------------------------------------------------------------------------------
-        // 2) 조회 — 문자 · 이터레이터 · 크기. const 가 아닌 접근은 참조가 밖으로 나가므로 쓰기 가드를 잡는다
+        // 2) 조회 — 문자 · 이터레이터 · 크기. const 가 아닌 문자 접근도 읽기 가드다(`vector::at` 의 주석과 같은 까닭: 가드는 반환과 함께
+        //    끝나 밖으로 나간 참조를 덮지 못하고, 표준이 레이스 판정에서 const 로 보는 연산이다)
         // ------------------------------------------------------------------------------
         /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인 — `vector::at` 과 같다). */
         reference at( size_type position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( position, sizeInternal() );
             return dataInternal()[position];
         }
@@ -485,7 +486,7 @@ namespace sw
         /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인). */
         reference operator[]( size_type position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX_OR_END( position, sizeInternal() ); // 끝 자리(널 문자)까지 읽을 수 있다(std 와 같다)
             return dataInternal()[position];
         }
@@ -500,7 +501,7 @@ namespace sw
 
         reference front()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( 0, sizeInternal() );
             return dataInternal()[0];
         }
@@ -514,7 +515,7 @@ namespace sw
 
         reference back()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             SW_CHECK_INDEX( 0, sizeInternal() );
             return dataInternal()[sizeInternal() - 1];
         }
@@ -534,7 +535,7 @@ namespace sw
 
         CharT* data() noexcept
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_READ();
             return dataInternal();
         }
 
