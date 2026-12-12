@@ -68,7 +68,8 @@ namespace
             for ( uint32 index = 0; index < state._rowCount; ++index )
             {
                 const sw::editor::PropertyValueRow& row = state._listRow[index];
-                if ( row._depth == 0 && row._kind != sw::editor::PropertyRowKind::Category && row._propName == name )
+                const bool                          bTopValueRow = row._depth == 0 && row._kind != sw::editor::PropertyRowKind::Category;
+                if ( bTopValueRow && row._propName == name )
                     return &row;
             }
             return nullptr;

@@ -79,7 +79,8 @@ namespace
 
                 shared_ptr<TileSetAsset> pTileSet = make_shared<TileSetAsset>();
                 TileMapXMLData           map;
-                if ( _pGameMode == nullptr || pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) == false || map.resetTiles( 4, 4 ) == false )
+                const bool               bMapReady = _pGameMode != nullptr && pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) && map.resetTiles( 4, 4 );
+                if ( bMapReady == false )
                     return false;
                 map._tileSetPath = "<test>";
                 map._sourcePath  = kMapPath;
@@ -111,7 +112,8 @@ namespace
                 GameObjectHandle*        pHeroField   = findField<GameObjectHandle>( *_pGameMode, "_hero" );
                 hashed_string*           pButton      = findField<hashed_string>( *_pGameMode, "_interactButton" );
                 OverworldTileMoverRules* pRules       = findField<OverworldTileMoverRules>( *_pGameMode, "_moverSettings" );
-                if ( pGroundField == nullptr || pHeroField == nullptr || pButton == nullptr || pRules == nullptr )
+                const bool               bAllFound = pGroundField != nullptr && pHeroField != nullptr && pButton != nullptr && pRules != nullptr;
+                if ( bAllFound == false )
                     return false;
                 *pGroundField          = pGround->getHandle();
                 *pHeroField            = pHero->getHandle();

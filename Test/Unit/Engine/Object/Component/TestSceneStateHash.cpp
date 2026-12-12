@@ -396,7 +396,8 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
     SW_REQUIRE_NOT_NULL( pComponent );
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        if ( type._bAbstract == SW_TRUE || type.isDerivedFrom( pComponent ) == false || type._addComponent == nullptr )
+        const bool bAddableComponent = type._bAbstract != SW_TRUE && type.isDerivedFrom( pComponent ) && type._addComponent != nullptr;
+        if ( bAddableComponent == false )
             return;
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
         {

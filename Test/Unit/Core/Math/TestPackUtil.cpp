@@ -90,7 +90,8 @@ SW_TEST_CASE( PackUtilTest, EveryRawValueRoundTrips )
     {
         const uint32 word = raw | ( ( 255u - raw ) << 8 ) | ( raw << 16 ) | ( ( raw ^ 0x5Au ) << 24 );
         SW_EXPECT_EQUAL( word, PackUtil::packUnorm8x4( PackUtil::unpackUnorm8x4( word ) ) );
-        if ( raw != 0x80u && ( 255u - raw ) != 0x80u && ( raw ^ 0x5Au ) != 0x80u )
+        const bool bHasNoMinByte = raw != 0x80u && ( 255u - raw ) != 0x80u && ( raw ^ 0x5Au ) != 0x80u; // snorm 의 -128 은 -127 로 접혀 되돌아오지 않는다
+        if ( bHasNoMinByte )
             SW_EXPECT_EQUAL( word, PackUtil::packSnorm8x4( PackUtil::unpackSnorm8x4( word ) ) );
     }
     uint32 failedUnorm16 = 0;

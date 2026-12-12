@@ -221,7 +221,8 @@ SW_TEST_CASE( RenderConvergenceTest, PublishedSampleIsReadAsOneFrame )
     while ( bDone.load( std::memory_order_acquire ) == false )
     {
         const RenderConvergenceSample read = RenderConvergenceSample::readPublished();
-        if ( read._stillFrameCount != read._cameraStillFrameCount || read._stillFrameCount != read._historyFrames || read._stillFrameCount != read._pendingExtraViewCount )
+        const bool bMixed = read._stillFrameCount != read._cameraStillFrameCount || read._stillFrameCount != read._historyFrames || read._stillFrameCount != read._pendingExtraViewCount;
+        if ( bMixed )
             ++mixedCount;
     }
     writer.join();

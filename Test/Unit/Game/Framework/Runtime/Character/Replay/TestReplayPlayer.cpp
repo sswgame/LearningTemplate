@@ -193,7 +193,9 @@ SW_TEST_CASE( ReplayPlayerTest, PlaysRecordedTicksPerFrameWithMatchingHashes )
     SW_EXPECT_EQUAL( makeRecordedDelta( 0 ), world.getDeltas()[0] );
     SW_EXPECT_EQUAL( makeRecordedDelta( 1 ), world.getDeltas()[1] );
     uint32 frameCount = 1;
-    while ( player.isFinished() == false && player.hasDiverged() == false && frameCount < kRecordedTicks )
+    const auto isPlaying = [&player]()
+    { return player.isFinished() == false && player.hasDiverged() == false; };
+    while ( isPlaying() && frameCount < kRecordedTicks )
     {
         player.update();
         ++frameCount;

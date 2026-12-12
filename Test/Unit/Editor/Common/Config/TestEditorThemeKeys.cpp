@@ -39,7 +39,9 @@ namespace
     /** @brief @p text 의 @p position 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
     bool readLiteral( string_view text, size_t& inoutPosition, string& outValue )
     {
-        while ( inoutPosition < text.size() && ( text[inoutPosition] == ' ' || text[inoutPosition] == '\t' || text[inoutPosition] == '\r' || text[inoutPosition] == '\n' ) )
+        const auto isBlank = []( utf8 character )
+        { return character == ' ' || character == '\t' || character == '\r' || character == '\n'; };
+        while ( inoutPosition < text.size() && isBlank( text[inoutPosition] ) )
         {
             ++inoutPosition;
         }
@@ -97,7 +99,8 @@ namespace
         {
             const bool bCode = PathText::hasExtension( filePath.str(), ".cpp" ) || PathText::hasExtension( filePath.str(), ".h" ) || PathText::hasExtension( filePath.str(), ".inl" );
             string     text;
-            if ( bCode == false || StringUtil::contains( filePath.str(), "graphify-out" ) || FileUtil::readTextFile( filePath, text ).has_value() == false )
+            const bool bSkipped = bCode == false || StringUtil::contains( filePath.str(), "graphify-out" );
+            if ( bSkipped || FileUtil::readTextFile( filePath, text ).has_value() == false )
                 continue;
             collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._setColorKey );
             collectMacroKeys( text, "SW_THEME_COLOR", scan._setColorKey );

@@ -71,7 +71,8 @@ namespace
         {
             sw::string       text;
             sw::JSONDocument document;
-            if ( sw::FileUtil::readTextFile( absolutePath, text ).has_value() == false || document.parse( text, absolutePath.str() ) == false || document.getRoot().isObject() == false )
+            const bool       bObjectRead = sw::FileUtil::readTextFile( absolutePath, text ).has_value() && document.parse( text, absolutePath.str() ) && document.getRoot().isObject();
+            if ( bObjectRead == false )
                 return false;
             bool bAllRead = true;
             for ( const sw::string& name : document.getRoot().getMemberNames() )

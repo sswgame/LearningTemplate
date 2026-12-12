@@ -762,7 +762,8 @@ SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
     const sw::RTSUnit* pLast = nullptr; // 이번 걸음에 막 나온 해병이라 집결 명령이 아직 남아 있다
     world.forEachUnit( [&pLast]( const sw::RTSUnit& unit )
     {
-        if ( unit._pDef->_id == kMarine && ( pLast == nullptr || pLast->_id.index() < unit._id.index() ) )
+        const bool bNewer = pLast == nullptr || pLast->_id.index() < unit._id.index();
+        if ( unit._pDef->_id == kMarine && bNewer )
             pLast = &unit;
     } );
     SW_REQUIRE_NOT_NULL( pLast );

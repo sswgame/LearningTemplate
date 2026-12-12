@@ -87,7 +87,8 @@ namespace sw::editor
                         return finish();
                     (void)_model.refresh( kSourceID );
                     const vector<ModelMaterialSlot>& listSlot = _model.getMaterialSlots();
-                    if ( context.expect( listSlot.size() == 2 && listSlot[0]._material.empty() && listSlot[1]._material.empty(), "the material table does not show the two generated slots" ) == false )
+                    const bool                       bTwoEmptySlots = listSlot.size() == 2 && listSlot[0]._material.empty() && listSlot[1]._material.empty();
+                    if ( context.expect( bTwoEmptySlots, "the material table does not show the two generated slots" ) == false )
                         return finish();
                     if ( context.expect( _model.extractMaterials(), "Extract Materials failed" ) == false )
                         return finish();
@@ -110,7 +111,8 @@ namespace sw::editor
                     const AbsolutePath       modelFolder = _sourcePath.getParent();
                     const AbsolutePath       imagePath   = modelFolder.getParent().join( "textures/pair/wood.png" );
                     const optional<DiskPath> image       = editor::getSubsystem<AssetPaths>().toDiskPath( "raw/editor/textures/splash.png" );
-                    if ( image.has_value() == false || FileUtil::ensureParentFolderExists( imagePath ).has_value() == false || FileUtil::copyFile( *image, imagePath ).has_value() == false )
+                    const bool               bImageCopied = image.has_value() && FileUtil::ensureParentFolderExists( imagePath ).has_value() && FileUtil::copyFile( *image, imagePath ).has_value();
+                    if ( bImageCopied == false )
                         return false;
                     const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
                     if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )

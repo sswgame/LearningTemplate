@@ -1021,7 +1021,8 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
     struct stat            scratchStat{};
     const sw::AbsolutePath root = sw::test::makeScratchPath( "VolumeTrashRoot" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root ).has_value() );
-    if ( ::stat( "/dev/shm", &shmStat ) != 0 || ::stat( root.c_str(), &scratchStat ) != 0 || shmStat.st_dev == scratchStat.st_dev )
+    const bool bBothStatRead = ::stat( "/dev/shm", &shmStat ) == 0 && ::stat( root.c_str(), &scratchStat ) == 0;
+    if ( bBothStatRead == false || shmStat.st_dev == scratchStat.st_dev )
         return;
     struct stat devStat{};
     if ( ::stat( "/dev", &devStat ) != 0 || devStat.st_dev == shmStat.st_dev )

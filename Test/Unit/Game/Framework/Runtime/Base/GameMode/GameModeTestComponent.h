@@ -92,7 +92,8 @@ namespace sw
             io.value( _handValue );
             io.check( _handValue >= 0 );
             io.end();
-            if ( io.isWriting() || io.isOk() == false || _viewPath.empty() )
+            const bool bReadOk = io.isWriting() == false && io.isOk();
+            if ( bReadOk == false || _viewPath.empty() )
                 return;
             const RuleViewDef* const pView = _pViews->find( hashed_string( "marine" ) );
             if ( io.check( pView != nullptr ) == false )

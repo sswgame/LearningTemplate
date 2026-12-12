@@ -90,8 +90,10 @@ namespace
             (void)domain.makeDiskFolder( "marsh" ); // 폴더만 만든다
             if ( FileUtil::writeFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), kHuntChartXML ).has_value() == false )
                 return false;
-            if ( _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) == false || _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) == false || FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value() == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) == false ||
-                 _scope.registerBorrowed<const ItemCatalog>( &_items ) == false )
+            const bool bCatalogsLoaded = _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) && _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) &&
+                                         FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value();
+            const bool bCatalogsBound  = bCatalogsLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
+            if ( bCatalogsBound == false )
                 return false;
             if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;

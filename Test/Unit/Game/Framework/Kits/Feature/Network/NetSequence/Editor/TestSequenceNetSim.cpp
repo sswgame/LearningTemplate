@@ -85,7 +85,8 @@ namespace
         {
             AutomationWatchValue  value{};
             const INetSimSession* pSession = harness.getServer().getSession();
-            if ( pSession == nullptr || pSession->readValue( key, value ) == false || value._bText )
+            const bool            bValueRead = pSession != nullptr && pSession->readValue( key, value );
+            if ( bValueRead == false || value._bText )
                 return -1.0;
             return value._number;
         }

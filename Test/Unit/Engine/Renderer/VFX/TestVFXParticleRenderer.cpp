@@ -23,12 +23,16 @@ namespace
         if ( namePosition == string::npos )
             return string{};
         size_t cursor = namePosition + name.size();
-        while ( cursor < text.size() && ( text[cursor] == ' ' || text[cursor] == '=' ) )
+        const auto isSeparator = []( utf8 character )
+        { return character == ' ' || character == '='; };
+        const auto isValueChar = []( utf8 character )
+        { return character > ' ' && character != ';'; };
+        while ( cursor < text.size() && isSeparator( text[cursor] ) )
         {
             ++cursor;
         }
         size_t end = cursor;
-        while ( end < text.size() && text[end] > ' ' && text[end] != ';' ) // 공백 · 줄 끝(제어 문자)에서 멈춘다
+        while ( end < text.size() && isValueChar( text[end] ) ) // 공백 · 줄 끝(제어 문자)에서 멈춘다
         {
             ++end;
         }

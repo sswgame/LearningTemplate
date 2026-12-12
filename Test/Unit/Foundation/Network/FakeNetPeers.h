@@ -150,7 +150,8 @@ namespace sw::test
             const int32 pendingCount = isReliable( channel ) ? computePendingFragmentCount( connectionID ) + computeFragmentCount( size ) : 0;
             if ( mode._kind == NetSendMode::Kind::FailOnFull && pendingCount > NetConnection::kReliableBulkWindow )
                 return false;
-            if ( mode._kind == NetSendMode::Kind::CloseOnFull && findLink( connectionID ) != nullptr && pendingCount > NetConnection::kReliableWindow - 1 )
+            const bool bClosesOnFull = mode._kind == NetSendMode::Kind::CloseOnFull && findLink( connectionID ) != nullptr;
+            if ( bClosesOnFull && pendingCount > NetConnection::kReliableWindow - 1 )
             {
                 disconnect( connectionID, NetLinger::none() );
                 return false;

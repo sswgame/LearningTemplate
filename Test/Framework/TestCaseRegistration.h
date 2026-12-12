@@ -235,8 +235,8 @@ namespace sw::test
     {
         using TLhs = std::decay_t<TExpected>;
         using TRhs = std::decay_t<TActual>;
-        if constexpr ( std::is_integral_v<TLhs> && std::is_integral_v<TRhs> && std::is_same_v<TLhs, bool> == false && std::is_same_v<TRhs, bool> == false &&
-                       std::is_signed_v<TLhs> != std::is_signed_v<TRhs> )
+        constexpr bool bBothInteger = std::is_integral_v<TLhs> && std::is_integral_v<TRhs> && std::is_same_v<TLhs, bool> == false && std::is_same_v<TRhs, bool> == false;
+        if constexpr ( bBothInteger && std::is_signed_v<TLhs> != std::is_signed_v<TRhs> )
         {
             if constexpr ( std::is_signed_v<TLhs> )
                 return expected >= 0 && static_cast<std::make_unsigned_t<TLhs>>( expected ) == actual;

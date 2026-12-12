@@ -560,7 +560,8 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         const bool                   bStructType = std::any_of( rules.getStructRows().begin(), rules.getStructRows().end(), [&row]( const DataCatalogKeyStruct& structRow )
                           { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = rules.findKeyElement( row._owner );
-        if ( ContainerUtil::contains( setComponent, row._owner ) == false && ContainerUtil::contains( setSequenceElement, row._owner ) == false && bStructType == false && pElement == nullptr )
+        const bool                   bKnownOwner = ContainerUtil::contains( setComponent, row._owner ) || ContainerUtil::contains( setSequenceElement, row._owner ) || bStructType || pElement != nullptr;
+        if ( bKnownOwner == false )
         {
             problem.clear();
             problem.appendFormat( "%# (field %#) is not a component, a list element, a <Struct> type or an <Element> type - the cook cannot find it", row._owner, row._field );
@@ -590,7 +591,8 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         if ( isLoadedType( row._owner ) == false )
             continue;
         const PropertyRecord* pRecord = findRecord( row._owner, row._field );
-        if ( pRecord == nullptr || pRecord->_bContainer || pRecord->_typeName != row._type )
+        const bool            bNoScalarRecord = pRecord == nullptr || pRecord->_bContainer;
+        if ( bNoScalarRecord || pRecord->_typeName != row._type )
         {
             problem.clear();
             problem.appendFormat( "%#::%# <Struct> row names no %# field", row._owner, row._field, row._type );

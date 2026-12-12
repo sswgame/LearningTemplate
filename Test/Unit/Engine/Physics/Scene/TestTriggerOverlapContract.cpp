@@ -58,7 +58,8 @@ namespace sw
             ++_beginCount;
             _spawnedInsideBeginCount += overlap._bOtherSpawnedInside == SW_TRUE ? 1u : 0u;
             record( 'B', overlap );
-            if ( _bDestroyOtherOnBegin && overlap._pOther != nullptr && overlap._pOther->getMutableManager() != nullptr )
+            const bool bOtherInScene = overlap._pOther != nullptr && overlap._pOther->getMutableManager() != nullptr;
+            if ( _bDestroyOtherOnBegin && bOtherInScene )
                 overlap._pOther->getMutableManager()->destroyGameObject( overlap._pOther );
         }
 

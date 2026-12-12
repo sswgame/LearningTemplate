@@ -1096,7 +1096,8 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
         {
             for ( const sw::RunNode& rhs : listNode )
             {
-                if ( lhs._floor != rhs._floor || lhs._column >= rhs._column || lhs._floor >= 6 )
+                const bool bLeftOnSameFloor = lhs._floor == rhs._floor && lhs._column < rhs._column;
+                if ( bLeftOnSameFloor == false || lhs._floor >= 6 )
                     continue;
                 for ( const int32 lhsNext : lhs._listNext )
                 {
@@ -1112,7 +1113,9 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
         map.collectChoices( listChoice );
         SW_EXPECT_TRUE( listChoice.size() >= 2 ); // 첫 두 길은 다른 열이다
         int32 steps = 0;
-        while ( map.isFinished() == false && listChoice.empty() == false && steps < 16 )
+        const auto hasChoice = [&map, &listChoice]()
+        { return map.isFinished() == false && listChoice.empty() == false; };
+        while ( hasChoice() && steps < 16 )
         {
             SW_REQUIRE_TRUE( map.moveTo( listChoice.back() ) );
             map.collectChoices( listChoice );
