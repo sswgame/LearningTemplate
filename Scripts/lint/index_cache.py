@@ -392,6 +392,7 @@ class ResultStore:
     언리얼 UBT 의 makefile 캐시와 같은 방식). 판(@p version)은 결과를 정하는 입력 모두의 해시라 입력이 바뀌면 새 파일에서 처음부터 짓는다.
     `Saved/Lint/<이름>/<판>.pickle` 하나를 통째로 읽고 쓰므로 파일 몇 개만 보는 커밋 훅은 쓰지 않는다. 저장은 이번 실행이 물은 파일만 남긴다.
     결과가 없는 파일(거짓 값)도 둔다. 다시 볼 일이 없다는 것도 결과다.
+    `common.result_cache.ResultCache`(키마다 파일)와 따로 둔 까닭: 결과 약 3 만 4 천 개를 하나씩 열면 한 번에 약 4 ms 라 얻은 시간을 되잃는다.
     """
 
     def __init__(self, project_root: Path, name: str, version: str) -> None:

@@ -7,6 +7,7 @@
  *          기록된 포즈를 유닛에 겁니다. 시스템의 기록기는 `AnimationRewindRecorder::find` 로 찾습니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"

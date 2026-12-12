@@ -13,6 +13,7 @@
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
+#include "Programs/ReflectionParser/Run/ParserSession.h"
 
 namespace sw
 {

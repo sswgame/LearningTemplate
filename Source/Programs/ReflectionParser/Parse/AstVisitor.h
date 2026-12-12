@@ -8,12 +8,13 @@
 #include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
-#include "Programs/ReflectionParser/Run/ParserSession.h"
 
 #include <clang-c/Index.h>
 
 namespace sw
 {
+    struct ParserSession;
+
     // ------------------------------------------------------------------------------
     // 1) AstVisitor — CXTranslationUnit 순회, REFLECT/ENUM 수집
     // ------------------------------------------------------------------------------
