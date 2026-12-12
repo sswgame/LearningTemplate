@@ -62,7 +62,7 @@ namespace sw::editor
         };
 
         /** @brief 여러 프리미티브를 합친 인덱스 메시입니다. 모프 타깃은 이름이 같은 것끼리 합치고, 타깃마다 정점별 차이를 보관합니다(없는 정점은 0). */
-        struct MergedMesh
+        struct ImportMesh
         {
             vector<ImportVertex>   _listVertex;
             vector<uint32>         _listIndex;

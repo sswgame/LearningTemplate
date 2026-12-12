@@ -17,7 +17,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Character/Fit/MergedMesh.h"
+#include "Engine/Character/Fit/CharacterMeshUtil.h"
 
 namespace sw
 {

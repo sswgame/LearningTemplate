@@ -69,7 +69,7 @@ namespace sw::editor
          * @details 차이는 방향이므로 노드 변환의 3x3 만 곱하고 엔진 공간(X 뒤집기)으로 옮긴다. 타깃이 적은 접근자를 읽지 못하면 false 입니다.
          */
         [[nodiscard]] static bool appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
-                                                      cgltf_size vertexCount, ModelImportUtil::MergedMesh& inoutMesh );
+                                                      cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
 
         /** @brief `unpackFloats` 의 선택 속성판입니다. 접근자가 없으면 빈 배열로 true(부르는 쪽이 뜻을 정한다), 원소가 @p elementCount 보다 적으면 오류입니다. */
         [[nodiscard]] static bool unpackOptionalFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, cgltf_size elementCount, vector<float32>& outListValue );
@@ -89,11 +89,11 @@ namespace sw::editor
         static PrimitiveAccessors findPrimitiveAccessors( const cgltf_primitive& primitive );
 
         /** @brief 프리미티브 머티리얼의 기본색(색 굽기가 켜졌을 때)을 읽습니다. 기본색 텍스처의 이름이 처음 보이면 @p inoutMesh 에 적습니다. */
-        static float4 readPrimitiveBaseColor( const cgltf_primitive& primitive, ModelImportUtil::MergedMesh& inoutMesh );
+        static float4 readPrimitiveBaseColor( const cgltf_primitive& primitive, ModelImportUtil::ImportMesh& inoutMesh );
 
         /** @brief 프리미티브의 정점을 속성 접근자 단위로 통째로 읽어 월드 · 좌표계 변환을 적용해 @p inoutMesh 에 더합니다. 못 읽은 접근자가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool appendPrimitiveVertices( const cgltf_primitive& primitive, const PrimitiveAccessors& accessors, const float32 ( &arrWorld )[16], const ModelImportUtil::SkinBinding* pSkin,
-                                                           ModelImportUtil::MergedMesh& inoutMesh );
+                                                           ModelImportUtil::ImportMesh& inoutMesh );
 
         /**
          * @brief 프리미티브 하나를 월드 변환과 좌표계 변환을 적용해 @p inoutMesh 에 더합니다.
@@ -101,7 +101,7 @@ namespace sw::editor
          * @return 정점 속성 접근자를 읽지 못하면 오류를 남기고 false 입니다(삼각형이 아닌 · 위치 없는 프리미티브는 건너뛰고 true).
          */
         [[nodiscard]] static bool appendPrimitive( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], const ModelImportUtil::SkinBinding* pSkin,
-                                                   ModelImportUtil::MergedMesh& inoutMesh );
+                                                   ModelImportUtil::ImportMesh& inoutMesh );
 
         /**
          * @brief 프리미티브의 삼각형을 @p baseVertex 부터 더한 정점에 이어 @p inoutMesh 에 더합니다(`appendPrimitive` 의 마지막 단계).
@@ -109,7 +109,7 @@ namespace sw::editor
          *          노드 변환이 거울상(행렬식 < 0)이면 한 번 더 뒤집습니다(glTF 규약).
          */
         static void appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
-                                              cgltf_size vertexCount, ModelImportUtil::MergedMesh& inoutMesh );
+                                              cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
 
         /** @brief 정점 하나의 JOINTS_0 과 미리 읽은 WEIGHTS_0(@p pWeight, `kInfluenceCount` 개)를 본 번호와 합이 1 인 가중치로 바꿉니다. 관절 번호를 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool readSkinInfluence( const ModelImportUtil::SkinBinding& skin, const cgltf_accessor* pJoint, const float32* pWeight, cgltf_size vertexIndex, ModelImportUtil::ImportVertex& inoutVertex );
@@ -124,10 +124,10 @@ namespace sw::editor
         static uint32 promoteSceneRootsToTopAncestor( vector<uint8>& inoutBytes );
 
         /** @brief 규칙에 따라 메시를 옮깁니다. `translation`(원본 공간)을 적용한 다음 `recenter` 를 적용합니다. 경계 상자는 삼각형이 쓰는 정점만으로 측정합니다(엔진 공간). */
-        static void applyRule( const ModelImportRule& rule, ModelImportUtil::MergedMesh& inoutMesh );
+        static void applyRule( const ModelImportRule& rule, ModelImportUtil::ImportMesh& inoutMesh );
 
         /** @brief 노드와 그 자식을 따라가며 메시를 더합니다. 스킨 없는 모델용이며 월드 변환을 적용해 메시 하나로 만듭니다. 접근자를 읽지 못하면 false 입니다. */
-        [[nodiscard]] static bool appendNode( const cgltf_node& node, ModelImportUtil::MergedMesh& inoutMesh );
+        [[nodiscard]] static bool appendNode( const cgltf_node& node, ModelImportUtil::ImportMesh& inoutMesh );
 
         /** @brief 기본 씬(없으면 첫 씬)의 루트 노드 목록을 모읍니다. 씬이 없으면 부모 없는 모든 노드를 모읍니다. */
         static void collectSceneRoots( const cgltf_data& data, vector<const cgltf_node*>& outListRoot );
@@ -142,16 +142,16 @@ namespace sw::editor
          * @brief 정점 캐시와 오버드로 순서로 인덱스를 최적화하고 메시 데이터(고유 정점 · 인덱스)로 만듭니다(`makeMeshDataInOrder`).
          * @param skinBoneCount 0 이 아니면 스킨 정점도 같은 순서로 @p outData 에 담습니다.
          */
-        static void makeMeshData( ModelImportUtil::MergedMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData );
+        static void makeMeshData( ModelImportUtil::ImportMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData );
 
         /**
          * @brief 인덱스 순서를 바꾸지 않고 메시 데이터로 만듭니다 — 구간마다 따로 최적화한 순서(`populateMaterialSections`)를 지킨다.
          * @details 원본 정점은 처음 쓰인 순서로 한 번씩 싣고, 노멀이 없는 원본 정점만 삼각형마다 나눠 면 노멀을 준다.
          */
-        static void makeMeshDataInOrder( const ModelImportUtil::MergedMesh& mesh, uint32 skinBoneCount, MeshAssetData& outData );
+        static void makeMeshDataInOrder( const ModelImportUtil::ImportMesh& mesh, uint32 skinBoneCount, MeshAssetData& outData );
 
         /** @brief 인덱스 구간 [@p begin, @p end)(삼각형 단위)를 정점 캐시와 오버드로 순서로 최적화합니다. 구간 밖은 건드리지 않습니다. */
-        static void optimizeTriangleRange( ModelImportUtil::MergedMesh& inoutMesh, size_t begin, size_t end );
+        static void optimizeTriangleRange( ModelImportUtil::ImportMesh& inoutMesh, size_t begin, size_t end );
 
         /**
          * @brief 규칙의 `lods` 마다 @p mesh 를 원본에서 단순화해(`meshopt_simplify`) 정점 캐시 순서로 펼친 LOD 단계를 @p outListLevel 에 채웁니다(규칙이 없으면 비운다).
@@ -161,6 +161,6 @@ namespace sw::editor
          * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판(`MeshLODLevel::kBakeVersion`)을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @return 모든 단계를 만들었으면 true 입니다.
          */
-        [[nodiscard]] static bool makeLODLevels( const BakeStageKey<MeshLODLevel>& key, const ModelImportUtil::MergedMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel );
+        [[nodiscard]] static bool makeLODLevels( const BakeStageKey<MeshLODLevel>& key, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel );
     };
 } // namespace sw::editor

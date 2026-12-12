@@ -16,9 +16,9 @@ using namespace sw::editor;
 namespace
 {
     /** @brief 정점 넷(사각형)을 삼각형 둘이 나눠 쓰는 원본입니다. 정점 3 만 노멀이 없고, 모프 타깃 하나가 정점 2 만 옮깁니다. */
-    ModelImportUtil::MergedMesh makeQuad()
+    ModelImportUtil::ImportMesh makeQuad()
     {
-        ModelImportUtil::MergedMesh mesh;
+        ModelImportUtil::ImportMesh mesh;
         const float3                arrPosition[4] = {
             float3{0.0f, 0.0f, 0.0f},
             float3{1.0f, 0.0f, 0.0f},
@@ -51,7 +51,7 @@ namespace
  */
 SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder )
 {
-    const ModelImportUtil::MergedMesh source = makeQuad();
+    const ModelImportUtil::ImportMesh source = makeQuad();
     MeshAssetData                     data;
     ModelImportGeometry::makeMeshDataInOrder( source, 0, data );
     // 삼각형 (0, 2, 1) → 정점 0 · 1 · 2 가 원본 0 · 2 · 1. 삼각형 (0, 3, 2) → 원본 0 · 2 는 나눠 쓰고 원본 3 은 노멀이 없어 새 정점 3 이다.

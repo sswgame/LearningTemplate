@@ -7683,6 +7683,9 @@
     "hasStateCodec": "hasStateSerializer — 주인의 손 serializeState 를 찾는 함수다(값 형식 코덱과 다른 뜻)",
     "StateCodecSearch": "StateSerializerSearch — 주인의 손 serializeState 를 찾는 순회 상태다",
     "stateCodecVisitor": "stateSerializerVisitor — 주인의 손 serializeState 를 찾는 방문 함수다",
+    "MergedMesh": "ImportMesh — 모델 임포터의 프리미티브 합친 메시다. 형상 수준 부품 병합 sw::MergedMesh 는 CharacterMeshUtil::mergeMeshes 하나로 모았다",
+    "MergedPartRange": "MeshMergePartRange(CharacterMeshUtil.h) — 형상 수준 부품 병합(MergedMesh.h)을 메시 수준 CharacterMeshUtil::mergeMeshes 하나로 모았다(2026-12-12)",
+    "MergedSection": "MeshSection(합친 메시의 구간, 범위는 MeshMergeRange) — 형상 수준 부품 병합(MergedMesh.h)을 메시 수준 CharacterMeshUtil::mergeMeshes 하나로 모았다(2026-12-12)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

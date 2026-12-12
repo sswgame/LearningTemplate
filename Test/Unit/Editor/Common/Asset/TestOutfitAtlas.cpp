@@ -3,7 +3,7 @@
 
 #include "Editor/Common/Asset/OutfitAtlasComposer.h"
 
-#include "Engine/Character/Fit/MergedMesh.h"
+#include "Engine/Character/Fit/CharacterMeshUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 
