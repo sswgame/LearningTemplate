@@ -74,7 +74,8 @@ namespace sw
                 { return output._historyResource.empty() == false; } );
                 const bool bSideEffects   = info.hasSideEffects() || info.isOutputPass() ||
                                           info.writesDepth() || bWritesHistory;
-                if ( ( bEffectType == false && bSideEffects ) || pass._listResolvedColorOutput.empty() )
+                const bool bKeptForSideEffects = bEffectType == false && bSideEffects;
+                if ( bKeptForSideEffects || pass._listResolvedColorOutput.empty() )
                     return false;
                 return VectorUtil::allOf( pass._listResolvedColorOutput, [&listPass]( const RenderGraphPassDesc::ResolvedAttachment& output )
                 { return countWriters( listPass, output._attachment ) == 1; } );
@@ -187,8 +188,9 @@ namespace sw
             static bool isPassEnabledInView( const RenderGraphPassDesc& pass, const RenderViewSettings& settings, const RenderFrameSettings& frameSettings, const FrameViewResources::ViewPassSceneState& sceneState,
                                              bool bMotionStill )
             {
-                const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
-                if ( info.shouldSkipWithoutPostProcess() && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
+                const RenderPassKindInfo& info     = RenderPassKindInfo::find( pass._type );
+                const bool                bPostOff = settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality;
+                if ( info.shouldSkipWithoutPostProcess() && bPostOff )
                     return false;
                 const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
                 const bool                bShowsScene  = viewModeInfo.usesSceneEffects();
@@ -430,7 +432,8 @@ namespace sw
     void FrameViewResources::placeTransients( TransientAttachmentPool& pool, const RenderGraphAliasPlan& aliasPlan )
     {
         // 능력이 있는 백엔드(DX12)만 — 없으면 같은 서술끼리만 나눈다(아래 allocateAlias, 능력 표가 정한 길).
-        if ( _pDevice == nullptr || _pDevice->getCapabilities()._bPlacedTextures == SW_FALSE || aliasPlan._listPlaceable.size() < 2 )
+        const bool bNoPlacedTextures = _pDevice == nullptr || _pDevice->getCapabilities()._bPlacedTextures == SW_FALSE;
+        if ( bNoPlacedTextures || aliasPlan._listPlaceable.size() < 2 )
             return;
         IRHIDevice&                         factory = *_pDevice;
         vector<RenderGraphMemoryItem>       listItem;
@@ -705,7 +708,8 @@ namespace sw
         _listScratchAgedAttachment.clear();
         auto ageIdle = [&]( const hashed_string& name )
         {
-            if ( name.empty() || VectorUtil::contains( _listScratchWrittenAttachment, name ) || VectorUtil::contains( _listScratchAgedAttachment, name ) )
+            const bool bWritten = name.empty() || VectorUtil::contains( _listScratchWrittenAttachment, name );
+            if ( bWritten || VectorUtil::contains( _listScratchAgedAttachment, name ) )
                 return;
             _listScratchAgedAttachment.push_back( name );
             bReleased = pool.releaseIfIdle( _pDevice, name, false ) || bReleased;
@@ -837,7 +841,8 @@ namespace sw
                 result._visibilitySkippedCount += bKindHidden ? 1u : 0u;
                 continue;
             }
-            if ( bOff || ( bOutputNeeded == false && bConsumed ) )
+            const bool bOutputUnused = bOutputNeeded == false && bConsumed;
+            if ( bOff || bOutputUnused )
             {
                 // 꺼진 원본 없는 효과(SSAO)와 읽는 패스가 모두 빠진 패스(읽는 쪽이 모두 비활성인 사본 포함)는 출력이 없다 — 읽는 쪽은 그 역할을 바인딩하지 않는다.
                 view._listPassDisabled[passIndex] = SW_TRUE;

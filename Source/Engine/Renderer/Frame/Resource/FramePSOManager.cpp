@@ -116,8 +116,9 @@ namespace sw
             {
                 for ( const ShaderVariableInfo& member : slot._listCbMember )
                 {
-                    EngineTextureRole role = EngineTextureRole::Invalid;
-                    if ( member._usage != ShaderVariableUsage::Used || tryParseRoleIndexVariable( member._name, role ) == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
+                    EngineTextureRole role       = EngineTextureRole::Invalid;
+                    const bool        bReadsRole = member._usage == ShaderVariableUsage::Used && tryParseRoleIndexVariable( member._name, role );
+                    if ( bReadsRole == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
                         continue;
                     SW_LOG_ERROR_ID( "FramePSOManager.PassReadsRoleOutsideContract",
                                      "Pass %# reads engine role '%#' (%#) but its input contract does not have it - the graph binds no texture there and the shader reads an invalid index; add the role to the contract (RenderPassKindInfo) and the pipeline inputs",
@@ -295,7 +296,8 @@ namespace sw
                 hashed_string owner    = pass._resolvedName;
                 for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
                 {
-                    if ( isSamePassPSO( listGraphPass[earlierIndex], pass ) && listPassDescHash[earlierIndex] == descHash && _listPassPSOOwner[earlierIndex].empty() == false )
+                    const bool bSameDesc = isSamePassPSO( listGraphPass[earlierIndex], pass ) && listPassDescHash[earlierIndex] == descHash;
+                    if ( bSameDesc && _listPassPSOOwner[earlierIndex].empty() == false )
                     {
                         owner = _listPassPSOOwner[earlierIndex];
                         break;
@@ -387,7 +389,9 @@ namespace sw
                 const ShaderBindingLayout* const pLayout = pso.isValid() ? findLayout( pso._handle ) : nullptr;
                 if ( pLayout != nullptr )
                     (void)validatePassInputContract( job._passType, job._readableRoleMask, *pLayout ); // 오류는 남겼다 — 그래도 그린다(다른 패스로 대신하지 않는다)
-                if ( pLayout != nullptr && pLayout->isEmpty() == false && job._pPassDesc != nullptr && job._pPassDesc->_type == RenderPassKind::Fullscreen )
+                const bool bHasLayout      = pLayout != nullptr && pLayout->isEmpty() == false;
+                const bool bFullscreenPass = job._pPassDesc != nullptr && job._pPassDesc->_type == RenderPassKind::Fullscreen;
+                if ( bHasLayout && bFullscreenPass )
                 {
                     const ShaderBindingSlot* const pPassCb = pLayout->find( hashed_string( shaderslot::cbname::kPass ) );
                     (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_listCbMember : vector<ShaderVariableInfo>{} ); // 오류는 남겼다 — 그래도 그린다
@@ -455,7 +459,8 @@ namespace sw
         {
             const vector<RenderGraphPassDesc>& listPass = _pipeline.getGraphPass();
             // 이 파이프라인의 패스 서술만 받는다 — 순번은 서술의 자리에서 나온다(이름으로 찾지 않는다).
-            if ( listPass.empty() || &pass < listPass.data() || &pass >= listPass.data() + listPass.size() )
+            const bool bOutsideList = listPass.empty() || &pass < listPass.data() || &pass >= listPass.data() + listPass.size();
+            if ( bOutsideList )
                 return nullptr;
             const size_t passIndex = static_cast<size_t>( &pass - listPass.data() );
             if ( passIndex >= _listPassPSOOwner.size() )

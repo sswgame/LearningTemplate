@@ -150,7 +150,8 @@ namespace sw
                 continue;
             for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( kind ) ) )
             {
-                if ( pLight == nullptr || pLight->isActive() == false || pLight->getLensFlarePath().empty() )
+                const bool bInactive = pLight == nullptr || pLight->isActive() == false;
+                if ( bInactive || pLight->getLensFlarePath().empty() )
                     continue;
                 const string& path    = pLight->getLensFlarePath();
                 auto*         pCached = VectorUtil::findIf( _listLensFlareAsset, [&path]( const pair<string, SharedAssetRef<LensFlareAsset>>& entry )
@@ -332,7 +333,8 @@ namespace sw
 
     void RenderPacketSceneCollector::resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const
     {
-        if ( packet._canvas._listMarker.empty() || pUISystem == nullptr || pActiveScene == nullptr || _gpuSceneBuilder == nullptr )
+        const bool bNoMarkerScene = packet._canvas._listMarker.empty() || pUISystem == nullptr || pActiveScene == nullptr;
+        if ( bNoMarkerScene || _gpuSceneBuilder == nullptr )
             return;
         // 기록이 다른 관리자(미리보기 씬)의 것이면 프리미티브 번호가 이 스냅샷의 것이 아니다 — 월드 점을 쓴다.
         if ( engine::getSubsystem<UIWidgetComponentSubsystem>().getMarkers().getGPUMarkerManager() != pActiveScene->getObjectManager() )

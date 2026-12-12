@@ -143,7 +143,8 @@ namespace sw
                 for ( auto it = _mapMaterialPSO.begin(); it != _mapMaterialPSO.end(); )
                 {
                     // 패스 PSO 를 그대로 가리키는(소유하지 않은) 변형은 옛 핸들과 함께 사라진다 — 남기면 놓은 핸들을 그린다.
-                    if ( it->second._state == MaterialPSOState::Ready && it->second._owned.isValid() == false && it->second._pso == handle )
+                    const bool bBorrowedHandle = it->second._state == MaterialPSOState::Ready && it->second._owned.isValid() == false;
+                    if ( bBorrowedHandle && it->second._pso == handle )
                         it = _mapMaterialPSO.erase( it );
                     else
                         ++it;

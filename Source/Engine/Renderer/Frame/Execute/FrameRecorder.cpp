@@ -450,7 +450,8 @@ namespace sw
 
     float32 FrameRecorder::computeTextureMipBias( uint32 renderHeight, uint32 outputHeight )
     {
-        if ( renderHeight == 0 || outputHeight == 0 || renderHeight == outputHeight )
+        const bool bNoScale = renderHeight == 0 || outputHeight == 0 || renderHeight == outputHeight;
+        if ( bNoScale )
             return 0.0f;
         return MathUtil::log2( static_cast<float32>( renderHeight ) / static_cast<float32>( outputHeight ) );
     }
@@ -537,8 +538,10 @@ namespace sw
         // 겹친 볼륨의 둘째 LUT(무게 _colorGradingLUTBlendWeight)도 같은 규칙으로 묻는다. 읽히지 않은 쪽은 항등 LUT 로 보고 남은 쪽의 무게만 세기에 곱한다(PostGradeConstants::make).
         const bool bWantsLUT = view._settings.usesPostProcess() && post._colorGradingLUTIntensity > 0.0f;
         // LUT 곡선은 LUT 가 곡선이다. 없으면 화면이 Reinhard 로 나가므로 데이터 오류로 알린다(읽는 중인 LUT 는 경로가 있으니 알리지 않는다).
-        const bool bToneLUT = post._toneCurve == ToneCurve::LUT;
-        if ( bToneLUT && view._settings.usesPostProcess() && ( post._colorGradingLUT.isSet() == false || post._colorGradingLUTIntensity <= 0.0f ) )
+        const bool bToneLUT      = post._toneCurve == ToneCurve::LUT;
+        const bool bToneLUTDrawn = bToneLUT && view._settings.usesPostProcess();
+        const bool bLUTMissing   = post._colorGradingLUT.isSet() == false || post._colorGradingLUTIntensity <= 0.0f;
+        if ( bToneLUTDrawn && bLUTMissing )
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ToneCurveLUTMissing", "Tone curve LUT needs a colour grading LUT with intensity above 0 - bake one with 'py -3 -m Scripts bake-tone-lut'" );
         // 톤 LUT(선형 출력, sRGB 텍스처로 풀어 선형 보간)와 그레이딩 LUT(신호 → 신호, 선형 텍스처)는 같은 띠라도 읽는 공간이 달라 곡선과 텍스처의 sRGB 여부가 맞아야 건다.
         const auto findLUT = [this, bToneLUT]( const DataPath& path ) -> const Texture2D*
@@ -736,8 +739,9 @@ namespace sw
 
     RHIRenderPassStoreOp FrameRecorder::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
     {
-        const RenderGraphPassDesc* const pPass = context._pPassDesc;
-        if ( pPass == nullptr || pPass->canDiscardAttachment( name ) == false || isAttachmentExtracted( name ) )
+        const RenderGraphPassDesc* const pPass       = context._pPassDesc;
+        const bool                       bKeptByPass = pPass == nullptr || pPass->canDiscardAttachment( name ) == false;
+        if ( bKeptByPass || isAttachmentExtracted( name ) )
             return declared;
         SW_PROFILE_COUNT( "RT.Frame.discardedAttachments", 1 ); // 버리기로 연 첨부 수 — 앞 패스가 저장하기로 연 렌더 패스를 이으면 실제 끝 동작은 저장이다
         return RHIRenderPassStoreOp::DontCare;
@@ -769,7 +773,8 @@ namespace sw
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
         const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
         string                                  attachment;
-        if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
+        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
+        if ( bNoInspector || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string                       name   = hashed_string::findInterned( attachment );
         const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
@@ -782,7 +787,8 @@ namespace sw
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다. 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
         const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
         string                                  attachment;
-        if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
+        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
+        if ( bNoInspector || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string                       name   = hashed_string::findInterned( attachment );
         const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
@@ -802,7 +808,8 @@ namespace sw
 
     void FrameRecorder::scanPassOutputsForNan( IRHIDevice* pDevice )
     {
-        if ( _pDebugChecks == nullptr || pDevice == nullptr || _pDebugChecks->isNanCheckActive() == false )
+        const bool bNoChecks = _pDebugChecks == nullptr || pDevice == nullptr;
+        if ( bNoChecks || _pDebugChecks->isNanCheckActive() == false )
             return;
         _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getGraphPass(), _state.getMainView()._transientPool, _psoManager.getComputePSO( RenderPassKind::NanCheck ) );
     }
@@ -856,8 +863,9 @@ namespace sw
         size_t       anchorOutput = listPass.size();
         for ( size_t anchorIndex = 0; anchorIndex < listPass.size(); ++anchorIndex )
         {
-            const RenderPassKindInfo& anchorInfo = RenderPassKindInfo::find( listPass[anchorIndex]._type );
-            if ( anchorPost == listPass.size() && ( anchorInfo.shouldSkipWithoutPostProcess() || anchorInfo.isOutputPass() ) )
+            const RenderPassKindInfo& anchorInfo  = RenderPassKindInfo::find( listPass[anchorIndex]._type );
+            const bool                bPostAnchor = anchorInfo.shouldSkipWithoutPostProcess() || anchorInfo.isOutputPass();
+            if ( anchorPost == listPass.size() && bPostAnchor )
                 anchorPost = anchorIndex;
             if ( anchorOutput == listPass.size() && anchorInfo.isOutputPass() )
                 anchorOutput = anchorIndex;
@@ -990,9 +998,10 @@ namespace sw
         {
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
             // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
-            const bool bDepth      = RHIFormatInfo::isDepth( attachment._format );
-            const bool bMemoryless = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
-            if ( bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
+            const bool bDepth       = RHIFormatInfo::isDepth( attachment._format );
+            const bool bMemoryless  = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
+            const bool bOwnsTexture = bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent();
+            if ( bOwnsTexture || attachment.isFixedSize() )
                 continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
             const hashed_string name( attachment._name.c_str() );
             // 그래프 뒤에 읽는 첨부(NaN 감시가 켜지면 모든 출력)는 나누지 않는다. 나눠 쓴 텍스처는 앞 첨부의 내용이 이미 덮였다. 저장 동작(`resolveStoreOp`)과 같은 판정을 쓴다.
@@ -1208,7 +1217,8 @@ namespace sw
                     else if ( const optional<RHIBufferState> state = findRenderGraphBufferState( barrier._access ) )
                     {
                         // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
-                        if ( entry._bGraphOwned && barrier._before == RenderGraphResourceState::Undefined && barrier._access == RenderGraphAccess::UnorderedAccess )
+                        const bool bFirstUAVWrite = barrier._before == RenderGraphResourceState::Undefined && barrier._access == RenderGraphAccess::UnorderedAccess;
+                        if ( entry._bGraphOwned && bFirstUAVWrite )
                         {
                             cmd.uavBarrier( entry.getBuffer() );
                             ++uavBarrierCount;
@@ -1376,8 +1386,9 @@ namespace sw
         if ( view._bUpscaleThisFrame == SW_TRUE && view._upscaleIntermediate.isValid() )
             _viewResourceTable.registerTexture( ViewGraphResource::upscaleIntermediate()._name, 0, view._upscaleIntermediate._texture, RenderGraphAccess::ShaderRead );
         // 그림자 캐시 층 — 다시 그리는 프레임만(층은 모든 뷰가 같아 처음 그리는 뷰가 다시 그리고 표시를 내린다). 다시 그리지 않는 프레임은 층이 셰이더 읽기 그대로라 전이가 없다.
-        const ShadowCache& cache = _state._shadowCache;
-        if ( cache.usesCacheLayer() && cache.needsRebuild() && cache.getLayer()._texture != nullptr )
+        const ShadowCache& cache         = _state._shadowCache;
+        const bool         bLayerRebuild = cache.usesCacheLayer() && cache.needsRebuild();
+        if ( bLayerRebuild && cache.getLayer()._texture != nullptr )
             _viewResourceTable.registerTexture( ViewGraphResource::shadowCacheLayer()._name, 0, cache.getLayer()._texture, RenderGraphAccess::ShaderRead );
         // 후처리 머티리얼의 앞 결과 사본 — 그 자리에 이어 그리는 머티리얼이 있는 뷰만 만들었다(`FramePostProcessMaterials::prepareChain`).
         if ( view._postProcessChainBeforeTonemap.isValid() )

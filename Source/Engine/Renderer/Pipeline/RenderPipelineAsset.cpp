@@ -152,8 +152,8 @@ namespace sw
             const RenderPassKindInfo& info           = RenderPassKindInfo::find( static_cast<RenderPassKind>( typeIndex ) );
             const utf8*               pFeatureDefine = info.getRequiredMaterialDefine();
             // 장면 색 패스가 요구하는 define(포워드 전용)은 그릴 패스를 고르는 표지라 위 판정이 본다.
-            if ( pFeatureDefine == nullptr || info.shouldDrawSceneMeshes() == false || info.shouldApplyViewMode() ||
-                 VectorUtil::contains( listMaterialDefine, string( pFeatureDefine ) ) == false )
+            const bool bSceneColorPass = pFeatureDefine != nullptr && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
+            if ( bSceneColorPass == false || VectorUtil::contains( listMaterialDefine, string( pFeatureDefine ) ) == false )
                 continue;
             const bool bFeaturePass = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
             { return string_view( pass._resolvedMaterialFilter._requiredDefine ) == string_view( pFeatureDefine ) && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
@@ -375,8 +375,9 @@ namespace sw
                         const bool              bScaled   = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
                         const EngineTextureRole fixedRole =
                             resolveRenderPassInputRole( attachment._name.view(), isDepthAttachment( &attachment ), string_view( attachment._role ) );
-                        const bool bShadowAtlas = fixedRole == EngineTextureRole::ShadowMap || fixedRole == EngineTextureRole::LocalShadowMap;
-                        if ( bBothAxes == false || bScaled || bShadowAtlas )
+                        const bool bShadowAtlas  = fixedRole == EngineTextureRole::ShadowMap || fixedRole == EngineTextureRole::LocalShadowMap;
+                        const bool bNotFixedPair = bBothAxes == false || bScaled;
+                        if ( bNotFixedPair || bShadowAtlas )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFixedSizeInvalid",
                                              "[%#] attachment '%#': _width %# x _height %# - write both, keep _resolutionDivisor 1 and _resolutionSpace Render, and not on a shadow map (its size is the render config's)",
@@ -415,10 +416,12 @@ namespace sw
                     }
                     return false;
                 };
-                const bool bForward    = desc._shadingModel == RenderPipelineShadingModel::Forward;
-                const bool bDeferred   = desc._shadingModel == RenderPipelineShadingModel::Deferred;
-                const bool bHasGBuffer = hasPassType( RenderPassKind::GBuffer );
-                if ( ( bForward && bHasGBuffer ) || ( bDeferred && ( bHasGBuffer == false || hasPassType( RenderPassKind::Lighting ) == false ) ) )
+                const bool bForward            = desc._shadingModel == RenderPipelineShadingModel::Forward;
+                const bool bDeferred           = desc._shadingModel == RenderPipelineShadingModel::Deferred;
+                const bool bHasGBuffer         = hasPassType( RenderPassKind::GBuffer );
+                const bool bForwardWithGBuffer = bForward && bHasGBuffer;
+                const bool bDeferredIncomplete = bDeferred && ( bHasGBuffer == false || hasPassType( RenderPassKind::Lighting ) == false );
+                if ( bForwardWithGBuffer || bDeferredIncomplete )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.ShadingModelPassMismatch", "[%#] _shadingModel '%#' does not match its passes - Deferred needs GBuffer and Lighting passes, Forward has no GBuffer pass", sourcePath,
                                      getEnumName( desc._shadingModel ) );
@@ -492,8 +495,9 @@ namespace sw
             /** @brief 래스터 렌더 패스를 여는 뷰 패스면 true 입니다. 컴퓨트 구현 · 기록 출력(끝에 복사한다)이 있는 패스는 렌더 패스를 이어 줄 수 없다. */
             static bool canShareRenderPass( const RenderGraphPassDesc& pass )
             {
-                const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
-                if ( info.isViewPass() == false || info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute )
+                const RenderPassKindInfo& info         = RenderPassKindInfo::find( pass._type );
+                const bool                bComputePass = info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute;
+                if ( info.isViewPass() == false || bComputePass )
                     return false;
                 for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
                 {
@@ -601,7 +605,8 @@ namespace sw
                             { return input._attachment == name; } );
                         }
                     }
-                    if ( bRead || listOpener.empty() || canShareRenderPass( desc._listPass[listOpener.back()] ) == false )
+                    const bool bNoOpener = bRead || listOpener.empty();
+                    if ( bNoOpener || canShareRenderPass( desc._listPass[listOpener.back()] ) == false )
                         continue;
                     desc._listPass[listOpener.back()]._listDiscardedAttachment.push_back( name );
                     // 후처리 머티리얼은 사슬 사이에 자기 타깃을 복사한다 — 메모리 없는 텍스처는 복사 원본이 될 수 없다(Vulkan TRANSIENT_ATTACHMENT 는 첨부 용도만 받는다,
@@ -662,12 +667,14 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBoxVolumeCull", "[%#] pass '%#' draws box volumes - _cullMode must be Front (back faces only), not '%#'", sourcePath, pass._name, getEnumName( pass._cullMode ) );
                         ++issueCount;
                     }
-                    if ( info.shouldDrawSceneMeshes() == false && info.usesBoxVolume() == false && pass._cullMode != CullMode::None )
+                    const bool bFullscreenDraw = info.shouldDrawSceneMeshes() == false && info.usesBoxVolume() == false;
+                    if ( bFullscreenDraw && pass._cullMode != CullMode::None )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFullscreenCull", "[%#] pass '%#' draws a fullscreen triangle - _cullMode must be None, not '%#'", sourcePath, pass._name, getEnumName( pass._cullMode ) );
                         ++issueCount;
                     }
-                    if ( pass._bEnableDepthTest && ( bDepth == false || info.usesDepthTest() == false ) )
+                    const bool bNoDepthBinding = bDepth == false || info.usesDepthTest() == false;
+                    if ( pass._bEnableDepthTest && bNoDepthBinding )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthTestNoDepth", "[%#] pass '%#': _bEnableDepthTest needs a _depthAttachment and a pass type that binds depth (%#)", sourcePath, pass._name, getEnumName( pass._type ) );
                         ++issueCount;
@@ -765,7 +772,8 @@ namespace sw
                                                   pass._geometryEntryPoint.empty() && pass._hullEntryPoint.empty() && pass._domainEntryPoint.empty() && pass._listPermutation.empty();
                     if ( bTableOwnsShader == false )
                         report( "RenderPipelineAsset.FramePassShader", pass._name, "a frame pass takes its shader from the pass type table - leave shader, entry point and permutation fields empty" );
-                    if ( pass._depthAttachment.empty() == false || pass._minPostQuality != 0 || pass._listInputRole.empty() == false )
+                    const bool bHasViewField = pass._depthAttachment.empty() == false || pass._minPostQuality != 0 || pass._listInputRole.empty() == false;
+                    if ( bHasViewField )
                         report( "RenderPipelineAsset.FramePassViewField", pass._name, "_depthAttachment, _minPostQuality and _listInputRole are view pass fields" );
                     // 컴퓨트 큐는 드로우 · 렌더 타깃 상태를 모른다 — 표의 컴퓨트 종류만 비동기 큐에 둘 수 있다(깊이 히스토리는 풀스크린 드로우다).
                     if ( pass._queue == RHIQueueKind::AsyncCompute && RenderPassKindInfo::find( pass._type ).isComputePass() == false )
@@ -852,7 +860,10 @@ namespace sw
                     const bool bNamed           = pass._inputBinding == RenderPassInputBinding::Name;
                     const bool bFullscreen      = pass._type == RenderPassKind::Fullscreen;
                     const bool bPipelineCompute = RenderPassKindInfo::find( pass._type ).isPipelineComputePass();
-                    if ( ( bNamed || pass._listValue.empty() == false ) && bPipelineCompute == false && bFullscreen == false )
+                    const bool bUsesNamedParams = bNamed || pass._listValue.empty() == false;
+                    const bool bNamedCompute    = bNamed && bFullscreen == false;
+                    const bool bReadsNamed      = bPipelineCompute || bFullscreen;
+                    if ( bUsesNamedParams && bReadsNamed == false )
                         report( "RenderPipelineAsset.PassNamedBindingNotCompute", pass, "_inputBinding Name and _listValue are for a Compute or Fullscreen pass" );
                     if ( bFullscreen )
                     {
@@ -882,16 +893,17 @@ namespace sw
                         }
                     }
                     // 루트 상수는 컴퓨트 패스의 칸이다. 풀스크린 패스는 PassCB 끝 칸(위 `kMaxNamedPassCBParams`)이라 이 상한을 걸면 맞는 패스도 거절한다.
-                    if ( bNamed && bFullscreen == false && pass.countNamedRootConstants() > shaderslot::kRootConstantDwords )
+                    if ( bNamedCompute && pass.countNamedRootConstants() > shaderslot::kRootConstantDwords )
                         report( "RenderPipelineAsset.PassNamedRootConstantsFull", pass, "sizes, output, output history, inputs and values do not fit the root constants (SW_ROOT_DWORD_COUNT)" );
                     // 기록 · 입력은 머티리얼 칸 띠를 차례로 빌린다(`FrameRecorder::executeNamedComputePass`). 루트 블록(32)이 띠보다 커서 칸 수만으로는 막지 못한다.
-                    if ( bNamed && bFullscreen == false && pass.countNamedParams() - static_cast<uint32>( pass._listValue.size() ) > shaderslot::kMaterialTextureCount )
+                    if ( bNamedCompute && pass.countNamedParams() - static_cast<uint32>( pass._listValue.size() ) > shaderslot::kMaterialTextureCount )
                         report( "RenderPipelineAsset.PassNamedTexturesFull", pass, "output history and inputs do not fit the material texture band (MATERIAL_TEXTURE_COUNT)" );
                     const bool bHasOptionalStage = pass._geometryEntryPoint.empty() == false || pass._hullEntryPoint.empty() == false || pass._domainEntryPoint.empty() == false;
                     if ( pass._hullEntryPoint.empty() != pass._domainEntryPoint.empty() )
                         report( "RenderPipelineAsset.PassHullNeedsDomain", pass, "_hullEntryPoint and _domainEntryPoint go together" );
                     // 머티리얼 변형은 머티리얼 셰이더의 정점 출력으로 만들어져 패스 셰이더의 스테이지와 신호가 맞지 않는다.
-                    if ( bHasOptionalStage && ( bPipelineCompute || RenderPassKindInfo::find( pass._type ).usesMaterialShader() ) )
+                    const bool bNoOwnShader = bPipelineCompute || RenderPassKindInfo::find( pass._type ).usesMaterialShader();
+                    if ( bHasOptionalStage && bNoOwnShader )
                         report( "RenderPipelineAsset.PassOptionalStageNotAllowed", pass, "geometry, hull and domain stages need a pass that draws with its own shader (not a material shader, not a Compute pass)" );
                     if ( bPipelineCompute == false )
                     {
@@ -1121,8 +1133,9 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const EngineTextureRole role = pass._resolvedDepthRole;
-                    if ( pass._type != RenderPassKind::Shadow || role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap )
+                    const EngineTextureRole role        = pass._resolvedDepthRole;
+                    const bool              bShadowRole = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
+                    if ( pass._type != RenderPassKind::Shadow || bShadowRole )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowDepthRole", "[%#] shadow pass '%#': depth attachment '%#' declares no shadow role - write _role=\"ShadowMap\" (directional cascades) or \"LocalShadowMap\" (point · spot tiles)",
                                      sourcePath, pass._name, pass._depthAttachment );
@@ -1270,8 +1283,9 @@ namespace sw
              */
             static uint32 validatePassInputRoles( const RenderGraphPassDesc& pass, string_view sourcePath )
             {
-                uint32 issueCount{ 0 };
-                if ( pass._listInputRole.empty() == false && ( pass._inputBinding == RenderPassInputBinding::Name || pass._type == RenderPassKind::Compute ) )
+                uint32     issueCount{ 0 };
+                const bool bNotRoleBound = pass._inputBinding == RenderPassInputBinding::Name || pass._type == RenderPassKind::Compute;
+                if ( pass._listInputRole.empty() == false && bNotRoleBound )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNeedsRoleBinding", "[%#] pass '%#' (%#): _listInputRole needs a role-bound pass - name-bound and Compute passes bind inputs by name or RW slot",
                                      sourcePath, pass._name, getEnumName( pass._type ) );
@@ -1335,7 +1349,8 @@ namespace sw
                     ++issueCount;
                 }
                 // 간접 인자 · 복사 목록은 프레임 자원의 접근이다 — 뷰 패스의 입출력은 첨부라 규칙 밖 접근이 없다.
-                if ( pass._listIndirectArgs.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDestination.empty() == false )
+                const bool bHasFrameAccess = pass._listIndirectArgs.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDestination.empty() == false;
+                if ( bHasFrameAccess )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _listIndirectArgs, _listCopySource and _listCopyDestination are only for frame passes (_listFramePass)", sourcePath,
                                      pass._name );
@@ -1497,7 +1512,8 @@ namespace sw
                             pFirst = pAttachment;
                             return;
                         }
-                        if ( pAttachment->_resolutionDivisor == pFirst->_resolutionDivisor && pAttachment->_width == pFirst->_width && pAttachment->_height == pFirst->_height )
+                        const bool bSameSize = pAttachment->_resolutionDivisor == pFirst->_resolutionDivisor && pAttachment->_width == pFirst->_width && pAttachment->_height == pFirst->_height;
+                        if ( bSameSize )
                             return;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsDivisorDivisor", "[%#] pass '%#': outputs '%#' (divisor %#) and '%#' (divisor %#) differ in size - all outputs of one pass must have the same size",
                                          sourcePath, pass._name, pFirst->_name, pFirst->_resolutionDivisor, pAttachment->_name, pAttachment->_resolutionDivisor );
@@ -1547,7 +1563,8 @@ namespace sw
                     if ( pass._depthAttachment.empty() == false )
                         validateSameSpace( pass._depthAttachment );
                     // 지터를 빠뜨린 TAA 는 PassTemporalJitterMissing 이 이미 냈다 — 같은 결함을 두 번 세지 않는다.
-                    if ( pFirst == nullptr || pass._bTemporalJitter != SW_FALSE || pass._type == RenderPassKind::TAA )
+                    const bool bJitterPass = pass._bTemporalJitter != SW_FALSE || pass._type == RenderPassKind::TAA;
+                    if ( pFirst == nullptr || bJitterPass )
                         continue;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
@@ -1769,7 +1786,9 @@ namespace sw
                 auto   validateExtent = [&]( const RenderGraphPassDesc& pass, const hashed_string& attachmentName )
                 {
                     const RenderPassAttachment* pAttachment = findAttachment( desc, attachmentName );
-                    if ( pAttachment == nullptr || ( pAttachment->_width == SW_FOG_VOLUME_DIM_X && pAttachment->_height == SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z ) )
+                    const bool                  bNothingToReport =
+                        pAttachment == nullptr || ( pAttachment->_width == SW_FOG_VOLUME_DIM_X && pAttachment->_height == SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
+                    if ( bNothingToReport )
                         return;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFogVolumeExtent", "[%#] pass '%#' (%#): '%#' is %# x %# - the froxel grid needs _width=\"%#\" _height=\"%#\" (binding_slots.hlsli SW_FOG_VOLUME_DIM_*)",
                                      sourcePath, pass._name, getEnumName( pass._type ), pAttachment->_name, pAttachment->_width, pAttachment->_height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );

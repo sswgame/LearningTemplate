@@ -196,9 +196,11 @@ namespace sw
             return false;
         }
         // 층은 기록 전에 만들었다(`prepareShadowCacheLayerResource`) — 여기서는 만들지 않는다. 아틀라스와 크기가 다르면(그 뒤에 바뀌었다) 이 프레임은 캐시 없이 다 그린다.
-        const TransientAttachmentPool::Attachment atlas = findTransientAttachment( atlasName );
-        const TransientAttachmentPool::Attachment layer = cache.getLayer();
-        if ( atlas._texture == nullptr || layer._texture == nullptr || layer._width != atlas._width || layer._format != atlas._format )
+        const TransientAttachmentPool::Attachment atlas         = findTransientAttachment( atlasName );
+        const TransientAttachmentPool::Attachment layer         = cache.getLayer();
+        const bool                                bNoTexture    = atlas._texture == nullptr || layer._texture == nullptr;
+        const bool                                bShapeDiffers = layer._width != atlas._width || layer._format != atlas._format;
+        if ( bNoTexture || bShapeDiffers )
             return false;
         if ( cache.needsRebuild() )
         {
@@ -375,7 +377,8 @@ namespace sw
 
     optional<float4> FrameRecorder::computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height )
     {
-        if ( width == 0 || height == 0 || canonicalName != attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ) )
+        const bool bNoPixels = width == 0 || height == 0;
+        if ( bNoPixels || canonicalName != attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ) )
             return nullopt;
         const float32 widthF  = static_cast<float32>( width );
         const float32 heightF = static_cast<float32>( height );
@@ -497,7 +500,8 @@ namespace sw
         // 그림자 패스 밖의 그리기다 — 방향광 그림자 패스(깊이 역할 ShadowMap)의 PSO 와 그 서술(머티리얼 거르기)로 그린다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
         const RHIPipelineStateHandle pso         = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
-        if ( rain.isActive() == false || pso == nullptr || _pCmd == nullptr )
+        const bool                   bNoRainDraw = rain.isActive() == false || pso == nullptr;
+        if ( bNoRainDraw || _pCmd == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.RainOcclusion" );
         // 그림자 타일과 같은 그리기다 — 그림자 PSO · 머티리얼 변형이 루트 상수 행렬(g_SwDrawMatrix)로 투영한다. 컬링만 맵의 슬롯이다.
@@ -697,8 +701,9 @@ namespace sw
         if ( plan.isEmpty() )
             return kInvalidDescriptorIndex;
         // 링의 구간 쓰기는 다섯 백엔드 모두 기록할 때 장치에 닿는다(DX11 도 즉시 컨텍스트) — 다른 리스트가 올린 칸을 함께 건다.
-        const uint64 tableKey = plan._layoutHash;
-        if ( memo._generation == table.getGeneration() && memo._tableKey == tableKey && memo._index != kInvalidDescriptorIndex )
+        const uint64 tableKey   = plan._layoutHash;
+        const bool   bSameTable = memo._generation == table.getGeneration() && memo._tableKey == tableKey;
+        if ( bSameTable && memo._index != kInvalidDescriptorIndex )
             return memo._index;
         const RHIBufferSRVIndex index = ShaderParameterBinder::resolveSharedConstantBuffer( *context._pCmd, buffer, plan, tableKey, context._resourceRegistry, context._passValues,
                                                                                             table, _state._passCbRing, context._passName );
@@ -861,8 +866,10 @@ namespace sw
             const bool bParticleInside = bDrawsParticles && state._particleSlotCursor < state._listParticleSlot.size() &&
                                          state._listParticleSlot[state._particleSlotCursor]._drawPosition <= orderIndex + groupCount;
             const bool bGroupEnds = nextBatchIndex != batchIndex + groupCount || bParticleInside;
-            if ( bGroupEnds || shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
-                 shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false || isSameDrawGroup( state, batchIndex, nextBatchIndex ) == false )
+            // 다음 배치를 읽는 판정은 묶음이 이어질 때만 한다 — 차례 그대로 이어 부른다.
+            const bool bNextExcluded = bGroupEnds || shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
+                                       shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false;
+            if ( bNextExcluded || isSameDrawGroup( state, batchIndex, nextBatchIndex ) == false )
                 break;
             ++groupCount;
         }
@@ -998,7 +1005,8 @@ namespace sw
         const GPUMeshBatchPSO& headPSO  = state.getBatchPSO( headIndex );
         const GPUMeshBatchPSO& otherPSO = state.getBatchPSO( otherIndex );
         // 상태도 같아야 한다 — 직전 변형으로 그리는 묶음이 다 된 묶음에 섞이면 기다리는 수에서 빠진다.
-        if ( otherBinding._vertexBuffer != headBinding._vertexBuffer || otherPSO._pso != headPSO._pso || otherPSO._state != headPSO._state || otherPSO._bBaseFallback != headPSO._bBaseFallback )
+        const bool bSamePSO = otherPSO._pso == headPSO._pso && otherPSO._state == headPSO._state && otherPSO._bBaseFallback == headPSO._bBaseFallback;
+        if ( otherBinding._vertexBuffer != headBinding._vertexBuffer || bSamePSO == false )
             return false;
         // 머티리얼을 읽지 않는 셰이더(깊이 · 그림자의 불투명 변형)는 머티리얼이 병합 키가 아니다.
         if ( headPSO._pLayout != nullptr && headPSO._pLayout->usesMaterialData() == false )
@@ -1059,8 +1067,9 @@ namespace sw
             return false;
 #if !defined( SW_SHIPPING )
         // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다.
-        RenderDebugRegistrySubsystem* const pDebug = _state._pRenderDebug;
-        if ( pDebug != nullptr && pDebug->isRecording() && isRenderingExtraView() == false )
+        RenderDebugRegistrySubsystem* const pDebug     = _state._pRenderDebug;
+        const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();
+        if ( bRecording && isRenderingExtraView() == false )
         {
             uint64 triangleCount = 0;
             for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
@@ -1188,7 +1197,8 @@ namespace sw
 
     void FrameRecorder::drawTextureLayerBakes()
     {
-        if ( _pDevice == nullptr || _pCmd == nullptr || engine::isEveryEngineSubsystemBound() == false )
+        const bool bNoRecorder = _pDevice == nullptr || _pCmd == nullptr;
+        if ( bNoRecorder || engine::isEveryEngineSubsystemBound() == false )
             return;
         TextureCache&                   textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         vector<TextureLayerBakeRequest> listRequest;

@@ -158,8 +158,9 @@ namespace sw
         // 컬링 UAV 자리표 — 컴퓨트 컬링이 없는 백엔드는 UAV 버퍼를 만들지 못하므로 만들지 않는다(`RHIStructuredBuffer::ensureCapacity` 의 계약).
         const RHIBufferUsage cullPlaceholderUsage = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess;
         const bool           bCullsOnGPU          = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE;
-        if ( bCullsOnGPU && ( _lodStatePlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false ||
-                              _occludedOrdersPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false ) )
+        const bool           bPlaceholderFailed   = bCullsOnGPU && ( _lodStatePlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false ||
+                                                         _occludedOrdersPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false );
+        if ( bPlaceholderFailed )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateCullPlaceholder", "Failed to create the GPU cull UAV placeholders - culling binds no buffer at the unused LOD state / occluded order slots" );
         if ( _lateCullCb.isValid() == false && _lateCullCb.create( _pDevice, sizeof( GPUCullParams ) ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateLateCullCb", "Failed to create the late occlusion cull constant buffer - two-phase occlusion runs only its first phase" );
@@ -168,8 +169,8 @@ namespace sw
         RHIDispatchIndirectCommand noGroups{};
         noGroups._threadGroupCountX                 = 0;
         constexpr RHIBufferUsage kDispatchArgsUsage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw;
-        if ( bCullsOnGPU && _lateCullDispatchArgs.isValid() == false &&
-             _lateCullDispatchArgs.ensureCapacity( _pDevice, sizeof( uint32 ), SW_OCCLUDED_ORDERS_COUNT_WORD, kDispatchArgsUsage, false, true, &noGroups ) == false )
+        const bool               bNeedsDispatchArgs = bCullsOnGPU && _lateCullDispatchArgs.isValid() == false;
+        if ( bNeedsDispatchArgs && _lateCullDispatchArgs.ensureCapacity( _pDevice, sizeof( uint32 ), SW_OCCLUDED_ORDERS_COUNT_WORD, kDispatchArgsUsage, false, true, &noGroups ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateLateDispatchArgs", "Failed to create the late occlusion dispatch arguments - two-phase occlusion runs only its first phase" );
     }
 
@@ -220,8 +221,9 @@ namespace sw
         // 이번 프레임에 쓰는 패스가 있는 버퍼만 등록한다 — 쓰지 않는 프레임은 등록 접근(셰이더 읽기)에서 쉬어 쓰는 패스 앞뒤의 전이가 나지 않는다(읽는 패스는 이미 그 상태를 본다).
         if ( shouldAnimateInstances() || simulation.writesMeshInstances() )
             table.registerBuffer( VFXGPUSimulation::getInstanceBufferUAV()._name, 0, _state._gpuScene.getInstanceStructuredBuffer(), RenderGraphAccess::ShaderRead );
-        const GPUMeshMorphPool& morphPool = _state._deform._meshMorphPool;
-        if ( morphPool.getMorphBuffer().isValid() && ( morphPool.isDispatchable() || morphPool.isSkinDispatchable() ) )
+        const GPUMeshMorphPool& morphPool           = _state._deform._meshMorphPool;
+        const bool              bDeformDispatchable = morphPool.isDispatchable() || morphPool.isSkinDispatchable();
+        if ( morphPool.getMorphBuffer().isValid() && bDeformDispatchable )
             table.registerBuffer( FrameResource::deformVertices(), 0, morphPool.getMorphBuffer(), RenderGraphAccess::ShaderRead );
         if ( _state._lightBuffer.getGPUGridViewCount() > 0 )
             table.registerBuffer( FrameResource::lightGrid(), 0, _state._lightBuffer.getGPUGridBuffer(), RenderGraphAccess::ShaderRead );
@@ -648,7 +650,8 @@ namespace sw
             return;
         const ComputePipeline skinPipeline = _psoManager.getComputePSO( RenderPassKind::MeshSkin );
         // 모프와 같은 결과 버퍼의 뒤 구간에 쓴다 — 전이와 모프 뒤 UAV 배리어(같은 이름의 UAV 연속)는 그래프가 낸다.
-        if ( skinPipeline.isValid() == false || _state._deform._meshSkinCb.isValid() == false || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == nullptr )
+        const bool bNoSkinPipeline = skinPipeline.isValid() == false || _state._deform._meshSkinCb.isValid() == false;
+        if ( bNoSkinPipeline || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == nullptr )
             return;
 
         GPUSkinParams skinParams{};
@@ -827,8 +830,9 @@ namespace sw
         // 생산자가 GPU 인 프레임에만 뷰 수가 0 보다 크다(GPULightBuffer::updateGPUGrid). 그때 PSO 와 버퍼는 이미 확인됐다(selectLightGridProducer, updateGPUGrid) —
         // 여기서 건너뛰면 채우지 않은 그리드를 셰이더가 읽으므로 더 거르지 않는다.
         // 쓰기 앞 UAV · 읽는 쪽(조명 패스 t12 · 볼륨 안개 · 프로브) 앞 셰이더 읽기는 그래프가 낸다(`LightGrid` — `beginFrame` 이 같은 판정으로 등록했다).
-        const uint32 viewCount = _state._lightBuffer.getGPUGridViewCount();
-        if ( viewCount == 0 || _pCmd == nullptr || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::lightGrid() } ) == nullptr )
+        const uint32 viewCount        = _state._lightBuffer.getGPUGridViewCount();
+        const bool   bNothingToRecord = viewCount == 0 || _pCmd == nullptr;
+        if ( bNothingToRecord || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::lightGrid() } ) == nullptr )
             return;
         const RHIStructuredBuffer& gridBuffer = _state._lightBuffer.getGPUGridBuffer();
         // 상수 버퍼는 없다(뷰마다의 값은 뷰 버퍼).
@@ -1192,7 +1196,8 @@ namespace sw
                        "instance_sort.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         const vector<GPUScene::MultiPassSortBatch>& listBatch = _state._gpuScene.getMultiPassSortBatches();
         const ComputePipeline                       pipeline  = _psoManager.getComputePSO( RenderPassKind::InstanceSortMultiPass );
-        if ( listBatch.empty() || pipeline.isValid() == false || makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( *_pCmd, pipeline ) == false )
+        const bool                                  bNoSort   = listBatch.empty() || pipeline.isValid() == false;
+        if ( bNoSort || makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( *_pCmd, pipeline ) == false )
             return;
         vector<GPUSortStage> listStage;
         for ( const GPUScene::MultiPassSortBatch& batch : listBatch )
@@ -1262,7 +1267,8 @@ namespace sw
     {
         // 간접 멀티 드로우가 없는 백엔드(WebGPU)는 끈다. 배치마다 따로 내는 간접 드로우에 뒤 단계의 컬링 · 피라미드 재짓기를 더하면 웹의 한 스레드 기록이 이득보다 비싸다(웹 깃발).
         // 타일러도 끈다. 늦은 단계는 깊이를 읽으려고 주 패스를 쪼개 타일 메모리를 한 번 더 내보내고 다시 읽는다(언리얼 모바일도 HZB 2 단계 가림을 쓰지 않는다).
-        if ( _pDevice == nullptr || _state._settings._bOcclusionCulling == SW_FALSE || _state._occlusionConfig._bTwoPhase == false )
+        const bool bTwoPhaseOff = _state._settings._bOcclusionCulling == SW_FALSE || _state._occlusionConfig._bTwoPhase == false;
+        if ( _pDevice == nullptr || bTwoPhaseOff )
             return false;
         const RHICapabilities& caps = _pDevice->getCapabilities();
         return caps._bGPUCulling != SW_FALSE && caps._bMultiDrawIndirect != SW_FALSE && caps._bTileBasedRenderer == SW_FALSE;
@@ -1285,7 +1291,8 @@ namespace sw
             _bLatePhaseRan = bLateOcclusion ? 1u : 0u;
         // 이번 장면 깊이로 HZB 를 짓는 패스(뒤 단계 · 화면 공간 반사)가 쓰는 깊이 사본 · 피라미드 · 가림 타일 — 짓는 패스가 없는 뷰는 등록하지 않는다(그래프가 쓰지 않는 자원에 전이를 내지 않게).
         // 등록 접근은 프레임 그래프가 남긴 상태다 — 뷰 그래프가 들이고 끝에 되돌린다(`RenderGraph::importResources`).
-        if ( ( bLateOcclusion || bBuildsSceneDepthHZB ) && bHZBReady )
+        const bool bBuildsHZB = bLateOcclusion || bBuildsSceneDepthHZB;
+        if ( bBuildsHZB && bHZBReady )
         {
             table.registerTexture( ViewGraphResource::depthHistory()._name, 0, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
             table.registerBuffer( ViewGraphResource::hzb()._name, 0, view._hzb, RenderGraphAccess::ShaderRead );
@@ -1311,7 +1318,8 @@ namespace sw
         // 깊이 사본 · 피라미드는 부르는 패스가 선언했고 짓는 뷰만 등록했다(`registerViewGraphResources`). 등록이 없으면 짓지 않는다(뒤 단계는 판정 없이 돈다, 발자국 0).
         const bool bRegistered = graphContext.isRegistered( ViewGraphResource::depthHistory() ) && graphContext.isRegistered( ViewGraphResource::hzb() ) &&
                                  graphContext.isRegistered( ViewGraphResource::occlusionTiles() );
-        if ( graphContext.getCommandList() == nullptr || _pDevice == nullptr || bRegistered == false )
+        const bool bNoRecorder = graphContext.getCommandList() == nullptr || _pDevice == nullptr;
+        if ( bNoRecorder || bRegistered == false )
         {
             view._bHZBValid = SW_FALSE;
             return false;

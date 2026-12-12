@@ -106,7 +106,8 @@ namespace sw
             const float32 kept   = TemporalMath::computeHistogramKeptCount( start, end, lowCount, highCount );
             sumLog += kept * center;
             sumWeight += kept;
-            if ( bLowBinFound == false && count > 0.0f && end >= lowCount )
+            const bool bReachesLow = count > 0.0f && end >= lowCount;
+            if ( bLowBinFound == false && bReachesLow )
             {
                 lowBinCenter = center;
                 bLowBinFound = true;

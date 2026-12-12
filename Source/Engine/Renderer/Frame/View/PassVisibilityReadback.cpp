@@ -113,11 +113,12 @@ namespace sw
 
     void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber )
     {
-        using Internal                         = PassVisibilityReadbackInternal;
-        const RHIBufferHandle       args       = gpuScene.getIndirectArgsBuffer();
-        const vector<GPUMeshBatch>& listBatch  = gpuScene.getAllBatches();
-        const uint32                batchCount = static_cast<uint32>( listBatch.size() );
-        if ( bGPUCullingActive == false || args == nullptr || batchCount == 0 )
+        using Internal                           = PassVisibilityReadbackInternal;
+        const RHIBufferHandle       args         = gpuScene.getIndirectArgsBuffer();
+        const vector<GPUMeshBatch>& listBatch    = gpuScene.getAllBatches();
+        const uint32                batchCount   = static_cast<uint32>( listBatch.size() );
+        const bool                  bNoArguments = args == nullptr || batchCount == 0;
+        if ( bGPUCullingActive == false || bNoArguments )
         {
             // 컬링이 없으면 인자는 전체 수다 — 판정을 멈춘다(모르면 빼지 않는다).
             if ( _readback.isInitialized() )
