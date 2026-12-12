@@ -22,7 +22,7 @@ from common.automation_report_keys import ReportKind, make_scenario_report, make
 from common.run_process import ProcessResult  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_unit_tests import Reach  # noqa: E402
-from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, read_parent_report, read_reports, record_stage  # noqa: E402
+from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
 
 def make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
@@ -351,17 +351,39 @@ class VerifyHistoryTest(unittest.TestCase):
         connection = sqlite3.connect(":memory:")
         connection.executescript(SCHEMA)
         list_report = [{"name": "a", "result": result, "startedAtUnixMs": index, "milliseconds": wall, "backend": "dx12"}
-                      for index, (result, wall) in enumerate([("Passed", 100), ("Failed", 100), ("Passed", 300), ("Passed", 300)])]
-        assert ingest(connection, list_report, "abc") == 4 and ingest(connection, list_report, "abc") == 0, "같은 보고는 한 번만"
+                      for index, (result, wall) in enumerate([("Passed", 100), ("Failed", 4), ("Passed", 100), ("Passed", 100),
+                                                              ("Passed", 300), ("Passed", 300), ("Passed", 300)])]
+        assert ingest(connection, list_report, "abc", "verify") == 7 and ingest(connection, list_report, "abc", "verify") == 0, "같은 보고는 한 번만"
         [stats] = compute_stats(connection, 3)
-        assert stats.failures == 1 and abs(stats.flakiness - 2 / 3) < 1e-9, "흔들림 = 바뀐 횟수 / (실행 - 1)"
-        assert stats.get_trend() == 3.0, "최근 절반 p95 / 앞 절반 p95"
+        assert stats.failures == 1 and abs(stats.flakiness - 2 / 6) < 1e-9, "흔들림 = 바뀐 횟수 / (실행 - 1)"
+        assert stats.get_trend() == 3.0, "통과한 실행만 반으로 나눈 최근 p95 / 앞 p95 — 4 ms 에 진 실행은 앞 절반을 끌어내리지 않는다"
+        # 손 실행은 다른 코드 · 부하에서 돌아 통계에 넣지 않는다.
+        assert ingest(connection, [{"name": "a", "result": "Failed", "startedAtUnixMs": 100, "milliseconds": 1, "backend": "dx12"}], "", "manual") == 1
+        assert compute_stats(connection, 3) == [stats], "손 실행은 빠진다"
+        # 통과가 절반마다 `MIN_TREND_SAMPLES` 보다 적으면 추세를 내지 않는다(x5209 처럼 표본 하나가 추세가 된다).
+        list_few = [{"name": "c", "result": "Passed", "startedAtUnixMs": index, "milliseconds": wall} for index, wall in enumerate([4, 20000, 21000])]
+        assert ingest(connection, list_few, "abc", "verify") == 3
+        [few_stats] = [stats for stats in compute_stats(connection, 3) if stats.name == "c"]
+        assert few_stats.get_trend() is None
         # 건너뜀(환경이 없다 — 시나리오 `Skipped`, 단위 테스트 `SW_TEST_SKIP`)은 실패로도 흔들림으로도 세지 않는다.
         list_skip = [{"name": "b", "result": result, "startedAtUnixMs": index, "milliseconds": 10}
                      for index, result in enumerate(["Passed", "Skipped", "Passed", "Skipped"])]
-        assert ingest(connection, list_skip, "abc") == 4
+        assert ingest(connection, list_skip, "abc", "verify") == 4
         [skip_stats] = [stats for stats in compute_stats(connection, 3) if stats.name == "b"]
         assert skip_stats.failures == 0 and skip_stats.flakiness == 0.0, "건너뜀은 실패가 아니다"
+        # 팩을 옮기며 바뀐 이름(empty → playground → testbed)은 지금 이름 하나로 모인다.
+        list_renamed = [{"name": name, "result": "Passed", "startedAtUnixMs": 1000 + index, "milliseconds": 10, "backend": "vk"}
+                        for index, name in enumerate(["game.empty.s", "game.playground.s", "game.testbed.s"])]
+        assert ingest(connection, list_renamed, "abc", "verify") == 3
+        log_text = ("\0aaa\ndiff --git a/Content/game/empty/automation/s.scenario.xml b/Content/game/playground/automation/s.scenario.xml\n"
+                    "@@ -1 +1 @@\n-<Scenario name=\"game.empty.s\">\n+<Scenario name=\"game.playground.s\">\n"
+                    "\0bbb\ndiff --git a/Content/game/playground/automation/s.scenario.xml b/Content/game/testbed/automation/s.scenario.xml\n"
+                    "@@ -1 +1 @@\n-<Scenario name=\"game.playground.s\" timeout=\"1\">\n+<Scenario name=\"game.testbed.s\" timeout=\"1\">\n")
+        map_rename = parse_scenario_renames(log_text)
+        assert map_rename == {"game.empty.s": "game.playground.s", "game.playground.s": "game.testbed.s"}, map_rename
+        assert resolve_name({"x": "y", "y": "x"}, "x") == "y", "되돌린 바꿈에서 멈춘다"
+        [renamed_stats] = [stats for stats in compute_stats(connection, 3, map_rename) if stats.backend == "vk"]
+        assert (renamed_stats.name, renamed_stats.runs) == ("game.testbed.s", 3), renamed_stats
         assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.95) == 10.0
         assert make_ctest_exclude([QuarantineEntry("Scenario.a.b", "r", datetime.date(2030, 1, 1))]) == r"^Scenario\.a\.b$"
 
