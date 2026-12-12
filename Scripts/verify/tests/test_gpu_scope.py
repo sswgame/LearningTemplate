@@ -1,5 +1,5 @@
 """
-gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통째로 통과시킨 항목(`changed_tests.list_whole_tests`).
+gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
 
 실행: python -X utf8 Scripts/verify/tests/test_gpu_scope.py (CTest `Scripts.GpuScope`). git · ctest 를 띄우지 않는다(Config/Dev/Verify.json 만 읽는다).
 """
@@ -14,7 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, ChangedRun, CtestItem, ScenarioBatch, find_golden_scenario, list_batch_scenarios, list_whole_tests  # noqa: E402
+from verify.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed, find_golden_scenario,  # noqa: E402
+                                  list_passed_batch_scenarios, list_passed_whole_tests, list_session_scenarios, select_carried_passed)
 from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed  # noqa: E402
 
 SHA = "a" * 40
@@ -39,6 +40,7 @@ REFERENCES = {
 
 
 A, B = f"{GAME}/automation/a.scenario.xml", f"{GAME}/automation/b.scenario.xml"
+D, N = f"{GAME}/automation/desktop/d.scenario.xml", f"{GAME}/automation/netpair/n.scenario.xml"
 
 
 def scope(*changed: str, passed: tuple[str, ...] = ()) -> tuple[list[str], list[str], str]:
@@ -115,20 +117,54 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual(plan.describe(), "전체 · 뺀 항목 0 · 뺀 단계 2")
         self.assertEqual(apply_changed_passed(["Scenario.hub"], [], "r", ["game/a.scenario.xml"]).list_skip_scenario, ("game/a.scenario.xml",))
 
-    def test_changed_whole_tests(self) -> None:
-        """통째로 돈 항목만 — 체인은 시나리오를 모두 돈 것, 좁힌 단위 실행은 들지 않는다."""
+    def test_changed_passed_lists_keep_passed_runs_only(self) -> None:
+        """통째로 돈 실행 · 묶음 시나리오 가운데 진 줄이 없는 것만 — 좁힌 단위 실행은 들지 않고, 진 실행에서도 통과한 몫은 남는다."""
         changed = [ChangedFile("M", "Content/x")]
-        a, b = f"{GAME}/automation/a.scenario.xml", f"{GAME}/automation/b.scenario.xml"
-        single = CtestItem("Scenario.hub.desktop.d", ("App", f"-scenario={GAME}/automation/desktop/d.scenario.xml"), "")
-        list_batch = [ScenarioBatch(CHAIN, [(a, changed)], [], Path("."), 1),
-                      ScenarioBatch(single, [(f"{GAME}/automation/desktop/d.scenario.xml", changed)], [], Path("."), 1)]
+        single = CtestItem("Scenario.hub.desktop.d", ("App", f"-scenario={D}"), "")
+        list_batch = [ScenarioBatch(CHAIN, [(A, changed), (B, changed)], [], Path("."), 1), ScenarioBatch(single, [(D, changed)], [], Path("."), 1)]
         list_run = [ChangedRun("UnitTests", changed, [], "", Path("."), 1),
                     ChangedRun("UnitTests.Editor", changed, [], "", Path("."), 1, whole_test="UnitTests.Editor"),
                     ChangedRun("Net.login.mmo", changed, [], "", Path("."), 1, whole_test="Net.login.mmo")]
-        self.assertEqual(list_whole_tests(list_run, list_batch), ["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"], "체인의 일부만 돈 Scenario.hub 는 남는다")
-        list_batch.append(ScenarioBatch(CHAIN, [(b, changed)], [], Path("."), 1))
-        self.assertIn("Scenario.hub", list_whole_tests(list_run, list_batch), "묶음 둘이 체인 전부를 돌았다")
-        self.assertEqual(list_batch_scenarios(list_batch), [a, b, f"{GAME}/automation/desktop/d.scenario.xml"], "묶음이 돈 시나리오는 체인 단계로 넘긴다")
+        passed, failed = ChangedRow("x", "바뀐 것", "", "통과", "?"), ChangedRow("x", "바뀐 것", "Assertion", "졌다", "?")
+        map_row = {id(list_run[0]): [passed], id(list_run[1]): [passed], id(list_run[2]): [failed],
+                   id(list_batch[0]): [ChangedRow(A, "바뀐 것", "", "통과 — dx12", "?"), ChangedRow(B, "바뀐 것", "GoldenMismatch", "[백엔드 vk] 다르다", "?")],
+                   id(list_batch[1]): [ChangedRow(D, "바뀐 것", "", "통과 — dx12", "?")]}
+        self.assertEqual(list_passed_whole_tests(list_run, map_row), ["UnitTests.Editor"], "진 Net 항목과 좁힌 단위 실행은 뺀다")
+        self.assertEqual(list_passed_batch_scenarios(list_batch, map_row), [A, D], "같은 묶음에서 진 b 만 뺀다")
+        self.assertEqual(list_session_scenarios(ITEMS, {N: "Net.login.mmo"}),
+                         {"Scenario.hub.sequence.s": [f"{GAME}/automation/sequence/s.1.scenario.xml", f"{GAME}/automation/sequence/s.2.scenario.xml"], "Net.login.mmo": [N]})
+
+    def test_resumed_runs_accumulate_changed_passed(self) -> None:
+        """이어 돈 changed 는 앞 실행의 통과 몫을 이 sha 의 기록으로 이어 받는다. 입력이 바뀐 항목(다시 고른 것 · 바뀐 파일이 닿은 것)은 이번 결과만 남는다."""
+        chains = {"Scenario.hub": [A, B], "Scenario.hub.desktop.d": [D]}
+        sessions = {"Net.login.mmo": [N]}
+        previous = {"sha": "b" * 40, "tests": ["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"], "scenarios": [A, D]}
+
+        def accumulate(carried: dict = previous, selected: tuple[str, ...] = (), touched: tuple[str, ...] = (),
+                       tests: tuple[str, ...] = (), scenarios: tuple[str, ...] = (), with_items: bool = True) -> tuple[list[str], list[str]]:
+            result = accumulate_passed(carried, SHA, set(selected), set(touched), tests, scenarios, chains if with_items else {}, sessions if with_items else {})
+            self.assertEqual(result["sha"], SHA, "기록은 늘 이 커밋의 것이다")
+            return result["tests"], result["scenarios"]
+
+        self.assertEqual(accumulate(touched=(B,), scenarios=(B,)), (["Net.login.mmo", "Scenario.hub", "Scenario.hub.desktop.d", "UnitTests.Editor"], [A, B, D]),
+                         "앞 실행의 a 와 이번의 b 가 체인을 모두 덮는다 — 이번 몫만 적으면 gpu-release 가 a · d · 에디터 단위 · Net 을 다시 돈다")
+        self.assertEqual(accumulate(touched=(A,)), (["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"], [D]), "입력이 바뀌었는데 통과하지 못한(상한에 걸려 돌지 않은) a 는 뺀다")
+        self.assertEqual(accumulate(touched=(D,)), (["Net.login.mmo", "UnitTests.Editor"], [A]), "시나리오가 빠지면 그 체인 항목도 빠진다")
+        self.assertEqual(accumulate(selected=("UnitTests.Editor",))[0], ["Net.login.mmo", "Scenario.hub.desktop.d"], "다시 골라 진 통째 항목은 뺀다")
+        self.assertEqual(accumulate(selected=("UnitTests.Editor",), tests=("UnitTests.Editor",))[0], ["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"])
+        self.assertEqual(accumulate(touched=(N,))[0], ["Scenario.hub.desktop.d", "UnitTests.Editor"], "바뀐 파일이 닿은 시나리오를 띄우는 여러 프로세스 항목은 뺀다")
+        self.assertEqual(accumulate(carried={}, scenarios=(D,)), (["Scenario.hub.desktop.d"], [D]), "이어 받은 것이 없으면 이번 몫만")
+        self.assertEqual(accumulate(with_items=False), (previous["tests"], previous["scenarios"]), "돌 것이 없어 ctest 항목을 읽지 않은 실행은 이름을 그대로 옮긴다")
+
+    def test_changed_passed_is_carried_only_when_this_run_saw_every_change_since(self) -> None:
+        """앞 기록의 커밋 뒤 바뀐 파일을 이번 실행이 모두 봤을 때만 이어 받는다 — 하나라도 보지 않았으면 그 파일이 닿는 항목의 입력이 바뀌었을 수 있다."""
+        previous = {"sha": "b" * 40, "tests": ["UnitTests.Editor"], "scenarios": [A]}
+        seen = [ChangedFile("M", "Content/x"), ChangedFile("A", "Content/y")]
+        self.assertIs(select_carried_passed(previous, [ChangedFile("M", "Content/x")], seen), previous)
+        self.assertIs(select_carried_passed(previous, [], seen), previous, "같은 커밋에서 다시 돌았다")
+        self.assertEqual(select_carried_passed(previous, [ChangedFile("M", "Content/z")], seen), {}, "좁힌 범위 밖에서 바뀐 파일이 있다")
+        self.assertEqual(select_carried_passed(previous, None, seen), {}, "앞 기록의 커밋과 견주지 못했다(지운 커밋)")
+        self.assertEqual(select_carried_passed(None, None, seen), {}, "앞 기록이 없다(--full 도 읽지 않는다)")
 
 
 if __name__ == "__main__":
