@@ -37,6 +37,7 @@ import hashlib
 import json
 import marshal
 import os
+import pickle
 import shutil
 import time
 from dataclasses import dataclass
@@ -112,19 +113,21 @@ def decode_text(data: bytes, errors: str) -> str | None:
 
 
 def list_converted_files(project_root: Path, list_relative: list[str]) -> set[str]:
-    """체크아웃이 줄 끝 밖의 변환(`filter` — Git LFS · `working-tree-encoding`)을 하는 파일 — 블롭과 작업 트리 글이 다르다."""
+    """체크아웃이 바이트를 바꾸는 파일(`filter` — Git LFS · `working-tree-encoding` · `eol=crlf`) — 블롭과 작업 트리 바이트가 다르다."""
     request = "".join(f"{path}\0" for path in list_relative).encode("utf-8")
-    return_code, output, error_text = run_git_bytes(["check-attr", "--stdin", "-z", "filter", "working-tree-encoding"], cwd=project_root, input_bytes=request, hook_repository=True)
+    return_code, output, error_text = run_git_bytes(["check-attr", "--stdin", "-z", "filter", "working-tree-encoding", "eol"], cwd=project_root, input_bytes=request,
+                                                    hook_repository=True)
     if return_code != 0:
         raise RuntimeError(f"git check-attr 실패: {error_text.strip()}")
     list_field = output.decode("utf-8").split("\0")
-    return {list_field[index] for index in range(0, len(list_field) - 2, 3) if list_field[index + 2] not in ("unspecified", "unset")}
+    return {list_field[index] for index in range(0, len(list_field) - 2, 3)
+            if (list_field[index + 2] == "crlf" if list_field[index + 1] == "eol" else list_field[index + 2] not in ("unspecified", "unset"))}
 
 
 def read_index_blobs(project_root: Path, list_relative: list[str]) -> dict[str, bytes]:
     """
-    인덱스 블롭의 바이트 — 작업 트리가 인덱스와 같은 파일이면 줄 끝만 빼고 작업 트리 파일과 같다(줄 끝은 `decode_text` 가 LF 로 맞춘다).
-    줄 끝 밖의 변환을 하는 파일(`list_converted_files`)과 읽지 못한 경로는 빠진다. `git cat-file --batch` 한 프로세스가 팩에서 읽는다 — 갓 만든 워크트리는
+    인덱스 블롭의 바이트 — 작업 트리가 인덱스와 같은 파일이면 작업 트리 바이트와 같다(저장소가 `eol=lf`).
+    체크아웃이 바이트를 바꾸는 파일(`list_converted_files`)과 읽지 못한 경로는 빠진다. `git cat-file --batch` 한 프로세스가 팩에서 읽는다 — 갓 만든 워크트리는
     파일마다 처음 여는 데 약 24 ms(Windows 실시간 검사)가 들어 7,500 파일을 여는 데만 180 초였다.
     """
     if not list_relative:
@@ -378,3 +381,49 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
         if fresh:
             remove_stale_versions(folder.parent, version)
     return Facts(map_fact, summary)
+
+
+RESULT_SUFFIX = ".pickle"   # 결과에 규칙의 데이터 클래스(`Row` · `LiteralRow`)가 들어 JSON · marshal 로는 쓰지 못한다. 읽는 것은 이 캐시를 쓴 린트 자신이다
+
+
+class ResultStore:
+    """
+    파일마다 낸 결과(규칙의 `inspect`)를 내용 키(블롭 id)로 두는 저장 — 저장소 전체 실행(`lint --all`)이 바뀐 파일만 다시 본다(ESLint `--cache`,
+    언리얼 UBT 의 makefile 캐시와 같은 방식). 판(@p version)은 결과를 정하는 입력 모두의 해시라 입력이 바뀌면 새 파일에서 처음부터 짓는다.
+    `Saved/Lint/<이름>/<판>.pickle` 하나를 통째로 읽고 쓰므로 파일 몇 개만 보는 커밋 훅은 쓰지 않는다. 저장은 이번 실행이 물은 파일만 남긴다.
+    결과가 없는 파일(거짓 값)도 둔다. 다시 볼 일이 없다는 것도 결과다.
+    """
+
+    def __init__(self, project_root: Path, name: str, version: str) -> None:
+        self.path = get_cache_root(project_root) / name / f"{version}{RESULT_SUFFIX}"
+        try:
+            self.map_old: dict[str, tuple[str, Any]] = pickle.loads(self.path.read_bytes())
+        except (OSError, EOFError, ValueError, TypeError, AttributeError, ImportError, pickle.UnpicklingError):
+            self.map_old = {}   # 없거나 깨졌다 — 캐시는 파생물이라 처음부터 짓는다
+        self.map_new: dict[str, tuple[str, Any]] = {}
+
+    def find(self, relative: str, key: str) -> tuple[Any] | None:
+        """@p relative 의 결과(내용 키가 @p key 와 같을 때, 한 칸 튜플 — 결과 자신이 거짓 값일 수 있다). 없으면 None."""
+        entry = self.map_old.get(relative)
+        if entry is None or entry[0] != key:
+            return None
+        self.map_new[relative] = entry
+        return (entry[1],)
+
+    def record(self, relative: str, key: str, value: Any) -> None:
+        self.map_new[relative] = (key, value)
+
+    def save(self) -> None:
+        """바뀌었으면 쓰고, 같은 이름 폴더에서 하루 동안 쓰지 않은 다른 판은 지운다. 바뀌지 않았으면 쓴 때만 새로 한다(다른 워크트리가 낡았다고 지우지 않게)."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if self.map_new == self.map_old and self.path.is_file():
+            os.utime(self.path)
+            return
+        write_bytes(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
+        limit = time.time() - STALE_VERSION_SECONDS
+        for entry in os.scandir(self.path.parent):
+            try:
+                if entry.name != self.path.name and entry.stat().st_mtime < limit:
+                    os.unlink(entry.path)
+            except OSError:
+                pass   # 다른 프로세스가 지금 쓰거나 지웠다

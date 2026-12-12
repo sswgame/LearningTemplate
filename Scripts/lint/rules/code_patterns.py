@@ -37,4 +37,6 @@ class CodePatternsRule(LintRule):
     # 주인은 assets). 그래서 표만 바꾼 커밋의 바뀐 범위 실행은 이 갈래를 다시 돌리지 않는다
     # shortcut: 선언 없는 입력, assets 규칙이 예외 표를 갖게 되면 이 갈래를 그쪽으로 옮긴다
     inputs = (PLATFORM_FOLDER_RULE.as_posix(),)
+    caches_inspect = True
+    result_inputs = ("Config/Rules/Lint/ContentFolders.json",)   # domainNames 갈래가 읽는다(위 shortcut). 결과 캐시의 판에는 넣는다
     parts = (HandWrittenPart, ResultTypesPart, MutableStaticsPart, ThreadOwnersPart, PlatformChainsPart, DomainNamesPart)

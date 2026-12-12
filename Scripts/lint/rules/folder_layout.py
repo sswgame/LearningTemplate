@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import functools
 import re
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 from common.project_paths import find_module_path, is_test_path
 from common.project_constants import CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 
@@ -35,6 +35,7 @@ BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type
 MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros", "API", "Exports")   # API · Exports: 내보내기 매크로만 든 ABI 헤더(`DevToolsAPI.h` · `EditorExports.h`)
 ONLINE_KIT_ROOT = "Source/Game/Framework/Kits/Feature/Online/"
 KEPT = "kept"   # inspect 줄 종류 — 예외 칸이 판정을 막았다(기준선에 세지 않고 낡은 예외 판정에만 쓴다)
+NO_HEADER = "noHeader:"   # inspect 줄 종류 앞머리 — 짝 헤더가 없을 때만 남는 .cpp 줄(`FolderLayoutRule.resolve_rows`)
 #: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
 ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
 
@@ -98,6 +99,17 @@ def find_main_type_problem(path: str, code: str, has_header: bool, registration_
     return None
 
 
+def resolve_header_rows(found: Mapping[str, list[tuple[str, str]]], has_header: Callable[[str], bool]) -> dict[str, list[tuple[str, str]]]:
+    """inspect 의 `NO_HEADER` 줄을 짝 헤더가 없는 .cpp 에서만 앞머리를 떼고 남긴다. 헤더는 그런 줄이 있는 파일만 묻는다."""
+    def resolve(path: str, rows: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        if not any(kind.startswith(NO_HEADER) for kind, _ in rows):
+            return rows
+        keep = not has_header(path)
+        return [(kind.removeprefix(NO_HEADER), text) for kind, text in rows if keep or not kind.startswith(NO_HEADER)]
+
+    return {path: resolve(path, rows) for path, rows in found.items()}
+
+
 def find_problems(list_path: list[str], table: dict) -> list[str]:
     banned = {name.lower(): reason for name, reason in table["_bannedFolderNames"].items()}
     layer_only = table.get("_layerOnlyFolderNames", {})
@@ -156,25 +168,35 @@ class FolderLayoutRule(LintRule):
     roots = ("Source/", "Test/Unit/")
     suffixes = ENGINE_CPP_SUFFIXES
 
+    caches_inspect = True
+
     def inspect(self, file: SourceFile) -> list[tuple[str, str]]:
-        """(기준선 종류, 안내) — 잡동사니 줄기와 주 형식. 예외가 판정을 막았으면 (`kept`, 칸) 줄 — inspect 는 자식 프로세스라 표의 쓴 줄 기록이 부모에 닿지 않는다."""
+        """
+        (기준선 종류, 안내) — 잡동사니 줄기와 주 형식. 예외가 판정을 막았으면 (`kept`, 칸) 줄 — inspect 는 자식 프로세스라 표의 쓴 줄 기록이 부모에 닿지 않는다.
+        .cpp 는 짝 헤더가 없다고 보고 판정해 종류 앞에 `NO_HEADER` 를 붙인다. 짝 헤더가 있는지는 `resolve_rows` 가 부모에서 묻는다(결과가 파일 글로만 정해져야 캐시된다).
+        """
         table = self.table
         rows: list[tuple[str, str]] = []
         stem_word = find_banned_stem(file.path, table["_bannedFileStems"])
         if stem_word is not None:
             rows.append((f"stem:{stem_word}", f"{file.path}: 파일 줄기 끝 '{stem_word}' 는 잡동사니 이름이다 — {table['_bannedFileStems'][stem_word]}"))
         if is_main_type_target(file.path):
-            has_header = (self.root / (file.path[:-len(".cpp")] + ".h")).is_file() if file.path.endswith(".cpp") else True
-            problem = find_main_type_problem(file.path, file.code_with_macros, has_header, table["_registrationFileSuffixes"])
+            problem = find_main_type_problem(file.path, file.code_with_macros, file.path.endswith(".h"), table["_registrationFileSuffixes"])
             if problem is not None:
-                rows.append((KEPT, "_multiTypeHeaders") if file.path in table["_multiTypeHeaders"] else ("main-type", problem))
+                kind, text = (KEPT, "_multiTypeHeaders") if file.path in table["_multiTypeHeaders"] else ("main-type", problem)
+                rows.append((NO_HEADER + kind if file.path.endswith(".cpp") else kind, text))
         return rows
+
+    def resolve_rows(self, found: Mapping[str, list[tuple[str, str]]]) -> dict[str, list[tuple[str, str]]]:
+        """짝 헤더는 디스크에서 묻는다(스테이지 범위에서도 inspect 가 묻던 대로)."""
+        return resolve_header_rows(found, lambda path: (self.root / (path[:-len(".cpp")] + ".h")).is_file())
 
     @functools.cached_property
     def table(self) -> dict:
         return self.read_table()
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str]]]) -> list[str]:
+        found = self.resolve_rows(found)
         table = self.read_table()
         exceptions = ExceptionTable(self.get_table(), table, ("_multiTypeHeaders",))
         for path, rows in found.items():
@@ -192,7 +214,7 @@ class FolderLayoutRule(LintRule):
     baseline_comment = BASELINE_COMMENT
 
     def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
-        return count_rows(found)
+        return count_rows(self.resolve_rows(found))
 
     def self_check(self) -> None:
         table = {"_bannedFolderNames": {"Utils": "기능 이름으로"}, "_componentFolderModel": ["Source/Game/Framework/Runtime/"], "_componentSuffixes": ["Component"]}
@@ -230,6 +252,9 @@ class FolderLayoutRule(LintRule):
         assert find_main_type_problem("Source/A/Bend.cpp", "class Bend final : public Modifier {};", False) is None   # .cpp 안에서 정의한 형식
         assert find_main_type_problem("Source/A/FooWatches.cpp", "SW_WATCH( a );", False, ["Watches"]) is None   # 등록 파일
         assert not is_main_type_target("Source/A/FooFwd.h") and not is_main_type_target("Source/A/Foo.gen.h") and not is_main_type_target("Source/A/pch.h")
+        pending = {"Source/A/Loose.cpp": [("stem:Types", "s"), (NO_HEADER + "main-type", "m")], "Source/A/B.h": [("main-type", "b")]}
+        assert resolve_header_rows(pending, lambda path: False)["Source/A/Loose.cpp"] == [("stem:Types", "s"), ("main-type", "m")]   # 짝 헤더 없음: 앞머리를 뗀다
+        assert resolve_header_rows(pending, lambda path: True) == {"Source/A/Loose.cpp": [("stem:Types", "s")], "Source/A/B.h": [("main-type", "b")]}   # 짝 헤더 있음: 뺀다
 
         baseline = Baseline("t.json", {"_comment": "t", "_files": {"Source/A/B.h": {"main-type": 1}}})
         found = {"Source/A/B.h": [("main-type", "b")], "Source/A/C.h": [("stem:Types", "c")]}

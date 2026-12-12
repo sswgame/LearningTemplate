@@ -16,6 +16,7 @@ GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asse
 
 from __future__ import annotations
 
+import functools
 import itertools
 import json
 import re
@@ -347,6 +348,7 @@ def _matches_segments(list_pattern: list[re.Pattern[str] | None], pattern_index:
     return text_index == len(list_text)
 
 
+@functools.cache   # 패턴은 설정의 몇십 개뿐인데 `lint --all` 이 파일 수 × 패턴 수(약 140 만 번)만큼 묻는다. 부를 때마다 정규식을 지으면 린트 시간의 2 할이었다
 def compile_path_pattern(pattern: str) -> Callable[[str], bool]:
     """C++ `StringUtil::matchesPathPattern` 과 같은 판정 함수 — `/` 없는 패턴은 파일 이름에, 있으면 마디별로. `*` · `?` 는 마디를 넘지 않고 마디 `**` 만 넘는다. 대소문자 무시."""
     if "/" not in pattern:

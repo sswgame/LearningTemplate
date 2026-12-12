@@ -172,6 +172,7 @@ class MagicLiteralsRule(LintRule):
     blocks = "일반 코드의 이름 없는 숫자 리터럴이 파일마다 늘어남"
     why_not_type = "리터럴이 매직인지는 형식이 가르지 못한다"
     tables = ("Baseline",)
+    caches_inspect = True
 
     roots = CODE_ROOTS
     suffixes = ENGINE_CPP_SUFFIXES
