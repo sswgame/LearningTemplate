@@ -292,6 +292,18 @@ namespace sw::editor
             Internal::addCross( _previewState._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
     }
 
+    void CharacterEditorPanel::dropStalePickLayer()
+    {
+        if ( _bodyPickLayer == constant::invalid_index::kUint32 )
+            return;
+        const vector<SkinLayerValue>& listLayer = _document.getAppearanceModel().getSelection()._listSkinLayer;
+        if ( _bodyPickLayer < listLayer.size() && listLayer[_bodyPickLayer]._layer == _bodyPickLayerID )
+            return;
+        _bBodyPicking    = SW_FALSE;
+        _bodyPickLayer   = constant::invalid_index::kUint32;
+        _bodyPickLayerID = hashed_string{};
+    }
+
     void CharacterEditorPanel::pickBodySurface( const Ray& ray )
     {
         using Internal          = CharacterEditorPanelPreviewInternal;

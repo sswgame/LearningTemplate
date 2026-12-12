@@ -221,6 +221,11 @@ namespace sw::editor
         void gatherBodyPickOutline( const GameObject& body );
         /** @brief 뷰포트를 누른 광선 @p ray 로 몸 표면을 집습니다 — 층 배치 중이면 그 층을 옮기고(한 되돌리기 단계), 아니면 맞은 구간을 고른다. */
         void pickBodySurface( const Ray& ray );
+        /**
+         * @brief 배치 집기 층이 지우기 · 옮기기 · 되돌리기 · 다시 읽기로 다른 층이 됐으면 집기를 끝냅니다.
+         * @details 층에는 고정 ID 가 없어 번호와 함께 잡아 둔 층 이름과 견준다. 같은 층을 두 번 넣은 사본끼리 자리가 바뀐 것은 못 가린다.
+         */
+        void dropStalePickLayer();
         /** @brief 집기 오브젝트 — 몸(첫 것)과 외형 조립이 스폰한 부품 오브젝트(옷 · 머리카락 · 소켓 부품)입니다. */
         void collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject ) const;
         void drawAppearanceDataRow();
@@ -271,6 +276,7 @@ namespace sw::editor
         uint32                     _bodyHighlightDrive;       ///< 강조할 드라이브의 `_listDrive` 번호(무효면 강조 없음)
         optional<uint32>           _bodySelectedSection;      ///< 고른 구간 줄(뷰포트에서 집었거나 표에서 눌렀다). 고르지 않았으면 비어 있다.
         uint32                     _bodyPickLayer;            ///< 배치 집기 중인 층 번호(무효면 구간 고르기)
+        hashed_string              _bodyPickLayerID;          ///< 그 층의 이름. 번호가 다른 층을 가리키게 되면 집기를 끝낸다(`dropStalePickLayer`)
         float3                     _bodyPickMarker;           ///< 마지막으로 집은 월드 자리
         float32                    _bodyStepTimer;            ///< 동작 태그 시험의 다음 걸음까지 남은 시간(초)
         string                     _socketResolveError;       ///< 미리보기가 지난 프레임에 상태 줄에 올린 소켓 풀기 오류(풀리면 지운다)
