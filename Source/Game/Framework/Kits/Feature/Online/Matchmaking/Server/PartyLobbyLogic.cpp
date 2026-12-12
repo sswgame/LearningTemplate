@@ -859,6 +859,11 @@ namespace sw
 
     void PartyLobbyLogic::finishLobby( const Request& request, MatchmakingServiceResult result, const LobbySnapshot& lobby, AccountID removedID, bool bErased )
     {
+        // NotInLobby 인 떠나기(로비가 시한으로 사라졌거나 이미 빠졌다)도 계정은 그 로비에 없다. 표에 남기면 로그아웃 뒤에도 남고 다음 로비로 옮길 때 헛 떠나기를 또 보낸다.
+        const bool bLeft   = request._operation == PartyLobbyOperation::LobbyLeave && ( result == MatchmakingResult::Ok || result == MatchmakingResult::NotInLobby );
+        const auto lobbyIt = bLeft ? _mapAccountToLobby.find( request._instigatorID ) : _mapAccountToLobby.end();
+        if ( lobbyIt != _mapAccountToLobby.end() && lobbyIt->second == request._lobbyID )
+            _mapAccountToLobby.erase( lobbyIt );
         if ( result == MatchmakingResult::Ok )
         {
             switch ( request._operation )
@@ -878,9 +883,6 @@ namespace sw
                 }
                 case PartyLobbyOperation::LobbyLeave:
                 {
-                    const auto lobbyIt = _mapAccountToLobby.find( request._instigatorID );
-                    if ( lobbyIt != _mapAccountToLobby.end() && lobbyIt->second == request._lobbyID )
-                        _mapAccountToLobby.erase( lobbyIt );
                     if ( bErased )
                         submitFireAndForget( CacheRequest::makeScoreRemove( LobbyListKey{ lobby._modeID }.view(), ServiceKeyUtil::makeHex64( request._lobbyID ) ) );
                     notifyLobby( lobby, removedID );
