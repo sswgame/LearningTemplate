@@ -780,7 +780,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 게임 프리셋(`Config/Game/*.json`)을 파일 이름 차례로 읽어 @p outListGameConfig 에 채웁니다. 폴더를 나열하지 못하거나 프리셋을 읽지 못하면 오류입니다. */
+            /** @brief 게임 프리셋(`Config/Game/<게임>.json`)을 파일 이름 차례로 읽어 @p outListGameConfig 에 채웁니다. 폴더를 나열하지 못하거나 프리셋을 읽지 못하면 오류입니다. */
             [[nodiscard]] static bool readGameConfigs( const PackCookParams& params, vector<GameConfig>& outListGameConfig )
             {
                 outListGameConfig.clear();

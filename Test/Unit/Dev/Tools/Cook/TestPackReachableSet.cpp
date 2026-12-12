@@ -775,7 +775,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
 
 /**
  * @brief [PackReachabilityTest] 게임 규칙은 그 게임 몫의 팩 모두(게임 팩 + 의존 팩)에 닿고, 패턴이 그 팩들 밖이면 합치지 않는다
- * @details 예전에는 규칙이 게임 팩 하나(`game/hub`)에 묶여 미니게임 팩(`game/nilecity/models/**`)의 파일에 닿지 않았다.
+ * @details 예전에는 규칙이 게임 팩 하나(`game/hub`)에 묶여 미니게임 팩(`game/nilecity/models/` 아래 전부)의 파일에 닿지 않았다.
  */
 SW_TEST_CASE( PackReachabilityTest, GameCookRulesReachEveryPackOfTheGame )
 {
@@ -866,7 +866,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 }
 
 /**
- * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/_store/`)는 담기 패턴(`<소유자>/models/**`) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
+ * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/_store/`)는 담기 패턴(`<소유자>/models/` 아래 전부) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
  *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다).
  *        게임 규칙의 뺄 패턴도 에셋 id 이고 담기 패턴 안에서 뺀다(참조 검사 `_withinKey` — 담기 밖만 가리키는 뺄 패턴은 걸린다).
  */
