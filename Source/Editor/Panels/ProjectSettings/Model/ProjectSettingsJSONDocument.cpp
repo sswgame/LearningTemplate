@@ -132,7 +132,9 @@ namespace sw::editor
                 const size_t lineStart = position == 0 ? string_view::npos : text.rfind( '\n', position - 1 );
                 const size_t begin     = lineStart == string_view::npos ? 0 : lineStart + 1;
                 size_t       end       = begin;
-                while ( end < position && ( text[end] == ' ' || text[end] == '\t' ) )
+                const auto   isBlank   = []( utf8 character )
+                { return character == ' ' || character == '\t'; };
+                while ( end < position && isBlank( text[end] ) )
                 {
                     ++end;
                 }
@@ -248,7 +250,8 @@ namespace sw::editor
     {
         CommandStack                draftStack{ UndoBufferLimit::makeDraft() };
         ProjectSettingsJSONDocument restored{ draftStack };
-        if ( isOpen() == false || isReadOnly() || restored.openText( _absolutePath, text ).has_value() == false || restored.isReadOnly() )
+        const bool                  bRestored = isOpen() && isReadOnly() == false && restored.openText( _absolutePath, text ).has_value() && restored.isReadOnly() == false;
+        if ( bRestored == false )
             return false;
         // 저장 기준(마지막으로 읽은 글)은 지금 문서의 것이다 — 사본 글은 디스크와 다른 편집이라 바뀐 상태가 된다.
         _listNode         = std::move( restored._listNode );
@@ -281,7 +284,8 @@ namespace sw::editor
         // 쓴 글을 다시 읽어 같은 트리인지 본다 — 쓰기기가 실패한 글(빈 글 · 잘린 글)로 설정 파일을 덮지 않는다.
         CommandStack                draftStack{ UndoBufferLimit::makeDraft() };
         ProjectSettingsJSONDocument check{ draftStack };
-        if ( text.empty() || check.openText( _absolutePath, text ).has_value() == false || check.makeText() != text )
+        const bool                  bSameText = text.empty() == false && check.openText( _absolutePath, text ).has_value() && check.makeText() == text;
+        if ( bSameText == false )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsJSON.SaveTextInvalid", "Project settings: the text made for %# does not read back the same - not saved", _absolutePath.str() );
             return false;
@@ -372,7 +376,8 @@ namespace sw::editor
 
     optional<uint32> ProjectSettingsJSONDocument::addArrayItem( uint32 arrayNode )
     {
-        if ( isReadOnly() || arrayNode >= _listNode.size() || _listNode[arrayNode]._type != JSONType::Array )
+        const bool bArrayNode = arrayNode < _listNode.size() && _listNode[arrayNode]._type == JSONType::Array;
+        if ( isReadOnly() || bArrayNode == false )
             return nullopt;
         return _state.getEditRecorder().edit( "Add Item", [&]() -> optional<uint32>
         {
@@ -393,7 +398,9 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::addObjectMember( uint32 objectNode, string_view key )
     {
-        if ( isReadOnly() || key.empty() || objectNode >= _listNode.size() || _listNode[objectNode]._type != JSONType::Object )
+        const bool bObjectNode = objectNode < _listNode.size() && _listNode[objectNode]._type == JSONType::Object;
+        const bool bCanAdd     = isReadOnly() == false && key.empty() == false && bObjectNode;
+        if ( bCanAdd == false )
             return false;
         for ( const uint32 child : _listNode[objectNode]._listChild )
         {
@@ -411,7 +418,8 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::removeChild( uint32 parentNode, size_t childIndex )
     {
-        if ( isReadOnly() || parentNode >= _listNode.size() || childIndex >= _listNode[parentNode]._listChild.size() )
+        const bool bChildInRange = parentNode < _listNode.size() && childIndex < _listNode[parentNode]._listChild.size();
+        if ( isReadOnly() || bChildInRange == false )
             return false;
         return _state.getEditRecorder().edit( "Remove Item", [&]()
         {

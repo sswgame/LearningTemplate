@@ -45,8 +45,10 @@ namespace sw::editor
                 {
                     --lineStart;
                 }
-                size_t end = lineStart;
-                while ( end < begin && ( text[end] == ' ' || text[end] == '\t' ) )
+                size_t     end     = lineStart;
+                const auto isBlank = []( utf8 character )
+                { return character == ' ' || character == '\t'; };
+                while ( end < begin && isBlank( text[end] ) )
                 {
                     ++end;
                 }
@@ -210,8 +212,9 @@ namespace sw::editor
         }
         string            flatText;
         CatalogXMLText    flatParsed;
-        ReflectedInstance instance = readInstance( type, bInherited, newText, sourceID, flatText );
-        if ( instance.isValid() == false || ( bInherited && flatParsed.parse( flatText ).has_value() == false ) )
+        ReflectedInstance instance    = readInstance( type, bInherited, newText, sourceID, flatText );
+        const bool        bUnreadable = instance.isValid() == false || ( bInherited && flatParsed.parse( flatText ).has_value() == false );
+        if ( bUnreadable )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the document could not be read as its type - see the log", type._name.view() } );
         _pType        = &type;
         _instance     = std::move( instance );
@@ -254,9 +257,10 @@ namespace sw::editor
     ReflectedInstance ReflectedXMLDocument::readFlattened( const TypeInfo& type, string_view text, string_view sourceID, string& outFlat )
     {
         DataInheritanceAssetSource source;
-        ReflectedInstance          fresh = ReflectedInstance::create( type );
-        if ( fresh.isValid() && ( DataInheritance::flatten( text, sourceID, DataInheritanceSchema::makeFromType( type ), source, outFlat ) == false ||
-                                  XMLSerializer::deserialize( fresh.get(), type, outFlat ).isRead() == false ) )
+        ReflectedInstance          fresh       = ReflectedInstance::create( type );
+        const bool                 bReadFailed = fresh.isValid() && ( DataInheritance::flatten( text, sourceID, DataInheritanceSchema::makeFromType( type ), source, outFlat ) == false ||
+                                                      XMLSerializer::deserialize( fresh.get(), type, outFlat ).isRead() == false );
+        if ( bReadFailed )
             fresh.reset();
         return fresh;
     }
@@ -275,8 +279,9 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ReflectedXMLDocument.UndoTextUnreadable", "Undo text of '%#' could not be read - the document is left as it was", _sourceID.c_str() );
             return false;
         }
-        ReflectedInstance instance = readInstance( *_pType, isInherited(), fresh, _sourceID, flatText );
-        if ( instance.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false ) )
+        ReflectedInstance instance    = readInstance( *_pType, isInherited(), fresh, _sourceID, flatText );
+        const bool        bUnreadable = instance.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false );
+        if ( bUnreadable )
         {
             SW_LOG_ERROR_ID( "ReflectedXMLDocument.UndoTextNotApplied", "Undo text of '%#' could not be applied - the document is left as it was", _sourceID.c_str() );
             return false;
@@ -298,8 +303,9 @@ namespace sw::editor
         {
             string            flatText;
             CatalogXMLText    flatParsed;
-            ReflectedInstance fresh = readInstance( *_pType, isInherited(), text, _sourceID, flatText );
-            if ( fresh.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false ) )
+            ReflectedInstance fresh       = readInstance( *_pType, isInherited(), text, _sourceID, flatText );
+            const bool        bUnreadable = fresh.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false );
+            if ( bUnreadable )
                 return false;
             if ( bReload )
                 _instance = std::move( fresh );
@@ -408,8 +414,8 @@ namespace sw::editor
             const ReflectedInstance defaults = ReflectedInstance::create( itemType );
             XMLDocument             itemDocument;
             XMLDocument             defaultDocument;
-            if ( pTarget == nullptr || defaults.isValid() == false || itemDocument.parse( itemText ) == false ||
-                 defaultDocument.parse( XMLSerializer::serialize( defaults.get(), itemType ) ) == false )
+            const bool              bBothParsed = pTarget != nullptr && defaults.isValid() && itemDocument.parse( itemText ) && defaultDocument.parse( XMLSerializer::serialize( defaults.get(), itemType ) );
+            if ( bBothParsed == false )
                 return false;
             // 적혀 있지 않고 기본값이면 적을 것이 없다.
             const bool bWritten = Internal::findChild( _parsed, *pTarget, pName ) != nullptr || pTarget->findAttribute( pName ).has_value();
@@ -440,7 +446,8 @@ namespace sw::editor
             const CatalogXMLElement* pItem = Internal::findByKey( _flatParsed, listName, keyAttribute, key );
             text                           = _text;
             parsed                         = _parsed;
-            if ( key.empty() || pItem == nullptr || Internal::ensureList( text, parsed, listName ) == false )
+            const bool bListReady          = key.empty() == false && pItem != nullptr && Internal::ensureList( text, parsed, listName );
+            if ( bListReady == false )
                 return false;
             const CatalogXMLElement& list = *Internal::findList( parsed, listName );
             copyIndex                     = static_cast<uint32>( list._listChild.size() ); // 이 파일의 목록 끝

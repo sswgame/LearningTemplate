@@ -153,7 +153,8 @@ namespace sw::editor
                 const int32 copied = get( ownerIndex )._listChild.back();
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( child.getName() != nullptr && child.getName()[0] != '\0' && copyNode( copied, child ) == false )
+                    const bool bNamed = child.getName() != nullptr && child.getName()[0] != '\0';
+                    if ( bNamed && copyNode( copied, child ) == false )
                         return false;
                 }
                 return true;
@@ -217,7 +218,8 @@ namespace sw::editor
                     const optional<int32> index = inoutDraft.find( prefix );
                     if ( index.has_value() )
                     {
-                        if ( isEmptyWritten( inoutDraft.get( *index ), prefix.back()._keyAttribute ) == false || parentEntry.isValid() == false || CatalogInheritanceView::findByPath( parentEntry, prefix ).isValid() == false )
+                        const bool bInParent = parentEntry.isValid() && CatalogInheritanceView::findByPath( parentEntry, prefix ).isValid();
+                        if ( isEmptyWritten( inoutDraft.get( *index ), prefix.back()._keyAttribute ) == false || bInParent == false )
                             return true;
                         if ( inoutDraft.removeElement( *index ) == false )
                             return false;
@@ -238,7 +240,8 @@ namespace sw::editor
                     const CatalogXMLElement& written = draft.get( childIndex );
                     if ( written._name != name )
                         continue;
-                    if ( parentChild.isValid() == false || written._listChild.empty() == false || parentChild.findChild().isValid() )
+                    const bool bLeafInBoth = parentChild.isValid() && written._listChild.empty() && parentChild.findChild().isValid() == false;
+                    if ( bLeafInBoth == false )
                         return false;
                     size_t parentCount = 0;
                     for ( XMLAttribute attribute = parentChild.getFirstAttribute(); attribute; attribute = attribute.getNext() )
@@ -412,7 +415,8 @@ namespace sw::editor
         }
         if ( bCleared && draft.removeGroup( ownerIndex, name ) == false )
             return false;
-        if ( bWrote == false && bCleared == false && parentOwner.isValid() )
+        const bool bUnchanged = bWrote == false && bCleared == false;
+        if ( bUnchanged && parentOwner.isValid() )
         {
             for ( XMLNode child = parentOwner.findChild( nameText.c_str() ); child.isValid(); child = child.findNextSibling( nameText.c_str() ) )
             {
@@ -451,11 +455,12 @@ namespace sw::editor
             if ( draft.removeElement( *written ) == false )
                 return false;
             // 마지막 원소를 지우면 다시 물려받게 된다 - 지운 뜻대로 비운다.
-            const int32   ownerIndex  = draft.find( ownerPath ).value(); // 지운 원소를 담던 원소다
-            const XMLNode parentOwner = parentEntry.isValid() ? CatalogInheritanceView::findByPath( parentEntry, ownerPath ) : XMLNode{};
-            const bool    bAnyLeft    = VectorUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
-                  { return draft.get( childIndex )._name == path.back()._name; } );
-            if ( bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid() &&
+            const int32   ownerIndex     = draft.find( ownerPath ).value(); // 지운 원소를 담던 원소다
+            const XMLNode parentOwner    = parentEntry.isValid() ? CatalogInheritanceView::findByPath( parentEntry, ownerPath ) : XMLNode{};
+            const bool    bAnyLeft       = VectorUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
+                     { return draft.get( childIndex )._name == path.back()._name; } );
+            const bool    bParentHasKind = bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid();
+            if ( bParentHasKind &&
                  draft.appendChild( ownerIndex, path.back()._name, {
                                                                        CatalogXMLNewAttribute{ DataInheritance::kOpAttribute, DataCatalogInheritance::kOpClear }
             } ) == false )
@@ -494,7 +499,8 @@ namespace sw::editor
 
     bool CatalogDocument::moveChildNode( int32 rowIndex, const CatalogChildPath& path, StepDirection direction )
     {
-        if ( validateChildRow( rowIndex ) == false || path.empty() || path.back()._keyAttribute.empty() )
+        const bool bKeyedPath = path.empty() == false && path.back()._keyAttribute.empty() == false;
+        if ( validateChildRow( rowIndex ) == false || bKeyedPath == false )
             return false;
         const bool              bEarlier  = direction == StepDirection::Previous;
         const CatalogChildStep& leaf      = path.back();
@@ -514,13 +520,16 @@ namespace sw::editor
             _error = "the element to move is not in the merged list";
             return false;
         }
-        if ( ( bEarlier && position == 0 ) || ( bEarlier == false && position + 1 == listKey.size() ) )
+        const bool bAtFirst = bEarlier && position == 0;
+        const bool bAtLast  = bEarlier == false && position + 1 == listKey.size();
+        if ( bAtFirst || bAtLast )
             return true;
 
         CatalogChildDraft draft{ _text, rowIndex, *this };
         // 아래 `find( path ).value()` 는 방금 만든(있는) 원소를 고칠 때마다 다시 짚는다.
-        const optional<int32> ensured = draft.ensure( path );
-        if ( ensured.has_value() == false || draft.removeAttribute( *ensured, DataInheritance::kBeforeAttribute ) == false || draft.removeAttribute( draft.find( path ).value(), DataInheritance::kAfterAttribute ) == false )
+        const optional<int32> ensured         = draft.ensure( path );
+        const bool            bAnchorsRemoved = ensured.has_value() && draft.removeAttribute( *ensured, DataInheritance::kBeforeAttribute ) && draft.removeAttribute( draft.find( path ).value(), DataInheritance::kAfterAttribute );
+        if ( bAnchorsRemoved == false )
             return false;
         // 위에서 아래로 차례로 얹으므로 맨 뒤로 옮겨 적어야 기준 열쇠가 그때 이미 있다(이 항목이 더한 원소여도).
         if ( draft.moveToEnd( draft.find( path ).value() ) == false )

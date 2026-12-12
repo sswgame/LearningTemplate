@@ -550,7 +550,9 @@ namespace sw::editor
             const string* pOrigin = prop.findCustomMeta( s_originKey );
             if ( pOrigin != nullptr )
             {
-                if ( decl._kind != PropertyShapeKind::Capsule || bSelected || ( *pOrigin != "Base" && *pOrigin != "Center" ) )
+                const bool bSingleCapsule = decl._kind == PropertyShapeKind::Capsule && bSelected == false;
+                const bool bKnownOrigin   = *pOrigin == "Base" || *pOrigin == "Center";
+                if ( bSingleCapsule == false || bKnownOrigin == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeOrigin is Base or Center, only for a single Shape=Capsule", prop._name.view() } );
                 decl._bBaseOrigin = *pOrigin == "Base" ? 1 : 0;
             }
@@ -694,7 +696,8 @@ namespace sw::editor
             pObject = editor::findGameObject( dragged );
         else if ( editor::getMainSceneSelection().getSelectedObjectCount() == 1 )
             pObject = editor::getMainSceneSelection().getPrimaryObject();
-        if ( pObject == nullptr || pObject->isPendingDestroy() || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
+        const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
+        if ( bLive == false || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
         PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
         PropertyShapeViewModelInternal::forEachShape( *pObject, session,
@@ -762,9 +765,10 @@ namespace sw::editor
         }
         if ( handle._kind == PropertyShapeHandleKind::Point )
         {
-            const vector<float3>* pListPoint = pProp->getValuePointer<vector<float3>>( pTarget );
-            const float3          dragged    = handle.computeDraggedVector( ray );
-            if ( pListPoint == nullptr || handle._elementIndex >= pListPoint->size() || ( *pListPoint )[handle._elementIndex] == dragged )
+            const vector<float3>* pListPoint   = pProp->getValuePointer<vector<float3>>( pTarget );
+            const float3          dragged      = handle.computeDraggedVector( ray );
+            const bool            bPointExists = pListPoint != nullptr && handle._elementIndex < pListPoint->size();
+            if ( bPointExists == false || ( *pListPoint )[handle._elementIndex] == dragged )
                 return false; // 끄는 사이 점이 사라졌다
             request._kind  = PropertyEditKind::SetValue;
             request._value = TaskValue{ dragged };
@@ -916,7 +920,8 @@ namespace sw::editor
         for ( const GameObjectHandle handle : editor::getMainSceneSelection().getSelectedHandles() )
         {
             const GameObject* pObject = editor::findGameObject( handle );
-            if ( pObject == nullptr || pObject->isPendingDestroy() || pObject->isActiveInHierarchy() == false )
+            const bool        bActive = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->isActiveInHierarchy();
+            if ( bActive == false )
                 continue;
             PropertyShapeViewModelInternal::forEachShape( *pObject, session,
                                                           [&]( const Component& /*component*/, const PropertyShapeDecl& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
