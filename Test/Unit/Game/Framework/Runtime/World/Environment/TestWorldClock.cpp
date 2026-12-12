@@ -83,6 +83,27 @@ SW_TEST_CASE( WorldClockTest, RefusesNonFiniteTimeScaleAndStep )
 }
 
 /**
+ * @brief [WorldClockTest] 한 걸음이 3650 일을 넘으면 거절하고 시계는 그대로다
+ * @details 결함: 반복이 시마다 한 번 돌아 유한하지만 큰 배율(1e30)의 한 프레임이 사실상 멈추지 않았고, 날 수(int32)도 넘쳤다.
+ */
+SW_TEST_CASE( WorldClockTest, RefusesAStepLongerThanTheLimit )
+{
+    SW_EXPECT_LOG( "WorldClock.StepTooLong" );
+    WorldClock clock;
+    SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( clock.setTime( 0, 5.0f ) );
+    SW_REQUIRE_TRUE( clock.setTimeScale( 1.0e30f ) );
+    clock.update( 1.0f );
+    SW_EXPECT_NEAR( 5.0f, clock.getHour(), 0.001f );
+    SW_EXPECT_EQUAL( 0, clock.getDay() );
+
+    SW_REQUIRE_TRUE( clock.setTimeScale( 1.0f ) );
+    clock.advanceMinutes( 60.0f * 24.0f * 10.0f ); // 한도 안의 열흘은 그대로 흐른다
+    SW_EXPECT_EQUAL( 10, clock.getDay() );
+    SW_EXPECT_NEAR( 5.0f, clock.getHour(), 0.001f );
+}
+
+/**
  * @brief [WorldClockTest] 설정을 받지 않은 시계는 날을 넘겨도 나누기 0 없이 오류로 거절하고 그대로다(계절 목록이 비어 계절 · 해 계산의 나눗수가 0 이었다)
  */
 SW_TEST_CASE( WorldClockTest, RefusesToRunBeforeInitialize )
