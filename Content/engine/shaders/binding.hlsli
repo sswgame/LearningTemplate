@@ -1160,8 +1160,13 @@ static uint MaterialBuffer::clampIndex( uint index )
     return ( materialCount == 0 ) ? 0 : min( index, materialCount - 1 );
 }
 // 원소 크기는 16 바이트의 배수, 3 · 4 성분 벡터는 16 바이트 경계에서 시작해야 한다(DX 의 촘촘한 배치 = GL std430 — ShaderBindingValidator 가 막는다).
-// 모자라면 끝에 `uint _swPad#;` 을 둔다(머티리얼 속성이 아니다 — Material::fillPropertiesFromSchema 가 건너뛴다).
-#define SW_MATERIAL_BEGIN struct MaterialData
+// 모자라면 끝에 `SW_MATERIAL_PADDING( 0 );` 처럼 번호를 붙여 채움 칸을 둔다. 이름 앞말은 엔진이 주고(shaderslot::kMaterialPaddingFieldPrefix) 머티리얼은 같은 값으로
+// 채움 칸을 가린다(shaderslot::isMaterialPaddingField). 손으로 이름을 지어 적지 않는다.
+#if !defined( SW_MATERIAL_PADDING_FIELD )
+    #error "SW_MATERIAL_PADDING_FIELD 가 없다 - ShaderCompiler::appendEngineDefines 가 shaderslot::kMaterialPaddingFieldPrefix 로 넣는다"
+#endif
+#define SW_MATERIAL_PADDING( index ) uint SW_CAT( SW_MATERIAL_PADDING_FIELD, index )
+#define SW_MATERIAL_BEGIN            struct MaterialData
 #define SW_MATERIAL_END \
     ;                   \
     SW_DECLARE_STRUCTURED_BUFFER( MaterialData, g_SwMaterials, SW_SLOT_MATERIAL_BUFFER );

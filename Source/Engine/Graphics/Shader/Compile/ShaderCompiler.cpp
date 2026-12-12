@@ -937,6 +937,11 @@ namespace sw
             bufferIndexDefine._value = string( bufferIndexFieldBuilder.view() );
             inoutList.push_back( std::move( bufferIndexDefine ) );
         }
+        // 머티리얼 원소의 채움 칸 앞말 — binding.hlsli 의 SW_MATERIAL_PADDING 이 여기에 번호를 붙이고, 머티리얼은 같은 값으로 채움 칸을 가린다(shaderslot::isMaterialPaddingField).
+        ShaderMacroDefine paddingDefine;
+        paddingDefine._name  = shaderslot::kMaterialPaddingMacro;
+        paddingDefine._value = string( shaderslot::kMaterialPaddingFieldPrefix );
+        inoutList.push_back( std::move( paddingDefine ) );
         // 빛 종류마다의 처리(LightKindTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightKindMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
         for ( const LightAbility ability : EnumRange<LightAbility>{} )
         {

@@ -284,7 +284,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | 전역 · cbuffer 멤버 | `g_` + `PascalCase`(`g_ViewProj`) |
 
 - 뜻이 안 보이는 약어를 쓰지 않고(`_position`, `_pos` 아님) HLSL 예약어(`sample` · `point` · `texture` …)를 이름으로 쓰지 않는다. <!-- keep-old-name -->
-- 머티리얼 구조체 필드(`SW_MATERIAL_BEGIN`)는 문자열로 묶인다: `.material` 속성과 C++ 매개변수가 `_` 를 포함한 필드 이름이다.
+- 머티리얼 구조체 필드(`SW_MATERIAL_BEGIN`)는 문자열로 묶인다: `.material` 속성과 C++ 매개변수가 `_` 를 포함한 필드 이름이다. 채움 칸은 이름을 짓지 않고 `SW_MATERIAL_PADDING( n );` 로만 적는다(앞말은 엔진이 define 으로 내려주고 머티리얼은 그 선언으로 채움 칸을 가린다).
 - `py -3 -m Scripts format` 이 셰이더를 서식화한다. 컴퓨트 진입점은 `[numthreads(…)]` 가 아니라 `SW_NUMTHREADS( x, y, z )`.
 
 #### String-bound names

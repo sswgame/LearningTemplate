@@ -12,8 +12,8 @@ SW_MATERIAL_BEGIN
     float4 _farColor;     ///< 먼 곳이 다가가는 색
     float  _desaturation; ///< 0 원색 · 1 회색
     float  _farDistance;  ///< 이 뷰 깊이(m)에서 먼 색이 다 된다(0 이면 쓰지 않는다)
-    uint   _swPad0;
-    uint   _swPad1;
+    SW_MATERIAL_PADDING( 0 );
+    SW_MATERIAL_PADDING( 1 );
 }
 SW_MATERIAL_END
 

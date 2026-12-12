@@ -1384,6 +1384,25 @@ namespace sw
         inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
         /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 선언 이름이 그대로 붙는다(`SW_ENGINE_BUFFER_INDEX_g_SwInstances` 의 값은 `g_SwInstancesIndex`). 선언 이름을 다듬은 별칭을 두지 않는다.
         inline constexpr const utf8* kBufferIndexMacroPrefix = "SW_ENGINE_BUFFER_INDEX_";
+        /// @brief 머티리얼 원소(`SW_MATERIAL_BEGIN`)의 채움 칸 이름은 `<앞말><번호>` 다. 셰이더는 binding.hlsli 의 `SW_MATERIAL_PADDING( n )` 으로만 적고, 앞말은 매크로 `kMaterialPaddingMacro` 의 값으로
+        ///        받는다(`ShaderCompiler::appendEngineDefines`). 짓는 쪽과 가리는 쪽(`isMaterialPaddingField`)이 이 값 하나를 읽는다. 언리얼 셰이더 파라미터 구조체도 채움을 C++ 선언이 짓는다.
+        inline constexpr string_view kMaterialPaddingFieldPrefix = "_swPad";
+        inline constexpr const utf8* kMaterialPaddingMacro       = "SW_MATERIAL_PADDING_FIELD";
+
+        /** @brief 필드 @p fieldName 이 `SW_MATERIAL_PADDING` 이 지은 채움 칸(앞말 뒤에 십진 번호만 있다)이면 true 입니다. 채움 칸은 머티리얼 속성이 아니다. */
+        [[nodiscard]] inline bool isMaterialPaddingField( string_view fieldName )
+        {
+            const size_t prefixSize = kMaterialPaddingFieldPrefix.size();
+            if ( fieldName.size() <= prefixSize || fieldName.substr( 0, prefixSize ) != kMaterialPaddingFieldPrefix )
+                return false;
+            for ( const utf8 letter : fieldName.substr( prefixSize ) )
+            {
+                const bool bDigit = '0' <= letter && letter <= '9';
+                if ( bDigit == false )
+                    return false;
+            }
+            return true;
+        }
 
         /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool tryFindEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )

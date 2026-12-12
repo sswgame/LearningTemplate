@@ -194,17 +194,6 @@ SW_TEST_CASE( MaterialPackingTest, AlignOffsetBoundaries )
 }
 
 /**
- * @brief [MaterialPackingTest] 채움 칸은 `_swPad` 로 시작하는 이름이다
- */
-SW_TEST_CASE( MaterialPackingTest, PaddingMemberIsNamePrefix )
-{
-    SW_EXPECT_TRUE( MaterialPacking::isPaddingMember( "_swPad" ) );
-    SW_EXPECT_TRUE( MaterialPacking::isPaddingMember( "_swPad3" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isPaddingMember( "_swPa" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isPaddingMember( "x_swPad" ) );
-}
-
-/**
  * @brief [MaterialPackingTest] 텍스처 인덱스 필드는 `uint` 이고 이름이 Map 으로 끝나는 멤버뿐이다 — `bool useNormalMap` 은 아니다(결함: Bool 이 Uint 로 묶여 플래그가 텍스처 속성이 되었다)
  */
 SW_TEST_CASE( MaterialPackingTest, TextureIndexMemberNeedsUintAndSuffix )

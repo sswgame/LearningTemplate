@@ -153,6 +153,24 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
 }
 
 /**
+ * @brief [ShaderEngineDefinesTest] 채움 칸 앞말 매크로가 하나 들고, 그 값에 번호를 붙인 이름(SW_MATERIAL_PADDING 이 짓는 꼴)만 머티리얼이 채움 칸으로 가린다
+ * @details 변이: 매크로 값과 대조 앞말이 다르면 첫 단언이, 앞말로 시작하기만 하면 채움 칸으로 보면 번호 아닌 꼬리 단언이 진다.
+ */
+SW_TEST_CASE( ShaderEngineDefinesTest, MaterialPaddingMacroMatchesDeclaration )
+{
+    vector<ShaderMacroDefine> listDefine;
+    ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
+    string prefix;
+    SW_REQUIRE_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, shaderslot::kMaterialPaddingMacro, prefix ) );
+    SW_EXPECT_TRUE( shaderslot::isMaterialPaddingField( string( prefix ).append( "0" ) ) );
+    SW_EXPECT_TRUE( shaderslot::isMaterialPaddingField( string( prefix ).append( "12" ) ) );
+    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( prefix ) );                        // 번호가 없다
+    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( string( prefix ).append( "X" ) ) ); // 번호가 아닌 꼬리
+    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( string( "x" ).append( prefix ).append( "0" ) ) );
+    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( "_albedoMap" ) );
+}
+
+/**
  * @brief [ShaderEngineDefinesTest] 형식 define 은 그 형식의 단계 한도(CookContract)를 하나씩 싣고, 한도가 없는 형식은 비어 있다
  * @details 컴파일(makeFullDesc)과 컴파일 계획(writeCompilePlan)이 이 함수를 함께 쓴다. 변이: 웹 한도를 빼면 shader-syntax-check 가 웹 갈래(SW_STAGE_TEXTURE_LIMIT_16)를 못 본다.
  */

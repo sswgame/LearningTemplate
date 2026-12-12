@@ -603,11 +603,6 @@ namespace sw
         return MathUtil::align( offset, align );
     }
 
-    bool MaterialPacking::isPaddingMember( string_view memberName )
-    {
-        return StringUtil::startsWith( memberName, "_swPad" );
-    }
-
     bool MaterialPacking::isTextureIndexMember( const ShaderVariableInfo& member )
     {
         // 성분 종류를 직접 본다. `shaderTypeFromReflection` 은 Bool 도 Uint 로 묶으므로 그 결과로 가르면 `bool useNormalMap` 이 텍스처 인덱스가 된다.

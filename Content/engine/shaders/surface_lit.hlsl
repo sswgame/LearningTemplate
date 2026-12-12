@@ -35,9 +35,9 @@ SW_MATERIAL_BEGIN
     float _detailAlbedoStrength;
     float _detailNormalScale;
     // 원소 크기를 16 의 배수로(pbr_lit 과 같은 까닭 — ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
-    uint _swPad0;
-    uint _swPad1;
-    uint _swPad2;
+    SW_MATERIAL_PADDING( 0 );
+    SW_MATERIAL_PADDING( 1 );
+    SW_MATERIAL_PADDING( 2 );
 }
 SW_MATERIAL_END
 

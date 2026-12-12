@@ -318,8 +318,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
 
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "float4 _tint;" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._roughness = n2_Out;" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "uint _swPad0;" ) ); // float4 하나 + 스칼라 둘(컷오프 · 거칠기) → 채움 둘
-    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "uint _swPad1;" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "SW_MATERIAL_PADDING( 0 );" ) ); // float4 하나 + 스칼라 둘(컷오프 · 거칠기) → 채움 둘. 이름은 엔진 define 이 짓는다
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "SW_MATERIAL_PADDING( 1 );" ) );
     SW_EXPECT_FALSE( result._bEmissive );
 
     const string               text     = MaterialGraphCompileResult::makeMaterialText( result, "test", "game/x/shaders/matgraph/test_00000000.hlsl", MaterialGraphTestUtil::kSource );
