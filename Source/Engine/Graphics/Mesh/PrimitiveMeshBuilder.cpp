@@ -38,18 +38,14 @@ namespace sw
             const float32 shade =
                 0.45f + 0.55f * MathUtil::max( 0.0f, source._normal.dot( float3{ 0.35f, 0.85f, 0.40f }.normalize() ) );
             MeshVertex vertex{};
-            vertex._arrPosition[0] = source._position._x;
-            vertex._arrPosition[1] = source._position._y;
-            vertex._arrPosition[2] = source._position._z;
-            vertex._arrNormal[0]   = source._normal._x;
-            vertex._arrNormal[1]   = source._normal._y;
-            vertex._arrNormal[2]   = source._normal._z;
-            vertex._arrUV[0]       = source._uv._x;
-            vertex._arrUV[1]       = source._uv._y;
-            vertex._arrColor[0]    = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._x ) );
-            vertex._arrColor[1]    = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._y ) );
-            vertex._arrColor[2]    = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._z ) );
-            vertex._arrColor[3]    = 1.0f;
+            vertex.setPosition( source._position );
+            vertex.setNormal( source._normal );
+            vertex._arrUV[0]    = source._uv._x;
+            vertex._arrUV[1]    = source._uv._y;
+            vertex._arrColor[0] = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._x ) );
+            vertex._arrColor[1] = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._y ) );
+            vertex._arrColor[2] = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._z ) );
+            vertex._arrColor[3] = 1.0f;
             return vertex;
         }
 

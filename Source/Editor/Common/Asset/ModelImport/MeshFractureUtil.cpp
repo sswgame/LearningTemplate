@@ -43,8 +43,6 @@ namespace sw::editor
                 float3 _to;
             };
 
-            static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }
-
             static bool isLess( const float3& lhs, const float3& rhs )
             {
                 if ( lhs._x != rhs._x )
@@ -68,20 +66,13 @@ namespace sw::editor
              */
             static float3 weldPosition( PositionWelder& inoutWelder, const float3& position ) { return inoutWelder.getPoint( inoutWelder.weld( position ) ); }
 
-            static void setPosition( MeshVertex& inoutVertex, const float3& position )
-            {
-                inoutVertex._arrPosition[0] = position._x;
-                inoutVertex._arrPosition[1] = position._y;
-                inoutVertex._arrPosition[2] = position._z;
-            }
-
             /** @brief 허용 오차 안의 위치를 처음 본 위치로 맞춥니다(입력 메시). */
             static void weldPositions( vector<MeshVertex>& inoutListVertex )
             {
                 PositionWelder welder;
                 for ( MeshVertex& vertex : inoutListVertex )
                 {
-                    setPosition( vertex, weldPosition( welder, getPosition( vertex ) ) );
+                    vertex.setPosition( weldPosition( welder, vertex.getPosition() ) );
                 }
             }
 
@@ -101,11 +92,9 @@ namespace sw::editor
                 {
                     result._arrColor[axis] = from._arrColor[axis] + ( to._arrColor[axis] - from._arrColor[axis] ) * t;
                 }
-                const float3 normal  = float3{ result._arrNormal[0], result._arrNormal[1], result._arrNormal[2] };
-                const float3 unit    = CharacterGeometryUtil::makeUnitOr( normal, float3{ 0.0f, 1.0f, 0.0f } );
-                result._arrNormal[0] = unit._x;
-                result._arrNormal[1] = unit._y;
-                result._arrNormal[2] = unit._z;
+                const float3 normal = result.getNormal();
+                const float3 unit   = CharacterGeometryUtil::makeUnitOr( normal, float3{ 0.0f, 1.0f, 0.0f } );
+                result.setNormal( unit );
                 return result;
             }
 
@@ -119,7 +108,7 @@ namespace sw::editor
                     return vertexA;
                 if ( distanceB == 0.0f )
                     return vertexB;
-                if ( isLess( getPosition( vertexB ), getPosition( vertexA ) ) )
+                if ( isLess( vertexB.getPosition(), vertexA.getPosition() ) )
                 {
                     const float32 t = distanceB / ( distanceB - distanceA );
                     return lerpVertex( vertexB, vertexA, t );
@@ -133,9 +122,9 @@ namespace sw::editor
             /** @brief 세 꼭짓점이 모두 다른 위치인지 반환합니다(길이 0 인 변이 없는지). */
             static bool hasDistinctCorners( const Triangle& triangle )
             {
-                const float3 a = getPosition( triangle._arrVertex[0] );
-                const float3 b = getPosition( triangle._arrVertex[1] );
-                const float3 c = getPosition( triangle._arrVertex[2] );
+                const float3 a = triangle._arrVertex[0].getPosition();
+                const float3 b = triangle._arrVertex[1].getPosition();
+                const float3 c = triangle._arrVertex[2].getPosition();
                 return isSamePoint( a, b ) == false && isSamePoint( b, c ) == false && isSamePoint( c, a ) == false;
             }
 
@@ -205,7 +194,7 @@ namespace sw::editor
                     uint32  keptCount = 0;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        arrDistance[corner] = normal.dot( getPosition( triangle._arrVertex[corner] ) ) - offset;
+                        arrDistance[corner] = normal.dot( triangle._arrVertex[corner].getPosition() ) - offset;
                         // 평면에 아주 가까운 정점은 평면 위에 있는 것으로 본다. 정점마다 정하므로 이웃 삼각형이 같은 판정을 받고, 셀 꼭짓점 둘레에 아주 짧은 변이 생기지 않는다.
                         if ( MathUtil::abs( arrDistance[corner] ) <= kPlaneEpsilon )
                             arrDistance[corner] = 0.0f;
@@ -253,8 +242,8 @@ namespace sw::editor
                         if ( hasDistinctCorners( piece ) )
                             outListOutput.push_back( piece );
                     }
-                    const float3 exitPoint  = getPosition( exitVertex );
-                    const float3 entryPoint = getPosition( entryVertex );
+                    const float3 exitPoint  = exitVertex.getPosition();
+                    const float3 entryPoint = entryVertex.getPosition();
                     if ( isSamePoint( exitPoint, entryPoint ) == false )
                         outListSegment.push_back( Segment{ exitPoint, entryPoint } );
                 }
@@ -299,18 +288,14 @@ namespace sw::editor
                         const uint32  pointIndex = listIndex[index + corner];
                         const float3& point      = listPoint3[pointIndex];
                         MeshVertex&   vertex     = cap._arrVertex[corner];
-                        vertex._arrPosition[0]   = point._x;
-                        vertex._arrPosition[1]   = point._y;
-                        vertex._arrPosition[2]   = point._z;
-                        vertex._arrNormal[0]     = normal._x;
-                        vertex._arrNormal[1]     = normal._y;
-                        vertex._arrNormal[2]     = normal._z;
-                        vertex._arrUV[0]         = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
-                        vertex._arrUV[1]         = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
-                        vertex._arrColor[0]      = interiorColor._x;
-                        vertex._arrColor[1]      = interiorColor._y;
-                        vertex._arrColor[2]      = interiorColor._z;
-                        vertex._arrColor[3]      = interiorColor._w;
+                        vertex.setPosition( point );
+                        vertex.setNormal( normal );
+                        vertex._arrUV[0]    = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
+                        vertex._arrUV[1]    = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
+                        vertex._arrColor[0] = interiorColor._x;
+                        vertex._arrColor[1] = interiorColor._y;
+                        vertex._arrColor[2] = interiorColor._z;
+                        vertex._arrColor[3] = interiorColor._w;
                     }
                     // 넓이가 0 에 가까워도 남긴다. 일직선 세 점의 삼각형이 빠지면 옆면과의 이음이 끊긴다. 같은 점이 겹친 것만 뺀다.
                     if ( hasDistinctCorners( cap ) )
@@ -360,8 +345,8 @@ namespace sw::editor
                 outMax = float3{ MathUtil::kMinFloat };
                 for ( const MeshVertex& vertex : listVertex )
                 {
-                    outMin = float3::min( outMin, getPosition( vertex ) );
-                    outMax = float3::max( outMax, getPosition( vertex ) );
+                    outMin = float3::min( outMin, vertex.getPosition() );
+                    outMax = float3::max( outMax, vertex.getPosition() );
                 }
             }
 
@@ -437,7 +422,7 @@ namespace sw::editor
                 {
                     for ( const MeshVertex& vertex : triangle._arrVertex )
                     {
-                        const float3 point = getPosition( vertex );
+                        const float3 point = vertex.getPosition();
                         const uint64 key   = makePointKey( point );
                         if ( mapSeen.find( key ) != mapSeen.end() )
                             continue;
@@ -489,7 +474,7 @@ namespace sw::editor
                 {
                     for ( MeshVertex& vertex : triangle._arrVertex )
                     {
-                        setPosition( vertex, weldPosition( welder, getPosition( vertex ) ) );
+                        vertex.setPosition( weldPosition( welder, vertex.getPosition() ) );
                     }
                 }
                 vector<Triangle> listKept;
@@ -507,7 +492,7 @@ namespace sw::editor
                     uint64 arrKey[3];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        arrKey[corner] = makePointKey( getPosition( listKept[index]._arrVertex[corner] ) );
+                        arrKey[corner] = makePointKey( listKept[index]._arrVertex[corner].getPosition() );
                     }
                     uint32 first = 0;
                     for ( uint32 corner = 1; corner < 3; ++corner )
@@ -544,12 +529,8 @@ namespace sw::editor
                 for ( const float3* pPoint : { &a, &b, &c } )
                 {
                     MeshVertex vertex{};
-                    vertex._arrPosition[0] = pPoint->_x;
-                    vertex._arrPosition[1] = pPoint->_y;
-                    vertex._arrPosition[2] = pPoint->_z;
-                    vertex._arrNormal[0]   = normal._x;
-                    vertex._arrNormal[1]   = normal._y;
-                    vertex._arrNormal[2]   = normal._z;
+                    vertex.setPosition( *pPoint );
+                    vertex.setNormal( normal );
                     for ( float32& channel : vertex._arrColor )
                     {
                         channel = 1.0f;
@@ -611,7 +592,7 @@ namespace sw::editor
                     {
                         for ( const MeshVertex& vertex : listTriangle[index]._arrVertex )
                         {
-                            _mapKeep[makePointKey( getPosition( vertex ) )] = SW_TRUE;
+                            _mapKeep[makePointKey( vertex.getPosition() )] = SW_TRUE;
                         }
                     }
                 }
@@ -646,7 +627,7 @@ namespace sw::editor
                 {
                     for ( const MeshVertex& vertex : triangle._arrVertex )
                     {
-                        const float3 point = getPosition( vertex );
+                        const float3 point = vertex.getPosition();
                         const uint64 key   = makePointKey( point );
                         outState._mapPoint.emplace( key, point );
                         uint8& bOuter = outState._mapSurfaceUse[key];
@@ -667,8 +648,8 @@ namespace sw::editor
                 {
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        const uint64 from = makePointKey( getPosition( listTriangle[index]._arrVertex[corner] ) );
-                        const uint64 to   = makePointKey( getPosition( listTriangle[index]._arrVertex[( corner + 1 ) % 3] ) );
+                        const uint64 from = makePointKey( listTriangle[index]._arrVertex[corner].getPosition() );
+                        const uint64 to   = makePointKey( listTriangle[index]._arrVertex[( corner + 1 ) % 3].getPosition() );
                         ++mapEdge[makeEdgeKey( from, to )];
                     }
                 }
@@ -677,8 +658,8 @@ namespace sw::editor
                 {
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        const uint64 from = makePointKey( getPosition( listTriangle[index]._arrVertex[corner] ) );
-                        const uint64 to   = makePointKey( getPosition( listTriangle[index]._arrVertex[( corner + 1 ) % 3] ) );
+                        const uint64 from = makePointKey( listTriangle[index]._arrVertex[corner].getPosition() );
+                        const uint64 to   = makePointKey( listTriangle[index]._arrVertex[( corner + 1 ) % 3].getPosition() );
                         if ( mapEdge.find( makeEdgeKey( to, from ) ) == mapEdge.end() )
                             mapNext[from].push_back( to );
                     }
@@ -771,7 +752,7 @@ namespace sw::editor
                     {
                         for ( const MeshVertex& vertex : listTriangle[index]._arrVertex )
                         {
-                            bInnerPoint = bInnerPoint || mapOnLoop.find( makePointKey( getPosition( vertex ) ) ) == mapOnLoop.end();
+                            bInnerPoint = bInnerPoint || mapOnLoop.find( makePointKey( vertex.getPosition() ) ) == mapOnLoop.end();
                         }
                     }
                     if ( bInnerPoint )
@@ -809,7 +790,7 @@ namespace sw::editor
                                       vector<Triangle>& inoutListNew )
             {
                 const Triangle& sample = listTriangle[inoutState._listGroupTriangle[group][0]];
-                const float3    normal{ sample._arrVertex[0]._arrNormal[0], sample._arrVertex[0]._arrNormal[1], sample._arrVertex[0]._arrNormal[2] };
+                const float3    normal = sample._arrVertex[0].getNormal();
                 float3          axisU{};
                 float3          axisV{};
                 float3::makeTangentBasis( normal, axisU, axisV );
@@ -856,7 +837,7 @@ namespace sw::editor
                         const uint32 pointIndex = listIndex[index + corner];
                         MeshVertex&  vertex     = cap._arrVertex[corner];
                         vertex                  = sample._arrVertex[0];
-                        setPosition( vertex, listPoint3[pointIndex] );
+                        vertex.setPosition( listPoint3[pointIndex] );
                         vertex._arrUV[0] = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
                         vertex._arrUV[1] = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
                     }
@@ -1115,9 +1096,9 @@ namespace sw::editor
                                 continue;
                             const uint32 other = inoutPieces._listPieceOfSite[static_cast<uint32>( triangle._tag )];
                             const uint64 key   = ( static_cast<uint64>( piece ) << 32 ) | other;
-                            mapArea[key] += MeshFractureInternal::computeTriangleArea( MeshFractureInternal::getPosition( triangle._arrVertex[0] ),
-                                                                                       MeshFractureInternal::getPosition( triangle._arrVertex[1] ),
-                                                                                       MeshFractureInternal::getPosition( triangle._arrVertex[2] ) );
+                            mapArea[key] += MeshFractureInternal::computeTriangleArea( triangle._arrVertex[0].getPosition(),
+                                                                                       triangle._arrVertex[1].getPosition(),
+                                                                                       triangle._arrVertex[2].getPosition() );
                         }
                     }
                     for ( uint32 pieceA = 0; pieceA < pieceCount; ++pieceA )
@@ -1180,7 +1161,7 @@ namespace sw::editor
                 {
                     for ( const MeshVertex& vertex : triangle._arrVertex )
                     {
-                        radiusSquared = MathUtil::max( radiusSquared, float3::getDistanceSquared( MeshFractureInternal::getPosition( vertex ), site ) );
+                        radiusSquared = MathUtil::max( radiusSquared, float3::getDistanceSquared( vertex.getPosition(), site ) );
                     }
                 }
                 return radiusSquared;
@@ -1231,7 +1212,7 @@ namespace sw::editor
                         {
                             for ( const MeshVertex& vertex : triangle._arrVertex )
                             {
-                                maxDistance = MathUtil::max( maxDistance, normal.dot( MeshFractureInternal::getPosition( vertex ) ) - offset );
+                                maxDistance = MathUtil::max( maxDistance, normal.dot( vertex.getPosition() ) - offset );
                             }
                         }
                         if ( maxDistance <= 0.0f )
@@ -1294,7 +1275,7 @@ namespace sw::editor
         unordered_map<uint64, uint32> mapSeen;
         for ( const MeshVertex& vertex : listVertex )
         {
-            const float3 point = MeshFractureInternal::getPosition( vertex );
+            const float3 point = vertex.getPosition();
             if ( mapSeen.emplace( MeshFractureInternal::makePointKey( point ), 0u ).second )
                 listPoint.push_back( point );
         }
@@ -1329,7 +1310,7 @@ namespace sw::editor
         vector<uint64>                listKey( listVertex.size() );
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
-            listKey[index] = MeshFractureInternal::makePointKey( MeshFractureInternal::getPosition( listVertex[index] ) );
+            listKey[index] = MeshFractureInternal::makePointKey( listVertex[index].getPosition() );
         }
         if ( listVertex.size() < 3 )
             return false;
@@ -1370,8 +1351,8 @@ namespace sw::editor
         for ( const MeshVertex& vertex : listVertex )
         {
             geometry._listIndex.push_back( static_cast<uint32>( geometry._listPosition.size() ) );
-            geometry._listPosition.push_back( MeshFractureInternal::getPosition( vertex ) );
-            geometry._listNormal.push_back( float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } );
+            geometry._listPosition.push_back( vertex.getPosition() );
+            geometry._listNormal.push_back( vertex.getNormal() );
             geometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
         }
         return geometry.getTriangleCount() > 0 && AppearanceGeometry::isClosed( geometry );
@@ -1383,9 +1364,9 @@ namespace sw::editor
         float64 arrMoment[3] = { 0.0, 0.0, 0.0 };
         for ( size_t index = 0; index + 2 < listVertex.size(); index += 3 )
         {
-            const float3  a   = MeshFractureInternal::getPosition( listVertex[index] );
-            const float3  b   = MeshFractureInternal::getPosition( listVertex[index + 1] );
-            const float3  c   = MeshFractureInternal::getPosition( listVertex[index + 2] );
+            const float3  a   = listVertex[index].getPosition();
+            const float3  b   = listVertex[index + 1].getPosition();
+            const float3  c   = listVertex[index + 2].getPosition();
             const float64 det = static_cast<float64>( a.dot( b.cross( c ) ) );
             volume6 += det;
             arrMoment[0] += det * static_cast<float64>( a._x + b._x + c._x );
@@ -1397,7 +1378,7 @@ namespace sw::editor
             outCentroid = float3{};
             for ( const MeshVertex& vertex : listVertex )
             {
-                outCentroid += MeshFractureInternal::getPosition( vertex );
+                outCentroid += vertex.getPosition();
             }
             if ( listVertex.empty() == false )
                 outCentroid /= static_cast<float32>( listVertex.size() );
@@ -1413,9 +1394,9 @@ namespace sw::editor
         float64 solidAngle = 0.0;
         for ( size_t index = 0; index + 2 < listVertex.size(); index += 3 )
         {
-            const double3 a       = double3{ MeshFractureInternal::getPosition( listVertex[index] ) - point };
-            const double3 b       = double3{ MeshFractureInternal::getPosition( listVertex[index + 1] ) - point };
-            const double3 c       = double3{ MeshFractureInternal::getPosition( listVertex[index + 2] ) - point };
+            const double3 a       = double3{ listVertex[index].getPosition() - point };
+            const double3 b       = double3{ listVertex[index + 1].getPosition() - point };
+            const double3 c       = double3{ listVertex[index + 2].getPosition() - point };
             const float64 lengthA = MathUtil::sqrt( a._x * a._x + a._y * a._y + a._z * a._z );
             const float64 lengthB = MathUtil::sqrt( b._x * b._x + b._y * b._y + b._z * b._z );
             const float64 lengthC = MathUtil::sqrt( c._x * c._x + c._y * c._y + c._z * c._z );

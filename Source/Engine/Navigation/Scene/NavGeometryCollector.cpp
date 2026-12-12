@@ -290,7 +290,7 @@ namespace sw
                     listPosition.reserve( mesh->getVertexCount() );
                     for ( const MeshVertex& vertex : mesh->getCPUView().getVertices() )
                     {
-                        listPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] } );
+                        listPosition.push_back( vertex.getPosition() );
                     }
                     const bool bAdded = outGeometry.addTriangles( listPosition.data(), static_cast<uint32>( listPosition.size() ), mesh->getIndices().data(),
                                                                   mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );

@@ -23,9 +23,7 @@ namespace
         static MeshVertex makeVertex( const float3& position )
         {
             MeshVertex vertex{};
-            vertex._arrPosition[0] = position._x;
-            vertex._arrPosition[1] = position._y;
-            vertex._arrPosition[2] = position._z;
+            vertex.setPosition( position );
             return vertex;
         }
 

@@ -69,6 +69,11 @@ namespace sw::editor
         static void recoverAbandoned();
         /** @brief 저널 파일 하나를 되돌립니다(주인이 끝났는지는 보지 않는다 — `recoverAbandoned` 가 본다). 다 되돌렸으면 저널 · 백업을 지우고 true 입니다. */
         [[nodiscard]] static bool recoverJournal( const AbsolutePath& journalPath );
+        /**
+         * @brief 결과 경로 @p path 의 자취(`_listKeep` 의 원소, 확장자를 뗀 `PathText::normalizePath` 글)입니다. 결과 파일 `<자취>.<확장자>` 와 옆 폴더 `<자취>/` 가 그 원본의 것이다.
+         * @details 저널에 그대로 적히고, 임포터가 같은 자리에 쓰는 원본을 묶을 때(`AssetImportDigestUtil`)도 이 글로 견준다. 만드는 곳은 여기 하나다.
+         */
+        [[nodiscard]] static string makeFootprint( string_view path );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
         EditorFileTransaction( const AbsolutePath& journalRoot, string_view label );

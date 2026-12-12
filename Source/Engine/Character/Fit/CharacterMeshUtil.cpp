@@ -41,9 +41,6 @@ namespace sw
                                 MathUtil::roundToInt<int64>( position._z * kWeldScale ) };
             }
 
-            static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }
-            static float3 getNormal( const MeshVertex& vertex ) { return float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] }; }
-
             static SkinInfluence toInfluence( const MeshSkinVertex& skin )
             {
                 SkinInfluence influence;
@@ -143,17 +140,13 @@ namespace sw
                             continue;
                         }
                         MeshVertex vertex   = listVertex[vertexIndex];
-                        float3     position = getPosition( vertex ) + listPositionOffset[vertexIndex];
+                        float3     position = vertex.getPosition() + listPositionOffset[vertexIndex];
                         // 형상 정점은 위치로 합친 것이라 같은 정점을 쓰는 모서리는 모두 같은 형상 정점이다 — 처음 쓰인 모서리로 찾는다.
                         if ( bUseFit )
                             position += pFit->_listVertexDelta[pWelded->_listIndex[cornerIndex]];
-                        const float3 normal          = CharacterGeometryUtil::makeUnitOr( getNormal( vertex ) + listNormalOffset[vertexIndex], getNormal( vertex ) );
-                        vertex._arrPosition[0]       = position._x;
-                        vertex._arrPosition[1]       = position._y;
-                        vertex._arrPosition[2]       = position._z;
-                        vertex._arrNormal[0]         = normal._x;
-                        vertex._arrNormal[1]         = normal._y;
-                        vertex._arrNormal[2]         = normal._z;
+                        const float3 normal = CharacterGeometryUtil::makeUnitOr( vertex.getNormal() + listNormalOffset[vertexIndex], vertex.getNormal() );
+                        vertex.setPosition( position );
+                        vertex.setNormal( normal );
                         outListNewIndex[vertexIndex] = static_cast<uint32>( outListBaked.size() );
                         outListBakedIndex.push_back( outListNewIndex[vertexIndex] );
                         outListBaked.push_back( vertex );
@@ -243,16 +236,16 @@ namespace sw
             /** @brief 정점의 위치 · 노멀 · 탄젠트를 변환합니다. 탄젠트 w(손잡이 · 이음매 값)는 그대로입니다. */
             static void transformVertex( const float4x4& matrix, MeshVertex& inoutVertex )
             {
-                const float3 oldNormal  = getNormal( inoutVertex );
+                const float3 oldNormal  = inoutVertex.getNormal();
                 const float3 oldTangent = float3{ inoutVertex._arrTangent[0], inoutVertex._arrTangent[1], inoutVertex._arrTangent[2] };
-                const float3 position   = float3::transform( getPosition( inoutVertex ), matrix );
+                const float3 position   = float3::transform( inoutVertex.getPosition(), matrix );
                 const float3 normal     = CharacterGeometryUtil::makeUnitOr( float3::transformVector( oldNormal, matrix ), oldNormal );
                 const float3 tangent    = CharacterGeometryUtil::makeUnitOr( float3::transformVector( oldTangent, matrix ), oldTangent );
+                inoutVertex.setPosition( position );
+                inoutVertex.setNormal( normal );
                 for ( uint32 axis = 0; axis < 3; ++axis )
                 {
-                    inoutVertex._arrPosition[axis] = position.data()[axis];
-                    inoutVertex._arrNormal[axis]   = normal.data()[axis];
-                    inoutVertex._arrTangent[axis]  = tangent.data()[axis];
+                    inoutVertex._arrTangent[axis] = tangent.data()[axis];
                 }
             }
 
@@ -417,7 +410,7 @@ namespace sw
         for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
         {
             const MeshVertex&       vertex = listVertex[vertexIndex];
-            const Internal::WeldKey key    = Internal::makeKey( Internal::getPosition( vertex ) );
+            const Internal::WeldKey key    = Internal::makeKey( vertex.getPosition() );
             const auto              found  = mapVertex.find( key );
             if ( found != mapVertex.end() )
             {
@@ -426,8 +419,8 @@ namespace sw
             }
             const uint32 welded = outGeometry.getVertexCount();
             mapVertex.emplace( key, welded );
-            outGeometry._listPosition.push_back( Internal::getPosition( vertex ) );
-            outGeometry._listNormal.push_back( Internal::getNormal( vertex ) );
+            outGeometry._listPosition.push_back( vertex.getPosition() );
+            outGeometry._listNormal.push_back( vertex.getNormal() );
             outGeometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
             if ( bSkinned )
                 outGeometry._listSkin.push_back( Internal::toInfluence( listSkin[vertexIndex] ) );
@@ -523,7 +516,7 @@ namespace sw
         garment._listPosition.reserve( garmentVertexCount );
         for ( const MeshVertex& vertex : inoutGarment.getCPUView().getVertices() )
         {
-            garment._listPosition.push_back( Internal::getPosition( vertex ) );
+            garment._listPosition.push_back( vertex.getPosition() );
         }
         vector<SurfaceBinding> listBinding;
         SurfaceBinding::bindPoints( bodyGeometry, bodySurface, garment._listPosition, maxDistance, listBinding );

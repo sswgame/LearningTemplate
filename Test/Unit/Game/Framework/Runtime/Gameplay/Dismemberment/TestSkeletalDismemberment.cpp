@@ -94,9 +94,7 @@ namespace
             const auto             addCorner = [&listVertex, &listSkin]( const float3& position, uint16 joint )
             {
                 MeshVertex vertex{};
-                vertex._arrPosition[0] = position._x;
-                vertex._arrPosition[1] = position._y;
-                vertex._arrPosition[2] = position._z;
+                vertex.setPosition( position );
                 vertex._arrNormal[1]   = 1.0f;
                 listVertex.push_back( vertex );
                 MeshSkinVertex skin{};

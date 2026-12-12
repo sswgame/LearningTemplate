@@ -69,7 +69,7 @@ namespace
                 for ( const MeshVertex& vertex : mesh->getCPUView().getVertices() )
                 {
                     listPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1] + static_cast<float32>( frame ), vertex._arrPosition[2] } );
-                    listNormal.push_back( float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } );
+                    listNormal.push_back( vertex.getNormal() );
                 }
             }
             shared_ptr<MeshVertexAnimation> animation = make_shared<MeshVertexAnimation>();

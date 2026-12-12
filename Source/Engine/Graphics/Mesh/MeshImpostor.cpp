@@ -66,9 +66,6 @@ namespace sw
                 return float4{ linear._r, linear._g, linear._b, linear._a };
             }
 
-            static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }
-            static float3 getNormal( const MeshVertex& vertex ) { return float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] }; }
-
             /** @brief 인덱스 @p firstIndex 에서 시작하는 삼각형의 구간 번호입니다(구간이 없으면 0). */
             static uint32 findSurfaceIndex( const vector<MeshSection>& listSection, uint32 firstIndex )
             {
@@ -102,7 +99,7 @@ namespace sw
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
                         arrVertex[corner]   = &data._listVertex[data._listIndex[triangle + corner]];
-                        const float3 offset = getPosition( *arrVertex[corner] ) - impostor._center;
+                        const float3 offset = arrVertex[corner]->getPosition() - impostor._center;
                         // 픽셀 (x, y) 의 중심은 sx = (x + 0.5) / 해상도 × 2 - 1, sy = 1 - (y + 0.5) / 해상도 × 2 다(`makeFrameBasis`).
                         arrX[corner] = ( offset.dot( right ) * inverseR + 1.0f ) * scale;
                         arrY[corner] = ( 1.0f - offset.dot( up ) * inverseR ) * scale;
@@ -113,8 +110,8 @@ namespace sw
                         continue;
                     // 앞면은 시계 방향 감김이다(`RenderState` 기본, 왼손 좌표라 (p1 - p0) × (p2 - p0) 이 앞쪽). 프레임에서 뒷면이면 노멀을 뒤집는다 — 양면 머티리얼이
                     // SV_IsFrontFace 로 뒤집는 규칙과 같다. 정점 노멀 쪽으로 뒤집으면 바깥을 보게 다듬은 잎 노멀이 늘 빛을 받아 메시 LOD 보다 밝아진다.
-                    const float3  corner0     = getPosition( *arrVertex[0] );
-                    const bool    bBackFace   = ( getPosition( *arrVertex[1] ) - corner0 ).cross( getPosition( *arrVertex[2] ) - corner0 ).dot( direction ) < 0.0f;
+                    const float3  corner0     = arrVertex[0]->getPosition();
+                    const bool    bBackFace   = ( arrVertex[1]->getPosition() - corner0 ).cross( arrVertex[2]->getPosition() - corner0 ).dot( direction ) < 0.0f;
                     const float32 inverseArea = 1.0f / area;
                     const int32   lastPixel   = static_cast<int32>( resolution ) - 1;
                     const int32   minX        = MathUtil::max( 0, static_cast<int32>( MathUtil::floor( MathUtil::min( arrX[0], MathUtil::min( arrX[1], arrX[2] ) ) ) ) );
@@ -150,7 +147,7 @@ namespace sw
                                             color._w * texture._w * surface._baseColor._w };
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
                                 continue;
-                            float3 normal = ( getNormal( v0 ) * w0 + getNormal( v1 ) * w1 + getNormal( v2 ) * w2 ).normalizeOr( direction, MathUtil::kEpsilon );
+                            float3 normal = ( v0.getNormal() * w0 + v1.getNormal() * w1 + v2.getNormal() * w2 ).normalizeOr( direction, MathUtil::kEpsilon );
                             if ( bBackFace )
                                 normal = normal * -1.0f;
                             texel._albedo   = float4{ color._x, color._y, color._z, 1.0f };
@@ -410,11 +407,11 @@ namespace sw
             return false;
         }
         // 경계 구는 메시와 같은 상자 중심 · 그 중심에서 가장 먼 정점이다(`Mesh::getLocalBoundsCenter` · `getBoundingRadius`).
-        float3 minimum = Internal::getPosition( data._listVertex.front() );
+        float3 minimum = data._listVertex.front().getPosition();
         float3 maximum = minimum;
         for ( const MeshVertex& vertex : data._listVertex )
         {
-            const float3 position = Internal::getPosition( vertex );
+            const float3 position = vertex.getPosition();
             minimum               = float3{ MathUtil::min( minimum._x, position._x ), MathUtil::min( minimum._y, position._y ), MathUtil::min( minimum._z, position._z ) };
             maximum               = float3{ MathUtil::max( maximum._x, position._x ), MathUtil::max( maximum._y, position._y ), MathUtil::max( maximum._z, position._z ) };
         }
@@ -424,7 +421,7 @@ namespace sw
         impostor._center          = ( minimum + maximum ) * 0.5f;
         for ( const MeshVertex& vertex : data._listVertex )
         {
-            impostor._radius = MathUtil::max( impostor._radius, ( Internal::getPosition( vertex ) - impostor._center ).getLength() );
+            impostor._radius = MathUtil::max( impostor._radius, ( vertex.getPosition() - impostor._center ).getLength() );
         }
         if ( impostor.isValid() == false )
         {

@@ -9,7 +9,6 @@
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 
@@ -158,7 +157,7 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "hero.anim" ), "previous" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword.mesh" ), "other source" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword/steel.material" ), "other source" ).has_value() );
-    const string swordFootprint = StringUtil::toLower( PathText::normalizeSeparators( side.join( "sword" ).str() ).c_str() );
+    const string swordFootprint = EditorFileTransaction::makeFootprint( side.join( "sword" ).str() );
     AbsolutePath journalPath;
     {
         SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );

@@ -69,8 +69,6 @@ namespace
             SW_EXPECT_TRUE( rigid->setGeometryWithTangents( vector<MeshVertex>( skinned->getCPUView().getVertices() ), vector<uint32>( skinned->getIndices() ) ) );
             return rigid;
         }
-
-        static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }
     };
 } // namespace
 
@@ -219,8 +217,8 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
     SW_REQUIRE_EQUAL( size_t( 8 ), listMerged.size() );
     for ( size_t vertex = 0; vertex < listProp.size(); ++vertex )
     {
-        const float3 expectedPosition = float3::transform( Internal::getPosition( listProp[vertex] ), rest );
-        const float3 mergedPosition   = Internal::getPosition( listMerged[4 + vertex] );
+        const float3 expectedPosition = float3::transform( listProp[vertex].getPosition(), rest );
+        const float3 mergedPosition   = listMerged[4 + vertex].getPosition();
         SW_EXPECT_NEAR( listProp[vertex]._arrPosition[0] + 5.0f, mergedPosition._x, 1e-4f );
         SW_EXPECT_NEAR( 0.0f, ( mergedPosition - expectedPosition ).getLengthSquared(), 1e-6f );
         // 노멀 +Z 는 X 축 회전으로 Y 축에 눕는다.
@@ -237,7 +235,7 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
     SW_REQUIRE_EQUAL( prop->getIndexCount(), part.getIndexCount() );
     for ( size_t vertex = 0; vertex < listProp.size(); ++vertex )
     {
-        const float3 difference = Internal::getPosition( part.getCPUView().getVertices()[vertex] ) - Internal::getPosition( listProp[vertex] );
+        const float3 difference = part.getCPUView().getVertices()[vertex].getPosition() - listProp[vertex].getPosition();
         SW_EXPECT_NEAR( 0.0f, difference.getLengthSquared(), 1e-6f );
         SW_EXPECT_NEAR( 1.0f, part.getCPUView().getVertices()[vertex]._arrNormal[2], 1e-4f );
     }

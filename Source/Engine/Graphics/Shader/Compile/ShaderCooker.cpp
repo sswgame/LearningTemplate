@@ -142,7 +142,7 @@ namespace sw
             const ShaderCookRequest&                 request  = listRequest[index];
             const string                             fileName = computeBinaryFileName( getStemLower( request._shaderPath ), request._stage, request._entryPoint, request._permutationHash, string_view{} );
             StringBuilder<constant::buffer::kMax256> keyBuilder;
-            keyBuilder.append( StringUtil::toLower( PathText::normalizeSeparators( request._shaderPath ) ) ).append( '\n' ).append( fileName );
+            keyBuilder.append( PathText::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
             string         key           = string( keyBuilder.view() );
             vector<string> listCanonical = makeCanonicalDefines( request._listPermutation );
             const auto     foundIt       = mapClaim.find( key );

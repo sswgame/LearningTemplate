@@ -458,7 +458,7 @@ SW_TEST_CASE( SceneVoxelizerTest, DominantAxisPaintMatchesSeparatingAxis )
                 const bool    bFlat                   = caseIndex % 5u == 0u && axis == caseIndex % 3u && corner > 0u;
                 listVertex[corner]._arrPosition[axis] = bFlat ? listVertex[0]._arrPosition[axis] : value;
             }
-            arrCorner[corner] = sw::float3{ listVertex[corner]._arrPosition[0], listVertex[corner]._arrPosition[1], listVertex[corner]._arrPosition[2] };
+            arrCorner[corner] = listVertex[corner].getPosition();
         }
         sw::SceneVoxelizeInput scene;
         scene._grid = grid;

@@ -137,15 +137,12 @@ namespace sw::editor
                 return false;
             }
 
-            /** @brief 자취 키입니다(확장자를 뗀 소문자 `/` 경로 — `ModelImporter` 의 옆 폴더 자취와 같은 꼴). */
-            static string makeFootprint( string_view path ) { return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( path ) ).c_str() ); }
-
             /** @brief @p path 가 @p listKeep 가운데 한 자취(`<자취>.<확장자>` 또는 `<자취>/` 아래)의 것이면 true 입니다. */
             static bool isKept( const string& path, const vector<string>& listKeep )
             {
-                if ( VectorUtil::contains( listKeep, makeFootprint( path ) ) )
+                if ( VectorUtil::contains( listKeep, EditorFileTransaction::makeFootprint( path ) ) )
                     return true;
-                const string key = StringUtil::toLower( PathText::normalizeSeparators( path ).c_str() );
+                const string key = PathText::normalizePath( path ).str();
                 for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
                 {
                     if ( VectorUtil::contains( listKeep, key.substr( 0, slash ) ) )
@@ -353,6 +350,11 @@ namespace sw::editor
         (void)FileUtil::removeFolder( Internal::makeBackupFolder( journalPath ) ); // 남으면 다음 기동의 정리가 지운다
         SW_LOG_WARNING_ID( "EditorFileTransaction.Recovered", "Rolled back an interrupted file operation (%# step(s), journal '%#')", listStep.size(), journalPath.str() );
         return true;
+    }
+
+    string EditorFileTransaction::makeFootprint( string_view path )
+    {
+        return PathText::normalizePath( PathText::removeExtension( path ) ).str();
     }
 
     EditorFileTransaction::EditorFileTransaction( const AbsolutePath& journalRoot, string_view label )

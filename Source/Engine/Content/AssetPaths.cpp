@@ -991,7 +991,7 @@ namespace sw
             return {}; // 디스크 경로는 id 가 아니다 - 바꾸는 길은 `toAssetID` 하나다
         if ( AssetPathsInternal::hasForbiddenIDChar( text ) )
             return {};
-        string id = PathText::normalizePath( PathText::normalizeSeparators( text ) ).str();
+        string id = PathText::normalizePath( text ).str();
         while ( StringUtil::startsWith( id, "./" ) )
         {
             id.erase( 0, 2 );

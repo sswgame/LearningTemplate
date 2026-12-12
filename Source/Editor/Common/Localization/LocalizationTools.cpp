@@ -444,11 +444,11 @@ namespace sw
             {
                 vector<string> listProjectPath;
                 LocalizationTools::collectProjectPaths( listProjectPath, true );
-                const string   self = PathText::normalizeSeparators( resolveAbsolutePath( projectPath ).str() );
+                const DiskPath self = resolveAbsolutePath( projectPath );
                 vector<string> listNested;
                 for ( const string& otherPath : listProjectPath )
                 {
-                    if ( StringUtil::equals( PathText::normalizeSeparators( otherPath ), self, TextCase::IgnoreCase ) )
+                    if ( PathText::isSameDiskPath( otherPath, self.str() ) )
                         continue;
                     LocalizationProject other;
                     if ( other.loadFromFile( resolveAbsolutePath( otherPath ) ).has_value() == false )
