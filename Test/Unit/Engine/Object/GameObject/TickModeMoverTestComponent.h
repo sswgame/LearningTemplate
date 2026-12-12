@@ -289,6 +289,7 @@ namespace sw
 
         uint32* _pSpawnCount{ nullptr };
         uint32  _chainLength{ 0 }; ///< 0 보다 크면 만든 오브젝트에도 이 컴포넌트를 하나 줄인 길이로 붙인다(해체가 해체를 낳는 사슬)
+        bool    _bReuseOwnerID{ false }; ///< 주인의 id 로 다시 만든다(되돌리기 · 플레이 종료 복원이 같은 id 로 다시 짓는 모양)
 
         void onDestroy() override
         {
@@ -296,7 +297,8 @@ namespace sw
             GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
             if ( pManager == nullptr )
                 return;
-            GameObject* const pSpawned = pManager->createGameObject( hashed_string( kSpawnedName ) );
+            GameObject* const pSpawned = _bReuseOwnerID ? pManager->createGameObjectWithID( hashed_string( kSpawnedName ), getOwner()->getObjectID() )
+                                                        : pManager->createGameObject( hashed_string( kSpawnedName ) );
             if ( _pSpawnCount != nullptr )
                 ++*_pSpawnCount;
             if ( _chainLength == 0 || pSpawned == nullptr )

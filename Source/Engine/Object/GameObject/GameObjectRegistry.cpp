@@ -628,11 +628,6 @@ namespace sw
                 }
             }
         }
-        // 같은 id 로 다시 만든 오브젝트(되돌리기 · 플레이 종료 복원)가 산 id 는 알리지 않는다. 받는 쪽이 산 오브젝트의 기록을 지우게 된다.
-        // 앞 호출이 덧붙인 id 도 함께 본다 — 그 사이 콜백이 같은 id 로 다시 만들었을 수 있다.
-        (void)VectorUtil::removeIf( outListDestroyedID, [this]( uint64 objectID )
-        { return findGameObjectByID( objectID ) != nullptr; } );
-
         // 처리 목록은 이 함수만 만진다(대기 목록과 맞바꾼 것이다). 지역 벡터로 복사하지 않는다. 목록은 용량을 가지고 있다.
         for ( GameObject* pTarget : _listProcessingDestroyObject )
         {
@@ -653,6 +648,10 @@ namespace sw
         _listProcessingDestroyObject.clear();
         _listProcessingDestroyComponent.clear();
         _bProcessingDestruction = SW_FALSE;
+        // 해체 콜백(onDestroy)이 같은 id 로 다시 만든 오브젝트의 id 는 알리지 않는다. 받는 쪽이 산 오브젝트의 기록을 지우게 된다.
+        // 해체가 끝난 뒤에 본다. 앞 호출(`destroyComponentsOfModule` 의 첫 거두기)이 덧붙인 id 도 함께 본다.
+        (void)VectorUtil::removeIf( outListDestroyedID, [this]( uint64 objectID )
+        { return findGameObjectByID( objectID ) != nullptr; } );
     }
 
     void GameObjectRegistry::clear()
