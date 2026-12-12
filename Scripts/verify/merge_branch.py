@@ -18,13 +18,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.compile_database import IncludeIndex
+from common.compile_database import INCLUDE_INDEX_FOLDER_NAME, IncludeIndex
 from common.exit_code import ExitCode
 from common.git import run_git, run_git_or_raise
 from common.run_process import ProcessResult, run_process
 from common.time_limits import read_script_time_limit
 from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, select_nearest
-from verify.cpp_syntax_check import make_include_index
+from verify.cpp_syntax_check import CACHE_DIR, make_include_index
 
 SUITE = re.compile(r"SW_TEST_CASE(?:_F)?\(\s*(\w+)\s*,")
 BUILD_INPUT_PREFIXES = ("Source/", "Test/", "cmake/", "CMakeLists")
@@ -107,7 +107,8 @@ class MergeBranchCommand(Command):
                     print("\n".join(line for line in (merge.stdout + merge.stderr).splitlines() if "CONFLICT" in line or "error" in line.lower()))
                     return ExitCode.FAILURE
             list_changed = run_git_or_raise(["diff", "--name-only", before, "HEAD"], cwd=root).split()
-            selection, editor = select_suite_list(list_changed, root, make_include_index(root))   # 병합마다 새로 짓는다(앞 병합이 포함을 바꿨다)
+            # 병합마다 새로 짓는다(앞 병합이 포함을 바꿨다). 캐시는 시각 · 크기가 바뀐 파일만 다시 읽는다
+            selection, editor = select_suite_list(list_changed, root, make_include_index(root, context.main_root / CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME))
             print(f"[{ref}] 바뀐 파일 {len(list_changed)} · 테스트 묶음: {selection.describe()}", flush=True)
             if any(name.startswith(BUILD_INPUT_PREFIXES) or name.endswith("CMakeLists.txt") for name in list_changed):
                 build = run_process(["cmake", "--build", "--preset", "Ninja-Release", "-j", str(args.jobs)], cwd=root, capture=False, log=log_path)

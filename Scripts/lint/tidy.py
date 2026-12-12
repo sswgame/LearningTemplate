@@ -40,7 +40,7 @@ from collections import Counter
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.compile_database import (DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
+from common.compile_database import (DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
                                      expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                      rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
@@ -109,12 +109,13 @@ def find_including_unit(header: Path, entry_by_file: dict[str, dict], index: Inc
     return None
 
 
-def select_entries(list_entry: list[dict], list_file: list[Path], source_root: Path) -> tuple[list[dict], list[Path]]:
+def select_entries(list_entry: list[dict], list_file: list[Path], source_root: Path, index_cache: Path | None = None) -> tuple[list[dict], list[Path]]:
     """
     파일 목록을 TU 로 바꾼다. 헤더는 같은 폴더 · 같은 이름의 .cpp 로 보고, 짝이 없으면 그 헤더를 포함하는 가장 가까운 TU 로 본다(`find_including_unit`).
+    @p index_cache 는 역 포함 표 캐시 폴더다(`IncludeIndex` 의 cache_folder).
     """
     entry_by_file = {entry["file"].lower(): entry for entry in list_entry}
-    index = IncludeIndex(source_root)
+    index = IncludeIndex(source_root, cache_folder=index_cache)
     selected: dict[str, dict] = {}
     list_skipped: list[Path] = []
     for path in list_file:
@@ -205,7 +206,7 @@ class TidyCommand(Command):
         skip_failed = False
         if args.changed is not None or args.files:
             list_file = changed_files(tree_root, args.changed) if args.changed is not None else [path if path.is_absolute() else tree_root / path for path in args.files]
-            list_entry, list_skipped = select_entries(list_entry, list_file, tree_root / "Source")
+            list_entry, list_skipped = select_entries(list_entry, list_file, tree_root / "Source", main_root / CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME)
             for path in list_skipped:
                 print(f"[tidy] 건너뜀(컴파일 DB 에 TU 가 없다): {path}")
 

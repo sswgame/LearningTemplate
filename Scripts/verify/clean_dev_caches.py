@@ -3,7 +3,7 @@
 """
 Scripts/verify/clean_dev_caches.py
 
-개발 캐시를 정리한다. 대상은 DDC 쓰기 가능 층의 버킷(`Saved/DDC/<버킷>`)과 결과 캐시(`Saved/TidyCache` · `Saved/ShaderSyntaxCache`)다.
+개발 캐시를 정리한다. 대상은 DDC 쓰기 가능 층의 버킷(`Saved/DDC/<버킷>`)과 결과 캐시(`Saved/TidyCache` · `Saved/ShaderSyntaxCache` · `Saved/SyntaxCache`)다.
 정책(폴더마다 정리 나이 · 크기 상한)은 `Config/Dev/DevConfig.json:_cacheEviction` 이고, DDC 층 자리는 엔진이 읽는 `_derivedData._listLayer` 를 같이 읽는다. 칸이 없거나 틀리면 멈춘다.
 
 폴더마다 파일을 쓰기 시각이 오래된 것부터 지운다. 나이를 넘었거나 합계가 상한을 넘는 동안 지우고, 둘 다 아니면 멈춘다. 찾기 히트가 쓰기 시각을 올리므로
@@ -185,7 +185,7 @@ def evict_caches(config: Mapping[str, Any], saved_root: Path, now: float, dry_ru
 
 class CacheEvictCommand(Command):
     name = "clean-dev-caches"
-    help = "개발 캐시(DDC 버킷 · TidyCache · ShaderSyntaxCache)를 DevConfig._cacheEviction 의 나이 · 상한으로 정리한다(LRU, 연 파일은 건너뜀) — --dry-run 은 셈만"
+    help = "개발 캐시(DDC 버킷 · TidyCache · ShaderSyntaxCache · SyntaxCache)를 DevConfig._cacheEviction 의 나이 · 상한으로 정리한다(LRU, 연 파일은 건너뜀) — --dry-run 은 셈만"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--dry-run", action="store_true", help="지우지 않고 지울 수 · 바이트만 찍는다")

@@ -7,20 +7,89 @@ Scripts/common/verify_config.py
 
 from __future__ import annotations
 
+import atexit
+import contextlib
+import functools
+import math
+import os
 import re
+import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Callable, TypeVar
+from typing import IO, Callable, Iterator, TypeVar
 
+from .condition_wait import wait_until
 from .config_file import ConfigError, require_table, require_value
 from .host_platform import read_available_commit_bytes
 from .project_paths import get_project_root
+from .shared_file_update import try_lock_file, unlock_file
 
 VERIFY_CONFIG_PATH = Path("Config") / "Dev" / "Verify.json"
 MEGABYTE = 1 << 20
 RECHECK_SECONDS = 5.0   # 자리를 기다리는 일이 남은 메모리를 다시 재는 간격(도는 일이 끝나면 곧바로 깬다)
+#: 기계 전체 CPU 토큰 폴더(잠금 파일 하나가 토큰 하나). 작업자 다섯이 저마다 cpp-syntax-check 를 동시 8 로 돌리자 컴파일러 40 개가 코어 16 개를 나눠
+#: 한 번에 26~51 분이 걸렸다(2026-12-13). GNU make jobserver 와 같은 자리이고, 프로세스가 죽으면 OS 가 잠금을 풀어 토큰이 새지 않는다.
+CPU_SLOT_FOLDER = Path(tempfile.gettempdir()) / "sw-cpu-slots"
+SLOT_RECHECK_SECONDS = 0.2
 T = TypeVar("T")
+
+
+class CpuSlots:
+    """같은 @p folder 를 쓰는 모든 프로세스 · 인스턴스가 나누는 토큰 @p count 개(기본 코어 수). `hold` 가 하나를 쥐는 동안 컴파일러 하나를 띄운다."""
+
+    def __init__(self, count: int | None = None, folder: Path = CPU_SLOT_FOLDER) -> None:
+        self.count = max(1, count or os.cpu_count() or 1)
+        self._folder = folder
+        self._lock = threading.Lock()   # 같은 프로세스의 스레드끼리(flock 은 같은 프로세스 안에서 배타가 아니다)
+        self._map_file: dict[int, IO[bytes]] = {}
+        self._set_held: set[int] = set()
+
+    def _try_take(self) -> int | None:
+        with self._lock:
+            self._folder.mkdir(parents=True, exist_ok=True)
+            for index in range(self.count):
+                if index in self._set_held:
+                    continue
+                if index not in self._map_file:
+                    self._map_file[index] = open(self._folder / f"slot-{index}.lock", "a+b")
+                if try_lock_file(self._map_file[index]):
+                    self._set_held.add(index)
+                    return index
+        return None
+
+    @contextlib.contextmanager
+    def hold(self) -> Iterator[None]:
+        """토큰이 날 때까지 기다렸다가 쥔다. 다른 프로세스가 놓는 사건은 받을 길이 없어 `SLOT_RECHECK_SECONDS` 마다 다시 본다."""
+        taken: list[int] = []
+
+        def take() -> bool:
+            index = self._try_take()
+            if index is not None:
+                taken.append(index)
+            return index is not None
+
+        wait_until(take, math.inf, poll_seconds=SLOT_RECHECK_SECONDS)
+        try:
+            yield
+        finally:
+            with self._lock:
+                unlock_file(self._map_file[taken[0]])
+                self._set_held.discard(taken[0])
+
+    def close(self) -> None:
+        with self._lock:
+            for file in self._map_file.values():
+                file.close()
+            self._map_file.clear()
+
+
+@functools.cache
+def get_machine_slots() -> CpuSlots:
+    """이 기계의 토큰(`CPU_SLOT_FOLDER`, 코어 수만큼). 프로세스마다 하나다."""
+    slots = CpuSlots()
+    atexit.register(slots.close)
+    return slots
 #: 병렬 실행에서 메모리가 바닥나 진 자식의 출력(ASan 할당기 · LLVM 의 bad_alloc 처리기 · C++ 런타임).
 OUT_OF_MEMORY_PATTERN = re.compile(r"AddressSanitizer: out of memory|LLVM ERROR: out of memory|Allocation failed|std::bad_alloc")
 
@@ -43,17 +112,21 @@ class MemoryAdmission:
     일 하나를 띄울 때마다 남은 커밋 메모리를 다시 재는 동시 수 문(`run` 이 한 자리). 시작 때 한 번 재면(`count_memory_jobs`) 겹친 빌드 · ASan ctest 가 끝난 뒤에도
     그 몫을 놓지 않는다. 2026-11-29 tidy 는 시작 때 잰 동시 3 으로 TU 1050 개를 몇 시간 돌았다. 몫 계산은 `count_memory_jobs` 와 같고, 막 띄운 일은 아직 메모리를
     다 잡지 않았으므로 `_jobWarmupSeconds` 동안은 추정치만큼 더 빼고 센다. 코어 상한은 @p cpu_limit, 도는 것이 없으면 모자라도 하나는 띄운다.
+    자리를 받은 일은 기계 전체 토큰(@p cpu_slots, 기본 `get_machine_slots`)도 쥐고 돈다. 도구 여럿이 함께 떠도 컴파일러 수의 합이 코어 수를 넘지 않는다.
     """
 
-    def __init__(self, kind: str, cpu_limit: int, project_root: Path | None = None, *, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, kind: str, cpu_limit: int, project_root: Path | None = None, *, clock: Callable[[], float] = time.monotonic,
+                 cpu_slots: CpuSlots | None = None) -> None:
         path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
         data = require_table(path)
         self._per_job = float(require_value(require_value(data, "_jobMegabytes", dict, path), kind, (int, float), path))
         self._reserve = float(require_value(data, "_memoryReserveMegabytes", (int, float), path))
         self._warmup = float(require_value(data, "_jobWarmupSeconds", (int, float), path))
         self.cpu_limit = max(1, cpu_limit)
-        self.peak = 0   # 실제로 함께 돈 가장 큰 수(보고에 적는다)
+        self.peak = 0   # 토큰까지 쥐고 실제로 함께 돈 가장 큰 수(보고에 적는다)
+        self._running = 0
         self._clock = clock
+        self._slots = cpu_slots or get_machine_slots()
         self._list_started: list[float] = []
         self._condition = threading.Condition()
 
@@ -68,15 +141,23 @@ class MemoryAdmission:
         return available_megabytes - reserve - warming * per_job >= per_job
 
     def run(self, function: Callable[..., T], *arguments: object) -> T:
-        """자리가 날 때까지 기다렸다가 @p function 을 부른다. 다른 프로세스가 놓은 메모리도 보도록 `RECHECK_SECONDS` 마다 다시 잰다."""
+        """자리가 날 때까지 기다렸다가 @p function 을 부른다. 다른 프로세스가 놓은 메모리도 보도록 `RECHECK_SECONDS` 마다 다시 잰다.
+        기계 토큰은 조건 잠금 밖에서 기다린다. 안에서 기다리면 끝난 일이 자리를 돌려주지 못해 멈춘다."""
         with self._condition:
             while not self.decide(self._list_started, self._clock(), read_available_commit_bytes() / MEGABYTE, self._per_job, self._reserve, self._warmup, self.cpu_limit):
                 self._condition.wait(RECHECK_SECONDS)
             started = self._clock()
             self._list_started.append(started)
-            self.peak = max(self.peak, len(self._list_started))
         try:
-            return function(*arguments)
+            with self._slots.hold():
+                with self._condition:
+                    self._running += 1
+                    self.peak = max(self.peak, self._running)
+                try:
+                    return function(*arguments)
+                finally:
+                    with self._condition:
+                        self._running -= 1
         finally:
             with self._condition:
                 self._list_started.remove(started)

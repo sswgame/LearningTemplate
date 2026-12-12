@@ -959,6 +959,21 @@ class MemoryJobsTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         (self.root / "Config/Dev").mkdir(parents=True)
+        self.slots = self.make_slots(16)   # 이 기계에서 도는 작업자의 토큰과 섞지 않는다
+
+    def make_slots(self, count: int) -> verify_config.CpuSlots:
+        slots = verify_config.CpuSlots(count, self.root / "slots")
+        self.addCleanup(slots.close)   # 정리(임시 폴더 지우기)보다 먼저 돈다 — 열린 잠금 파일은 Windows 에서 지워지지 않는다
+        return slots
+
+    def test_slots_bound_jobs_across_instances(self) -> None:
+        """같은 폴더의 토큰을 쓰는 두 인스턴스(= 두 프로세스의 도구)가 함께 띄운 일의 합이 토큰 수를 넘지 않는다."""
+        first, second = self.make_slots(2), self.make_slots(2)
+        with first.hold(), second.hold():
+            self.assertIsNone(first._try_take(), "두 토큰을 두 인스턴스가 하나씩 쥐었다")
+            self.assertIsNone(second._try_take())
+        with first.hold():
+            self.assertIsNotNone(second._try_take(), "놓은 토큰은 다른 인스턴스가 쥔다")
 
     def count(self, config: dict, available_megabytes: int, cpu_limit: int = 16) -> int:
         (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_comment": "시험 표", **config}), encoding="utf-8")
@@ -985,7 +1000,7 @@ class MemoryJobsTest(unittest.TestCase):
 
     def test_admission_runs_every_job_within_cpu_limit(self) -> None:
         (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_comment": "시험 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
-        admission = verify_config.MemoryAdmission("tidy", 3, self.root)
+        admission = verify_config.MemoryAdmission("tidy", 3, self.root, cpu_slots=self.slots)
         running: list[int] = []
         lock = threading.Lock()
 
@@ -1011,7 +1026,7 @@ class MemoryJobsTest(unittest.TestCase):
         for kind in ("tidy", "syntax", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SANITIZER, preflight_stages.SERVER))):
             self.assertGreaterEqual(verify_config.count_memory_jobs(kind, 4, root), 1)
         for kind in ("tidy", "syntax"):
-            self.assertEqual(verify_config.MemoryAdmission(kind, 4, root).run(lambda: kind), kind)
+            self.assertEqual(verify_config.MemoryAdmission(kind, 4, root, cpu_slots=self.slots).run(lambda: kind), kind)
 
     def test_out_of_memory_lines(self) -> None:
         log = self.root / "a.log"
