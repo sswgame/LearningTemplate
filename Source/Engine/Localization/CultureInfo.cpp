@@ -404,7 +404,8 @@ namespace sw
         const bool bAllDigit = integerPart.empty() == false && integerPart.find_first_not_of( "0123456789" ) == string_view::npos;
         const bool bNonZero  = integerPart.find_first_not_of( '0' ) != string_view::npos;
         string     text;
-        if ( value < 0.0 && ( bNonZero || visible > 0 ) )
+        const bool bShowsDigit = bNonZero || visible > 0;
+        if ( value < 0.0 && bShowsDigit )
             text.push_back( '-' );
         if ( bAllDigit )
             appendGroupedDigits( text, integerPart );

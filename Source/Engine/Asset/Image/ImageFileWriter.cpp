@@ -62,7 +62,8 @@ namespace sw
     {
         // 행 · 밉 0 바이트와 픽셀 바이트 전체는 로더와 같은 블록 표로 셈한다. 표에 없는 형식이나 길이가 다른 사슬은 로더가 거절할 파일이라 쓰지 않는다.
         const optional<DDSFormatSize> formatSize = DDSFormat::findFormatSize( dxgiFormat );
-        if ( formatSize.has_value() == false || width == 0 || height == 0 || mipCount == 0 )
+        const bool                    bEmptySize = width == 0 || height == 0 || mipCount == 0;
+        if ( formatSize.has_value() == false || bEmptySize )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.InvalidDDS", "DDS '%#': DXGI format %# at %# x %# with %# mips cannot be written (unknown format or empty size)", path.c_str(), dxgiFormat, width,
                              height, mipCount );

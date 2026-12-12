@@ -597,7 +597,8 @@ namespace sw
             // 계층에서 꺼진 참가자는 애니메이션이 돌지 않아(`SkeletalMeshComponent::beginAnimationFrame`) 시계가 멈춘다 — 시각 어긋남(오용)으로 보기 전에 잃은 역할로 본다.
             const bool bDeactivated     = bMissing == false && pAnimator->isActive() == false;
             const bool bClipInterrupted = bMissing == false && bDeactivated == false && role._stage == PairedAnimationRoleStage::Playing && tryGetClipTime( *pAnimator, role, clipTime ) == false;
-            if ( bMissing == false && bDeactivated == false && bClipInterrupted == false )
+            const bool bRolePlaying     = bMissing == false && bDeactivated == false && bClipInterrupted == false;
+            if ( bRolePlaying )
                 continue;
             const PairedAnimationAbortReason reason  = bDeactivated ? PairedAnimationAbortReason::ParticipantDeactivated : PairedAnimationAbortReason::RoleLost;
             const utf8* const                pDetail = bMissing ? "is gone" : ( bDeactivated ? "was deactivated" : "stopped playing its clip" );

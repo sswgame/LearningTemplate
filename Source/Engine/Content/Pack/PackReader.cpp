@@ -184,8 +184,9 @@ namespace sw
 
         // 암호화한 팩은 받지 않는다. 풀 방법이 없으므로 플래그 · 방식을 보고 거절한다(평문으로 풀지 않는다).
         PackEncryptionKind headerEncryption = PackEncryptionKind::None;
-        if ( ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) != 0 ||
-             PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) == false || headerEncryption != PackEncryptionKind::None )
+        const bool         bPlain           = ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) == 0 &&
+                            PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) && headerEncryption == PackEncryptionKind::None;
+        if ( bPlain == false )
         {
             const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
             closeLocked();
@@ -251,7 +252,8 @@ namespace sw
         PackHeader header;
         Memory::copy( &header, pFileData + ( fileSize - sizeof( PackHeader ) ), sizeof( PackHeader ) );
         const bool bHasBlockHash = ( header._flags & static_cast<uint16>( PackFlag::HasBlockHash ) ) != 0;
-        if ( kPackFormat.check( header._magic, header._formatVersion ).has_value() == false || bHasBlockHash == false || header._indexOffset > fileSize - sizeof( PackHeader ) )
+        const bool bHeaderValid  = kPackFormat.check( header._magic, header._formatVersion ).has_value() && bHasBlockHash;
+        if ( bHeaderValid == false || header._indexOffset > fileSize - sizeof( PackHeader ) )
             return false;
         return tryComputeDigest( provider, pFileData + header._indexOffset, fileSize - header._indexOffset, outDigest );
     }

@@ -155,7 +155,8 @@ namespace sw
             {
                 bDuplicate = bDuplicate || _listNode[previousIndex]._id == nodeID;
             }
-            if ( nodeID != 0 && nodeID <= kMaxNodeID && bDuplicate == false )
+            const bool bIDInRange = nodeID != 0 && nodeID <= kMaxNodeID;
+            if ( bIDInRange && bDuplicate == false )
                 continue;
             context.addError( "Dialogue.NodeIDInvalid", "node %# needs a unique _id from 1 to %# (has %#)", nodeIndex, kMaxNodeID, nodeID );
         }
@@ -213,7 +214,8 @@ namespace sw
             {
                 bSharedPin = bSharedPin || _listLink[previousIndex]._fromPin == link._fromPin;
             }
-            if ( bFromPin && bToPin && bSharedPin == false )
+            const bool bBothPins = bFromPin && bToPin;
+            if ( bBothPins && bSharedPin == false )
                 continue;
             context.addError( "Dialogue.LinkDangling", "link %# (%# -> %#) needs an existing output pin used once and an existing node's input pin", link._id, link._fromPin, link._toPin );
         }

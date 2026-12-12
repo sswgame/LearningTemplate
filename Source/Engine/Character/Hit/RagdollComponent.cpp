@@ -470,7 +470,8 @@ namespace sw
 
     void RagdollComponent::startPartialRagdoll( float32 weight )
     {
-        if ( _state == RagdollState::Ragdoll || _pUnit == nullptr || _asset == nullptr )
+        const bool bHasBodies = _pUnit != nullptr && _asset != nullptr;
+        if ( _state == RagdollState::Ragdoll || bHasBodies == false )
             return;
         const hashed_string&   rootBone  = _asset->_partialRootBone; // 에셋 칸 — 바디가 있는 뼈다(PhysicsAsset::validate)
         const optional<uint32> boneIndex = _pUnit->getSkeleton().findBoneIndex( rootBone );

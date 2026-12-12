@@ -75,7 +75,8 @@ namespace sw
         {
             const AssetReadRemapHook* const pHook = engine::findSubsystem<AssetReadRemapHook>();
             string                          remapped;
-            if ( pHook != nullptr && CookJob::findCurrent() == nullptr && pHook->tryResolve( relativePath, remapped ) )
+            const bool                      bRemapActive = pHook != nullptr && CookJob::findCurrent() == nullptr;
+            if ( bRemapActive && pHook->tryResolve( relativePath, remapped ) )
             {
                 storage = std::move( remapped );
                 return storage;
@@ -112,8 +113,9 @@ namespace sw
                     if ( pPackManager->hasPatchFile( patchedKey ) && readFromPack( *pPackManager, patchedKey, pOutOrigin ) )
                         return true;
                 }
-                const optional<DiskPath> looseFile = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
-                if ( looseFile.has_value() && looseFile->empty() == false && IContentFileSource::getCurrent().isFile( *looseFile ) )
+                const optional<DiskPath> looseFile     = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
+                const bool               bHasLoosePath = looseFile.has_value() && looseFile->empty() == false;
+                if ( bHasLoosePath && IContentFileSource::getCurrent().isFile( *looseFile ) )
                 {
                     if ( pOutOrigin != nullptr )
                         *pOutOrigin = AssetReadOrigin::makeLooseFile( *looseFile );

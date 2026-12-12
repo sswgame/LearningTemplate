@@ -155,8 +155,9 @@ namespace sw
 
     void PoseAfterimageComponent::capture()
     {
-        const SkeletalMeshComponent* pSource = findSourceMesh();
-        if ( pSource == nullptr || _listGhost.empty() || pSource->getSkinSourceMesh() == nullptr )
+        const SkeletalMeshComponent* pSource     = findSourceMesh();
+        const bool                   bCanCapture = pSource != nullptr && _listGhost.empty() == false;
+        if ( bCanCapture == false || pSource->getSkinSourceMesh() == nullptr )
             return; // 외형이 아직 메시를 입히지 않았다 — 다음 간격에 다시 본다
         // 빈 사본, 없으면 가장 오래된 사본을 다시 쓴다(고정 용량).
         Ghost* pPick = &_listGhost[0];

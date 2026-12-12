@@ -193,8 +193,9 @@ namespace sw
         const bool bChildren       = layerNode.reportUnknownChildren( &pChildName, pChildName != nullptr ? 1u : 0u, context );
         if ( bProperties == false || bChildren == false )
             return false;
-        outName = params._name;
-        if ( bAppend && hasLayer( params._name ) && pChildName == nullptr )
+        outName                   = params._name;
+        const bool bLayerRepeated = bAppend && hasLayer( params._name );
+        if ( bLayerRepeated && pChildName == nullptr )
         {
             context.addError( "InputMap.InputMapRedefinesLayerMap", "redefines layer '%#' that the map already has - put actions in it with <layer name=...> instead", params._name.c_str() );
             return false;
@@ -256,7 +257,8 @@ namespace sw
         }
 
         // 차이는 앞 파일이 있어야 뜻이 있다. 묶음의 첫 파일(또는 홀로 읽는 맵)에 적은 것은 틀린 파일이다.
-        if ( bAppend == false && ( root.findChild( "override" ).isValid() || root.findChild( "remove" ).isValid() ) )
+        const bool bHasDeltaElement = root.findChild( "override" ).isValid() || root.findChild( "remove" ).isValid();
+        if ( bAppend == false && bHasDeltaElement )
         {
             context.addError( "InputMap.DiffWithoutEarlierMap", "has <override> or <remove> but no earlier map of the bundle - only a later map of a bundle can" );
             inoutbValid = false;
@@ -569,8 +571,9 @@ namespace sw
         bool bAllWritten = true;
         for ( const hashed_string& actionName : _def._listActionName )
         {
-            const ActionEntry* pEntry = findAction( actionName );
-            if ( pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex && pEntry->_definition._bOverride == SW_FALSE )
+            const ActionEntry* pEntry      = findAction( actionName );
+            const bool         bFromSource = pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex;
+            if ( bFromSource && pEntry->_definition._bOverride == SW_FALSE )
                 bAllWritten = InputMapXML::writeActionElement( root, "action", actionName, pEntry->_definition._valueType, pEntry->_definition._listBinding ) && bAllWritten;
         }
         for ( const SourceActionSnapshot& snapshot : source._listShadowed )
@@ -579,8 +582,9 @@ namespace sw
         }
         for ( const hashed_string& actionName : _def._listActionName )
         {
-            const ActionEntry* pEntry = findAction( actionName );
-            if ( pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex && pEntry->_definition._bOverride == SW_TRUE )
+            const ActionEntry* pEntry      = findAction( actionName );
+            const bool         bFromSource = pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex;
+            if ( bFromSource && pEntry->_definition._bOverride == SW_TRUE )
                 bAllWritten = InputMapXML::writeActionElement( root, "override", actionName, pEntry->_definition._valueType, pEntry->_definition._listBinding ) && bAllWritten;
         }
         for ( const hashed_string& actionName : source._listRemove )

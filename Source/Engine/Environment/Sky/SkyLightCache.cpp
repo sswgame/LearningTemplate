@@ -24,8 +24,9 @@ namespace sw
         expected<void> allocated = outData._reflection.allocate( float3{}, config._resolution, config._levelCount );
         if ( allocated.has_value() == false )
             return allocated;
-        const bool bHdri = sky._mode == SkyMode::Hdri;
-        if ( bHdri && ( pHdriRadiance == nullptr || pHdriRadiance->getMipCount() == 0 ) )
+        const bool bHdri            = sky._mode == SkyMode::Hdri;
+        const bool bRadianceMissing = pHdriRadiance == nullptr || pHdriRadiance->getMipCount() == 0;
+        if ( bHdri && bRadianceMissing )
         {
             outData._reflection.clear();
             return unexpected( Error{ ErrorKind::InvalidArgument, "HDRI sky has no radiance map (_hdriRadianceMap) - run Scripts/content_baking/make_sky_hdri_prefabs.py" } );

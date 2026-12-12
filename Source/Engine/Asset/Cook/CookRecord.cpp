@@ -132,7 +132,8 @@ namespace sw
                 constexpr int64 kTouchIntervalTicks = constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
                 const int64     now                 = FileUtil::getCurrentFileWriteTime();
                 FileStat        entryStat{};
-                if ( layer._access == DerivedDataAccess::ReadWrite && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrFolder ) && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
+                const bool      bStatRead = layer._access == DerivedDataAccess::ReadWrite && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrFolder );
+                if ( bStatRead && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
                     (void)FileUtil::setFileWriteTime( path, now ); // 실패는 setFileWriteTime 이 알린다. 히트를 무르지 않는다(다음 정리에 일찍 지워질 뿐)
             }
 
@@ -174,10 +175,11 @@ namespace sw
                 AtomicFileWriter writer;
                 const bool       bStaged = writer.open( path ).has_value() &&
                                      writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
-                const expected<void> committed = bStaged ? writer.commit( FileFailureLog::Quiet )
-                                                         : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "DDC entry was not staged", path.str() } ) };
-                const bool           bLostRace = committed.has_value() == false && committed.error().kind() == ErrorKind::Conflict;
-                if ( committed.has_value() || ( bLostRace && isSameEntry() ) )
+                const expected<void> committed       = bStaged ? writer.commit( FileFailureLog::Quiet )
+                                                               : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "DDC entry was not staged", path.str() } ) };
+                const bool           bLostRace       = committed.has_value() == false && committed.error().kind() == ErrorKind::Conflict;
+                const bool           bOtherWroteSame = bLostRace && isSameEntry();
+                if ( committed.has_value() || bOtherWroteSame )
                     return true;
                 SW_LOG_WARNING_ID( "DDC.EntryNotWritten", "DDC entry '%#' could not be written (%#) - the next run cooks or imports it again", path.str(),
                                    bLostRace ? "replace lost to a different entry" : "refused or write failed" );
@@ -263,6 +265,7 @@ namespace sw
             const size_t                  extensionEnd = afterHash.find( ' ' ); // 목록: 확장자, 빈칸, 폴더 id
             const bool                    bHasFolder   = extensionEnd != string_view::npos && extensionEnd + 1 < afterHash.size();
             const optional<CookInputKind> kind         = tryParseEnum<CookInputKind>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
+            const bool                    bHashedInput = kind.has_value() && *kind != CookInputKind::Listing && bHashed;
             if ( field == "key" )
             {
                 bParsed = bHasKey = CookRecordInternal::parseHex( rest, outRecord._key );
@@ -271,7 +274,7 @@ namespace sw
             {
                 bParsed = bHasOutput = CookRecordInternal::parseHex( rest, outRecord._outputHash );
             }
-            else if ( kind.has_value() && *kind != CookInputKind::Listing && bHashed )
+            else if ( bHashedInput )
             {
                 CookInput input;
                 input._kind   = *kind;

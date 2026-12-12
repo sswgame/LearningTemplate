@@ -443,9 +443,9 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "_arrivalRatePerSecond and _gracefulStopMs belong to constant_arrival_rate", root._executor } );
             return {};
         }
-        const bool bRead    = root._arrivalRatePerSecond.has_value() && root._gracefulStopMs.has_value();
-        const bool bInRange = bRead && *root._arrivalRatePerSecond > 0 && *root._gracefulStopMs >= Duration::zero();
-        if ( bInRange == false )
+        const bool bRead       = root._arrivalRatePerSecond.has_value() && root._gracefulStopMs.has_value();
+        const bool bOutOfRange = bRead && ( *root._arrivalRatePerSecond <= 0 || *root._gracefulStopMs < Duration::zero() );
+        if ( bRead == false || bOutOfRange )
             return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStopMs >= 0", root._executor } );
         inoutScenario._arrivalRatePerSecond = *root._arrivalRatePerSecond;
         inoutScenario._gracefulStop         = *root._gracefulStopMs;

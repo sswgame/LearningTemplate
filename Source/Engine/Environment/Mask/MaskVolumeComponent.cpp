@@ -18,9 +18,10 @@ namespace sw
         outShape._bSphere = _volume._kind == VolumeShapeKind::Sphere ? SW_TRUE : SW_FALSE;
         if ( _volume._kind == VolumeShapeKind::Unbound )
             return true;
-        const float3   half  = _volume._kind == VolumeShapeKind::Box ? _volume._halfExtents : float3{ _volume._radius, _volume._radius, _volume._radius };
-        const float4x4 world = getWorldMatrix();
-        if ( half._x <= 0.0f || half._y <= 0.0f || half._z <= 0.0f || world.determinant() == 0.0f )
+        const float3   half         = _volume._kind == VolumeShapeKind::Box ? _volume._halfExtents : float3{ _volume._radius, _volume._radius, _volume._radius };
+        const float4x4 world        = getWorldMatrix();
+        const bool     bEmptyExtent = half._x <= 0.0f || half._y <= 0.0f || half._z <= 0.0f;
+        if ( bEmptyExtent || world.determinant() == 0.0f )
             return false;
         // 행 벡터 규약이라 월드 → 로컬 → 단위 모양은 역행렬 뒤에 배율을 곱한다. 셰이더는 열을 행으로 받아 dot 하나로 축 하나를 구한다.
         const float4x4 unit = world.inverse() * float4x4::makeScale( 1.0f / half._x, 1.0f / half._y, 1.0f / half._z );
@@ -67,7 +68,8 @@ namespace sw
         outList.clear();
         for ( const MaskVolumeComponent* pVolume : manager.getComponentRegistry().getAll<MaskVolumeComponent>() )
         {
-            if ( pVolume == nullptr || pVolume->isActive() == false || pVolume->isPendingDestroy() || ( pVolume->_channels & channel ) == MaskChannel::None )
+            const bool bAlive = pVolume != nullptr && pVolume->isActive() && pVolume->isPendingDestroy() == false;
+            if ( bAlive == false || ( pVolume->_channels & channel ) == MaskChannel::None )
                 continue;
             PlacedVolumeShape shape;
             if ( pVolume->computePlacedShape( shape ) )
@@ -80,7 +82,8 @@ namespace sw
         outList.clear();
         for ( const MaskVolumeComponent* pVolume : manager.getComponentRegistry().getAll<MaskVolumeComponent>() )
         {
-            if ( pVolume == nullptr || pVolume->isActive() == false || pVolume->isPendingDestroy() || pVolume->_channels == MaskChannel::None )
+            const bool bAlive = pVolume != nullptr && pVolume->isActive() && pVolume->isPendingDestroy() == false;
+            if ( bAlive == false || pVolume->_channels == MaskChannel::None )
                 continue;
             if ( outList.size() >= SW_MAX_FRAME_MASK_VOLUME )
             {

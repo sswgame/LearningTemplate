@@ -799,7 +799,8 @@ namespace sw
 
     void AudioEngine::retireCommandObjects( Command& command )
     {
-        if ( command._pMixer == nullptr && command._pLibrary == nullptr && command._pMusic == nullptr )
+        const bool bNothingHeld = command._pMixer == nullptr && command._pLibrary == nullptr && command._pMusic == nullptr;
+        if ( bNothingHeld )
             return;
         RetiredObjects retired{ std::move( command._pMixer ), std::move( command._pLibrary ), std::move( command._pMusic ) };
         if ( _pRetireQueue->tryEnqueue( retired ) == false )

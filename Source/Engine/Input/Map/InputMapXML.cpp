@@ -141,19 +141,21 @@ namespace sw
                 const uint32        countBefore = context._map.getBindingCount( context._action );
                 const hashed_string layer       = context.resolveLayer( params._layer );
                 const ActionTrigger trigger     = context.resolveTrigger( params._trigger, ActionTrigger::Pressed );
+                const bool          bStickCode  = params._code == "LeftStick" || params._code == "RightStick";
                 if ( params._modifier.empty() == false )
                 {
                     // `modifier` 가 있으면 단축키다(수정 키 마스크 + 키, 정확 일치 — `InputMap::bindShortcut`). 두 키 조합은 `<chord>` 다.
-                    uint8     modifierMask = 0;
-                    const Key key          = findKeyByName( params._code );
-                    if ( params._source != InputBindSource::Key || key == Key::Unknown || InputRemapSerializer::tryParseModifierNames( params._modifier, modifierMask ) == false )
+                    uint8      modifierMask = 0;
+                    const Key  key          = findKeyByName( params._code );
+                    const bool bKnownKey    = params._source == InputBindSource::Key && key != Key::Unknown;
+                    if ( bKnownKey == false || InputRemapSerializer::tryParseModifierNames( params._modifier, modifierMask ) == false )
                     {
                         context.reject( element, "is not a key shortcut (modifier is Ctrl, Shift, Alt, Super joined by '+')" );
                         return;
                     }
                     context._map.bindShortcut( context._action, key, modifierMask, trigger, layer );
                 }
-                else if ( params._source == InputBindSource::Gamepad && ( params._code == "LeftStick" || params._code == "RightStick" ) )
+                else if ( params._source == InputBindSource::Gamepad && bStickCode )
                 {
                     context._map.bindGamepadStick2D( context._action, params._code == "RightStick" ? GamepadStick::Right : GamepadStick::Left, params._deadzone, layer, static_cast<uint8>( params._pad ) );
                 }
@@ -283,7 +285,9 @@ namespace sw
                         int32           positivePad{ 0 };
                         const bool      bNamed = tryNameSlot( binding._arrSlot[0], params._source, params._negative, params._pad ) &&
                                             tryNameSlot( binding._arrSlot[1], positiveSource, params._positive, positivePad );
-                        if ( bNamed == false || positiveSource != params._source || positivePad != params._pad || params._source == InputBindSource::Mouse )
+                        const bool bSameDevice = positiveSource == params._source && positivePad == params._pad;
+                        const bool bOneDevice  = bNamed && bSameDevice;
+                        if ( bOneDevice == false || params._source == InputBindSource::Mouse )
                             break; // 두 장치에 걸친 축은 이 형식이 이름 붙이지 못한다
                         XMLFields::writeProperties( actionNode.appendChild( "axis1d" ), params );
                         return true;
@@ -401,8 +405,9 @@ namespace sw
         }
 
         // 연속 값 바인딩(2D 합성, 스틱, 마우스 이동량)은 매 프레임 읽는 값이라 Down 으로 고정한다. 다른 trigger 는 조용히 버리지 않고 경고한다.
-        const bool bContinuous = actionNode.findChild( "vector2d" ).isValid() || actionNode.findChild( "stick" ).isValid() || actionNode.findChild( "mouseDelta" ).isValid();
-        if ( params._trigger != ActionTrigger::Count && params._trigger != ActionTrigger::Down && bContinuous )
+        const bool bContinuous   = actionNode.findChild( "vector2d" ).isValid() || actionNode.findChild( "stick" ).isValid() || actionNode.findChild( "mouseDelta" ).isValid();
+        const bool bOtherTrigger = params._trigger != ActionTrigger::Count && params._trigger != ActionTrigger::Down;
+        if ( bOtherTrigger && bContinuous )
         {
             SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored", "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta bindings are continuous values read every frame - the trigger is ignored for them",
                                params._name.c_str(), getEnumName( params._trigger ) );

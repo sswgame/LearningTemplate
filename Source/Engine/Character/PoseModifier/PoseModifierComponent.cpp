@@ -396,7 +396,8 @@ namespace sw
             return;
         // 소켓을 이름으로 찾는 대상이 있는데 소켓 출처(외형이 풀어 준 소켓 표 · 자기 소켓 세트)가 아직 없으면 묶지 않는다 — 스켈레톤과 같은 까닭이다.
         // 외형이 시작 뒤에 입혀지면 그 사이에 묶어 "unknown socket" 을 냈다(출처가 오면 `setSocketTable` · `setOwnSockets` 가 다시 묶는다). 출처가 있는데 이름이 없으면 그때가 진짜 오류다.
-        if ( needsSockets() && _pSocketTable == nullptr && _ownSockets == nullptr )
+        const bool bNoSocketSource = _pSocketTable == nullptr && _ownSockets == nullptr;
+        if ( needsSockets() && bNoSocketSource )
             return;
 
         const string label = _rigPath.empty() ? string{ pOwner->getName().c_str() } : _rigPath.path();

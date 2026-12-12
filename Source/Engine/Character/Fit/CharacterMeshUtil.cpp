@@ -459,8 +459,10 @@ namespace sw
         // 위치가 바뀌었으므로 탄젠트를 다시 구한다. 번호는 남은 정점 안이다(위에서 만들었다).
         (void)baked->setGeometry( std::move( listBaked ), std::move( listBakedIndex ) );
         const bool bSkin = source.hasSkin() == false || baked->setSkin( std::move( listBakedSkin ), source.getSkinBinding() );
-        if ( bSkin == false || baked->setMorphTargets( std::move( listMorphTarget ) ) == false || baked->setSections( std::move( listSection ) ) == false )
+        if ( bSkin == false )
             return nullptr; // 메시가 까닭을 남겼다
+        if ( baked->setMorphTargets( std::move( listMorphTarget ) ) == false || baked->setSections( std::move( listSection ) ) == false )
+            return nullptr;
         baked->setGPUMorphEnabled( source.isGPUMorphEnabled() );
         return baked;
     }

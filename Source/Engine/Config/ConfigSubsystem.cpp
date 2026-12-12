@@ -61,7 +61,8 @@ namespace sw
                 // 글로 못 쓰는 값(잘못된 UTF-8)은 같다고 보지 않는다 - 같은 키로 모이면 파일에서 지워진다.
                 const expected<string> leftText  = leftValue.dump();
                 const expected<string> rightText = rightValue.dump();
-                if ( leftText.has_value() && rightText.has_value() && *leftText == *rightText )
+                const bool             bBothText = leftText.has_value() && rightText.has_value();
+                if ( bBothText && *leftText == *rightText )
                     outListKey.push_back( path );
             }
         }
@@ -306,7 +307,8 @@ namespace sw
             (void)key;
             const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( source._resolvedOverridePath.str(), changedPath ) ) ||
                                           ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( source._resolvedQualityPath.str(), changedPath ) );
-            if ( source._pReload != nullptr && ( PathText::isSameDiskPath( source._resolvedPath.str(), changedPath ) || bOverrideChanged ) )
+            const bool bSourceChanged = PathText::isSameDiskPath( source._resolvedPath.str(), changedPath ) || bOverrideChanged;
+            if ( source._pReload != nullptr && bSourceChanged )
                 return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }
         return ReloadResult::NotTracked;

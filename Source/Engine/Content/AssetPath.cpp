@@ -15,14 +15,12 @@ namespace sw
             size_t begin = 0;
             while ( begin <= text.size() )
             {
-                size_t end = begin;
-                while ( end < text.size() && text[end] != '/' && text[end] != '\\' )
-                {
-                    ++end;
-                }
+                const size_t separator = text.find_first_of( "/\\", begin );
+                const size_t end       = separator == string_view::npos ? text.size() : separator;
 
-                const string_view part = text.substr( begin, end - begin );
-                if ( part == ".." || part.find( ':' ) != string_view::npos || part.find( '\0' ) != string_view::npos )
+                const string_view part       = text.substr( begin, end - begin );
+                const bool        bForbidden = part == ".." || part.find( ':' ) != string_view::npos || part.find( '\0' ) != string_view::npos;
+                if ( bForbidden )
                     return false;
                 if ( part.empty() == false && part != "." )
                 {
@@ -45,12 +43,14 @@ namespace sw
     optional<AssetPath> AssetPath::tryMake( string_view domain, string_view relative )
     {
         // 절대 경로(`/x` · `\x` · `C:/x`)는 에셋 경로가 아니다 - 앞 구분자를 지워 상대로 바꾸지 않고 거절한다.
-        if ( relative.empty() || relative[0] == '/' || relative[0] == '\\' )
+        const bool bRooted = relative.empty() == false && ( relative[0] == '/' || relative[0] == '\\' );
+        if ( relative.empty() || bRooted )
             return nullopt;
 
-        string normalizedDomain;
-        string normalizedRelative;
-        if ( normalizeComponents( domain, normalizedDomain ) == false || normalizeComponents( relative, normalizedRelative ) == false || normalizedRelative.empty() )
+        string     normalizedDomain;
+        string     normalizedRelative;
+        const bool bNormalized = normalizeComponents( domain, normalizedDomain ) && normalizeComponents( relative, normalizedRelative );
+        if ( bNormalized == false || normalizedRelative.empty() )
             return nullopt;
 
         return AssetPath{ std::move( normalizedDomain ), std::move( normalizedRelative ) };
@@ -104,7 +104,8 @@ namespace sw
         for ( const DomainTable::Entry& entry : _listEntry )
         {
             const bool bPrefix = text.size() > entry._name.size() && text[entry._name.size()] == '/' && text.compare( 0, entry._name.size(), entry._name ) == 0;
-            if ( bPrefix && ( pBest == nullptr || entry._name.size() > pBest->_name.size() ) )
+            const bool bLonger = pBest == nullptr || entry._name.size() > pBest->_name.size();
+            if ( bPrefix && bLonger )
                 pBest = &entry;
         }
 

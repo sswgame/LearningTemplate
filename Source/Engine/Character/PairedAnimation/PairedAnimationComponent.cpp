@@ -165,9 +165,10 @@ namespace sw
         {
             (void)manager;
             // 보관한 복원 바이트가 있으면 새로 시작하지 않고 그 진행을 잇는다(참가자의 클립을 기다린 경우).
-            const bool                       bResume = component._resumeSnapshotBytes.empty() == false;
-            const PairedAnimationStartResult result  = bResume ? component.resumeHeldSession() : component.startSession( {} );
-            if ( result == PairedAnimationStartResult::Started || ( bResume && component._resumeSnapshotBytes.empty() ) )
+            const bool                       bResume  = component._resumeSnapshotBytes.empty() == false;
+            const PairedAnimationStartResult result   = bResume ? component.resumeHeldSession() : component.startSession( {} );
+            const bool                       bResumed = bResume && component._resumeSnapshotBytes.empty();
+            if ( result == PairedAnimationStartResult::Started || bResumed )
             {
                 component._startRetryFrames = 0;
                 return; // 복원이 거절됐으면 `resumeHeldSession` 이 경고를 남겼다

@@ -210,7 +210,9 @@ namespace sw
                 int64      end           = 0;
                 const bool bRead         = readScaled( StringUtil::trim( item.substr( 0, tilde ) ), startFraction, start ) &&
                                    readScaled( StringUtil::trim( item.substr( tilde + 1 ) ), endFraction, end );
-                if ( bRead == false || startFraction != endFraction || end < start || end - start >= kMaxSampleRange )
+                const bool bSameDecimals = bRead && startFraction == endFraction;
+                const bool bRangeInvalid = bSameDecimals && ( end < start || end - start >= kMaxSampleRange );
+                if ( bSameDecimals == false || bRangeInvalid )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "sample range is not two numbers with the same decimals, in order and short", item } );
                 for ( int64 scaled = start; scaled <= end; ++scaled )
                 {
@@ -302,9 +304,11 @@ namespace sw
     bool PluralOperands::parseSample( string_view text, PluralOperands& outOperands )
     {
         // 지수(`c` · `e`)는 소수점을 오른쪽으로 옮긴다 — `1.1c6` 은 1100000, `1.0000001c6` 은 1000000.1(v = 1).
-        const size_t exponentAt = text.find_first_of( "ce" );
-        int64        exponent   = 0;
-        if ( exponentAt != string_view::npos && ( StringUtil::parseInt64( text.substr( exponentAt + 1 ), exponent ) == false || exponent < 0 || exponent > PluralRulesInternal::kMaxSampleExponent ) )
+        const size_t exponentAt      = text.find_first_of( "ce" );
+        int64        exponent        = 0;
+        const bool   bExponentParsed = exponentAt == string_view::npos || StringUtil::parseInt64( text.substr( exponentAt + 1 ), exponent );
+        const bool   bExponentValid  = bExponentParsed && 0 <= exponent && exponent <= PluralRulesInternal::kMaxSampleExponent;
+        if ( bExponentValid == false )
             return false;
         const string_view mantissa = text.substr( 0, exponentAt );
         const size_t      dot      = mantissa.find( '.' );
@@ -318,7 +322,9 @@ namespace sw
                              fraction.find_first_not_of( "0123456789" ) == string::npos;
         int64 integerDigits  = 0;
         int64 fractionDigits = 0;
-        if ( bDigits == false || StringUtil::parseInt64( whole, integerDigits ) == false || ( fraction.empty() == false && StringUtil::parseInt64( fraction, fractionDigits ) == false ) )
+        if ( bDigits == false || StringUtil::parseInt64( whole, integerDigits ) == false )
+            return false;
+        if ( fraction.empty() == false && StringUtil::parseInt64( fraction, fractionDigits ) == false )
             return false;
         float64 scale = 1.0;
         for ( size_t digit = 0; digit < fraction.size(); ++digit )

@@ -173,7 +173,8 @@ namespace sw
                 vector<GridPoint> listUnique;
                 for ( const GridPoint& point : listPoint )
                 {
-                    if ( listUnique.empty() || listUnique.back()._x != point._x || listUnique.back()._y != point._y )
+                    const bool bNewPoint = listUnique.empty() || listUnique.back()._x != point._x || listUnique.back()._y != point._y;
+                    if ( bNewPoint )
                         listUnique.push_back( point );
                 }
                 uint32 apex = 2;
@@ -308,7 +309,8 @@ namespace sw
     {
         using Internal = BlendSpaceInternal;
         _listTriangle.clear();
-        if ( _axisCount != 2 || _listSample.size() < 3 || hasValidAxisRange() == false )
+        const bool bHasTriangle = _axisCount == 2 && _listSample.size() >= 3;
+        if ( bHasTriangle == false || hasValidAxisRange() == false )
             return;
         vector<Internal::GridPoint> listPoint;
         listPoint.reserve( _listSample.size() );
@@ -356,7 +358,8 @@ namespace sw
             const float32 weightA    = ( ( b._x - point._x ) * ( c._y - point._y ) - ( c._x - point._x ) * ( b._y - point._y ) ) / doubleArea;
             const float32 weightB    = ( ( c._x - point._x ) * ( a._y - point._y ) - ( a._x - point._x ) * ( c._y - point._y ) ) / doubleArea;
             const float32 weightC    = 1.0f - weightA - weightB;
-            if ( weightA < Internal::kInsideTolerance || weightB < Internal::kInsideTolerance || weightC < Internal::kInsideTolerance )
+            const bool    bOutside   = weightA < Internal::kInsideTolerance || weightB < Internal::kInsideTolerance || weightC < Internal::kInsideTolerance;
+            if ( bOutside )
                 continue;
             // 변 위의 점은 맞은편 꼭짓점 몫이 반올림으로 아주 작게 남는다 — 여유 안의 몫은 0 으로 둬 켜지는 표본을 늘리지 않는다.
             const float32 clampedA           = weightA > -Internal::kInsideTolerance ? weightA : 0.0f;

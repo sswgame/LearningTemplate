@@ -581,7 +581,9 @@ namespace sw
 
     bool InputSubsystem::openLocalUsers( uint32 userCount )
     {
-        if ( _pInputMap == nullptr || _listUserDevices.empty() == false || userCount < 2 || userCount > kMaxLocalUsers )
+        const bool bCanOpen      = _pInputMap != nullptr && _listUserDevices.empty();
+        const bool bCountInRange = 2 <= userCount && userCount <= kMaxLocalUsers;
+        if ( bCanOpen == false || bCountInRange == false )
         {
             SW_LOG_ERROR_ID( "InputSubsystem.LocalUsersRefused", "Local users (%#) could not be opened - the count must be 2 to %#, the input map must exist and no local users may be open (open: %#)", userCount,
                              kMaxLocalUsers, getLocalUserCount() );
@@ -1491,7 +1493,8 @@ namespace sw
 
     void InputSubsystem::recordNativeEvent( const NativeWindowEvent& event )
     {
-        if ( ( event.isKeyboardInput() || event.isMouseInput() ) && event.isInputRelease() == false )
+        const bool bHumanDevice = event.isKeyboardInput() || event.isMouseInput();
+        if ( bHumanDevice && event.isInputRelease() == false )
             ++_humanInputSerial;
     }
 

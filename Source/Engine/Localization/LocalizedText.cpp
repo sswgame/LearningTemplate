@@ -34,7 +34,8 @@ namespace sw
             {
                 for ( const utf8 character : value )
                 {
-                    if ( character != kBegin && character != kEnd && character != kSeparator )
+                    const bool bMarker = character == kBegin || character == kEnd || character == kSeparator;
+                    if ( bMarker == false )
                         inoutText.push_back( character );
                 }
             }

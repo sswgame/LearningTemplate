@@ -487,7 +487,8 @@ namespace sw
 
     uint32 SkeletalMeshComponent::getSkinSlot() const
     {
-        if ( _crowdMode == AnimationCrowdMode::VertexAnimation || getRawMesh() == nullptr || getRawMesh()->hasSkin() == false )
+        const bool bHasSkin = getRawMesh() != nullptr && getRawMesh()->hasSkin();
+        if ( _crowdMode == AnimationCrowdMode::VertexAnimation || bHasSkin == false )
             return AnimationSkinSlot::kNone;
         const bool bShared = _crowdMode == AnimationCrowdMode::Shared && _pCrowdBucket != nullptr;
         return bShared ? _pCrowdBucket->getSkinSlot() : _skinSlot.get();
@@ -531,7 +532,8 @@ namespace sw
         const shared_ptr<Mesh>& current      = getMesh();
         const bool              bSourceFresh = _skinSourceMesh != nullptr && _skinSourceMesh->getContentID() == _skinSourceContentID;
         const bool              bCrowdMesh   = _crowdMode == AnimationCrowdMode::VertexAnimation && current != _skinSourceMesh;
-        if ( bSourceFresh && ( current == _skinSourceMesh || bCrowdMesh ) )
+        const bool              bSourceInUse = current == _skinSourceMesh || bCrowdMesh;
+        if ( bSourceFresh && bSourceInUse )
             return;
         shared_ptr<Mesh> source = bCrowdMesh ? _skinSourceMesh : current;
         leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
@@ -691,8 +693,9 @@ namespace sw
 
     void SkeletalMeshComponent::setShareCrowdPose( bool bShare )
     {
-        const uint8 shareFlag = bShare ? SW_TRUE : SW_FALSE;
-        if ( _bShareCrowdPose == shareFlag && ( bShare || _crowdMode == AnimationCrowdMode::Own ) )
+        const uint8 shareFlag    = bShare ? SW_TRUE : SW_FALSE;
+        const bool  bModeMatches = bShare || _crowdMode == AnimationCrowdMode::Own;
+        if ( _bShareCrowdPose == shareFlag && bModeMatches )
             return;
         _bShareCrowdPose = shareFlag;
         if ( bShare )

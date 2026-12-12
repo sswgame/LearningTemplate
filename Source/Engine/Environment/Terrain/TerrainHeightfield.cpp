@@ -451,9 +451,10 @@ namespace sw
 
     SurfaceLayerWeights TerrainHeightfield::applyLayerRules( const SurfaceLayerWeights& painted, float32 worldX, float32 worldZ ) const
     {
-        float32 height{ 0.0f };
-        float3  normal{ 0.0f, 1.0f, 0.0f };
-        if ( _bAnyLayerRule == SW_FALSE || findHeightAt( worldX, worldZ, height ) == false || findNormalAt( worldX, worldZ, normal ) == false )
+        float32    height{ 0.0f };
+        float3     normal{ 0.0f, 1.0f, 0.0f };
+        const bool bHeightFound = _bAnyLayerRule != SW_FALSE && findHeightAt( worldX, worldZ, height );
+        if ( bHeightFound == false || findNormalAt( worldX, worldZ, normal ) == false )
             return painted;
         const float32       slopeRadians = TerrainLayerRule::computeSlopeRadians( normal._y );
         SurfaceLayerWeights result       = painted;

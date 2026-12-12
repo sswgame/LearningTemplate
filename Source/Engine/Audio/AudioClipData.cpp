@@ -311,8 +311,11 @@ namespace sw
     {
         // 가장 오래 안 쓴 것부터 한 번 걷는다 — 재생 중이라 못 빼는 것만 건너뛴다.
         auto it = _mapPathToEntry.begin();
-        while ( _budgetBytes != 0 && _cachedBytes > _budgetBytes && it != _mapPathToEntry.end() )
+        while ( it != _mapPathToEntry.end() )
         {
+            const bool bOverBudget = _budgetBytes != 0 && _cachedBytes > _budgetBytes;
+            if ( bOverBudget == false )
+                break;
             // 캐시만 잡은 클립만 뺀다(use_count 1). 재생 중인 보이스가 잡은 것은 빼도 메모리가 줄지 않고, 다음 재생이 같은 소리를 한 벌 더 푼다.
             // 다른 쪽은 잠금 아래 `findClip` 으로만 참조를 얻으므로 이 잠금 안에서 1 은 다시 늘지 않는다.
             const bool bEvictable = it->_value._status == AsyncLoadState::Ready && it->_value._pClip.use_count() == 1 && it->_key != keepPath;

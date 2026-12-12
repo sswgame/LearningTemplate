@@ -395,11 +395,12 @@ namespace sw
 
     void InputMap::advanceActionPhase( ActionEntry& actionEntry, bool bPreviousDown, bool bAnyHoldReached )
     {
+        const bool bNewlyDown = bPreviousDown == false && actionEntry._state._bDown == SW_TRUE;
         if ( actionEntry._state._bTriggered == SW_TRUE )
         {
             actionEntry._state._currentPhase = ActionPhase::Triggered;
         }
-        else if ( actionEntry._state._bPressed == SW_TRUE || ( bPreviousDown == false && actionEntry._state._bDown == SW_TRUE ) )
+        else if ( actionEntry._state._bPressed == SW_TRUE || bNewlyDown )
         {
             actionEntry._state._currentPhase = ActionPhase::Started;
         }
@@ -430,7 +431,9 @@ namespace sw
             actionEntry._onPhase.broadcast( actionEntry._state._currentPhase );
 
         // 2D 벡터 델리게이트 디스패치
-        if ( ( actionEntry._state._currentValue._x != 0.0f || actionEntry._state._currentValue._y != 0.0f ) || ( bPreviousDown && actionEntry._state._bDown == SW_FALSE ) )
+        const bool bHasValue = actionEntry._state._currentValue._x != 0.0f || actionEntry._state._currentValue._y != 0.0f;
+        const bool bReleased = bPreviousDown && actionEntry._state._bDown == SW_FALSE;
+        if ( bHasValue || bReleased )
             actionEntry._onVector2D.broadcast( actionEntry._state._currentValue );
     }
 
@@ -574,7 +577,8 @@ namespace sw
         const bool bSuperHeld = isKeyboardKeyDown( Key::LeftSuper, read ) || isKeyboardKeyDown( Key::RightSuper, read );
         if ( bCtrlHeld || bAltHeld )
             return true;
-        if ( ( bShiftHeld == false && bSuperHeld == false ) || binding._modifierMask != 0 )
+        const bool bNoModifierHeld = bShiftHeld == false && bSuperHeld == false;
+        if ( bNoModifierHeld || binding._modifierMask != 0 )
             return false; // 조합 바인딩 자신은 정확 일치(`isShortcutModifierSetExact`)가 맡는다
         // Shift · Super 는 혼자서는 맨 키를 막지 않는다(Shift 달리기 + WASD). 다만 같은 키에 지금 눌린 수정 키와 꼭 맞는 조합 바인딩이 있으면 그것이 이긴다 —
         // 맨 Z 와 Shift+Z 가 함께 발화해 서로 지웠다(배치 회전). 언리얼 Enhanced Input 의 코드 막기(Chord Blocker)와 같은 자리다.
@@ -699,7 +703,8 @@ namespace sw
         const Key  triggerKey       = static_cast<Key>( binding._arrSlot[0]._controlIndex );
         for ( const ModifierFamily& family : kArrFamily )
         {
-            if ( bKeyboardTrigger && ( triggerKey == family._left || triggerKey == family._right ) )
+            const bool bTriggerInFamily = triggerKey == family._left || triggerKey == family._right;
+            if ( bKeyboardTrigger && bTriggerInFamily )
                 continue;
             const bool bRequired = ( binding._modifierMask & family._bit ) != 0;
             const bool bHeld     = isKeyboardKeyDown( family._left, read ) || isKeyboardKeyDown( family._right, read );
@@ -715,7 +720,8 @@ namespace sw
         if ( _pInput == nullptr )
             return false;
         // 이동량과 "아무 키" 신호는 눌려 있는 상태가 없어 이어 갈 장치 눌림이 없다. 있는 척하면 다음 신호가 새 누름이 아닌 것으로 읽힌다.
-        if ( read == SlotRead::Device && ( binding._kind == BindingKind::MouseDelta2D || binding._kind == BindingKind::MouseWheel1D || binding._kind == BindingKind::AnyKey ) )
+        const bool bHasNoDownState = binding._kind == BindingKind::MouseDelta2D || binding._kind == BindingKind::MouseWheel1D || binding._kind == BindingKind::AnyKey;
+        if ( read == SlotRead::Device && bHasNoDownState )
             return false;
 
         switch ( binding._kind )
@@ -857,8 +863,9 @@ namespace sw
             {
                 if ( it->_name == layer )
                     return true;
-                const LayerDef* pTopLayer = findLayer( it->_name );
-                if ( it->_bBlockLower || ( pTopLayer != nullptr && pTopLayer->_bBlockLower == SW_TRUE ) )
+                const LayerDef* pTopLayer    = findLayer( it->_name );
+                const bool      bLayerBlocks = pTopLayer != nullptr && pTopLayer->_bBlockLower == SW_TRUE;
+                if ( it->_bBlockLower || bLayerBlocks )
                     return false;
             }
             return false;

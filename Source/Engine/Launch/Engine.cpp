@@ -190,9 +190,11 @@ namespace sw
         // 파일 세션을 연다 — 끝난 프로세스가 남긴 임시를 시나리오 쓰기 게이트 · 첫 저장보다 먼저 거둔다. 앱 · 서버 · 도구 · Android 가 모두 여기를 지난다.
         (void)FileSession::get();
         // 역할은 공용 서브시스템을 만들기 전에 정한다 — 오디오 장치 · 기동 표 대상 · 읽지 않는 에셋 종류가 이것을 본다. 빌드에 없는 역할로는 서지 않는다.
-        _hostRole                   = role;
-        const bool bDedicatedServer = role == EngineHostRole::DedicatedServer;
-        if ( ( bDedicatedServer && build::kWithServerCode == false ) || ( bDedicatedServer == false && build::kWithClientCode == false ) )
+        _hostRole                     = role;
+        const bool bDedicatedServer   = role == EngineHostRole::DedicatedServer;
+        const bool bServerCodeMissing = bDedicatedServer && build::kWithServerCode == false;
+        const bool bClientCodeMissing = bDedicatedServer == false && build::kWithClientCode == false;
+        if ( bServerCodeMissing || bClientCodeMissing )
         {
             SW_LOG_ERROR_ID( "Engine.BuildCannotHostRole", "The %# build cannot host the %# role", build::kTargetName, bDedicatedServer ? "dedicated server" : "client" );
             return false;
@@ -358,7 +360,8 @@ namespace sw
         // 글꼴 → 씬 → 입력 · 오디오 → 태스크 → 셰이더 캐시 → 엔진 데이터 → 리소스 → 설정 → 리플렉션 → 압축. 기동이 어디서 멈췄든 모든 단계를 해제한다.
         _configReloadedSubscription.reset();
         // 종료 코드는 서브시스템이 내려간 뒤에도 읽는다 — 요청을 엔진 칸으로 옮기고 빌린 포인터를 놓는다.
-        if ( _bQuitRequested == false && _pQuitRequest != nullptr && _pQuitRequest->isRequested() )
+        const bool bRequestPending = _pQuitRequest != nullptr && _pQuitRequest->isRequested();
+        if ( _bQuitRequested == false && bRequestPending )
         {
             _bQuitRequested = SW_TRUE;
             _exitCode       = _pQuitRequest->getExitCode();
@@ -401,8 +404,9 @@ namespace sw
         // 수직 동기화: 사용자 설정이 적은 값이 설정 파일보다 이긴다(기동의 `RHISubsystem` 과 같은 차례). 서 있는 장치에 곧바로 적용하므로 렌더 스레드를 먼저 비운다.
         if ( _pRHI == nullptr || engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest()._bHasVSync )
             return;
-        const bool bVSync = engine::getSubsystem<EngineConfig>()._window._bVSync;
-        if ( _pRHI->hasDevice() && _pRHI->getDevice().isVSyncEnabled() != bVSync && _pEngineRenderer != nullptr )
+        const bool bVSync        = engine::getSubsystem<EngineConfig>()._window._bVSync;
+        const bool bVSyncChanged = _pRHI->hasDevice() && _pRHI->getDevice().isVSyncEnabled() != bVSync;
+        if ( bVSyncChanged && _pEngineRenderer != nullptr )
             _pEngineRenderer->waitRenderThreadIdle( RHIWaitIdleReason::Tool );
         _pRHI->setVSync( bVSync );
     }

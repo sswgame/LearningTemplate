@@ -324,7 +324,8 @@ namespace sw
 
     void SkeletalAnimatorComponent::refreshReloadedClips()
     {
-        if ( hasBegunPlay() == false || _bClipsPending == SW_TRUE || _clipReload.takeChanged() == false )
+        const bool bClipsLoaded = hasBegunPlay() && _bClipsPending != SW_TRUE;
+        if ( bClipsLoaded == false || _clipReload.takeChanged() == false )
             return;
         setAnimationSetPath( string( _animationSetPath.path() ) ); // 같은 셋을 다시 건다 — 표가 공유 캐시의 새 판을 받고 빌린 포인터를 모두 다시 짓는다
     }
@@ -1706,7 +1707,8 @@ namespace sw
         // 비어 있는 슬롯 · 재생할 것이 없는 연결 그래프는 얹을 포즈가 없다 — 기준 포즈를 덮어 쓰지 않는다.
         const bool    bLinkedPose = layer._pLinkedGraph != nullptr && layer._pLinkedGraph->_player.getPlayer().getCurrentPlayable() != nullptr;
         const float32 weight      = layer.computeAppliedWeight(); // LOD 로 다 꺼진 레이어는 샘플하지 않는다
-        if ( ( layer._clip == nullptr && bLinkedPose == false ) || weight <= 0.0f )
+        const bool    bNoPose     = layer._clip == nullptr && bLinkedPose == false;
+        if ( bNoPose || weight <= 0.0f )
         {
             layer._history.invalidate(); // 얹지 않은 프레임이다 — 다시 켰을 때 옛 레이어 포즈에서 출발하지 않는다
             return;

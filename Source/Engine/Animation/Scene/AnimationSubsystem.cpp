@@ -438,7 +438,8 @@ namespace sw
             // 단계 n(1 부터)은 마스크 n - 1 이다 — 메시 LOD n 이 단계 n 이다(예전 `min( n, 단계 수 - 1 )` 은 마지막 본 단계에 닿지 못했다).
             const optional<uint32> meshLODIndex  = pClient->findMeshLODIndex();
             const uint32           boneMaskCount = pClient->getBoneLODMaskCount();
-            if ( state._bVisible == SW_TRUE && boneMaskCount > 0 && meshLODIndex.has_value() )
+            const bool             bHasBoneLOD   = boneMaskCount > 0 && meshLODIndex.has_value();
+            if ( state._bVisible == SW_TRUE && bHasBoneLOD )
                 state._boneLODLevel = static_cast<uint8>( MathUtil::min( *meshLODIndex, boneMaskCount ) );
             // 예산은 보이는 것만 센다 — 화면 밖은 포즈를 만들지 않거나(0), 판정 캐릭터(`AlwaysTickPoseAndRefreshBones`)라 예산에 밀리면 안 된다.
             if ( state._bVisible == SW_TRUE )
@@ -771,7 +772,8 @@ namespace sw
         if ( bReplaced )
             return;
         updateLOD();
-        if ( _bOrderDirty == SW_TRUE || ( _componentAll.getSkeletalMeshCount() == 0 && _skeletalMeshList.getCount() > 0 ) )
+        const bool bComponentsMissing = _componentAll.getSkeletalMeshCount() == 0 && _skeletalMeshList.getCount() > 0;
+        if ( _bOrderDirty == SW_TRUE || bComponentsMissing )
             rebuildComponents();
         ++_frameIndex;
         if ( deltaSeconds > 0.0f )

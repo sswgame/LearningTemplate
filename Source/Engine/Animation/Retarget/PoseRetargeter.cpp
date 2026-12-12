@@ -408,7 +408,8 @@ namespace sw
         const bool             bBaked = pCodec != nullptr && retargeter.initialize( profile, sourceSkeleton, targetSkeleton, nullptr ) &&
                             bakeClip( key, retargeter, sourceClip, sourceSkeleton, targetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{}, baked );
         const optional<AbsolutePath> clipFile = AbsolutePath::tryMake( outClipPath );
-        if ( clipFile.has_value() == false || bBaked == false || baked.saveToFile( *clipFile ) == false )
+        const bool                   bCanSave = clipFile.has_value() && bBaked;
+        if ( bCanSave == false || baked.saveToFile( *clipFile ) == false )
         {
             SW_LOG_ERROR_ID( "PoseRetargeter.RetargetBakeCouldNot2", "Retarget bake: '%#' could not be baked to '%#'", sourceClipPath, outClipPath );
             return false;

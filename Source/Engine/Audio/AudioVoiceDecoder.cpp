@@ -23,8 +23,9 @@ namespace sw
                 vector<uint8> bytes;
                 AudioPCM      pcm;
                 AudioClipData clip;
-                if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false || AudioPCM::decode( assetID.view(), bytes.data(), bytes.size(), pcm ) == false ||
-                     AudioClipData::convertPCM( pcm, clip ) == false )
+                if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
+                    return false;
+                if ( AudioPCM::decode( assetID.view(), bytes.data(), bytes.size(), pcm ) == false || AudioClipData::convertPCM( pcm, clip ) == false )
                     return false;
                 clip.copyMonoSamples( outListSample );
                 outSampleRate = clip._sampleRate;

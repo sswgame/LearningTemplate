@@ -325,8 +325,9 @@ namespace sw
         const string  trackPath = VisemeTrack::makePathForAudio( audioPath ); // `voice/` 밖의 소리는 트랙이 없다
         const AssetID trackID{ trackPath };
         VisemeTrack   track;
-        bool          bStarted = false;
-        if ( trackPath.empty() == false && AssetIO::hasAsset( trackID ) && track.loadFromAsset( trackID ) )
+        bool          bStarted     = false;
+        const bool    bTrackExists = trackPath.empty() == false && AssetIO::hasAsset( trackID );
+        if ( bTrackExists && track.loadFromAsset( trackID ) )
         {
             speakTrack( track );
             bStarted = true;
@@ -601,8 +602,11 @@ namespace sw
         const bool           bSameWeights = _wrinkleWeights._maskA == _pushedWrinkleWeights._maskA && _wrinkleWeights._maskB == _pushedWrinkleWeights._maskB;
         const bool           bNoWrinkle   = _wrinkleWeights._maskA == noWrinkle._maskA && _wrinkleWeights._maskB == noWrinkle._maskB;
         // 값이 같아도 인스턴스가 갈렸으면(외형을 다시 조립했다) 새 인스턴스에는 아직 넣지 않았다. 주름이 없으면 새 인스턴스에 넣을 것도 없다.
-        if ( bSameWeights && ( bNoWrinkle || _pushedWrinkleInstance.lock() == skeletalMesh.getMaterialInstance() ) )
-            return;
+        if ( bSameWeights )
+        {
+            if ( bNoWrinkle || _pushedWrinkleInstance.lock() == skeletalMesh.getMaterialInstance() )
+                return;
+        }
         // 외형의 표면 상태(`CharacterSurfaceBinding::acquireInstance`)와 같은 인스턴스를 나눈다 — 있으면 그것, 없으면 메시 머티리얼로 하나 만든다.
         // 메시 컴포넌트는 머티리얼 하나다(구간 머티리얼이 없다) — 얼굴이 따로 머티리얼이면 따로 메시 컴포넌트이고, 그 메시가 이 컴포넌트가 모프를 모는 얼굴 메시다.
         shared_ptr<MaterialInstance> instance = skeletalMesh.getMaterialInstance();

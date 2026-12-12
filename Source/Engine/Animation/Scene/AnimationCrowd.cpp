@@ -398,7 +398,8 @@ namespace sw
         SW_PROFILE_SCOPE( "Task.Animation.bakeVertexAnimation" );
         const bool bCookedBinaryFound = _cookedPath.empty() == false && AssetIO::hasAsset( AssetID{ _cookedPath } ) && _animation->loadFromAsset( AssetID{ _cookedPath } );
         // 쿠킹본은 같은 조건(정점 수 · 루트 묶기)일 때만 쓴다 — 아니면 베이크한다.
-        if ( bCookedBinaryFound && _animation->_vertexCount == _skinMesh->getVertexCount() && _animation->_bAnchorRootMotion == _bAnchorRootMotion )
+        const bool bCookedUsable = bCookedBinaryFound && _animation->_vertexCount == _skinMesh->getVertexCount() && _animation->_bAnchorRootMotion == _bAnchorRootMotion;
+        if ( bCookedUsable )
             _bReady = SW_TRUE;
         else
             _bReady = MeshVertexAnimationBaker::bake( *_skinMesh, *_skeleton, *_clip, _framesPerSecond, _bAnchorRootMotion == SW_TRUE, *_animation ) ? SW_TRUE : SW_FALSE;
@@ -407,7 +408,8 @@ namespace sw
     shared_ptr<Mesh> AnimationCrowd::findVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
                                                               bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath )
     {
-        if ( sourceMesh == nullptr || skeleton == nullptr || clip == nullptr || skinningMethod != SkinningMethod::Linear )
+        const bool bHasSource = sourceMesh != nullptr && skeleton != nullptr && clip != nullptr;
+        if ( bHasSource == false || skinningMethod != SkinningMethod::Linear )
             return nullptr;
         AnimationCrowdBucketKey key{};
         key._pSkeleton               = skeleton.get();

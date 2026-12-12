@@ -301,10 +301,11 @@ namespace sw
         // 짓기는 게임 스레드에서만 한다 - 머티리얼 인스턴스와 프리미티브 레지스트리를 만진다. 비동기 씬 로드는 이 함수를 워커에서 부르고(`Component::onPostLoad`),
         // 예전에는 거기서 지어 공유 머티리얼을 다른 스레드가 쓰는 중에 읽다 경합 감지로 죽었다. 워커면 씬 프레임(틱 뒤)으로 미룬다 - 편집 모드에서도 돈다
         // (`onBeginPlay` 로 넘기면 편집 모드에서는 오지 않아 폴리지가 없었다). 그때는 씬이 다 섰으므로 지형이 뒤에 생기는 로드 순서에서도 한 번에 지형 위다.
-        const TaskSubsystem*     pTaskManager = engine::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
-        GameObject*              pOwner       = getOwner();
-        const GameObjectManager* pManager     = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        if ( pTaskManager != nullptr && pTaskManager->isMainThread() == false && pManager != nullptr )
+        const TaskSubsystem*     pTaskManager   = engine::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
+        GameObject*              pOwner         = getOwner();
+        const GameObjectManager* pManager       = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const bool               bOffMainThread = pTaskManager != nullptr && pTaskManager->isMainThread() == false;
+        if ( bOffMainThread && pManager != nullptr )
         {
             pManager->deferPostTickOnComponent( *this, []( FoliageComponent& foliage )
             { foliage.rebuildFoliage(); } );
@@ -781,8 +782,9 @@ namespace sw
             LayerMaterials& materials = _listLayerMaterial[layerIndex];
             for ( size_t meshIndex = 0; meshIndex < listMesh.size() && meshIndex < materials._listMeshImpostor.size(); ++meshIndex )
             {
-                const Mesh* pMesh = listMesh[meshIndex].get();
-                if ( pMesh == nullptr || pMesh->hasImpostor() == false || materials._listMeshImpostor[meshIndex] != nullptr )
+                const Mesh* pMesh        = listMesh[meshIndex].get();
+                const bool  bHasImpostor = pMesh != nullptr && pMesh->hasImpostor();
+                if ( bHasImpostor == false || materials._listMeshImpostor[meshIndex] != nullptr )
                     continue;
                 materials._listImpostorCard[meshIndex] = Internal::makeImpostorCard( pMesh->getImpostor() );
                 if ( materials._listImpostorCard[meshIndex] != nullptr )

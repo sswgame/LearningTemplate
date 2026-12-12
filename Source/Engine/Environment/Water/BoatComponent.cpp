@@ -157,8 +157,9 @@ namespace sw
         const float3  drag          = ( right * ( _waterDrag._x * sideSpeed ) + up * ( _waterDrag._y * upSpeed ) + forward * ( _waterDrag._z * forwardSpeed ) ) * ( -submergedRatio );
 
         // 추진: 노 · 엔진은 조타 입력 그대로, 돛은 편 만큼(양수만) 겉보기 바람을 받는다.
-        float32 thrust = _engineThrust * _input._throttle * submergedRatio;
-        if ( _sailArea > 0.0f && _input._throttle > 0.0f && _sailEfficiency._listKey.empty() == false )
+        float32    thrust    = _engineThrust * _input._throttle * submergedRatio;
+        const bool bSailOpen = _sailArea > 0.0f && _input._throttle > 0.0f;
+        if ( bSailOpen && _sailEfficiency._listKey.empty() == false )
         {
             WindSettings wind;
             (void)WindComponent::findWind( *pManager, wind ); // 바람 컴포넌트가 없으면 식생과 같은 엔진 기본 바람이다(WindSettings)
