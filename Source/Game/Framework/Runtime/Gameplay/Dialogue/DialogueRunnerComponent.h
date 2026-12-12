@@ -85,7 +85,7 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( DialogueRunnerComponent );
-        /** @brief 대화 진행(상태 · 노드 · 진행 번호)을 코덱 상태 바이트로도 싣습니다(`io.reflected`). */
+        /** @brief 대화 진행(상태 · 노드 · 진행 번호)을 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
         PROPERTY( Category = "Dialogue", DisplayName = "Graph", Tooltip = "Dialogue graph asset" )

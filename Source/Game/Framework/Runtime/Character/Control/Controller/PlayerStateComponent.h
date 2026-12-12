@@ -34,7 +34,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        /** @brief 진행 플래그를 코덱 상태 바이트로도 싣습니다(`io.reflected`, 플래그는 제 값 코덱 `GameFlags::serializeState`). */
+        /** @brief 진행 플래그를 코덱 상태 바이트로만 싣습니다(`io.reflected`, 플래그는 제 값 코덱 `GameFlags::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
 
         PlayerStateComponent();

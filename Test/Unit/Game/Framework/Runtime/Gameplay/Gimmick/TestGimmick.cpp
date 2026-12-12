@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -915,7 +916,10 @@ namespace
     };
 } // namespace
 
-/** @brief [GimmickTest] 체크포인트를 잡은 뒤 뜬 오브젝트 상태(스냅샷)를 다시 세우면 `restoreCheckpoint` 가 처음 상태가 아니라 기록과 같은 체크포인트로 돌아간다 */
+/**
+ * @brief [GimmickTest] 체크포인트를 잡은 뒤 뜬 오브젝트 상태(스냅샷)와 상태 바이트를 다시 세우면 `restoreCheckpoint` 가 처음 상태가 아니라 기록과 같은 체크포인트로 돌아간다
+ * @details 기믹은 상태 바이트 뿌리라 RuntimeState 칸(체크포인트)은 상태 바이트만 싣는다. 스냅샷 경로(`GameStateSnapshot`)처럼 둘을 함께 뜬다.
+ */
 SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
 {
     GimmickCheckpointRig record( true );
@@ -928,11 +932,15 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
     GameObject* const      pRecordOwner = record._pGimmick->getOwner();
     const expected<string> state        = ObjectStateSerializer::save( pRecordOwner, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
     SW_REQUIRE_TRUE( state.has_value() );
+    vector<uint8> componentState;
+    ComponentStateCodec::captureObject( *pRecordOwner, componentState );
+    SW_REQUIRE_TRUE( componentState.empty() == false );
 
     GimmickCheckpointRig restored( false );
     GameObject*          pRestoredOwner = restored._manager.findGameObjectByName( hashed_string( GimmickCheckpointRig::kOwnerName ) );
     SW_REQUIRE_NOT_NULL( pRestoredOwner );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestoredOwner, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
+    ComponentStateCodec::restoreObject( *pRestoredOwner, componentState ); // 시작 전이라 기믹이 들고 있다가 시작할 때 연다
     restored._manager.beginPlay();
     GimmickComponent* pRestored = pRestoredOwner->getComponent<GimmickComponent>();
     SW_REQUIRE_TRUE( pRestored != nullptr && pRestored->getCircuit().isBuilt() );
