@@ -98,13 +98,20 @@ namespace
         }
         bool relayRemotePush( const OnlinePushRelay& /*relay*/ ) override { return false; }
 
-        void answer( uint64 serverID )
+        /** @brief 맨 앞 찾기에 서버 @p serverID 로 답합니다(0 이면 접속해 있지 않음). */
+        void answer( uint64 serverID ) { answerWith( serverID, serverID == 0 ? ReadResult::Missing : ReadResult::Read ); }
+        /** @brief 맨 앞 찾기를 실패(캐시 장애)로 답합니다. */
+        void fail() { answerWith( 0, ReadResult::Invalid ); }
+
+    private:
+        void answerWith( uint64 serverID, ReadResult read )
         {
             const Find find = _listFind.front();
             _listFind.erase( _listFind.begin() );
             AccountPresenceResult result;
             result._requestID = find._requestID;
             result._serverID  = serverID;
+            result._read      = read;
             find._onFound( result );
         }
 
@@ -623,7 +630,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelMessagesCrossServers )
     SW_EXPECT_TRUE( rigB.takeDeliveries().empty() );
 }
 
-/** @brief [ChatLogicTest] 서버 둘의 귓속말: 접속 상태로 서버를 찾아 그 서버로 보낸다. 없거나 그사이 이 서버를 떠났으면 TargetOffline 이고, 받는 서버의 차단은 보낸 쪽에 드러나지 않는다 */
+/** @brief [ChatLogicTest] 서버 둘의 귓속말: 접속 상태로 서버를 찾아 그 서버로 보낸다. 없거나 그사이 이 서버를 떠났으면 TargetOffline, 찾기 실패는 kUnavailable 이고, 받는 서버의 차단은 보낸 쪽에 드러나지 않는다 */
 SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
 {
     MemoryServiceDatabase database;
@@ -653,6 +660,10 @@ SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
     rigA.poll();
     rigA._presence.answer( kServerA );
     SW_EXPECT_TRUE( rigA.take( 3 )._result == ChatResult::TargetOffline );
+    rigA._service.sendWhisper( kAlice, kBob, "cache down", kNow, 5 );
+    rigA.poll();
+    rigA._presence.fail(); // 찾기 실패는 TargetOffline 이 아니다 — 받는 사람이 있는지 모른다
+    SW_EXPECT_TRUE( rigA.take( 5 )._result.hasError( OnlineError::kUnavailable ) );
 
     rigB._policy._listBlocked.push_back( make_pair( kBob, kAlice ) );
     rigA._service.sendWhisper( kAlice, kBob, "blocked", kNow, 4 );

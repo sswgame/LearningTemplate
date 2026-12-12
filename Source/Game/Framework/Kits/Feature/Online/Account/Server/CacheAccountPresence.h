@@ -128,7 +128,7 @@ namespace sw
     private:
         PendingRequestTable<uint64, AccountPresenceResult> _lookupTable;          ///< 부른 쪽에 준 번호 → 찾기(주인 몫의 번호가 주인이다)
         unordered_map<AccountID, AccountIdentity>          _mapAccountToIdentity; ///< 이 프로세스에 접속한 계정이다
-        vector<uint64>                                     _listDeferredLookup;   ///< 캐시 없이 끝난 찾기이다. 맡긴 함수 안에서 부르지 않고 다음 `tick` 에 알린다
+        vector<AccountPresenceResult>                      _listDeferredLookup;   ///< 캐시 없이 끝난 찾기와 그 답이다. 맡긴 함수 안에서 부르지 않고 다음 `tick` 에 알린다
         CacheAccountPresenceConfig                         _settings;
         OnlineServiceHost*                                 _pHost;
         const OnlinePushRelayLog*                          _pRelayLog;  ///< `attach` 가 받은 중계 거절 기록이다. 붙은 동안만 쓴다

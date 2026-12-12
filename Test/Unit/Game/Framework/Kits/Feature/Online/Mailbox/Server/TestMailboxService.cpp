@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxService.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
@@ -161,6 +162,45 @@ namespace
             _listAccount.push_back( accountID );
             return true;
         }
+    };
+
+    /** @brief 계정 찾기를 들고 있다가 테스트가 답하는 접속 상태입니다(서버 여러 대 구성). */
+    class FakeMailPresence final : public AccountPresence
+    {
+    public:
+        size_t getPendingCount() const { return _listFind.size(); }
+
+        uint64 submitFindByDisplayName( string_view /*displayName*/, const AccountPresenceDelegate& /*onFound*/, const Subscription& /*owner*/ ) override { return 0; }
+        uint64 submitFindByAccount( AccountID /*accountID*/, const AccountPresenceDelegate& onFound, const Subscription& /*owner*/ ) override
+        {
+            _listFind.push_back( PendingFind{ onFound, ++_lastRequestID } );
+            return _lastRequestID;
+        }
+        bool relayRemotePush( const OnlinePushRelay& /*relay*/ ) override { return false; }
+
+        /** @brief 맨 앞 찾기에 @p read 로 답합니다. 계정 id 는 실제 구현처럼 접속해 있을 때만 싣는다. */
+        void answerFront( ReadResult read )
+        {
+            const PendingFind find = _listFind.front();
+            _listFind.erase( _listFind.begin() );
+            AccountPresenceResult result;
+            result._requestID = find._requestID;
+            result._read      = read;
+            find._onFound( result );
+        }
+
+    protected:
+        void releaseSubscription( uint64 /*id*/ ) override {}
+
+    private:
+        struct PendingFind
+        {
+            AccountPresenceDelegate _onFound;
+            uint64                  _requestID;
+        };
+
+        vector<PendingFind> _listFind{};
+        uint64              _lastRequestID{ 0 };
     };
 } // namespace
 
@@ -408,6 +448,34 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
     rig.update( kNow + Duration::fromMilliseconds( 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._listAccount.size() );
     SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[0] );
+}
+
+/**
+ * @brief [MailboxServiceTest] 서버 여러 대: 어느 서버에도 접속하지 않았거나 찾기가 실패하면 받는 계정으로 기기 푸시가 간다
+ * @details 변이: 찾기 결과의 계정 id(접속해 있지 않으면 0)로 푸시하면 0 이라 아무것도 보내지 않아 진다.
+ */
+SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushAfterPresenceLookup )
+{
+    FakeOfflinePush    offlinePush;
+    FakeMailPresence   presence;
+    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
+    settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
+    settings._pOfflinePush           = &offlinePush;
+    settings._pPresence              = &presence;
+    MailboxFixture rig( settings, false );
+    (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
+    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), presence.getPendingCount() );
+    presence.answerFront( ReadResult::Missing );
+    SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._listAccount.size() );
+    SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[0] );
+
+    (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.b" );
+    rig.update( kNow + Duration::fromMilliseconds( 20 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), presence.getPendingCount() );
+    presence.answerFront( ReadResult::Invalid ); // 접속 여부를 모르면 기기 푸시로 알린다
+    SW_REQUIRE_EQUAL( size_t( 2 ), offlinePush._listAccount.size() );
+    SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[1] );
 }
 
 /** @brief [MailboxServiceTest] 지표: 업무 결과와 공통 범주를 메서드마다 한 표에 센다 */

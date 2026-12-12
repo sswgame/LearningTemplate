@@ -173,7 +173,7 @@ namespace sw
         const uint64 lookupID = openLookup( onFound, ownerID );
         if ( _pHost == nullptr )
         {
-            _listDeferredLookup.push_back( lookupID );
+            _listDeferredLookup.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, ReadResult::Invalid } ); // 캐시에 붙지 않아 접속 여부를 모른다
             return lookupID;
         }
         submitCache( CacheRequest::makeGet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( displayName ) }.view() ), [this, lookupID, nameKey = StringUtil::toLower( displayName )]( const CacheReply& reply )
@@ -192,7 +192,9 @@ namespace sw
         const uint64 lookupID = openLookup( onFound, ownerID );
         if ( _pHost == nullptr || accountID == kInvalidAccountID )
         {
-            _listDeferredLookup.push_back( lookupID );
+            // 없는 계정은 접속해 있지 않다. 캐시에 붙지 않았으면 접속 여부를 모른다
+            const ReadResult read = accountID == kInvalidAccountID ? ReadResult::Missing : ReadResult::Invalid;
+            _listDeferredLookup.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, read } );
             return lookupID;
         }
         submitCache( CacheRequest::makeGet( PresenceAccountKey{ accountID }.view() ), [this, lookupID, accountID]( const CacheReply& reply )
@@ -248,19 +250,20 @@ namespace sw
 
     void CacheAccountPresence::finishFindName( uint64 lookupID, const string& nameKey, const CacheReply& reply )
     {
-        AccountPresenceResult found{ AccountIdentity{}, lookupID, 0 };
-        if ( reply._result == ServiceStoreResult::Ok )
+        // 캐시 장애 · 깨진 값은 Invalid 로 답한다. "접속 안 함" 으로 접으면 부르는 쪽이 상대 없음으로 답한다
+        const ReadResult               absent = reply._result == ServiceStoreResult::NotFound ? ReadResult::Missing : ReadResult::Invalid;
+        AccountPresenceResult          found{ AccountIdentity{}, lookupID, 0, absent };
+        CacheAccountPresenceNameRecord record;
+        if ( reply._result == ServiceStoreResult::Ok && CacheRecordTable<CacheAccountPresenceNameRecord>{}.decode( reply, record ) )
         {
-            CacheAccountPresenceNameRecord record;
-            // 해시는 같지만 다른 이름이면 없는 것으로 본다.
-            const bool bNameMatchesLookup = CacheRecordTable<CacheAccountPresenceNameRecord>{}.decode( reply, record ) && StringUtil::toLower( record._displayName.c_str() ) == nameKey;
-            if ( bNameMatchesLookup )
+            found._read = ReadResult::Missing; // 해시는 같지만 다른 이름이면 없는 것으로 본다
+            if ( StringUtil::toLower( record._displayName.c_str() ) == nameKey )
             {
                 AccountIdentity identity;
                 identity._accountID   = record._accountID;
                 identity._bGuest      = record._bGuest;
                 identity._displayName = std::move( record._displayName );
-                found                 = AccountPresenceResult{ std::move( identity ), lookupID, record._serverID };
+                found                 = AccountPresenceResult{ std::move( identity ), lookupID, record._serverID, ReadResult::Read };
             }
         }
         (void)_lookupTable.answer( lookupID, found ); // 모르는 번호는 주인이 몫을 놓은 찾기다
@@ -268,12 +271,15 @@ namespace sw
 
     void CacheAccountPresence::finishFindAccount( uint64 lookupID, AccountID accountID, const CacheReply& reply )
     {
-        AccountPresenceResult found{ AccountIdentity{}, lookupID, 0 };
+        // 캐시 장애 · 깨진 값은 Invalid 로 답한다. "접속 안 함" 으로 접으면 귓속말 · 초대가 상대 없음으로 끝나고 매칭 유예가 파티에서 뺀다
+        const ReadResult      absent = reply._result == ServiceStoreResult::NotFound ? ReadResult::Missing : ReadResult::Invalid;
+        AccountPresenceResult found{ AccountIdentity{}, lookupID, 0, absent };
         uint64                serverID = 0;
         if ( CacheValue::readID( reply, serverID ) )
         {
             found._identity._accountID = accountID;
             found._serverID            = serverID;
+            found._read                = ReadResult::Read;
         }
         (void)_lookupTable.answer( lookupID, found ); // 모르는 번호는 주인이 몫을 놓은 찾기다
     }
@@ -281,11 +287,11 @@ namespace sw
     void CacheAccountPresence::deliverDeferred()
     {
         // 델리게이트 안에서 다시 찾기를 맡길 수 있다. 그래서 지금 목록을 분리한 뒤 답한다.
-        const vector<uint64> listLookup = std::move( _listDeferredLookup );
+        const vector<AccountPresenceResult> listLookup = std::move( _listDeferredLookup );
         _listDeferredLookup.clear();
-        for ( const uint64 lookupID : listLookup )
+        for ( const AccountPresenceResult& result : listLookup )
         {
-            (void)_lookupTable.answer( lookupID, AccountPresenceResult{ AccountIdentity{}, lookupID, 0 } ); // 모르는 번호는 주인이 몫을 놓은 찾기다
+            (void)_lookupTable.answer( result._requestID, result ); // 모르는 번호는 주인이 몫을 놓은 찾기다
         }
     }
 

@@ -10,6 +10,7 @@
  *          언리얼 `IOnlinePresence::QueryPresence`(사용자 id 에서 상태, 완료 델리게이트)와 Nakama status registry 에 해당한다.
  */
 #pragma once
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -24,14 +25,19 @@
 
 namespace sw
 {
-    /** @brief 찾은 결과 하나입니다. 접속해 있지 않으면 `_serverID` 가 0 입니다. */
+    /**
+     * @brief 찾은 결과 하나입니다. `_read` 가 Read 면 접속해 있고, Missing 이면 접속해 있지 않으며, Invalid 면 찾지 못했다(캐시 장애 · 깨진 값이라 접속 여부를 모른다).
+     * @details 부르는 쪽은 `isLookupFailed` 를 먼저 본다. 찾기 실패를 "접속 안 함" 으로 접으면 캐시 장애가 상대 없음 · 파티 추방으로 보인다.
+     */
     struct AccountPresenceResult
     {
-        AccountIdentity _identity{}; ///< 이름으로 찾았으면 공개 신원, 계정 id 로 찾았으면 계정 id 만(못 찾았으면 계정 id 0)
+        AccountIdentity _identity{}; ///< 이름으로 찾았으면 공개 신원, 계정 id 로 찾았으면 계정 id 만(접속해 있지 않거나 실패면 계정 id 0)
         uint64          _requestID{ 0 };
-        uint64          _serverID{ 0 }; ///< 그 계정이 붙어 있는 서버(이 서버일 수도 있다)
+        uint64          _serverID{ 0 };               ///< 그 계정이 붙어 있는 서버(이 서버일 수도 있다)
+        ReadResult      _read{ ReadResult::Invalid }; ///< 채우지 않은 결과는 실패다 — Read(0) 가 기본이면 빠뜨린 칸이 "접속" 이 된다
 
-        bool isOnline() const { return _serverID != 0; }
+        bool isOnline() const { return _read == ReadResult::Read; }
+        bool isLookupFailed() const { return _read == ReadResult::Invalid; }
     };
 
     using AccountPresenceDelegate = Delegate<void( const AccountPresenceResult& )>;
