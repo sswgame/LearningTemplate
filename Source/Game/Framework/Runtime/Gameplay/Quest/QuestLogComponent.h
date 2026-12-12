@@ -43,7 +43,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( QuestLogComponent );
 
-        /** @brief 일지를 코덱 상태 바이트로도 싣습니다(`io.reflected`). */
+        /** @brief 일지를 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
         QuestLogComponent();

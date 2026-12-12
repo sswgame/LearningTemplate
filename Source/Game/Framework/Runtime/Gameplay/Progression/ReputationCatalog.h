@@ -15,6 +15,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -26,7 +27,6 @@ namespace sw
 {
     class Archive;
     class ValidationContext;
-    class XMLElementReadResult;
     class XMLNode;
 
     /** @brief 단계 하나입니다. 값이 `_minValue` 이상이면 이 단계입니다. */

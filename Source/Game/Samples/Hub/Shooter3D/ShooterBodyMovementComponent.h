@@ -118,7 +118,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        /** @brief 적의 몸은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 적의 코덱 바이트에도 싣는다(`ShooterEnemyComponent::serializeState`). */
+        /** @brief 자기 코덱이 없고 상태 칸은 같은 오브젝트 주인의 코덱 바이트에만 실린다(`ShooterEnemyComponent::serializeState` · `ShooterPlayerComponent::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
 
         ShooterBodyMovementComponent();

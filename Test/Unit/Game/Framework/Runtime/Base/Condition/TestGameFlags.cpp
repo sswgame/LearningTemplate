@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Framework/TestStateSamples.h"
 
 #include <limits>
 
@@ -30,6 +31,14 @@ namespace
             return ConditionExpr::compile( text, "test", expr, GameFlags::makeNameResolver() ) && flags.evaluate( expr );
         }
     };
+
+    /** @brief 상태 칸 전수 테스트의 견본입니다. 빈 플래그의 바이트는 수 칸뿐이라 뒤집으면 없는 항목을 읽어, 플래그 하나를 켠다. */
+    void fillGameFlagsSample( void* pValue )
+    {
+        static_cast<GameFlags*>( pValue )->setFlag( test::declareTestFlag( "Test.StateSample.Flag" ), 1 );
+    }
+
+    SW_TEST_STATE_SAMPLE( GameFlags, "GameFlags", &fillGameFlagsSample );
 } // namespace
 
 /** @brief [GameFlagsTest] 값 0 은 없는 것이다. 리비전은 값이 실제로 바뀔 때만 오른다. 더하기는 int32 범위에서 멈춘다 */

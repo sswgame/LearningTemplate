@@ -81,7 +81,7 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CameraDirectorComponent );
-        /** @brief 고른 프리셋 · 켜진 상황을 코덱 상태 바이트로도 싣습니다(`io.reflected`). 디렉터 스택은 손 본문이다. */
+        /** @brief 고른 프리셋 · 켜진 상황을 코덱 상태 바이트로만 싣습니다(`io.reflected`). 디렉터 스택은 손 본문이다. */
         static constexpr bool kStateBytesRoot = true;
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 대상이 앞 그룹에서 움직인 뒤 입력을 읽고, 포즈는 틱 뒤에 쓴다. 뷰 타깃으로 읽는 매니저(PostUpdate)보다 앞 그룹이다.

@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WalletComponent );
 
-        /** @brief 지갑을 코덱 상태 바이트로도 싣습니다(`io.reflected`). */
+        /** @brief 지갑을 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
         WalletComponent();

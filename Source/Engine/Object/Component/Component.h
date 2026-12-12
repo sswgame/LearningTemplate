@@ -352,10 +352,11 @@ namespace sw
          */
         static constexpr bool kTickReadSafe = false;
         /**
-         * @brief RuntimeState 칸을 상태 바이트(`StateIO::reflected` · `reflectedAs`)로도 싣는 형식이면 true 입니다. 상태 바이트의 루트가 되는 기반이 같은 이름으로 가립니다.
+         * @brief RuntimeState 칸을 상태 바이트(`StateIO::reflected` · `reflectedAs`)로만 싣는 형식이면 true 입니다. 상태 바이트의 루트가 되는 기반이 같은 이름으로 가립니다.
          * @details 컴포넌트 칸은 보통 오브젝트 상태(`ObjectStateSerializer`)가 나르고 핸들은 저장 id 로 옮긴다. 상태 바이트는 핸들을 싣지 못해 칸 규칙이 다르다.
          *          그래서 이 표시가 없는 컴포넌트로 `reflected` · `reflectedAs` 를 부르면 컴파일이 진다(StateIO.h). 표시는 `TypeMetadata::_bStateBytesRoot` 로 형식 정보에도 실려
-         *          전수 테스트가 상태 바이트로 오는 컴포넌트를 이것으로 고른다.
+         *          전수 테스트가 상태 바이트로 오는 컴포넌트를 이것으로 고른다. 표시를 켠 형식의 RuntimeState 칸은 오브젝트 상태가 싣지 않으므로(`PropertySerializer::shouldSerializeProperty`)
+         *          자기 상태 코덱(`serializeState`)이나 그 칸을 함께 싣는 다른 컴포넌트의 코덱이 있어야 한다.
          */
         static constexpr bool kStateBytesRoot = false;
         /**

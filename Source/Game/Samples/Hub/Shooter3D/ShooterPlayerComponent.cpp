@@ -313,6 +313,10 @@ namespace sw
     void ShooterPlayerComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );
+        // 몸 이동은 자기 코덱이 없고 오브젝트 상태도 그 상태 칸을 싣지 않는다(상태 바이트 뿌리) — 적처럼 주인의 바이트에 함께 싣는다.
+        ShooterBodyMovementComponent* pMovement = findMovement();
+        if ( pMovement != nullptr )
+            io.reflected( *pMovement );
     }
 
     void ShooterPlayerComponent::despawnViews()
