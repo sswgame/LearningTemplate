@@ -514,8 +514,8 @@ namespace sw::editor
                 pDrawList->AddRectFilled( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
                 pDrawList->PushClipRect( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), true );
                 Internal::drawSelectionBand( state, *this, strip, top, bottom );
-                const bool bSectionDrag = state._dragItemID == itemID && state._dragTarget != EditorTimelineDragTarget::Keys;
-                if ( bSectionDrag && state._dragSectionIndex < listSection.size() )
+                const bool bSectionDragged = state._dragItemID == itemID && state._dragTarget != EditorTimelineDragTarget::Keys;
+                if ( bSectionDragged && state._dragSectionIndex < listSection.size() )
                     Internal::offsetSection( listSection[state._dragSectionIndex], state._dragTarget, state._dragDelta ); // 끄는 중이면 놓을 자리에 그린다
                 Internal::drawSections( *pDrawList, listSection, *this, strip, top, bottom );
                 source.drawRowGraph( row, EditorTimelineRowArea{ strip._left, top, strip._left + strip._width, bottom, _viewBegin, _viewEnd } );
