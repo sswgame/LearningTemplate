@@ -262,6 +262,11 @@ namespace sw
          * @details 원본 뿌리(`raw`)는 붙였어도 false 다. 콘텐츠라 낱개 파일 정책(`AssetIO`)을 따르고 팩에 굽힌다.
          */
         bool isMountedDiskDomainID( string_view assetID ) const;
+        /**
+         * @brief @p assetID 가 서버와 나누지 않는 id 면 true 입니다. 붙인 디스크 도메인이거나 원본 뿌리(`raw`, `findRootKind` 가 `Authored` 가 아님)입니다.
+         * @details 원본 뿌리는 개발 머신의 임포트 원본이라 서버가 갖지 않고, 그 id 를 바깥으로 내보내면 내부 폴더 구조가 드러난다.
+         */
+        [[nodiscard]] bool isLocalOnlyID( string_view assetID ) const { return isMountedDiskDomainID( assetID ) || findRootKind( assetID ) != ContentRootKind::Authored; }
         /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outListDomain 에 담습니다(먼저 비운다). 붙인 순서입니다. */
         void collectMountedDiskDomains( vector<string>& outListDomain ) const;
         /** @brief 붙인 디스크 도메인 목록의 세대입니다. 붙이고 뗄 때마다 오른다 — 목록으로 지은 표가 판정마다 목록을 복사해 견주지 않고 이 수만 견준다. */

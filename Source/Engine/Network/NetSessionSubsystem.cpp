@@ -1016,8 +1016,8 @@ namespace sw
         int32             sentCount  = 0;
         for ( const AssetDigestEntry& entry : listEntry )
         {
-            if ( assetPaths.isMountedDiskDomainID( entry._assetID ) )
-                continue; // 붙인 디스크 도메인(테스트 · 도구 작업 폴더)은 에셋 색인 밖이라 GUID 가 없고, 서버도 그 줄을 찾을 수 없다
+            if ( assetPaths.isLocalOnlyID( entry._assetID ) )
+                continue; // 붙인 디스크 도메인(테스트 · 도구 작업 폴더)은 GUID 가 없고 원본 뿌리(raw)는 서버가 갖지 않아, 서버가 그 줄을 찾을 수 없다
             const optional<AssetGUID> guid = AssetIndex::resolveGUID( entry._assetID );
             if ( guid.has_value() == false )
             {
