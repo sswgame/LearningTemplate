@@ -6,6 +6,7 @@
  *          서버가 토큰을 대조하므로(`ReceiptBuyerBinding::AccountToken`) 다리가 토큰을 빠뜨리면 결제는 됐는데 지급이 거절된다(`EconomyResult::BuyerTokenMissing`, 양쪽 로그가 원인을 말한다).
  *          토큰을 만드는 곳을 이 흐름 하나로 두어 게임 코드가 빠뜨릴 수 없게 한다 — 다리의 요청 구조체에 토큰이 필수로 온다.
  *          거절된 거래는 마치지 않는다 — 스토어가 다음 기동에 다시 내므로 맞는 계정으로 로그인했을 때 지급된다. 구글은 그대로 두면 3 일 뒤 환불된다.
+ *          이미 지급된 거래(`EconomyResult::AlreadyRedeemed`)는 마친다. 어느 계정이 다시 내도 더 받지 못하므로 열어 두면 다시 내기만 되풀이된다.
  *          외부 SDK 는 링크하지 않는다(`IPlatformServices` 와 같은 원칙). SDK 를 쥔 쪽(플랫폼 모듈)이 다리를 구현한다 — 언리얼 `IOnlinePurchase::Checkout`, 유니티 IAP 의 `SetObfuscatedAccountId` · `SetAppAccountToken` 자리다(기억에 의존).
  */
 #pragma once

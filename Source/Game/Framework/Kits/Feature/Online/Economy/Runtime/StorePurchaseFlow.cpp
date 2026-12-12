@@ -75,7 +75,10 @@ namespace sw
         finished._bRetryable  = bRetryable ? SW_TRUE : SW_FALSE;
         if ( result == EconomyResult::BuyerTokenMissing )
             SW_LOG_WARNING_ID( "StorePurchaseFlow.BuyerTokenMissing", "The store answer has no account token - the '%#' billing bridge must pass StoreBillingRequest::_buyerToken to the purchase (obfuscatedAccountId / appAccountToken)", _bridge.getStoreName() );
-        if ( result == EconomyResult::Ok || result == EconomyResult::ReceiptRefunded ) // 지급됐거나 돌려줄 것이 없다. 그 밖의 거절은 마치지 않아 맞는 계정이 다시 낼 수 있다
+        // 지급됐거나, 돌려줄 것이 없거나, 이 거래가 이미 지급됐다(AlreadyRedeemed — 어느 계정이 다시 내도 더 받지 못한다). 그 밖의 거절은 마치지 않아 맞는 계정이 다시 낼 수 있다.
+        // AlreadyRedeemed 를 열어 두면 스토어가 기동마다 같은 영수증을 다시 내고, 구글 소비형은 소비되지 않아 같은 상품을 다시 살 수 없다.
+        const bool bSpent = result == EconomyResult::Ok || result == EconomyResult::ReceiptRefunded || result == EconomyResult::AlreadyRedeemed;
+        if ( bSpent )
             _bridge.finishPurchase( finished._redeem._payload );
         notifyReport( finished );
     }
