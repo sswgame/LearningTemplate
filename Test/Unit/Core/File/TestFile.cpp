@@ -647,36 +647,42 @@ SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
 }
 
 /**
- * @brief [FileTest] 같은 없는 부모 폴더를 여러 스레드가 동시에 열고 만들어도 모두 성공한다 — 병렬 임포트 · 쿠킹이 같은 `_store` 폴더를 함께 만든다
+ * @brief [FileTest] 없는 부모 폴더를 여는 동안 다른 스레드가 그 폴더를 만들어도 열기는 성공한다 — 병렬 임포트 · 쿠킹이 같은 `_store` 폴더를 함께 만든다
  * @details 변이: `FileWriteTarget::open` 에서 열기 실패 뒤 조회가 평범한 폴더를 보면 한 번 더 열지 않고 바로 오류로 돌리면, 다른 스레드가 열기와 조회 사이에 만든 폴더를
- *          열 수 없는 항목으로 오판해 진다(`Import.assets` 의 `File.CreateDirectoryFailed`). 경합이라 판마다 시작을 맞춰 여러 번 돈다.
+ *          열 수 없는 항목으로 오판해 진다(`Import.assets` 의 `File.CreateDirectoryFailed`). 여는 스레드들이 쉬지 않고 열어, 만드는 순간이 판마다 누군가의 열기 안에 떨어진다.
  */
 SW_TEST_CASE( FileTest, ConcurrentWriteTargetsShareMissingParents )
 {
-    constexpr int32        kThreadCount = 8;
-    constexpr int32        kRoundCount  = 150;
+    constexpr int32        kOpenerCount = 6;
+    constexpr int32        kRoundCount  = 200;
     const sw::AbsolutePath root         = sw::test::makeScratchPath( "SwConcurrentParentsTest" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root ).has_value() );
     sw::atomic<int32> failCount{ 0 };
     for ( int32 round = 0; round < kRoundCount; ++round )
     {
-        sw::atomic<int32> readyCount{ 0 };
+        sw::atomic<int32> openCount{ 0 };
+        sw::atomic<bool>  bCreated{ false };
         {
             sw::vector<sw::thread> listThread;
-            for ( int32 index = 0; index < kThreadCount; ++index )
+            for ( int32 index = 0; index < kOpenerCount; ++index )
             {
-                listThread.emplace_back( sw::ThreadTestAccess::getKey(), [&root, &readyCount, &failCount]
+                listThread.emplace_back( sw::ThreadTestAccess::getKey(), [&root, &openCount, &bCreated, &failCount]
                 {
-                    readyCount.fetch_add( 1, std::memory_order_acq_rel );
-                    while ( readyCount.load( std::memory_order_acquire ) < kThreadCount )
+                    for ( bool bLast = false; bLast == false; )
                     {
-                        sw::ThreadUtil::yield(); // 모든 스레드가 같이 출발해야 경합이 난다
+                        bLast = bCreated.load( std::memory_order_acquire ); // 만든 뒤에 한 번 더 열고 끝낸다
+                        if ( sw::FileWriteTarget::open( root.join( "a/leaf.txt" ) ).has_value() == false )
+                            failCount.fetch_add( 1, std::memory_order_relaxed );
+                        openCount.fetch_add( 1, std::memory_order_release );
                     }
-                    sw::expected<sw::FileWriteTarget> target = sw::FileWriteTarget::open( root.join( "a/b/c/leaf.txt" ) );
-                    if ( target.has_value() == false || target->createMissingParents().has_value() == false )
-                        failCount.fetch_add( 1, std::memory_order_relaxed );
                 } );
             }
+            while ( openCount.load( std::memory_order_acquire ) < kOpenerCount * 4 )
+            {
+                sw::ThreadUtil::yield(); // 여는 스레드가 모두 돌기 시작한 뒤에 만든다
+            }
+            SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( root.join( "a" ) ).has_value() );
+            bCreated.store( true, std::memory_order_release );
         }
         SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( root.join( "a" ) ).has_value() ); // 다음 판에 다시 없는 부모에서 시작한다
     }
