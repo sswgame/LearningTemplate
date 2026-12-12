@@ -263,6 +263,49 @@ SW_TEST_CASE_F( CityReadStateTest, CityDeterminism )
 }
 
 /**
+ * @brief [CitySimulationTest] 결함: 허문 창고로 가던 수레를 지울 때 생산자의 일꾼 수를 내리지 않아, 창고를 다시 지어도 생산자가 수레를 다시는 내보내지 않았다
+ */
+SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
+{
+    constexpr const utf8* kCartCatalogXML = R"(<CityCatalog roadCost="1">
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDurationSeconds="30" immigrationIntervalSeconds="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelaySeconds="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
+  <Good id="grain" name="Grain"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" kind="Producer" goods="grain" productionSeconds="1" amount="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="100" size="1" cost="1"/>
+  <HouseLevel name="Hut" population="5"/>
+</CityCatalog>)";
+    sw::CityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCartCatalogXML, "CitySimulationTest" ) );
+    sw::Wallet wallet;
+    wallet.add( catalog.getRules()._currency, 100 );
+    sw::CitySimulation city;
+    SW_REQUIRE_TRUE( city.initialize( catalog, 6, 3, wallet ) );
+    SW_REQUIRE_EQUAL( 6, city.placeRoadLine( sw::int2{ 0, 0 }, sw::int2{ 5, 0 } ) );
+    SW_REQUIRE_TRUE( city.placeBuilding( "farm", 0, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "yard", 5, 1 ) == sw::CityPlaceResult::Ok );
+
+    // 첫 짐은 1 초에 나온다. 수레가 다섯 칸(2 초)을 가는 동안 창고를 허문다.
+    for ( int32 frame = 0; frame < 8 && city.getWalkers().empty(); ++frame )
+    {
+        (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
+    }
+    SW_REQUIRE_EQUAL( size_t( 1 ), city.getWalkers().size() );
+    SW_REQUIRE_TRUE( city.demolish( 5, 1 ) );
+    SW_EXPECT_EQUAL( 0, city.findBuildingAt( 0, 1 )->_activeWalkerCount );
+
+    SW_REQUIRE_TRUE( city.placeBuilding( "yard", 3, 1 ) == sw::CityPlaceResult::Ok );
+    for ( int32 frame = 0; frame < 40; ++frame )
+    {
+        (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
+    }
+    const sw::CityBuilding* pStorage = city.findBuildingAt( 3, 1 );
+    SW_REQUIRE_TRUE( pStorage != nullptr );
+    SW_EXPECT_TRUE( pStorage->_stock.getItemCount( sw::hashed_string( "grain" ) ) > 0 );
+}
+
+/**
  * @brief [CityReadStateTest] 결함: 타일의 건물 번호를 타일 수로만 막아 건물 목록의 범위 밖을 읽었고, 살아 있는데 정의가 없는 건물은 `_pDef` 를 바로 찔렀고, 격자 밖 건물은 `demolish` 가 범위 밖에 썼다. 거절하고 도시를 둔다
  */
 SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
