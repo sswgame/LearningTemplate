@@ -742,6 +742,13 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerProblemsAreReported )
     MaterialGraphCompileResult alpha;
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Wet", "Layer" ), alphaID, alpha ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( alpha, "BadLayerPin", "Wet" ) );
+
+    // 마스크 핀은 float 다. float3 를 이으면 HLSL 이 첫 칸만 남기는 대신 형식 오류다
+    string vectorMask = MaterialGraphTestUtil::makeNode( "Tint", "ColorParameter", {}, "Parameter=_tint,Default=1 0 0 1" );
+    vectorMask.append( MaterialGraphTestUtil::makeNode( "Dirt", "Layer", "Mask=Tint.RGB" ) );
+    MaterialGraphCompileResult vectorMaskResult;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileLayered( vectorMask, layerID, vectorMaskResult ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( vectorMaskResult, "TypeMismatch", "Dirt" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] Custom 노드는 `Inputs` 선언이 핀이 되고 `Body` 가 평가 함수 앞의 `sw_custom_<번호>( PixelContext context, 입력… )` 함수가 된다 */
