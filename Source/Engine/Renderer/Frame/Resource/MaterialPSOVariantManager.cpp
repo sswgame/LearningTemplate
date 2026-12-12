@@ -195,10 +195,10 @@ namespace sw
             {
                 const RenderGraphPassDesc& pass = listPass[passIndex];
                 // 앞 패스와 PSO 를 함께 쓰는 패스는 그 패스 차례에 이미 불렀다(같은 변형을 두 번 만들지 않는다).
-                if ( ( _listPassPSOOwner[passIndex] == pass._resolvedName ) == false || RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
+                if ( ( _listPassPSOOwner[passIndex] == pass._name ) == false || RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                     continue;
                 RHIPipelineStateHandle pso{ 0 };
-                if ( _pCache->findPipelinePassPSO( pass._resolvedName, pso ) && pso != nullptr )
+                if ( _pCache->findPipelinePassPSO( pass._name, pso ) && pso != nullptr )
                     fn( pso, pass._type, pass._resolvedMaterialFilter );
             }
         }

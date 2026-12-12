@@ -467,7 +467,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, RenderPassGroupsFollowTheNextOpener )
     {
         for ( const RenderGraphPassDesc& pass : forward.getGraphPass() )
         {
-            if ( string_view( pass._name ) == passName )
+            if ( pass._name == hashed_string( passName ) )
                 return pass._bSuspendRenderPass != SW_FALSE;
         }
         SW_EXPECT_TRUE_MSG( false, string( passName ).c_str() ); // 기준 파이프라인의 패스 이름이 바뀌었다
@@ -531,9 +531,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
     SW_EXPECT_EQUAL( string( "ForwardToonPipeline" ), toon.getDesc()._name );
     const vector<RenderGraphPassDesc>& listPass = toon.getGraphPass();
     SW_EXPECT_FALSE( VectorUtil::containsIf( listPass, []( const RenderGraphPassDesc& pass )
-    { return pass._name == "DepthOfField"; } ) );
+    { return pass._name == hashed_string( "DepthOfField" ); } ) );
     const RenderGraphPassDesc* pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
-    { return pass._name == "Present"; } );
+    { return pass._name == hashed_string( "Present" ); } );
     SW_REQUIRE_TRUE( pPresent != nullptr );
     // 부모가 나중에 더한 define(FXAA 등)은 물려받으니 개수가 아니라 지운 것 · 더한 것만 본다.
     for ( const utf8* pRemoved : { "SW_POST_BLOOM=1", "SW_POST_OUTLINE=1", "SW_POST_TONEMAP=1" } )
@@ -608,7 +608,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, TextListsMergeItemByItem )
     SW_REQUIRE_TRUE( forward2D.load( AssetID{ "engine/pipeline/forward2dpipeline.xml" }, SerializeFormat::XML ) );
     SW_EXPECT_EQUAL( size_t( 1 ), forward2D.getDesc()._listRenderFeatureRef.size() );
     const RenderGraphPassDesc* pPresent = VectorUtil::findIf( forward2D.getGraphPass(), []( const RenderGraphPassDesc& pass )
-    { return pass._name == "Present"; } );
+    { return pass._name == hashed_string( "Present" ); } );
     SW_REQUIRE_TRUE( pPresent != nullptr );
     SW_REQUIRE_EQUAL( size_t( 1 ), pPresent->_listPermutation.size() );
     SW_EXPECT_TRUE( pPresent->_listPermutation[0] == "SW_POST_DISPLAY_ENCODE=1" );
@@ -630,7 +630,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PermutationNameIsDefinedOnce )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 같은 종류의 뷰 패스는 한 번이다 — 표가 여러 번 둘 수 있다고 적은 종류(그림자 · Compute · 후처리 머티리얼)만 빼고. 패스 이름은 로드 때 intern 된다
+ * @brief [RenderPipelineAssetTest] 같은 종류의 뷰 패스는 한 번이다 — 표가 여러 번 둘 수 있다고 적은 종류(그림자 · Compute · 후처리 머티리얼)만 빼고. 패스 이름은 읽을 때 `hashed_string` 칸에 든다
  * @details 변이: 검사를 지우면 둘째 ForwardOpaque 가 읽혀 마지막 단언이 진다. 그림자가 `RenderPassKindInfo::isRepeatableViewPass` 이 아니면 엔진 포워드 파이프라인(방향광 · 점광 그림자 둘)이 읽히지 않아 첫 단언이 진다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, ViewPassTypeIsDeclaredOnce )
@@ -641,7 +641,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ViewPassTypeIsDeclaredOnce )
     for ( const RenderGraphPassDesc& pass : forward.getGraphPass() )
     {
         shadowCount += pass._type == RenderPassKind::Shadow ? 1u : 0u;
-        SW_EXPECT_TRUE( pass._resolvedName == hashed_string( pass._name.c_str() ) );
+        SW_EXPECT_FALSE( pass._name.empty() );
     }
     SW_EXPECT_EQUAL( 2u, shadowCount );
 
@@ -737,8 +737,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
     const RenderGraphPassDesc* pCascade = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::ShadowMap );
     const RenderGraphPassDesc* pLocal   = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::LocalShadowMap );
     SW_REQUIRE_TRUE( pCascade != nullptr && pLocal != nullptr );
-    SW_EXPECT_EQUAL( string( "Shadow" ), pCascade->_name );
-    SW_EXPECT_EQUAL( string( "LocalShadow" ), pLocal->_name );
+    SW_EXPECT_EQUAL( hashed_string( "Shadow" ), pCascade->_name );
+    SW_EXPECT_EQUAL( hashed_string( "LocalShadow" ), pLocal->_name );
 
     const RenderGraphPassDesc* pTonemap = forward.findTonemapPass();
     SW_REQUIRE_TRUE( pTonemap != nullptr );
@@ -1688,7 +1688,7 @@ namespace
         static EngineTextureRole findInputRole( const RenderPipelineAsset& asset, string_view passName, string_view inputName )
         {
             const RenderGraphPassDesc* pPass = VectorUtil::findIf( asset.getGraphPass(), [passName]( const RenderGraphPassDesc& pass )
-            { return pass._name == passName; } );
+            { return pass._name == hashed_string( passName ); } );
             if ( pPass == nullptr )
                 return EngineTextureRole::Invalid;
             const RenderGraphPassDesc::ResolvedAttachment* pInput = VectorUtil::findIf( pPass->_listResolvedInput, [inputName]( const RenderGraphPassDesc::ResolvedAttachment& input )
@@ -2207,6 +2207,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassRejectsTwoAccessesOfOneName )
     // 출력과 복사 원본에 같은 이름.
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::kResources, "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listOutput><item>CullResults</item></_listOutput>"
                                                                                            "<_listCopySource><item>CullResults</item></_listCopySource></RenderGraphPassDesc>" ) ) );
+    // 대소문자만 다른 이름도 같은 자원이다(이름 칸이 그래프 열쇠와 같은 `hashed_string`).
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::kResources, "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listOutput><item>CullResults</item></_listOutput>"
+                                                                                           "<_listCopySource><item>cullresults</item></_listCopySource></RenderGraphPassDesc>" ) ) );
     // 간접 인자는 버퍼다.
     StringBuilder<constant::buffer::kMax512> textureResource;
     textureResource.appendFormat( "%#<RenderGraphResourceDesc _name=\"DepthHistory\" _kind=\"Persistent\" _viewable=\"Texture\"/>", Util::kResources );

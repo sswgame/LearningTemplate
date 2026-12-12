@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 
@@ -65,17 +65,17 @@ namespace sw
         void exportToExternalTimeline( IRHIDevice* pDevice, const RHITimestampFrame& frame );
         /**
          * @brief 패스 @p passIndex 의 `GPU.<패스>` 프로파일러 슬롯입니다. 그 슬롯의 패스 이름이 바뀌었을 때만 다시 등록합니다.
-         * @details 파이프라인을 다시 읽어 패스 구성이 바뀌어도 이름 비교로 알아챈다(슬롯마다 문자열 비교 한 번).
+         * @details 파이프라인을 다시 읽어 패스 구성이 바뀌어도 이름 비교로 알아챈다(슬롯마다 해시 비교 한 번).
          */
-        uint32 getOrCreateScopeSlot( size_t passIndex, const string& passName );
+        uint32 getOrCreateScopeSlot( size_t passIndex, const hashed_string& passName );
         /** @brief 프레임 패스 @p framePassIndex 의 `GPU.<프레임 패스>` 프로파일러 슬롯과 Tracy 지점입니다(`getOrCreateScopeSlot` 과 같은 규칙, 따로 둔 목록). */
-        uint32 getOrCreateFrameScopeSlot( size_t framePassIndex, const string& passName );
+        uint32 getOrCreateFrameScopeSlot( size_t framePassIndex, const hashed_string& passName );
 
     private:
         /** @brief 패스 하나의 GPU 스코프입니다. 그 슬롯을 만든 패스 이름, 프로파일러 슬롯, 외부 프로파일러 지점을 담습니다. */
         struct PassScope
         {
-            string                 _passName;
+            hashed_string          _passName;
             const ProfileZoneSite* _pZoneSite{ nullptr }; ///< Tracy GPU 구간 이름(패스 이름이며 프로세스 수명 동안 유지되는 사본)
             uint32                 _profilerSlot{ 0xFFFFFFFFu };
         };

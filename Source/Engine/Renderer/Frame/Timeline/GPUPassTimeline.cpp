@@ -51,7 +51,7 @@ namespace sw
         return _pProfiler != nullptr && _pProfiler->isEnabled();
     }
 
-    uint32 GPUPassTimeline::getOrCreateScopeSlot( size_t passIndex, const string& passName )
+    uint32 GPUPassTimeline::getOrCreateScopeSlot( size_t passIndex, const hashed_string& passName )
     {
         if ( passIndex >= _listPassScope.size() )
             _listPassScope.resize( passIndex + 1 );
@@ -60,7 +60,7 @@ namespace sw
             return scope._profilerSlot;
 
         scope._passName     = passName;
-        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), &ProfileStatGroup::kGPUPass );
+        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName.view() ).c_str(), &ProfileStatGroup::kGPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
         // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 구분 라벨이 필요 없다). 줄 번호는 패스 번호다.
         scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU pass", "Engine/Renderer", static_cast<uint32>( passIndex ) );
@@ -68,7 +68,7 @@ namespace sw
         return scope._profilerSlot;
     }
 
-    uint32 GPUPassTimeline::getOrCreateFrameScopeSlot( size_t framePassIndex, const string& passName )
+    uint32 GPUPassTimeline::getOrCreateFrameScopeSlot( size_t framePassIndex, const hashed_string& passName )
     {
         if ( framePassIndex >= _listFramePassScope.size() )
             _listFramePassScope.resize( framePassIndex + 1 );
@@ -76,7 +76,7 @@ namespace sw
         if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
         scope._passName     = passName;
-        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), &ProfileStatGroup::kGPUPass );
+        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName.view() ).c_str(), &ProfileStatGroup::kGPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
         // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
         scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU frame pass", "Engine/Renderer",

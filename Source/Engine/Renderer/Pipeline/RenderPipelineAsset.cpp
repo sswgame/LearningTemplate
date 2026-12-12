@@ -252,7 +252,7 @@ namespace sw
             RenderGraphViewableKind viewable = RenderGraphViewableKind::Buffer; // 로드 검증이 선언한 자원만 받는다 — 여기 닿는 이름은 늘 찾는다
             for ( const RenderGraphResourceDesc& resource : _desc._listResource )
             {
-                if ( StringUtil::equals( resource._name, name.view(), TextCase::IgnoreCase ) )
+                if ( resource._name == name )
                     viewable = resource._viewable;
             }
             const RenderGraphAccess access = viewable == RenderGraphViewableKind::Texture ? textureAccess : bufferAccess;
@@ -265,20 +265,13 @@ namespace sw
                 appendOne( name, bufferAccess, textureAccess );
             }
         };
-        const auto appendResourceNames = [&appendOne]( const vector<string>& listName, RenderGraphAccess access )
-        {
-            for ( const string& name : listName )
-            {
-                appendOne( hashed_string( string_view( name ) ), access, access );
-            }
-        };
         // 컴퓨트 종류의 텍스처 입력은 RW 텍스처로 읽는다(에뮬 백엔드의 컴퓨트는 샘플 텍스처를 읽지 못한다. 깊이 히스토리를 읽는 HZB 짓기 · GPU 입자). UAV 읽기다.
         const RenderGraphAccess textureInputAccess = RenderPassKindInfo::find( pass._type ).isComputePass() ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead;
         appendNames( pass._listInput, RenderGraphAccess::ShaderRead, textureInputAccess );
         appendNames( pass._listOutput, RenderGraphAccess::UnorderedAccess, RenderGraphAccess::RenderTarget );
-        appendResourceNames( pass._listIndirectArgs, RenderGraphAccess::IndirectArgs );
-        appendResourceNames( pass._listCopySource, RenderGraphAccess::CopySource );
-        appendResourceNames( pass._listCopyDestination, RenderGraphAccess::CopyDestination );
+        appendNames( pass._listIndirectArgs, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
+        appendNames( pass._listCopySource, RenderGraphAccess::CopySource, RenderGraphAccess::CopySource );
+        appendNames( pass._listCopyDestination, RenderGraphAccess::CopyDestination, RenderGraphAccess::CopyDestination );
         return listAccess;
     }
 
@@ -716,11 +709,11 @@ namespace sw
                 return issueCount;
             }
 
-            static const RenderGraphResourceDesc* findResource( const RenderPipelineDesc& desc, string_view name )
+            static const RenderGraphResourceDesc* findResource( const RenderPipelineDesc& desc, const hashed_string& name )
             {
                 for ( const RenderGraphResourceDesc& resource : desc._listResource )
                 {
-                    if ( StringUtil::equals( resource._name, name, TextCase::IgnoreCase ) )
+                    if ( resource._name == name )
                         return &resource;
                 }
                 return nullptr;
@@ -735,7 +728,7 @@ namespace sw
             static uint32 validateFrameGraph( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32     issueCount{ 0 };
-                const auto report = [&]( const utf8* pID, string_view name, const utf8* pReason )
+                const auto report = [&]( const utf8* pID, const hashed_string& name, const utf8* pReason )
                 {
                     fixed_string<constant::buffer::kMax512> text;
                     text.assignFormatTruncated( "[%#] frame graph '%#': %#", sourcePath, name, pReason );
@@ -749,11 +742,11 @@ namespace sw
                         report( "RenderPipelineAsset.FrameResourceNoName", resource._name, "a resource needs a _name" );
                     if ( resource._kind == RenderGraphResourceKind::Transient )
                         report( "RenderPipelineAsset.FrameResourceTransient", resource._name, "_kind must be Persistent or External - transient images are attachments" );
-                    if ( findAttachment( desc, hashed_string( string_view( resource._name ) ) ) != nullptr )
+                    if ( findAttachment( desc, resource._name ) != nullptr )
                         report( "RenderPipelineAsset.FrameResourceIsAttachment", resource._name, "the name is also an attachment" );
                     for ( size_t otherIndex = 0; otherIndex < resourceIndex; ++otherIndex )
                     {
-                        if ( StringUtil::equals( desc._listResource[otherIndex]._name, resource._name, TextCase::IgnoreCase ) )
+                        if ( desc._listResource[otherIndex]._name == resource._name )
                         {
                             report( "RenderPipelineAsset.FrameResourceDuplicated", resource._name, "the resource is declared twice" );
                             break;
@@ -780,18 +773,18 @@ namespace sw
                         report( "RenderPipelineAsset.FramePassAsyncNotCompute", pass._name, "_queue AsyncCompute needs a compute pass type - this type draws on the graphics queue" );
                     for ( const hashed_string& name : pass._listInput )
                     {
-                        if ( findResource( desc, name.view() ) == nullptr )
+                        if ( findResource( desc, name ) == nullptr )
                             report( "RenderPipelineAsset.FramePassInputNotResource", pass._name, "an input is not in _listResource" );
                     }
                     for ( const hashed_string& name : pass._listOutput )
                     {
-                        if ( findResource( desc, name.view() ) == nullptr )
+                        if ( findResource( desc, name ) == nullptr )
                             report( "RenderPipelineAsset.FramePassOutputNotResource", pass._name, "an output is not in _listResource" );
                     }
                     // 규칙 밖 접근(간접 인자 · 복사)도 선언한 자원이고, 간접 인자는 버퍼다.
-                    for ( const vector<string>* pListName : { &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
+                    for ( const vector<hashed_string>* pListName : { &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
                     {
-                        for ( const string& name : *pListName )
+                        for ( const hashed_string& name : *pListName )
                         {
                             const RenderGraphResourceDesc* pResource = findResource( desc, name );
                             if ( pResource == nullptr )
@@ -802,26 +795,14 @@ namespace sw
                     }
                     // 한 패스의 한 이름은 접근 하나다 — 둘이면 어느 상태로 둘지 정할 수 없다(그래프의 `Renderer.GraphDuplicateAccess` 와 같은 규칙을 로드에서 먼저 막는다).
                     {
-                        vector<string_view> listSeen;
-                        const auto          addAccess = [&]( string_view name )
-                        {
-                            if ( VectorUtil::containsIf( listSeen, [name]( string_view seen )
-                            { return StringUtil::equals( seen, name, TextCase::IgnoreCase ); } ) )
-                                report( "RenderPipelineAsset.FramePassDuplicateAccess", pass._name, "a resource is named twice in one frame pass (input, output, indirect args, copy) - one pass has one access per resource" );
-                            listSeen.push_back( name );
-                        };
-                        for ( const vector<hashed_string>* pListName : { &pass._listInput, &pass._listOutput } )
+                        vector<hashed_string> listSeen;
+                        for ( const vector<hashed_string>* pListName : { &pass._listInput, &pass._listOutput, &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
                         {
                             for ( const hashed_string& name : *pListName )
                             {
-                                addAccess( name.view() );
-                            }
-                        }
-                        for ( const vector<string>* pListName : { &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
-                        {
-                            for ( const string& name : *pListName )
-                            {
-                                addAccess( name );
+                                if ( VectorUtil::contains( listSeen, name ) )
+                                    report( "RenderPipelineAsset.FramePassDuplicateAccess", pass._name, "a resource is named twice in one frame pass (input, output, indirect args, copy) - one pass has one access per resource" );
+                                listSeen.push_back( name );
                             }
                         }
                     }
@@ -1202,7 +1183,6 @@ namespace sw
             /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 첨부의 선언(`_role`)이 먼저, 그다음 원본 이름 · 포맷이다. */
             static void resolvePass( const RenderPipelineDesc& desc, RenderGraphPassDesc& pass )
             {
-                pass._resolvedName = hashed_string( pass._name.c_str() );
                 // 머티리얼 거르기 — 서술이 적은 칸이 표의 기본값을 덮는다(유니티 LightMode 태그를 렌더러 쪽에서 고르는 자리)
                 pass._resolvedMaterialFilter = RenderPassKindInfo::find( pass._type ).getDefaultMaterialFilter();
                 if ( pass._requiredMaterialDefine.empty() == false )
@@ -2105,7 +2085,7 @@ namespace sw
                             if ( VectorUtil::contains( listOutput, input._attachment ) == false && VectorUtil::contains( listWritten, input._attachment ) )
                                 listInput.push_back( input._attachment );
                         }
-                        (void)viewGraph.addPass( pass._resolvedName, std::move( listInput ), std::move( listOutput ) ); // 이름 겹침은 앞 규칙(2-0)이 막았다
+                        (void)viewGraph.addPass( pass._name, std::move( listInput ), std::move( listOutput ) ); // 이름 겹침은 앞 규칙(2-0)이 막았다
                     }
                     if ( viewGraph.compile() == false )
                     {
@@ -2118,12 +2098,12 @@ namespace sw
                     RenderGraph frameGraph;
                     for ( const RenderGraphResourceDesc& resource : desc._listResource )
                     {
-                        frameGraph.declareResource( hashed_string( resource._name.c_str() ), resource._kind );
+                        frameGraph.declareResource( resource._name, resource._kind );
                     }
                     for ( uint32 index = 0; index < static_cast<uint32>( desc._listFramePass.size() ); ++index )
                     {
                         const RenderGraphPassDesc& pass = desc._listFramePass[index];
-                        (void)frameGraph.addPass( hashed_string( pass._name.c_str() ), asset.buildFramePassAccesses( pass ), RenderGraphPassExecuteFn{}, pass._queue, index );
+                        (void)frameGraph.addPass( pass._name, asset.buildFramePassAccesses( pass ), RenderGraphPassExecuteFn{}, pass._queue, index );
                     }
                     if ( frameGraph.compile() == false )
                     {
