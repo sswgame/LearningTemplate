@@ -533,6 +533,31 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
     SW_EXPECT_EQUAL( 16, system.getHistory().getCapacityTicks() );
 }
 
+/** @brief 기록 중 명령 대상의 이름이 재생 읽기 상한(`kMaxNameBytes`)보다 길면 명령을 적용하지 않고 싣지도 않는다. 상한 안의 이름은 싣는다 */
+SW_TEST_CASE( ControlSystemTest, CommandWithOverlongTargetNameIsRefused )
+{
+    SW_EXPECT_LOG( "ControlSystem.CommandTargetNameTooLong" );
+    ControlRig     rig;
+    ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
+    system.setRecording( true, 16 );
+    BitWriter command;
+    command.writeVarUint( 7u );
+
+    const string longName( static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) + 1, 'n' );
+    GameObject*  pLong    = rig._manager.createGameObject( hashed_string( longName ) );
+    SW_REQUIRE_TRUE( pLong != nullptr && pLong->getName().view().size() > static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) );
+    bool bApplied = false;
+    SW_EXPECT_FALSE( ControlSystem::acceptCommand( *pLong, command, [&bApplied]( AcceptedGameCommand ) { bApplied = true; } ) );
+    SW_EXPECT_FALSE( bApplied );
+    SW_EXPECT_EQUAL( uint32{ 0 }, system.getPendingCommandByteCount() );
+
+    GameObject* pShort = rig._manager.createGameObject( hashed_string( "Target" ) );
+    SW_REQUIRE_TRUE( pShort != nullptr );
+    SW_EXPECT_TRUE( ControlSystem::acceptCommand( *pShort, command, [&bApplied]( AcceptedGameCommand ) { bApplied = true; } ) );
+    SW_EXPECT_TRUE( bApplied );
+    SW_EXPECT_TRUE( system.getPendingCommandByteCount() > 0u );
+}
+
 /** @brief 리플레이 기록기를 붙이면 시뮬레이션이 돈 틱마다 상태 해시 · dt · 의도 덩이가 그 틱 번호로 하나씩 쌓이고, 떼면 멈춘다. 기록기의 시작 틱에 서 있지 않으면 붙지 않는다 */
 SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
 {

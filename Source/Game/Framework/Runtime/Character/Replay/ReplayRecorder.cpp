@@ -123,6 +123,12 @@ namespace sw
         for ( size_t nameIndex = namedBefore; nameIndex < inoutListTrack.size(); ++nameIndex )
         {
             const string_view name = inoutListTrack[nameIndex]._name.view();
+            // 읽기(`ControlIntentHistory::readChunks`)는 상한을 넘는 이름의 파일을 통째로 거절한다. 쓰는 자리에서 막아 녹화가 성공한 척 남지 않게 한다.
+            if ( name.size() > static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) )
+            {
+                inoutListTrack.erase( inoutListTrack.begin() + static_cast<std::ptrdiff_t>( namedBefore ), inoutListTrack.end() );
+                return false;
+            }
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
         }
         writer.writeVarUint( intentCount );

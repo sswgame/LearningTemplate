@@ -367,6 +367,12 @@ namespace sw
             return true;
         BitWriter         entry;
         const string_view name = target.getName().view();
+        if ( name.size() > static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) )
+        {
+            // 재생(`replayCommands`)이 이 이름을 읽지 못해 그 틱의 남은 명령을 버린다. 적용하면 재생이 갈리므로 거절한다.
+            SW_LOG_ERROR_ID( "ControlSystem.CommandTargetNameTooLong", "A game state command was refused: the target name is %# bytes (limit %#)", name.size(), ControlIntentHistory::kMaxNameBytes );
+            return false;
+        }
         entry.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
         entry.writeBlob( command.getBytes().data(), command.getByteCount() );
         const size_t total = pControl->_listPendingCommandByte.size() + static_cast<size_t>( entry.getByteCount() );

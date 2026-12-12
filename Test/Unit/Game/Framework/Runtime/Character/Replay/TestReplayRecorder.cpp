@@ -291,3 +291,22 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
     SW_EXPECT_FALSE( loaded.loadFromBytes( bytes, oldPath.str() ).has_value() );
     SW_EXPECT_EQUAL( 1, loaded.getTrackCount() ); // 진 다시 읽기는 앞에서 읽은 트랙을 남긴다
 }
+
+/** @brief [ReplayRecorderTest] 읽기 상한(`kMaxNameBytes`)보다 긴 트랙 이름은 쓰지 않고 실패한다. 쓰면 그 파일 전체를 다시 읽지 못한다 */
+SW_TEST_CASE( ReplayRecorderTest, TrackNameOverReadLimitIsNotWritten )
+{
+    ControlIntentHistory history;
+    const string         longName( static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) + 1, 'n' );
+    history.record( 0, hashed_string( longName ), ReplayRecorderTestUtil::makeMove( 1.0f ) );
+    ReplayFile file{ kBuildID };
+    SW_EXPECT_FALSE( ReplayRecorder::appendIntentHistory( history, file ) );
+    SW_EXPECT_TRUE( file.getChunks().empty() );
+
+    ControlIntentHistory fits; // 상한 그대로는 쓰고 다시 읽는다
+    const string         limitName( static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ), 'n' );
+    fits.record( 0, hashed_string( limitName ), ReplayRecorderTestUtil::makeMove( 1.0f ) );
+    ReplayFile fitsFile{ kBuildID };
+    SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( fits, fitsFile ) );
+    ControlIntentHistory loaded;
+    SW_EXPECT_TRUE( ReplayRecorderTestUtil::reload( fitsFile, loaded ).has_value() );
+}
