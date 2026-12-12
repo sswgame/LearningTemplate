@@ -78,7 +78,8 @@ namespace sw
             [[nodiscard]] static bool tryParseDigest( string_view text, PackDigest& outDigest )
             {
                 vector<uint8> listByte;
-                if ( text.size() != size_t{ kPackDigestSize } * 2 || HexUtil::decodeBytes( text, listByte ) == false || listByte.size() != kPackDigestSize )
+                const bool    bDecoded = text.size() == size_t{ kPackDigestSize } * 2 && HexUtil::decodeBytes( text, listByte );
+                if ( bDecoded == false || listByte.size() != kPackDigestSize )
                     return false;
                 Memory::copy( outDigest._arrByte, listByte.data(), kPackDigestSize );
                 return true;
@@ -116,10 +117,10 @@ namespace sw
                 }
                 // 크기 · SHA-256 은 받은 청크를 견줄 값이고 색인 요약은 서명 채널이 청크를 열 값이라 모두 필수다. 없는 목록(옛 FNV `hash` 목록 포함)을 "견주지 않음" 으로 받지 않는다.
                 PackChunkPackFile packFile;
-                packFile._fileName = string( packName );
-                if ( StringUtil::parseDecimalDigits( pack.getAttributeText( Internal::kSizeAttribute ), packFile._sizeBytes ) == false ||
-                     Internal::tryParseDigest( pack.getAttributeText( Internal::kSHA256Attribute ), packFile._sha256 ) == false ||
-                     Internal::tryParseDigest( pack.getAttributeText( Internal::kIndexAttribute ), packFile._indexSHA256 ) == false )
+                packFile._fileName          = string( packName );
+                const bool bSizeAndHashRead = StringUtil::parseDecimalDigits( pack.getAttributeText( Internal::kSizeAttribute ), packFile._sizeBytes ) &&
+                                              Internal::tryParseDigest( pack.getAttributeText( Internal::kSHA256Attribute ), packFile._sha256 );
+                if ( bSizeAndHashRead == false || Internal::tryParseDigest( pack.getAttributeText( Internal::kIndexAttribute ), packFile._indexSHA256 ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeHash", "Pack chunk manifest %#: pack '%#' needs a decimal size and %#-digit hex sha256 and index digests - cook it again", sourceName,
                                      packName, kPackDigestSize * 2 );
@@ -385,8 +386,9 @@ namespace sw
                 // 도메인마다 한 파일이다. 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 파일에 있으면 오류).
                 string            text;
                 PackChunkManifest domainManifest;
-                const bool        bRead = pTrust != nullptr ? PackManifestXMLInternal::tryReadSignedChunkText( source, candidatePath, *pTrust, text ) : source.readTextFile( candidatePath, text );
-                if ( bRead == false || parse( text, candidate, domainManifest ) == false || outScan._chunkManifest.merge( domainManifest, candidate ) == false )
+                const bool        bRead   = pTrust != nullptr ? PackManifestXMLInternal::tryReadSignedChunkText( source, candidatePath, *pTrust, text ) : source.readTextFile( candidatePath, text );
+                const bool        bParsed = bRead && parse( text, candidate, domainManifest );
+                if ( bParsed == false || outScan._chunkManifest.merge( domainManifest, candidate ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnreadable", "Pack chunk manifest '%#' could not be read - no pack is mounted", candidate );
                     return false;

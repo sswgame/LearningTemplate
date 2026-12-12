@@ -37,9 +37,10 @@ namespace sw
              */
             [[nodiscard]] static bool readNumbers( const JSONValue& field, const PropertyInfo& prop, void* pInstance, const SerializeContext& context )
             {
-                const SerializeContext::TextReadFn* pTextReader = ValueSerializer::findValueCodecs( prop._typeName, prop.findValueBinding(), context ).findTextReader( context );
-                const size_t                        count       = field.size();
-                if ( pTextReader == nullptr || ( field.isObject() && count > std::size( kArrAxisName ) ) )
+                const SerializeContext::TextReadFn* pTextReader  = ValueSerializer::findValueCodecs( prop._typeName, prop.findValueBinding(), context ).findTextReader( context );
+                const size_t                        count        = field.size();
+                const bool                          bTooManyAxes = field.isObject() && count > std::size( kArrAxisName );
+                if ( pTextReader == nullptr || bTooManyAxes )
                     return false;
                 StringBuilder<constant::buffer::kMax512> textBuilder;
                 for ( size_t index = 0; index < count; ++index )

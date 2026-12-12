@@ -150,7 +150,9 @@ namespace sw
         const XMLBinaryHeader& header        = *reinterpret_cast<const XMLBinaryHeader*>( bytes.data() );
         const uint64           expectedBytes = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( XMLBinaryNode ) + uint64{ header._attributeCount } * sizeof( XMLBinaryAttribute ) +
                                      header._stringBytes;
-        if ( header._version != kFormat._version || header._nodeCount == 0 || header._stringBytes == 0 || expectedBytes != bytes.size() || bytes.back() != 0 )
+        const bool bHeaderInvalid = header._version != kFormat._version || header._nodeCount == 0 || header._stringBytes == 0;
+        const bool bSizeInvalid   = expectedBytes != bytes.size() || bytes.back() != 0;
+        if ( bHeaderInvalid || bSizeInvalid )
             return false;
         const XMLBinaryNode*      pNodes      = XMLBinaryInternal::getNodes( header );
         const XMLBinaryAttribute* pAttributes = XMLBinaryInternal::getAttributes( header );
@@ -174,7 +176,9 @@ namespace sw
             const bool           bValid = node._headerDistance == sizeof( XMLBinaryHeader ) + index * sizeof( XMLBinaryNode ) && node._name < header._stringBytes && node._text < header._stringBytes &&
                                 ( node._firstAttribute == kNone || node._firstAttribute < header._attributeCount ) && isLater( node._firstChild, index, header._nodeCount ) &&
                                 isLater( node._nextSibling, index, header._nodeCount );
-            if ( bValid == false || claim( listNodeUsed, node._firstChild ) == false || claim( listNodeUsed, node._nextSibling ) == false || claim( listAttributeUsed, node._firstAttribute ) == false )
+            // 차지하기는 앞 검사가 통과한 번호에만 한다 — 차례 그대로 이어 부른다.
+            const bool bLinksFree = bValid && claim( listNodeUsed, node._firstChild ) && claim( listNodeUsed, node._nextSibling );
+            if ( bLinksFree == false || claim( listAttributeUsed, node._firstAttribute ) == false )
                 return false;
             if ( listDepth[index] > XMLDocument::kMaxDepth )
                 return false;

@@ -166,7 +166,8 @@ namespace sw
             return false;
         if ( bWritten == false )
             return true;
-        if ( pWrittenText == nullptr || prop._bIsContainer != SW_FALSE || isNameValueType( prop._typeName ) == false )
+        const bool bNotSingleText = pWrittenText == nullptr || prop._bIsContainer != SW_FALSE;
+        if ( bNotSingleText || isNameValueType( prop._typeName ) == false )
             return false;
         // 이름 형식은 "None" 도 빈 이름이다(FName 의 None — 읽으면 빈 이름이 된다). 글만 보면 적힌 것으로 보여 데이터의 빈 필수 칸을 놓친다.
         return pWrittenText->empty() || hashed_string( *pWrittenText ).empty();
@@ -174,8 +175,9 @@ namespace sw
 
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
     {
-        const bool bRequired = prop._metadata->_bRequired == SW_TRUE || prop._metadata->_bRequiredAtRoot == SW_TRUE;
-        if ( bRequired == false || prop._bIsContainer == SW_FALSE || prop._containerWrapper == nullptr )
+        const bool bRequired    = prop._metadata->_bRequired == SW_TRUE || prop._metadata->_bRequiredAtRoot == SW_TRUE;
+        const bool bNoContainer = prop._bIsContainer == SW_FALSE || prop._containerWrapper == nullptr;
+        if ( bRequired == false || bNoContainer )
             return false;
         const IMapContainerWrapper* const pMap = prop._containerWrapper->asMap();
         return pMap != nullptr && pMap->isFixedSize(); // 고정 크기 맵은 `EnumArrayWrapper` 하나다

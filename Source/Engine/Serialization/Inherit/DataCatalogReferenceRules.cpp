@@ -82,7 +82,9 @@ namespace sw
                 outRule._targetKey          = targetKey.empty() ? string( kDefaultTargetKey ) : string( targetKey );
                 outRule._defaultAttribute   = string( row.getAttributeText( "defaultAttribute" ) );
                 outRule._fileAttribute      = string( row.getAttributeText( "file" ) );
-                if ( outRule._listOwnerPath.empty() || outRule._attribute.empty() || ( bUnique == false && outRule._target.empty() ) )
+                const bool bOwnerMissing    = outRule._listOwnerPath.empty() || outRule._attribute.empty();
+                const bool bTargetMissing   = bUnique == false && outRule._target.empty();
+                if ( bOwnerMissing || bTargetMissing )
                 {
                     issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> needs owner, attribute%#", row.getName(), rootName, bUnique ? "" : " and target" );
                     bValid = false;
@@ -210,8 +212,9 @@ namespace sw
                     const size_t after = at + opening.size();
                     if ( after >= text.size() )
                         return false;
-                    const utf8 next = text[after];
-                    if ( next == '>' || next == '/' || next == ' ' || next == '\t' || next == '\r' || next == '\n' )
+                    const utf8 next     = text[after];
+                    const bool bNameEnd = next == '>' || next == '/' || next == ' ' || next == '\t' || next == '\r' || next == '\n';
+                    if ( bNameEnd )
                         return true;
                 }
                 return false;
@@ -532,8 +535,9 @@ namespace sw
                 if ( targetFile.empty() )
                     continue;
                 // 파일 칸은 참조 글이다(GUID · 경로) — 풀리지 않으면 읽지 못한 것과 같은 오류다.
-                const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( targetFile );
-                if ( target.has_value() == false || targetDoc.loadAsset( AssetID{ target->_path } ) == false || targetDoc.getRoot().isValid() == false )
+                const expected<AssetReferenceTarget> target  = AssetIndex::readReferenceText( targetFile );
+                const bool                           bLoaded = target.has_value() && targetDoc.loadAsset( AssetID{ target->_path } );
+                if ( bLoaded == false || targetDoc.getRoot().isValid() == false )
                 {
                     issues.addError( "XMLCatalog.ReferenceFileUnreadable", "%#=\"%#\" could not be read - <%#> references cannot be checked and the catalog does not load",
                                      rule._fileAttribute.c_str(), targetFile, rule._target.c_str() );

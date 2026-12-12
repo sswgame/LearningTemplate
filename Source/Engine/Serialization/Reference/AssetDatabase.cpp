@@ -261,7 +261,8 @@ namespace sw
                 const size_t arrStemEnd[] = { firstStem == string::npos ? segment.size() : firstStem, lastStem == string::npos ? segment.size() : lastStem };
                 for ( size_t stemIndex = 0; stemIndex < SW_COUNT_OF( arrStemEnd ); ++stemIndex )
                 {
-                    if ( arrStemEnd[stemIndex] == 0 || ( stemIndex > 0 && arrStemEnd[stemIndex] == arrStemEnd[0] ) )
+                    const bool bSameAsFirstStem = stemIndex > 0 && arrStemEnd[stemIndex] == arrStemEnd[0];
+                    if ( arrStemEnd[stemIndex] == 0 || bSameAsFirstStem )
                         continue;
                     const size_t stemEnd = segmentStart + arrStemEnd[stemIndex];
                     for ( const string& extension : imported._listSourceExtension )
@@ -349,7 +350,8 @@ namespace sw
             const bool bRootMatches = imported._bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
             const auto itExtension  = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [&body]( const string& extension )
              { return StringUtil::endsWith( body, extension ); } );
-            if ( bRootMatches && itExtension != imported._listSourceExtension.end() && body.size() > itExtension->size() )
+            const bool bHasStem     = itExtension != imported._listSourceExtension.end() && body.size() > itExtension->size();
+            if ( bRootMatches && bHasStem )
             {
                 stemID = AssetPaths::normalizeAssetID( string_view( body ).substr( 0, body.size() - itExtension->size() ) );
                 break;
@@ -440,7 +442,8 @@ namespace sw
             if ( bHex == false )
                 return nullopt;
         }
-        if ( text.empty() || text == "." || text == ".." || text.find_first_of( "/\\:" ) != string_view::npos )
+        const bool bDotName = text.empty() || text == "." || text == "..";
+        if ( bDotName || text.find_first_of( "/\\:" ) != string_view::npos )
             return nullopt;
         address._name = text;
         return address;
@@ -459,8 +462,10 @@ namespace sw
     {
         // 저장소의 서술(.meta)과 `Scripts/lint/asset_guid.py` 의 make_meta_text 는 끝 줄바꿈이 없다 — 같은 바이트여야 저장 → 다시 읽기 → 저장이 같고
         // (editor.importsettings 되돌리기), 린트의 글 비교가 에디터가 쓴 서술을 바뀐 것으로 보지 않는다.
-        string text = XMLSerializer::serialize( this, *StaticType() );
-        while ( text.empty() == false && ( text.back() == '\n' || text.back() == '\r' ) )
+        string     text        = XMLSerializer::serialize( this, *StaticType() );
+        const auto isLineBreak = []( utf8 character )
+        { return character == '\n' || character == '\r'; };
+        while ( text.empty() == false && isLineBreak( text.back() ) )
         {
             text.pop_back();
         }
@@ -623,7 +628,8 @@ namespace sw
                                                                                                                         : string( text );
         const AssetGUIDHeaderState   state       = AssetGUIDHeader::read( desired )._state;
         // 있던 머리를 읽지 못하면 옮겨 쓰지 못한다 — 새 GUID 로 덮으면 그 에셋을 가리키던 참조가 끊긴다.
-        if ( bHeader && ( state == AssetGUIDHeaderState::Invalid || AssetGUIDHeader::read( existingLF )._state == AssetGUIDHeaderState::Invalid ) )
+        const bool bBrokenHeader = bHeader && ( state == AssetGUIDHeaderState::Invalid || AssetGUIDHeader::read( existingLF )._state == AssetGUIDHeaderState::Invalid );
+        if ( bBrokenHeader )
         {
             SW_LOG_ERROR_ID( "AssetIdentity.WriteInvalidHeader", "'%#' has a broken asset guid header - not written (run py -3 -m Scripts asset-ids)", assetID );
             return false;
@@ -831,13 +837,15 @@ namespace sw
                     const optional<AssetGUID>          guid    = meta.parseXML( pFile->_text, assetID );
                     const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
                     const bool                         bBeside = ContainerUtil::contains( setSourceID, AssetIDKey( sourceID ) );
-                    if ( guid.has_value() && address->isStored() == false && bBeside == false )
+                    const bool                         bOrphan = guid.has_value() && address->isStored() == false && bBeside == false;
+                    if ( bOrphan )
                     {
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::OrphanMeta, assetID, {} } );
                         break;
                     }
                     // 곁에 파일이 있는데 저장소 주소를 적었으면 어느 쪽이 원본인지 둘이 된다 — 고르지 않고 결함이다
-                    if ( guid.has_value() == false || address->_name != PathText::getFileNamePart( sourceID ) || address->isStored() == bBeside )
+                    const bool bNameMismatch = guid.has_value() == false || address->_name != PathText::getFileNamePart( sourceID );
+                    if ( bNameMismatch || address->isStored() == bBeside )
                     {
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
                         break;
@@ -855,7 +863,8 @@ namespace sw
                         {
                             bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, TextCase::IgnoreCase );
                         }
-                        if ( outputID.has_value() == false || bTwice || AssetGUID::tryParse( output._guid ).has_value() == false )
+                        const bool bNoOwnPlace = outputID.has_value() == false || bTwice;
+                        if ( bNoOwnPlace || AssetGUID::tryParse( output._guid ).has_value() == false )
                         {
                             bRowsValid = false;
                             break;

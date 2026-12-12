@@ -234,8 +234,10 @@ namespace sw
                     result.push_back( '\n' );
                 bFirstLine = false;
 
+                const auto isIndent = []( utf8 character )
+                { return character == '\t' || character == ' '; };
                 size_t indentLength = 0;
-                while ( indentLength < line.size() && ( line[indentLength] == '\t' || line[indentLength] == ' ' ) )
+                while ( indentLength < line.size() && isIndent( line[indentLength] ) )
                 {
                     ++indentLength;
                 }
@@ -359,7 +361,9 @@ namespace sw
             /** @brief 쿠킹본의 원소 @p pNode 부터 이름 @p pName 인 첫 형제입니다(nullptr 이름이면 그대로). 없으면 nullptr 입니다. */
             static const XMLBinaryNode* findCookedSibling( const XMLBinaryNode* pNode, const utf8* pName )
             {
-                while ( pNode != nullptr && pName != nullptr && XMLNode::isSameName( XMLBinary::getText( *pNode, pNode->_name ), pName ) == false )
+                if ( pName == nullptr )
+                    return pNode;
+                while ( pNode != nullptr && XMLNode::isSameName( XMLBinary::getText( *pNode, pNode->_name ), pName ) == false )
                 {
                     pNode = XMLBinary::findNode( *pNode, pNode->_nextSibling );
                 }
@@ -865,8 +869,9 @@ namespace sw
 
     bool XMLNode::renameAttribute( const utf8* pOldName, const utf8* pNewName ) const
     {
-        pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
-        if ( pNode.empty() || pOldName == nullptr || pNewName == nullptr )
+        pugi::xml_node pNode    = XMLDocumentInternal::asNode( _pNode );
+        const bool     bNoNames = pOldName == nullptr || pNewName == nullptr;
+        if ( pNode.empty() || bNoNames )
             return false;
         pugi::xml_attribute pAttr = XMLDocumentInternal::findAttr( pNode, pOldName );
         if ( pAttr.empty() )
@@ -932,9 +937,10 @@ namespace sw
 
     bool XMLNode::removeChild( XMLNode child ) const
     {
-        pugi::xml_node pNode  = XMLDocumentInternal::asNode( _pNode );
-        pugi::xml_node pChild = XMLDocumentInternal::asNode( child._pNode );
-        if ( pNode.empty() || pChild.empty() || pChild.parent() != pNode )
+        pugi::xml_node pNode    = XMLDocumentInternal::asNode( _pNode );
+        pugi::xml_node pChild   = XMLDocumentInternal::asNode( child._pNode );
+        const bool     bNoNodes = pNode.empty() || pChild.empty();
+        if ( bNoNodes || pChild.parent() != pNode )
             return false;
         return pNode.remove_child( pChild );
     }
@@ -1332,7 +1338,8 @@ namespace sw
                     const bool        bHex      = remaining.size() > 2 && ( remaining[2] == 'x' || remaining[2] == 'X' );
                     const string_view digits    = remaining.substr( bHex ? 3 : 2, end - ( bHex ? 3 : 2 ) );
                     uint64            codepoint = 0;
-                    if ( digits.empty() == false && StringUtil::parseUint64( digits, codepoint, bHex ? 16 : 10 ) && codepoint <= 0x10FFFF )
+                    const bool        bParsed   = digits.empty() == false && StringUtil::parseUint64( digits, codepoint, bHex ? 16 : 10 );
+                    if ( bParsed && codepoint <= 0x10FFFF )
                     {
                         string encoded;
                         StringUtil::appendUTF8( encoded, static_cast<uint32>( codepoint ) );

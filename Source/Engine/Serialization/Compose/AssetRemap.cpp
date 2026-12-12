@@ -146,7 +146,8 @@ namespace sw
             const string_view assetID = node.getAttributeText( "id" );
             const string_view target  = node.getAttributeText( "to" );
             const utf8*       pWhen   = node.findAttribute( "when" );
-            if ( assetID.empty() || target.empty() || pWhen == nullptr )
+            const bool        bNoEnds = assetID.empty() || target.empty();
+            if ( bNoEnds || pWhen == nullptr )
             {
                 SW_LOG_ERROR_ID( "AssetRemap.MissingField", "Asset remap table '%#': a <%#> needs id, when and to", sourceName, Internal::kRemapElement );
                 return false;

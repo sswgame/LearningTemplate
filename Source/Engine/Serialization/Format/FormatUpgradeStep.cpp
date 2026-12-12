@@ -38,9 +38,10 @@ namespace sw
     bool FormatUpgradeStep::runStep( FormatStep pStep, vector<uint8>& inoutBody )
     {
         // 본문은 저장소 레코드(비밀 칸)일 수 있어 새 본문을 비밀 아카이브에 쓴다. 단계는 드물게 돌아 지우는 비용은 작다.
-        Archive oldBody( inoutBody.data(), inoutBody.size() );
-        Archive newBody = Archive::makeSecret();
-        if ( pStep( oldBody, newBody ) == false || oldBody.isError() || newBody.isError() )
+        Archive    oldBody( inoutBody.data(), inoutBody.size() );
+        Archive    newBody     = Archive::makeSecret();
+        const bool bStepFailed = pStep( oldBody, newBody ) == false || oldBody.isError();
+        if ( bStepFailed || newBody.isError() )
             return false;
         // 단계가 읽지 않은 꼬리(바깥 형식의 칸)는 그대로 옮긴다.
         const uint64 tailSize = oldBody.getRemainingBytes();
@@ -63,8 +64,9 @@ namespace sw
                 const RegistrationList<const FormatUpgradeStep>& steps = FormatUpgradeStep::getEntries();
                 for ( uint32 index = 0; index < steps.getCount(); ++index )
                 {
-                    const FormatUpgradeStep* pStep = steps.getAt( index );
-                    if ( pStep->_domain == domain && pStep->_fromVersion == fromVersion && string_view{ pStep->_pKind } == kind )
+                    const FormatUpgradeStep* pStep       = steps.getAt( index );
+                    const bool               bSameSource = pStep->_domain == domain && pStep->_fromVersion == fromVersion;
+                    if ( bSameSource && string_view{ pStep->_pKind } == kind )
                         return pStep;
                 }
                 return nullptr;

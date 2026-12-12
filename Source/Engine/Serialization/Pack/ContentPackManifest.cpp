@@ -90,7 +90,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the pack manifest has an element other than <Depends> and <Data>", child.getName() } );
 
             auto [line, bRead] = XMLFields::readPropertiesAndReport<ContentPackDataParams>( child, sourceName );
-            if ( bRead == false || line._kind.empty() || line._asset.empty() == line._folder.empty() )
+            const bool bNoKind = bRead == false || line._kind.empty();
+            if ( bNoKind || line._asset.empty() == line._folder.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a <Data> line of the pack manifest needs kind=\"...\" and exactly one of asset=\"<guid>\" or folder=\"...\"", line._kind } );
             if ( manifest.findEntry( line._kind, line._owner ) != nullptr )
             {
@@ -294,9 +295,11 @@ namespace sw
         optional<ContentPackKindMatch> owned;
         for ( const ContentPackListEntry& pack : _listPack )
         {
-            const ContentPackEntry* const pShared = pack._manifest.findEntry( kind, {} );
-            const ContentPackEntry* const pOwned  = owner.empty() ? nullptr : pack._manifest.findEntry( kind, owner );
-            if ( ( pShared != nullptr && shared.has_value() ) || ( pOwned != nullptr && owned.has_value() ) )
+            const ContentPackEntry* const pShared      = pack._manifest.findEntry( kind, {} );
+            const ContentPackEntry* const pOwned       = owner.empty() ? nullptr : pack._manifest.findEntry( kind, owner );
+            const bool                    bSharedTwice = pShared != nullptr && shared.has_value();
+            const bool                    bOwnedTwice  = pOwned != nullptr && owned.has_value();
+            if ( bSharedTwice || bOwnedTwice )
                 return makeError( ErrorKind::AlreadyExists, "two packs of the game list the same kind for the same owner - keep one (game pack, kind, owner)" );
             if ( pShared != nullptr )
                 (void)shared.emplace( ContentPackKindMatch{ &pack._packRoot, pShared } );

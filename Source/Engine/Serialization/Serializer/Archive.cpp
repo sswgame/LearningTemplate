@@ -867,8 +867,9 @@ namespace sw
     template <>
     uint64 Archive::readVarUint<uint64>()
     {
-        uint64 value = 0;
-        if ( _bError == SW_TRUE || getData() == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
+        uint64     value        = 0;
+        const bool bNoBytesLeft = getData() == nullptr || _offset >= _dataSize;
+        if ( _bError == SW_TRUE || bNoBytesLeft ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
         {
             _bError = SW_TRUE;
             return 0;
@@ -906,8 +907,9 @@ namespace sw
     template <>
     int64 Archive::readVarInt<int64>()
     {
-        int64 value = 0;
-        if ( _bError == SW_TRUE || getData() == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
+        int64      value        = 0;
+        const bool bNoBytesLeft = getData() == nullptr || _offset >= _dataSize;
+        if ( _bError == SW_TRUE || bNoBytesLeft ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
         {
             _bError = SW_TRUE;
             return 0;

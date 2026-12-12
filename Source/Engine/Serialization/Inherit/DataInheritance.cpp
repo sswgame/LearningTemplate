@@ -212,10 +212,11 @@ namespace sw
                             listReplacedName.push_back( name );
                             appendAllNamed( child, element.getName(), out );
                         }
-                        else if ( isSingleField( element, sourceName ) == false || isSingleField( childElement, sourceName ) == false ||
-                                  mergeElement( element, childElement, *pField, out.appendChild( element.getName() ), sourceName ) == false )
+                        else
                         {
-                            return false;
+                            const bool bBothSingle = isSingleField( element, sourceName ) && isSingleField( childElement, sourceName );
+                            if ( bBothSingle == false || mergeElement( element, childElement, *pField, out.appendChild( element.getName() ), sourceName ) == false )
+                                return false;
                         }
                     }
                 }
@@ -223,7 +224,8 @@ namespace sw
                 {
                     for ( XMLNode element = child.findChild(); element.isValid(); element = element.findNextSibling() )
                     {
-                        if ( element.isElement() == false || DataInheritance::isWhenElement( element ) || findChildElement( parent, element.getName() ).isValid() )
+                        const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
+                        if ( bNotField || findChildElement( parent, element.getName() ).isValid() )
                             continue;
                         const DataInheritanceSchema* pField = schema.findField( element.getName() );
                         if ( pField == nullptr )
@@ -304,17 +306,18 @@ namespace sw
                     SW_LOG_ERROR_ID( "DataInheritance.ListKeyMissing2", "'%#': an element of list '%#' has no key '%#'", sourceName, schema._name, schema._keyAttribute );
                     return false;
                 }
-                const string_view key      = *elementKey;
-                const string_view op       = element.getAttributeText( DataInheritance::kOpAttribute );
-                ListEntry*        pEntry   = inoutListEntry.find( key );
-                const bool        bRemove  = op == DataInheritance::kOpRemove;
-                const bool        bReplace = op == DataInheritance::kOpReplace;
-                if ( op.empty() == false && bRemove == false && bReplace == false )
+                const string_view key             = *elementKey;
+                const string_view op              = element.getAttributeText( DataInheritance::kOpAttribute );
+                ListEntry*        pEntry          = inoutListEntry.find( key );
+                const bool        bRemove         = op == DataInheritance::kOpRemove;
+                const bool        bReplace        = op == DataInheritance::kOpReplace;
+                const bool        bEditsBaseEntry = bRemove || bReplace;
+                if ( op.empty() == false && bEditsBaseEntry == false )
                 {
                     SW_LOG_ERROR_ID( "DataInheritance.UnknownOp", "'%#': element '%#' has %#='%#' - must be %# or %#", sourceName, key, DataInheritance::kOpAttribute, op, DataInheritance::kOpRemove, DataInheritance::kOpReplace );
                     return false;
                 }
-                if ( pEntry == nullptr && ( bRemove || bReplace ) )
+                if ( pEntry == nullptr && bEditsBaseEntry )
                 {
                     SW_LOG_ERROR_ID( "DataInheritance.OpKeyMissing", "'%#': %# of '%#' in list '%#', which its base does not have", sourceName, op, key, schema._name );
                     return false;
@@ -359,7 +362,8 @@ namespace sw
                 {
                     for ( XMLNode element = child.findChild(); element.isValid(); element = element.findNextSibling() )
                     {
-                        if ( element.isElement() && DataInheritance::isWhenElement( element ) == false && applyChildEntry( element, schema, listEntry, sourceName ) == false )
+                        const bool bEntry = element.isElement() && DataInheritance::isWhenElement( element ) == false;
+                        if ( bEntry && applyChildEntry( element, schema, listEntry, sourceName ) == false )
                             return false;
                     }
                 }
@@ -537,7 +541,8 @@ namespace sw
                     return true;
                 for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
                 {
-                    if ( element.isElement() == false || DataInheritance::isWhenElement( element ) || findChildElement( full, element.getName() ).isValid() )
+                    const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
+                    if ( bNotField || findChildElement( full, element.getName() ).isValid() )
                         continue;
                     const DataInheritanceSchema* pField = schema.findField( element.getName() );
                     if ( pField != nullptr && pField->_keyAttribute.empty() == false )
@@ -681,7 +686,8 @@ namespace sw
                     else if ( bSequence )
                         pFieldType = ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context );
                     // 글 목록(글 · 경로 원소)에 InheritKey 를 달면 원소의 글이 열쇠다 — 손 형식의 `kTextKey` 목록과 같은 규칙
-                    if ( bSequence && pFieldType == nullptr && prop._metadata->_bInheritKey == SW_TRUE )
+                    const bool bTextList = bSequence && pFieldType == nullptr;
+                    if ( bTextList && prop._metadata->_bInheritKey == SW_TRUE )
                     {
                         out._listField.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
                         continue;
