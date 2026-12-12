@@ -102,7 +102,8 @@ namespace sw
 
     void ShooterEnemyComponent::serializeState( StateIO& io )
     {
-        if ( io.isWriting() && ( _bLaunched == SW_FALSE || _bReplica == SW_TRUE ) )
+        const bool bNoState = _bLaunched == SW_FALSE || _bReplica == SW_TRUE;
+        if ( io.isWriting() && bNoState )
             return; // 붙지 않은 적(풀) · 서버의 적을 비춘 복제 모습은 실을 상태가 없다
         io.header( ShooterEnemyComponentInternal::kStateFormat );
         // 체력 설정은 상태 칸이 아니라 스폰 때 받은 값이다. 상한을 앞에 두고, 읽을 때는 그 설정으로 연 뒤 칸을 읽는다.

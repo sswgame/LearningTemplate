@@ -24,7 +24,9 @@ namespace sw
             /** @brief 가장자리 바깥 @p outside(m)의 테두리 높이(m)입니다 — 폭 안에서 0 → 높이 → 0 으로 솟는다. */
             static float32 computeRim( const SurfaceStampDef& def, float32 outside )
             {
-                if ( def._rimHeight <= 0.0f || def._rimWidth <= 0.0f || outside < 0.0f || outside >= def._rimWidth )
+                const bool bNoRim      = def._rimHeight <= 0.0f || def._rimWidth <= 0.0f;
+                const bool bOutsideRim = outside < 0.0f || outside >= def._rimWidth;
+                if ( bNoRim || bOutsideRim )
                     return 0.0f;
                 const float32 ratio = outside / def._rimWidth;
                 return def._rimHeight * 4.0f * ratio * ( 1.0f - ratio );
@@ -36,8 +38,9 @@ namespace sw
     {
         if ( isSet() == false )
             return true;
-        bool bOk = true;
-        if ( _size._x <= 0.0f || ( _shape != SurfaceStampShape::Funnel && _size._y <= 0.0f ) )
+        bool       bOk            = true;
+        const bool bLengthMissing = _shape != SurfaceStampShape::Funnel && _size._y <= 0.0f;
+        if ( _size._x <= 0.0f || bLengthMissing )
         {
             SW_LOG_ERROR_ID( "Surface.StampSizeMissing", "%#: stamp of '%#' sinks or raises the ground but has no _size", path, owner );
             bOk = false;

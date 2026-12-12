@@ -180,8 +180,9 @@ namespace sw::engine
         const utf8* pMissing = nullptr;
         for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
         {
-            const bool bMissing = pRecord->_requirement == Requirement::Required && pRecord->_pSlot->_pBound == nullptr;
-            if ( bMissing && ( pMissing == nullptr || EngineRegistrationListInternal::isNameBefore( pRecord->_pTypeName, pMissing ) ) )
+            const bool bMissing      = pRecord->_requirement == Requirement::Required && pRecord->_pSlot->_pBound == nullptr;
+            const bool bFirstMissing = bMissing && ( pMissing == nullptr || EngineRegistrationListInternal::isNameBefore( pRecord->_pTypeName, pMissing ) );
+            if ( bFirstMissing )
                 pMissing = pRecord->_pTypeName;
         }
         return pMissing;

@@ -24,7 +24,9 @@ namespace sw
             /** @brief @p key 가 @p folderKey 아래에 있으면 그 뒤 글을 돌려줍니다. 아니면 빈 글입니다. */
             static string_view findUnderFolder( string_view key, string_view folderKey )
             {
-                if ( key.size() <= folderKey.size() + 1 || key.compare( 0, folderKey.size(), folderKey ) != 0 || key[folderKey.size()] != '/' )
+                const bool bLongEnough  = key.size() > folderKey.size() + 1;
+                const bool bUnderFolder = bLongEnough && key.compare( 0, folderKey.size(), folderKey ) == 0 && key[folderKey.size()] == '/';
+                if ( bUnderFolder == false )
                     return {};
                 return key.substr( folderKey.size() + 1 );
             }

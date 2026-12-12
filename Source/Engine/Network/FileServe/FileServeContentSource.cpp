@@ -113,11 +113,13 @@ namespace sw
         url.appendFormat( "%#/stat?path=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ) );
         if ( fetch( string( url.view() ), body, bMissing ) )
         {
-            const vector<string_view> listToken = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
-            if ( listToken.size() == 1 && listToken[0] == "folder" )
+            const vector<string_view> listToken   = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
+            const bool                bFolder     = listToken.size() == 1 && listToken[0] == "folder";
+            const bool                bFileLine   = listToken.size() == 3 && listToken[0] == "file";
+            const bool                bFileParsed = bFileLine && StringUtil::parseUint64( listToken[1], stat._sizeBytes ) && StringUtil::parseUint64( listToken[2], stat._modifiedNanos );
+            if ( bFolder )
                 stat._kind = RemoteKind::Folder;
-            else if ( listToken.size() == 3 && listToken[0] == "file" && StringUtil::parseUint64( listToken[1], stat._sizeBytes ) &&
-                      StringUtil::parseUint64( listToken[2], stat._modifiedNanos ) && stat._sizeBytes <= kMaxFileBytes )
+            else if ( bFileParsed && stat._sizeBytes <= kMaxFileBytes )
                 stat._kind = RemoteKind::File;
             else
                 SW_LOG_WARNING_ID( "FileServe.BadStat", "Fileserve answered '%#' for '%#' - treated as missing", FileServeContentSourceInternal::toText( body ), relative );
@@ -138,7 +140,8 @@ namespace sw
             bool                                     bMissing = false;
             StringBuilder<constant::buffer::kMax512> url;
             url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ), offset, size );
-            if ( fetch( string( url.view() ), chunk, bMissing ) == false || chunk.size() != size || writer.append( chunk.data(), chunk.size() ).has_value() == false )
+            const bool bChunkFetched = fetch( string( url.view() ), chunk, bMissing ) && chunk.size() == size;
+            if ( bChunkFetched == false || writer.append( chunk.data(), chunk.size() ).has_value() == false )
                 return false; // writer 가 소멸하며 임시 파일을 지운다 — 반쯤 받은 거울은 남지 않는다
             _receivedChunkCount.add();
         }
@@ -185,7 +188,8 @@ namespace sw
         if ( bFresh )
             return true;
         // 받는 사이 PC 가 다시 구우면 구간마다 다른 판이 섞인다 — 다 받은 뒤의 상태가 처음과 같을 때만 도장을 찍는다(아니면 다음 열기가 다시 받는다).
-        if ( downloadFile( relative, stat._sizeBytes, mirrorPath ) && requestRemoteStat( relative ) == stat && FileUtil::writeFile( statPath, statText ).has_value() )
+        const bool bSameAfterDownload = downloadFile( relative, stat._sizeBytes, mirrorPath ) && requestRemoteStat( relative ) == stat;
+        if ( bSameAfterDownload && FileUtil::writeFile( statPath, statText ).has_value() )
             return true;
         SW_LOG_WARNING_ID( "FileServe.DownloadFailed", "Fileserve could not mirror '%#' to '%#' - treated as missing", relative, mirrorPath.str() );
         return false;

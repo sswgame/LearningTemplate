@@ -139,7 +139,8 @@ namespace sw
             return JoystickReadResult::Event;
         if ( bytesRead < 0 && errorCode == EINTR )
             return JoystickReadResult::Interrupted;
-        if ( bytesRead < 0 && ( errorCode == EAGAIN || errorCode == EWOULDBLOCK ) )
+        const bool bWouldBlock = errorCode == EAGAIN || errorCode == EWOULDBLOCK;
+        if ( bytesRead < 0 && bWouldBlock )
             return JoystickReadResult::Empty;
         return JoystickReadResult::Disconnected;
     }

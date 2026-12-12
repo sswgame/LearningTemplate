@@ -28,9 +28,11 @@ namespace sw
                     const bool   bLast = index == NetAddress::kIpv4ByteCount - 1;
                     if ( bLast != ( dot == string_view::npos ) ) // 점은 꼭 셋이다("1.2.3" · "1.2.3.4.5" 는 아니다)
                         return false;
-                    const string_view token = host.substr( start, bLast ? string_view::npos : dot - start );
-                    int32             value = 0;
-                    if ( token.empty() || StringUtil::parseInt( token, value ) == false || value < 0 || value > kMaxOctet )
+                    const string_view token   = host.substr( start, bLast ? string_view::npos : dot - start );
+                    int32             value   = 0;
+                    const bool        bParsed = token.empty() == false && StringUtil::parseInt( token, value );
+                    const bool        bOctet  = bParsed && 0 <= value && value <= kMaxOctet;
+                    if ( bOctet == false )
                         return false;
                     outArrOctet[index] = static_cast<uint8>( value );
                     start              = dot + 1;
@@ -172,8 +174,9 @@ namespace sw
             const size_t close = text.find( ']' );
             if ( close == string_view::npos )
                 return false;
-            const string_view rest = text.substr( close + 1 );
-            if ( rest.empty() == false && ( rest.front() != ':' || NetAddressTextInternal::parsePort( rest.substr( 1 ), port ) == false ) )
+            const string_view rest          = text.substr( close + 1 );
+            const bool        bPortAccepted = rest.empty() || ( rest.front() == ':' && NetAddressTextInternal::parsePort( rest.substr( 1 ), port ) );
+            if ( bPortAccepted == false )
                 return false;
             uint8 arrByte[kByteCount]{};
             if ( NetAddressTextInternal::parseIpv6( text.substr( 1, close - 1 ), arrByte ) == false )

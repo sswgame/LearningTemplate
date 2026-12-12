@@ -12,7 +12,8 @@ namespace sw
 {
     optional<uint32> JobObjectLimit::findProcessorLimit( uint32 cpuRate, uint32 totalProcessorCount )
     {
-        if ( cpuRate == 0 || cpuRate >= kFullCPURate || totalProcessorCount == 0 )
+        const bool bRateLimited = 0 < cpuRate && cpuRate < kFullCPURate;
+        if ( bRateLimited == false || totalProcessorCount == 0 )
             return nullopt;
         const uint64 scaled = static_cast<uint64>( cpuRate ) * totalProcessorCount;
         return static_cast<uint32>( MathUtil::max( uint64{ 1 }, ( scaled + kFullCPURate - 1 ) / kFullCPURate ) );

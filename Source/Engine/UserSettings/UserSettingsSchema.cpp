@@ -108,7 +108,8 @@ namespace sw
                         valuePosition        = operatorPosition + 1;
                         condition._bNotEqual = SW_FALSE;
                     }
-                    if ( operatorPosition == string_view::npos || operatorPosition == 0 || InstancedStructText::unquote( StringUtil::trim( part.substr( valuePosition ) ), condition._value ) == false )
+                    const bool bHasOperator = operatorPosition != string_view::npos && operatorPosition != 0;
+                    if ( bHasOperator == false || InstancedStructText::unquote( StringUtil::trim( part.substr( valuePosition ) ), condition._value ) == false )
                     {
                         context.addError( "UserSettingsSchema.SettingEnabledWhenPartNot", "setting '%#' has an enabledWhen part '%#' that is not 'id=value' or 'id!=value'", inoutDef._id.c_str(), part );
                         bOk = false;

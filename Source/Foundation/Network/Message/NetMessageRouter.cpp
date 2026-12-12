@@ -80,7 +80,8 @@ namespace sw
         // 한 영역은 표 하나다 — 영역을 나눠 맡는 처리기(락스텝 · 롤백)는 같은 표의 판을 낸다. 다르면 상대와 견줄 판이 둘이 된다.
         const uint32 wireVersion     = pHandler->getWireVersion();
         const uint32 existingVersion = findWireVersion( rangeBase );
-        if ( wireVersion != INetMessageHandler::kNoMessageTable && existingVersion != INetMessageHandler::kNoMessageTable && wireVersion != existingVersion )
+        const bool   bBothHaveTable  = wireVersion != INetMessageHandler::kNoMessageTable && existingVersion != INetMessageHandler::kNoMessageTable;
+        if ( bBothHaveTable && wireVersion != existingVersion )
         {
             SW_LOG_ERROR_ID( "Net.RouterTableVersionConflict", "NetMessageRouter: range 0x%02x already uses message table version %# - a handler with version %# is refused (one range is one table)",
                              static_cast<int32>( rangeBase ), existingVersion, wireVersion );
@@ -483,7 +484,8 @@ namespace sw
             return false;
         for ( const HeldMessage& held : _listHeldByConnection[static_cast<size_t>( connectionID )] )
         {
-            if ( held._rangeBase == rangeBase && ( held._reason == HoldReason::MissingHandler || held._key == key ) )
+            const bool bHoldsKey = held._reason == HoldReason::MissingHandler || held._key == key;
+            if ( held._rangeBase == rangeBase && bHoldsKey )
                 return true;
         }
         return false;
@@ -652,7 +654,8 @@ namespace sw
                     const bool bEarlierWaits = isBlockedByMissingHandler( held._connectionID, held._rangeBase );
                     if ( bEarlierWaits == false )
                         held._reason = HoldReason::HoldKey;
-                    if ( bEarlierWaits == false && size >= headSize && pHandler->getHoldLimit( held._buffer.data()[0] ) != 0u )
+                    const bool bHeadReadable = bEarlierWaits == false && size >= headSize;
+                    if ( bHeadReadable && pHandler->getHoldLimit( held._buffer.data()[0] ) != 0u )
                         held._key = pHandler->readMessageHoldKey( held._buffer.data()[0], BitReader( held._buffer.data() + headSize, size - headSize ) );
                 }
                 const bool bBlocked = held._reason == HoldReason::MissingHandler || VectorUtil::contains( _listRefusedConnection, held._connectionID ) ||

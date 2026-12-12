@@ -123,8 +123,9 @@ namespace sw
         }
         const string_view   meshID = _meshID.empty() ? getDefaultMeshID() : string_view{ _meshID };
         const hashed_string hashedMeshID( string{ meshID }.c_str() );
-        const bool          bSameID = _resolvedMeshID == hashedMeshID;
-        if ( bSameID && ( _mesh != nullptr || _meshLoad.isLoading() ) )
+        const bool          bSameID          = _resolvedMeshID == hashedMeshID;
+        const bool          bLoadedOrLoading = _mesh != nullptr || _meshLoad.isLoading();
+        if ( bSameID && bLoadedOrLoading )
             return;
         _resolvedMeshID = hashedMeshID;
         // 공유되는 메시를 받는다(`.mesh` 경로는 메시 캐시, 그 밖은 내장 도형). 컴포넌트마다 제 메시를 만들면 배치가 그만큼 갈린다.
@@ -189,7 +190,8 @@ namespace sw
         // 화면 속도의 기록을 버린다 — 순간이동 차례가 올라 열쇠가 바뀌어 렌더 쪽이 지난 행렬을 찾지 못한다. 트랜스폼만 바뀐 프레임은 후보를 다시 채우지 않으므로 렌더 상태 더티로 열쇠를 다시 읽게 한다.
         markRenderStateDirty();
         // 원점 이동은 나타난 것이 아니다 — 넓은 월드를 걷는 것만으로 모습이 다시 피어나면 안 된다.
-        if ( type == TeleportType::WorldOriginShift || _bAppearOnTeleport == SW_FALSE || _pPrimitiveRegistry == nullptr )
+        const bool bAppearDisabled = _bAppearOnTeleport == SW_FALSE || _pPrimitiveRegistry == nullptr;
+        if ( type == TeleportType::WorldOriginShift || bAppearDisabled )
             return;
         // 틱 중(워커)에도 불린다 — 표시만 하고(원자값) 등장은 씬 프레임의 도착 단계가 시작한다. 거는 것은 레지스트리가 잠근다.
         _bTeleportAppearPending.store( true, std::memory_order_release );

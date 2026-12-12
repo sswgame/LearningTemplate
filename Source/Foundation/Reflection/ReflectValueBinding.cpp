@@ -24,7 +24,9 @@ namespace sw
     bool ReflectValueBinding::tryRead( const uint32 generation, const uint32 nameHash, ReflectValueFacts& outFacts ) const
     {
         Entry entry{};
-        if ( _cell.tryRead( entry ) == false || entry._generation != generation || entry._nameHash != nameHash )
+        if ( _cell.tryRead( entry ) == false )
+            return false;
+        if ( entry._generation != generation || entry._nameHash != nameHash )
             return false;
         outFacts = entry._facts;
         return true;

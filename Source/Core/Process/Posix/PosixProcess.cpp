@@ -331,8 +331,11 @@ namespace sw
         {
         #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
             // 부모와 함께 끝낼 자식이다(감사 E-15) — 부모가 죽으면 커널이 SIGKILL 을 보낸다. fork 와 이 줄 사이에 부모가 이미 죽었으면 신호가 오지 않으니 스스로 끝낸다.
-            if ( endWithParentPid > 0 && ( prctl( PR_SET_PDEATHSIG, SIGKILL ) != 0 || getppid() != endWithParentPid ) )
-                _exit( 1 );
+            if ( endWithParentPid > 0 )
+            {
+                if ( prctl( PR_SET_PDEATHSIG, SIGKILL ) != 0 || getppid() != endWithParentPid )
+                    _exit( 1 );
+            }
         #else
             (void)endWithParentPid; // 부모 사망 신호가 없다 — 놓을 때만 끝낸다(`shutdown`)
         #endif
@@ -611,7 +614,9 @@ namespace sw
         } while ( pidBytes < 0 && errno == EINTR );
         close( arrPidFd[0] );
         const int32 execError = readExecError( arrErrorFd[0] ); // 손자가 exec 하거나 질 때까지 — 가운데는 이미 끝나 쓰는 끝을 놓았다
-        if ( bForked == false || execError != 0 || pidBytes != static_cast<ssize_t>( sizeof( grandchildPid ) ) || grandchildPid <= 0 )
+        const bool  bLaunched = bForked && execError == 0;
+        const bool  bPidRead  = pidBytes == static_cast<ssize_t>( sizeof( grandchildPid ) ) && grandchildPid > 0;
+        if ( bLaunched == false || bPidRead == false )
         {
             SW_LOG_ERROR_ID( "Process.LaunchDetachedFailed", "Failed to launch detached command (%#): %#", execError != 0 ? strerror( execError ) : "fork failed", pCommand );
             return nullopt;

@@ -263,7 +263,8 @@ namespace sw
     bool CodeGenerator::needsStateValue( const ParsedPropertyInfo& prop ) const
     {
         // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 Transient 만 빼고 실린다(`StateIOReflected` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
-        if ( prop._bTransient == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
+        const bool bNotCarried = prop._bTransient == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
+        if ( bNotCarried )
             return false;
         const string& leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
         return _session._typeNameMap.findTraits( leafType ) == nullptr;
@@ -480,7 +481,8 @@ namespace sw
         }
         for ( const ParsedFunctionInfo& method : typeInfo._listMethod )
         {
-            if ( ( method._devCommand.empty() == false || method._watch.empty() == false ) && method._tooltip.empty() )
+            const bool bDevEntry = method._devCommand.empty() == false || method._watch.empty() == false;
+            if ( bDevEntry && method._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand | Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, method._name );
             // 감시 값의 인자는 단계의 `key` 하나다(글에서 바꾼다). 값을 못 내면 `optional` 로 비운다 — 오류 형식이 있는 `expected` 는 감시 값이 읽을 꼴이 아니다.
             const bool bBadWatchSignature = method._returnTypeName == annotation::kVoidTypeName || method._listParameter.size() > 1 || method._bReturnsExpected == SW_TRUE;
@@ -490,10 +492,12 @@ namespace sw
                             typeInfo._name, method._name );
             }
             // 개발 명령의 실패 까닭은 `expected<void>` 의 오류 글이다. 값을 함께 내는 `expected<T>` 는 장치가 읽지 않아 실패가 성공으로 보인다.
-            if ( method._devCommand.empty() == false && method._bReturnsExpected == SW_TRUE && method._bReturnsExpectedVoid == SW_FALSE )
+            const bool bReturnsExpectedValue = method._bReturnsExpected == SW_TRUE && method._bReturnsExpectedVoid == SW_FALSE;
+            if ( method._devCommand.empty() == false && bReturnsExpectedValue )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand ) returns expected<void> to carry the failure reason\" );", typeInfo._name, method._name );
             // 시계는 벽시계 하나만 고른다 — 다른 값을 조용히 시뮬레이션 감시 값으로 두면 `WaitUntil` 의 시한 규칙이 틀린다.
-            if ( method._clock.empty() == false && ( method._clock != "Wall" || method._watch.empty() ) )
+            const bool bWallClockWatch = method._clock == "Wall" && method._watch.empty() == false;
+            if ( method._clock.empty() == false && bWallClockWatch == false )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Clock ) is Clock = Wall on a FUNCTION( Watch )\" );", typeInfo._name, method._name );
         }
         if ( bHasDevEntry && typeInfo._bComponent == SW_FALSE )

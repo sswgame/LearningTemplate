@@ -31,7 +31,8 @@ namespace sw
          */
         [[nodiscard]] constexpr bool resolveSize( const uint64 fileSize, uint64& outSize ) const
         {
-            if ( _offset > fileSize || ( _size != kToEnd && _size > fileSize - _offset ) )
+            const bool bSizePastEnd = _size != kToEnd && _size > fileSize - _offset;
+            if ( _offset > fileSize || bSizePastEnd )
                 return false;
             const uint64 size = _size == kToEnd ? fileSize - _offset : _size;
             if ( static_cast<uint64>( static_cast<size_t>( size ) ) != size )

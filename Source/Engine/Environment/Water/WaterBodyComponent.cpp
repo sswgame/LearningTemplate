@@ -151,7 +151,8 @@ namespace sw
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         // 지형 없이 지었는데 지금은 이 자리에 지형이 있을 때만 다시 짓는다(지형이 뒤에 생긴 로드 순서). 열린 물은 다시 짓지 않는다.
-        if ( pManager == nullptr || _bBuiltOnTerrain || TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) == nullptr )
+        const bool bNothingToRebuild = pManager == nullptr || _bBuiltOnTerrain;
+        if ( bNothingToRebuild || TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) == nullptr )
             return;
         queueRebuild( *pManager );
     }

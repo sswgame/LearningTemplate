@@ -48,14 +48,16 @@ namespace sw
             return ProxyHeaderResult::NeedMore;
         const uint8 versionCommand = pData[Internal::kVersionOffset];
         const uint8 command        = versionCommand & Internal::kLowNibbleMask;
-        if ( ( versionCommand & Internal::kHighNibbleMask ) != Internal::kVersion2 || ( command != Internal::kCommandLocal && command != Internal::kCommandProxy ) )
+        const bool  bKnownCommand  = command == Internal::kCommandLocal || command == Internal::kCommandProxy;
+        if ( ( versionCommand & Internal::kHighNibbleMask ) != Internal::kVersion2 || bKnownCommand == false )
             return ProxyHeaderResult::Invalid;
         const int32 addressSize = static_cast<int32>( ByteReader( pData + Internal::kLengthOffset, sizeof( uint16 ) ).readUint16<ByteOrder::Big>() );
         const int32 headerSize  = kFixedSize + addressSize;
         if ( headerSize > kMaxHeaderSize )
             return ProxyHeaderResult::Invalid; // 거짓 길이 — 받기 버퍼를 묶지 못하게 바로 닫는다
-        const uint8 family = pData[Internal::kFamilyOffset];
-        if ( command == Internal::kCommandProxy && ( family != Internal::kFamilyStreamIpv4 || addressSize < kIpv4AddressSize ) )
+        const uint8 family      = pData[Internal::kFamilyOffset];
+        const bool  bIpv4Stream = family == Internal::kFamilyStreamIpv4 && addressSize >= kIpv4AddressSize;
+        if ( command == Internal::kCommandProxy && bIpv4Stream == false )
             return ProxyHeaderResult::Invalid; // IPv6 · UDP · UNIX 는 받지 않는다. 주소보다 짧은 길이는 주소 밖을 읽게 한다
         if ( size < headerSize )
             return ProxyHeaderResult::NeedMore;

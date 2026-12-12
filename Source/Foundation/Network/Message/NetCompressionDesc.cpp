@@ -51,7 +51,8 @@ namespace sw
     bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.secureZero();
-        if ( pData == nullptr || size < 2 || maxRatio < 1 )
+        const bool bHasEnvelope = pData != nullptr && size >= 2;
+        if ( bHasEnvelope == false || maxRatio < 1 )
             return false;
         size_t      sizeEnd   = 1;
         uint32      rawSize   = 0;

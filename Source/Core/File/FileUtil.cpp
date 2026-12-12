@@ -90,7 +90,9 @@ namespace sw
                 {
                     const size_t      nameStart = entry._path.rfind( '/' );
                     const string_view name      = nameStart == string_view::npos ? entry._path : entry._path.substr( nameStart + 1 );
-                    if ( PathText::normalizePath( name ) == lowerComponent && ( outName.empty() || name < string_view( outName ) ) )
+                    const bool        bSameName = PathText::normalizePath( name ) == lowerComponent;
+                    const bool        bEarlier  = outName.empty() || name < string_view( outName );
+                    if ( bSameName && bEarlier )
                         outName = string( name );
                     return true;
                 } ); // 폴더를 열지 못하면 항목이 없는 것과 같다 — 아래가 outName 이 비었는지로 가른다
@@ -359,7 +361,8 @@ namespace sw
                 const bool   bFlushed = bDurable == false || ( std::fflush( pFile ) == 0 && PlatformFileUtil::flushToStorage( pFile ) ); // 버퍼를 비운 뒤 저장 장치까지 내린다
                 const bool   bClosed  = std::fclose( pFile ) == 0;
                 PlatformFileUtil::recordFileWritten( fileName ); // 끊긴 덧붙이기도 내용을 바꿨다
-                if ( written != size || bFlushed == false || bClosed == false )
+                const bool bStored = bFlushed && bClosed;
+                if ( written != size || bStored == false )
                     return failIO( "writeFile", fileName.str() );
                 bumpCreationEpoch();
                 // 새 파일이면 그 이름이 든 폴더 항목도 내린다. 파일의 fsync 는 폴더 항목을 내리지 않는다(POSIX fsync(2)).
@@ -544,7 +547,8 @@ namespace sw
                     walk._bStopped = SW_TRUE;
                     return false;
                 }
-                if ( walk._depth == ScanDepth::Recursive && bFolder && status._bLink == false )
+                const bool bRealFolder = bFolder && status._bLink == false;
+                if ( walk._depth == ScanDepth::Recursive && bRealFolder )
                 {
                     WalkContext child;
                     child._folder   = path;
@@ -612,7 +616,8 @@ namespace sw
     {
         if ( params.getPlacement() == FileWritePlacement::Append )
         {
-            if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) || ( pData == nullptr && size != 0 ) )
+            const bool bMissingData = pData == nullptr && size != 0;
+            if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) || bMissingData )
                 return FileUtilInternal::failIO( "writeFile", fileName.str() );
             return FileUtilInternal::appendBytes( fileName, pData, static_cast<size_t>( size ), params.getSync() );
         }
@@ -818,8 +823,9 @@ namespace sw
         const vector<string_view> listRoot = StringUtil::split( absoluteRoot, "/", StringUtil::kSplitDropEmpty );
         const vector<string_view> listPath = StringUtil::split( absolutePath, "/", StringUtil::kSplitDropEmpty );
 
-        size_t commonCount = 0;
-        while ( commonCount < listRoot.size() && commonCount < listPath.size() && FileUtilInternal::isSameComponent( listRoot[commonCount], listPath[commonCount] ) )
+        const size_t shorterCount = std::min( listRoot.size(), listPath.size() );
+        size_t       commonCount  = 0;
+        while ( commonCount < shorterCount && FileUtilInternal::isSameComponent( listRoot[commonCount], listPath[commonCount] ) )
         {
             ++commonCount;
         }
@@ -889,7 +895,8 @@ namespace sw
 
     bool FileUtil::isPathUnderFolder( const AbsolutePath& folder, const AbsolutePath& path )
     {
-        if ( folder.empty() || path.empty() || PathText::isPathUnderRoot( folder.str(), path.str(), RootInclusion::ExcludeRoot ) == false )
+        const bool bEitherEmpty = folder.empty() || path.empty();
+        if ( bEitherEmpty || PathText::isPathUnderRoot( folder.str(), path.str(), RootInclusion::ExcludeRoot ) == false )
             return false;
         // 글 판정과 링크를 푼 판정이 모두 참이어야 한다. 풀 수 없으면 거절한다(허용 판정이라 닫힌 쪽으로 진다).
         const optional<AbsolutePath> realFolder = resolveRealPath( folder );

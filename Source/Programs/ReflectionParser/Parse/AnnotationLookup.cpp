@@ -290,8 +290,11 @@ namespace sw
             {
                 string value; // 반환은 모두 이 객체다(복사 없이 돌려준다)
                 size_t valueStart = equalsPosition + 1;
-                while ( valueStart < token.size() && ( token[valueStart] == ' ' || token[valueStart] == '\t' ) )
+                while ( valueStart < token.size() )
                 {
+                    const bool bBlank = token[valueStart] == ' ' || token[valueStart] == '\t';
+                    if ( bBlank == false )
+                        break;
                     ++valueStart;
                 }
 
@@ -670,12 +673,18 @@ namespace sw
 
     vector<string> AnnotationLookup::splitAnnotationArgs( string_view args )
     {
-        while ( args.empty() == false && ( args.back() == ')' || args.back() == ';' ) )
+        while ( args.empty() == false )
         {
+            const bool bClosing = args.back() == ')' || args.back() == ';';
+            if ( bClosing == false )
+                break;
             args.remove_suffix( 1 );
         }
-        while ( args.empty() == false && ( args.front() == '(' || args.front() == ';' ) )
+        while ( args.empty() == false )
         {
+            const bool bOpening = args.front() == '(' || args.front() == ';';
+            if ( bOpening == false )
+                break;
             args.remove_prefix( 1 );
         }
 
@@ -714,8 +723,9 @@ namespace sw
                 pField = scope.findField( token );
                 if ( pField != nullptr && pField->_value != AnnotationValue::Bool )
                     pField = nullptr;
-                FunctionNetRole role = FunctionNetRole::Local;
-                if ( pField == nullptr && tryParseFunctionNetRole( token, role ) && role != FunctionNetRole::Local )
+                FunctionNetRole role        = FunctionNetRole::Local;
+                const bool      bRoleParsed = pField == nullptr && tryParseFunctionNetRole( token, role );
+                if ( bRoleParsed && role != FunctionNetRole::Local )
                 {
                     pField = scope.findField( annotation::kNetRoleField );
                     value  = token;

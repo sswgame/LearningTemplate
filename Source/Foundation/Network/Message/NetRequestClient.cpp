@@ -581,8 +581,10 @@ namespace sw
     {
         const auto isOverCapacity = [this]() SW_REQUIRES_LOCK( _mutex )
         { return static_cast<int32>( _mapIdempotency.size() ) > _settings->_maxIdempotencyEntries || _idempotencyBodyBytes > _settings->_maxIdempotencyBytes; };
-        while ( _listExpiry.empty() == false && ( _listExpiry.front().second <= now || isOverCapacity() ) )
+        while ( _listExpiry.empty() == false )
         {
+            if ( _listExpiry.front().second > now && isOverCapacity() == false )
+                break;
             const auto found                  = _mapIdempotency.find( _listExpiry.front().first );
             const bool bExpiredEntryCompleted = found != _mapIdempotency.end() && found->second._bDone == SW_TRUE && found->second._expireTime == _listExpiry.front().second;
             if ( bExpiredEntryCompleted )

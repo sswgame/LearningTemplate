@@ -240,11 +240,12 @@ namespace sw
         const size_t available = _buffer.getUnreadSize();
         if ( available < Internal::kShortHeader )
             return FrameDecodeResult::NeedMore;
-        uint8* const pHead   = _buffer.getUnreadData();
-        const bool   bFinal  = ( pHead[0] & Internal::kFinBit ) != 0;
-        const uint8  kind    = pHead[0] & Internal::kKindBits;
-        const bool   bMasked = ( pHead[1] & Internal::kMaskedBit ) != 0;
-        if ( ( pHead[0] & Internal::kReservedBits ) != 0 || bMasked == false || Internal::isKnownKind( kind ) == false )
+        uint8* const pHead        = _buffer.getUnreadData();
+        const bool   bFinal       = ( pHead[0] & Internal::kFinBit ) != 0;
+        const uint8  kind         = pHead[0] & Internal::kKindBits;
+        const bool   bMasked      = ( pHead[1] & Internal::kMaskedBit ) != 0;
+        const bool   bClientFrame = bMasked && ( pHead[0] & Internal::kReservedBits ) == 0;
+        if ( bClientFrame == false || Internal::isKnownKind( kind ) == false )
             return FrameDecodeResult::Malformed;
         const bool bControl = ( kind & Internal::kControlKindBit ) != 0;
         uint64     length   = pHead[1] & Internal::kLengthBits;
@@ -258,7 +259,8 @@ namespace sw
             length = extended == sizeof( uint16 ) ? extendedReader.readUint16<ByteOrder::Big>() : extendedReader.readUint64<ByteOrder::Big>();
             header += extended;
         }
-        if ( bControl && ( bFinal == false || length > static_cast<uint64>( WebSocketProtocol::kMaxControlPayload ) ) )
+        const bool bFitsControlFrame = bFinal && length <= static_cast<uint64>( WebSocketProtocol::kMaxControlPayload );
+        if ( bControl && bFitsControlFrame == false )
             return FrameDecodeResult::Malformed;
         if ( length > static_cast<uint64>( _maxPayloadBytes ) )
             return FrameDecodeResult::Malformed; // 몸을 받기 전에 본다 — 머리만 와도 큰 버퍼를 잡지 않는다

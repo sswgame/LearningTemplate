@@ -80,9 +80,10 @@ namespace sw
                 size_t holeStart = 0;
                 for ( size_t index = 1; index < hole.size(); ++index )
                 {
-                    const float2& candidate = listPoint[hole[index]];
-                    const float2& best      = listPoint[hole[holeStart]];
-                    if ( candidate._x > best._x || ( candidate._x == best._x && candidate._y < best._y ) )
+                    const float2& candidate     = listPoint[hole[index]];
+                    const float2& best          = listPoint[hole[holeStart]];
+                    const bool    bLowerAtSameX = candidate._x == best._x && candidate._y < best._y;
+                    if ( candidate._x > best._x || bLowerAtSameX )
                         holeStart = index;
                 }
                 const float2& holePoint = listPoint[hole[holeStart]];

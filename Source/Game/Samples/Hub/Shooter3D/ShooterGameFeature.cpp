@@ -45,8 +45,9 @@ namespace sw
                     { return weapon.canAccept( projectile ); } ); // 무기가 받지 않는 탄(다른 미니게임의 것)은 이 표면을 맞지 않는다
                     for ( const hashed_string& surface : arrSurface )
                     {
-                        const SurfaceKindDef* const pKind = pTable->findKind( surface );
-                        if ( bLoaded == false || ( pKind != nullptr && pKind->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags ) != nullptr ) )
+                        const SurfaceKindDef* const pKind        = pTable->findKind( surface );
+                        const bool                  bHasReaction = bLoaded && pKind != nullptr && pKind->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags ) != nullptr;
+                        if ( bLoaded == false || bHasReaction )
                             continue;
                         SW_LOG_ERROR_ID( "Shooter.ProjectileNoImpact", "[Shooter] projectile '%#' has no ProjectileHit reaction on surface kind '%#' (surface kinds layer shooter3d/layers/surfacereactions)",
                                          projectile._id.c_str(), surface.c_str() );

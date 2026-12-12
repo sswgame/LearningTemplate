@@ -53,7 +53,9 @@ namespace sw
         /** @brief 그 달에 있는 날짜인지입니다. */
         constexpr bool isValid() const
         {
-            if ( _month < 1 || _month > kMonthPerYear || _day < 1 || _day > kMaxDay )
+            const bool bMonthInRange = 1 <= _month && _month <= kMonthPerYear;
+            const bool bDayInRange   = 1 <= _day && _day <= kMaxDay;
+            if ( bMonthInRange == false || bDayInRange == false )
                 return false;
             const CalendarDate echo = fromUnixDays( toUnixDays() );
             return echo._month == _month && echo._day == _day;

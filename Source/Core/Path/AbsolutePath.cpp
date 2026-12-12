@@ -102,7 +102,8 @@ namespace sw
         // 절대도 상대도 아닌 모양 - 드라이브 상대(`C:foo`)와 드라이브 없는 루트(`/foo` · `\foo`, Windows).
         const bool bDriveRelative = text.size() >= 2 && text[1] == ':';
         const bool bRootless      = PathRules::isSeparator( text[0] );
-        if ( bAbsolute == false && ( bDriveRelative || bRootless ) )
+        const bool bHalfRooted    = bDriveRelative || bRootless;
+        if ( bAbsolute == false && bHalfRooted )
             return nullopt;
         string joined;
         if ( bAbsolute == false )
@@ -156,7 +157,8 @@ namespace sw
 
     string DiskPath::makeTextWithSuffix( string_view suffix ) const
     {
-        if ( _path.empty() || _path.back() == '/' || suffix.find_first_of( string_view( "/\\\0", 3 ) ) != string_view::npos )
+        const bool bHasName = _path.empty() == false && _path.back() != '/';
+        if ( bHasName == false || suffix.find_first_of( string_view( "/\\\0", 3 ) ) != string_view::npos )
             return {}; // 빈 경로 · 끝이 구분자(뿌리 · 폴더 표기 — 이름이 없다) · 성분을 바꾸는 접미사
         string appended;
         appended.reserve( _path.size() + suffix.size() );

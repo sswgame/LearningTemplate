@@ -59,8 +59,9 @@ namespace sw
                 {
                     if ( prop._bIsBitField == SW_TRUE )
                         continue;
-                    const TypeInfo* pNested = findNestedValueType( registry, prop );
-                    if ( pNested != nullptr && pNested != &type && hasRegisteredValidator( *pNested, registry, depth + 1 ) )
+                    const TypeInfo* pNested    = findNestedValueType( registry, prop );
+                    const bool      bOtherType = pNested != nullptr && pNested != &type;
+                    if ( bOtherType && hasRegisteredValidator( *pNested, registry, depth + 1 ) )
                         return true;
                 }
                 return false;

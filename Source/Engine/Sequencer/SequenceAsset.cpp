@@ -88,8 +88,9 @@ namespace sw
         {
             for ( const SequenceTrackKind kind : EnumRange<SequenceTrackKind>{} )
             {
-                const SequenceTrackKindInfo& info = kArrSequenceTrackKindInfo[kind];
-                if ( info._kind != kind || info._channelCount == 0 || info._channelCount > kSequenceMaxChannelCount )
+                const SequenceTrackKindInfo& info                 = kArrSequenceTrackKindInfo[kind];
+                const bool                   bChannelCountInvalid = info._channelCount == 0 || info._channelCount > kSequenceMaxChannelCount;
+                if ( info._kind != kind || bChannelCountInvalid )
                     return false;
             }
             return true;
@@ -217,7 +218,8 @@ namespace sw
         const bool bBindingsFit = validateCount( _listBinding.size(), kSequenceMaxBindings, context, "_listBinding" );
         const bool bItemsFit    = validateCount( _listItem.size(), kSequenceMaxItems, context, "_listItem" );
         const bool bTracksFit   = validateCount( _listTrack.size(), kSequenceMaxTracks, context, "_listTrack" );
-        if ( bBindingsFit == false || bItemsFit == false || bTracksFit == false )
+        const bool bCountsFit   = bBindingsFit && bItemsFit && bTracksFit;
+        if ( bCountsFit == false )
             return;
         // 프레임 번호는 `kSequenceFrameLimit` 안이어야 아래의 `+ 1` 과 재생 · 타임라인 쪽의 뺄셈들이 넘치지 않는다.
         validateFrameLimit( _frameMin, context, "_frameMin" );
@@ -262,8 +264,9 @@ namespace sw
         unordered_set<uint32> setSpawned;
         for ( const SequenceTrackItem& item : _listItem )
         {
-            const SequenceItemKindInfo* pInfo = findItemKindInfo( item._kind );
-            if ( pInfo == nullptr || pInfo->_bSpawns == false || item._binding == kSequenceNoBinding )
+            const SequenceItemKindInfo* pInfo    = findItemKindInfo( item._kind );
+            const bool                  bNoSpawn = pInfo == nullptr || pInfo->_bSpawns == false;
+            if ( bNoSpawn || item._binding == kSequenceNoBinding )
                 continue;
             if ( setSpawned.insert( item._binding ).second == false )
                 context.addError( "SequenceAsset.SpawnBindingTwice", "two spawn items fill binding %# - each spawned object needs its own binding", item._binding );
@@ -470,8 +473,9 @@ namespace sw
     {
         for ( const SequenceTrackItem& item : _listItem )
         {
-            const SequenceItemKindInfo* pInfo = findItemKindInfo( item._kind );
-            if ( pInfo != nullptr && pInfo->_bSpawns && item._binding == bindingID )
+            const SequenceItemKindInfo* pInfo      = findItemKindInfo( item._kind );
+            const bool                  bSpawnKind = pInfo != nullptr && pInfo->_bSpawns;
+            if ( bSpawnKind && item._binding == bindingID )
                 return &item;
         }
         return nullptr;

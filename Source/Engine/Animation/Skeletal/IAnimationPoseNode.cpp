@@ -102,7 +102,8 @@ namespace sw
 
     bool MirrorPoseNode::evaluatePose( const AnimationPoseParams& params, float32 time, Pose& inoutPose ) const
     {
-        if ( params._pSampler == nullptr || params._pSkeleton == nullptr || params._pMirroredBone == nullptr )
+        const bool bHasInputs = params._pSampler != nullptr && params._pSkeleton != nullptr && params._pMirroredBone != nullptr;
+        if ( bHasInputs == false )
         {
             // 포즈 단계마다 도는 길이다 — 표가 없는 데이터 오류는 한 번만 알린다(포즈는 입력 없이 들어온 그대로).
             SW_LOG_ERROR_ONCE_ID( "AnimationPoseNode.MirrorNeedsSkeleton", "MirrorPoseNode needs a sampler, a skeleton and its mirror bone map (the skeleton's mirror table)" );

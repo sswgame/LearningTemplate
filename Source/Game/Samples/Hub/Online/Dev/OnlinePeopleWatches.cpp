@@ -75,6 +75,7 @@ namespace sw
                 const string& verb    = listArgument[0];
                 const bool    bAlone  = listArgument.size() == 1;
                 int32         amount  = 0;
+                const bool    bOffer  = verb == "offer" && bAlone == false;
                 if ( verb == "invite" && bAlone == false )
                 {
                     (void)trade.invite( listArgument[1] );
@@ -83,7 +84,7 @@ namespace sw
                 {
                     (void)trade.respond( tradeID, true );
                 }
-                else if ( verb == "offer" && bAlone == false && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
+                else if ( bOffer && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
                 {
                     const string&    currency = pSession->getGameSettings()._onlineSoftCurrency;
                     vector<TradeLeg> listLeg;

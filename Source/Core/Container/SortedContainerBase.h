@@ -229,8 +229,9 @@ namespace sw::internal
             data.erase( tailEnd, data.end() );
 
             // 3) 앞쪽과 꼬리를 버퍼로 한 번 병합하고 버퍼를 저장소로 삼는다. 꼬리가 모두 앞쪽 뒤면(정렬된 입력 붙이기) 병합하지 않는다.
-            const auto merged = data.begin() + static_cast<container_difference_type>( oldSize );
-            if ( oldSize == 0 || merged == data.end() || less( *( merged - 1 ), *merged ) )
+            const auto merged        = data.begin() + static_cast<container_difference_type>( oldSize );
+            const bool bOneSideEmpty = oldSize == 0 || merged == data.end();
+            if ( bOneSideEmpty || less( *( merged - 1 ), *merged ) )
                 return;
             buffer.clear();
             buffer.reserve( data.size() );

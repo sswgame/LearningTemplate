@@ -206,8 +206,9 @@ namespace sw
                 ++inoutIndex;
                 if ( unit < kSurrogateBegin || unit > kSurrogateEnd )
                     return unit;
-                const uint32 next = inoutIndex < count ? static_cast<uint32>( pUnit[inoutIndex] ) : 0u;
-                if ( unit >= kLowSurrogateBegin || next < kLowSurrogateBegin || next > kSurrogateEnd )
+                const uint32 next                = inoutIndex < count ? static_cast<uint32>( pUnit[inoutIndex] ) : 0u;
+                const bool   bNextIsLowSurrogate = kLowSurrogateBegin <= next && next <= kSurrogateEnd;
+                if ( unit >= kLowSurrogateBegin || bNextIsLowSurrogate == false )
                     return kReplacementCodepoint;
                 ++inoutIndex;
                 return kUTF16LowBoundary + ( ( unit - kSurrogateBegin ) << kSurrogatePayloadBits ) + ( next - kLowSurrogateBegin );
@@ -883,7 +884,8 @@ namespace sw
         while ( textIndex < text.size() )
         {
             const bool bPatternLeft = patternIndex < pattern.size();
-            if ( bPatternLeft && ( pattern[patternIndex] == '?' || toLowerChar( pattern[patternIndex] ) == toLowerChar( text[textIndex] ) ) )
+            const bool bCharMatches = bPatternLeft && ( pattern[patternIndex] == '?' || toLowerChar( pattern[patternIndex] ) == toLowerChar( text[textIndex] ) );
+            if ( bCharMatches )
             {
                 ++patternIndex;
                 ++textIndex;
@@ -1307,8 +1309,9 @@ namespace sw
 
     bool StringUtil::tryParseCodepointNotation( string_view text, uint32& outCodepoint )
     {
-        constexpr string_view kPrefix = "U+";
-        if ( startsWith( text, kPrefix ) == false || text.size() < kPrefix.size() + 4 || text.size() > kPrefix.size() + 6 )
+        constexpr string_view kPrefix          = "U+";
+        const bool            bDigitCountValid = kPrefix.size() + 4 <= text.size() && text.size() <= kPrefix.size() + 6;
+        if ( startsWith( text, kPrefix ) == false || bDigitCountValid == false )
             return false;
         uint32 value{ 0 };
         for ( const utf8 ch : text.substr( kPrefix.size() ) )
@@ -1483,7 +1486,8 @@ namespace sw
 
     bool StringUtil::isTokenText( string_view text, int32 maxSize, string_view extraCharacters ) noexcept
     {
-        if ( text.empty() || maxSize < 0 || text.size() > static_cast<size_t>( maxSize ) )
+        const bool bFits = maxSize >= 0 && text.size() <= static_cast<size_t>( maxSize );
+        if ( text.empty() || bFits == false )
             return false;
         for ( const utf8 ch : text )
         {

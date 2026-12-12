@@ -78,10 +78,11 @@ namespace sw
             GameObject* pObject = manager.createGameObject( hashed_string( "NavWanderer" ) );
             if ( pObject == nullptr )
                 continue;
-            SceneComponent*        pBody   = pObject->addComponent<SceneComponent>();
-            NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
-            NavWanderComponent*    pWander = pObject->addComponent<NavWanderComponent>();
-            if ( pBody == nullptr || pAgent == nullptr || pWander == nullptr )
+            SceneComponent*        pBody     = pObject->addComponent<SceneComponent>();
+            NavMeshAgentComponent* pAgent    = pObject->addComponent<NavMeshAgentComponent>();
+            NavWanderComponent*    pWander   = pObject->addComponent<NavWanderComponent>();
+            const bool             bAllAdded = pBody != nullptr && pAgent != nullptr && pWander != nullptr;
+            if ( bAllAdded == false )
                 continue;
             // 칸 가운데에 세운다 — 처음부터 겹치지 않게(군중이 밀어내는 데 프레임을 쓰지 않는다).
             const float32 offsetX = -_halfExtent + spacing * ( static_cast<float32>( index % columns ) + 0.5f );

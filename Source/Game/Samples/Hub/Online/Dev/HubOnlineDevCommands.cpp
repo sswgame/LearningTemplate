@@ -43,9 +43,9 @@ namespace sw
                 JSONDocument document;
                 if ( document.loadFromFile( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ) ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", document.getLastError() } );
-                const JSONValue account = document.getRoot().get( "_mapKit" ).get( "account" ).get( "_listSeedTestAccount" ).at( static_cast<size_t>( number - 1 ) );
-                if ( account.isObject() == false || account.readMember( "_loginName", Requirement::Required, outLoginName ) == false ||
-                     account.readMember( "_password", Requirement::Required, outPassword ) == false )
+                const JSONValue account    = document.getRoot().get( "_mapKit" ).get( "account" ).get( "_listSeedTestAccount" ).at( static_cast<size_t>( number - 1 ) );
+                const bool      bLoginRead = account.isObject() && account.readMember( "_loginName", Requirement::Required, outLoginName );
+                if ( bLoginRead == false || account.readMember( "_password", Requirement::Required, outPassword ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account (_mapKit.account._listSeedTestAccount)", kSeedConfigPath } );
                 return {};
             }
@@ -63,8 +63,9 @@ namespace sw
 
             static DevCommandResult runLogin( const vector<string>& listArgument )
             {
-                int32 number = 1;
-                if ( listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, 2, number ) == false ) )
+                int32      number     = 1;
+                const bool bBadNumber = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, 2, number ) == false;
+                if ( listArgument.size() > 1 || bBadNumber )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;

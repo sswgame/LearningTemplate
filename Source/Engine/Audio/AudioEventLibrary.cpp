@@ -42,8 +42,9 @@ namespace sw
                 const XMLNode out = doc.appendRoot( event.getName() );
                 for ( XMLAttribute attribute = event.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
-                    const bool bParent = attribute.isNamed( kParentEventAttribute );
-                    if ( bParent && ( bKeepParent == false || StringUtil::isNullOrEmpty( attribute.getValue() ) ) )
+                    const bool bParent     = attribute.isNamed( kParentEventAttribute );
+                    const bool bDropParent = bParent && ( bKeepParent == false || StringUtil::isNullOrEmpty( attribute.getValue() ) );
+                    if ( bDropParent )
                         continue; // 빈 부모는 부모가 없는 것이다(직렬화기가 빈 칸도 쓴다)
                     out.setAttribute( bParent ? DataInheritance::kBaseAttribute : attribute.getName(), string_view( attribute.getValue() ) );
                 }
@@ -254,12 +255,15 @@ namespace sw
                 // 프리셋 사슬은 라이브러리 안에서 끝나야 한다 — 저장이 부모 이벤트와의 차이로 쓰고 읽기가 같은 사슬로 펼친다.
                 const AudioEventDef* pParent    = findEvent( event._parentEvent );
                 size_t               chainCount = 0;
-                while ( pParent != nullptr && pParent != &event && pParent->_parentEvent.empty() == false && chainCount <= _listEvent.size() )
+                while ( pParent != nullptr && pParent != &event )
                 {
+                    if ( pParent->_parentEvent.empty() || chainCount > _listEvent.size() )
+                        break;
                     pParent = findEvent( pParent->_parentEvent );
                     ++chainCount;
                 }
-                if ( pParent == nullptr || pParent == &event || chainCount > _listEvent.size() )
+                const bool bParentValid = pParent != nullptr && pParent != &event;
+                if ( bParentValid == false || chainCount > _listEvent.size() )
                     context.addError( "AudioEventLibrary.EventPresetParentInvalid", "event '%#' has preset parent '%#' that is missing or loops back", pName, event._parentEvent.c_str() );
             }
             if ( event._listClip.empty() )

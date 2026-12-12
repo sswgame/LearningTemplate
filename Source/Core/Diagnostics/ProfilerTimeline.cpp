@@ -84,8 +84,9 @@ namespace sw
         {
             if ( cache._slot < kMaxThread )
             {
-                ThreadBuffer* pCached = _arrThreadBuffer[cache._slot].load( std::memory_order_acquire );
-                if ( pCached != nullptr && pCached == cache._pBuffer && pCached->_ownerThread == currentThread )
+                ThreadBuffer* pCached     = _arrThreadBuffer[cache._slot].load( std::memory_order_acquire );
+                const bool    bSameBuffer = pCached != nullptr && pCached == cache._pBuffer;
+                if ( bSameBuffer && pCached->_ownerThread == currentThread )
                     return pCached;
             }
             else if ( _threadCount.load( std::memory_order_acquire ) >= kMaxThread )

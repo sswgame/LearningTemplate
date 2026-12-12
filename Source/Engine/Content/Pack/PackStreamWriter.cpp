@@ -359,7 +359,8 @@ namespace sw
                     _listBlockDigest.push_back( blockDigest );
                 }
             }
-            if ( bKeepSlot == false && pShared == nullptr && storedSize > 0 )
+            const bool bNewPayload = bKeepSlot == false && pShared == nullptr;
+            if ( bNewPayload && storedSize > 0 )
                 _payloadEnd = _file.getSize();
             _usedPayloadBytes += PackWriterInternal::alignToPackSector( storedSize );
             _listDiskEntry.push_back( diskEntry );
@@ -375,7 +376,9 @@ namespace sw
     const PackStreamWriter::StoredPayload* PackStreamWriter::findStoredPayload( uint64 storedHash, const StoredPayload& candidate, const BlockSlot* pSlot, size_t blockCount ) const
     {
         const auto iter = _mapStoredPayload.find( storedHash );
-        if ( iter == _mapStoredPayload.end() || iter->second._storedSize != candidate._storedSize || iter->second._rawSize != candidate._rawSize )
+        if ( iter == _mapStoredPayload.end() )
+            return nullptr;
+        if ( iter->second._storedSize != candidate._storedSize || iter->second._rawSize != candidate._rawSize )
             return nullptr;
         // 해시가 같아도 블록마다 저장 끝 · 원본 CRC 까지 같아야 같은 페이로드다.
         uint32 storedEnd = 0;

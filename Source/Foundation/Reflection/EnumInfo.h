@@ -233,7 +233,9 @@ namespace sw
                 const int64 uncoveredBits = value & ~coveredBits;
                 if ( uncoveredBits == 0 )
                     break;
-                if ( bitValue != 0 && isSingleBit( bitValue ) == false && ( value & bitValue ) == bitValue && ( bitValue & uncoveredBits ) != 0 )
+                const bool bComposite     = bitValue != 0 && isSingleBit( bitValue ) == false;
+                const bool bCoversNewBits = ( value & bitValue ) == bitValue && ( bitValue & uncoveredBits ) != 0;
+                if ( bComposite && bCoversNewBits )
                 {
                     outListName.push_back( name );
                     coveredBits |= bitValue;

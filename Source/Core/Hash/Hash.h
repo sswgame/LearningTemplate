@@ -226,7 +226,8 @@ namespace sw
         template <typename T>
         [[nodiscard]] static uint64 localKey( const T& value )
         {
-            if constexpr ( std::is_integral_v<T> || std::is_enum_v<T> || std::is_pointer_v<T> )
+            constexpr bool kIsScalarKey = std::is_integral_v<T> || std::is_enum_v<T> || std::is_pointer_v<T>;
+            if constexpr ( kIsScalarKey )
             {
                 uint64 wide = 0;
                 if constexpr ( std::is_pointer_v<T> )

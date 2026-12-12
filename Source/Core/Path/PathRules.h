@@ -85,7 +85,8 @@ namespace sw
                 const size_t serverEnd = path.find_first_of( kSeparators, 2 );
                 return serverEnd == string_view::npos ? path.size() : serverEnd + 1;
             }
-            if ( hasDrivePrefix( path ) && path.size() >= 3 && isSeparator( path[2] ) )
+            const bool bDriveRoot = hasDrivePrefix( path ) && path.size() >= 3 && isSeparator( path[2] );
+            if ( bDriveRoot )
                 return 3;
 #endif
             return isSeparator( path[0] ) ? 1 : 0;

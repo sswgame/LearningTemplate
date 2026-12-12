@@ -310,9 +310,12 @@ namespace sw
         ensureLayer( layer, 0, false );
         // 막지 않는 칸은 막는 칸 아래에 끼운다 — 막는 칸끼리, 막지 않는 칸끼리는 넣은 순서다.
         size_t at = _listLayerStack.size();
-        while ( bBlockLower == false && at > 0 && _listLayerStack[at - 1]._bBlockLower )
+        if ( bBlockLower == false )
         {
-            --at;
+            while ( at > 0 && _listLayerStack[at - 1]._bBlockLower )
+            {
+                --at;
+            }
         }
         _listLayerStack.insert( _listLayerStack.begin() + static_cast<ptrdiff_t>( at ), LayerStackEntry{ layer, ++_lastLayerRequestID, bBlockLower } );
         return _layerSubscriptions.issue( _lastLayerRequestID );

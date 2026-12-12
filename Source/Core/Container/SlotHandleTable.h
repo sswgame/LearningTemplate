@@ -517,9 +517,10 @@ namespace sw
         /** @brief @p pValue 를 키 @p key 로 넣습니다. 칸이 비었거나 같은 값이면 칸에, 다른 값이 쓰고 있으면 넘침 맵에 넣습니다. 부르는 쪽 잠금 아래에서 부릅니다. */
         void insert( uint64 key, T* pValue )
         {
-            atomic<T*>* pSlot     = _listSlot.getOrCreate( getSlotIndex( key ) );
-            const T*    pOccupant = pSlot != nullptr ? pSlot->load( std::memory_order_relaxed ) : nullptr;
-            if ( pSlot == nullptr || ( pOccupant != nullptr && pOccupant != pValue ) )
+            atomic<T*>* pSlot         = _listSlot.getOrCreate( getSlotIndex( key ) );
+            const T*    pOccupant     = pSlot != nullptr ? pSlot->load( std::memory_order_relaxed ) : nullptr;
+            const bool  bTakenByOther = pOccupant != nullptr && pOccupant != pValue;
+            if ( pSlot == nullptr || bTakenByOther )
             {
                 _mapOverflow.insert_or_assign( key, pValue );
                 _overflowCount.store( static_cast<uint32>( _mapOverflow.size() ), std::memory_order_release );

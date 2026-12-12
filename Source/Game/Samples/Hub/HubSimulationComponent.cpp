@@ -48,13 +48,15 @@ namespace sw
     void HubSimulationComponent::tryStartLink()
     {
         // 세션은 기동 때(전용 서버) 열리거나 플레이 중에(클라이언트 `net.ticketconnect` · 온라인 흐름) 열린다 — 링크가 걸리는 첫 틱에 한 번 세운다.
-        const NetLinkValue* pLink = SceneNetLinkSubsystem::findBoundFor( *this );
-        if ( _bLinkTried != SW_FALSE && ( pLink == nullptr || pLink->_sessionSerial != _linkSessionSerial ) )
+        const NetLinkValue* pLink     = SceneNetLinkSubsystem::findBoundFor( *this );
+        const bool          bLinkLost = pLink == nullptr || pLink->_sessionSerial != _linkSessionSerial;
+        if ( _bLinkTried != SW_FALSE && bLinkLost )
         {
             stopLink(); // 매치 서버로 옮기며 허브 세션을 떠났거나 서버가 세션을 닫았다(틱 사이에 새 세션이 열린 것까지 번호로 가린다) — 다시 걸리면 새로 세운다
             _bLinkTried = SW_FALSE;
         }
-        if ( _bLinkTried != SW_FALSE || _bRulesValid == SW_FALSE || pLink == nullptr )
+        const bool bCannotLink = _bRulesValid == SW_FALSE || pLink == nullptr;
+        if ( _bLinkTried != SW_FALSE || bCannotLink )
             return;
         _bLinkTried              = SW_TRUE;
         _linkSessionSerial       = pLink->_sessionSerial;

@@ -204,9 +204,10 @@ namespace sw
 
     HubActionResult HubSimulation::inviteToParty( uint32 avatarID, uint32 targetAvatarID )
     {
-        HubAvatar* pLeader = findAvatarMutable( avatarID );
-        HubAvatar* pTarget = findAvatarMutable( targetAvatarID );
-        if ( pLeader == nullptr || pTarget == nullptr || pLeader == pTarget )
+        HubAvatar* pLeader    = findAvatarMutable( avatarID );
+        HubAvatar* pTarget    = findAvatarMutable( targetAvatarID );
+        const bool bBothFound = pLeader != nullptr && pTarget != nullptr;
+        if ( bBothFound == false || pLeader == pTarget )
             return HubActionResult::UnknownTarget;
         if ( pTarget->_partyID != 0 )
             return HubActionResult::AlreadyInParty;

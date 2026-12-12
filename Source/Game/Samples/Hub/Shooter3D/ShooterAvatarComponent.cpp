@@ -191,7 +191,8 @@ namespace sw
         const CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
         const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( hashed_string( "MainHand" ) ) ) : nullptr;
         const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
-        if ( bMoving == false || pScene == nullptr || pGunScene == nullptr )
+        const bool                          bGunPlaced  = pScene != nullptr && pGunScene != nullptr;
+        if ( bMoving == false || bGunPlaced == false )
         {
             _gunSampleCount = 0;
             _gunJerkMax     = 0.0f;

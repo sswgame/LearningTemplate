@@ -34,7 +34,8 @@ namespace sw
         // 샤드 여럿은 고정된 첫 포트가 있어야 한다 — 배정이 "첫 포트 + 샤드" 를 알려 주므로 운영체제가 고른 포트(0)로는 계약을 지킬 수 없다.
         if ( _gamePortShardCount > 1 && _gamePort == 0 )
             context.addError( "ServerConfig.ShardsNeedFixedPort", "_gamePortShardCount %# on _gamePort 0 - shards need a fixed first port", _gamePortShardCount );
-        if ( _bGamePortReuse && ( _gamePortShardCount < 2 || PlatformSocketUtil::kbCanShareUDPPort == false ) )
+        const bool bReuseUnavailable = _gamePortShardCount < 2 || PlatformSocketUtil::kbCanShareUDPPort == false;
+        if ( _bGamePortReuse && bReuseUnavailable )
             context.addError( "ServerConfig.PortReuseUnavailable", "_bGamePortReuse is for a Linux server with 2 or more shards (%# shard(s))", _gamePortShardCount );
         const int32 shardPortCount = _bGamePortReuse ? 1 : _gamePortShardCount;
         if ( constant::network::kMaxPort < _gamePort + shardPortCount - 1 )

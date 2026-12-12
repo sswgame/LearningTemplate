@@ -671,7 +671,8 @@ namespace sw
             {
                 for ( const hashed_string& removed : pDeclaring->_listRemovedField )
                 {
-                    if ( removed.empty() == false && clash.empty() && index.find( removed.getHash() ) != nullptr )
+                    const bool bCheckRemoved = removed.empty() == false && clash.empty();
+                    if ( bCheckRemoved && index.find( removed.getHash() ) != nullptr )
                     {
                         StringBuilder<constant::buffer::kMax256> removedClash;
                         removedClash.appendFormat( "%# (a removed field) and a current field or alias", removed.c_str() );

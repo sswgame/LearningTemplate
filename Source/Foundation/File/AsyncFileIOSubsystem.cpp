@@ -242,7 +242,8 @@ namespace sw
             }
             // 태스크로 낸 전달이 아직 돌지 않았으면 여기서 집어 실행한다 — 그 전달을 돌릴 워커가 바로 이 스레드일 수 있다(`claimDelivery`).
             // 풀 워커만 집는다 — 교착은 워커가 모두 막힐 때만 생기고, 다른 스레드의 콜백은 태스크 워커에서 돈다는 약속을 지킨다.
-            if ( TaskSubsystem::isOnPoolWorkerThread() && _pRequest->_deliveryClaim.load( std::memory_order_acquire ) == 1 && _pRequest->_pQueue != nullptr )
+            const bool bWorkerHasDelivery = TaskSubsystem::isOnPoolWorkerThread() && _pRequest->_deliveryClaim.load( std::memory_order_acquire ) == 1;
+            if ( bWorkerHasDelivery && _pRequest->_pQueue != nullptr )
             {
                 _pRequest->_pQueue->claimDelivery( _pRequest );
                 continue;

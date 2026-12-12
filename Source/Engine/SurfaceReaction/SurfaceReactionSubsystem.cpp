@@ -186,7 +186,8 @@ namespace sw
                     _mapLoop.erase( loopFound );
                 }
                 // 상한에 닿으면 새 접촉은 조용하다 — 잡은 소리를 빼앗지 않는다(끊김이 새 소리보다 거슬린다).
-                if ( pReaction != nullptr && pReaction->_sound.empty() == false && _mapLoop.size() < _config._maxLoopVoices )
+                const bool bHasSound = pReaction != nullptr && pReaction->_sound.empty() == false;
+                if ( bHasSound && _mapLoop.size() < _config._maxLoopVoices )
                 {
                     _mapLoop.emplace( pair, pReaction );
                     makeRequest( pReaction, bSideB, speed, SurfaceReactionAction::LoopStart );
@@ -266,7 +267,8 @@ namespace sw
         const vector<PhysicsContactEvent3D>& listEvent3 = physics.getFrameEvents3D();
         const vector<PhysicsContactEvent2D>& listEvent2 = physics.getFrameEvents2D();
         // 엔진 설정이 없는 씬은 엔진 없이 선 매니저(단위 테스트)다 — 엔진의 설정 파일은 `_rigidBodyReaction` 이 Required 라 값이 빠지면 읽기가 멈춘다.
-        if ( _pResolver == nullptr || ( listEvent3.empty() && listEvent2.empty() && _pResolver->getLoopCount() == 0 ) )
+        const bool bNothingToDo = _pResolver != nullptr && listEvent3.empty() && listEvent2.empty() && _pResolver->getLoopCount() == 0;
+        if ( _pResolver == nullptr || bNothingToDo )
             return;
         const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
         if ( pTable == nullptr )

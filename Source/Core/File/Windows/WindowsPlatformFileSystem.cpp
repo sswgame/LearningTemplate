@@ -201,8 +201,9 @@ namespace sw
             static HANDLE openChild( const HeldFolder& parent, string_view name, const ACCESS_MASK access, const ULONG createMode, const ULONG kindFlags,
                                      const LinkHandling linkHandling = LinkHandling::OpenLinkItself )
             {
-                wstring wideName = isChildName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
-                if ( wideName.empty() || wideName.size() >= constant::file::kMaxPathSize || parent._handle == HeldFolder::kClosedHandle )
+                wstring    wideName    = isChildName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
+                const bool bNameUsable = wideName.empty() == false && wideName.size() < constant::file::kMaxPathSize;
+                if ( bNameUsable == false || parent._handle == HeldFolder::kClosedHandle )
                 {
                     SetLastError( ERROR_INVALID_NAME );
                     return INVALID_HANDLE_VALUE;
@@ -644,8 +645,10 @@ namespace sw
 
         do
         {
-            const wchar_t* pName = data.cFileName;
-            if ( pName[0] == L'.' && ( pName[1] == L'\0' || ( pName[1] == L'.' && pName[2] == L'\0' ) ) )
+            const wchar_t* pName   = data.cFileName;
+            const bool     bDot    = pName[0] == L'.' && pName[1] == L'\0';
+            const bool     bDotDot = pName[0] == L'.' && pName[1] == L'.' && pName[2] == L'\0';
+            if ( bDot || bDotDot )
                 continue;
             const string name = StringUtil::utf16ToUTF8( pName );
             FileStatus   status{};
@@ -679,8 +682,12 @@ namespace sw
         wchar_t     arrMessage[constant::buffer::kMax512] = {};
         const DWORD length                                = FormatMessageW( FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, arrMessage, constant::buffer::kMax512, nullptr );
         string      message                               = length > 0 ? StringUtil::utf16ToUTF8( arrMessage ) : string( "unknown error" );
-        while ( message.empty() == false && ( message.back() == '\n' || message.back() == '\r' || message.back() == ' ' ) )
+        while ( message.empty() == false )
         {
+            const utf8 last           = message.back();
+            const bool bTrailingSpace = last == '\n' || last == '\r' || last == ' ';
+            if ( bTrailingSpace == false )
+                break;
             message.pop_back();
         }
         utf8 arrCode[constant::buffer::kMax64];

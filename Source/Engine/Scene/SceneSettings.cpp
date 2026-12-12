@@ -54,7 +54,8 @@ namespace sw
             if ( bBadName || findDataLayer( name ) != &_listDataLayer[layerIndex] )
                 context.addError( "SceneSettings.DataLayerNameInvalid", "Scene declares data layer '%#' with an empty or repeated name, a comma, a control character or spaces at the ends", name );
         }
-        if ( _packing.empty() == false && ( usesStaticMeshPacking() == false || _bStreaming ) )
+        const bool bPackingRefused = usesStaticMeshPacking() == false || _bStreaming;
+        if ( _packing.empty() == false && bPackingRefused )
             context.addError( "SceneSettings.PackingInvalid", "Scene packs '%#' - packing takes '%#' only and a streaming scene does not pack", _packing, kPackStaticMeshes );
         if ( ( _originRebaseDistance >= 0.0f ) == false || MathUtil::isFinite( _originRebaseDistance ) == false )
             context.addError( "SceneSettings.OriginRebaseDistanceInvalid", "Scene has an origin rebase distance that is negative or not finite (%#)", _originRebaseDistance );

@@ -141,7 +141,9 @@ namespace sw
         CharacterEquipmentComponent* pCharacter = owner.findCharacter();
         Inventory*                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
         InventoryCommand             command{};
-        if ( command.read( reader ) == false || command._kind != InventoryCommandKind::Buy || pBag == nullptr || owner.isStarted() == false )
+        const bool                   bBuyRead   = command.read( reader ) && command._kind == InventoryCommandKind::Buy;
+        const bool                   bShopReady = pBag != nullptr && owner.isStarted();
+        if ( bBuyRead == false || bShopReady == false )
         {
             SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", owner._characterName.c_str() );
             return;
@@ -154,7 +156,8 @@ namespace sw
     {
         UISubsystem*                 pUI        = game::findSubsystem<UISubsystem>();
         CharacterEquipmentComponent* pCharacter = findCharacter();
-        if ( pUI == nullptr || pCharacter == nullptr || _inventoryScreen.find() != nullptr )
+        const bool                   bCanOpen   = pUI != nullptr && pCharacter != nullptr;
+        if ( bCanOpen == false || _inventoryScreen.find() != nullptr )
             return false;
         _inventoryScreen = UIOwnedScreen( *pUI, InventoryScreen::open( *pUI, _inventoryDocument.path(), *pCharacter ) );
         return _inventoryScreen.isHeld();
@@ -164,7 +167,8 @@ namespace sw
     {
         UISubsystem*                 pUI        = game::findSubsystem<UISubsystem>();
         CharacterEquipmentComponent* pCharacter = findCharacter();
-        if ( pUI == nullptr || pCharacter == nullptr || isStarted() == false || _shopScreen.find() != nullptr )
+        const bool                   bCanOpen   = pUI != nullptr && pCharacter != nullptr && isStarted();
+        if ( bCanOpen == false || _shopScreen.find() != nullptr )
             return false;
         // 가방은 캐릭터의 것이다 — 산 것은 인벤토리 화면에 그대로 보인다(칸 · 무게가 모자라면 가게가 NoRoom 으로 거절한다).
         _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, *pCharacter->getBag().getCatalog(), _shop, _wallet, *pCharacter, _shopID, *getOwner() );

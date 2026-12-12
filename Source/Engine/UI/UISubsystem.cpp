@@ -645,7 +645,8 @@ namespace sw
         const InputGlyphStyle style           = pInput->getActiveGlyphStyle();
         const InputMap* const pUIInputMap     = _input->getUIInputMap();
         const uint32          bindingRevision = pInput->getInputMap().getBindingRevision() + ( pUIInputMap != nullptr ? pUIInputMap->getBindingRevision() : 0u );
-        if ( _bGlyphStyleKnown == SW_TRUE && ( style != _glyphStyle || bindingRevision != _glyphBindingRevision ) )
+        const bool            bGlyphChanged   = style != _glyphStyle || bindingRevision != _glyphBindingRevision;
+        if ( _bGlyphStyleKnown == SW_TRUE && bGlyphChanged )
             ++_glyphRevision; // 트리마다의 레이아웃이 위젯에 알린다(`UILayoutPass::update`)
         _glyphStyle           = style;
         _glyphBindingRevision = bindingRevision;

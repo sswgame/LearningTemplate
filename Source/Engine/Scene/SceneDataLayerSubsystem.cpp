@@ -296,8 +296,8 @@ namespace sw
             arch >> held;
             group._bStateHeld = held != 0;
             vector<uint8> bytes;
-            if ( arch.readSection( bytes ) == false || arch.isError() ||
-                 SceneDocument::readSavedNodes( bytes.data(), bytes.size(), group._listHeldNode, "save game (data layers)" ) == false )
+            const bool    bSectionRead = arch.readSection( bytes ) && arch.isError() == false;
+            if ( bSectionRead == false || SceneDocument::readSavedNodes( bytes.data(), bytes.size(), group._listHeldNode, "save game (data layers)" ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneDataLayers.SaveGroupsCorrupted", "Save game data layer groups could not be read - the save is not used" );
                 outState = SaveState{};

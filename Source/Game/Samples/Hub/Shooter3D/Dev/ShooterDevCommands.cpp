@@ -206,8 +206,10 @@ namespace sw
              */
             static DevCommandResult runAim( const vector<string>& listArgument )
             {
-                float32 height = 0.0f;
-                if ( listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && StringUtil::parseFloat( listArgument[1], height ) == false ) )
+                float32    height       = 0.0f;
+                const bool bSizeInRange = listArgument.empty() == false && listArgument.size() <= 2;
+                const bool bBadHeight   = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[1], height ) == false;
+                if ( bSizeInRange == false || bBadHeight )
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )

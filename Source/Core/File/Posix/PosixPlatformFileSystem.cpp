@@ -142,8 +142,10 @@ namespace sw
                 using FileKind = PlatformFileSystem::FileKind;
                 for ( const dirent* pEntry = readdir( pDir ); pEntry != nullptr; pEntry = readdir( pDir ) )
                 {
-                    const utf8* pName = pEntry->d_name;
-                    if ( pName[0] == '.' && ( pName[1] == '\0' || ( pName[1] == '.' && pName[2] == '\0' ) ) )
+                    const utf8* pName   = pEntry->d_name;
+                    const bool  bDot    = pName[0] == '.' && pName[1] == '\0';
+                    const bool  bDotDot = pName[0] == '.' && pName[1] == '.' && pName[2] == '\0';
+                    if ( bDot || bDotDot )
                         continue;
 
                     PlatformFileSystem::FileStatus status{};
@@ -243,8 +245,10 @@ namespace sw
 
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
-        using Internal = PosixFileSystemInternal;
-        if ( Internal::isChildName( fromName ) == false || Internal::isChildName( toName ) == false || fromParent._handle < 0 || toParent._handle < 0 )
+        using Internal          = PosixFileSystemInternal;
+        const bool bNamesValid  = Internal::isChildName( fromName ) && Internal::isChildName( toName );
+        const bool bFoldersHeld = fromParent._handle >= 0 && toParent._handle >= 0;
+        if ( bNamesValid == false || bFoldersHeld == false )
             return false;
         const string source{ fromName };
         const string target{ toName };
@@ -265,7 +269,8 @@ namespace sw
         constexpr uint32 kRenameNoReplace = 1; // linux/fs.h 의 RENAME_NOREPLACE(glibc 2.28 전에는 헤더에 없다)
         if ( ::syscall( SYS_renameat2, fromFd, source.c_str(), toFd, target.c_str(), kRenameNoReplace ) == 0 )
             return true;
-        if ( errno != ENOSYS && errno != EINVAL && errno != EPERM )
+        const bool bRenameAt2Unsupported = errno == ENOSYS || errno == EINVAL || errno == EPERM;
+        if ( bRenameAt2Unsupported == false )
             return false; // EEXIST 포함 — 대상이 있다
         #endif
         // renameat2 를 모르는 커널(3.15 전) · 파일 시스템 · seccomp. linkat 은 대상이 있으면 EEXIST 로 진다(폴더는 링크할 수 없어 진다).
@@ -339,8 +344,9 @@ namespace sw
 
     bool PlatformFileSystem::copyFileToChild( string_view source, const HeldFolder& parent, string_view name )
     {
-        using Internal = PosixFileSystemInternal;
-        if ( source.empty() || Internal::isChildName( name ) == false || parent._handle < 0 )
+        using Internal          = PosixFileSystemInternal;
+        const bool bTargetValid = Internal::isChildName( name ) && parent._handle >= 0;
+        if ( source.empty() || bTargetValid == false )
             return false;
         const string native   = Internal::toNative( source );
         const int    sourceFd = Internal::retryOpen( [&native]

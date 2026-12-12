@@ -112,12 +112,15 @@ namespace sw
             const RenderScaleThermalLimit*       pPrevious    = nullptr;
             for ( const RenderScaleThermalLimit* pLimit : arrThermal )
             {
-                if ( pLimit->_budgetRatio <= 0.0f || pLimit->_budgetRatio > 1.0f || pLimit->_maxScale < _minScale || pLimit->_maxScale > 1.0f )
+                const bool bBudgetOutOfRange = pLimit->_budgetRatio <= 0.0f || pLimit->_budgetRatio > 1.0f;
+                const bool bScaleOutOfRange  = pLimit->_maxScale < _minScale || pLimit->_maxScale > 1.0f;
+                if ( bBudgetOutOfRange || bScaleOutOfRange )
                 {
                     context.addError( "RenderScaleAdjusterSettings.Invalid", "_thermal* needs _budgetRatio in (0, 1] and _maxScale in [_minScale, 1]" );
                     return;
                 }
-                if ( pPrevious != nullptr && ( pLimit->_budgetRatio > pPrevious->_budgetRatio || pLimit->_maxScale > pPrevious->_maxScale ) )
+                const bool bAbovePrevious = pPrevious != nullptr && ( pLimit->_budgetRatio > pPrevious->_budgetRatio || pLimit->_maxScale > pPrevious->_maxScale );
+                if ( bAbovePrevious )
                 {
                     context.addError( "RenderScaleAdjusterSettings.Invalid", "_thermal* must not loosen as the thermal state gets hotter (Light -> Shutdown)" );
                     return;

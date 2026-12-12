@@ -151,7 +151,8 @@ namespace sw
                 float32 reachedError = 0.0f;
                 for ( const RangeResult& range : inoutListRange )
                 {
-                    if ( range._bDropped == SW_TRUE || range._indexCount == 0 || range._bReachedTarget == SW_FALSE )
+                    const bool bKept = range._bDropped != SW_TRUE && range._indexCount != 0;
+                    if ( bKept == false || range._bReachedTarget == SW_FALSE )
                         continue;
                     bAnyReached  = true;
                     reachedError = MathUtil::max( reachedError, range._error );

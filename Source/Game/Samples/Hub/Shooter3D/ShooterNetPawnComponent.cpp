@@ -269,7 +269,8 @@ namespace sw
     void ShooterNetPawnComponent::stopRole()
     {
         _routerSubscription.reset();
-        if ( _role == NetSessionRole::Server && getOwner() != nullptr && getOwner()->getManager() != nullptr )
+        const bool bHasManager = getOwner() != nullptr && getOwner()->getManager() != nullptr;
+        if ( _role == NetSessionRole::Server && bHasManager )
             MeleeSweepHistory::release( *getOwner()->getMutableManager() );
         ControlSystem* pControl = getOwner() != nullptr && getOwner()->getManager() != nullptr ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
         if ( pControl != nullptr && pControl->getServerTickSource() == getTickHandle() )
@@ -336,7 +337,8 @@ namespace sw
     {
         const NetLinkValue*             pLink     = SceneNetLinkSubsystem::findBoundFor( *this );
         const ShooterGameModeComponent* pGameMode = findGameMode();
-        if ( _role != NetSessionRole::Server || pGameMode == nullptr || pLink == nullptr )
+        const bool                      bLinked   = pGameMode != nullptr && pLink != nullptr;
+        if ( _role != NetSessionRole::Server || bLinked == false )
             return;
         if ( _bSeatsReported == SW_FALSE )
         {
@@ -406,13 +408,15 @@ namespace sw
         peers.collectInWorld( _listConnectionScratch ); // 씬을 읽는 중인 연결의 몸은 아직 세우지 않는다 — 조종할 사람이 없다
         for ( const int32 connectionID : _listConnectionScratch )
         {
-            const uint64 accountID = peers.getConnectionPrincipal( connectionID );
-            if ( ( bAccountRequired && accountID == 0 ) || VectorUtil::findBy<&ServerPawn::_connectionID>( _listServerPawn, connectionID ) != nullptr )
+            const uint64 accountID       = peers.getConnectionPrincipal( connectionID );
+            const bool   bAccountMissing = bAccountRequired && accountID == 0;
+            if ( bAccountMissing || VectorUtil::findBy<&ServerPawn::_connectionID>( _listServerPawn, connectionID ) != nullptr )
                 continue;
             ServerPawn* pFree = nullptr;
             for ( ServerPawn& pawn : _listServerPawn )
             {
-                if ( pFree == nullptr && pawn._connectionID < 0 && pawn._bLeft == SW_FALSE )
+                const bool bFreeSeat = pawn._connectionID < 0 && pawn._bLeft == SW_FALSE;
+                if ( pFree == nullptr && bFreeSeat )
                     pFree = &pawn;
             }
             if ( pFree == nullptr )
@@ -571,7 +575,8 @@ namespace sw
         const PawnComponent*                pSourcePawn     = pSource->getComponent<PawnComponent>();
         const ShooterBodyMovementComponent* pSourceMovement = pSource->getComponent<ShooterBodyMovementComponent>();
         const ShooterPlayerComponent*       pSourcePlayer   = pSource->getComponent<ShooterPlayerComponent>();
-        if ( pSourcePawn == nullptr || pSourceMovement == nullptr || pSourcePlayer == nullptr )
+        const bool                          bHasSource      = pSourcePawn != nullptr && pSourceMovement != nullptr && pSourcePlayer != nullptr;
+        if ( bHasSource == false )
         {
             SW_LOG_ERROR_ID( "ShooterNetPawn.SceneBodyIncomplete", "Shooter net pawn: the scene body has no pawn, movement or player - no further player can be seated" );
             return GameObjectHandle{};
@@ -718,7 +723,8 @@ namespace sw
         _pendingStepCount                         = 0;
         ShooterBodyMovementComponent*   pMovement = findMovement();
         const ShooterGameModeComponent* pGameMode = findGameMode();
-        if ( _role != NetSessionRole::Client || pMovement == nullptr || pGameMode == nullptr )
+        const bool                      bHasParts = pMovement != nullptr && pGameMode != nullptr;
+        if ( _role != NetSessionRole::Client || bHasParts == false )
             return;
         const NetSnapshot* pLatest = _client.getLatest();
         if ( pLatest != nullptr && pLatest->_tick != _gimmickTick )
@@ -857,10 +863,11 @@ namespace sw
         _listNetObjectScratch.clear();
         for ( const ServerPawn& pawn : _listServerPawn )
         {
-            const GameObject*                   pObject   = manager.resolveGameObject( pawn._object );
-            const ShooterBodyMovementComponent* pMovement = pObject != nullptr ? pObject->getComponent<ShooterBodyMovementComponent>() : nullptr;
-            const ShooterPlayerComponent*       pPlayer   = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
-            if ( pMovement == nullptr || pPlayer == nullptr || pawn._connectionID < 0 || pPlayer->isAlive() == false )
+            const GameObject*                   pObject    = manager.resolveGameObject( pawn._object );
+            const ShooterBodyMovementComponent* pMovement  = pObject != nullptr ? pObject->getComponent<ShooterBodyMovementComponent>() : nullptr;
+            const ShooterPlayerComponent*       pPlayer    = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
+            const bool                          bConnected = pMovement != nullptr && pPlayer != nullptr && pawn._connectionID >= 0;
+            if ( bConnected == false || pPlayer->isAlive() == false )
                 continue;
             LagRecord& record   = _listLagScratch.emplace_back();
             record._position    = pMovement->getFeetPosition()._value;
@@ -936,12 +943,14 @@ namespace sw
 
     void ShooterNetPawnComponent::reportMatchScore( ServerPawn& pawn, const ShooterPlayerComponent& player, uint64 accountID )
     {
-        const MinigameSubsystem* const  pFlow     = game::findSubsystem<MinigameSubsystem>();
-        const MinigameDefinition* const pActive   = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
-        GameObjectManager* const        pManager  = getOwner()->getMutableManager();
-        GameObject* const               pObject   = pManager != nullptr ? pManager->resolveGameObject( player.getGameMode() ) : nullptr;
-        ShooterGameModeComponent* const pGameMode = pObject != nullptr ? pObject->getComponent<ShooterGameModeComponent>() : nullptr;
-        if ( pGameMode == nullptr || isMatchServer() == false || accountID == 0 || pawn._bScoreReported == SW_TRUE )
+        const MinigameSubsystem* const  pFlow      = game::findSubsystem<MinigameSubsystem>();
+        const MinigameDefinition* const pActive    = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
+        GameObjectManager* const        pManager   = getOwner()->getMutableManager();
+        GameObject* const               pObject    = pManager != nullptr ? pManager->resolveGameObject( player.getGameMode() ) : nullptr;
+        ShooterGameModeComponent* const pGameMode  = pObject != nullptr ? pObject->getComponent<ShooterGameModeComponent>() : nullptr;
+        const bool                      bMatchRun  = pGameMode != nullptr && isMatchServer();
+        const bool                      bCanReport = accountID != 0 && pawn._bScoreReported != SW_TRUE;
+        if ( bMatchRun == false || bCanReport == false )
             return;                                             // 매치 서버가 아니거나(개발 접속 포함) 이 사람의 판을 이미 냈다
         pGameMode->setResultKillCount( player.getKillCount() ); // 결과는 사람마다다 — 어떤 값이 점수인지는 미니게임 데이터가 고른다
         const optional<int64> score = pFlow->findMatchScore();
@@ -964,9 +973,10 @@ namespace sw
 
     void ShooterNetPawnComponent::reportMatchScore( const GameObject& pawnObject )
     {
-        ServerPawn* const             pPawn   = VectorUtil::findBy<&ServerPawn::_object>( _listServerPawn, pawnObject.getHandle() );
-        const ShooterPlayerComponent* pPlayer = pawnObject.getComponent<ShooterPlayerComponent>();
-        if ( _role == NetSessionRole::Server && pPawn != nullptr && pPlayer != nullptr )
+        ServerPawn* const             pPawn      = VectorUtil::findBy<&ServerPawn::_object>( _listServerPawn, pawnObject.getHandle() );
+        const ShooterPlayerComponent* pPlayer    = pawnObject.getComponent<ShooterPlayerComponent>();
+        const bool                    bBothFound = pPawn != nullptr && pPlayer != nullptr;
+        if ( _role == NetSessionRole::Server && bBothFound )
             reportMatchScore( *pPawn, *pPlayer, pPawn->_accountID );
     }
 
@@ -991,7 +1001,8 @@ namespace sw
         ShooterPlayerComponent*         pPlayer   = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
         const MeleeSweepHistory*        pLedger   = MeleeSweepHistory::find( manager );
         const ShooterGameModeComponent* pGameMode = findGameMode();
-        if ( pLedger == nullptr || pPlayer == nullptr || pGameMode == nullptr )
+        const bool                      bHasParts = pLedger != nullptr && pPlayer != nullptr && pGameMode != nullptr;
+        if ( bHasParts == false )
         {
             pawn._listPendingClaim.clear();
             return;
@@ -1013,7 +1024,8 @@ namespace sw
             const float64*               pViewTick = pawn._viewTickByInput.find( claim._step );
             // 쓰러진 표적은 이 휘두름의 서버 스윕이 맞힌 것만 인정한다 — 스윕이 먼저 쓰러뜨린 것이 주장의 맞음이다. 남의 탄에 쓰러진 것은 아니다.
             const bool bClaimable = pEnemy != nullptr && ( pEnemy->isAlive() || VectorUtil::contains( listHit, pTarget->getHandle() ) );
-            if ( bClaimable == false || pViewTick == nullptr || _lagHistory.sampleAt( *pViewTick, netObjectID, past ) == false )
+            const bool bCanSample = bClaimable && pViewTick != nullptr;
+            if ( bCanSample == false || _lagHistory.sampleAt( *pViewTick, netObjectID, past ) == false )
             {
                 ++_rejectedClaimCount; // 표적이 그 사이 쓰러졌거나 지어낸 번호 · 걸음이다
                 continue;
@@ -1112,8 +1124,9 @@ namespace sw
             ShooterAvatarComponent* pAvatar = pObject != nullptr ? pObject->getComponent<ShooterAvatarComponent>() : nullptr;
             if ( pAvatar != nullptr )
                 pAvatar->setReplicatedPose( pose );
-            CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
-            if ( pAppearance != nullptr && ( pRemote->_bArmed == SW_FALSE || pRemote->_weaponIndex != weaponIndex ) )
+            CharacterAppearanceComponent* pAppearance    = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
+            const bool                    bWeaponChanged = pAppearance != nullptr && ( pRemote->_bArmed == SW_FALSE || pRemote->_weaponIndex != weaponIndex );
+            if ( bWeaponChanged )
                 pAppearance->setSlotItem( hashed_string( "MainHand" ), pSelf->getWeaponItem( weaponIndex ) );
             pRemote->_weaponIndex = weaponIndex;
             pRemote->_bArmed      = SW_TRUE;
@@ -1186,7 +1199,9 @@ namespace sw
         vector<LagBodyPose>     listNow;
         collectBodyPoses( manager, object, listNow );
         // 바디 수가 다르면 그 사이 바디가 다시 만들어졌다 — 짝이 없어 과거 자세로 물을 수 없다.
-        if ( pRagdoll == nullptr || pScene == nullptr || listNow.empty() || listNow.size() != past._listBody.size() )
+        const bool bHasBody       = pRagdoll != nullptr && pScene != nullptr;
+        const bool bBodyCountSame = listNow.empty() == false && listNow.size() == past._listBody.size();
+        if ( bHasBody == false || bBodyCountSame == false )
             return false;
         const WorldOrigin& origin      = manager.getWorldOrigin();
         Ray                absoluteRay = ray;
@@ -1204,7 +1219,8 @@ namespace sw
             (void)pScene->raycastAll( origin.toLocal( moved._origin ), moved._direction, maxDistance, filter, listHit );
             for ( const PhysicsCastHit3D& hit : listHit )
             {
-                if ( hit._body != body || ( bHit && hit._distance >= outHit._distance ) )
+                const bool bFarther = bHit && hit._distance >= outHit._distance;
+                if ( hit._body != body || bFarther )
                     continue;
                 bHit             = true;
                 outHit._pObject  = &object;

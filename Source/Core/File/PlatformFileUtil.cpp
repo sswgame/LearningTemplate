@@ -136,7 +136,10 @@ namespace sw
             {
                 struct stat fileStat{};
                 struct stat homeStat{};
-                if ( path.empty() || path[0] != '/' || ::lstat( path.c_str(), &fileStat ) != 0 || ::stat( homeTrash.c_str(), &homeStat ) != 0 )
+                const bool  bAbsolute = path.empty() == false && path[0] == '/';
+                if ( bAbsolute == false )
+                    return {};
+                if ( ::lstat( path.c_str(), &fileStat ) != 0 || ::stat( homeTrash.c_str(), &homeStat ) != 0 )
                     return {};
                 if ( fileStat.st_dev == homeStat.st_dev )
                     return homeTrash;
@@ -155,7 +158,8 @@ namespace sw
                 struct stat                               adminStat{};
                 StringBuilder<constant::buffer::kMax1024> adminTrash;
                 adminTrash.appendFormat( "%#/.Trash", topPrefix );
-                if ( ::lstat( adminTrash.c_str(), &adminStat ) == 0 && S_ISDIR( adminStat.st_mode ) && ( adminStat.st_mode & S_ISVTX ) != 0 )
+                const bool bAdminTrashFolder = ::lstat( adminTrash.c_str(), &adminStat ) == 0 && S_ISDIR( adminStat.st_mode );
+                if ( bAdminTrashFolder && ( adminStat.st_mode & S_ISVTX ) != 0 )
                 {
                     StringBuilder<constant::buffer::kMax1024> userTrashBuilder;
                     userTrashBuilder.appendFormat( "%#/%#", adminTrash.view(), uid );
@@ -203,7 +207,8 @@ namespace sw
                     const bool bWritten = ::write( file, text.c_str(), text.size() ) == static_cast<ssize_t>( text.size() );
                     ::close( file );
                     const bool bNameTaken = ::access( destinationPath.c_str(), F_OK ) == 0; // rename 은 있는 파일을 덮어쓴다
-                    if ( bWritten && bNameTaken == false && ::rename( path.c_str(), destinationPath.c_str() ) == 0 )
+                    const bool bCanMove   = bWritten && bNameTaken == false;
+                    if ( bCanMove && ::rename( path.c_str(), destinationPath.c_str() ) == 0 )
                         return true;
                     ::unlink( infoPath.c_str() );
                     if ( bWritten == false || bNameTaken == false )
@@ -552,7 +557,8 @@ namespace sw
 
     bool PlatformFileUtil::writeNativeFile( NativeFileHandle handle, const void* pData, size_t size )
     {
-        if ( handle == kInvalidNativeFileHandle || ( pData == nullptr && size > 0 ) )
+        const bool bMissingData = pData == nullptr && size > 0;
+        if ( handle == kInvalidNativeFileHandle || bMissingData )
             return false;
         const uint8* pCursor = static_cast<const uint8*>( pData );
         while ( size > 0 )
@@ -684,8 +690,9 @@ namespace sw
 
     bool PlatformFileUtil::readNativeFileAt( NativeFileHandle handle, uint64 offset, void* pDestination, size_t size, size_t& outReadBytes )
     {
-        outReadBytes = 0;
-        if ( handle == kInvalidNativeFileHandle || ( pDestination == nullptr && size > 0 ) )
+        outReadBytes                   = 0;
+        const bool bMissingDestination = pDestination == nullptr && size > 0;
+        if ( handle == kInvalidNativeFileHandle || bMissingDestination )
             return false;
         recordDeviceRead( size );
 

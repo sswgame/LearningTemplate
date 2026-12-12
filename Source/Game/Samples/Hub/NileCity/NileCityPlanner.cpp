@@ -75,8 +75,9 @@ namespace sw
 
     bool NileCityPlanner::paintTerrain( CitySimulation& city, const TileMapXMLData& tileMap, const vector<hashed_string>& listTerrain )
     {
-        const optional<uint32> layer = tileMap.findDataLayer( kTerrainLayer );
-        if ( layer.has_value() == false || tileMap._width != city.getWidth() || tileMap._height != city.getHeight() )
+        const optional<uint32> layer     = tileMap.findDataLayer( kTerrainLayer );
+        const bool             bSameSize = tileMap._width == city.getWidth() && tileMap._height == city.getHeight();
+        if ( layer.has_value() == false || bSameSize == false )
         {
             SW_LOG_ERROR_ID( "NileCityPlanner.MapLayerMissing", "[Nile] the %#x%# tile map has no data layer '%#' for the %#x%# city - nothing is painted", tileMap._width, tileMap._height, kTerrainLayer,
                              city.getWidth(), city.getHeight() );

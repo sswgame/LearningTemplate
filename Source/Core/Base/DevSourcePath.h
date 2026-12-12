@@ -63,6 +63,12 @@ namespace sw
             bool        _bTest{ false };
         };
 
+        /** @brief @p pPath 가 테스트 뿌리 아래 폴더(`Unit/` · `Framework/` · `Integration/`)로 시작하면 true 입니다. */
+        constexpr bool startsWithTestFolder( const char* pPath )
+        {
+            return matchPrefix( pPath, "Unit/" ) != nullptr || matchPrefix( pPath, "Framework/" ) != nullptr || matchPrefix( pPath, "Integration/" ) != nullptr;
+        }
+
         /**
          * @brief 마지막 `Source/` 와 마지막 `Test/{Unit,Framework,Integration}/` 가운데 뒤에 나온 뿌리를 찾습니다(체크아웃 경로에 든 같은 이름은 세지 않는다).
          * @details `Test` 는 뒤 폴더까지 맞아야 뿌리다. 소스 폴더 안에 `Test` 라는 폴더가 생겨도 테스트로 읽지 않는다.
@@ -77,8 +83,7 @@ namespace sw
                     continue;
                 if ( equalsSegment( pSegment, p, "Source" ) )
                     root = SourceRoot{ p + 1, false };
-                else if ( equalsSegment( pSegment, p, "Test" ) &&
-                          ( matchPrefix( p + 1, "Unit/" ) != nullptr || matchPrefix( p + 1, "Framework/" ) != nullptr || matchPrefix( p + 1, "Integration/" ) != nullptr ) )
+                else if ( equalsSegment( pSegment, p, "Test" ) && startsWithTestFolder( p + 1 ) )
                     root = SourceRoot{ p + 1, true };
                 pSegment = p + 1;
             }
@@ -141,7 +146,9 @@ namespace sw
         for ( const char* pPrefix : kArrDevFolderPrefix )
         {
             const char* pRest = matchPrefix( pRelative, pPrefix );
-            if ( pRest != nullptr && ( isSingleDevFolder( pPrefix ) || hasFolder( pRest, "Dev" ) ) )
+            if ( pRest == nullptr )
+                continue;
+            if ( isSingleDevFolder( pPrefix ) || hasFolder( pRest, "Dev" ) )
                 return true;
         }
         for ( const char* pPrefix : kArrEditorFolderPrefix )

@@ -319,7 +319,8 @@ namespace sw
 
     bool PlatformSocketUtil::waitReadable( const uint64* pSocketHandles, int32 count, int32 timeoutMilli )
     {
-        if ( pSocketHandles == nullptr || count <= 0 || count > kMaxWaitSockets )
+        const bool bCountInRange = 0 < count && count <= kMaxWaitSockets;
+        if ( pSocketHandles == nullptr || bCountInRange == false )
             return false;
 #if defined( SW_PLATFORM_WINDOWS )
         WSAPOLLFD arrEntry[kMaxWaitSockets]{};
@@ -485,7 +486,8 @@ namespace sw
         for ( const addrinfo* pEntry = pResult; pEntry != nullptr; pEntry = pEntry->ai_next )
         {
             const bool bKnownFamily = pEntry->ai_family == AF_INET || pEntry->ai_family == AF_INET6;
-            if ( bKnownFamily && ( pChosen == nullptr || ( pChosen->ai_family != AF_INET && pEntry->ai_family == AF_INET ) ) )
+            const bool bPreferred   = pChosen == nullptr || ( pChosen->ai_family != AF_INET && pEntry->ai_family == AF_INET );
+            if ( bKnownFamily && bPreferred )
                 pChosen = pEntry;
         }
         sockaddr_storage native{};

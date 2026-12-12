@@ -591,7 +591,8 @@ namespace sw
         while ( build._cursor < listNode.size() )
         {
             const bool bOverBudget = budget.isExhausted();
-            if ( bOverBudget && ( bProgressed || bForceProgress == false ) )
+            const bool bMayStop    = bProgressed || bForceProgress == false;
+            if ( bOverBudget && bMayStop )
                 break;
             buildSceneObjectNode( listNode[build._cursor], NodeBuild::Cell, build._context, &inoutListObjectID );
             build._cursor += 1;
@@ -874,7 +875,8 @@ namespace sw
     GameObject* Scene::findReferenceTarget( uint64 fileID, const hashed_string& name ) const
     {
         GameObject* const pObject = fileID != 0 ? _objectManager->findGameObjectByID( _fileIDTable.findObjectID( fileID ) ) : _objectManager->findGameObjectByName( name );
-        if ( pObject == nullptr || pObject->isPendingDestroy() || _fileIDTable.findFileID( pObject->getObjectID() ) == 0 )
+        const bool        bAlive  = pObject != nullptr && pObject->isPendingDestroy() == false;
+        if ( bAlive == false || _fileIDTable.findFileID( pObject->getObjectID() ) == 0 )
             return nullptr;
         return pObject;
     }
@@ -911,7 +913,8 @@ namespace sw
             context._bStateFailed = true;
         // 일부 칸만 얹힌 오브젝트를 그대로 저장하면 빠진 칸이 파일에서 사라진다 — 원문을 보관해 저장이 대신 쓴다(유니티 Missing 과 같은 모양). 셀은 저장하지 않는다.
         // 원문은 파일 id 로 든다. 이미 든 원문은 덮지 않는다: 레이어를 다시 켜면 떠 둔 스냅숏으로 서는데, 그것은 저작 원문이 아니다.
-        if ( ( bStateHeld || applied == SceneInternal::StateApply::Held ) && build != NodeBuild::Cell )
+        const bool bHeld = bStateHeld || applied == SceneInternal::StateApply::Held;
+        if ( bHeld && build != NodeBuild::Cell )
         {
             if ( sceneObject._fileID == 0 )
                 SW_LOG_ERROR_ID( "Scene.StateHeldWithoutFileID", "Entity '%#' could not take its whole state and has no file id to keep its original by - saving writes it without the fields it lost", sceneObject._name );
@@ -946,8 +949,9 @@ namespace sw
         {
             if ( sceneObject._instanceAnchorFileID == 0 )
                 continue;
-            GameObject* pMember = batch.findBySavedID( sceneObject._fileID );
-            if ( pMember == nullptr || pMember->getParent() != nullptr || pMember->getPrimarySceneComponent() == nullptr )
+            GameObject* pMember     = batch.findBySavedID( sceneObject._fileID );
+            const bool  bRootMember = pMember != nullptr && pMember->getParent() == nullptr;
+            if ( bRootMember == false || pMember->getPrimarySceneComponent() == nullptr )
                 continue;
             const GameObject* pAnchor      = batch.findBySavedID( sceneObject._instanceAnchorFileID );
             SceneComponent*   pAnchorScene = pAnchor != nullptr ? pAnchor->getPrimarySceneComponent() : nullptr;
@@ -1222,7 +1226,8 @@ namespace sw
             const GameObject* pMember = _objectManager->findGameObjectByID( objectID );
             uint64            topAnchorFileID{ 0 };
             string_view       relativePath;
-            if ( pMember == nullptr || _mapStateHeldNode.find( _fileIDTable.findFileID( objectID ) ) != _mapStateHeldNode.end() || SceneDocument::splitInstancePartPath( member._partPath, topAnchorFileID, relativePath ) == false )
+            const bool        bStateApplied = pMember != nullptr && _mapStateHeldNode.find( _fileIDTable.findFileID( objectID ) ) == _mapStateHeldNode.end();
+            if ( bStateApplied == false || SceneDocument::splitInstancePartPath( member._partPath, topAnchorFileID, relativePath ) == false )
                 continue; // 상태를 얹지 못한 멤버는 위에서 읽은 덮어쓰기를 그대로 적었다
             const auto topAnchorIt = mapObjectIDByFileID.find( topAnchorFileID );
             const auto scenePathIt = topAnchorIt != mapObjectIDByFileID.end() ? _mapSceneInstancePath.find( topAnchorIt->second ) : _mapSceneInstancePath.end();
@@ -1489,8 +1494,10 @@ namespace sw
 
     bool Scene::assignFileID( const uint64 objectID, const uint64 fileID )
     {
-        const uint64 holderID = findObjectIDByFileID( fileID );
-        if ( fileID == 0 || objectID == 0 || ( holderID != 0 && holderID != objectID ) )
+        const uint64 holderID     = findObjectIDByFileID( fileID );
+        const bool   bIDsValid    = fileID != 0 && objectID != 0;
+        const bool   bHeldByOther = holderID != 0 && holderID != objectID;
+        if ( bIDsValid == false || bHeldByOther )
             return false;
         _fileIDTable.recordWide( fileID ); // 바깥이 정한 id 는 넓은 값이다
         _fileIDTable.set( objectID, fileID );

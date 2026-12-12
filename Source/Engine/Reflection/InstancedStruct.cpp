@@ -210,8 +210,9 @@ namespace sw
         string                  text;
         for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
         {
-            const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( prop, context );
-            if ( pList == nullptr && ( prop._bIsContainer == SW_TRUE || ValueSerializer::canCarryValueType( prop._typeName, context ) == false ) )
+            const ISequenceContainerWrapper* const pList       = PropertySerializer::findTextList( prop, context );
+            const bool                             bNotCarried = pList == nullptr && ( prop._bIsContainer == SW_TRUE || ValueSerializer::canCarryValueType( prop._typeName, context ) == false );
+            if ( bNotCarried )
                 continue;
             const string value        = pList != nullptr ? Internal::formatList( prop, *pList, pInstance, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, context );
             const string defaultValue = pList != nullptr ? Internal::formatList( prop, *pList, pDefaults, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context );

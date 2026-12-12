@@ -37,8 +37,9 @@ namespace sw
         // 덤프 · 리포트는 로그 폴더에 둔다 — 사용자가 폴더 하나만 보내면 되도록. 로그가 고정 이름 파일(`-log-file`)이면 다음 실행의 보고 묶음이
         // 그 파일을 찾도록 문맥에 적는다(기본 로그는 세션 접미사로 찾는다 — `CrashContextTable::kLogFileKey`).
         _handler.setReportFolder( Logger::getGlobalBackend()->getLogFolderPath() );
-        string fixedLogFile;
-        if ( _pCommandLine != nullptr && _pCommandLine->getCommandLine().getArgument( CommandLineArgument::LOG_FILE, fixedLogFile ) && fixedLogFile.empty() == false )
+        string     fixedLogFile;
+        const bool bLogFileGiven = _pCommandLine != nullptr && _pCommandLine->getCommandLine().getArgument( CommandLineArgument::LOG_FILE, fixedLogFile );
+        if ( bLogFileGiven && fixedLogFile.empty() == false )
             _handler.setContextValue( CrashContextTable::kLogFileKey, fixedLogFile );
         _handler.install();
 

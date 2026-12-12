@@ -338,7 +338,8 @@ namespace sw
                 _hostModule->suspend( bReleaseAPITable );
             // 세션을 잇지 않는 내리기(종료)는 월드가 플레이 중으로 남지 않게 한다. 호스트 모듈 없이 다시 돌면 beginFrame 이 다시 켠다.
             // 잇는 내리기(PIE 중 리로드)는 월드를 그대로 둔다 — 끄면 endPlay 가 돌아 게임 상태가 바뀐다(언리얼 Live Coding 이 PIE 를 잇는 것과 같다).
-            if ( bKeepWorldPlaying == false && engine::isEveryEngineSubsystemBound() && engine::getSubsystem<SceneSubsystem>().isWorldPlaying() )
+            const bool bCanStopWorld = bKeepWorldPlaying == false && engine::isEveryEngineSubsystemBound();
+            if ( bCanStopWorld && engine::getSubsystem<SceneSubsystem>().isWorldPlaying() )
                 engine::getSubsystem<SceneSubsystem>().setWorldPlaying( false );
         }
         if ( bSuspendGame )

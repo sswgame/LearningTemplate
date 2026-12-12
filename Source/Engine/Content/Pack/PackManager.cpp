@@ -50,8 +50,9 @@ namespace sw
                 // token + '_' 또는 token + '.' 접두사와 맞춰 본다
                 if ( stem.size() > token.size() && StringUtil::startsWith( stem, token, TextCase::IgnoreCase ) )
                 {
-                    const utf8 delimiter = stem[token.size()];
-                    if ( delimiter == '_' || delimiter == '.' || delimiter == '/' )
+                    const utf8 delimiter  = stem[token.size()];
+                    const bool bTokenEnds = delimiter == '_' || delimiter == '.' || delimiter == '/';
+                    if ( bTokenEnds )
                         return true;
                 }
 
@@ -209,8 +210,9 @@ namespace sw
                 const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
-                    const MountedPack& mounted = listMountedPack[packIndex];
-                    if ( mounted._domainName.empty() && mounted._pReader != nullptr && mounted._pReader->hasFile( pathHash ) && visit( mounted, pathHash, relativePath ) )
+                    const MountedPack& mounted           = listMountedPack[packIndex];
+                    const bool         bPatchPackHasFile = mounted._domainName.empty() && mounted._pReader != nullptr && mounted._pReader->hasFile( pathHash );
+                    if ( bPatchPackHasFile && visit( mounted, pathHash, relativePath ) )
                         return true;
                 }
                 return false;
@@ -237,8 +239,9 @@ namespace sw
                 vector<string> listTriedDomain;
                 for ( const MountedPack& mounted : listMountedPack )
                 {
-                    const string& domain = mounted._domainName;
-                    if ( domain.empty() || mounted._pReader == nullptr || VectorUtil::contains( listTriedDomain, domain ) )
+                    const string& domain      = mounted._domainName;
+                    const bool    bDomainPack = domain.empty() == false && mounted._pReader != nullptr;
+                    if ( bDomainPack == false || VectorUtil::contains( listTriedDomain, domain ) )
                         continue; // 패치 팩(도메인 없음)은 전체 키 찾기에서 본다
                     string fullKey = PathText::joinPath( domain, relativePath );
                     listTriedDomain.push_back( domain );

@@ -258,7 +258,8 @@ namespace sw
 
     bool HubOnlineFlow::requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address )
     {
-        if ( session.getHubServerID().empty() || _matchState != HubMatchState::None || address.isValid() == false )
+        const bool bCanJoin = session.getHubServerID().empty() == false && _matchState == HubMatchState::None;
+        if ( bCanJoin == false || address.isValid() == false )
         {
             SW_LOG_WARNING_ID( "Hub.JoinRefused", "[Hub] joining the hub %# is refused - it needs GameSettings onlineHubServerID, a valid address and no running match", address.toString() );
             return false;
@@ -413,9 +414,10 @@ namespace sw
             return;
         }
         // 미니게임 안이면 허브 씬으로 돌아온 뒤에 본다 — 다시 건 링크가 혼자 하는 미니게임 씬에 닿지 않게.
-        const MinigameSubsystem& minigames = game::getSubsystem<MinigameSubsystem>();
-        const bool               bInHub    = _matchState == HubMatchState::None && minigames.getStack().isEmpty() && minigames.isEntering() == false && minigames.isLeaving() == false;
-        if ( netSession.getConnectedCount() > 0 || ( netSession.getRole() == NetSessionRole::None && _matchState == HubMatchState::None ) )
+        const MinigameSubsystem& minigames    = game::getSubsystem<MinigameSubsystem>();
+        const bool               bInHub       = _matchState == HubMatchState::None && minigames.getStack().isEmpty() && minigames.isEntering() == false && minigames.isLeaving() == false;
+        const bool               bSessionLeft = netSession.getRole() == NetSessionRole::None && _matchState == HubMatchState::None;
+        if ( netSession.getConnectedCount() > 0 || bSessionLeft )
             _reconnectDeadline = MonotonicNanoseconds{}; // 다시 붙었거나 세션을 떠났다
         if ( bInHub == false || netSession.getRole() != NetSessionRole::Client )
             return;

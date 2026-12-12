@@ -60,7 +60,8 @@ namespace sw
     {
         GameObject* const pOwner = getOwner();
         BitWriter         bytes;
-        if ( pOwner == nullptr || findCharacter() == nullptr || command.write( bytes ) == false )
+        const bool        bNoTarget = pOwner == nullptr || findCharacter() == nullptr;
+        if ( bNoTarget || command.write( bytes ) == false )
             return nullopt;
         optional<CraftResult> result = nullopt;
         (void)ControlSystem::acceptCommand( *pOwner, bytes, [this, &command, &result]( const AcceptedGameCommand& accepted )
@@ -74,14 +75,15 @@ namespace sw
         Inventory*                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
         if ( pBag == nullptr )
             return nullopt;
-        optional<CraftResult> result = nullopt;
+        optional<CraftResult> result         = nullopt;
+        const bool            bCancelCommand = command._kind == InventoryCommandKind::CancelCraft && command._fromSlot >= 0;
         if ( command._kind == InventoryCommandKind::Craft )
         {
             const CraftResult enqueued = _crafter.enqueue( command._itemID, *pBag, _station, _level, command._count );
             _lastResult                = hashed_string( getEnumName( enqueued ) );
             result                     = enqueued;
         }
-        else if ( command._kind == InventoryCommandKind::CancelCraft && command._fromSlot >= 0 && _crafter.cancel( static_cast<size_t>( command._fromSlot ), *pBag ) )
+        else if ( bCancelCommand && _crafter.cancel( static_cast<size_t>( command._fromSlot ), *pBag ) )
         {
             result = CraftResult::Ok;
         }

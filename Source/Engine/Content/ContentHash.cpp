@@ -159,7 +159,8 @@ namespace sw
 
         const expected<uint64> hash = ContentHashInternal::readFileHash( absPath, _hashedByteCount );
         // 자기 쓰기도 시간 창이 지나야 남긴다 — 쓴 그 틱에 바깥 도구가 같은 크기로 다시 쓰면 도장으로 알 길이 없다(두 프로세스의 순서 없는 경합).
-        if ( bHasFileStat == false || hash.has_value() == false || ContentHash::isStatStable( fileStat ) == false )
+        const bool bHashedWithStat = bHasFileStat && hash.has_value();
+        if ( bHashedWithStat == false || ContentHash::isStatStable( fileStat ) == false )
             return hash;
         ScopedLock<mutex> lock{ _mutex };
         // 읽는 사이에 자기 쓰기가 끼었으면(번호가 바뀌었거나 새 표가 생겼다) 읽은 내용이 어느 쓰기의 것인지 모른다 — 남기지 않는다. 바깥 쓰기가 끼었으면 다음 조회의 도장이 달라 다시 읽는다.

@@ -171,7 +171,8 @@ namespace sw
                 const ReflectVisitFlow             flow = visitor( field );
                 if ( flow == ReflectVisitFlow::Stop )
                     return flow;
-                if ( flow == ReflectVisitFlow::SkipChildren || _params._bIntoValues == SW_FALSE || pValue == nullptr )
+                const bool bIntoValue = _params._bIntoValues != SW_FALSE && pValue != nullptr;
+                if ( flow == ReflectVisitFlow::SkipChildren || bIntoValue == false )
                     continue;
                 if ( visitValue( prop, pValue, visitor, depth ) == ReflectVisitFlow::Stop )
                     return ReflectVisitFlow::Stop;
@@ -332,8 +333,9 @@ namespace sw
         /** @brief 칸 하나입니다. 잎은 바꾸고, 잎이 든 컨테이너는 고치고, 잎을 품은 구조체(원소)면 걷기가 내려가게 Continue 입니다. */
         ReflectVisitFlow operator()( const ReflectVisitField& field )
         {
-            const PropertyInfo& prop = field._property;
-            if ( prop._bIsBitField == SW_TRUE || field._pValue == nullptr || _filter( field._owner, prop ) == false )
+            const PropertyInfo& prop      = field._property;
+            const bool          bHasValue = prop._bIsBitField != SW_TRUE && field._pValue != nullptr;
+            if ( bHasValue == false || _filter( field._owner, prop ) == false )
                 return ReflectVisitFlow::SkipChildren;
             _pLeafProperty = &prop;
             if ( prop._bIsContainer == SW_FALSE )
@@ -366,7 +368,8 @@ namespace sw
          */
         bool remapContainer( void* pContainer, const NestedContainerInfo& shape, bool& outVisitInside )
         {
-            if ( pContainer == nullptr || shape._wrapper == nullptr || shapeHoldsLeaf( shape ) == false )
+            const bool bHasContainer = pContainer != nullptr && shape._wrapper != nullptr;
+            if ( bHasContainer == false || shapeHoldsLeaf( shape ) == false )
                 return true;
             const ISequenceContainerWrapper* pSequence = shape._wrapper->asSequence();
             if ( pSequence != nullptr )

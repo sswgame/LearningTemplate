@@ -95,7 +95,8 @@ namespace sw
 
     void DecalComponent::applyRainWash( float32 rainStrength, float32 seconds )
     {
-        if ( _rainWashPerSecond <= 0.0f || rainStrength <= 0.0f || seconds <= 0.0f )
+        const bool bNoWash = _rainWashPerSecond <= 0.0f || rainStrength <= 0.0f || seconds <= 0.0f;
+        if ( bNoWash )
             return;
         _washedRatio = MathUtil::saturate( _washedRatio + MathUtil::saturate( rainStrength ) * _rainWashPerSecond * seconds );
         if ( _washedRatio >= 1.0f )

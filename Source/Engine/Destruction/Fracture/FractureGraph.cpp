@@ -386,7 +386,8 @@ namespace sw
                 context.addError( "FractureGraph.Invalid", "leaves must be the first nodes" );
                 return;
             }
-            if ( bLeafSlot && ( node._firstLeaf != nodeIndex || node._leafCount != 1 ) )
+            const bool bHoldsItself = node._firstLeaf == nodeIndex && node._leafCount == 1;
+            if ( bLeafSlot && bHoldsItself == false )
             {
                 context.addError( "FractureGraph.Invalid", "a leaf must hold itself" );
                 return;
@@ -396,7 +397,8 @@ namespace sw
                 context.addError( "FractureGraph.Invalid", "leaf range out of bounds" );
                 return;
             }
-            if ( nodeIndex != root && ( node._parent < 0 || static_cast<uint32>( node._parent ) <= nodeIndex || static_cast<uint32>( node._parent ) >= _listNode.size() ) )
+            const bool bParentInvalid = node._parent < 0 || static_cast<uint32>( node._parent ) <= nodeIndex || static_cast<uint32>( node._parent ) >= _listNode.size();
+            if ( nodeIndex != root && bParentInvalid )
             {
                 context.addError( "FractureGraph.Invalid", "a parent must come after its child" );
                 return;

@@ -268,8 +268,9 @@ namespace sw
             rest = url.substr( 7 );
         else
             return false;
-        if ( rest.empty() || rest.front() == '/' || rest.front() == '?' || rest.front() == '#' )
-            return false; // 호스트가 없다
+        const bool bHostMissing = rest.empty() || rest.front() == '/' || rest.front() == '?' || rest.front() == '#';
+        if ( bHostMissing )
+            return false;
         for ( const utf8 ch : url )
         {
             if ( CharUtil::isAlphaNumeric( ch ) == false && CharUtil::isAnyOf( ch, kAllowedPunctuation ) == false )

@@ -87,9 +87,10 @@ namespace sw
         // 요만 딴다 — 행 0 이 오브젝트 +X 의 월드 방향(배율 포함)이다. 위(행 1)가 세로가 아니면 몸 이동의 수평 판정과 어긋나므로 데이터 오류다.
         const float4x4 world = pScene->getWorldMatrix();
         const float3   axisX{ world._11, 0.0f, world._13 };
-        const float3   axisUp   = float3{ world._21, world._22, world._23 };
-        const float32  upLength = axisUp.getLength();
-        if ( axisX.getLengthSquared() <= MathUtil::kEpsilon || upLength <= MathUtil::kEpsilon || MathUtil::abs( axisUp._y ) < upLength * ( 1.0f - MathUtil::kLooseEpsilon ) )
+        const float3   axisUp        = float3{ world._21, world._22, world._23 };
+        const float32  upLength      = axisUp.getLength();
+        const bool     bAxisTooShort = axisX.getLengthSquared() <= MathUtil::kEpsilon || upLength <= MathUtil::kEpsilon;
+        if ( bAxisTooShort || MathUtil::abs( axisUp._y ) < upLength * ( 1.0f - MathUtil::kLooseEpsilon ) )
         {
             SW_LOG_ERROR_ID( "ShooterBlockerComponent.BlockerTilted", "Blocker '%#' is tilted off the vertical axis - only its yaw turns the box", pOwner->getName().c_str() );
             if ( axisX.getLengthSquared() <= MathUtil::kEpsilon )

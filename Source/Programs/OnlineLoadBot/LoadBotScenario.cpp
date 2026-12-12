@@ -399,7 +399,8 @@ namespace sw
         // 비율은 `pick` 의 자식에만 있고 거기서는 필수다 — 비율을 코드 기본값으로 두지 않는다
         if ( value.has( "_weight" ) != bWeighted )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_weight is required on every child of pick and allowed nowhere else", actionName } );
-        if ( bWeighted && ( value.readMember( "_weight", Requirement::Optional, outStep._weight ) == false || outStep._weight <= 0 ) )
+        const bool bWeightValid = bWeighted == false || ( value.readMember( "_weight", Requirement::Optional, outStep._weight ) && outStep._weight > 0 );
+        if ( bWeightValid == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_weight must be a positive integer", actionName } );
 
         // 칸은 동작의 구조체가 읽는다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 JSONFields 가 키 이름과 함께 로그에 남긴다.
@@ -442,8 +443,9 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "_arrivalRatePerSecond and _gracefulStopMs belong to constant_arrival_rate", root._executor } );
             return {};
         }
-        const bool bRead = root._arrivalRatePerSecond.has_value() && root._gracefulStopMs.has_value();
-        if ( bRead == false || *root._arrivalRatePerSecond <= 0 || *root._gracefulStopMs < Duration::zero() )
+        const bool bRead       = root._arrivalRatePerSecond.has_value() && root._gracefulStopMs.has_value();
+        const bool bOutOfRange = bRead && ( *root._arrivalRatePerSecond <= 0 || *root._gracefulStopMs < Duration::zero() );
+        if ( bRead == false || bOutOfRange )
             return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStopMs >= 0", root._executor } );
         inoutScenario._arrivalRatePerSecond = *root._arrivalRatePerSecond;
         inoutScenario._gracefulStop         = *root._gracefulStopMs;

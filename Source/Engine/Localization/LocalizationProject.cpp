@@ -261,7 +261,8 @@ namespace sw
                     _rule._context                                  = string{ ruleNode.getAttributeText( "context" ) };
                     const optional<LocalizationAssetValueKind> kind = tryParseEnum<LocalizationAssetValueKind>( ruleNode.getAttributeText( "kind" ) );
                     _rule._kind                                     = kind.value_or( LocalizationAssetValueKind::Text );
-                    if ( kind.has_value() == false || _rule._fileSuffix.empty() || _rule._attribute.empty() || _rule._listElement.empty() )
+                    const bool bFieldMissing                        = _rule._fileSuffix.empty() || _rule._attribute.empty() || _rule._listElement.empty();
+                    if ( kind.has_value() == false || bFieldMissing )
                         return fail( context, _source, ruleNode, kLogID, "an asset rule needs files, elements, attribute and kind (Text | Key)" );
                     if ( bAttributes == false || bChildren == false )
                         return false;
@@ -474,7 +475,8 @@ namespace sw
         LocalizationProject& loaded = reader._project;
         loaded._name                = string{ root.getAttributeText( "name" ) };
         loaded._sourceCulture       = CultureTable::normalizeCode( root.getAttributeText( "sourceCulture" ) );
-        if ( loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty() )
+        const bool bFieldMissing    = loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty();
+        if ( bFieldMissing )
             (void)Internal::fail( context, reader._source, root, Internal::kLogID, "<LocalizationProject> needs \"name\", \"sourceCulture\" and \"stringTables\"" );
         for ( string& culture : loaded._listCulture )
         {

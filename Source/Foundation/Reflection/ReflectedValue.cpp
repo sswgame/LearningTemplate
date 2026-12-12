@@ -221,7 +221,8 @@ namespace sw
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
-                    if ( source._bNumber == SW_FALSE || source._bInteger == SW_FALSE || isInIntegerRange<T>( source._floatValue ) == false )
+                    const bool bIntegerNumber = source._bNumber != SW_FALSE && source._bInteger != SW_FALSE;
+                    if ( bIntegerNumber == false || isInIntegerRange<T>( source._floatValue ) == false )
                         return false;
                     outValue = TaskValue{ static_cast<T>( source._intValue ) };
                     return true;

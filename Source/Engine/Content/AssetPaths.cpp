@@ -176,9 +176,9 @@ namespace sw
              */
             static AbsolutePath findInCookedOverlay( const AssetPathTable& table, const AbsolutePath& root, string_view key )
             {
-                string underContent;
-                if ( table._cookedOverlayFolder.empty() || table._contentRootFolderPath.empty() ||
-                     PathText::tryMakePathUnderRoot( table._contentRootFolderPath.str(), root.str(), underContent ) == false )
+                string     underContent;
+                const bool bHasOverlay = table._cookedOverlayFolder.empty() == false && table._contentRootFolderPath.empty() == false;
+                if ( bHasOverlay == false || PathText::tryMakePathUnderRoot( table._contentRootFolderPath.str(), root.str(), underContent ) == false )
                     return {};
                 const AbsolutePath cooked = table._cookedOverlayFolder.join( PathText::normalizeSeparators( underContent ) ).join( key );
                 return FileUtil::exists( cooked ) && FileUtil::isFolder( cooked ) == false ? cooked : AbsolutePath{};
@@ -475,8 +475,9 @@ namespace sw
 #if defined( SW_PLATFORM_POSIX )
                     // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다. 키는 접은 글의 끝 조각이라 같은 길이로 원문에서 뗀다 —
                     // 첫 `/` 뒤를 키로 보면 `game/<팩>/…` 의 팩 이름이 키에 남는다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
-                    const string raw = PathText::normalizeSeparators( assetID );
-                    if ( found.empty() && lowerFile != assetID && raw.size() == lowerFile.size() )
+                    const string raw       = PathText::normalizeSeparators( assetID );
+                    const bool   bRetryRaw = found.empty() && lowerFile != assetID && raw.size() == lowerFile.size();
+                    if ( bRetryRaw )
                     {
                         const string rawKey = raw.substr( raw.size() - location->_key.size() );
                         found               = rejectUppercaseContentFile( assetID, tryUnderRoot( location->_root, rawKey ) );
@@ -704,7 +705,8 @@ namespace sw
         const string_view inside      = scratchRest.empty() ? assetID : scratchRest;
         for ( const Internal::Row& row : Internal::kArrRow )
         {
-            if ( row._domain.empty() == false && ( StringUtil::equals( inside, row._domain, TextCase::IgnoreCase ) || findUnderDomain( inside, row._domain ).empty() == false ) )
+            const bool bInDomain = row._domain.empty() == false && ( StringUtil::equals( inside, row._domain, TextCase::IgnoreCase ) || findUnderDomain( inside, row._domain ).empty() == false );
+            if ( bInDomain )
                 return row._kind;
         }
         return ContentRootKind::Authored;
@@ -717,7 +719,8 @@ namespace sw
         // 원본 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것만 여기서 푼다.
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
         {
-            if ( row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) ) )
+            const bool bInDomain = row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) );
+            if ( bInDomain )
                 return contentRoot.getParent().join( row._folder ).join( findUnderDomain( assetID, row._domain ) );
         }
         return contentRoot.join( assetID );
@@ -863,7 +866,8 @@ namespace sw
     {
         // 에셋 id 만 받는다 - 디스크 경로를 받아 있으면 그대로 돌려주던 길은 "id 인가 디스크 경로인가" 를 추측하게 했다(디스크 경로는 `AbsolutePath::tryMake`).
         // 루트 밖으로 나가는 id 는 풀지 않는다(`readAssetCommon` 과 같은 규칙).
-        if ( assetID.empty() || PathText::isAbsolutePath( assetID ) || PathText::hasParentComponent( assetID ) || AssetPathsInternal::hasForbiddenIDChar( assetID ) )
+        const bool bUnderRoot = assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false && PathText::hasParentComponent( assetID ) == false;
+        if ( bUnderRoot == false || AssetPathsInternal::hasForbiddenIDChar( assetID ) )
             return nullopt;
 
         State& state = *_pState;
@@ -899,7 +903,8 @@ namespace sw
     void AssetPaths::collectLooseFolders( string_view folderID, vector<DiskPath>& outListFolder ) const
     {
         outListFolder.clear();
-        if ( folderID.empty() || PathText::isAbsolutePath( folderID ) || PathText::hasParentComponent( folderID ) || AssetPathsInternal::hasForbiddenIDChar( folderID ) )
+        const bool bUnderRoot = folderID.empty() == false && PathText::isAbsolutePath( folderID ) == false && PathText::hasParentComponent( folderID ) == false;
+        if ( bUnderRoot == false || AssetPathsInternal::hasForbiddenIDChar( folderID ) )
             return;
         State&       state       = *_pState;
         const string lowerFolder = PathText::normalizePath( folderID ).str();
@@ -1106,7 +1111,8 @@ namespace sw
         // 원본 뿌리(`raw`)도 붙여 두지만 콘텐츠라 낱개 파일 정책을 따르고 에셋 색인에 든다. 디스크만 보는 도메인으로 치면 배포본 판정이 이 뿌리를 팩 밖 자리로 읽는다.
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
         {
-            if ( row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) ) )
+            const bool bInDomain = row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) );
+            if ( bInDomain )
                 return false;
         }
         return assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false &&

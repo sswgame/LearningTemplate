@@ -50,8 +50,10 @@ namespace sw
         }
         if ( StringUtil::equals( device, InputSlotInternal::kTouchPrefix ) )
         {
-            int32 pointerIndex = 0;
-            if ( StringUtil::parseInt( name, pointerIndex ) == false || pointerIndex < 0 || pointerIndex >= static_cast<int32>( TouchDevice::kMaxPointerCount ) )
+            int32      pointerIndex = 0;
+            const bool bParsed      = StringUtil::parseInt( name, pointerIndex );
+            const bool bInRange     = 0 <= pointerIndex && pointerIndex < static_cast<int32>( TouchDevice::kMaxPointerCount );
+            if ( bParsed == false || bInRange == false )
                 return false;
             outSlot = InputSlot::fromTouch( static_cast<uint16>( pointerIndex ) );
             return true;

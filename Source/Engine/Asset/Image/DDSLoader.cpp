@@ -267,7 +267,8 @@ namespace sw
         image._mipCount        = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
         const bool   bVolume   = image._depth > 1;
         const uint32 maxExtent = bVolume ? DDSLoaderInternal::kMaxExtent3D : DDSLoaderInternal::kMaxExtent2D;
-        if ( image._width > maxExtent || image._height > maxExtent || image._depth > DDSLoaderInternal::kMaxExtent3D )
+        const bool   bTooLarge = image._width > maxExtent || image._height > maxExtent || image._depth > DDSLoaderInternal::kMaxExtent3D;
+        if ( bTooLarge )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header size %# x %# x %# exceeds the texture limit (%# per side).", image._width, image._height, image._depth, maxExtent );
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );

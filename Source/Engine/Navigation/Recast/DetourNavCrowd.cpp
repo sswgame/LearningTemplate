@@ -637,8 +637,9 @@ namespace sw
         traversal._linkID           = reader.readUint32();
         bPolygonKnown               = bPolygonKnown && Internal::isKnownPoly( *_pNavMesh, targetRef ) && Internal::isKnownPoly( *_pNavMesh, boundaryPoly ) && Internal::isKnownPoly( *_pNavMesh, animPoly ) &&
                         Internal::isKnownPoly( *_pNavMesh, static_cast<uint64>( traversal._pendingPoly ) ) && Internal::isKnownLinkPoly( *_pNavMesh, traversal._linkPoly );
-        const bool bValidState = state <= DT_CROWDAGENT_STATE_OFFMESH && targetState <= DT_CROWDAGENT_TARGET_VELOCITY && bFailed <= SW_TRUE;
-        if ( reader.isFullyRead() == false || bPolygonKnown == false || bValidState == false )
+        const bool bValidState   = state <= DT_CROWDAGENT_STATE_OFFMESH && targetState <= DT_CROWDAGENT_TARGET_VELOCITY && bFailed <= SW_TRUE;
+        const bool bContentValid = bPolygonKnown && bValidState;
+        if ( reader.isFullyRead() == false || bContentValid == false )
             return false;
 
         const int32   agentIndex = agentID.getValue();

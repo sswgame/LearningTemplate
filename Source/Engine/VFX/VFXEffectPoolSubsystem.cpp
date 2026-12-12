@@ -39,7 +39,8 @@ namespace sw
 
     bool VFXEffectPoolSubsystem::play( const hashed_string& effectPath, const float3& position, uint32 poolLimit ) const
     {
-        if ( build::kWithClientCode == false || effectPath.empty() || poolLimit == 0 )
+        const bool bNothingToPlay = effectPath.empty() || poolLimit == 0;
+        if ( build::kWithClientCode == false || bNothingToPlay )
             return false;
         // 오브젝트를 만들 수 있는 때(틱 밖 · 틱 뒤 게임 스레드)에 돈다 — 서비스는 매니저에서 다시 찾는다(그사이 씬이 비었어도 매니저마다 하나다).
         _pManager->executeOrDeferPostTickOnScene( [effectPath, position, poolLimit]( GameObjectManager& manager )

@@ -360,7 +360,8 @@ namespace sw
             template <typename TMessage>
             uint64 visit()
             {
-                if constexpr ( NetMessageTraits<TMessage>::kIsHeld && ( std::is_same_v<TMessage, TReceived> || ... ) )
+                constexpr bool kIsReceived = ( std::is_same_v<TMessage, TReceived> || ... );
+                if constexpr ( NetMessageTraits<TMessage>::kIsHeld && kIsReceived )
                     return _handler.readHoldKey( TMessage{}, _body );
                 else
                     return 0;

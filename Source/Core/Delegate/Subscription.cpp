@@ -278,7 +278,8 @@ namespace sw
     uint64 SubscriptionSource::findIssuedID( const Subscription& subscription ) const noexcept
     {
         SubscriptionControl* const pControl = _pControl.load( std::memory_order_acquire );
-        if ( pControl == nullptr || pControl == getClosedControl() || subscription._pControl != pControl )
+        const bool                 bOpen    = pControl != nullptr && pControl != getClosedControl();
+        if ( bOpen == false || subscription._pControl != pControl )
             return 0;
         ScopedLock<SpinLock> lock{ pControl->_lock };
         return pControl->isLinkedLocked( subscription ) ? subscription._id : 0;

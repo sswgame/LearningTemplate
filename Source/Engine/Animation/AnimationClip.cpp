@@ -179,8 +179,9 @@ namespace sw
         const bool   bClipRules = skeleton.hasClipRules(); // 대부분의 스켈레톤은 규칙이 없다 — 트랙마다 규칙 표를 보지 않는다
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
-            const optional<uint32>& boneIndex = listTrackToBone[trackIndex];
-            if ( boneIndex.has_value() == false || ( pTrackMask != nullptr && pTrackMask[trackIndex] == 0 ) )
+            const optional<uint32>& boneIndex      = listTrackToBone[trackIndex];
+            const bool              bTrackDisabled = pTrackMask != nullptr && pTrackMask[trackIndex] == 0;
+            if ( boneIndex.has_value() == false || bTrackDisabled )
                 continue;
             const BoneTransform sampled = trackPose.getBoneTransform( trackIndex );
             inoutPose.setBoneTransform( *boneIndex, bClipRules ? skeleton.applyClipRule( *boneIndex, sampled ) : sampled );

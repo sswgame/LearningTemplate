@@ -131,7 +131,8 @@ namespace sw
         if ( _player.isPlaying() == false )
             return;
         // 시작과 같은 검사다. 지면 틀지 않는다(바인딩이 빈 채 잇는 길은 없다).
-        if ( validateBindings() == false || _player.setPlayRate( _playRate ) == false || _player.setFramesPerSecond( _framesPerSecond ) == false || validateConfine() == false )
+        const bool bRateSet = validateBindings() && _player.setPlayRate( _playRate ) && _player.setFramesPerSecond( _framesPerSecond );
+        if ( bRateSet == false || validateConfine() == false )
         {
             _player.stop();
             _state._listRestore.clear();
@@ -251,13 +252,15 @@ namespace sw
         if ( _bTimelineOnly == SW_FALSE && validateBindings() == false )
             return;
         // 속도 · fps 가 0 이하면 데이터 결함이다. 오류를 남기고 틀지 않는다(기본값으로 도는 길은 없다).
-        if ( _player.setPlayRate( _playRate ) == false || _player.setFramesPerSecond( _framesPerSecond ) == false || validateConfine() == false )
+        const bool bRateSet = _player.setPlayRate( _playRate ) && _player.setFramesPerSecond( _framesPerSecond );
+        if ( bRateSet == false || validateConfine() == false )
             return;
         _player.setLoopMode( _loopMode );
         if ( _bTimelineOnly == SW_FALSE )
             acquireCutsceneParams();
-        GameObject* pOwner = getOwner();
-        if ( _bTimelineOnly == SW_FALSE && pOwner != nullptr && _player.getAsset()._whenFinished == SequenceFinishPolicy::RestoreState )
+        GameObject* pOwner         = getOwner();
+        const bool  bOwnedCutscene = _bTimelineOnly == SW_FALSE && pOwner != nullptr;
+        if ( bOwnedCutscene && _player.getAsset()._whenFinished == SequenceFinishPolicy::RestoreState )
         {
             SequenceTimelineUtil::captureRestoreState( pOwner->getMutableManager(), _player.getAsset(), makeBindingView(), _state._listRestore );
             _state._bRestoreCaptured = SW_TRUE;
@@ -316,11 +319,12 @@ namespace sw
     {
         if ( _playerMovement != SequencePlayerMovement::Confined )
             return true;
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        const bool               bTarget  = pManager != nullptr && pManager->resolveGameObject( _confineTarget ) != nullptr;
-        const bool               bCenter  = pManager != nullptr && pManager->resolveGameObject( _confineCenter ) != nullptr;
-        if ( bTarget && bCenter && _confineRadius > 0.0f )
+        const GameObject*        pOwner     = getOwner();
+        const GameObjectManager* pManager   = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const bool               bTarget    = pManager != nullptr && pManager->resolveGameObject( _confineTarget ) != nullptr;
+        const bool               bCenter    = pManager != nullptr && pManager->resolveGameObject( _confineCenter ) != nullptr;
+        const bool               bBothFound = bTarget && bCenter;
+        if ( bBothFound && _confineRadius > 0.0f )
             return true;
         const utf8* pMissing = bTarget == false ? "a live _confineTarget" : ( bCenter == false ? "a live _confineCenter" : "a _confineRadius above 0" );
         SW_LOG_ERROR_ID( "SequencePlayer.ConfineIncomplete", "Sequence '%#' on '%#' confines the player but lacks %# - the sequence does not play", _sequencePath.c_str(),
@@ -379,9 +383,10 @@ namespace sw
         if ( _cutsceneLayer.isActive() == false )
             return false;
         // 게임이 멈춘 동안(일시정지 메뉴 — 게임 시간과 같은 원천)은 컷씬 입력도 쉰다. 재생도 멈춘 시간으로 서 있다가 재개하면 그 자리부터 이어 간다.
-        const GameTimeScaleSubsystem* pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
-        InputSubsystem*               pInput     = engine::findSubsystem<InputSubsystem>();
-        if ( pInput == nullptr || ( pTimeScale != nullptr && pTimeScale->get() <= 0.0f ) )
+        const GameTimeScaleSubsystem* pTimeScale   = engine::findSubsystem<GameTimeScaleSubsystem>();
+        InputSubsystem*               pInput       = engine::findSubsystem<InputSubsystem>();
+        const bool                    bTimeStopped = pTimeScale != nullptr && pTimeScale->get() <= 0.0f;
+        if ( pInput == nullptr || bTimeStopped )
             return false;
         // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).
         bool bSkip = false;
@@ -423,12 +428,13 @@ namespace sw
     {
         if ( _playerMovement != SequencePlayerMovement::Confined || _player.isPlaying() == false )
             return;
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        GameObject*        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _confineTarget ) : nullptr;
-        const GameObject*  pCenter  = pManager != nullptr ? pManager->resolveGameObject( _confineCenter ) : nullptr;
-        SceneComponent*    pScene   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-        if ( pScene == nullptr || pCenter == nullptr || pCenter->getPrimarySceneComponent() == nullptr )
+        GameObject*        pOwner        = getOwner();
+        GameObjectManager* pManager      = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObject*        pTarget       = pManager != nullptr ? pManager->resolveGameObject( _confineTarget ) : nullptr;
+        const GameObject*  pCenter       = pManager != nullptr ? pManager->resolveGameObject( _confineCenter ) : nullptr;
+        SceneComponent*    pScene        = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        const bool         bCenterPlaced = pCenter != nullptr && pCenter->getPrimarySceneComponent() != nullptr;
+        if ( pScene == nullptr || bCenterPlaced == false )
             return;
         // 바닥 평면의 원이다(반지름 칸) — 다른 모양으로 가두려면 그 씬에 막는 콜라이더를 둔다(언리얼 BlockingVolume 자리).
         const float3  center   = pCenter->getPrimarySceneComponent()->getWorldPosition();

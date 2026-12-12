@@ -103,9 +103,10 @@ namespace sw
 
     void ClothComponent::applyLODIterationCount( ScenePhysicsSubsystem& physics, uint8 lodGrade )
     {
-        IPhysicsScene3D* const pScene = physics.getScene3D();
-        const uint32           count  = computeLODIterationCount( lodGrade );
-        if ( pScene == nullptr || _softBody.isValid() == false || count == _appliedIterationCount )
+        IPhysicsScene3D* const pScene   = physics.getScene3D();
+        const uint32           count    = computeLODIterationCount( lodGrade );
+        const bool             bHasBody = pScene != nullptr && _softBody.isValid();
+        if ( bHasBody == false || count == _appliedIterationCount )
             return;
         pScene->setSoftBodyIterationCount( _softBody, count );
         _appliedIterationCount = count;

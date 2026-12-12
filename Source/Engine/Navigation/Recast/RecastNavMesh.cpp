@@ -415,7 +415,8 @@ namespace sw
         const bool bFiniteBounds = MathUtil::isFinite( bounds._min._x ) && MathUtil::isFinite( bounds._min._y ) && MathUtil::isFinite( bounds._min._z ) &&
                                    MathUtil::isFinite( bounds._max._x ) && MathUtil::isFinite( bounds._max._y ) && MathUtil::isFinite( bounds._max._z );
         const float32 tileWorldSize = static_cast<float32>( agentType._tileSize ) * agentType._cellSize;
-        if ( bFiniteBounds == false || bounds.isValid() == false || ( tileWorldSize > 0.0f ) == false )
+        const bool    bBoundsValid  = bFiniteBounds && bounds.isValid();
+        if ( bBoundsValid == false || ( tileWorldSize > 0.0f ) == false )
         {
             SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshNeedsValidBounds", "Navmesh '%#' needs valid finite bounds and a positive tile size", agentType._name.c_str() );
             return false;
@@ -773,8 +774,9 @@ namespace sw
                 const int32 layerCount = pConst->getTilesAt( tileX, tileZ, listLayer.data(), maxLayers );
                 for ( int32 layerIndex = 0; layerIndex < layerCount; ++layerIndex )
                 {
-                    const dtMeshTile* pTile = listLayer[static_cast<size_t>( layerIndex )];
-                    if ( pTile == nullptr || pTile->header == nullptr || pTile->header->polyCount == 0 )
+                    const dtMeshTile* pTile       = listLayer[static_cast<size_t>( layerIndex )];
+                    const bool        bHasPolygon = pTile != nullptr && pTile->header != nullptr && pTile->header->polyCount != 0;
+                    if ( bHasPolygon == false )
                         continue;
                     unsigned int salt      = 0;
                     unsigned int tileIndex = 0;
@@ -793,8 +795,9 @@ namespace sw
             unsigned int tileIndex = 0;
             unsigned int polyIndex = 0;
             pConst->decodePolyId( ref, salt, tileIndex, polyIndex );
-            outTile = static_cast<int32>( tileIndex ) < maxTiles ? pConst->getTile( static_cast<int32>( tileIndex ) ) : nullptr;
-            if ( outTile == nullptr || outTile->header == nullptr || listTileBase[tileIndex] == kNoIndex || static_cast<int32>( polyIndex ) >= outTile->header->polyCount )
+            outTile               = static_cast<int32>( tileIndex ) < maxTiles ? pConst->getTile( static_cast<int32>( tileIndex ) ) : nullptr;
+            const bool bTileKnown = outTile != nullptr && outTile->header != nullptr && listTileBase[tileIndex] != kNoIndex;
+            if ( bTileKnown == false || static_cast<int32>( polyIndex ) >= outTile->header->polyCount )
                 return kNoIndex;
             return listTileBase[tileIndex] + polyIndex;
         };

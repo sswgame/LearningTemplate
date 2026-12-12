@@ -123,7 +123,8 @@ namespace sw
         if ( request._method != HTTPMethod::Get )
             return Internal::writeText( HTTPConstant::kStatusMethodNotAllowed, Internal::kTextContentType, "only GET\n", outResponse );
 
-        if ( bAuthorized == false && target != "/healthz" && target != "/readyz" )
+        const bool bHealthProbe = target == "/healthz" || target == "/readyz";
+        if ( bAuthorized == false && bHealthProbe == false )
             return Internal::writeText( HTTPConstant::kStatusUnauthorized, Internal::kTextContentType, "unauthorized\n", outResponse );
         if ( target == "/metrics" )
         {

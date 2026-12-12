@@ -353,7 +353,8 @@ namespace sw
                     entry._weight = entryParams._weight;
                     _listTwist.push_back( entry );
                 }
-                if ( bOk && ( _listTwist.empty() || _axis.getLengthSquared() < 0.5f ) )
+                const bool bTwistMissing = _listTwist.empty() || _axis.getLengthSquared() < 0.5f;
+                if ( bOk && bTwistMissing )
                 {
                     reader.fail( "'bones' must not be empty and 'axis' must not be zero" );
                     return false;
@@ -440,9 +441,10 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                const auto [params, bOk] = reader.readProperties<RigScaleBoneParams>();
-                _params                  = params;
-                if ( bOk && ( _params._scale._x < 0.0f || _params._scale._y < 0.0f || _params._scale._z < 0.0f ) )
+                const auto [params, bOk]  = reader.readProperties<RigScaleBoneParams>();
+                _params                   = params;
+                const bool bNegativeScale = _params._scale._x < 0.0f || _params._scale._y < 0.0f || _params._scale._z < 0.0f;
+                if ( bOk && bNegativeScale )
                 {
                     reader.fail( "'scale' must not be negative" );
                     return false;

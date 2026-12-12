@@ -102,9 +102,10 @@ namespace sw
                     {
                         if ( rule._selector._listPart.size() != 1 )
                             continue;
-                        const UIStyleSelectorPart& part  = rule._selector._listPart[0];
-                        const bool                 bPart = inoutSlot._pPart == nullptr ? part._listClass.empty() : part._listClass.size() == 1 && part._listClass[0] == hashed_string( inoutSlot._pPart );
-                        if ( part._typeName != typeName || part._name.empty() == false || bPart == false || part._stateMask != states )
+                        const UIStyleSelectorPart& part        = rule._selector._listPart[0];
+                        const bool                 bPart       = inoutSlot._pPart == nullptr ? part._listClass.empty() : part._listClass.size() == 1 && part._listClass[0] == hashed_string( inoutSlot._pPart );
+                        const bool                 bSameTarget = part._typeName == typeName && part._name.empty() && bPart;
+                        if ( bSameTarget == false || part._stateMask != states )
                             continue;
                         for ( const UIStyleAssignment& assignment : rule._listAssignment )
                         {

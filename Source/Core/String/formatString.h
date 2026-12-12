@@ -411,7 +411,8 @@ namespace sw
                 const utf8        last = text[text.size() - 1];
                 size_t            cursor{ 1 };
                 skipFormatLengthModifier( text, cursor );
-                if ( cursor + 1 == text.size() && ( last == 'd' || last == 'i' || last == 'u' || last == 's' ) )
+                const bool bPlainConversion = last == 'd' || last == 'i' || last == 'u' || last == 's';
+                if ( cursor + 1 == text.size() && bPlainConversion )
                     return true;
                 format = format.substr( match._position + match._length );
             }
@@ -619,9 +620,15 @@ namespace sw
         static constexpr void skipFormatLengthModifier( string_view format, size_t& inoutCursor ) noexcept
         {
             if ( inoutCursor + 1 < format.size() && format.substr( inoutCursor, 2 ) == "ll" )
+            {
                 inoutCursor += 2;
-            else if ( inoutCursor < format.size() &&
-                      ( format[inoutCursor] == 'l' || format[inoutCursor] == 'z' || format[inoutCursor] == 'h' || format[inoutCursor] == 'j' || format[inoutCursor] == 't' ) )
+                return;
+            }
+            if ( inoutCursor >= format.size() )
+                return;
+            const utf8 modifier        = format[inoutCursor];
+            const bool bLengthModifier = modifier == 'l' || modifier == 'z' || modifier == 'h' || modifier == 'j' || modifier == 't';
+            if ( bLengthModifier )
                 ++inoutCursor;
         }
 
@@ -851,8 +858,8 @@ namespace sw
         template <typename T>
         static void addValue( Sink& sink, T&& value, const Format* pSpecifier ) noexcept
         {
-            if constexpr ( is_formatted_value_v<T> == false && std::is_convertible_v<std::decay_t<T>, string_view> &&
-                           std::is_null_pointer_v<std::decay_t<T>> == false )
+            constexpr bool kIsPlainText = is_formatted_value_v<T> == false && std::is_convertible_v<std::decay_t<T>, string_view> && std::is_null_pointer_v<std::decay_t<T>> == false;
+            if constexpr ( kIsPlainText )
             {
                 string_view text{};
                 if constexpr ( std::is_pointer_v<std::decay_t<T>> )

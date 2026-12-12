@@ -554,7 +554,8 @@ namespace sw
         void endBroadcast()
         {
             --_broadcastDepth;
-            if ( _broadcastDepth > 0 || ( _removedCount == 0 && _listPendingAdd.empty() ) )
+            const bool bNothingPending = _removedCount == 0 && _listPendingAdd.empty();
+            if ( _broadcastDepth > 0 || bNothingPending )
                 return;
             _listDelegate = takeLiveEntries();
         }

@@ -101,7 +101,8 @@ namespace sw
         }
         for ( const Entry& entry : _listEntry )
         {
-            if ( entry._role == role && entry._kind == kind && entry._schemaHash == schemaHash )
+            const bool bSameEntry = entry._role == role && entry._kind == kind && entry._schemaHash == schemaHash;
+            if ( bSameEntry )
                 return true;
         }
         SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindXNot", "message kind 0x%02x is not registered with this type on the channel", kind );

@@ -28,9 +28,10 @@ namespace sw
             {
                 if ( skipKey.empty() == false && source.matchesKey( key, skipKey ) )
                     continue;
-                const JSONValue sourceValue = source.get( key );
-                const JSONValue targetValue = target.get( key );
-                if ( sourceValue.isObject() && targetValue.isValid() && targetValue.isObject() )
+                const JSONValue sourceValue   = source.get( key );
+                const JSONValue targetValue   = target.get( key );
+                const bool      bTargetObject = targetValue.isValid() && targetValue.isObject();
+                if ( sourceValue.isObject() && bTargetObject )
                 {
                     mergeMembers( targetValue, sourceValue );
                     continue;

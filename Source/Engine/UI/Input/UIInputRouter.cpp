@@ -271,7 +271,9 @@ namespace sw
         const bool       bPressed       = pTouch->wasControlPressed( kPrimaryFinger );
         const bool       bReleased      = pTouch->wasControlReleased( kPrimaryFinger );
         const bool       bDown          = pTouch->isControlDown( kPrimaryFinger );
-        if ( bPressed == false && bReleased == false && ( bDown == false || _bTouchActive == SW_FALSE ) )
+        const bool       bEdge          = bPressed || bReleased;
+        const bool       bNotDragging   = bDown == false || _bTouchActive == SW_FALSE;
+        if ( bEdge == false && bNotDragging )
             return;
         const int2     pixel   = pTouch->getPointerPosition( kPrimaryFinger );
         const float32  uiScale = viewport._uiScale > 0.0f ? viewport._uiScale : 1.0f;
@@ -437,10 +439,11 @@ namespace sw
 
         for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kArrNavigationAction ); ++index )
         {
-            const UIInputRouterInternal::NavigationAction& entry  = UIInputRouterInternal::kArrNavigationAction[index];
-            const hashed_string&                           action = keys._arrNavigation[index];
-            const bool                                     bTab   = entry._direction == UINavigationDirection::Next || entry._direction == UINavigationDirection::Previous;
-            if ( ( bTextFocus && bTab == false ) || uiMap.wasActionTriggered( action ) == false )
+            const UIInputRouterInternal::NavigationAction& entry         = UIInputRouterInternal::kArrNavigationAction[index];
+            const hashed_string&                           action        = keys._arrNavigation[index];
+            const bool                                     bTab          = entry._direction == UINavigationDirection::Next || entry._direction == UINavigationDirection::Previous;
+            const bool                                     bTextKeepsKey = bTextFocus && bTab == false;
+            if ( bTextKeepsKey || uiMap.wasActionTriggered( action ) == false )
                 continue;
             if ( handleNavigation( *pActive, action, entry._direction ) )
                 consumeAction( uiMap, action );
@@ -460,7 +463,9 @@ namespace sw
                 continue;
             // 위젯이 먼저 처리하고, 아무도 소비하지 않은 탭 · 동작 메뉴 액션은 화면이 처리한다(옵션 메뉴의 탭 줄, 인벤토리의 칸 메뉴).
             const bool bScreenAction = action != s_arrRoutedAction[0];
-            if ( routeAction( *pActive, action, float2{} ) || ( bScreenAction && pActive->onUnhandledAction( action ) ) )
+            const bool bRouted       = routeAction( *pActive, action, float2{} );
+            const bool bHandled      = bRouted || ( bScreenAction && pActive->onUnhandledAction( action ) );
+            if ( bHandled )
                 consumeAction( uiMap, action );
         }
 
@@ -624,7 +629,8 @@ namespace sw
     {
         WidgetTree& tree = screen.getTree();
         // 기억한 위젯이 없으면 포인터 방식은 포커스를 세우지 않는다(마우스 사용자에게 테두리를 보이지 않는다). 있었으면 방식과 무관하게 돌려준다 — 꺼졌으면 대체로.
-        if ( screen._lastFocused == kInvalidWidgetID && ( _inputMode != UIInputMode::Navigation || tree.getRoot() == nullptr ) )
+        const bool bNoFirstFocus = _inputMode != UIInputMode::Navigation || tree.getRoot() == nullptr;
+        if ( screen._lastFocused == kInvalidWidgetID && bNoFirstFocus )
             return;
         const Widget*  pDefault = screen.getDesc()._defaultFocus.empty() ? nullptr : tree.findWidgetByName( screen.getDesc()._defaultFocus );
         const WidgetID target   = UINavigationSolver::findRestoreFocus( tree, screen._lastFocused, pDefault != nullptr ? pDefault->getID() : kInvalidWidgetID );

@@ -774,7 +774,9 @@ namespace sw
             const size_t count = last._index - first._index;
             SW_CHECK_INDEX_OR_END( last._index, _storage.size() ); // erase( end() ) 는 last 가 끝 + 1 이 되어 여기서 걸린다
             SW_CHECK_INDEX_OR_END( first._index, last._index );    // 뒤집힌 쌍
-            if ( index > _storage.size() || last._index > _storage.size() || last._index < first._index || count == 0 )
+            const bool bOutOfRange = index > _storage.size() || last._index > _storage.size();
+            const bool bNoElement  = last._index < first._index || count == 0;
+            if ( bOutOfRange || bNoElement )
                 return iterator( this, index );
             _storage.erase( index, count );
             return iterator( this, index );

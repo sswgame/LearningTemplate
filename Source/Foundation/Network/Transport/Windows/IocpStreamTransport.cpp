@@ -294,9 +294,10 @@ namespace sw
             /** @brief 연결 완료를 반영합니다(잠금 안). 열렸으면 true 이고 @p outRemote 에 상대 주소를 담는다. 실패면 소켓을 닫는다. */
             bool completeConnectLocked( bool bSucceeded, bool bTCPNoDelay, HANDLE completionPort, NetAddress& outRemote )
             {
-                outRemote       = _remote;
-                _bConnectPosted = SW_FALSE;
-                if ( bSucceeded == false || _socket == INVALID_SOCKET || markConnectedLocked() == false )
+                outRemote                   = _remote;
+                _bConnectPosted             = SW_FALSE;
+                const bool bSocketConnected = bSucceeded && _socket != INVALID_SOCKET;
+                if ( bSocketConnected == false || markConnectedLocked() == false )
                 {
                     closeSocketLocked( StreamCloseReason::ConnectFailed, true, completionPort );
                     return false;
@@ -820,8 +821,11 @@ namespace sw
         } );
         // 닫힘 콜백이 모두 나가고 걸린 수락이 돌아올 때까지 돈다(스레드가 없으면 여기서 돈다).
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
-        while ( ( state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0 ) && deadline.isExpired() == false )
+        for ( ;; )
         {
+            const bool bBusy = state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0;
+            if ( bBusy == false || deadline.isExpired() )
+                break;
             if ( state._listThread.empty() )
             {
                 bool bStop = false;
@@ -930,7 +934,8 @@ namespace sw
         IocpOperation&            operation = pConnection->beginConnectOperationLocked();
         const NativeSocketAddress native    = NativeSocketAddress::toNative( remote );
         const BOOL                bStarted  = pConnectEx != nullptr && pConnectEx( socket, native.get(), native._length, nullptr, 0, nullptr, &operation._overlapped ) == TRUE;
-        if ( bStarted == FALSE && ( pConnectEx == nullptr || WSAGetLastError() != ERROR_IO_PENDING ) )
+        const bool                bPending  = bStarted == FALSE && pConnectEx != nullptr && WSAGetLastError() == ERROR_IO_PENDING;
+        if ( bStarted == FALSE && bPending == false )
         {
             // 바로 실패했다. 닫힘은 I/O 스레드에서 내야 하므로 실패한 완료를 직접 넣는다(여는 쪽의 작업 수를 그 완료가 놓는다).
             operation._overlapped.Internal = static_cast<ULONG_PTR>( 1 );

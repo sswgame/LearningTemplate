@@ -62,8 +62,11 @@ namespace sw
                 size_t      position   = 0;
                 while ( position < item.size() )
                 {
-                    while ( position < item.size() && ( item[position] == ' ' || item[position] == '\t' ) )
+                    while ( position < item.size() )
                     {
+                        const bool bBlank = item[position] == ' ' || item[position] == '\t';
+                        if ( bBlank == false )
+                            break;
                         ++position;
                     }
                     const size_t begin = position;
@@ -121,7 +124,8 @@ namespace sw
                 }
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
-                    if ( ( bAll && UIStyleTransition::isInterpolable( field ) ) || ( bAll == false && field == entry._field ) )
+                    const bool bApplies = bAll ? UIStyleTransition::isInterpolable( field ) : field == entry._field;
+                    if ( bApplies )
                         setEntry( inoutTransition, field, entry );
                 }
                 return {};

@@ -233,9 +233,10 @@ namespace sw
             else
             {
                 // 범위 밖 자식은 순회하지 않는다. 자르기 밖 자식과 같게 강제 칠하기를 비트로 남긴다.
-                uint32 begin = 0;
-                uint32 end   = pPanel->getChildCount();
-                if ( Internal::findVisibleChildRange( *pPanel, painter, begin, end ) && ( bChildForce || bAtlasChanged ) )
+                uint32     begin    = 0;
+                uint32     end      = pPanel->getChildCount();
+                const bool bRepaint = bChildForce || bAtlasChanged;
+                if ( Internal::findVisibleChildRange( *pPanel, painter, begin, end ) && bRepaint )
                 {
                     for ( uint32 index = 0; index < begin; ++index )
                     {

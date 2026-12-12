@@ -116,7 +116,8 @@ namespace sw
             taskManager.waitStage( loadStage, kOwner );
             streaming.waitForOwnTasks( kOwner );
             asyncIO.waitIdle();
-            if ( taskManager.getStagePendingCount( loadStage ) == 0 && streaming.getOwnTaskPendingCount() == 0 && asyncIO.getOutstandingCount() == 0 )
+            const bool bTasksDone = taskManager.getStagePendingCount( loadStage ) == 0 && streaming.getOwnTaskPendingCount() == 0;
+            if ( bTasksDone && asyncIO.getOutstandingCount() == 0 )
                 return;
         }
     }
@@ -462,7 +463,8 @@ namespace sw
                 bool bGiven = false;
                 return commandLine.getArgument( argument, bGiven ) && bGiven;
             };
-            if ( isGiven( CommandLineArgument::COOK_SCENES ) || isGiven( CommandLineArgument::COOK_PACKS ) || isGiven( CommandLineArgument::COOK_ALL ) )
+            const bool bCookGiven = isGiven( CommandLineArgument::COOK_SCENES ) || isGiven( CommandLineArgument::COOK_PACKS ) || isGiven( CommandLineArgument::COOK_ALL );
+            if ( bCookGiven )
                 source = ContentSource::Source;
             else if ( isGiven( CommandLineArgument::COOKED_CONTENT ) )
                 source = ContentSource::Cooked;

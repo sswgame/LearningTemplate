@@ -219,9 +219,10 @@ namespace sw
         /** @brief @p pSnapshot 을 발행합니다. 지금 판과 목록이 같으면 두지 않습니다(옛 판이 쌓이지 않게). 쓰는 쪽은 하나다(레지스트리 잠금 · 사본은 그 스레드). */
         void publish( unique_ptr<Snapshot> pSnapshot )
         {
-            const Snapshot* const pCurrent = _pPublished.load( std::memory_order_relaxed );
-            if ( pCurrent != nullptr && pCurrent->_listProperty == pSnapshot->_listProperty && pCurrent->_interfaces == pSnapshot->_interfaces &&
-                 pCurrent->_listRegisteredComponentType == pSnapshot->_listRegisteredComponentType )
+            const Snapshot* const pCurrent     = _pPublished.load( std::memory_order_relaxed );
+            const bool            bSameContent = pCurrent != nullptr && pCurrent->_listProperty == pSnapshot->_listProperty && pCurrent->_interfaces == pSnapshot->_interfaces &&
+                                      pCurrent->_listRegisteredComponentType == pSnapshot->_listRegisteredComponentType;
+            if ( bSameContent )
                 return;
             _pPublished.store( pSnapshot.get(), std::memory_order_release );
             _listOwned.push_back( std::move( pSnapshot ) );

@@ -40,13 +40,15 @@ namespace sw
                 if ( reaction._footprint.validate( path, kind._name.view() ) == false )
                     bOk = false;
                 // 도장 · 발 적시기는 발걸음만, 데칼은 탄 맞음 · 충돌만 읽는다 — 다른 사건 줄에 적으면 조용히 버려지는 칸이라 오류다.
-                if ( reaction._event != SurfaceEvent::Footstep && ( reaction._footprint.isSet() || reaction._feetWetness > 0.0f ) )
+                const bool bHasFootField = reaction._footprint.isSet() || reaction._feetWetness > 0.0f;
+                if ( reaction._event != SurfaceEvent::Footstep && bHasFootField )
                 {
                     SW_LOG_ERROR_ID( "Surface.ReactionFootOnlyField", "%#: surface kind '%#' reaction '%#' sets _footprint or _feetWetness, which only footstep rows use", path, kind._name.c_str(),
                                      reaction._name.c_str() );
                     bOk = false;
                 }
-                if ( reaction._decal.empty() == false && reaction._event != SurfaceEvent::ProjectileHit && reaction._event != SurfaceEvent::Impact )
+                const bool bDecalEvent = reaction._event == SurfaceEvent::ProjectileHit || reaction._event == SurfaceEvent::Impact;
+                if ( reaction._decal.empty() == false && bDecalEvent == false )
                 {
                     SW_LOG_ERROR_ID( "Surface.ReactionDecalField", "%#: surface kind '%#' reaction '%#' sets _decal, which only ProjectileHit and Impact rows use", path, kind._name.c_str(),
                                      reaction._name.c_str() );
@@ -54,7 +56,8 @@ namespace sw
                 }
             }
         }
-        if ( bOk && ( _wetPrintSize._x <= 0.0f || _wetPrintSize._y <= 0.0f ) )
+        const bool bWetPrintEmpty = _wetPrintSize._x <= 0.0f || _wetPrintSize._y <= 0.0f;
+        if ( bOk && bWetPrintEmpty )
         {
             SW_LOG_ERROR_ID( "Surface.WetPrintSizeMissing", "%#: _wetPrintSize needs a width and a length above 0 (wet prints would cover nothing)", path );
             bOk = false;
@@ -75,7 +78,8 @@ namespace sw
 
     bool SurfaceReactionDef::matches( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const
     {
-        if ( _event != event || ( _bWet && bGroundWet == false ) )
+        const bool bNeedsWetGround = _bWet && bGroundWet == false;
+        if ( _event != event || bNeedsWetGround )
             return false;
         return VectorUtil::containsIf( _listRequiredTag, [&tags]( const TagID& tag )
         { return tags.hasTag( tag ) == false; } ) == false;

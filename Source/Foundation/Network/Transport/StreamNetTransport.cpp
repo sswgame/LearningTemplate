@@ -44,7 +44,8 @@ namespace sw
     bool StreamNetTransport::listen( const NetAddress& bindAddress, const StreamTransportDesc& settings )
     {
         close();
-        if ( _pStream == nullptr || settings._maxConnectionsPerRemote < 1 || settings._handshakeTimeoutSeconds <= Duration::zero() )
+        const bool bAcceptLimitsSet = settings._maxConnectionsPerRemote >= 1 && settings._handshakeTimeoutSeconds > Duration::zero();
+        if ( _pStream == nullptr || bAcceptLimitsSet == false )
             return false;
         _serverAddress = NetAddress{};
         _bOpen         = SW_TRUE; // 콜백이 오기 전이다 — 아직 이 스레드만 만진다

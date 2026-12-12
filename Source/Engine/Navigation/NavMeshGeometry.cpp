@@ -353,7 +353,8 @@ namespace sw
         NavOffMeshLink absoluteLink = link;
         absoluteLink._start         = _worldOrigin.toAbsolute( link._start );
         absoluteLink._end           = _worldOrigin.toAbsolute( link._end );
-        if ( Internal::isFinitePoint( absoluteLink._start ) == false || Internal::isFinitePoint( absoluteLink._end ) == false || MathUtil::isFinite( link._radius ) == false )
+        const bool bEndsFinite      = Internal::isFinitePoint( absoluteLink._start ) && Internal::isFinitePoint( absoluteLink._end );
+        if ( bEndsFinite == false || MathUtil::isFinite( link._radius ) == false )
         {
             SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteLink", "Navmesh off-mesh link %# has a non-finite end or radius - it is left out", link._userID );
             return false;
@@ -374,8 +375,9 @@ namespace sw
         using Internal = NavMeshGeometryInternal;
         _listCellStart.clear();
         _listCellTriangle.clear();
-        _indexGrid = GridTopology{};
-        if ( isEmpty() || ( cellSize > 0.0f ) == false || MathUtil::isFinite( cellSize ) == false )
+        _indexGrid                = GridTopology{};
+        const bool bCellSizeValid = cellSize > 0.0f && MathUtil::isFinite( cellSize );
+        if ( isEmpty() || bCellSizeValid == false )
             return;
         const float32 spanX = _bounds._max._x - _bounds._min._x;
         const float32 spanZ = _bounds._max._z - _bounds._min._z;

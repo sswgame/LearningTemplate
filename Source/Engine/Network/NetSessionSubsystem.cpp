@@ -81,9 +81,10 @@ namespace sw
                 }
                 if ( params._streamListenPort != 0 )
                 {
-                    const int32 lastStreamPort  = static_cast<int32>( params._streamListenPort ) + getStreamShardCount( params ) - 1;
-                    const bool  bBadStreamLimit = params._maxStreamConnectionsPerRemote < 1 || params._streamHandshakeTimeout <= Duration::zero();
-                    if ( bServer == false || bBadStreamLimit || constant::network::kMaxPort < lastStreamPort )
+                    const int32 lastStreamPort    = static_cast<int32>( params._streamListenPort ) + getStreamShardCount( params ) - 1;
+                    const bool  bBadStreamLimit   = params._maxStreamConnectionsPerRemote < 1 || params._streamHandshakeTimeout <= Duration::zero();
+                    const bool  bServerLimitValid = bServer && bBadStreamLimit == false;
+                    if ( bServerLimitValid == false || constant::network::kMaxPort < lastStreamPort )
                     {
                         SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionStreamPort",
                                          "Net session stream ports %#-%# (%# connection(s) per remote, handshake timeout %# ms) - only a server opens them, inside the TCP port range, with 1 or more per remote and a positive handshake timeout",
@@ -259,7 +260,8 @@ namespace sw
                 return NetSessionLaunch::Invalid;
             }
             // 전용 서버는 덮어쓴 포트도 키트를 세운 뒤에 받는다(`ServerApp` 이 `startListening` 을 부른다).
-            if ( overridden == NetSessionLaunch::Open && outParams._role == NetSessionRole::Server && pServerConfig != nullptr )
+            const bool bOpenServer = overridden == NetSessionLaunch::Open && outParams._role == NetSessionRole::Server;
+            if ( bOpenServer && pServerConfig != nullptr )
                 outParams._bDeferListen = true;
             return overridden; // 틀린 값이면 덮어쓰기가 알리고 `Invalid` 다
         }
@@ -436,8 +438,9 @@ namespace sw
         engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( params._hostSettings );
         if ( NetSessionInternal::isValidShardLayout( params ) == false )
             return false;
-        const bool bHasTicket = params._credentials._tokenSize > 0;
-        if ( bHasTicket && ( params._role != NetSessionRole::Client || params._hostSettings._security._mode != NetSecurityMode::Encrypted ) )
+        const bool bHasTicket       = params._credentials._tokenSize > 0;
+        const bool bEncryptedClient = params._role == NetSessionRole::Client && params._hostSettings._security._mode == NetSecurityMode::Encrypted;
+        if ( bHasTicket && bEncryptedClient == false )
         {
             // 티켓은 암호화된 클라이언트 연결에만 실린다 — 평문 연결에 비밀을 실어 보내지 않는다.
             SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionParamsCarry", "Net session params carry a game connect ticket but are not an encrypted client - use makeTicketClientParams" );
@@ -822,8 +825,9 @@ namespace sw
             return;
         for ( const NetEndpointEvent& event : _listEventScratch )
         {
-            const optional<int32> shardIndex = _peers.findShardIndex( event._connectionID );
-            if ( event._kind != NetEndpointEvent::Kind::Disconnected || shardIndex.has_value() == false || event._reason >= NetDisconnectReason::Count )
+            const optional<int32> shardIndex       = _peers.findShardIndex( event._connectionID );
+            const bool            bShardDisconnect = event._kind == NetEndpointEvent::Kind::Disconnected && shardIndex.has_value();
+            if ( bShardDisconnect == false || event._reason >= NetDisconnectReason::Count )
                 continue;
             MetricCounter* pCounter = _listShard[static_cast<size_t>( *shardIndex )]->_metrics._arrDisconnectCounter[event._reason];
             if ( pCounter != nullptr )
@@ -831,8 +835,9 @@ namespace sw
         }
         for ( const unique_ptr<Shard>& shard : _listShard )
         {
-            const ShardMetrics& metrics = shard->_metrics;
-            if ( metrics._pConnectionGauge == nullptr || metrics._pRejectedCounter == nullptr || metrics._pAuthenticationFailureCounter == nullptr || metrics._pReplayRejectedCounter == nullptr )
+            const ShardMetrics& metrics     = shard->_metrics;
+            const bool          bRegistered = metrics._pConnectionGauge != nullptr && metrics._pRejectedCounter != nullptr && metrics._pAuthenticationFailureCounter != nullptr && metrics._pReplayRejectedCounter != nullptr;
+            if ( bRegistered == false )
                 continue; // 등록이 오류로 끝났다(레지스트리가 남겼다)
             const NetEndpointCounters counters = shard->_host.getCounters();
             metrics._pConnectionGauge->set( static_cast<float64>( counters._connectedCount ) );
@@ -933,7 +938,8 @@ namespace sw
     {
         StateHashHistorySubsystem* pStateHashHistory = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
         uint64                     serverTick        = 0;
-        if ( pStateHashHistory == nullptr || pStateHashHistory->isRecording() == false || tryGetServerTick( serverTick ) == false )
+        const bool                 bRecording        = pStateHashHistory != nullptr && pStateHashHistory->isRecording();
+        if ( bRecording == false || tryGetServerTick( serverTick ) == false )
             return false;
         pStateHashHistory->recordActiveScene( serverTick );
         return true;

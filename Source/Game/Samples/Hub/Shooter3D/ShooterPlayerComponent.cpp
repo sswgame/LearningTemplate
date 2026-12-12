@@ -302,7 +302,8 @@ namespace sw
     {
         GameObject*          pHUDOwner = getOwner();
         IHUDViewModelBinder* pBinder   = game::findSubsystem<IHUDViewModelBinder>();
-        if ( pHUDOwner != nullptr && pBinder != nullptr && _hudViewModel != nullptr )
+        const bool           bBound    = pBinder != nullptr && _hudViewModel != nullptr;
+        if ( pHUDOwner != nullptr && bBound )
             (void)pBinder->bindHUDViewModel( *pHUDOwner, nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         despawnViews();
         _restore.close();
@@ -845,8 +846,9 @@ namespace sw
                         killcamHit._zone    = hit._zone;
                         killcamHit._bKilled = bAlive && pEnemy->isDead() ? SW_TRUE : SW_FALSE;
                         // 탄의 맞음 동작은 맞은 적의 태그 문맥으로 부른다(상태 이상 · 표시 같은 탄 고유 반응).
-                        const GameObject* pEnemyObject = pEnemy->getOwner();
-                        if ( pProjectile != nullptr && pEnemyObject != nullptr && pProjectile->_listHitAction.empty() == false )
+                        const GameObject* pEnemyObject  = pEnemy->getOwner();
+                        const bool        bHasHitAction = pProjectile != nullptr && pEnemyObject != nullptr && pProjectile->_listHitAction.empty() == false;
+                        if ( bHasHitAction )
                         {
                             ActionContext context;
                             context._world.set<SubjectTagsSlot>( &pEnemyObject->getTags() );
@@ -1144,7 +1146,8 @@ namespace sw
             }
         }
         // 매치 · 여럿이 두는 서버는 그 사람만 다시 태어난다 — 남은 사람의 적 · 처치 수는 그대로다. 혼자면 예전처럼 판을 다시 연다.
-        if ( bMatch == false && ( pGameMode == nullptr || pGameMode->getPlayerViews().size() <= 1u ) )
+        const bool bAlone = pGameMode == nullptr || pGameMode->getPlayerViews().size() <= 1u;
+        if ( bMatch == false && bAlone )
         {
             restartRound();
             return;
@@ -1245,7 +1248,8 @@ namespace sw
         if ( _bViewModeDirty == SW_TRUE )
             applyViewMode();
         updateHUD();
-        if ( _healthMachine.isAlive() == false && _downTimer >= _downSeconds.toSecondsFloat32() && _bOut == SW_FALSE )
+        const bool bDownTimeOver = _healthMachine.isAlive() == false && _downTimer >= _downSeconds.toSecondsFloat32();
+        if ( bDownTimeOver && _bOut == SW_FALSE )
             finishDown( *pManager, pGameMode );
         // 접속한 매치의 끝은 서버가 정한다 — 서버가 센 처치 수로 끝내고 돌아간다.
         if ( _bServerOut == SW_TRUE && pGameMode != nullptr )
@@ -1310,12 +1314,14 @@ namespace sw
         GameObject* const                   pBody    = findMutableBodyObject();
         const CharacterAppearanceComponent* pLook    = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
         const GameObjectManager* const      pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        if ( pOwner == nullptr || pLook == nullptr || pManager == nullptr )
+        const bool                          bHasLook = pOwner != nullptr && pLook != nullptr && pManager != nullptr;
+        if ( bHasLook == false )
             return;
         const GameObject* const pPart     = pManager->resolveGameObject( pLook->findSlotPartObject( hashed_string( "MainHand" ) ) );
         const MeshComponent*    pPartMesh = pPart != nullptr ? pPart->getComponent<MeshComponent>() : nullptr;
         MeshComponent* const    pView     = Internal::findNamed<MeshComponent>( *pOwner, Internal::kViewWeaponName );
-        if ( pPartMesh == nullptr || pView == nullptr || pPartMesh->getMeshID().empty() )
+        const bool              bBothMesh = pPartMesh != nullptr && pView != nullptr;
+        if ( bBothMesh == false || pPartMesh->getMeshID().empty() )
             return; // 아직 조립 전이다 — 다음 틱에 다시 본다
         pView->setMeshID( pPartMesh->getMeshID() );
         pView->setMaterialPath( pPartMesh->getMaterialPath().view() );

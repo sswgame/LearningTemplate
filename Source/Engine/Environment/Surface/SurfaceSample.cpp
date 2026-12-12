@@ -32,8 +32,9 @@ namespace sw
              */
             static void applyTerrainLayer( const GameObjectManager& manager, const CharacterRayHit& hit, SurfaceSample& inoutSample )
             {
-                const TerrainComponent* pTerrain = TerrainComponent::findTerrainAt( manager, hit._point._x, hit._point._z );
-                if ( pTerrain == nullptr || hit._pObject == nullptr || pTerrain->getOwner() != hit._pObject )
+                const TerrainComponent* pTerrain    = TerrainComponent::findTerrainAt( manager, hit._point._x, hit._point._z );
+                const bool              bHitTerrain = pTerrain != nullptr && hit._pObject != nullptr && pTerrain->getOwner() == hit._pObject;
+                if ( bHitTerrain == false )
                     return;
                 const SurfaceLayerWeights weights   = pTerrain->computeLayerWeightsAt( hit._point._x, hit._point._z );
                 uint32                    heaviest  = 0;
@@ -110,9 +111,10 @@ namespace sw
         {
             SurfaceQueryInternal::applyTerrainLayer( manager, hit, sample );
             // 물은 바닥 위에 있다 — 바닥 점이 수면 아래면 발은 물속이다(깊이로 침수 정도를 낸다).
-            const WaterBodyComponent* pWater = WaterBodyComponent::findWaterAt( manager, hit._point._x, hit._point._z );
-            float32                   depth  = 0.0f;
-            if ( pWater != nullptr && pWater->isUnderwater( hit._point, depth ) && depth > 0.0f )
+            const WaterBodyComponent* pWater      = WaterBodyComponent::findWaterAt( manager, hit._point._x, hit._point._z );
+            float32                   depth       = 0.0f;
+            const bool                bUnderwater = pWater != nullptr && pWater->isUnderwater( hit._point, depth );
+            if ( bUnderwater && depth > 0.0f )
             {
                 sample._material   = pWater->getSurfaceKind().empty() ? table._waterKind : pWater->getSurfaceKind(); // 용암 호수는 같은 물 질의에 제 종류를 낸다
                 sample._waterDepth = depth;

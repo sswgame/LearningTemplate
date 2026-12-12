@@ -192,10 +192,11 @@ namespace sw
 
     void SurfaceDeformGrid::applyWetPrint( float32 centerX, float32 centerZ, float32 yaw, const float2& size, float32 wetness, float32 drySpeed )
     {
-        const float32 halfWidth  = size._x * 0.5f;
-        const float32 halfLength = size._y * 0.5f;
-        const float32 strength   = MathUtil::clamp( wetness, 0.0f, 1.0f );
-        if ( isReady() == false || halfWidth <= 0.0f || halfLength <= 0.0f || strength <= 0.0f )
+        const float32 halfWidth   = size._x * 0.5f;
+        const float32 halfLength  = size._y * 0.5f;
+        const float32 strength    = MathUtil::clamp( wetness, 0.0f, 1.0f );
+        const bool    bEmptyStamp = halfWidth <= 0.0f || halfLength <= 0.0f || strength <= 0.0f;
+        if ( isReady() == false || bEmptyStamp )
             return;
         const float32 reach  = MathUtil::max( halfWidth, halfLength );
         const int32   extent = static_cast<int32>( _resolution );

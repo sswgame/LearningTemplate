@@ -629,7 +629,9 @@ namespace sw
                 continue;
             GameObject* pTarget = findTarget( pManager, bindings, item._binding );
             // 대상이 필요한 항목인데 묶이지 않았으면 들어가지 않는다(재생은 시작 때 누락을 오류로 멈춘다).
-            if ( bInside && bWas == false && item._binding != kSequenceNoBinding && pTarget == nullptr )
+            const bool bEntering      = bInside && bWas == false;
+            const bool bTargetMissing = item._binding != kSequenceNoBinding && pTarget == nullptr;
+            if ( bEntering && bTargetMissing )
                 continue;
             if ( pState == nullptr )
             {
@@ -670,9 +672,10 @@ namespace sw
             const bool bLive = state._bInside == SW_TRUE && state._itemIndex < asset._listItem.size();
             if ( bLive == false )
                 continue;
-            const SequenceTrackItem&    item  = asset._listItem[state._itemIndex];
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
-            if ( pInfo == nullptr || pInfo->_pSpanHandler == nullptr || pInfo->_pSpanHandler->_pLeave == nullptr )
+            const SequenceTrackItem&    item      = asset._listItem[state._itemIndex];
+            const SequenceItemKindInfo* pInfo     = SequenceAsset::findItemKindInfo( item._kind );
+            const bool                  bHasLeave = pInfo != nullptr && pInfo->_pSpanHandler != nullptr && pInfo->_pSpanHandler->_pLeave != nullptr;
+            if ( bHasLeave == false )
                 continue;
             SequenceSpanContext context( framesPerSecond, playRate );
             context._pManager = pManager;
@@ -801,7 +804,8 @@ namespace sw
                 continue;
             // 대기 뷰 — 정방향 구간에서 컷 시작 프리롤 프레임 전을 지났고 컷은 아직 시작하지 않았다.
             const int32 prerollFrames = pInfo->_bCutsCamera ? asset.getPrerollFrames( item ) : 0;
-            if ( prerollFrames > 0 && segment.isForward() && segment._to < item._start )
+            const bool  bBeforeCut    = segment.isForward() && segment._to < item._start;
+            if ( prerollFrames > 0 && bBeforeCut )
             {
                 if ( segment.hasCrossed( item._start - prerollFrames ) )
                 {

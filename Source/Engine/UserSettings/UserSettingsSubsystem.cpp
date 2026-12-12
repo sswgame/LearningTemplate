@@ -1094,8 +1094,8 @@ namespace sw
             {
                 const optional<uint32> memberFound = findIndex( value._settingID );
                 string                 normalized;
-                if ( memberFound.has_value() == false || listInFile[*memberFound] != 0 ||
-                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
+                const bool             bNewMember = memberFound.has_value() && listInFile[*memberFound] == 0;
+                if ( bNewMember == false || UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
                     continue;
                 _listState[*memberFound]._committedValue = normalized;
             }

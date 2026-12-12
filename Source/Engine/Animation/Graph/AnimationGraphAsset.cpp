@@ -269,7 +269,8 @@ namespace sw
             bValid = false;
         }
         // 2D 가중치는 삼각분할의 무게중심이라 넓이가 없는 표본(둘 · 한 줄)은 섞을 삼각형이 없다 — 대신할 규칙을 두지 않고 로드 오류로 멈춘다.
-        if ( bValid && def._space.getAxisCount() == 2 && def._space.getSampleCount() >= 2 && def._space.hasArea() == false )
+        const bool bNeedsArea = bValid && def._space.getAxisCount() == 2 && def._space.getSampleCount() >= 2;
+        if ( bNeedsArea && def._space.hasArea() == false )
         {
             context.addError( "AnimationGraphAsset.BlendSpaceNoArea", "node \'%#\' has a 2D blend space whose samples do not span an area (need three not on one line)", inoutNode._name.c_str() );
             bValid = false;
@@ -359,8 +360,9 @@ namespace sw
                 continue;
             }
             // 불은 0 · 1 이고 트리거는 꺼진 채 시작한다(켜진 채 시작하는 트리거는 첫 프레임에 전이를 일으키는 데이터 실수다).
-            const bool bNotBinary = params._kind != AnimationParameterKind::Float && params._value != 0.0f && params._value != 1.0f;
-            if ( bNotBinary || ( params._kind == AnimationParameterKind::Trigger && params._value != 0.0f ) )
+            const bool bNotBinary       = params._kind != AnimationParameterKind::Float && params._value != 0.0f && params._value != 1.0f;
+            const bool bTriggerStartsOn = params._kind == AnimationParameterKind::Trigger && params._value != 0.0f;
+            if ( bNotBinary || bTriggerStartsOn )
             {
                 context.addError( "AnimationGraphAsset.ParameterDefault", "parameter '%#' of kind %# cannot start at %#", params._name.c_str(), getEnumName( params._kind ), params._value );
                 bValid = false;
@@ -383,8 +385,9 @@ namespace sw
         {
             if ( name.empty() )
                 return;
-            const AnimationParameterEntry* pDeclared = findParameter( name );
-            if ( pDeclared != nullptr && ( pDeclared->_kind == kind || pDeclared->_kind == otherKind ) )
+            const AnimationParameterEntry* pDeclared    = findParameter( name );
+            const bool                     bKindMatches = pDeclared != nullptr && ( pDeclared->_kind == kind || pDeclared->_kind == otherKind );
+            if ( bKindMatches )
                 return;
             const string owner = ownerName.empty() ? to_string( ownerID ) : string( ownerName );
             context.addError( "AnimationGraphAsset.ParameterUndeclared", "%# '%#' uses parameter '%#' as %#, but <parameters> does not declare it with that kind", pUse, owner.c_str(),
@@ -441,9 +444,10 @@ namespace sw
         bool bValid    = true;
         for ( XMLNode nodeXML = root.findChild( "nodes" ).findChild(); nodeXML.isValid(); nodeXML = nodeXML.findNextSibling() )
         {
-            auto [params, bRead] = Internal::isTag( nodeXML, "node", "nodes", context ) ? Internal::readElement<AnimationGraphNodeParams>( nodeXML, context, Internal::kArrNodeChild )
-                                                                                        : PropertyReadResult<AnimationGraphNodeParams>{};
-            if ( bRead == false || ( params._loopMode.has_value() && Internal::acceptLoopMode( *params._loopMode, params._name.c_str(), context ) == false ) )
+            auto [params, bRead]         = Internal::isTag( nodeXML, "node", "nodes", context ) ? Internal::readElement<AnimationGraphNodeParams>( nodeXML, context, Internal::kArrNodeChild )
+                                                                                                : PropertyReadResult<AnimationGraphNodeParams>{};
+            const bool bLoopModeAccepted = bRead && ( params._loopMode.has_value() == false || Internal::acceptLoopMode( *params._loopMode, params._name.c_str(), context ) );
+            if ( bLoopModeAccepted == false )
             {
                 bValid = false;
                 continue;
@@ -638,7 +642,9 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            if ( params._name.empty() || params._clip.empty() == params._slot.empty() || findLayer( params._name ) != nullptr )
+            const bool bNewName   = params._name.empty() == false && findLayer( params._name ) == nullptr;
+            const bool bOneSource = params._clip.empty() != params._slot.empty();
+            if ( bNewName == false || bOneSource == false )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphRepeatsLayer", "layer '%#' needs exactly one of 'clip' and 'slot' (one of the other kind over a base layer needs _op=\"Replace\") and a 'name' no other layer has", params._name.c_str() );
                 bValid = false;
