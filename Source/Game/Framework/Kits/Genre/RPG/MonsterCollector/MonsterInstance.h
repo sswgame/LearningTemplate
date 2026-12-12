@@ -213,6 +213,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<MonsterInstance>        _listBox{};
         const MonsterCollectorCatalog* _pCatalog;
-        SW_TRANSIENT int32             _boxCapacity; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
+        PROPERTY( Transient )
+        int32 _boxCapacity; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
     };
 } // namespace sw

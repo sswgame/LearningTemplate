@@ -155,20 +155,13 @@ namespace sw
         bool       bValid             = true;
         for ( const CollectedField& field : _listField )
         {
-            const string owner = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, field._name );
-            if ( field._declaration == StateDeclaration::Conflict )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateDeclarationConflict", _pType->_site,
-                                        "'%#' carries more than one of PROPERTY(), SW_CODEC_STATE and SW_TRANSIENT - keep the one that says who carries the value.", owner );
-                bValid = false;
-                continue;
-            }
-            const bool bMarked = field._declaration == StateDeclaration::Codec || field._declaration == StateDeclaration::Transient;
+            const string owner   = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, field._name );
+            const bool   bMarked = field._declaration == StateDeclaration::Codec || field._declaration == StateDeclaration::Transient;
             if ( bMarked && bStateType == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateDeclarationUnused", _pType->_site,
-                                        "'%#' writes SW_CODEC_STATE or SW_TRANSIENT, but '%#' is neither a component nor a type with RuntimeState / SaveGame "
-                                        "properties - remove it.",
+                                        "'%#' writes PROPERTY( CodecState ) or PROPERTY( Transient ) alone, but '%#' is neither a component nor a type with RuntimeState / SaveGame "
+                                        "properties - remove it (a Transient value read through reflection also names its use: ReadOnly, Watch, HideInInspector ...).",
                                         owner, _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
@@ -176,7 +169,7 @@ namespace sw
             if ( field._declaration == StateDeclaration::Codec && bCodec == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORCodecStateWithoutCodec", _pType->_site,
-                                        "SW_CODEC_STATE on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.", owner,
+                                        "PROPERTY( CodecState ) on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.", owner,
                                         _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
@@ -194,8 +187,8 @@ namespace sw
                 continue;
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateUndeclared", _pType->_site,
                                     "'%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload) is PROPERTY( RuntimeState ) "
-                                    "or SW_CODEC_STATE (carried by serializeState; also a value the rules write after a tick and the next tick reads); "
-                                    "a value the next tick rewrites before reading (cache, per-frame scratch, handle) is SW_TRANSIENT.",
+                                    "or PROPERTY( CodecState ) (carried by serializeState; also a value the rules write after a tick and the next tick reads); "
+                                    "a value the next tick rewrites before reading (cache, per-frame scratch, handle) is PROPERTY( Transient ).",
                                     owner );
             bValid = false;
         }

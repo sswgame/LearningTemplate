@@ -93,8 +93,10 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
 
-        SW_TRANSIENT PrefabViewBatch _markers;
-        SW_TRANSIENT unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
+        PROPERTY( Transient )
+        PrefabViewBatch _markers;
+        PROPERTY( Transient )
+        unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
     namespace

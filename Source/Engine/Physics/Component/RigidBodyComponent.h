@@ -202,17 +202,27 @@ namespace sw
         PROPERTY( Category = "Body", Tooltip = "Multiplier on gravity (0 floats)" )
         float32 _gravityFactor{ 1.0f };
 
-        SW_TRANSIENT RigidBodySocketPhysics  _socketPhysics;
-        PhysicsBodyPage<PhysicsDimension3D>* _pPosePage;    ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStorageSubsystem`)
-        SW_TRANSIENT uint32                  _poseSlot;     ///< 강체 칸 번호
-        SW_TRANSIENT PhysicsFieldSample      _pendingField; ///< 이번 게임 프레임에 모인 물리 필드 — 명령과 같은 칸 잠금(`PhysicsBodyPage::_arrCommandLock`) 아래다
-        SW_TRANSIENT PhysicsFieldSample      _frameField;   ///< 이번 물리 프레임의 필드(`onPhysicsFrameBegin` 이 옮긴다)
-        SW_TRANSIENT float3                  _worldScale;   ///< 트랜스폼에서 마지막으로 읽은 월드 배율(변경 번호가 같으면 그대로다)
-        SW_TRANSIENT float3                  _kinematicStartPosition;
-        SW_TRANSIENT float3                  _kinematicTargetPosition;
-        SW_TRANSIENT quaternion              _kinematicStartRotation;
-        SW_TRANSIENT quaternion              _kinematicTargetRotation;
-        SW_TRANSIENT PhysicsBodyType         _appliedBodyType; ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
+        PROPERTY( Transient )
+        RigidBodySocketPhysics               _socketPhysics;
+        PhysicsBodyPage<PhysicsDimension3D>* _pPosePage; ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStorageSubsystem`)
+        PROPERTY( Transient )
+        uint32 _poseSlot; ///< 강체 칸 번호
+        PROPERTY( Transient )
+        PhysicsFieldSample _pendingField; ///< 이번 게임 프레임에 모인 물리 필드 — 명령과 같은 칸 잠금(`PhysicsBodyPage::_arrCommandLock`) 아래다
+        PROPERTY( Transient )
+        PhysicsFieldSample _frameField; ///< 이번 물리 프레임의 필드(`onPhysicsFrameBegin` 이 옮긴다)
+        PROPERTY( Transient )
+        float3 _worldScale; ///< 트랜스폼에서 마지막으로 읽은 월드 배율(변경 번호가 같으면 그대로다)
+        PROPERTY( Transient )
+        float3 _kinematicStartPosition;
+        PROPERTY( Transient )
+        float3 _kinematicTargetPosition;
+        PROPERTY( Transient )
+        quaternion _kinematicStartRotation;
+        PROPERTY( Transient )
+        quaternion _kinematicTargetRotation;
+        PROPERTY( Transient )
+        PhysicsBodyType _appliedBodyType; ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
         PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
         uint8 _bTrigger : 1;
         PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
@@ -220,7 +230,8 @@ namespace sw
         PROPERTY( Category = "Body", Tooltip = "Never rotates" )
         uint8 _bLockRotation : 1;
         PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
-        uint8              _bInterpolate     : 1;
-        SW_TRANSIENT uint8 _bRestPoseWritten : 1; ///< 잠든 자세를 트랜스폼에 이미 썼다 — 깨기 전까지 다시 쓰지 않는다
+        uint8 _bInterpolate : 1;
+        PROPERTY( Transient )
+        uint8 _bRestPoseWritten : 1; ///< 잠든 자세를 트랜스폼에 이미 썼다 — 깨기 전까지 다시 쓰지 않는다
     };
 } // namespace sw

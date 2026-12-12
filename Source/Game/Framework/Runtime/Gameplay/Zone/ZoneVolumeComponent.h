@@ -136,12 +136,18 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Runtime", DisplayName = "Growth", Units = m, Tooltip = "Runtime: how far the size has grown" )
         float32 _growth{ 0.0f };
 
-        SW_TRANSIENT ZoneCompiledProfile _compiled;
-        SW_TRANSIENT ZoneTracker         _tracker;
-        SW_TRANSIENT vector<ZoneOccupantCandidate> _listCandidateScratch; ///< 격자 질의 결과 재사용 버퍼
-        SW_TRANSIENT vector<Component*> _listKeyScratch;                  ///< 색인 질의의 열쇠 버퍼(재사용)
-        SW_TRANSIENT uint8              _bReady  : 1;
-        SW_TRANSIENT uint8              _bOpened : 1; ///< 시작을 시도했다(실패도 — 다시 오류를 내지 않는다)
+        PROPERTY( Transient )
+        ZoneCompiledProfile _compiled;
+        PROPERTY( Transient )
+        ZoneTracker _tracker;
+        PROPERTY( Transient )
+        vector<ZoneOccupantCandidate> _listCandidateScratch; ///< 격자 질의 결과 재사용 버퍼
+        PROPERTY( Transient )
+        vector<Component*> _listKeyScratch; ///< 색인 질의의 열쇠 버퍼(재사용)
+        PROPERTY( Transient )
+        uint8 _bReady : 1;
+        PROPERTY( Transient )
+        uint8 _bOpened : 1; ///< 시작을 시도했다(실패도 — 다시 오류를 내지 않는다)
         PROPERTY( Category = "Zone", DisplayName = "Ignore Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on) does not count as entering until it leaves and comes back (off: it enters)" )
         uint8                  _bIgnoreSpawnInside : 1;
         [[maybe_unused]] uint8 _reserved           : 5;

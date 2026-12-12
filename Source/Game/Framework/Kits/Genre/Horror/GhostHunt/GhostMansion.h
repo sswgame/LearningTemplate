@@ -187,15 +187,18 @@ namespace sw
         void pushEvent( GhostMansionEventKind type, const hashed_string& id, const hashed_string& room = hashed_string{}, int32 count = 0 );
 
     private:
-        SW_CODEC_STATE GhostEncounter _encounter; ///< 정의 포인터 ↔ id 가 든 유령 목록이 있어 자기 손 코덱으로 싣는다(반사 구조체 칸이면 그 목록이 빠진다)
+        PROPERTY( CodecState )
+        GhostEncounter _encounter; ///< 정의 포인터 ↔ id 가 든 유령 목록이 있어 자기 손 코덱으로 싣는다(반사 구조체 칸이면 그 목록이 빠진다)
         PROPERTY( RuntimeState )
         vector<hashed_string> _listPendingKeyRoom{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
         PROPERTY( RuntimeState )
         vector<uint32> _listRewardedGhost{}; ///< 지금 방에서 잡아 동전을 준 유령의 번호이다. 이벤트로 세면 잡은 뒤 `update` 앞의 저장이 동전과 불을 잃는다
         PROPERTY( RuntimeState )
         vector<CaughtRoomGhost> _listCaughtRoomGhost{}; ///< 아직 어두운 방에서 잡은 유령이다. 다시 들어가도 나오지 않아 동전을 두 번 주지 않는다. 방이 밝아지면 지운다
-        SW_TRANSIENT NotificationBuffer<GhostMansionEvent> _eventBuffer;
-        SW_TRANSIENT vector<GhostEvent> _listGhostEvent; ///< 게임에 넘길 싸움 이벤트이다
+        PROPERTY( Transient )
+        NotificationBuffer<GhostMansionEvent> _eventBuffer;
+        PROPERTY( Transient )
+        vector<GhostEvent> _listGhostEvent; ///< 게임에 넘길 싸움 이벤트이다
         PROPERTY( RuntimeState )
         hashed_string       _currentRoom{};
         const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)

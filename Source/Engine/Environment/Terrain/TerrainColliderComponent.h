@@ -91,10 +91,14 @@ namespace sw
         PROPERTY( Category = "Collision", Tooltip = "Physics material name (empty: the physics settings' _defaultMaterial)", NameSource = PhysicsMaterial )
         hashed_string _material{};
 
-        SW_TRANSIENT vector<PhysicsBodyHandle> _listBody; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
-        SW_TRANSIENT vector<uint32> _listBuiltGeneration; ///< 청크 바디를 만들 때의 청크 세대(`TerrainComponent::getChunkGenerations`)
-        SW_TRANSIENT vector<uint32> _listTriangleCount;   ///< 청크 바디의 삼각형 수
-        SW_TRANSIENT uint32         _triangleCount;
-        DevCounter                  _chunkBuildCount;
+        PROPERTY( Transient )
+        vector<PhysicsBodyHandle> _listBody; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
+        PROPERTY( Transient )
+        vector<uint32> _listBuiltGeneration; ///< 청크 바디를 만들 때의 청크 세대(`TerrainComponent::getChunkGenerations`)
+        PROPERTY( Transient )
+        vector<uint32> _listTriangleCount; ///< 청크 바디의 삼각형 수
+        PROPERTY( Transient )
+        uint32     _triangleCount;
+        DevCounter _chunkBuildCount;
     };
 } // namespace sw

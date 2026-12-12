@@ -168,8 +168,10 @@ namespace sw
 
     private:
         const GhostCatalog* _pCatalog;
-        SW_CODEC_STATE vector<GhostInstance> _listGhost; ///< 정의 포인터 ↔ id 라 손 본문이 싣는다
-        SW_TRANSIENT NotificationBuffer<GhostEvent> _eventBuffer;
+        PROPERTY( CodecState )
+        vector<GhostInstance> _listGhost; ///< 정의 포인터 ↔ id 라 손 본문이 싣는다
+        PROPERTY( Transient )
+        NotificationBuffer<GhostEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _strobeCharge{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

@@ -111,6 +111,8 @@ REGISTER_ANNOTATION_FIELD( Property, ReadOnly, _bReadOnly, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, XMLAttribute, _bXMLAttribute, Runtime )
 // 에셋 경로 칸입니다. 파서가 `AssetRef<T>` · `DataPath` 칸에 스스로 켠다(손으로 적으면 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, AssetPath, _bAssetPath, Runtime )
+// 어디에도 쓰지 않는 값이다. 인자가 이것 하나뿐이면 상태 선언일 뿐 리플렉션 칸을 만들지 않는다(반사 표에 없는 형식의 캐시 · 핸들도 적는다).
+// 칸으로 읽히는 값은 쓰임을 적은 키(ReadOnly · Watch · Interp · HideInInspector …)를 함께 적는다
 REGISTER_ANNOTATION_FIELD( Property, Transient, _bTransient, Runtime )
 // 값이 비어 있으면 쓸 때 생략한다(읽기에는 영향 없음)
 REGISTER_ANNOTATION_FIELD( Property, SkipIfEmpty, _bSkipIfEmpty, Runtime )
@@ -135,6 +137,9 @@ REGISTER_ANNOTATION_FIELD_FN( Property, RepNotify, _repNotify, applyRepNotify, R
 REGISTER_ANNOTATION_FIELD( Property, SaveGame, _bSaveGame, Runtime )
 // 플레이 중에만 의미가 있는 상태 — 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않고, 저작 파일에 있으면 로드 오류다. Transient · Required 와 함께 쓰면 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, RuntimeState, _bRuntimeState, Runtime )
+// 이 형식(이나 기반)의 손 코덱(`serializeState` · `serializeGameState`)이 싣는 값 멤버다 — 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 읽는 중 다시 초기화하는 칸).
+// 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 코덱이 없으면 파서 오류
+REGISTER_ANNOTATION_FIELD( Property, CodecState, _bCodecState, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, Interp, _bInterp, Runtime )
 // 이름 칸(hashed_string 과 그 vector)이 고르는 이름 표의 출처(`PropertyNameSource` 에 올린 이름: CollisionProfile · CollisionChannel · PhysicsMaterial · SortingLayer · NavArea).

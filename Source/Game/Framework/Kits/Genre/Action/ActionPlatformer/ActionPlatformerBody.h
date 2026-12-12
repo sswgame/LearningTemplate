@@ -156,8 +156,10 @@ namespace sw
         void returnToMotor( const float2& velocity );
 
     private:
-        SW_TRANSIENT PlatformerSettings _motorSettings;
-        SW_TRANSIENT ActionBodyDef      _settings;
+        PROPERTY( Transient )
+        PlatformerSettings _motorSettings;
+        PROPERTY( Transient )
+        ActionBodyDef _settings;
         PROPERTY( RuntimeState )
         float2 _position{}; ///< 갈고리와 드릴 모드의 위치
         PROPERTY( RuntimeState )
@@ -167,8 +169,9 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _ropeLength{ 0.0f };
         PROPERTY( RuntimeState )
-        Countdown           _drillSearchTimer{};
-        SW_TRANSIENT uint32 _events;
+        Countdown _drillSearchTimer{};
+        PROPERTY( Transient )
+        uint32 _events;
         PROPERTY( RuntimeState )
         ActionMoveMode _mode{ ActionMoveMode::Normal };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

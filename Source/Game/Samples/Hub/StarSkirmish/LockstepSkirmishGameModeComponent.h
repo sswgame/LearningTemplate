@@ -44,6 +44,7 @@ namespace sw
         void                          stepMatch( GameSeconds frameTime ) override;
 
     private:
-        SW_TRANSIENT SkirmishLockstepSession _lockstep; ///< 2 인 대전(넷 세션이 열렸을 때)의 락스텝. 판 상태가 아니라 세이브에 싣지 않는다
+        PROPERTY( Transient )
+        SkirmishLockstepSession _lockstep; ///< 2 인 대전(넷 세션이 열렸을 때)의 락스텝. 판 상태가 아니라 세이브에 싣지 않는다
     };
 } // namespace sw

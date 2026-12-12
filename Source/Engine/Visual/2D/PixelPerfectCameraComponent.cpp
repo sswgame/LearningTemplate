@@ -125,10 +125,13 @@ namespace sw
         uint8 _bPixelSnapping : 1;
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Upscale Render Texture",
                   Tooltip = "Render at viewport / zoom and enlarge with point sampling, so rotated or sub-pixel sprites stay on the art pixel grid" )
-        uint8                            _bUpscaleRenderTexture : 1;
-        SW_TRANSIENT float32             _publishedSnapUnit; ///< 마지막으로 알린 스냅 단위(0 = 끔). 저장하지 않습니다
-        SW_TRANSIENT PixelPerfectLayout  _layout;            ///< 마지막 배치. 저장하지 않습니다
-        SW_TRANSIENT SpriteInstanceBatch _barBatch;          ///< 레터박스 띠 넷(좌 · 우 · 아래 · 위). 저장하지 않습니다
+        uint8 _bUpscaleRenderTexture : 1;
+        PROPERTY( Transient )
+        float32 _publishedSnapUnit; ///< 마지막으로 알린 스냅 단위(0 = 끔). 저장하지 않습니다
+        PROPERTY( Transient )
+        PixelPerfectLayout _layout; ///< 마지막 배치. 저장하지 않습니다
+        PROPERTY( Transient )
+        SpriteInstanceBatch _barBatch; ///< 레터박스 띠 넷(좌 · 우 · 아래 · 위). 저장하지 않습니다
     };
 
     namespace

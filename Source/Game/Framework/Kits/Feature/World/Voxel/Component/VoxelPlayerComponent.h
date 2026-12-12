@@ -169,23 +169,36 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Place Sound" )
         hashed_string _placeSound;
 
-        SW_CODEC_STATE VoxelBody   _body;
-        SW_CODEC_STATE VoxelHotbar _hotbar;
-        SW_TRANSIENT VoxelRayHit   _target;
-        SW_TRANSIENT vector<BlockEdit>      _listPendingEdit;
-        SW_TRANSIENT GameSoundQueue         _soundQueue; ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
-        SW_CODEC_STATE DeferredStateRestore _restore;    ///< 플레이 시작 전에 받은 상태
-        SW_TRANSIENT IntentSlots            _intentSlots;
-        SW_TRANSIENT AbsolutePosition       _startPosition; ///< 몸을 처음 놓은 절대 자리(복셀 월드 좌표)
-        SW_TRANSIENT float32                _breakProgress;
-        SW_TRANSIENT Countdown              _placeCooldown; ///< 버튼을 누르고 있을 때의 놓기 간격입니다(늦은 만큼 이어서 셉니다).
+        PROPERTY( CodecState )
+        VoxelBody _body;
+        PROPERTY( CodecState )
+        VoxelHotbar _hotbar;
+        PROPERTY( Transient )
+        VoxelRayHit _target;
+        PROPERTY( Transient )
+        vector<BlockEdit> _listPendingEdit;
+        PROPERTY( Transient )
+        GameSoundQueue _soundQueue; ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 상태
+        PROPERTY( Transient )
+        IntentSlots _intentSlots;
+        PROPERTY( Transient )
+        AbsolutePosition _startPosition; ///< 몸을 처음 놓은 절대 자리(복셀 월드 좌표)
+        PROPERTY( Transient )
+        float32 _breakProgress;
+        PROPERTY( Transient )
+        Countdown _placeCooldown; ///< 버튼을 누르고 있을 때의 놓기 간격입니다(늦은 만큼 이어서 셉니다).
         PROPERTY( RuntimeState )
         uint32 _brokenCount{ 0 };
         PROPERTY( RuntimeState )
-        uint32                 _placedCount{ 0 };
-        SW_TRANSIENT uint8     _bHasTarget      : 1;
-        SW_CODEC_STATE uint8   _bBodyPlaced     : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
-        SW_TRANSIENT uint8     _bFlushScheduled : 1;
+        uint32 _placedCount{ 0 };
+        PROPERTY( Transient )
+        uint8 _bHasTarget : 1;
+        PROPERTY( CodecState )
+        uint8 _bBodyPlaced : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
+        PROPERTY( Transient )
+        uint8                  _bFlushScheduled : 1;
         [[maybe_unused]] uint8 _reserved        : 5;
     };
 } // namespace sw

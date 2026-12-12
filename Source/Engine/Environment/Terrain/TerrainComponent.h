@@ -420,26 +420,45 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the terrain" )
         PrimitiveRenderFlags _renderFlags;
 
-        SW_CODEC_STATE TerrainHeightfield _heightfield;               ///< 원본에 덮개를 덮은 높이(그려진 땅 · 충돌 · 질의)
-        SW_TRANSIENT vector<float32> _listBaseHeight;                 ///< 덮개가 있는 동안의 원본 높이 사본(`getBaseHeights`). 덮개가 없으면 비어 있다
-        SW_TRANSIENT unique_ptr<TerrainHeightOverlay> _heightOverlay; ///< 높이 덮개(`setHeightOverlay`, 개발 구성만 넣는다)
-        SW_TRANSIENT TerrainChunkLayout               _layout;
-        SW_TRANSIENT vector<Chunk> _listChunk;
-        SW_TRANSIENT vector<uint32> _listWantedLOD;            ///< updateLODs 의 스크래치(청크마다 고른 LOD)
-        SW_TRANSIENT vector<uint32> _listChunkGeneration;      ///< 청크마다 높이를 마지막으로 바꾼 세대(`getChunkGenerations`)
-        SW_TRANSIENT vector<uint32> _listChunkSplatRevision;   ///< 청크마다 가중치를 마지막으로 바꾼 스플랫 세대(`findEditedArea`)
-        SW_TRANSIENT vector<uint32>      _listStaleChunk;      ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
-        DevCounter                       _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(`getChunkMeshBuildCount`)
-        SW_TRANSIENT EnvironmentMaterial _material;
-        SW_TRANSIENT string              _arrCPUSplatPath[SurfaceLayerWeights::kPlaneCount]; ///< 가중치로 만든 자기 스플랫 텍스처 둘(`getCPUSplatPath` - 평면 0 은 레이어 0..3, 1 은 4..7)
-        PrimitiveRegistry*               _pPrimitiveRegistry;                                ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
-        SW_TRANSIENT uint32              _heightfieldGeneration;                             ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)
-        SW_CODEC_STATE uint32            _splatRevision;                                     ///< `writeLayerWeights` 마다 오른다(`getSplatRevision`)
-        SW_TRANSIENT atomic<bool> _bOriginDirty;                                             ///< 오너가 움직여 지형 원점이 낡았다
-        SW_CODEC_STATE uint8      _bHeightsWritten     : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `writeHeights` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
-        SW_CODEC_STATE uint8      _bHolesWritten       : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
-        SW_TRANSIENT uint8        _bResolutionReplaced : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
-        SW_TRANSIENT string       _loadedHeightfieldPath;                                    ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
-        SW_TRANSIENT SlotHandle   _spatialEntry;                                             ///< 위치 질의 색인 항목(`findTerrainAt`, 등록 ~ 해제)
+        PROPERTY( CodecState )
+        TerrainHeightfield _heightfield; ///< 원본에 덮개를 덮은 높이(그려진 땅 · 충돌 · 질의)
+        PROPERTY( Transient )
+        vector<float32> _listBaseHeight; ///< 덮개가 있는 동안의 원본 높이 사본(`getBaseHeights`). 덮개가 없으면 비어 있다
+        PROPERTY( Transient )
+        unique_ptr<TerrainHeightOverlay> _heightOverlay; ///< 높이 덮개(`setHeightOverlay`, 개발 구성만 넣는다)
+        PROPERTY( Transient )
+        TerrainChunkLayout _layout;
+        PROPERTY( Transient )
+        vector<Chunk> _listChunk;
+        PROPERTY( Transient )
+        vector<uint32> _listWantedLOD; ///< updateLODs 의 스크래치(청크마다 고른 LOD)
+        PROPERTY( Transient )
+        vector<uint32> _listChunkGeneration; ///< 청크마다 높이를 마지막으로 바꾼 세대(`getChunkGenerations`)
+        PROPERTY( Transient )
+        vector<uint32> _listChunkSplatRevision; ///< 청크마다 가중치를 마지막으로 바꾼 스플랫 세대(`findEditedArea`)
+        PROPERTY( Transient )
+        vector<uint32> _listStaleChunk;      ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
+        DevCounter     _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(`getChunkMeshBuildCount`)
+        PROPERTY( Transient )
+        EnvironmentMaterial _material;
+        PROPERTY( Transient )
+        string             _arrCPUSplatPath[SurfaceLayerWeights::kPlaneCount]; ///< 가중치로 만든 자기 스플랫 텍스처 둘(`getCPUSplatPath` - 평면 0 은 레이어 0..3, 1 은 4..7)
+        PrimitiveRegistry* _pPrimitiveRegistry;                                ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
+        PROPERTY( Transient )
+        uint32 _heightfieldGeneration; ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)
+        PROPERTY( CodecState )
+        uint32 _splatRevision; ///< `writeLayerWeights` 마다 오른다(`getSplatRevision`)
+        PROPERTY( Transient )
+        atomic<bool> _bOriginDirty; ///< 오너가 움직여 지형 원점이 낡았다
+        PROPERTY( CodecState )
+        uint8 _bHeightsWritten : 1; ///< 마지막 `reloadTerrain` 뒤에 `writeHeights` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
+        PROPERTY( CodecState )
+        uint8 _bHolesWritten : 1; ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
+        PROPERTY( Transient )
+        uint8 _bResolutionReplaced : 1; ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
+        PROPERTY( Transient )
+        string _loadedHeightfieldPath; ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
+        PROPERTY( Transient )
+        SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findTerrainAt`, 등록 ~ 해제)
     };
 } // namespace sw

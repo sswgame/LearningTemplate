@@ -189,12 +189,16 @@ namespace sw
         PROPERTY( RuntimeState )
         WorldClock                       _clock{};            ///< 이 판의 날(식당이 빌린다 — 시세의 시드). 하루를 덮을 때 다음 날로 넘긴다
         BoundAssetRef<ReputationCatalog> _pReputationCatalog; ///< 단계를 적지 않은 판이면 비었다
-        SW_CODEC_STATE ReputationState   _reputation;         ///< 손님 평판(식당이 빌린다)
+        PROPERTY( CodecState )
+        ReputationState _reputation; ///< 손님 평판(식당이 빌린다)
         PROPERTY( RuntimeState )
-        Wallet                              _wallet{}; ///< 이 판의 돈(식당이 빌린다) — 결과 값으로만 바탕 판에 나간다
-        SW_CODEC_STATE Inventory            _pantry;   ///< 이 판의 창고(식당이 빌린다)
-        SW_CODEC_STATE RestaurantSimulation _simulation;
-        SW_TRANSIENT vector<RestaurantEvent> _listEvent;
+        Wallet _wallet{}; ///< 이 판의 돈(식당이 빌린다) — 결과 값으로만 바탕 판에 나간다
+        PROPERTY( CodecState )
+        Inventory _pantry; ///< 이 판의 창고(식당이 빌린다)
+        PROPERTY( CodecState )
+        RestaurantSimulation _simulation;
+        PROPERTY( Transient )
+        vector<RestaurantEvent> _listEvent;
         PROPERTY( RuntimeState )
         int64 _totalProfit{ 0 };
         PROPERTY( RuntimeState, Min = 1, Watch = "Restaurant.Day", Tooltip = "Business day (1 = first)" )

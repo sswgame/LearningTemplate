@@ -129,13 +129,18 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
         hashed_string _honorTierSound;
 
-        SW_CODEC_STATE WesternOutlaw  _outlaw;
+        PROPERTY( CodecState )
+        WesternOutlaw                 _outlaw;
         BoundAssetRef<WesternCatalog> _pWesternCatalog;
-        BoundAssetRef<ItemCatalog>    _pItemCatalog;                  ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
-        SW_TRANSIENT vector<WesternLawEvent> _listLawEvent;           ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
-        SW_TRANSIENT vector<ReputationEvent> _listHonorEvent;         ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
-        SW_TRANSIENT vector<WesternWitness> _listWitness;             ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
-        SW_TRANSIENT uint8                  _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
-        [[maybe_unused]] uint8              _reserved            : 7;
+        BoundAssetRef<ItemCatalog>    _pItemCatalog; ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
+        PROPERTY( Transient )
+        vector<WesternLawEvent> _listLawEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
+        PROPERTY( Transient )
+        vector<ReputationEvent> _listHonorEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
+        PROPERTY( Transient )
+        vector<WesternWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        PROPERTY( Transient )
+        uint8                  _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
+        [[maybe_unused]] uint8 _reserved            : 7;
     };
 } // namespace sw

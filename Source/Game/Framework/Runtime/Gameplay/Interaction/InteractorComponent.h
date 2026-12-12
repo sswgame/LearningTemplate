@@ -160,29 +160,51 @@ namespace sw
         PROPERTY( RuntimeState, HideInInspector )
         vector<GameObjectHandle> _listPairedRoleObject{}; ///< 쥔 페어드 세션의 역할(에셋 순서)마다 참가 오브젝트. 상태 코덱의 페어드 진행과 짝이다
 
-        SW_TRANSIENT InteractionSession _session;
-        SW_TRANSIENT optional<int32>   _interactIndex;   ///< 폰 스키마의 `_interactButton` 번호(시작할 때 한 번 찾는다)
-        SW_TRANSIENT hashed_string     _resumeState;     ///< 몽타주를 틀기 전 애니메이터 상태입니다. 취소하면 이 상태로 돌아갑니다(몽타주가 없었으면 비어 있다).
-        SW_TRANSIENT int32             _montageStep;     ///< 이번 상호작용에서 몽타주를 튼 단계 번호입니다(상호작용이 아니면 -1).
-        SW_TRANSIENT uint32            _pairedSessionID; ///< 이 하는 쪽이 마지막으로 연 페어드 애니메이션 세션 id 입니다(없으면 0). 끝날 때까지 상태 코덱이 진행을 싣는다
-        SW_TRANSIENT InteractionPrompt _prompt;
-        SW_TRANSIENT vector<InteractionCandidate> _listCandidate;
-        SW_TRANSIENT vector<TComponentHandle<InteractableComponent>> _listCandidateComponent;
-        SW_TRANSIENT vector<InteractionSessionEvent> _listSessionEvent;
+        PROPERTY( Transient )
+        InteractionSession _session;
+        PROPERTY( Transient )
+        optional<int32> _interactIndex; ///< 폰 스키마의 `_interactButton` 번호(시작할 때 한 번 찾는다)
+        PROPERTY( Transient )
+        hashed_string _resumeState; ///< 몽타주를 틀기 전 애니메이터 상태입니다. 취소하면 이 상태로 돌아갑니다(몽타주가 없었으면 비어 있다).
+        PROPERTY( Transient )
+        int32 _montageStep; ///< 이번 상호작용에서 몽타주를 튼 단계 번호입니다(상호작용이 아니면 -1).
+        PROPERTY( Transient )
+        uint32 _pairedSessionID; ///< 이 하는 쪽이 마지막으로 연 페어드 애니메이션 세션 id 입니다(없으면 0). 끝날 때까지 상태 코덱이 진행을 싣는다
+        PROPERTY( Transient )
+        InteractionPrompt _prompt;
+        PROPERTY( Transient )
+        vector<InteractionCandidate> _listCandidate;
+        PROPERTY( Transient )
+        vector<TComponentHandle<InteractableComponent>> _listCandidateComponent;
+        PROPERTY( Transient )
+        vector<InteractionSessionEvent> _listSessionEvent;
         PROPERTY( RuntimeState, HideInInspector )
         GameObjectHandle _focus{}; ///< 고른 대상(진행 중이면 상호작용 대상). 상태 칸이라 복원이 다시 잇고 `_focusComponent` 를 여기서 다시 찾는다
-        SW_TRANSIENT TComponentHandle<InteractableComponent> _focusComponent;
-        SW_TRANSIENT TComponentHandle<InteractableComponent> _highlightComponent; ///< 강조를 켜 둔 대상입니다(틱 뒤 `syncHighlight` 가 `_focusComponent` 로 맞춘다)
-        SW_TRANSIENT uint8                                   _bHeld;
-        SW_TRANSIENT uint8                                   _bWasHeld;
-        SW_TRANSIENT uint8                                   _bPressed;
-        SW_TRANSIENT uint8                                   _bPairedStartPending; ///< 페어드 애니메이션 시작을 틱 뒤로 미뤘다. 그 사이 취소되면 내려 시작하지 않는다
-        SW_TRANSIENT uint8                                   _bSpatialIndexUser;   ///< 씬 공간 색인의 `_space` 층 사용자로 세어졌다(BeginPlay ~ EndPlay)
-        SW_TRANSIENT vector<Component*>     _listGridTarget;                       ///< 공간 색인 질의 결과(틱마다 다시 채운다)
-        SW_TRANSIENT string                 _pairedAnimationPath;                  ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
-        SW_CODEC_STATE DeferredStateRestore _restore;                              ///< 시작 전에 받은 상태
-        SW_TRANSIENT vector<uint8> _pendingPairedBytes;                            ///< 참가자가 준비되기를 기다리는 페어드 진행
-        SW_TRANSIENT uint16        _pairedResumeFrames;                            ///< 페어드 진행을 다시 세우려고 기다린 틱 수. 상한을 넘으면 경고하고 버린다
-        SW_TRANSIENT uint8         _bPairedAbortOnCancel;                          ///< 쥔 페어드 세션이 진행 중인 상호작용의 것이다. 취소하면 중단하고, 완료한 뒤에는 자기 끝까지 간다
+        PROPERTY( Transient )
+        TComponentHandle<InteractableComponent> _focusComponent;
+        PROPERTY( Transient )
+        TComponentHandle<InteractableComponent> _highlightComponent; ///< 강조를 켜 둔 대상입니다(틱 뒤 `syncHighlight` 가 `_focusComponent` 로 맞춘다)
+        PROPERTY( Transient )
+        uint8 _bHeld;
+        PROPERTY( Transient )
+        uint8 _bWasHeld;
+        PROPERTY( Transient )
+        uint8 _bPressed;
+        PROPERTY( Transient )
+        uint8 _bPairedStartPending; ///< 페어드 애니메이션 시작을 틱 뒤로 미뤘다. 그 사이 취소되면 내려 시작하지 않는다
+        PROPERTY( Transient )
+        uint8 _bSpatialIndexUser; ///< 씬 공간 색인의 `_space` 층 사용자로 세어졌다(BeginPlay ~ EndPlay)
+        PROPERTY( Transient )
+        vector<Component*> _listGridTarget; ///< 공간 색인 질의 결과(틱마다 다시 채운다)
+        PROPERTY( Transient )
+        string _pairedAnimationPath; ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 시작 전에 받은 상태
+        PROPERTY( Transient )
+        vector<uint8> _pendingPairedBytes; ///< 참가자가 준비되기를 기다리는 페어드 진행
+        PROPERTY( Transient )
+        uint16 _pairedResumeFrames; ///< 페어드 진행을 다시 세우려고 기다린 틱 수. 상한을 넘으면 경고하고 버린다
+        PROPERTY( Transient )
+        uint8 _bPairedAbortOnCancel; ///< 쥔 페어드 세션이 진행 중인 상호작용의 것이다. 취소하면 중단하고, 완료한 뒤에는 자기 끝까지 간다
     };
 } // namespace sw

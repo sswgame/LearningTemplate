@@ -106,7 +106,8 @@ namespace sw
         void refreshTargetPosition( const vector<LockOnCandidate>& listCandidate );
 
     private:
-        SW_TRANSIENT AdventureTargetingRules _settings;
+        PROPERTY( Transient )
+        AdventureTargetingRules _settings;
         PROPERTY( RuntimeState )
         LockOnSelector _selector{};
         PROPERTY( RuntimeState )

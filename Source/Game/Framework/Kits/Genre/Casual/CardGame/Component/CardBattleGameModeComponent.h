@@ -117,7 +117,8 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<CardBattleCatalog> _pCatalog;
-        SW_CODEC_STATE CardBattle        _battle; ///< 카탈로그 · 덱으로 연 뒤에 읽는다(valueInitialized)
+        PROPERTY( CodecState )
+        CardBattle _battle; ///< 카탈로그 · 덱으로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( RuntimeState )
         Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수
     };

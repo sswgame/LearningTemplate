@@ -199,27 +199,36 @@ namespace sw
         void removePostedSubtitle();
 
     private:
-        SW_TRANSIENT DialogueGraphAsset _graph;
-        SW_TRANSIENT vector<DialogueCompiledNode> _listCompiled;
-        GameFlags*                                _pFlags;
-        SW_TRANSIENT GameplayContext              _world;
-        ISubtitleSink*                            _pSubtitleSinkOverride; ///< 자막을 보낼 곳(테스트), nullptr 이면 엔진 서비스
-        SW_TRANSIENT string                       _currentSpeaker;
-        SW_TRANSIENT string                       _currentText;
-        SW_TRANSIENT vector<string>          _listCurrentChoice;
+        PROPERTY( Transient )
+        DialogueGraphAsset _graph;
+        PROPERTY( Transient )
+        vector<DialogueCompiledNode> _listCompiled;
+        GameFlags*                   _pFlags;
+        PROPERTY( Transient )
+        GameplayContext _world;
+        ISubtitleSink*  _pSubtitleSinkOverride; ///< 자막을 보낼 곳(테스트), nullptr 이면 엔진 서비스
+        PROPERTY( Transient )
+        string _currentSpeaker;
+        PROPERTY( Transient )
+        string _currentText;
+        PROPERTY( Transient )
+        vector<string>                       _listCurrentChoice;
         DelegateSlot<OnDialogueLineFunc>     _onLine;
         DelegateSlot<OnDialogueChoicesFunc>  _onChoices;
         DelegateSlot<OnDialogueEventFunc>    _onEvent;
         DelegateSlot<OnDialogueFinishedFunc> _onFinished;
-        SW_CODEC_STATE DeferredStateRestore  _restore; ///< 그래프를 열기 전에 받은 복원 바이트
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 그래프를 열기 전에 받은 복원 바이트
         PROPERTY( RuntimeState )
         DialogueRunnerState _state{ DialogueRunnerState::Idle };
         PROPERTY( RuntimeState )
-        uint32              _currentNodeID{ 0 };
-        SW_TRANSIENT uint32 _currentSpeakerID;
+        uint32 _currentNodeID{ 0 };
+        PROPERTY( Transient )
+        uint32 _currentSpeakerID;
         /** @brief 노드에 들어가거나 대화를 멈출 때마다 늘어납니다. Action 핸들러가 그 안에서 대화를 옮겼는지 봅니다. */
         PROPERTY( RuntimeState )
-        uint32              _transitionSerial{ 0 };
-        SW_TRANSIENT uint32 _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
+        uint32 _transitionSerial{ 0 };
+        PROPERTY( Transient )
+        uint32 _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
     };
 } // namespace sw

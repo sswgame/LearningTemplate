@@ -271,14 +271,20 @@ namespace sw
         int32           getRoadComponent( const int2& tile ) const;
 
     private:
-        SW_CODEC_STATE vector<CityTile> _listTile;
-        SW_CODEC_STATE vector<CityBuilding> _listBuilding;
-        SW_CODEC_STATE vector<CityWalker> _listWalker;
-        SW_TRANSIENT NotificationBuffer<CityEvent> _eventBuffer;
-        SW_TRANSIENT mutable GridSearchScratch     _roadSearch; ///< 일꾼 길 찾기(`findRoadPath`)가 호출마다 재사용하는 스크래치이다
-        const CityCatalog*                         _pCatalog;
-        Wallet*                                    _pWallet; ///< 빌린 지갑
-        SW_TRANSIENT CityRules                     _settings;
+        PROPERTY( CodecState )
+        vector<CityTile> _listTile;
+        PROPERTY( CodecState )
+        vector<CityBuilding> _listBuilding;
+        PROPERTY( CodecState )
+        vector<CityWalker> _listWalker;
+        PROPERTY( Transient )
+        NotificationBuffer<CityEvent> _eventBuffer;
+        PROPERTY( Transient )
+        mutable GridSearchScratch _roadSearch; ///< 일꾼 길 찾기(`findRoadPath`)가 호출마다 재사용하는 스크래치이다
+        const CityCatalog*        _pCatalog;
+        Wallet*                   _pWallet; ///< 빌린 지갑
+        PROPERTY( Transient )
+        CityRules _settings;
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{};
         PROPERTY( RuntimeState )
@@ -288,9 +294,11 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _floodFertility{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        float32                     _wageDebt{ 0.0f };
-        SW_CODEC_STATE GridTopology _topology;
-        SW_TRANSIENT LandBinding    _land; ///< 빌린 공유 땅(없으면 단독 동작)
+        float32 _wageDebt{ 0.0f };
+        PROPERTY( CodecState )
+        GridTopology _topology;
+        PROPERTY( Transient )
+        LandBinding _land; ///< 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
         int32 _monthIncome{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

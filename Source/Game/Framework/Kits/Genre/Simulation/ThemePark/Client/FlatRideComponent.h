@@ -42,6 +42,7 @@ namespace sw
         PROPERTY( Category = "Ride", DisplayName = "Spin", Tooltip = "Turn rate while riders are on", Units = "rad/s" )
         float32 _spin{ 0.0f };
 
-        SW_TRANSIENT float32 _angle;
+        PROPERTY( Transient )
+        float32 _angle;
     };
 } // namespace sw

@@ -425,19 +425,32 @@ namespace sw
         void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
 
     private:
-        SW_CODEC_STATE AsymmetricHorrorMatchRules _settings;
-        SW_CODEC_STATE vector<AsymmetricHorrorSurvivor> _listSurvivor;
-        SW_CODEC_STATE vector<AsymmetricHorrorGenerator> _listGenerator;
-        SW_CODEC_STATE vector<AsymmetricHorrorGate> _listGate;
-        SW_CODEC_STATE vector<AsymmetricHorrorWindow> _listWindow;
-        SW_CODEC_STATE vector<float3> _listHook;
-        SW_CODEC_STATE vector<float3> _listPallet;
-        SW_CODEC_STATE vector<PalletState> _listPalletState;
-        SW_CODEC_STATE vector<float3> _listLocker;
-        SW_CODEC_STATE vector<int32> _listLockerOccupant;
-        SW_TRANSIENT NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
-        SW_TRANSIENT vector<InteractionEvent> _listInteractionScratch;
-        SW_CODEC_STATE MatchState             _match;
+        PROPERTY( CodecState )
+        AsymmetricHorrorMatchRules _settings;
+        PROPERTY( CodecState )
+        vector<AsymmetricHorrorSurvivor> _listSurvivor;
+        PROPERTY( CodecState )
+        vector<AsymmetricHorrorGenerator> _listGenerator;
+        PROPERTY( CodecState )
+        vector<AsymmetricHorrorGate> _listGate;
+        PROPERTY( CodecState )
+        vector<AsymmetricHorrorWindow> _listWindow;
+        PROPERTY( CodecState )
+        vector<float3> _listHook;
+        PROPERTY( CodecState )
+        vector<float3> _listPallet;
+        PROPERTY( CodecState )
+        vector<PalletState> _listPalletState;
+        PROPERTY( CodecState )
+        vector<float3> _listLocker;
+        PROPERTY( CodecState )
+        vector<int32> _listLockerOccupant;
+        PROPERTY( Transient )
+        NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
+        PROPERTY( Transient )
+        vector<InteractionEvent> _listInteractionScratch;
+        PROPERTY( CodecState )
+        MatchState _match;
         PROPERTY( RuntimeState )
         float3                              _hatchPosition{};
         const AsymmetricHorrorRulesCatalog* _pCatalog;
@@ -448,8 +461,9 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _killerTeam{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
-        uint32               _tick{ 0 };
-        SW_CODEC_STATE uint8 _bStarted; ///< `addSurvivor` 가 시작한 판을 거절하므로 손 본문이 생존자를 다시 세운 뒤에 옮긴다
+        uint32 _tick{ 0 };
+        PROPERTY( CodecState )
+        uint8 _bStarted; ///< `addSurvivor` 가 시작한 판을 거절하므로 손 본문이 생존자를 다시 세운 뒤에 옮긴다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGatesPowered{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

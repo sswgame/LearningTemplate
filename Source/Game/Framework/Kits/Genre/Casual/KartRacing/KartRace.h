@@ -411,15 +411,19 @@ namespace sw
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).
-        SW_CODEC_STATE vector<KartRacer> _listRacer;
-        SW_TRANSIENT NotificationBuffer<KartRaceEvent> _eventBuffer;
-        SW_TRANSIENT vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
-        SW_TRANSIENT KartRaceRules                 _settings;
-        const KartTrack*                           _pTrack;
-        const ItemCatalog*                         _pItemCatalog;
-        const KartItemCatalog*                     _pRankTableCatalog;
-        const ProjectileCatalog*                   _pProjectileCatalog;
-        KartGhost*                                 _pGhost;
+        PROPERTY( CodecState )
+        vector<KartRacer> _listRacer;
+        PROPERTY( Transient )
+        NotificationBuffer<KartRaceEvent> _eventBuffer;
+        PROPERTY( Transient )
+        vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
+        PROPERTY( Transient )
+        KartRaceRules            _settings;
+        const KartTrack*         _pTrack;
+        const ItemCatalog*       _pItemCatalog;
+        const KartItemCatalog*   _pRankTableCatalog;
+        const ProjectileCatalog* _pProjectileCatalog;
+        KartGhost*               _pGhost;
         PROPERTY( RuntimeState )
         KartStep _raceStep{}; ///< 출발 뒤 경기 중에 돈 걸음 수
         PROPERTY( RuntimeState, Min = 0 )
@@ -437,8 +441,9 @@ namespace sw
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
-        Countdown          _countdown{};
-        SW_TRANSIENT int32 _ghostRacer;
+        Countdown _countdown{};
+        PROPERTY( Transient )
+        int32 _ghostRacer;
         PROPERTY( RuntimeState )
         MatchPhase _phase{ MatchPhase::Waiting }; ///< 리플렉션 열거라 열거자 밖 값을 칸이 거절한다
         /// 값 코덱(`ProjectileSimulation::serializeState`)이 싣는다. 탄마다 아이템 · 쏜 차 · 대상 번호를 차 수와 견주는 검사는 손 본문이 반사 블록 뒤에 한다(차 수는 설정이 정한다).

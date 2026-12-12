@@ -136,24 +136,35 @@ namespace sw
         PROPERTY( Category = "Smear", DisplayName = "Tear Smear Strength", Min = 0.0, Tooltip = "Pigment transport per wet stamp of a fluid stream" )
         float32 _fluidSmearStrength{ 0.6f };
 
-        SW_TRANSIENT vector<FluidStream> _listFluid;
-        SW_TRANSIENT vector<ManualTrigger> _listManualTrigger;
-        SW_CODEC_STATE vector<SkinLayerSmearState> _listSmear; ///< 해석의 피부 층 순서
-        SW_CODEC_STATE DeferredStateRestore        _restore;   ///< 프로필을 적용하기 전에 받은 상태
-        SW_TRANSIENT vector<float32> _listSmearResistance;
-        Subscription                 _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
-        Subscription                 _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
-        SW_TRANSIENT float3          _pendingImpulse;
-        SW_TRANSIENT uint64          _appliedHash;
-        SW_TRANSIENT float32         _pendingSeconds;
+        PROPERTY( Transient )
+        vector<FluidStream> _listFluid;
+        PROPERTY( Transient )
+        vector<ManualTrigger> _listManualTrigger;
+        PROPERTY( CodecState )
+        vector<SkinLayerSmearState> _listSmear; ///< 해석의 피부 층 순서
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 프로필을 적용하기 전에 받은 상태
+        PROPERTY( Transient )
+        vector<float32> _listSmearResistance;
+        Subscription    _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
+        Subscription    _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
+        PROPERTY( Transient )
+        float3 _pendingImpulse;
+        PROPERTY( Transient )
+        uint64 _appliedHash;
+        PROPERTY( Transient )
+        float32 _pendingSeconds;
         PROPERTY( Transient, ReadOnly, Watch = "Body.FootLift", Tooltip = "Heel foot lift (m) the target's body dynamics hands to foot IK" )
         float32 _footLift{ 0.0f };
         PROPERTY( Transient, ReadOnly, Watch = "Body.PupilSize", Tooltip = "Pupil size (0..1) after light adaptation and emotion" )
         float32 _pupilSize{ 0.5f };
         PROPERTY( Transient, ReadOnly, Watch = "Body.EyeLuminance", Tooltip = "Light measured at the eye (sun when unoccluded, ambient, point lights)" )
-        float32              _eyeLuminance{ 0.0f };
-        SW_TRANSIENT float32 _motionScale;
-        SW_TRANSIENT float32 _pendingWipe;
-        SW_TRANSIENT uint8   _bJiggleApplied;
+        float32 _eyeLuminance{ 0.0f };
+        PROPERTY( Transient )
+        float32 _motionScale;
+        PROPERTY( Transient )
+        float32 _pendingWipe;
+        PROPERTY( Transient )
+        uint8 _bJiggleApplied;
     };
 } // namespace sw

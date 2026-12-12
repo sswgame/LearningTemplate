@@ -265,14 +265,21 @@ namespace sw
         bool isPhaseFinished() const;
 
     private:
-        SW_CODEC_STATE vector<const SRPGTerrainDef*> _listTerrain; ///< 셀마다의 지형이다
-        SW_CODEC_STATE vector<SRPGUnit> _listUnit;
-        SW_TRANSIENT NotificationBuffer<SRPGEvent> _eventBuffer;
-        SW_TRANSIENT mutable GridSearchScratch     _cellMarks; ///< `collectThreatCells` 가 "한 셀은 한 번만" 처리하려고 쓰는 표시이다
-        SW_TRANSIENT SRPGRules                     _settings;
-        const SRPGCatalog*                         _pCatalog;
-        SW_CODEC_STATE GridTopology                _topology; ///< 설정 값 — 읽기는 같은 크기인지만 본다(io.expect)
-        SW_TRANSIENT LandBinding                   _land;     ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)
+        PROPERTY( CodecState )
+        vector<const SRPGTerrainDef*> _listTerrain; ///< 셀마다의 지형이다
+        PROPERTY( CodecState )
+        vector<SRPGUnit> _listUnit;
+        PROPERTY( Transient )
+        NotificationBuffer<SRPGEvent> _eventBuffer;
+        PROPERTY( Transient )
+        mutable GridSearchScratch _cellMarks; ///< `collectThreatCells` 가 "한 셀은 한 번만" 처리하려고 쓰는 표시이다
+        PROPERTY( Transient )
+        SRPGRules          _settings;
+        const SRPGCatalog* _pCatalog;
+        PROPERTY( CodecState )
+        GridTopology _topology; ///< 설정 값 — 읽기는 같은 크기인지만 본다(io.expect)
+        PROPERTY( Transient )
+        LandBinding _land; ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
         GameRandom _random{};
         PROPERTY( RuntimeState, Min = 0 )

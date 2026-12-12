@@ -58,13 +58,21 @@ namespace sw
         void logEverySecond( const GameObject& enemy, const GameObject& sword );
 
     private:
-        SW_TRANSIENT GameObjectHandle _enemy;
-        SW_TRANSIENT GameObjectHandle _sword;
-        SW_TRANSIENT float32          _elapsed;
-        SW_TRANSIENT uint32           _frame;
-        SW_TRANSIENT uint32           _stage;
-        SW_TRANSIENT uint32           _footstepCount;
-        SW_TRANSIENT uint32           _loggedSecond;
-        SW_TRANSIENT float32          _shooterRange; ///< 적 앞 몇 m 에서 쏘는지입니다. 원본은 벤치 설정의 `_combatShooterRange` 이고 `spawnScene` 이 넣어 줍니다.
+        PROPERTY( Transient )
+        GameObjectHandle _enemy;
+        PROPERTY( Transient )
+        GameObjectHandle _sword;
+        PROPERTY( Transient )
+        float32 _elapsed;
+        PROPERTY( Transient )
+        uint32 _frame;
+        PROPERTY( Transient )
+        uint32 _stage;
+        PROPERTY( Transient )
+        uint32 _footstepCount;
+        PROPERTY( Transient )
+        uint32 _loggedSecond;
+        PROPERTY( Transient )
+        float32 _shooterRange; ///< 적 앞 몇 m 에서 쏘는지입니다. 원본은 벤치 설정의 `_combatShooterRange` 이고 `spawnScene` 이 넣어 줍니다.
     };
 } // namespace sw

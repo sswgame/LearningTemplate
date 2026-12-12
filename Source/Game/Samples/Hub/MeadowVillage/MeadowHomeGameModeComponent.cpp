@@ -76,12 +76,15 @@ namespace sw
         PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps" )
         Duration _stepIntervalSeconds;
 
-        SW_TRANSIENT Countdown _stepTimer; ///< 다음 단계까지 남은 시간
+        PROPERTY( Transient )
+        Countdown _stepTimer; ///< 다음 단계까지 남은 시간
         PROPERTY( RuntimeState, Min = 0 )
-        int32                  _nextStep{ 0 };
-        SW_TRANSIENT uint8     _bClaimSent : 1; ///< 네트워크 클라이언트 — 차지 요청을 보냈다(실행 동안만)
-        SW_TRANSIENT uint8     _bGaveUp    : 1; ///< 차지가 거절됐다 — 짓지 않는다
-        [[maybe_unused]] uint8 _reserved   : 6;
+        int32 _nextStep{ 0 };
+        PROPERTY( Transient )
+        uint8 _bClaimSent : 1; ///< 네트워크 클라이언트 — 차지 요청을 보냈다(실행 동안만)
+        PROPERTY( Transient )
+        uint8                  _bGaveUp  : 1; ///< 차지가 거절됐다 — 짓지 않는다
+        [[maybe_unused]] uint8 _reserved : 6;
     };
 
     MeadowHomeGameModeComponent::MeadowHomeGameModeComponent()

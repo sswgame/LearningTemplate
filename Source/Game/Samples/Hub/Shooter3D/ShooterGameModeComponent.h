@@ -382,42 +382,68 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Down Sound", Tooltip = "Sound event played where an enemy falls" )
         hashed_string _enemyDownSound{};
 
-        SW_TRANSIENT vector<ShooterArenaBox> _listBox;
-        SW_TRANSIENT vector<ArenaFloor> _listFloor; ///< 움직이는 바닥(번호 차례)
+        PROPERTY( Transient )
+        vector<ShooterArenaBox> _listBox;
+        PROPERTY( Transient )
+        vector<ArenaFloor> _listFloor; ///< 움직이는 바닥(번호 차례)
         PROPERTY( RuntimeState )
-        vector<ShooterFloorStep> _listFloorStep{};              ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
-        SW_CODEC_STATE float64   _floorSeconds;                 ///< 지난 프레임의 바닥 시각(다음 걸음의 시작). 바닥 장치의 씬 시각이라 판을 다시 열 때(`resetRuntimeState`) 0 으로 되돌리면 안 된다
-        SW_CODEC_STATE vector<ShooterEnemyView> _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
-        shared_ptr<const AIDirectorProfile>     _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
-        BoundAssetRef<SpawnTable>               _pTable;
-        SW_CODEC_STATE AIDirector               _director;
-        SW_TRANSIENT vector<AIDirectorEvent> _listDirectorEvent;
-        SW_CODEC_STATE vector<EnemyRecord> _listEnemy; ///< 상태에는 `RestoredEnemy` 로 싣고 읽은 것은 다음 플러시가 다시 세운다
-        SW_TRANSIENT PrefabPool            _effectPool;
-        SW_TRANSIENT PrefabPool            _tracerPool;
-        SW_TRANSIENT vector<EnemyRequest> _listPendingEnemy;
-        SW_TRANSIENT vector<RestoredEnemy> _listRestoredEnemy; ///< 상태에서 읽어 다음 플러시가 다시 세울 적(`serializeGameState`)
-        SW_TRANSIENT vector<EffectRequest> _listPendingEffect;
-        SW_TRANSIENT vector<ShooterReplicatedEnemy> _listReplicaSample;  ///< 이번 프레임에 받은 적(네트 클라이언트)
-        SW_TRANSIENT vector<ShooterReplicatedEnemy> _listPendingReplica; ///< 틱 뒤에 세울 복제 모습
-        SW_TRANSIENT MaterialTintCache              _tintCache;          ///< 효과 색(같은 색은 나눠 쓴다).
-        SW_TRANSIENT GameObjectHandle               _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트(스폰한 것이며 정리할 목록에 들어 있다).
-        SW_CODEC_STATE vector<ShooterPlayerView> _listPlayerView;        ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다. 상태에는 발 · 생사만 싣는다
-        SW_TRANSIENT vector<GameObjectHandle> _listPlayerScratch;
-        SW_TRANSIENT optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
-        SW_TRANSIENT float32          _pendingHeal;     ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
+        vector<ShooterFloorStep> _listFloorStep{}; ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
+        PROPERTY( CodecState )
+        float64 _floorStepStartSeconds; ///< 지난 프레임의 바닥 시각(다음 걸음의 시작). 바닥 장치의 씬 시각이라 판을 다시 열 때(`resetRuntimeState`) 0 으로 되돌리면 안 된다
+        PROPERTY( CodecState )
+        vector<ShooterEnemyView>            _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
+        shared_ptr<const AIDirectorProfile> _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
+        BoundAssetRef<SpawnTable>           _pTable;
+        PROPERTY( CodecState )
+        AIDirector _director;
+        PROPERTY( Transient )
+        vector<AIDirectorEvent> _listDirectorEvent;
+        PROPERTY( CodecState )
+        vector<EnemyRecord> _listEnemy; ///< 상태에는 `RestoredEnemy` 로 싣고 읽은 것은 다음 플러시가 다시 세운다
+        PROPERTY( Transient )
+        PrefabPool _effectPool;
+        PROPERTY( Transient )
+        PrefabPool _tracerPool;
+        PROPERTY( Transient )
+        vector<EnemyRequest> _listPendingEnemy;
+        PROPERTY( Transient )
+        vector<RestoredEnemy> _listRestoredEnemy; ///< 상태에서 읽어 다음 플러시가 다시 세울 적(`serializeGameState`)
+        PROPERTY( Transient )
+        vector<EffectRequest> _listPendingEffect;
+        PROPERTY( Transient )
+        vector<ShooterReplicatedEnemy> _listReplicaSample; ///< 이번 프레임에 받은 적(네트 클라이언트)
+        PROPERTY( Transient )
+        vector<ShooterReplicatedEnemy> _listPendingReplica; ///< 틱 뒤에 세울 복제 모습
+        PROPERTY( Transient )
+        MaterialTintCache _tintCache; ///< 효과 색(같은 색은 나눠 쓴다).
+        PROPERTY( Transient )
+        GameObjectHandle _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트(스폰한 것이며 정리할 목록에 들어 있다).
+        PROPERTY( CodecState )
+        vector<ShooterPlayerView> _listPlayerView; ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다. 상태에는 발 · 생사만 싣는다
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listPlayerScratch;
+        PROPERTY( Transient )
+        optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
+        PROPERTY( Transient )
+        float32 _pendingHeal; ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
         PROPERTY( RuntimeState )
         uint32 _spawnCursor{ 0 }; ///< 다음 적의 스폰 위치 순번(종류 · 자리 · 얼굴이 이것으로 정해져 상태로 싣는다)
         PROPERTY( RuntimeState )
-        uint32       _killCount{ 0 };
-        SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
-        SW_CODEC_STATE IDAllocator<uint32> _enemyNetIDAllocator;         ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터). 짝 열쇠라 판을 다시 열어도(`resetRuntimeState`) 되돌리지 않는다
-        SW_TRANSIENT int8                  _appliedAutoPlay;             ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
+        uint32 _killCount{ 0 };
+        PROPERTY( Transient )
+        AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
+        PROPERTY( CodecState )
+        IDAllocator<uint32> _enemyNetIDAllocator; ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터). 짝 열쇠라 판을 다시 열어도(`resetRuntimeState`) 되돌리지 않는다
+        PROPERTY( Transient )
+        int8 _appliedAutoPlay; ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
         PROPERTY( Category = "Match", DisplayName = "Spawn Enemies", Tooltip = "Enemies come (off: players only fight each other)" )
-        uint8                  _bSpawnEnemies : 1;
-        SW_TRANSIENT uint8     _bAmmoPending  : 1; ///< 탄 보상. 틱이 끝난 뒤 플레이어 탄을 채운다.
-        SW_CODEC_STATE uint8   _bPacingReady  : 1; ///< 프로필과 스폰 테이블을 읽었다.
-        SW_TRANSIENT uint8     _bReplica      : 1; ///< 네트 클라이언트의 월드다(판을 돌리지 않고 스냅샷의 적을 그린다)
-        [[maybe_unused]] uint8 _reserved      : 4;
+        uint8 _bSpawnEnemies : 1;
+        PROPERTY( Transient )
+        uint8 _bAmmoPending : 1; ///< 탄 보상. 틱이 끝난 뒤 플레이어 탄을 채운다.
+        PROPERTY( CodecState )
+        uint8 _bPacingReady : 1; ///< 프로필과 스폰 테이블을 읽었다.
+        PROPERTY( Transient )
+        uint8                  _bReplica : 1; ///< 네트 클라이언트의 월드다(판을 돌리지 않고 스냅샷의 적을 그린다)
+        [[maybe_unused]] uint8 _reserved : 4;
     };
 } // namespace sw

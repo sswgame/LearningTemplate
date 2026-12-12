@@ -128,7 +128,7 @@ namespace sw
         , _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) }
         , _listBox{}
         , _listFloor{}
-        , _floorSeconds{ 0.0 }
+        , _floorStepStartSeconds{ 0.0 }
         , _listEnemyView{}
         , _pProfile{}
         , _pTable{}
@@ -213,7 +213,7 @@ namespace sw
             io.flag( view._bAlive );
         } );
         // 지난 바닥 시각은 다음 걸음의 시작이다 — 없으면 복원 뒤 첫 걸음이 엉뚱한 구간을 싣는다. 이번 걸음(`_listFloorStep`)은 상태 칸이다.
-        float64 floorSeconds = _floorSeconds;
+        float64 floorSeconds = _floorStepStartSeconds;
         io.value( floorSeconds );
         io.check( floorSeconds >= 0.0 ); // NaN 도 거절한다
         // 적은 복원 뒤 걷히고(`onViewsDespawned`) 다음 플러시가 이 기록대로 다시 세운다. 무리 · 정예와 쓰러져 시체 시간을 기다리는 적도 싣는다.
@@ -263,8 +263,8 @@ namespace sw
             if ( viewIndex < listPlayerView.size() && findOn<ShooterPlayerComponent>( object ) != nullptr )
                 listPlayerView[viewIndex++]._object = object;
         }
-        _listPlayerView = std::move( listPlayerView );
-        _floorSeconds   = floorSeconds;
+        _listPlayerView        = std::move( listPlayerView );
+        _floorStepStartSeconds = floorSeconds;
     }
 
     void ShooterGameModeComponent::applyReloadedProfile()
@@ -509,8 +509,8 @@ namespace sw
             const optional<float64>          seconds = pMover != nullptr ? pMover->findCurrentSeconds( *pManager ) : optional<float64>{};
             if ( seconds.has_value() == false )
                 continue;
-            computeFloorSteps( _floorSeconds, *seconds, _listFloorStep );
-            _floorSeconds = *seconds;
+            computeFloorSteps( _floorStepStartSeconds, *seconds, _listFloorStep );
+            _floorStepStartSeconds = *seconds;
             return;
         }
         _listFloorStep.clear();

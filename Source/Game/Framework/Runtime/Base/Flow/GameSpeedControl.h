@@ -79,7 +79,8 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
-        SW_TRANSIENT GameSpeedRange _range;
+        PROPERTY( Transient )
+        GameSpeedRange _range;
         PROPERTY( RuntimeState )
         float32 _timeScale{ 1.0f };
         PROPERTY( RuntimeState )

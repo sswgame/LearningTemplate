@@ -106,9 +106,11 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Site Lost Sound" )
         hashed_string _siteLostSound;
 
-        BoundAssetRef<ConquestCatalog>    _pCatalog;
-        SW_CODEC_STATE ConquestSimulation _world;
-        ConsumerLease                     _eventLease;
-        SW_TRANSIENT vector<ConquestEvent> _listEvent;
+        BoundAssetRef<ConquestCatalog> _pCatalog;
+        PROPERTY( CodecState )
+        ConquestSimulation _world;
+        ConsumerLease      _eventLease;
+        PROPERTY( Transient )
+        vector<ConquestEvent> _listEvent;
     };
 } // namespace sw

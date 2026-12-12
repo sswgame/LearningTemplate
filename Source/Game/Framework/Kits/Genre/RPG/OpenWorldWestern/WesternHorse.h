@@ -118,7 +118,8 @@ namespace sw
         [[nodiscard]] bool hasUnlockedAbilities() const;
 
     private:
-        SW_TRANSIENT NotificationBuffer<WesternHorseEvent> _eventBuffer;
+        PROPERTY( Transient )
+        NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         vector<hashed_string>  _listAbility{}; ///< 지금 단계까지 열린 능력
         const WesternCatalog*  _pCatalog;

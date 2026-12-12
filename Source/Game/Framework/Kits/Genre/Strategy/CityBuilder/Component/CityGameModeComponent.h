@@ -89,8 +89,9 @@ namespace sw
         float32 _fastTimeScale{ 1.0f };
 
         PROPERTY( RuntimeState )
-        uint8                  _bLaidOut     : 1;
-        SW_TRANSIENT uint8     _bFastForward : 1; ///< 지금 빨리 감기 명령(`submitFastForward`)
+        uint8 _bLaidOut : 1;
+        PROPERTY( Transient )
+        uint8                  _bFastForward : 1; ///< 지금 빨리 감기 명령(`submitFastForward`)
         [[maybe_unused]] uint8 _reserved     : 6;
     };
 } // namespace sw

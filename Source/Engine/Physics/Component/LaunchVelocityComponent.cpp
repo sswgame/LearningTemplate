@@ -50,8 +50,9 @@ namespace sw
         PROPERTY( Category = "Launch", DisplayName = "Align Gain", Tooltip = "After launch, steers the body's local direction toward its velocity (angular velocity = axis x gain; arrows point along their flight). 0 leaves the rotation to the physics", Min = 0.0, Meta = "Units=1/s" )
         float32 _alignGain{ 0.0f };
         PROPERTY( RuntimeState, Category = "Launch", DisplayName = "Launched", Tooltip = "Runtime: the initial velocity was already given" )
-        uint8              _bLaunched : 1; ///< 불러온 화살을 다시 날리지 않는다(속도는 강체의 상태가 싣는다)
-        SW_TRANSIENT uint8 _bPending;      ///< 플레이가 시작돼 다음 틱에 날린다
+        uint8 _bLaunched : 1; ///< 불러온 화살을 다시 날리지 않는다(속도는 강체의 상태가 싣는다)
+        PROPERTY( Transient )
+        uint8 _bPending; ///< 플레이가 시작돼 다음 틱에 날린다
     };
 
     LaunchVelocityComponent::LaunchVelocityComponent()

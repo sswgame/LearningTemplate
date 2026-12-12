@@ -109,11 +109,13 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<SurvivalHorrorInvestigator>      _listInvestigator{};
-        SW_CODEC_STATE SurvivalHorrorMonsterDef _monster; ///< `initialize` 가 넣고 손 본문은 id 만 `expect` 로 견준다
+        vector<SurvivalHorrorInvestigator> _listInvestigator{};
+        PROPERTY( CodecState )
+        SurvivalHorrorMonsterDef _monster; ///< `initialize` 가 넣고 손 본문은 id 만 `expect` 로 견준다
         PROPERTY( RuntimeState )
-        int32              _monsterToughness{ 0 };
-        SW_TRANSIENT int32 _successFace;
+        int32 _monsterToughness{ 0 };
+        PROPERTY( Transient )
+        int32 _successFace;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turnCount{ 0 };
         PROPERTY( RuntimeState )

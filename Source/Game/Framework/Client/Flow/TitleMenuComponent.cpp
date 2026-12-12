@@ -31,7 +31,8 @@ namespace sw
         void onEndPlay() override;
 
     private:
-        SW_TRANSIENT UIOwnedScreen _menu;
+        PROPERTY( Transient )
+        UIOwnedScreen _menu;
     };
 
     TitleMenuComponent::TitleMenuComponent()

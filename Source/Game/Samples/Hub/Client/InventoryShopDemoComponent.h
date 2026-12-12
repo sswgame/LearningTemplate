@@ -84,14 +84,20 @@ namespace sw
         hashed_string _restockedSound{};
 
         BoundAssetRef<ShopCatalog> _pShops;
-        SW_CODEC_STATE ShopManager _shop;
-        SW_TRANSIENT vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
+        PROPERTY( CodecState )
+        ShopManager _shop;
+        PROPERTY( Transient )
+        vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
         PROPERTY( RuntimeState )
-        Wallet                     _wallet{}; ///< 공급자가 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
-        SW_TRANSIENT hashed_string _currency;
-        SW_TRANSIENT unique_ptr<LocalShopPurchaseProvider> _provider;
-        SW_TRANSIENT UIOwnedScreen                         _inventoryScreen;
-        SW_TRANSIENT UIOwnedScreen                         _shopScreen;
+        Wallet _wallet{}; ///< 공급자가 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
+        PROPERTY( Transient )
+        hashed_string _currency;
+        PROPERTY( Transient )
+        unique_ptr<LocalShopPurchaseProvider> _provider;
+        PROPERTY( Transient )
+        UIOwnedScreen _inventoryScreen;
+        PROPERTY( Transient )
+        UIOwnedScreen _shopScreen;
         /** @brief 재생이 기록된 구매(`InventoryCommandKind::Buy`)를 다시 내는 포트입니다(`REFLECT_INTERFACE`). 화면 · 공급자 없이 가게에서 바로 산다. */
         struct CommandReceiverPort final : IGameCommandReceiver
         {

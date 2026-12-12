@@ -65,7 +65,8 @@ namespace sw
         uint8 _bExploded : 1;
 
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Fuse Steps Left", Tooltip = "Runtime: steps until the fuse burns down (-1: not counting yet)" )
-        int32               _fuseStepsLeft{ constant::invalid_index::kInt32 };
-        SW_TRANSIENT float3 _blastCenter; ///< 터진 자리 — 틱 뒤 `applyRadialDamage` 가 읽는다(틱 뒤 일은 캡처 없이 핸들로 다시 찾는다)
+        int32 _fuseStepsLeft{ constant::invalid_index::kInt32 };
+        PROPERTY( Transient )
+        float3 _blastCenter; ///< 터진 자리 — 틱 뒤 `applyRadialDamage` 가 읽는다(틱 뒤 일은 캡처 없이 핸들로 다시 찾는다)
     };
 } // namespace sw

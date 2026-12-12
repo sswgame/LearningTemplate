@@ -217,9 +217,12 @@ namespace sw
         hashed_string makeInputTrackName( uint32 localUser ) const;
 
     private:
-        SW_TRANSIENT GameModeViewBinding _binding;
-        SW_TRANSIENT TComponentHandle<GameModeComponent> _gameMode;
-        SW_TRANSIENT uint8                               _bTimeRunning : 1;
-        [[maybe_unused]] uint8                           _reserved     : 7;
+        PROPERTY( Transient )
+        GameModeViewBinding _binding;
+        PROPERTY( Transient )
+        TComponentHandle<GameModeComponent> _gameMode;
+        PROPERTY( Transient )
+        uint8                  _bTimeRunning : 1;
+        [[maybe_unused]] uint8 _reserved     : 7;
     };
 } // namespace sw

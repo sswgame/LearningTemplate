@@ -189,7 +189,8 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<Entry> _listEntry{};
-        SW_TRANSIENT NotificationBuffer<ReputationEvent> _eventBuffer;
-        const ReputationCatalog*                         _pCatalog;
+        PROPERTY( Transient )
+        NotificationBuffer<ReputationEvent> _eventBuffer;
+        const ReputationCatalog*            _pCatalog;
     };
 } // namespace sw

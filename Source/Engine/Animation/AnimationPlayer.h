@@ -284,10 +284,13 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<AnimationParameterEntry> _listEntry;                      ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
-        SW_TRANSIENT vector<AnimationParameterEntry> _listDeclared;      ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
-        SW_TRANSIENT vector<AnimationParameterEntry> _listPendingByName; ///< 선언 전에 이름으로 쓴 수치(`setNumberByName`) — `declare` 가 적용하고 비운다
+        vector<AnimationParameterEntry> _listEntry; ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
+        PROPERTY( Transient )
+        vector<AnimationParameterEntry> _listDeclared; ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
+        PROPERTY( Transient )
+        vector<AnimationParameterEntry> _listPendingByName; ///< 선언 전에 이름으로 쓴 수치(`setNumberByName`) — `declare` 가 적용하고 비운다
         /// 그래프가 선언을 마쳤는지(`declare`). 그래프는 시작에서 비동기로 읽혀 그 전의 틱도 값을 쓴다 — 그때 쓴 값은 버리고 오류로 보지 않는다(언리얼 AnimInstance 가 초기화 전 변수 쓰기를 무시하는 자리)
-        SW_TRANSIENT uint8 _bDeclared{ SW_FALSE };
+        PROPERTY( Transient )
+        uint8 _bDeclared{ SW_FALSE };
     };
 } // namespace sw

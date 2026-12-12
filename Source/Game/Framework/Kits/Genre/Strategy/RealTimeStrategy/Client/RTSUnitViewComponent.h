@@ -64,11 +64,16 @@ namespace sw
         PROPERTY( Category = "Unit", DisplayName = "Unit Fill", Tooltip = "A unit model is scaled to this many times its collision diameter (a bit larger reads as a ship from above)", Min = 0.0 )
         float32 _unitFill{ 1.6f };
 
-        SW_TRANSIENT float3    _lastPosition; ///< 지난 프레임 자리(움직인 쪽으로 돌린다)
-        SW_TRANSIENT RTSUnitID _unitID;
-        SW_TRANSIENT float32   _modelWidth;
-        SW_TRANSIENT float32   _yaw;
-        SW_TRANSIENT uint8     _bPlaced  : 1; ///< 한 번이라도 자리를 맞췄다(그 전에는 숨어 있다)
+        PROPERTY( Transient )
+        float3 _lastPosition; ///< 지난 프레임 자리(움직인 쪽으로 돌린다)
+        PROPERTY( Transient )
+        RTSUnitID _unitID;
+        PROPERTY( Transient )
+        float32 _modelWidth;
+        PROPERTY( Transient )
+        float32 _yaw;
+        PROPERTY( Transient )
+        uint8                  _bPlaced  : 1; ///< 한 번이라도 자리를 맞췄다(그 전에는 숨어 있다)
         [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

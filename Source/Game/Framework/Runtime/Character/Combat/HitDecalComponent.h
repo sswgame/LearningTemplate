@@ -73,8 +73,10 @@ namespace sw
         PROPERTY( Category = "Decal", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the size and angle sequence" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
-        SW_TRANSIENT GameRandom _random;
-        SW_TRANSIENT uint32     _spawnedCount;
-        Subscription            _hitSubscription; ///< 맞음 사건 구독(`handleHit`)
+        PROPERTY( Transient )
+        GameRandom _random;
+        PROPERTY( Transient )
+        uint32       _spawnedCount;
+        Subscription _hitSubscription; ///< 맞음 사건 구독(`handleHit`)
     };
 } // namespace sw

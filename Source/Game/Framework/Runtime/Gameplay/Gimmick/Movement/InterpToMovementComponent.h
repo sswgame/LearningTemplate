@@ -95,8 +95,10 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Last Applied Seconds", Tooltip = "Runtime: time the platform was last placed at (negative before the first placement)" )
         Duration _lastAppliedSeconds{ Duration::fromSeconds( -1.0 ) };
 
-        SW_TRANSIENT SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)
-        SW_TRANSIENT uint8         _bWarnedNoTick : 1;
+        PROPERTY( Transient )
+        SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)
+        PROPERTY( Transient )
+        uint8 _bWarnedNoTick : 1;
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Started", Tooltip = "Runtime" )
         uint8 _bStarted : 1;
     };

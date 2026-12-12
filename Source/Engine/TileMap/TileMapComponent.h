@@ -168,26 +168,45 @@ namespace sw
         PROPERTY( Category = "Physics", DisplayName = "Generate Colliders", Tooltip = "Turn solid tiles into merged rectangle bodies" )
         uint8 _bGenerateColliders : 1;
 
-        SW_TRANSIENT TileMapXMLData    _map;                                    ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
-        shared_ptr<const TileSetAsset> _pTileSet;                               ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr
-        SW_TRANSIENT TileChunkGrid     _chunkGrid;                              ///< 칸 → 청크 배치
-        SW_CODEC_STATE vector<uint8> _listPaintedFlag;                          ///< 칸마다 맵을 읽은 뒤 칠했는지(`serializeState` 가 그 칸의 브러시 이름을 싣는다)
-        SW_TRANSIENT vector<uint16> _listBrushIndex;                            ///< 칸마다 타일셋 브러시 번호 + 1 (0 = 빈 칸)
-        SW_TRANSIENT vector<uint8> _listAnimatedFlag;                           ///< 칸마다 `_listAnimatedCell` 에 들었는지(찾기를 선형 탐색으로 하지 않는다)
-        SW_TRANSIENT vector<uint32> _listAnimatedCell;                          ///< 애니메이션 모습을 보이는 칸 번호
-        SW_TRANSIENT vector<TileRect> _listSolidRect;                           ///< 병합한 충돌 사각형
-        SW_TRANSIENT vector<TileEdge> _listOutlineEdge;                         ///< 외곽선 토막
-        SW_TRANSIENT vector<PhysicsBodyHandle> _listChunkBody;                  ///< 청크마다 2D 물리 정적 바디 하나(셰이프 여럿, 빈 청크는 무효 핸들) — 맵 원점에 놓아 오브젝트를 따라 옮긴다
-        SW_TRANSIENT vector<uint8> _listChunkDirty;                             ///< 칠해서 바디를 다시 만들 청크(`flushCollision`)
-        SW_TRANSIENT float2        _colliderScale;                              ///< 바디 셰이프를 만든 배율 — 바뀌면 다시 만든다
-        SW_TRANSIENT vector<unique_ptr<SpriteInstanceBatch>> _listChunkBatch;   ///< 청크마다 배치(빈 청크는 nullptr). 청크 안 칸마다 항목 하나
-        SW_TRANSIENT float4x4                                _lastOwnerWorld;   ///< 마지막으로 칸을 놓은 오브젝트 월드 행렬
-        const SceneComponent*                                _pLastOwnerRoot;   ///< `_lastOwnerWorld` 를 읽은 장면 컴포넌트(비교만 한다 — 번호는 같은 칸끼리만 견준다)
-        SW_TRANSIENT uint32                                  _lastOwnerVersion; ///< 그때의 월드 변경 번호 — 같으면 행렬을 읽어 비교하지 않는다
-        SW_TRANSIENT AssetReloadWatch<TileSetAsset> _tileSetReload;             ///< 타일셋을 받을 때의 타일셋 캐시 다시 읽기 횟수(바뀌면 새 객체를 받아 다시 짓는다)
-        SW_TRANSIENT Duration                       _animationElapsed;          ///< 애니메이션 재생 시각. 정수 나노초라 오래 돌아도 프레임 경계가 밀리지 않는다
-        SW_TRANSIENT uint8                          _bLoaded;                   ///< 맵 · 타일셋을 읽었는가
-        SW_TRANSIENT uint8                          _bChunkBuildQueued;         ///< 빈 청크에 칠해 배치를 틱 뒤에 만들기로 했는가
-        SW_TRANSIENT uint8                          _bCollisionDirty;           ///< 표시된 청크가 있는가(`flushCollision`)
+        PROPERTY( Transient )
+        TileMapXMLData                 _map;      ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
+        shared_ptr<const TileSetAsset> _pTileSet; ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr
+        PROPERTY( Transient )
+        TileChunkGrid _chunkGrid; ///< 칸 → 청크 배치
+        PROPERTY( CodecState )
+        vector<uint8> _listPaintedFlag; ///< 칸마다 맵을 읽은 뒤 칠했는지(`serializeState` 가 그 칸의 브러시 이름을 싣는다)
+        PROPERTY( Transient )
+        vector<uint16> _listBrushIndex; ///< 칸마다 타일셋 브러시 번호 + 1 (0 = 빈 칸)
+        PROPERTY( Transient )
+        vector<uint8> _listAnimatedFlag; ///< 칸마다 `_listAnimatedCell` 에 들었는지(찾기를 선형 탐색으로 하지 않는다)
+        PROPERTY( Transient )
+        vector<uint32> _listAnimatedCell; ///< 애니메이션 모습을 보이는 칸 번호
+        PROPERTY( Transient )
+        vector<TileRect> _listSolidRect; ///< 병합한 충돌 사각형
+        PROPERTY( Transient )
+        vector<TileEdge> _listOutlineEdge; ///< 외곽선 토막
+        PROPERTY( Transient )
+        vector<PhysicsBodyHandle> _listChunkBody; ///< 청크마다 2D 물리 정적 바디 하나(셰이프 여럿, 빈 청크는 무효 핸들) — 맵 원점에 놓아 오브젝트를 따라 옮긴다
+        PROPERTY( Transient )
+        vector<uint8> _listChunkDirty; ///< 칠해서 바디를 다시 만들 청크(`flushCollision`)
+        PROPERTY( Transient )
+        float2 _colliderScale; ///< 바디 셰이프를 만든 배율 — 바뀌면 다시 만든다
+        PROPERTY( Transient )
+        vector<unique_ptr<SpriteInstanceBatch>> _listChunkBatch; ///< 청크마다 배치(빈 청크는 nullptr). 청크 안 칸마다 항목 하나
+        PROPERTY( Transient )
+        float4x4              _lastOwnerWorld; ///< 마지막으로 칸을 놓은 오브젝트 월드 행렬
+        const SceneComponent* _pLastOwnerRoot; ///< `_lastOwnerWorld` 를 읽은 장면 컴포넌트(비교만 한다 — 번호는 같은 칸끼리만 견준다)
+        PROPERTY( Transient )
+        uint32 _lastOwnerVersion; ///< 그때의 월드 변경 번호 — 같으면 행렬을 읽어 비교하지 않는다
+        PROPERTY( Transient )
+        AssetReloadWatch<TileSetAsset> _tileSetReload; ///< 타일셋을 받을 때의 타일셋 캐시 다시 읽기 횟수(바뀌면 새 객체를 받아 다시 짓는다)
+        PROPERTY( Transient )
+        Duration _animationElapsed; ///< 애니메이션 재생 시각. 정수 나노초라 오래 돌아도 프레임 경계가 밀리지 않는다
+        PROPERTY( Transient )
+        uint8 _bLoaded; ///< 맵 · 타일셋을 읽었는가
+        PROPERTY( Transient )
+        uint8 _bChunkBuildQueued; ///< 빈 청크에 칠해 배치를 틱 뒤에 만들기로 했는가
+        PROPERTY( Transient )
+        uint8 _bCollisionDirty; ///< 표시된 청크가 있는가(`flushCollision`)
     };
 } // namespace sw

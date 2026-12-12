@@ -133,12 +133,19 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Hit Count", Tooltip = "Runtime" )
         int32 _hitCount{ 0 };
 
-        SW_TRANSIENT vector<InteractionCandidate> _listCandidate;      ///< 스텝마다 대상 후보를 모으는 버퍼(용량 재사용)
-        SW_TRANSIENT vector<GameObject*> _listTagged;                  ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
-        SW_TRANSIENT vector<TurretShotTarget> _listShotTarget;         ///< 날아가는 탄이 이번 스텝에 맞힐 대상(용량 재사용)
-        SW_CODEC_STATE ProjectileSimulation   _projectiles;            ///< 날아가는 탄
-        SW_TRANSIENT GameObjectHandle         _previousTarget;         ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)
-        SW_TRANSIENT SceneTeleportCursor      _targetTeleport;         ///< 대상이 순간이동하면 그 스텝의 속도를 세지 않는다
-        SW_TRANSIENT float3                   _previousTargetPosition; ///< 지난 스텝의 대상 자리
+        PROPERTY( Transient )
+        vector<InteractionCandidate> _listCandidate; ///< 스텝마다 대상 후보를 모으는 버퍼(용량 재사용)
+        PROPERTY( Transient )
+        vector<GameObject*> _listTagged; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
+        PROPERTY( Transient )
+        vector<TurretShotTarget> _listShotTarget; ///< 날아가는 탄이 이번 스텝에 맞힐 대상(용량 재사용)
+        PROPERTY( CodecState )
+        ProjectileSimulation _projectiles; ///< 날아가는 탄
+        PROPERTY( Transient )
+        GameObjectHandle _previousTarget; ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)
+        PROPERTY( Transient )
+        SceneTeleportCursor _targetTeleport; ///< 대상이 순간이동하면 그 스텝의 속도를 세지 않는다
+        PROPERTY( Transient )
+        float3 _previousTargetPosition; ///< 지난 스텝의 대상 자리
     };
 } // namespace sw

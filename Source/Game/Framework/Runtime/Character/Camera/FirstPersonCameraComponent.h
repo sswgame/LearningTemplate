@@ -154,13 +154,16 @@ namespace sw
         PROPERTY( Category = "Head Bob", DisplayName = "Head Bob", Tooltip = "Walking bob of the view; zero amplitude turns it off" )
         CameraHeadBobDef _headBob{};
 
-        SW_TRANSIENT FirstPersonLook        _look;
-        SW_CODEC_STATE DeferredStateRestore _restore; ///< 시작 전에 받은 상태
+        PROPERTY( Transient )
+        FirstPersonLook _look;
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         // 눈 자리와 흔들림 위상은 되살린 카메라가 기록과 같은 그림을 내도록 상태로 싣는다(코덱 상태를 받았으면 onBeginPlay 가 지우지 않는다).
         PROPERTY( RuntimeState )
         float3 _eyePosition{ 0.0f, 0.0f, 0.0f };
         PROPERTY( RuntimeState )
-        CameraModeState      _modeState{};      ///< 머리 흔들림의 위상 · 크기
-        SW_TRANSIENT float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
+        CameraModeState _modeState{}; ///< 머리 흔들림의 위상 · 크기
+        PROPERTY( Transient )
+        float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
     };
 } // namespace sw

@@ -70,7 +70,8 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<ScavengerScrap>         _listScrap{};
-        SW_TRANSIENT ScavengerCarryDef _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
+        vector<ScavengerScrap> _listScrap{};
+        PROPERTY( Transient )
+        ScavengerCarryDef _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
     };
 } // namespace sw

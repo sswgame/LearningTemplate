@@ -92,7 +92,7 @@ from typing import Iterable, Iterator, Mapping
 
 from common.git import search_tracked_files
 from common.project_paths import is_test_path, to_source_form
-from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
+from common.cpp_text import BODY_OPEN, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from lint import forward_declarations
 from lint.class_members import ClassInfo, collect_classes, is_constructor_head
 from lint.index_cache import open_facts
@@ -151,7 +151,7 @@ MEMBER_PREFIX = re.compile(r"^(?:(?:\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]+\b(?:\s*\((?:[
 
 
 def strip_member_prefix(statement: str) -> str:
-    """칸 선언 앞의 속성 · 매크로(`PROPERTY( … )` · `SW_TRANSIENT` · `[[maybe_unused]]`)를 벗긴 한 줄 꼴. 매크로 인자의 `=` 가 선언의 초기식으로 읽히지 않게 한다."""
+    """칸 선언 앞의 속성 · 매크로(`PROPERTY( … )` · `SW_API` · `[[maybe_unused]]`)를 벗긴 한 줄 꼴. 매크로 인자의 `=` 가 선언의 초기식으로 읽히지 않게 한다."""
     return MEMBER_PREFIX.sub("", re.sub(r"\s+", " ", statement).strip())
 
 
@@ -233,10 +233,11 @@ def is_constant_expression(expression: str) -> bool:
 
 
 def find_property_defaults(info: ClassInfo) -> dict[str, str | None]:
-    """PROPERTY 칸 이름 → 선언 자리 기본값(괄호 속 글, 없으면 None). 비트필드는 C++17 에서 선언에 기본값을 둘 수 없어 뺀다."""
+    """PROPERTY 칸 이름 → 선언 자리 기본값(괄호 속 글, 없으면 None). 비트필드는 C++17 에서 선언에 기본값을 둘 수 없어 뺀다.
+    칸 없는 상태 선언(`STATE_ONLY_PROPERTY`)은 데이터가 아니라 생성자가 값을 준다."""
     fields: dict[str, str | None] = {}
     for kind, _, _, statement in info.items:
-        if kind != "var" or re.match(r"\s*PROPERTY\b", statement) is None:
+        if kind != "var" or re.match(r"\s*PROPERTY\b", statement) is None or STATE_ONLY_PROPERTY.match(statement):
             continue
         declaration = strip_member_prefix(statement)
         name = public_field_name(declaration)

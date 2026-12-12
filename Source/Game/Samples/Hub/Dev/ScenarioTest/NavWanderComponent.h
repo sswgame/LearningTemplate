@@ -65,13 +65,20 @@ namespace sw
         PROPERTY( Category = "Wander", Tooltip = "Every Nth new destination also asks an async path query (0 = never)" )
         uint32 _probeInterval{ 4 };
 
-        SW_TRANSIENT DeterministicRandom32 _random;
-        SceneNavigationSubsystem*          _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
-        SW_TRANSIENT NavPathTicket         _probe;            ///< 결과를 기다리는 질의
-        SW_TRANSIENT NavPathTicket         _cancelPending;    ///< 다음 프레임에 버릴 질의(그 사이 워커에 넘어간다)
-        SW_TRANSIENT uint32                _retargetCount;
-        SW_TRANSIENT uint32                _arrivalCount;
-        SW_TRANSIENT uint32                _probeResultCount;
-        SW_TRANSIENT uint32                _cancelLeakCount;
+        PROPERTY( Transient )
+        DeterministicRandom32     _random;
+        SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
+        PROPERTY( Transient )
+        NavPathTicket _probe; ///< 결과를 기다리는 질의
+        PROPERTY( Transient )
+        NavPathTicket _cancelPending; ///< 다음 프레임에 버릴 질의(그 사이 워커에 넘어간다)
+        PROPERTY( Transient )
+        uint32 _retargetCount;
+        PROPERTY( Transient )
+        uint32 _arrivalCount;
+        PROPERTY( Transient )
+        uint32 _probeResultCount;
+        PROPERTY( Transient )
+        uint32 _cancelLeakCount;
     };
 } // namespace sw

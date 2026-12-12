@@ -157,15 +157,24 @@ namespace sw
         float32 _gravityFactor{ 1.0f };
 
         PhysicsBodyPage<PhysicsDimension2D>* _pPosePage; ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStorageSubsystem`)
-        SW_TRANSIENT uint32                  _poseSlot;  ///< 강체 칸 번호
-        SW_TRANSIENT float2                  _kinematicStartPosition;
-        SW_TRANSIENT float2                  _kinematicTargetPosition;
-        SW_TRANSIENT float3                  _worldPosition; ///< 트랜스폼에서 마지막으로 읽은 월드 자리(Z 를 쓴다). 변경 번호가 같으면 그대로다
-        SW_TRANSIENT quaternion              _worldRotation; ///< 마지막으로 읽은 월드 회전(Z 둘레 각 밖의 회전을 지킨다)
-        SW_TRANSIENT float3                  _worldScale;    ///< 마지막으로 읽은 월드 배율
-        SW_TRANSIENT float32                 _kinematicStartAngle;
-        SW_TRANSIENT float32                 _kinematicTargetAngle;
-        SW_TRANSIENT PhysicsBodyType         _appliedBodyType; ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
+        PROPERTY( Transient )
+        uint32 _poseSlot; ///< 강체 칸 번호
+        PROPERTY( Transient )
+        float2 _kinematicStartPosition;
+        PROPERTY( Transient )
+        float2 _kinematicTargetPosition;
+        PROPERTY( Transient )
+        float3 _worldPosition; ///< 트랜스폼에서 마지막으로 읽은 월드 자리(Z 를 쓴다). 변경 번호가 같으면 그대로다
+        PROPERTY( Transient )
+        quaternion _worldRotation; ///< 마지막으로 읽은 월드 회전(Z 둘레 각 밖의 회전을 지킨다)
+        PROPERTY( Transient )
+        float3 _worldScale; ///< 마지막으로 읽은 월드 배율
+        PROPERTY( Transient )
+        float32 _kinematicStartAngle;
+        PROPERTY( Transient )
+        float32 _kinematicTargetAngle;
+        PROPERTY( Transient )
+        PhysicsBodyType _appliedBodyType; ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
         PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
         uint8 _bTrigger : 1;
         PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
@@ -173,7 +182,8 @@ namespace sw
         PROPERTY( Category = "Body", Tooltip = "Never rotates (platformer characters)" )
         uint8 _bLockRotation : 1;
         PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
-        uint8              _bInterpolate     : 1;
-        SW_TRANSIENT uint8 _bRestPoseWritten : 1; ///< 잠든 자세를 트랜스폼에 이미 썼다 — 깨기 전까지 다시 쓰지 않는다
+        uint8 _bInterpolate : 1;
+        PROPERTY( Transient )
+        uint8 _bRestPoseWritten : 1; ///< 잠든 자세를 트랜스폼에 이미 썼다 — 깨기 전까지 다시 쓰지 않는다
     };
 } // namespace sw

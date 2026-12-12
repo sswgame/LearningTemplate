@@ -297,7 +297,7 @@ namespace sw
         , _lastDeltaSeconds{ 0.0f }
         , _initialTime{ 0.0f }
         , _carryOverElapsed{ 0.0f }
-        , _carryOverDuration{ 0.0f }
+        , _carryOverDuration{ Duration::zero() }
         , _seenInterruptCount{ 0 }
         , _seenInertializationCount{ 0 }
         , _lastTimeFrameIndex{ 0 }
@@ -461,7 +461,7 @@ namespace sw
         _bCarryingOver           = SW_FALSE;
         _bInertializationPending = SW_FALSE;
         _carryOverElapsed        = 0.0f;
-        _carryOverDuration       = 0.0f;
+        _carryOverDuration       = Duration::zero();
         if ( _pSkeletalMesh != nullptr )
             _pSkeletalMesh->markPoseDirty();
         if ( bRestored == false )
@@ -483,7 +483,7 @@ namespace sw
         _baseHistory.invalidate();
         _inertializer.reset();
         _carryOverElapsed  = 0.0f;
-        _carryOverDuration = 0.0f;
+        _carryOverDuration = Duration::zero();
         if ( hasBegunPlay() == false )
         {
             _graphPlayer.stop(); // 시작 전에는 재생이 없다 — 비춘 값도 비운다
@@ -1412,14 +1412,14 @@ namespace sw
             {
                 _carryOverPose     = *pShownPose;
                 _carryOverElapsed  = 0.0f;
-                _carryOverDuration = MathUtil::max( player.getFadeDuration().toSecondsFloat32(), 1.0e-3f );
+                _carryOverDuration = MathUtil::max( player.getFadeDuration(), Duration::fromMilliseconds( 1 ) );
                 _bCarryingOver     = SW_TRUE;
             }
         }
         else if ( _bCarryingOver == SW_TRUE )
         {
             _carryOverElapsed += deltaSeconds;
-            if ( _carryOverElapsed >= _carryOverDuration )
+            if ( _carryOverElapsed >= _carryOverDuration.toSecondsFloat32() )
                 _bCarryingOver = SW_FALSE;
         }
 
@@ -1801,7 +1801,7 @@ namespace sw
             Pose::blend( pose, _scratchPose, player.getBlendAlpha(), pose );
         }
         if ( _bCarryingOver == SW_TRUE && _carryOverPose.getBoneCount() == pose.getBoneCount() )
-            Pose::blend( _carryOverPose, pose, MathUtil::saturate( _carryOverElapsed / _carryOverDuration ), pose );
+            Pose::blend( _carryOverPose, pose, MathUtil::saturate( _carryOverElapsed / _carryOverDuration.toSecondsFloat32() ), pose );
         if ( _bInertializationPending == SW_TRUE )
         {
             _bInertializationPending = SW_FALSE;

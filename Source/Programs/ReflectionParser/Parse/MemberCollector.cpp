@@ -461,23 +461,25 @@ namespace sw
         clang_visitChildren( recordCursor, memberCollectVisitor, this );
     }
 
-    void MemberCollector::recordField( const CXCursor cursor )
+    MemberCollector::StateDeclaration MemberCollector::recordField( const CXCursor cursor )
     {
         CollectedField field;
-        field._name                                                = CursorReader::getCursorSpelling( cursor );
-        field._type                                                = clang_getCursorType( cursor );
-        const pair<const utf8*, StateDeclaration> arrDeclaration[] = {
-            {      annotation::kPropertyPrefix,  StateDeclaration::Property},
-            {annotation::kCodecStateAnnotation,     StateDeclaration::Codec},
-            { annotation::kTransientAnnotation, StateDeclaration::Transient},
-        };
-        for ( const auto& [pAnnotation, declaration] : arrDeclaration )
+        field._name           = CursorReader::getCursorSpelling( cursor );
+        field._type           = clang_getCursorType( cursor );
+        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix );
+        if ( spelling.empty() == false )
         {
-            if ( CursorReader::findAnnotateAttribute( cursor, pAnnotation ).empty() )
-                continue;
-            field._declaration = field._declaration == StateDeclaration::None ? declaration : StateDeclaration::Conflict;
+            // 인자가 `Transient` · `CodecState` 하나뿐이면 칸 없는 상태 선언이다(`annotation::kTransientKey`).
+            const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( spelling, annotation::kPropertyPrefix ) );
+            field._declaration          = StateDeclaration::Property;
+            if ( arguments == annotation::kTransientKey )
+                field._declaration = StateDeclaration::Transient;
+            else if ( arguments == annotation::kCodecStateKey )
+                field._declaration = StateDeclaration::Codec;
         }
+        const StateDeclaration declaration = field._declaration;
         _listField.push_back( std::move( field ) );
+        return declaration;
     }
 
     CXChildVisitResult MemberCollector::memberCollectVisitor( CXCursor cursor, CXCursor, CXClientData data )
@@ -494,8 +496,8 @@ namespace sw
         }
         else if ( kind == CXCursor_FieldDecl )
         {
-            collector.recordField( cursor );
-            collector.collectField( cursor );
+            if ( collector.recordField( cursor ) == StateDeclaration::Property )
+                collector.collectField( cursor );
         }
         else if ( bFunction )
         {

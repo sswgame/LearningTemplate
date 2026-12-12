@@ -92,11 +92,16 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Order Color" )
         SRGBColor _orderColor{};
 
-        SW_TRANSIENT PrefabViewBatch _bodies;
-        SW_TRANSIENT PrefabViewBatch _markers;
-        SW_TRANSIENT unique_ptr<RestaurantHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        SW_TRANSIENT int32                              _row;          ///< 고른 줄(재료 · 요리)
-        SW_TRANSIENT int32                              _lastStep;     ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 줄을 고른다
+        PROPERTY( Transient )
+        PrefabViewBatch _bodies;
+        PROPERTY( Transient )
+        PrefabViewBatch _markers;
+        PROPERTY( Transient )
+        unique_ptr<RestaurantHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        int32 _row; ///< 고른 줄(재료 · 요리)
+        PROPERTY( Transient )
+        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 줄을 고른다
     };
 
     namespace

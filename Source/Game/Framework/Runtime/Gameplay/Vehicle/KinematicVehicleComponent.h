@@ -108,17 +108,26 @@ namespace sw
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Jump Button", Tooltip = "Intent button that hops" )
         hashed_string _jumpButton{};
 
-        SW_CODEC_STATE KinematicVehicleMotor _motor;
-        SW_CODEC_STATE DeferredStateRestore  _restore; ///< 튜닝을 읽기 전에 받은 복원 바이트
-        SW_TRANSIENT PhysicsGround           _ground;
-        SW_TRANSIENT SceneTeleportCursor     _teleport;             ///< 바깥의 순간이동을 모터에 옮긴다(모터가 자리를 쥔다)
-        SW_TRANSIENT vector<KinematicVehicleEvent> _listFrameEvent; ///< 이번 틱에 모터가 낸 일
-        SW_TRANSIENT optional<int32> _driftIndex;
-        SW_TRANSIENT optional<int32> _boostIndex;
-        SW_TRANSIENT optional<int32> _jumpIndex;
+        PROPERTY( CodecState )
+        KinematicVehicleMotor _motor;
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 튜닝을 읽기 전에 받은 복원 바이트
+        PROPERTY( Transient )
+        PhysicsGround _ground;
+        PROPERTY( Transient )
+        SceneTeleportCursor _teleport; ///< 바깥의 순간이동을 모터에 옮긴다(모터가 자리를 쥔다)
+        PROPERTY( Transient )
+        vector<KinematicVehicleEvent> _listFrameEvent; ///< 이번 틱에 모터가 낸 일
+        PROPERTY( Transient )
+        optional<int32> _driftIndex;
+        PROPERTY( Transient )
+        optional<int32> _boostIndex;
+        PROPERTY( Transient )
+        optional<int32> _jumpIndex;
         PROPERTY( Category = "Vehicle", DisplayName = "Use Physics Ground", Tooltip = "Ground height and surface from a downward physics ray (off: flat at the start height, no surface)" )
-        uint8              _bUsePhysicsGround : 1;
-        SW_TRANSIENT uint8 _bReady            : 1;
+        uint8 _bUsePhysicsGround : 1;
+        PROPERTY( Transient )
+        uint8 _bReady : 1;
 
         /** @brief 부스트 계약을 주인의 모터(`KinematicVehicleMotor::startBoost`)로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
         struct BoostReceiverPort final : IBoostReceiver

@@ -227,8 +227,9 @@ namespace sw
         vector<RegionRecord> _listRecord{};
         PROPERTY( RuntimeState )
         vector<PendingReport> _listPending{};
-        SW_TRANSIENT NotificationBuffer<WesternLawEvent> _eventBuffer;
-        const WesternCatalog*                            _pCatalog;
+        PROPERTY( Transient )
+        NotificationBuffer<WesternLawEvent> _eventBuffer;
+        const WesternCatalog*               _pCatalog;
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _incidentIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

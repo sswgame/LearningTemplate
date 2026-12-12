@@ -95,9 +95,12 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Clue Color" )
         SRGBColor _clueColor{};
 
-        SW_TRANSIENT PrefabViewBatch _bodies;
-        SW_TRANSIENT PrefabViewBatch _markers;
-        SW_TRANSIENT unique_ptr<MonsterHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        PrefabViewBatch _bodies;
+        PROPERTY( Transient )
+        PrefabViewBatch _markers;
+        PROPERTY( Transient )
+        unique_ptr<MonsterHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     namespace

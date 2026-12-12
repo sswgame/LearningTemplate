@@ -41,12 +41,8 @@ namespace sw
     struct RHISwapChainDesc
     {
         REFLECT_BODY();
-        // 창 핸들은 실행마다 다른 런타임 값이므로 저장하지 않는다(`Transient`). 직렬화기가 다룰 수 없는 타입을 그냥 PROPERTY 로 두면
-        // 텍스트에는 "null", 바이너리에는 0바이트로 조용히 쓰인다. `ReflectionSerializationTest.EveryPropertyHasATypeTheSerializersCanCarry` 가 이를 잡아낸다.
-        PROPERTY( Transient )
-        void* _pWindowHandle{ nullptr }; ///< OS 윈도우 핸들 (HWND, Window XID 등)
-
-        PROPERTY( Transient )
+        // 창 핸들은 실행마다 다른 런타임 값이라 리플렉션하지 않는다(아래 `_surfaceKind` · `_extent` 와 같다).
+        void* _pWindowHandle{ nullptr };  ///< OS 윈도우 핸들 (HWND, Window XID 등)
         void* _pWindowDisplay{ nullptr }; ///< X11 Display* · wl_display*(리눅스 전용)
 
         /// @brief 두 핸들의 창 시스템이다(`IRenderSurface::getSurfaceKind`). 리눅스 WSI(xlib · Wayland)와 GL 문맥(GLX)을 이것으로 고른다. 런타임 값이라 리플렉션하지 않는다.

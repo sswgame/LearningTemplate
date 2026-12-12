@@ -38,11 +38,15 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        SceneComponent*        _pTarget;
-        SW_TRANSIENT float3    _basePosition;
-        SW_TRANSIENT float32   _phase;
-        SW_TRANSIENT float32   _elapsed;
-        SW_TRANSIENT uint8     _bWritesTransform : 1;
+        SceneComponent* _pTarget;
+        PROPERTY( Transient )
+        float3 _basePosition;
+        PROPERTY( Transient )
+        float32 _phase;
+        PROPERTY( Transient )
+        float32 _elapsed;
+        PROPERTY( Transient )
+        uint8                  _bWritesTransform : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
     };
 } // namespace sw

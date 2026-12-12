@@ -65,11 +65,15 @@ namespace sw
         PROPERTY( Category = "Track", DisplayName = "Track Name", Tooltip = "Pawn name of the track to play; empty: the possessed pawn's object name" )
         hashed_string _trackName{};
 
-        SW_TRANSIENT vector<ControlIntent> _listIntent;
-        SW_TRANSIENT TComponentHandle<ControllerComponent> _returnController; ///< 끝나면 폰을 돌려줄 조종자(무효면 놓기만)
-        SW_TRANSIENT size_t                                _cursor;           ///< 다음에 낼 의도
+        PROPERTY( Transient )
+        vector<ControlIntent> _listIntent;
+        PROPERTY( Transient )
+        TComponentHandle<ControllerComponent> _returnController; ///< 끝나면 폰을 돌려줄 조종자(무효면 놓기만)
+        PROPERTY( Transient )
+        size_t _cursor; ///< 다음에 낼 의도
         PROPERTY( Category = "Track", DisplayName = "Release When Done", Tooltip = "Give the pawn back to its previous controller when the track ends" )
-        uint8              _bReleaseWhenDone : 1;
-        SW_TRANSIENT uint8 _bReturnPending   : 1; ///< 목록이 끝나면 폰 돌려주기를 한 번 요청해야 한다
+        uint8 _bReleaseWhenDone : 1;
+        PROPERTY( Transient )
+        uint8 _bReturnPending : 1; ///< 목록이 끝나면 폰 돌려주기를 한 번 요청해야 한다
     };
 } // namespace sw

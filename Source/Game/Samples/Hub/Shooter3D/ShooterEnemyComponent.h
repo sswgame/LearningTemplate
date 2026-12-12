@@ -158,9 +158,10 @@ namespace sw
         void requestDropSocketParts() const;
 
     private:
-        Subscription                        _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
-        Subscription                        _bodySuspension;     ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
-        SW_CODEC_STATE DeferredStateRestore _restore;            ///< 코덱이 주고 `launchRestored` 가 아직 입히지 않은 상태. 열기는 `launchRestored`, 닫기는 풀 반환이다
+        Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
+        Subscription _bodySuspension;     ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 코덱이 주고 `launchRestored` 가 아직 입히지 않은 상태. 열기는 `launchRestored`, 닫기는 풀 반환이다
         PROPERTY( Category = "Enemy", DisplayName = "Game Mode", Tooltip = "Object with the ShooterGameModeComponent" )
         GameObjectHandle _gameMode{};
         PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m )
@@ -197,8 +198,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 발(절대)
         PROPERTY( RuntimeState )
-        float32             _yaw{ 0.0f };
-        SW_TRANSIENT float3 _replicaVelocity; ///< 복제 모습 — 두 스냅샷에서 낸 속도(걷기 클립을 고르는 빠르기)
+        float32 _yaw{ 0.0f };
+        PROPERTY( Transient )
+        float3 _replicaVelocity; ///< 복제 모습 — 두 스냅샷에서 낸 속도(걷기 클립을 고르는 빠르기)
         PROPERTY( RuntimeState )
         HealthStateMachine _healthMachine{}; ///< 체력(플레이어와 같은 Base 체력 — 실드 · 회복 · 기절은 쓰지 않는다)
         PROPERTY( RuntimeState )
@@ -206,12 +208,15 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _phaseTime{ 0.0f };
         PROPERTY( RuntimeState )
-        Countdown           _attackCooldown{}; ///< 휘두르기 간격(늦음을 잇는다)
-        SW_TRANSIENT uint32 _netObjectID;      ///< 복제 객체 번호(0 은 아직 없음)
+        Countdown _attackCooldown{}; ///< 휘두르기 간격(늦음을 잇는다)
+        PROPERTY( Transient )
+        uint32 _netObjectID; ///< 복제 객체 번호(0 은 아직 없음)
         PROPERTY( RuntimeState )
-        ShooterEnemyPhase            _phase{ ShooterEnemyPhase::Rising };
-        SW_TRANSIENT PawnAutoPossess _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
-        SW_TRANSIENT uint8           _bLaunched : 1;
+        ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
+        PROPERTY( Transient )
+        PawnAutoPossess _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
+        PROPERTY( Transient )
+        uint8 _bLaunched : 1;
         PROPERTY( RuntimeState )
         uint8 _bHitPending : 1; ///< 다음 틱에 애니메이터에 Hit 트리거를 건다
         PROPERTY( RuntimeState )
@@ -221,9 +226,10 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bAttackHitEvent : 1; ///< 이번 휘두름의 맞는 알림을 받았다(다음 틱이 맞힘을 처리한다)
         PROPERTY( RuntimeState )
-        uint8                  _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
-        SW_TRANSIENT uint8     _bReplica                 : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다)
-        [[maybe_unused]] uint8 _reserved                 : 1;
+        uint8 _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
+        PROPERTY( Transient )
+        uint8                  _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다)
+        [[maybe_unused]] uint8 _reserved : 1;
 
     private:
         /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

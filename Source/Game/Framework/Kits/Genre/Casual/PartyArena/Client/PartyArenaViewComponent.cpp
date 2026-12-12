@@ -81,10 +81,14 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
         SRGBColor _itemColor{};
 
-        SW_TRANSIENT PrefabViewBatch _floorViews;
-        SW_TRANSIENT PrefabViewBatch _playerViews;
-        SW_TRANSIENT PrefabViewBatch _itemViews;
-        SW_TRANSIENT unique_ptr<PartyHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        PrefabViewBatch _floorViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _playerViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _itemViews;
+        PROPERTY( Transient )
+        unique_ptr<PartyHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     namespace

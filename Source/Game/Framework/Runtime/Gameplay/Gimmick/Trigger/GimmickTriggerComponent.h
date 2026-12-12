@@ -145,9 +145,13 @@ namespace sw
         PROPERTY( Category = "Trigger", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )
         uint8 _bCountTriggers : 1;
 
-        SW_TRANSIENT atomic<float32> _pendingDamage;
-        SW_TRANSIENT atomic<float32> _pendingUse;
-        SW_TRANSIENT atomic<uint32> _seenCompletedCount; ///< 지난번에 읽은 `InteractableComponent::getCompletedCount` 값
-        SW_TRANSIENT atomic<float32> _signal;
+        PROPERTY( Transient )
+        atomic<float32> _pendingDamage;
+        PROPERTY( Transient )
+        atomic<float32> _pendingUse;
+        PROPERTY( Transient )
+        atomic<uint32> _seenCompletedCount; ///< 지난번에 읽은 `InteractableComponent::getCompletedCount` 값
+        PROPERTY( Transient )
+        atomic<float32> _signal;
     };
 } // namespace sw

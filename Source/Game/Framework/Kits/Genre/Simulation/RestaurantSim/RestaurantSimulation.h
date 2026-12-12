@@ -403,18 +403,22 @@ namespace sw
         vector<RestaurantCustomer> _listCustomer{};
         PROPERTY( RuntimeState )
         deque<KitchenOrder> _listOrder{};
-        SW_CODEC_STATE vector<MenuEntry> _listMenu; ///< 카탈로그 요리마다 하나 — 저장한 항목을 요리 id 로 짝짓는 손 본문이 싣는다
+        PROPERTY( CodecState )
+        vector<MenuEntry> _listMenu; ///< 카탈로그 요리마다 하나 — 저장한 항목을 요리 id 로 짝짓는 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<StationSlot> _listStation{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<float32> _listSatisfaction{}; ///< 최근 N 손님이며 오래된 것이 앞이다
-        SW_TRANSIENT NotificationBuffer<RestaurantEvent> _eventBuffer;
-        SW_TRANSIENT vector<IngredientSpoilage> _listSpoilageScratch;
+        PROPERTY( Transient )
+        NotificationBuffer<RestaurantEvent> _eventBuffer;
+        PROPERTY( Transient )
+        vector<IngredientSpoilage> _listSpoilageScratch;
         PROPERTY( RuntimeState )
         Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — `initialize` 가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )
-        ShopManager                  _market{}; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — `initialize` 가 카탈로그로 세운 가게 목록에 짝지어 읽는다
-        SW_TRANSIENT RestaurantRules _settings; ///< `initialize` 가 받는 설정이라 싣지 않는다
+        ShopManager _market{}; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — `initialize` 가 카탈로그로 세운 가게 목록에 짝지어 읽는다
+        PROPERTY( Transient )
+        RestaurantRules _settings; ///< `initialize` 가 받는 설정이라 싣지 않는다
         PROPERTY( RuntimeState )
         RestaurantDaySummary _today{};
         PROPERTY( RuntimeState )

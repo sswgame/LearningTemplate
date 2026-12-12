@@ -115,16 +115,25 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
         CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
 
-        SW_TRANSIENT PhysicsCharacterHandle     _character;
-        SW_TRANSIENT PhysicsCharacterState2D    _state;
+        PROPERTY( Transient )
+        PhysicsCharacterHandle _character;
+        PROPERTY( Transient )
+        PhysicsCharacterState2D                 _state;
         PhysicsCommandPage<CharacterCommand2D>* _pCommandPage; ///< 입력 칸이 든 페이지 — 이동 요청 · 점프 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
-        SW_TRANSIENT uint32                     _commandSlot;  ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
-        SW_TRANSIENT float2                     _previousPosition;
-        SW_TRANSIENT float3                     _worldPosition;      ///< 트랜스폼에서 마지막으로 읽은 월드 자리(Z 를 쓴다). 변경 번호가 같으면 그대로다
-        SW_TRANSIENT quaternion                 _worldRotation;      ///< 마지막으로 읽은 월드 회전(캐릭터는 회전을 바꾸지 않는다)
-        SW_TRANSIENT float3                     _worldScale;         ///< 마지막으로 읽은 월드 배율
-        SW_TRANSIENT float2                     _frameClimbVelocity; ///< 이번 물리 프레임의 오르기 속도(`_bFrameClimb` 일 때)
-        SW_TRANSIENT uint8                      _bFrameClimb : 1;    ///< 이번 물리 프레임에 오르기 요청이 있다
+        PROPERTY( Transient )
+        uint32 _commandSlot; ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
+        PROPERTY( Transient )
+        float2 _previousPosition;
+        PROPERTY( Transient )
+        float3 _worldPosition; ///< 트랜스폼에서 마지막으로 읽은 월드 자리(Z 를 쓴다). 변경 번호가 같으면 그대로다
+        PROPERTY( Transient )
+        quaternion _worldRotation; ///< 마지막으로 읽은 월드 회전(캐릭터는 회전을 바꾸지 않는다)
+        PROPERTY( Transient )
+        float3 _worldScale; ///< 마지막으로 읽은 월드 배율
+        PROPERTY( Transient )
+        float2 _frameClimbVelocity; ///< 이번 물리 프레임의 오르기 속도(`_bFrameClimb` 일 때)
+        PROPERTY( Transient )
+        uint8 _bFrameClimb : 1; ///< 이번 물리 프레임에 오르기 요청이 있다
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep an overlap-only capsule body on the character so triggers feel it (it neither blocks nor pushes)" )
         uint8 _bInnerBody : 1;
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )

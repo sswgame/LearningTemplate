@@ -1,4 +1,4 @@
-// EXPECT-ERROR: SW_CODEC_STATE on 'sw::fixture::CodecStateWithoutCodecType::_listEntry'
+// EXPECT-ERROR: PROPERTY( CodecState ) on 'sw::fixture::CodecStateWithoutCodecType::_listEntry'
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -13,7 +13,8 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY( RuntimeState )
-        int32          _count{ 0 };
-        SW_CODEC_STATE vector<int32> _listEntry{};
+        int32 _count{ 0 };
+        PROPERTY( CodecState )
+        vector<int32> _listEntry{};
     };
 } // namespace sw::fixture

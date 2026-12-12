@@ -84,9 +84,13 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<float3> _listBakedWorldPoint{};
 
-        SW_TRANSIENT SplinePath             _localPath;
-        SW_TRANSIENT SplinePath             _worldPath;
-        SW_CODEC_STATE DeferredStateRestore _restore; ///< 시작 전에 받은 상태
-        SW_TRANSIENT uint32                 _pathRevision;
+        PROPERTY( Transient )
+        SplinePath _localPath;
+        PROPERTY( Transient )
+        SplinePath _worldPath;
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore; ///< 시작 전에 받은 상태
+        PROPERTY( Transient )
+        uint32 _pathRevision;
     };
 } // namespace sw

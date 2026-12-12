@@ -57,15 +57,21 @@ namespace sw
         PROPERTY( Category = "Live Link Face", DisplayName = "Port", Min = 0, Max = 65535, Tooltip = "UDP port the Live Link Face app sends to (0 lets the OS pick)" )
         int32 _port;
 
-        SW_TRANSIENT LiveLinkFaceLayout _layout;
-        SW_TRANSIENT LiveLinkFaceSource _source;
-        SW_TRANSIENT LiveLinkFaceFrame  _frame;
-        SW_TRANSIENT SecretBuffer       _listReceive;
-        SW_TRANSIENT unique_ptr<UDPNetTransport> _transport;
-        Subscription                             _faceRegistration; ///< 얼굴에 건 입력의 구독(`onBeginPlay` 가 받고 `onEndPlay` 가 놓는다)
+        PROPERTY( Transient )
+        LiveLinkFaceLayout _layout;
+        PROPERTY( Transient )
+        LiveLinkFaceSource _source;
+        PROPERTY( Transient )
+        LiveLinkFaceFrame _frame;
+        PROPERTY( Transient )
+        SecretBuffer _listReceive;
+        PROPERTY( Transient )
+        unique_ptr<UDPNetTransport> _transport;
+        Subscription                _faceRegistration; ///< 얼굴에 건 입력의 구독(`onBeginPlay` 가 받고 `onEndPlay` 가 놓는다)
         PROPERTY( Category = "Live Link Face", DisplayName = "Loopback Only", Tooltip = "Accept packets from this machine only (local sender, tests)" )
-        uint8                  _bLoopbackOnly  : 1;
-        SW_TRANSIENT uint8     _bReportedError : 1; ///< 이번 재생에서 깨진 패킷을 알렸다(재생마다 한 번)
+        uint8 _bLoopbackOnly : 1;
+        PROPERTY( Transient )
+        uint8                  _bReportedError : 1; ///< 이번 재생에서 깨진 패킷을 알렸다(재생마다 한 번)
         [[maybe_unused]] uint8 _reserved       : 6;
     };
 

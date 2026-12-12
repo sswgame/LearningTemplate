@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-from common.cpp_text import CPP_COMMENT
+from common.cpp_text import CPP_COMMENT, STATE_ONLY_PROPERTY
 
 
 # ── 리플렉션 프로퍼티의 직렬화 이름 ──
@@ -31,14 +31,15 @@ def make_serialized_name(member: str) -> str:
 
 def collect_reflected_properties(map_header: Mapping[str, str]) -> dict[str, list[tuple[str, str]]]:
     """리플렉션 입력(경로 → 글, 헤더 · .cpp)에서 `PROPERTY(...)` 가 붙은 칸을 모은다: 리플렉션 이름 → [(경로, 직렬화 이름)].
-    리플렉션 이름은 `Name = "x"` 를 적었으면 그것(멤버 이름을 바꿔도 데이터 이름은 그대로다), 아니면 `_` 멤버 이름이다."""
+    리플렉션 이름은 `Name = "x"` 를 적었으면 그것(멤버 이름을 바꿔도 데이터 이름은 그대로다), 아니면 `_` 멤버 이름이다.
+    칸 없는 상태 선언(`STATE_ONLY_PROPERTY`)은 데이터에 이름이 없어 모으지 않는다."""
     properties: dict[str, list[tuple[str, str]]] = {}
     for path, raw in map_header.items():
         if "PROPERTY" not in raw:
             continue
         text = CPP_COMMENT.sub(" ", raw)
         for match in PROPERTY_OPEN.finditer(text):
-            if "#" in match.group("head"):   # 매크로 정의
+            if "#" in match.group("head") or STATE_ONLY_PROPERTY.match(text, match.end("head")):   # 매크로 정의 · 칸 없는 선언
                 continue
             depth, end = 1, match.end()
             while depth and end < len(text):

@@ -91,11 +91,12 @@ namespace sw
         SharedAssetRef<QuestCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다). 카탈로그 없이 열었으면 비었다
         shared_ptr<const QuestCatalog> _pBoundCatalog; ///< 일지가 가리키는 판
         PROPERTY( RuntimeState )
-        QuestLog                            _questLog{};
-        SW_CODEC_STATE DeferredStateRestore _restore;
-        Subscription                        _ownerDiedSubscription;            ///< "game" 채널 쓰러짐 구독(`onRegister` 가 걸고 `onUnregister` 가 푼다)
-        Subscription                        _interactionCompletedSubscription; ///< "game" 채널 상호작용 완료 구독
-        Subscription                        _cueSubscription;                  ///< "game" 채널 연출 신호 구독
+        QuestLog _questLog{};
+        PROPERTY( CodecState )
+        DeferredStateRestore _restore;
+        Subscription         _ownerDiedSubscription;            ///< "game" 채널 쓰러짐 구독(`onRegister` 가 걸고 `onUnregister` 가 푼다)
+        Subscription         _interactionCompletedSubscription; ///< "game" 채널 상호작용 완료 구독
+        Subscription         _cueSubscription;                  ///< "game" 채널 연출 신호 구독
         PROPERTY( Tooltip = "Open without a quest catalog at begin play - only for scenes without a kit director (the hub); a director opens it with its own catalog" )
         uint8                  _bOpenAtBeginPlay : 1;
         [[maybe_unused]] uint8 _reserved         : 7;

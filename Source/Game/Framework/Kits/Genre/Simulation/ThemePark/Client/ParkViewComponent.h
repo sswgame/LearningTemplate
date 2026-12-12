@@ -167,11 +167,17 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
         hashed_string _selectSound{};
 
-        SW_TRANSIENT vector<GameObjectHandle> _listViewObject; ///< 세운 모습(걷을 목록)
-        SW_TRANSIENT vector<uint8>     _listRideShown;         ///< 배치 번호 → 모습을 세웠으면 SW_TRUE
-        SW_TRANSIENT MaterialTintCache _tintCache;             ///< 손님 · 평지 놀이기구 색(같은 색은 나눠 쓴다. 배치 키가 인스턴스다)
-        SW_TRANSIENT shared_ptr<MaterialInstance> _arrGuestLook[3];
-        SW_TRANSIENT uint32                       _shownRevision; ///< 모습을 세운 공원의 번호(0 이면 아직 — 열린 디렉터는 1 부터다)
-        SW_TRANSIENT int32                        _ridingCoaster; ///< 0 이상이면 그 코스터에 타고 있다
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listViewObject; ///< 세운 모습(걷을 목록)
+        PROPERTY( Transient )
+        vector<uint8> _listRideShown; ///< 배치 번호 → 모습을 세웠으면 SW_TRUE
+        PROPERTY( Transient )
+        MaterialTintCache _tintCache; ///< 손님 · 평지 놀이기구 색(같은 색은 나눠 쓴다. 배치 키가 인스턴스다)
+        PROPERTY( Transient )
+        shared_ptr<MaterialInstance> _arrGuestLook[3];
+        PROPERTY( Transient )
+        uint32 _shownRevision; ///< 모습을 세운 공원의 번호(0 이면 아직 — 열린 디렉터는 1 부터다)
+        PROPERTY( Transient )
+        int32 _ridingCoaster; ///< 0 이상이면 그 코스터에 타고 있다
     };
 } // namespace sw

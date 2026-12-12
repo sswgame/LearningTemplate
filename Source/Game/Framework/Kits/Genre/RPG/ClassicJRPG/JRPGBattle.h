@@ -335,12 +335,14 @@ namespace sw
         vector<JRPGCommand> _listCommand{}; ///< 멤버 인덱스마다의 명령
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _listDefending{}; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
-        SW_TRANSIENT NotificationBuffer<JRPGBattleEvent> _eventBuffer;
-        SW_TRANSIENT JRPGBattleRules                     _settings; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
-        const JRPGCatalog*                               _pCatalog;
-        const TimingJudge*                               _pJudge;
-        const IJRPGTimingInput*                          _pTimingInput;
-        JRPGParty*                                       _pParty;
+        PROPERTY( Transient )
+        NotificationBuffer<JRPGBattleEvent> _eventBuffer;
+        PROPERTY( Transient )
+        JRPGBattleRules         _settings; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
+        const JRPGCatalog*      _pCatalog;
+        const TimingJudge*      _pJudge;
+        const IJRPGTimingInput* _pTimingInput;
+        JRPGParty*              _pParty;
         PROPERTY( RuntimeState, Min = 0 )
         int64 _rewardExp{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

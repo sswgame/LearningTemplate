@@ -152,8 +152,10 @@ namespace sw
         bool validateInitialized( const utf8* pAction ) const;
 
     private:
-        SW_TRANSIENT WorldClockRules _settings;
-        SW_TRANSIENT NotificationBuffer<WorldClockEvent> _eventBuffer;
+        PROPERTY( Transient )
+        WorldClockRules _settings;
+        PROPERTY( Transient )
+        NotificationBuffer<WorldClockEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _day{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

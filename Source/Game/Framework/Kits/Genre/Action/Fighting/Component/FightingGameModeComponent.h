@@ -139,15 +139,19 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<FighterCatalog> _pCatalog;
-        SW_CODEC_STATE FightingMatch  _match; ///< 같은 캐릭터로 다시 연 대전에 읽는다(`valueInitialized`)
+        PROPERTY( CodecState )
+        FightingMatch _match; ///< 같은 캐릭터로 다시 연 대전에 읽는다(`valueInitialized`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
         PROPERTY( RuntimeState )
         GameRandom _random{};
         PROPERTY( RuntimeState )
         FightingCPUHand _arrCPUHand[FightingMatch::kPlayerCount]{};
-        SW_TRANSIENT vector<FightingEvent> _listEvent;
-        SW_TRANSIENT uint16                _queuedButtons;    ///< 다음 걸음이 쓸 버튼 누름 — 클라이언트 입력이라 싣지 않는다
-        SW_TRANSIENT uint8                 _commandDirection; ///< 마지막 입력 명령의 방향(넘패드) — 클라이언트 입력이라 싣지 않는다
+        PROPERTY( Transient )
+        vector<FightingEvent> _listEvent;
+        PROPERTY( Transient )
+        uint16 _queuedButtons; ///< 다음 걸음이 쓸 버튼 누름 — 클라이언트 입력이라 싣지 않는다
+        PROPERTY( Transient )
+        uint8 _commandDirection; ///< 마지막 입력 명령의 방향(넘패드) — 클라이언트 입력이라 싣지 않는다
     };
 } // namespace sw

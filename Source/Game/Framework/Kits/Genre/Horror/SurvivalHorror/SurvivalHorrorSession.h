@@ -218,15 +218,22 @@ namespace sw
         };
 
     private:
-        SW_CODEC_STATE unordered_set<hashed_string> _uniqueSeenMonster;
-        SW_CODEC_STATE unordered_set<hashed_string> _uniqueReadDocument;
-        SW_CODEC_STATE unordered_set<hashed_string> _uniqueClue;
-        SW_CODEC_STATE unordered_set<hashed_string> _uniqueSolvedPuzzle;
-        SW_CODEC_STATE unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
-        SW_CODEC_STATE vector<SequenceState> _listSequence;                 ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
+        PROPERTY( CodecState )
+        unordered_set<hashed_string> _uniqueSeenMonster;
+        PROPERTY( CodecState )
+        unordered_set<hashed_string> _uniqueReadDocument;
+        PROPERTY( CodecState )
+        unordered_set<hashed_string> _uniqueClue;
+        PROPERTY( CodecState )
+        unordered_set<hashed_string> _uniqueSolvedPuzzle;
+        PROPERTY( CodecState )
+        unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
+        PROPERTY( CodecState )
+        vector<SequenceState> _listSequence; ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorClueLink> _listClueLink{};
-        SW_TRANSIENT NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;
+        PROPERTY( Transient )
+        NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         hashed_string                _currentArea{};
         const SurvivalHorrorCatalog* _pCatalog;

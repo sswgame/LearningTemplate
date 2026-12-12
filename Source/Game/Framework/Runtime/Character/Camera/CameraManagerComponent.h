@@ -143,15 +143,22 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Cycle Role", Tooltip = "Role of the cameras the cycle key steps through" )
         CameraRole _cycleRole{ CameraRole::Custom };
 
-        SW_TRANSIENT GameObjectHandle                       _previousTarget; ///< 살아 있는 나가는 쪽(블렌드가 없던 때 바꿨을 때)
-        SW_TRANSIENT CameraPendingView                      _pendingView;
+        PROPERTY( Transient )
+        GameObjectHandle _previousTarget; ///< 살아 있는 나가는 쪽(블렌드가 없던 때 바꿨을 때)
+        PROPERTY( Transient )
+        CameraPendingView                                   _pendingView;
         MulticastDelegate<void( const CameraPendingView& )> _pendingViewMulticast;
-        SW_TRANSIENT uint64                                 _pendingViewID; ///< 지금 대기 뷰의 구독 id
-        SubscriptionList<>                                  _pendingViewSubscriptions;
-        SW_TRANSIENT CameraPoseBlender                      _blender;
-        SW_TRANSIENT CameraImpulseListener                  _impulseListener;
-        Subscription                                        _shakeSubscription; ///< 알림의 카메라 흔들림 요청 구독(플레이 동안)
-        SW_TRANSIENT float32                                _pendingDeltaTime;
-        SW_TRANSIENT uint8                                  _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
+        PROPERTY( Transient )
+        uint64             _pendingViewID; ///< 지금 대기 뷰의 구독 id
+        SubscriptionList<> _pendingViewSubscriptions;
+        PROPERTY( Transient )
+        CameraPoseBlender _blender;
+        PROPERTY( Transient )
+        CameraImpulseListener _impulseListener;
+        Subscription          _shakeSubscription; ///< 알림의 카메라 흔들림 요청 구독(플레이 동안)
+        PROPERTY( Transient )
+        float32 _pendingDeltaTime;
+        PROPERTY( Transient )
+        uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
     };
 } // namespace sw

@@ -129,8 +129,10 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
-        SW_CODEC_STATE AsymmetricHorrorMatch        _match;    ///< 같은 카탈로그 · 설정으로 `initialize` 한 새 판에 읽는다(`valueInitialized`)
-        SW_TRANSIENT vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
+        PROPERTY( CodecState )
+        AsymmetricHorrorMatch _match; ///< 같은 카탈로그 · 설정으로 `initialize` 한 새 판에 읽는다(`valueInitialized`)
+        PROPERTY( Transient )
+        vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )

@@ -88,10 +88,14 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
         SRGBColor _itemColor{};
 
-        SW_TRANSIENT PrefabViewBatch _trackViews;
-        SW_TRANSIENT PrefabViewBatch _kartViews;
-        SW_TRANSIENT PrefabViewBatch _itemViews;
-        SW_TRANSIENT unique_ptr<KartHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        PrefabViewBatch _trackViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _kartViews;
+        PROPERTY( Transient )
+        PrefabViewBatch _itemViews;
+        PROPERTY( Transient )
+        unique_ptr<KartHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     namespace

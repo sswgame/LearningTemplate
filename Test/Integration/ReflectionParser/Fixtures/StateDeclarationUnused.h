@@ -11,7 +11,8 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY()
-        int32              _value{ 0 };
-        SW_TRANSIENT int32 _cache{ 0 };
+        int32 _value{ 0 };
+        PROPERTY( Transient )
+        int32 _cache{ 0 };
     };
 } // namespace sw::fixture

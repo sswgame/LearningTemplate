@@ -107,7 +107,8 @@ namespace sw
 
     private:
         /** @brief 레지스트리 번호입니다. 등록되지 않았으면 kInvalidPrimitiveIndex 입니다. */
-        SW_TRANSIENT uint32 _primitiveIndex;
+        PROPERTY( Transient )
+        uint32 _primitiveIndex;
     };
 } // namespace sw
 

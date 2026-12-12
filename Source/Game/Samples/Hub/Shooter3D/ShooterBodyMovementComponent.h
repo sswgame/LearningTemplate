@@ -200,18 +200,22 @@ namespace sw
         PROPERTY( RuntimeState )
         float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 발(절대)
         PROPERTY( RuntimeState )
-        float3              _moveVelocity{ 0.0f, 0.0f, 0.0f }; ///< 지난 걸음의 수평 속도
-        SW_TRANSIENT float3 _displayOffset;                    ///< 그릴 때만 더하는 오프셋(예측 보정 녹이기)
+        float3 _moveVelocity{ 0.0f, 0.0f, 0.0f }; ///< 지난 걸음의 수평 속도
+        PROPERTY( Transient )
+        float3 _displayOffset; ///< 그릴 때만 더하는 오프셋(예측 보정 녹이기)
         PROPERTY( RuntimeState )
         float32 _verticalSpeed{ 0.0f };
         PROPERTY( RuntimeState )
         uint8 _teleportCount{ 0 }; ///< 순간 이동마다 오른다
         PROPERTY( RuntimeState )
-        uint8                  _bOnGround  : 1;
-        SW_TRANSIENT uint8     _bNetDriven : 1;
+        uint8 _bOnGround : 1;
+        PROPERTY( Transient )
+        uint8                  _bNetDriven : 1;
         [[maybe_unused]] uint8 _reserved   : 6;
-        SW_TRANSIENT atomic<uint32> _suspendCount; ///< 살아 있는 `suspend` 구독 수
-        SW_TRANSIENT IDAllocator<uint64> _suspensionIDAllocator;
-        SubscriptionList<>               _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        PROPERTY( Transient )
+        atomic<uint32> _suspendCount; ///< 살아 있는 `suspend` 구독 수
+        PROPERTY( Transient )
+        IDAllocator<uint64> _suspensionIDAllocator;
+        SubscriptionList<>  _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
 } // namespace sw
