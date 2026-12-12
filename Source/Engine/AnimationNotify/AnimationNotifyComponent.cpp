@@ -467,7 +467,7 @@ namespace sw
             return false;
         const float3  delta    = to - from;
         const float32 distance = delta.getLength();
-        if ( distance <= 1.0e-5f )
+        if ( distance <= MathUtil::kEpsilon )
             return false;
         const uint64 ignoreID = pOwner->getObjectID();
         if ( is2D() )

@@ -54,7 +54,7 @@ namespace sw
         {
             const float3  flatForward{ forward._x, 0.0f, forward._z };
             const float32 forwardLength = flatForward.getLength();
-            if ( forwardLength > 1.0e-5f && toTarget.dot( flatForward ) / ( distance * forwardLength ) < MathUtil::cos( _settings._sightHalfAngle ) )
+            if ( forwardLength > MathUtil::kEpsilon && toTarget.dot( flatForward ) / ( distance * forwardLength ) < MathUtil::cos( _settings._sightHalfAngle ) )
                 return false;
         }
         if ( pGrid == nullptr )

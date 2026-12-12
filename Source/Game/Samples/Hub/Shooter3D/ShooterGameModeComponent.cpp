@@ -92,7 +92,7 @@ namespace sw
                 const float32 length  = offset.getLength();
                 if ( length >= radius )
                     continue;
-                if ( length < 1.0e-5f )
+                if ( length < MathUtil::kEpsilon )
                 {
                     // 중심이 상자 안이면 가장 얕은 면으로 민다.
                     const float32 arrPush[4] = { local._x + half._x, half._x - local._x, local._z + half._z, half._z - local._z };
