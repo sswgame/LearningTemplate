@@ -32,9 +32,7 @@ namespace sw
             {
             }
 
-            SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-            void                shutdownSubsystem() override {}
-            const utf8*         getSubsystemName() const override { return kSubsystemName; }
+            const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         private:
             vector<Subscription> _listSubscription;

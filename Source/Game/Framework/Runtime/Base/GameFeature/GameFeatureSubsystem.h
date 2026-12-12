@@ -50,9 +50,7 @@ namespace sw
 
         GameFeatureSubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 게임 기능을 올립니다. 이름이 비었거나 이미 있으면 알리고 false 입니다. */
         [[nodiscard]] bool registerEntry( const GameFeatureRegistration* pRegistration );

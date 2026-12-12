@@ -42,8 +42,6 @@ namespace
             if ( _pDestroyed != nullptr )
                 *_pDestroyed = true;
         }
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "ScopeProbe"; }
         int32               getValue() const override { return 7; }
 
@@ -59,8 +57,6 @@ namespace
 
         uint32 _queuedCount{ 0 };
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "ScopeInstance"; }
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override
         {
@@ -74,8 +70,6 @@ namespace
     class ScopeHalfInstanceSubsystem final : public Subsystem
     {
     public:
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "ScopeHalfInstance"; }
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
     };
@@ -84,8 +78,6 @@ namespace
     class ScopeUndeclaredInstanceSubsystem final : public Subsystem
     {
     public:
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "ScopeUndeclaredInstance"; }
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
         const utf8*         findGameInstanceState() const override { return nullptr; }
@@ -97,8 +89,6 @@ namespace
     public:
         static constexpr SubsystemSimulationStateRequired kSimulationState{};
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
     };
     class ScopeUndeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
     {
@@ -141,8 +131,6 @@ namespace
             int32 getValue() const override { return 9; }
         };
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "ScopePartOwner"; }
         Part&               getPart() { return _part; }
 
@@ -160,8 +148,6 @@ namespace
     class ScopeCatalogOwnerSubsystem final : public Subsystem
     {
     public:
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "ScopeCatalogOwner"; }
         ScopeCatalog&       getCatalog() { return _catalog; }
 
@@ -204,8 +190,6 @@ namespace
     class ScopeRelaySubsystem final : public Subsystem
     {
     public:
-        SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return "ScopeRelay"; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
@@ -451,8 +435,6 @@ namespace
     public:
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "HostModuleProbe"; }
     };
 

@@ -88,9 +88,8 @@ namespace sw
     public:
         static constexpr const utf8* kSubsystemName = "ServerPoseOverlaySubsystem";
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override { shutdown(); } // 도는 읽기 태스크를 기다린다
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        void        shutdownSubsystem() override { shutdown(); } // 도는 읽기 태스크를 기다린다
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         ServerPoseOverlaySubsystem();
         ~ServerPoseOverlaySubsystem() override;

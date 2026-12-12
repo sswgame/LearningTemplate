@@ -29,9 +29,7 @@ namespace sw
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
         static constexpr const utf8* kSubsystemName      = "AnimationSkinSlotRegistrySubsystem";
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         SW_SUBSYSTEM_SLOT( AnimationSkinSlotRegistrySubsystem, Required );
     };

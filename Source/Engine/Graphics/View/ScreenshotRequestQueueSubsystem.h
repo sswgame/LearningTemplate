@@ -132,8 +132,6 @@ namespace sw
         ScreenshotRequestQueueSubsystem( const ScreenshotRequestQueueSubsystem& )            = delete;
         ScreenshotRequestQueueSubsystem& operator=( const ScreenshotRequestQueueSubsystem& ) = delete;
 
-        SubsystemInitResult        initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                       shutdownSubsystem() override {}
         const utf8*                getSubsystemName() const override { return kSubsystemName; }
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 

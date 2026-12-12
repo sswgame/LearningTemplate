@@ -103,9 +103,7 @@ namespace sw
     public:
         static constexpr const utf8* kSubsystemName = TPart::kModulePartName;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 공개할 구현입니다(`ModuleSubsystemRegistration::publishOne`). */
         TPart& getPublishedPart() { return _part; }

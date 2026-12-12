@@ -100,7 +100,6 @@ namespace sw
 
         /** @brief 엔진의 언어 관리자로 섭니다 — 이 뒤로 언어를 바꾸면 엔진의 에셋 조건(`locale` 축)이 따라간다. */
         SubsystemInitResult initializeSubsystem() override;
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*         findGameInstanceState() const override;

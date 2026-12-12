@@ -1127,9 +1127,8 @@ namespace sw
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "NetSecurity";
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override { _provider.retire(); }
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        void        shutdownSubsystem() override { _provider.retire(); }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 공개할 제공자입니다(`ModuleSubsystemRegistration` 이 `INetSecurityProvider` 로 공개한다). 이 서브시스템과 수명이 같습니다. */
         OpenSSLNetSecurityProvider& getPublishedPart() { return _provider; }

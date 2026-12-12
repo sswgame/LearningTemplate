@@ -172,9 +172,7 @@ namespace sw
 
         DebugHUDRegistrySubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 섹션을 올립니다. 이름이 비었거나 · 예약어거나 · 이미 있거나 · 줄 본문과 그리기가 둘 다 없으면 false 입니다. */
         [[nodiscard]] bool registerEntry( const DebugHUDSectionRegistration* pRegistration );

@@ -49,7 +49,6 @@ namespace sw
         RigNodeRegistrySubsystem();
 
         SubsystemInitResult initializeSubsystem() override { return _bEngineNodesRegistered == SW_TRUE ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /**

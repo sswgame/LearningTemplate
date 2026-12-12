@@ -40,7 +40,6 @@ namespace sw
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIClipboardSubsystem>()`, 게임은 `game::getSubsystem<UIClipboardSubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "UIClipboard";
-        SubsystemInitResult          initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                         shutdownSubsystem() override { _text.clear(); }
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
 

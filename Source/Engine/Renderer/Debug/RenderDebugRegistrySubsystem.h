@@ -170,9 +170,7 @@ namespace sw
         /** @brief HUD 가 통계를 한 번 원하면 렌더러가 이만큼의 프레임 동안 센다(HUD 는 4 Hz 로 다시 원한다). */
         static constexpr uint32 kStatsWantedFrames = 60;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         RenderDebugRegistrySubsystem()                                                 = default;
         ~RenderDebugRegistrySubsystem() override                                       = default;

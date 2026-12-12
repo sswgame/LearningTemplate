@@ -122,8 +122,6 @@ namespace
 
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "InstanceStateProbe"; }
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override
@@ -150,8 +148,6 @@ namespace
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "RejectingStateProbe"; }
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override

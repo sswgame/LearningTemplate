@@ -81,7 +81,6 @@ namespace sw
         static constexpr const utf8* kSubsystemName          = "AssetLoadProfilerSubsystem";
 
         SubsystemInitResult initializeSubsystem() override;
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         AssetLoadProfilerSubsystem();

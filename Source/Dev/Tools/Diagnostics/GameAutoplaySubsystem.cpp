@@ -66,8 +66,6 @@ namespace sw
     public:
         static constexpr const utf8* kSubsystemName = "GameAutoplaySubsystem";
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
         IGameAutoplayQuery& getQuery() { return _query; }
 

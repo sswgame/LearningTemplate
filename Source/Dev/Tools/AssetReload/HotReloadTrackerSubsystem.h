@@ -99,9 +99,7 @@ namespace sw
         HotReloadTrackerSubsystem( const HotReloadTrackerSubsystem& )            = delete;
         HotReloadTrackerSubsystem& operator=( const HotReloadTrackerSubsystem& ) = delete;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 리로드 하나의 결과를 적습니다. `NotTracked` 는 맡은 곳이 없다는 정상 결과라 적지 않습니다.

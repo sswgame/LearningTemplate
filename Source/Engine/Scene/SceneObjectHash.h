@@ -143,11 +143,9 @@ namespace sw
         /** @brief 이름 붙은 줄의 이름이 맞는지 봅니다(`[a-z0-9_.-]`, 1 ~ 32 자, 씬 줄의 이름 `scene` 은 쓸 수 없다). 명령 인자 · 로그 줄에 그대로 실려 공백이 없어야 한다. */
         [[nodiscard]] static bool isValidChannelName( string_view name );
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
-        void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*         findGameInstanceState() const override;
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8* findGameInstanceState() const override;
 
         /** @brief 담을 틱 수를 정합니다(0 이면 끄고 비웁니다). */
         void   setCapacity( uint32 capacity );

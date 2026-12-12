@@ -304,7 +304,6 @@ namespace sw
                     CrashInjector::crash( static_cast<CrashInjectionKind>( static_cast<int32>( gv_crashTest ) ) );
                 return SubsystemInitResult::Succeeded;
             }
-            void                    shutdownSubsystem() override {}
             const utf8*             getSubsystemName() const override { return kSubsystemName; }
             span<const utf8* const> getSubsystemDependencies() const override
             {

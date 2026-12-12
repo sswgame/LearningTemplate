@@ -660,8 +660,6 @@ namespace sw
         {
         }
 
-        SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {

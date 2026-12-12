@@ -186,10 +186,8 @@ namespace sw
         {
         }
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
-        void                resetGameInstanceState( GameInstanceBoundary boundary ) override
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void        resetGameInstanceState( GameInstanceBoundary boundary ) override
         {
             if ( boundary == GameInstanceBoundary::Starting )
                 ActionTrace::clear(); // 기록은 게임이 끝난 뒤에 읽는다

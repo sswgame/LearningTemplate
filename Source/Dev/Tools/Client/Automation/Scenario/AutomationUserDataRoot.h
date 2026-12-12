@@ -86,7 +86,6 @@ namespace sw
         static constexpr const utf8* kSubsystemName = "AutomationUserDataSubsystem";
 
         SubsystemInitResult initializeSubsystem() override;
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 정한 뿌리입니다(시나리오 실행이 아니거나 OS 폴더를 그대로 쓰면 빈 글). */

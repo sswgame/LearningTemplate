@@ -55,7 +55,6 @@ namespace sw
         AutomationSessionSubsystem( const AutomationSessionSubsystem& )            = delete;
         AutomationSessionSubsystem& operator=( const AutomationSessionSubsystem& ) = delete;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         /** @brief 지금 단계의 실행기와 체인을 비웁니다(엔진 서비스를 빌려 쓰는 것이 엔진보다 먼저 사라지게). 시작하지 않았으면 아무것도 하지 않습니다. */
         void        shutdownSubsystem() override;
         const utf8* getSubsystemName() const override { return kSubsystemName; }

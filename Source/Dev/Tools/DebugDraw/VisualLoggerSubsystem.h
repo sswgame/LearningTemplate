@@ -82,11 +82,9 @@ namespace sw
 
         VisualLoggerSubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
-        void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*         findGameInstanceState() const override;
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8* findGameInstanceState() const override;
 
         /** @brief 기록을 켜고 끕니다. 끄면 이미 쌓인 기록은 그대로 둔다. */
         void setEnabled( bool bEnabled );

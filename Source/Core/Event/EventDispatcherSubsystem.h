@@ -58,11 +58,9 @@ namespace sw
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
         static constexpr const utf8* kSubsystemName = "Event";
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
-        void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*         findGameInstanceState() const override;
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8* findGameInstanceState() const override;
 
         /** @brief 버스와 큐 락, 더블 버퍼 아레나를 준비합니다. */
         EventDispatcherSubsystem();

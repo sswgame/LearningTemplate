@@ -81,9 +81,7 @@ namespace sw
         void                       notifyModuleImagesChanged() { _moduleImagesChanged.broadcast(); }
 
         // Subsystem — 세울 것이 없다(자식 범위는 매단 범위가 소유한다).
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 매단 자식이 공개한 칸만 보는 조회 창구입니다(게임 모듈 범위의 부모 — `GameHostLoop::fillModuleSubsystemScope`). 수명은 이 서브시스템과 같다. */
         const ISubsystemLocator& getMountedLocator() const { return _mountedLocator; }

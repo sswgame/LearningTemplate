@@ -54,8 +54,6 @@ namespace sw::engine_registration_test
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
         static constexpr const utf8* kSubsystemName      = findOrderedName( TID );
 
-        SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
@@ -83,8 +81,6 @@ namespace sw::engine_registration_test
     public:
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return "SlotProbe"; }
 
         SW_SUBSYSTEM_SLOT( SlotProbeSubsystem, Required );
@@ -110,7 +106,6 @@ namespace sw::engine_registration_test
             (void)engine::getSubsystem<SlotProbeSubsystem>();
             return SubsystemInitResult::Succeeded;
         }
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return _pName; }
         span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
 

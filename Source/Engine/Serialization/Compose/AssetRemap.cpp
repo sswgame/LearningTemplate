@@ -71,9 +71,7 @@ namespace sw
         {
         }
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 든 표입니다. */
         AssetRemapInternal::State& getState() { return _state; }

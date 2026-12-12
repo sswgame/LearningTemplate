@@ -65,7 +65,6 @@ namespace sw
         static void removeNames( DeclaredNameSet& inoutAdded );
 
         SubsystemInitResult     initializeSubsystem() override;
-        void                    shutdownSubsystem() override {}
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
     };

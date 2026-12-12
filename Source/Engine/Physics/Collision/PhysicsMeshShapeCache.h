@@ -95,9 +95,7 @@ namespace sw
         ~PhysicsMeshShapeTableSubsystem() override;
 
         // Subsystem — 세울 것이 없다(처음 요청한 경로부터 채운다).
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 메시 캐시가 찾는 자리(`IMeshDerivedCache`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         IMeshDerivedCache& getMeshDerivedCache() { return _meshDerivedCache; }
