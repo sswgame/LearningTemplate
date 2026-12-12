@@ -108,6 +108,36 @@ namespace sw
                 return XMLFields::readProperties<TDef>( node, context, listHandRead );
             }
         }
+        /**
+         * @brief 문맥만 받는 공용 읽기 @p read( ValidationContext& ) 를 빈 문맥에 돌리고, 남은 결과를 @p source 의 경로(원문이 있으면 줄)를 단 @p node 의 오류로 @p context 에 옮깁니다. @p read 의 결과를 돌려줍니다.
+         * @details 문맥 하나에 여러 파일의 결과를 모으는 읽기(외형 데이터)가 쓴다. 옮기기는 `XMLSourceText::addIssues` 이고 결과는 모두 오류가 된다.
+         *          문맥의 출처 이름을 바꾸지 않으므로 손으로 적는 오류(`"%#: …", 경로`)와 글 꼴이 같고, 출처 이름을 보지 않는 `joinMessages` 에도 파일 이름이 남는다.
+         */
+        template <typename TRead>
+        [[nodiscard]] static bool relayIssues( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, TRead&& read )
+        {
+            return relayIssuesErased( source, node, context, static_cast<void*>( &read ), []( void* pRead, ValidationContext& issues ) -> bool
+            { return ( *static_cast<std::remove_reference_t<TRead>*>( pRead ) )( issues ); } );
+        }
+        /** @brief `readDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} )
+        {
+            PropertyReadResult<TDef> result{};
+            (void)relayIssues( source, node, context, [&]( ValidationContext& issues )
+            {
+                result = readDef<TDef>( node, issues, listHandRead );
+                return result._bValid;
+            } ); // 성공 여부는 result 에 있다
+            return result;
+        }
+        /** @brief `XMLFields::overlayProperties`(적지 않은 칸은 @p inoutDef 의 지금 값을 둔다)의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
+        template <typename TDef>
+        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, const XMLSourceText& source, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} )
+        {
+            return relayIssues( source, node, context, [&]( ValidationContext& issues )
+            { return XMLFields::overlayProperties( node, inoutDef, issues, listHandRead ); } );
+        }
 
         /** @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류나 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다). */
         template <typename TDef>
@@ -123,6 +153,53 @@ namespace sw
         [[nodiscard]] static bool addUnique( const TDef& def, ValidationContext& context, GameCatalog<TDef, TBase, TKeyMember>& outCatalog )
         {
             return isAdded( outCatalog.tryAdd( def ), context );
+        }
+        /** @brief `addUnique` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단 @p node 의 오류다. */
+        template <typename TDef, typename TBase, auto TKeyMember>
+        [[nodiscard]] static bool addUnique( const TDef& def, const XMLNode& node, const XMLSourceText& source, ValidationContext& context, GameCatalog<TDef, TBase, TKeyMember>& outCatalog )
+        {
+            return relayIssues( source, node, context, [&]( ValidationContext& issues )
+            { return addUnique( def, issues, outCatalog ); } );
+        }
+        /**
+         * @brief 여러 파일이 한 카탈로그에 더하는 곳의 `addUnique` 입니다. 겹친 id 오류에 먼저 정의한 정의의 출처 칸 @p TOriginMember(파일 이름)를 함께 적는다.
+         * @details 오류 글에 적힌 새 파일만으로는 어느 파일과 겹쳤는지 모른다. 데이터 작성자가 두 파일을 다 찾게 한다.
+         * @code
+         *     (void)GameDataXML::addUnique<&CharacterAppearanceDef::_source>( def, node, XMLSourceText{ sourceName, {} }, context, _presetCatalog );
+         * @endcode
+         */
+        template <auto TOriginMember, typename TDef, typename TBase, auto TKeyMember>
+        [[nodiscard]] static bool addUnique( const TDef& def, const XMLNode& node, const XMLSourceText& source, ValidationContext& context, GameCatalog<TDef, TBase, TKeyMember>& outCatalog )
+        {
+            return relayIssues( source, node, context, [&]( ValidationContext& issues )
+            {
+                const expected<int32> added = outCatalog.tryAdd( def );
+                if ( added.has_value() )
+                    return true;
+                const TDef* const pFirst = outCatalog.find( outCatalog.getKey( def ) );
+                reportAddFailed( issues, added.error(), pFirst != nullptr ? string_view( ( pFirst->*TOriginMember ).c_str() ) : string_view{} );
+                return false;
+            } );
+        }
+        /**
+         * @brief 정의 하나에 든 자식 목록 @p outList 에 원소를 더합니다. 키는 @p TKeyMember 칸이고, `nullptr` 면 원소 자체(이름 목록)입니다.
+         *        키가 비었거나 이미 있으면 더하지 않고 @p node 의 오류(`GameDataXML.EmptyID` · `GameDataXML.DuplicateID`)를 적고 false 입니다.
+         * @details 목록은 리플렉션 vector 칸이거나 다른 형식이 vector 로 받는 값(지글 묶음 · 주름 표 · 견본 색)이라 `GameCatalog` 로 바꾸지 않는다(맵을 함께 들면 받는 쪽이 vector 를 다시 지어야 한다).
+         *          오류 글에는 원소 이름과 주인 id(@p ownerID)를 단다. 한 파일에 같은 원소가 여러 주인 아래 있어 키만으로는 어디인지 모른다.
+         */
+        template <auto TKeyMember, typename TEntry>
+        [[nodiscard]] static bool addUnique( const TEntry& entry, const XMLNode& node, const XMLSourceText& source, ValidationContext& context, vector<TEntry>& outList, string_view ownerID )
+        {
+            const auto& key       = getEntryKey<TKeyMember>( entry );
+            const bool  bRepeated = VectorUtil::containsIf( outList, [&]( const TEntry& other )
+             { return getEntryKey<TKeyMember>( other ) == key; } );
+            if ( key.empty() || bRepeated )
+            {
+                reportEntryAddFailed( source, node, context, key.c_str(), ownerID );
+                return false;
+            }
+            outList.push_back( entry );
+            return true;
         }
         /** @brief 카탈로그의 더하기 API(`addFighter` 처럼 더하기 전후에 일을 하는 것)의 결과를 판정합니다. 더하지 못했으면 @p context 에 까닭을 오류로 적고 false 입니다. */
         [[nodiscard]] static bool isAdded( const expected<int32>& added, ValidationContext& context )
@@ -207,10 +284,25 @@ namespace sw
         /**
          * @brief 카탈로그에 더하지 못한 까닭(`GameCatalog::tryAdd` 의 오류 꼴)을 @p context 에 오류로 적습니다(`GameDataXML.DuplicateID` · `GameDataXML.EmptyID`).
          * @details `GameCatalog` 가 아닌 표로 같은 판정을 하는 카탈로그(`AbilityCatalog`)도 이것으로 적는다. 템플릿 밖에 두어 이 헤더가 검사 문맥 헤더를 끌어오지 않게 한다.
+         *          @p firstSource 가 있으면 겹친 id 오류에 먼저 정의한 파일 이름을 단다.
          */
-        static void reportAddFailed( ValidationContext& context, const Error& error );
+        static void reportAddFailed( ValidationContext& context, const Error& error, string_view firstSource = {} );
 
     private:
+        /** @brief `relayIssues` 의 몸통입니다. 검사 문맥을 만드는 일을 .cpp 에 두어 이 헤더가 검사 문맥 헤더를 끌어오지 않게 한다. */
+        static bool relayIssuesErased( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, void* pRead, bool ( *pfnRead )( void*, ValidationContext& ) );
+        /** @brief 자식 목록에 더하지 못한 까닭(빈 키 · 겹친 키 @p key)을 @p node 의 오류로 적습니다. */
+        static void reportEntryAddFailed( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, string_view key, string_view ownerID );
+        /** @brief 자식 목록 원소의 키입니다. @p TKeyMember 가 `nullptr` 면 원소 자체다. */
+        template <auto TKeyMember, typename TEntry>
+        static const auto& getEntryKey( const TEntry& entry )
+        {
+            if constexpr ( std::is_member_object_pointer_v<decltype( TKeyMember )> )
+                return entry.*TKeyMember;
+            else
+                return entry;
+        }
+
         template <typename TLoader, typename TResult>
         struct RootCall
         {

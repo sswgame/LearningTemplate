@@ -26,13 +26,13 @@ namespace sw
             template <typename TParams>
             static TParams readActionParams( const XMLNode& node, ValidationContext& context, string_view sourceName, std::initializer_list<string_view> listHandRead = {} )
             {
-                TParams params = GameDataXML::readDef<TParams>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), listHandRead )._value;
+                TParams params = GameDataXML::readDef<TParams>( node, XMLSourceText{ sourceName, {} }, context, listHandRead )._value;
                 return params;
             }
 
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
             {
-                AppearanceRuleWhenParams params = GameDataXML::readDef<AppearanceRuleWhenParams>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "bodyShape", "bodyType" } )._value; // 오류는 보고서에 쌓인다
+                AppearanceRuleWhenParams params = GameDataXML::readDef<AppearanceRuleWhenParams>( node, XMLSourceText{ sourceName, {} }, context, { "bodyShape", "bodyType" } )._value; // 오류는 보고서에 쌓인다
                 outCondition._bNegate           = params._bNot ? SW_TRUE : SW_FALSE;
                 outCondition._target            = params._target;                    // 태그 조건에서만 쓰는 선택 이름
                 const utf8* pBodyShape          = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
@@ -292,7 +292,7 @@ namespace sw
 
             bool readRule( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) )._value;
+                AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, XMLSourceText{ _sourceName, {} }, context )._value;
                 if ( rule._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 using Internal                         = AppearanceRuleInternal;
@@ -312,7 +312,7 @@ namespace sw
                 (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ _sourceName, {} } );
                 if ( rule._listAction.empty() )
                     context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", _sourceName, rule._id.c_str() );
-                (void)GameDataXML::addUnique( rule, AppearanceXMLUtil::SourceScope( context, _sourceName ), _catalog._ruleCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                (void)GameDataXML::addUnique( rule, node, XMLSourceText{ _sourceName, {} }, context, _catalog._ruleCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };

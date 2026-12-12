@@ -55,7 +55,7 @@ namespace sw
                 // 기본값은 종류마다 꼴이 달라 readParameter 가 손으로 읽는다.
                 const auto read = [&]( auto& params )
                 {
-                    params             = GameDataXML::readDef<std::decay_t<decltype( params )>>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "default" } )._value; // 오류는 보고서에 쌓인다
+                    params             = GameDataXML::readDef<std::decay_t<decltype( params )>>( node, XMLSourceText{ sourceName, {} }, context, { "default" } )._value; // 오류는 보고서에 쌓인다
                     outParam._name     = params._name;
                     outParam._category = params._category;
                     outParam._symmetry = params._symmetry;
@@ -99,7 +99,7 @@ namespace sw
                 CustomizationDriveDef drive;
                 drive._from = inoutParam._min;
                 drive._to   = inoutParam._max;
-                if ( XMLFields::overlayProperties( node, drive, AppearanceXMLUtil::SourceScope( context, sourceName ), { "include", "exclude" } ) == false )
+                if ( GameDataXML::overlayProperties( node, drive, XMLSourceText{ sourceName, {} }, context, { "include", "exclude" } ) == false )
                     return;
                 AppearanceXMLUtil::readNameList( node, "include", drive._listInclude, context );
                 AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude, context );
@@ -127,7 +127,7 @@ namespace sw
 
             static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName, const hashed_string& schemaID )
             {
-                CustomizationOptionParams params = GameDataXML::readDef<CustomizationOptionParams>( node, AppearanceXMLUtil::SourceScope( context, sourceName ) )._value; // 오류는 보고서에 쌓인다
+                CustomizationOptionParams params = GameDataXML::readDef<CustomizationOptionParams>( node, XMLSourceText{ sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
                 CustomizationOptionDef    option;
                 option._name               = params._name;
                 option._visual             = params._visual;
@@ -154,7 +154,7 @@ namespace sw
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName )
             {
                 CustomizationConditionDef    condition;
-                CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "options" } )._value; // 구간은 대상을 안 뒤에 다시 읽는다
+                CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, XMLSourceText{ sourceName, {} }, context, { "options" } )._value; // 구간은 대상을 안 뒤에 다시 읽는다
                 condition._parameter                = params._parameter;
                 AppearanceXMLUtil::readNameList( node, "options", condition._listOption, context );
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
@@ -280,13 +280,11 @@ namespace sw
                     AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, name, context, _source._path );
                     float4 color{};
                     AppearanceXMLUtil::readAttribute( node, "color", Requirement::Required, color, context, _source._path );
-                    if ( VectorUtil::contains( _palette._listSwatchName, name ) )
-                    {
-                        context.addError( "Appearance.IDDuplicate", "%#: palette '%#' repeats swatch '%#'", _source._path, _palette._id.c_str(), name.c_str() );
-                        return true;
-                    }
-                    _palette._listSwatchName.push_back( name );
-                    _palette._listSwatch.push_back( color );
+                    if ( name.empty() )
+                        return true; // 빠진 이름은 위 읽기가 보고서에 남겼다
+                    // 색 목록은 이름 목록과 순서가 같다. 이름을 더했을 때만 색을 더한다.
+                    if ( GameDataXML::addUnique<nullptr>( name, node, _source, context, _palette._listSwatchName, _palette._id.c_str() ) )
+                        _palette._listSwatch.push_back( color );
                     return true;
                 }
             };
@@ -310,7 +308,7 @@ namespace sw
                     context.addError( "Appearance.PaletteInvalid", "%#: palette '%#' needs at least one <Swatch>", source._path, palette._id.c_str() );
                     return;
                 }
-                (void)GameDataXML::addUnique( palette, AppearanceXMLUtil::SourceScope( context, source._path ), inoutPaletteCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                (void)GameDataXML::addUnique( palette, node, source, context, inoutPaletteCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
             }
 
             /** @brief 판 올림 단계 묶음의 단계 원소를 읽는 쪽입니다. 이름 없는 단계는 오류가 남았으므로 더하지 않는다. */
@@ -519,7 +517,7 @@ namespace sw
             }
             bool readSchema( const XMLNode& node, ValidationContext& context )
             {
-                CustomizationSchemaDef schema = GameDataXML::readDef<CustomizationSchemaDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value;
+                CustomizationSchemaDef schema = GameDataXML::readDef<CustomizationSchemaDef>( node, _source, context )._value;
                 if ( schema._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 // 원소 이름이 매개변수 종류라 표로 두지 않는다. 열거에 종류를 더하면 읽기가 따라온다.
@@ -615,7 +613,8 @@ namespace sw
                 }
                 param._listSwatch = pPalette->_listSwatch;
             }
-            (void)GameDataXML::addUnique( schema, AppearanceXMLUtil::SourceScope( context, source._path ), _schemaCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+            // 겹친 id 는 더하지 않고 오류로 남는다. 스키마 원소는 여기서 모르므로 줄 없이 경로만 단다.
+            (void)GameDataXML::addUnique( schema, root, XMLSourceText{ source._path, {} }, context, _schemaCatalog );
         }
         return context.getIssues().size() == errorCountBefore;
     }

@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/TagID.h"
@@ -14,12 +13,11 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 
-#include "Foundation/Reflection/ReflectionValidation.h"
-
 namespace sw
 {
     struct AppearancePlacement;
 
+    class ValidationContext;
     class TagContainer;
     class XMLNode;
     enum class Requirement : uint8;
@@ -30,34 +28,6 @@ namespace sw
      */
     struct SW_GAME_API AppearanceXMLUtil
     {
-        /**
-         * @brief 식 하나가 끝날 때까지 문맥의 출처 이름을 이 파일로 두는 임시 값입니다. 공용 읽기의 문맥 인자 자리에 넘깁니다.
-         * @details 외형 문맥 하나가 여러 파일을 모은다. 손으로 적는 오류는 글 머리에 파일 이름을 적지만, 공용 읽기(`GameDataXML::readDef` · `addUnique` · `XMLFields::overlayProperties`)는
-         *          출처 이름을 문맥에서 받는다. 그래서 공용 읽기를 부르는 동안만 출처 이름을 바꾼다. 문맥 전체에 걸면 손으로 적은 글에 파일 이름이 두 번 붙는다.
-         * @code
-         *     auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, AppearanceXMLUtil::SourceScope( context, sourceName ) );
-         * @endcode
-         */
-        class SourceScope
-        {
-        public:
-            SourceScope( ValidationContext& context, string_view sourceName )
-                : _context{ context }
-                , _previousLabel{ context.getSourceLabel() }
-            {
-                _context.setSource( 0, sourceName );
-            }
-            ~SourceScope() { _context.setSource( 0, _previousLabel ); }
-            SourceScope( const SourceScope& )            = delete;
-            SourceScope& operator=( const SourceScope& ) = delete;
-
-            operator ValidationContext&() const { return _context; }
-
-        private:
-            ValidationContext& _context;
-            string             _previousLabel;
-        };
-
         /** @brief 테이블에 없는 속성마다 오류를 추가합니다. 모두 아는 속성이면 true 입니다. */
         template <size_t Count>
         static bool reportUnknownAttributes( const XMLNode& node, const utf8* const ( &arrKnown )[Count], ValidationContext& context, string_view sourceName )

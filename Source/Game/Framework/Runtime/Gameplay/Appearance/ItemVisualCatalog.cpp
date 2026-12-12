@@ -100,7 +100,7 @@ namespace sw
             /** @brief 머티리얼 값 원소(`<Material name value part section>`) 하나를 읽습니다. 값은 스칼라 · 벡터 네 모양이다(`readShaderValue`). */
             static AppearanceMaterialValueDef readMaterialValue( const XMLNode& node, ValidationContext& context, string_view sourceName )
             {
-                AppearanceMaterialValueDef value = GameDataXML::readDef<AppearanceMaterialValueDef>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "value" } )._value;
+                AppearanceMaterialValueDef value = GameDataXML::readDef<AppearanceMaterialValueDef>( node, XMLSourceText{ sourceName, {} }, context, { "value" } )._value;
                 AppearanceXMLUtil::readShaderValue( node, "value", value._value, context, sourceName );
                 return value;
             }
@@ -109,7 +109,7 @@ namespace sw
             static void readSection( const XMLNode& node, vector<AppearanceSectionDef>& inoutListSection, ValidationContext& context, string_view sourceName, const hashed_string& visualID,
                                      const hashed_string& partName )
             {
-                auto [section, bSectionRead] = GameDataXML::readDef<AppearanceSectionDef>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "groups" } );
+                auto [section, bSectionRead] = GameDataXML::readDef<AppearanceSectionDef>( node, XMLSourceText{ sourceName, {} }, context, { "groups" } );
                 if ( bSectionRead == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
                 AppearanceXMLUtil::readNameList( node, "groups", section._listGroup, context );
@@ -198,7 +198,7 @@ namespace sw
 
                 bool readVariant( const XMLNode& node, ValidationContext& context )
                 {
-                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value; // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
+                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context )._value; // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
                     reportMisplacedAssetAttributes( node, variant, _part._kind, context, _source._path, _visualID );
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     variant._asset = pickAsset( _part._kind, variant );
@@ -212,7 +212,7 @@ namespace sw
                 }
                 bool readMaterialVariant( const XMLNode& node, ValidationContext& context )
                 {
-                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value;
+                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context )._value;
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
                     const bool bHasAsset = variant._meshAsset.empty() == false || variant._prefabAsset.empty() == false || variant._spriteAsset.empty() == false;
@@ -237,7 +237,7 @@ namespace sw
                 }
                 bool readMorph( const XMLNode& node, ValidationContext& context )
                 {
-                    _part._listMorph.push_back( GameDataXML::readDef<AppearanceMorphDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value );
+                    _part._listMorph.push_back( GameDataXML::readDef<AppearanceMorphDef>( node, _source, context )._value );
                     return true;
                 }
                 bool readMaterial( const XMLNode& node, ValidationContext& context )
@@ -247,7 +247,7 @@ namespace sw
                 }
                 bool readChannelMaterial( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [channelMaterial, bChannelMaterialRead] = GameDataXML::readDef<AppearanceChannelMaterialDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) );
+                    auto [channelMaterial, bChannelMaterialRead] = GameDataXML::readDef<AppearanceChannelMaterialDef>( node, _source, context );
                     if ( bChannelMaterialRead == false )
                         return true; // 빠진 칸은 위 읽기가 보고서에 남겼다
                     if ( channelMaterial._channelMax <= channelMaterial._channelMin )
@@ -382,7 +382,7 @@ namespace sw
                 bool readPart( const XMLNode& node, ValidationContext& context )
                 {
                     // 에셋은 종류가 속성을 정하고, 배치 · 충격 · 깃발은 적었는지가 기본값을 가른다.
-                    auto [part, bPartRead] = GameDataXML::readDef<AppearancePartDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ), { "socket", "offset", "rotation", "deforms", "breakable", "impulse" } );
+                    auto [part, bPartRead] = GameDataXML::readDef<AppearancePartDef>( node, _source, context, { "socket", "offset", "rotation", "deforms", "breakable", "impulse" } );
                     if ( bPartRead == false )
                         return true;
                     if ( part._name.empty() || _visual.findPart( part._name ) != nullptr )
@@ -492,7 +492,7 @@ namespace sw
 
                 bool readDamageStage( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [stage, bStageRead] = GameDataXML::readDef<AppearanceDamageStageDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) );
+                    auto [stage, bStageRead] = GameDataXML::readDef<AppearanceDamageStageDef>( node, _source, context );
                     if ( bStageRead == false )
                         return true;
                     const float32 previous            = _visual._listDamageStage.empty() ? 0.0f : _visual._listDamageStage.back()._threshold;
@@ -517,13 +517,9 @@ namespace sw
                 /** @brief 몸 채널 층(`<BodyChannel name value priority blend/>`)을 읽습니다. 같은 채널을 두 번 적으면 오류입니다(어느 층이 이기는지 모호하다). */
                 bool readBodyChannel( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) );
-                    if ( bLayerRead == false )
-                        return true;
-                    if ( VectorUtil::containsBy<&BodyChannelLayerDef::_name>( _visual._listBodyChannel, layer._name ) )
-                        context.addError( "Appearance.BodyChannelRepeated", "%#: visual '%#' repeats body channel '%#'", _source._path, _visual._id.c_str(), layer._name.c_str() );
-                    else
-                        _visual._listBodyChannel.push_back( layer );
+                    auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, _source, context );
+                    if ( bLayerRead )
+                        (void)GameDataXML::addUnique<&BodyChannelLayerDef::_name>( layer, node, _source, context, _visual._listBodyChannel, _visual._id.c_str() ); // 겹친 채널은 오류로 남는다
                     return true;
                 }
 
@@ -545,7 +541,7 @@ namespace sw
             static void readVisual( const XMLNode& node, ItemVisualDef& outVisual, ValidationContext& context, const XMLSourceText& source )
             {
                 // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
-                (void)XMLFields::overlayProperties( node, outVisual, AppearanceXMLUtil::SourceScope( context, source._path ), { "id", "tags" } );
+                (void)GameDataXML::overlayProperties( node, outVisual, source, context, { "id", "tags" } );
                 AppearanceXMLUtil::readTags( node, "tags", outVisual._tags, context, source._path );
                 // 부품을 먼저 모두 읽는다(표 순서). 상태와 피해 단계가 파일 안의 순서와 상관없이 부품을 가리킬 수 있게 하기 위해서다.
                 using Element                          = XMLCatalogElement<VisualReader>;
@@ -667,7 +663,7 @@ namespace sw
                 if ( visual._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 ItemVisualInternal::readVisual( node, visual, context, _source );
-                (void)GameDataXML::addUnique( visual, AppearanceXMLUtil::SourceScope( context, _source._path ), _catalog._visualCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                (void)GameDataXML::addUnique( visual, node, _source, context, _catalog._visualCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };

@@ -86,15 +86,7 @@ namespace sw
                     context.addError( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option(s) / color(s)", sourceName, inoutDef._id.c_str(), value._parameter.c_str() );
                     return;
                 }
-                for ( CharacterAppearanceValueDef& existing : inoutDef._listValue )
-                {
-                    if ( existing._parameter == value._parameter )
-                    {
-                        context.addError( "Appearance.PresetValueRepeated", "%#: preset '%#' sets '%#' twice", sourceName, inoutDef._id.c_str(), value._parameter.c_str() );
-                        return;
-                    }
-                }
-                inoutDef._listValue.push_back( value );
+                (void)GameDataXML::addUnique<&CharacterAppearanceValueDef::_parameter>( value, node, XMLSourceText{ sourceName, {} }, context, inoutDef._listValue, inoutDef._id.c_str() ); // 두 번 적은 값은 오류로 남는다
             }
 
             static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, string_view sourceName, const hashed_string& presetID )
@@ -210,21 +202,13 @@ namespace sw
                     context.addError( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", sourceName, inoutDef._id.c_str() );
                     return;
                 }
-                for ( const CharacterAppearanceSlotDef& existing : inoutDef._listSlot )
-                {
-                    if ( existing._slot == slot._slot )
-                    {
-                        context.addError( "Appearance.EquipmentSlotRepeated", "%#: preset '%#' equips slot '%#' twice", sourceName, inoutDef._id.c_str(), slot._slot.c_str() );
-                        return;
-                    }
-                }
-                inoutDef._listSlot.push_back( slot );
+                (void)GameDataXML::addUnique<&CharacterAppearanceSlotDef::_slot>( slot, node, XMLSourceText{ sourceName, {} }, context, inoutDef._listSlot, inoutDef._id.c_str() ); // 두 번 채운 슬롯은 오류로 남는다
             }
 
             static void readPreset( const XMLNode& node, CharacterAppearanceDef& outDef, ValidationContext& context, string_view sourceName )
             {
                 // 부르는 쪽이 칸 밖 값(id · 출처)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 쌓인다.
-                (void)XMLFields::overlayProperties( node, outDef, AppearanceXMLUtil::SourceScope( context, sourceName ), { "id", "tags" } );
+                (void)GameDataXML::overlayProperties( node, outDef, XMLSourceText{ sourceName, {} }, context, { "id", "tags" } );
                 AppearanceXMLUtil::readTags( node, "tags", outDef._tags, context, sourceName );
                 using Element                          = XMLCatalogElement<PresetReader>;
                 static constexpr Element kArrElement[] = {
@@ -533,7 +517,7 @@ namespace sw
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 def._source = string( _sourceName );
                 CharacterAppearanceInternal::readPreset( node, def, context, _sourceName );
-                (void)GameDataXML::addUnique( def, AppearanceXMLUtil::SourceScope( context, _sourceName ), _catalog._presetCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                (void)GameDataXML::addUnique<&CharacterAppearanceDef::_source>( def, node, XMLSourceText{ _sourceName, {} }, context, _catalog._presetCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };
@@ -566,7 +550,7 @@ namespace sw
         const CharacterAppearanceDef* pExisting = _presetCatalog.find( def._id );
         if ( pExisting != nullptr && pExisting->_source == def._source )
             return _presetCatalog.replace( def );
-        return GameDataXML::addUnique( def, AppearanceXMLUtil::SourceScope( context, sourceName ), _presetCatalog );
+        return GameDataXML::addUnique<&CharacterAppearanceDef::_source>( def, presetNode, XMLSourceText{ sourceName, {} }, context, _presetCatalog );
     }
 
     expected<void> CharacterAppearanceCatalog::writePresetToNode( const CharacterAppearanceDef& def, const XMLNode& outNode )

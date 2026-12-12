@@ -91,7 +91,7 @@ namespace sw
         def._rotation    = _rotation;
         def._bMirror     = _bMirror != SW_FALSE;
         def._bHidden     = _bHidden != SW_FALSE;
-        const bool bRead = XMLFields::overlayProperties( node, def, AppearanceXMLUtil::SourceScope( context, sourceName ) );
+        const bool bRead = GameDataXML::overlayProperties( node, def, XMLSourceText{ sourceName, {} }, context );
         _layer           = def._layer;
         _color           = def._color;
         _opacity         = def._opacity;
@@ -300,13 +300,13 @@ namespace sw
 
             bool readLayer( const XMLNode& node, ValidationContext& context )
             {
-                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) );
+                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, XMLSourceText{ _sourceName, {} }, context );
                 if ( bLayerRead == false )
                     return true;
                 const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
                 if ( bInvalidRegion )
                     context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", _sourceName, layer._id.c_str() );
-                (void)GameDataXML::addUnique( layer, AppearanceXMLUtil::SourceScope( context, _sourceName ), _catalog._layerCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                (void)GameDataXML::addUnique( layer, node, XMLSourceText{ _sourceName, {} }, context, _catalog._layerCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };

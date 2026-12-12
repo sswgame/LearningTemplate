@@ -135,7 +135,7 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         /**
          * @brief `<CharacterAppearance>` 원소 하나(프리셋 에셋 파일 `*.appearance.xml` 의 루트)를 읽어 더합니다.
-         * @details 같은 id 가 같은 출처(@p sourceName)에서 왔으면 바꾸고(에디터가 다시 내보낸 파일), 다른 출처면 `GameDataXML.DuplicateID` 오류를 남기고 먼저 것을 둔다.
+         * @details 같은 id 가 같은 출처(@p sourceName)에서 왔으면 바꾸고(에디터가 다시 내보낸 파일), 다른 출처면 `GameDataXML.DuplicateID` 오류(먼저 정의한 파일 이름이 든다)를 남기고 먼저 것을 둔다.
          *          읽기 규칙은 카탈로그 파일의 원소와 같다. 오류는 @p context 에 남기고 그 프리셋은 더하지 않는다.
          */
         [[nodiscard]] bool loadPresetFromNode( const XMLNode& presetNode, ValidationContext& context, string_view sourceName );

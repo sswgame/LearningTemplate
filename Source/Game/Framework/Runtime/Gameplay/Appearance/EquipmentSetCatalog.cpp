@@ -23,7 +23,7 @@ namespace sw
 
             [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, string_view sourceName, const hashed_string& setID )
             {
-                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "items" } )._value; // 오류는 보고서에 쌓인다
+                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, XMLSourceText{ sourceName, {} }, context, { "items" } )._value; // 오류는 보고서에 쌓인다
                 AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
                 if ( outPiece._slot.empty() || outPiece._listItem.empty() )
                 {
@@ -65,15 +65,12 @@ namespace sw
                     EquipmentSetPieceDef piece;
                     if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source._path, _set._id ) == false )
                         return true;
-                    if ( hasPieceSlot( _set._listPiece, piece._slot ) )
-                        context.addError( "Appearance.SetPieceRepeated", "%#: set '%#' has two pieces for slot '%#'", _source._path, _set._id.c_str(), piece._slot.c_str() );
-                    else
-                        _set._listPiece.push_back( piece );
+                    (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _set._listPiece, _set._id.c_str() ); // 한 슬롯의 두 조각은 오류로 남는다
                     return true;
                 }
                 bool readVariant( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetVariantDef variant = GameDataXML::readDef<EquipmentSetVariantDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value;
+                    EquipmentSetVariantDef variant = GameDataXML::readDef<EquipmentSetVariantDef>( node, _source, context )._value;
                     if ( variant._bodyType.empty() )
                         context.addError( "Appearance.SetVariantNoBodyType", "%#: set '%#' <Variant> without a bodyType", _source._path, _set._id.c_str() );
                     using Element                          = XMLCatalogElement<VariantReader>;
@@ -87,7 +84,7 @@ namespace sw
                 }
                 bool readComplete( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetCompleteParams complete = GameDataXML::readDef<EquipmentSetCompleteParams>( node, AppearanceXMLUtil::SourceScope( context, _source._path ), { "slots" } )._value;
+                    EquipmentSetCompleteParams complete = GameDataXML::readDef<EquipmentSetCompleteParams>( node, _source, context, { "slots" } )._value;
                     _set._completeVisual                = complete._visual;
                     AppearanceXMLUtil::readNameList( node, "slots", _set._listCompleteSlot, context );
                     if ( _set._completeVisual.empty() || _set._listCompleteSlot.empty() )
@@ -114,7 +111,7 @@ namespace sw
 
             bool readSet( const XMLNode& node, ValidationContext& context )
             {
-                EquipmentSetDef def = GameDataXML::readDef<EquipmentSetDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value;
+                EquipmentSetDef def = GameDataXML::readDef<EquipmentSetDef>( node, _source, context )._value;
                 if ( def._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 // 완성 외형은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 슬롯 목록에 섞이지 않게).
@@ -141,7 +138,7 @@ namespace sw
                     if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, slot ) == false )
                         context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", _source._path, def._id.c_str(), slot.c_str() );
                 }
-                (void)GameDataXML::addUnique( def, AppearanceXMLUtil::SourceScope( context, _source._path ), _catalog._setCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                (void)GameDataXML::addUnique( def, node, _source, context, _catalog._setCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };

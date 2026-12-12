@@ -1,8 +1,11 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -652,7 +655,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, SameSourceReloadReplacesThePreset 
     SW_EXPECT_TRUE( pPreset->_listFace[0] == hashed_string( "face_b" ) );
 }
 
-// 다른 파일(카탈로그 파일 · 다른 프리셋 에셋)이 같은 id 를 쓰면 오류를 남기고 먼저 읽은 것을 둔다.
+// 다른 파일(카탈로그 파일 · 다른 프리셋 에셋)이 같은 id 를 쓰면 오류를 남기고 먼저 읽은 것을 둔다. 오류에는 두 파일 이름이 다 있다(데이터 작성자가 겹친 쪽을 찾는다).
 SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected )
 {
     CharacterAppearanceCatalog catalog;
@@ -664,6 +667,8 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     SW_REQUIRE_TRUE( presetDoc.parse( R"(<CharacterAppearance id="Soldier" face="face_b"/>)", "test" ) );
     SW_EXPECT_FALSE( catalog.loadPresetFromNode( presetDoc.getRoot(), context, "presets/soldier.appearance.xml" ) );
     SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
+    SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets/soldier.appearance.xml: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
 
     // 프리셋 에셋끼리 겹쳐도 같다
     XMLDocument otherDoc;
@@ -671,6 +676,8 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     SW_REQUIRE_TRUE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic.appearance.xml" ) );
     SW_EXPECT_FALSE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic_copy.appearance.xml" ) );
     SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 2 } );
+    SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( context.getIssues()[1]._message, string( "presets/medic_copy.appearance.xml: id 'Medic' is defined twice (first in 'presets/medic.appearance.xml')" ) );
 
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 2 } );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
@@ -691,8 +698,38 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedIDInOneFileIsRejected )
 
     SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( context.getIssues()[0]._sourceLabel == string( "presets.xml" ) );
-    SW_EXPECT_TRUE( context.getSourceLabel().empty() ); // 출처 이름은 공용 읽기를 부르는 동안만 바뀐다
+    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
+    SW_EXPECT_TRUE( context.getIssues()[0]._sourceLabel.empty() ); // 파일 이름은 글 머리에 달고 문맥의 출처 이름은 바꾸지 않는다
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
     SW_EXPECT_TRUE( catalog.getPresets()[0]._listFace[0] == hashed_string( "face_a" ) );
+}
+
+// 정의 하나 안의 자식 목록(프리셋 값 · 견본)에 같은 키를 두 번 적으면 오류에 파일 · 원소 · 주인 id 가 다 있고 먼저 적은 것이 남는다.
+SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
+{
+    CharacterAppearanceCatalog catalog;
+    ValidationContext          context;
+    XMLDocument                presetDoc;
+    SW_REQUIRE_TRUE( presetDoc.parse( R"(<CharacterAppearanceCatalog><CharacterAppearance id="Soldier"><Value name="Height" value="0.5"/><Value name="Height" value="0.7"/></CharacterAppearance></CharacterAppearanceCatalog>)",
+                                      "test" ) );
+    SW_EXPECT_FALSE( catalog.load( presetDoc.getRoot(), context, "presets.xml" ) );
+    SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml: <Value> 'Height' is listed twice in 'Soldier'" ) );
+    const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
+    SW_REQUIRE_NOT_NULL( pSoldier );
+    SW_REQUIRE_EQUAL( pSoldier->_listValue.size(), size_t{ 1 } );
+    SW_EXPECT_NEAR( pSoldier->_listValue[0]._min, 0.5f, MathUtil::kEpsilon );
+
+    CustomizationSchemaCatalog schemas;
+    ValidationContext          schemaContext;
+    XMLDocument                schemaDoc;
+    SW_REQUIRE_TRUE( schemaDoc.parse( R"(<CustomizationSchemaCatalog><Palette id="Lips"><Swatch name="Red" color="0.8 0 0 1"/><Swatch name="Red" color="1 0 0 1"/></Palette></CustomizationSchemaCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( schemas.load( schemaDoc.getRoot(), schemaContext, XMLSourceText{ "schemas.xml", {} } ) );
+    SW_REQUIRE_EQUAL( schemaContext.getIssues().size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( schemaContext.getIssues()[0]._message, string( "schemas.xml: <Swatch> 'Red' is listed twice in 'Lips'" ) );
+    const CustomizationSchemaCatalog::Palette* pLips = schemas.findPalette( hashed_string( "Lips" ) );
+    SW_REQUIRE_NOT_NULL( pLips );
+    SW_REQUIRE_EQUAL( pLips->_listSwatch.size(), size_t{ 1 } ); // 이름과 색이 함께 빠진다
+    SW_EXPECT_NEAR( pLips->_listSwatch[0]._x, 0.8f, MathUtil::kEpsilon );
 }
