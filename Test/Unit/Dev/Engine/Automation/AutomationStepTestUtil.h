@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/expected.h"
+#include "Core/Registry/RegistrationList.h" // `AutomationStepRegistry::find` 를 인라인으로 부른다 — 목록 본문은 부르는 쪽이 읽는다(NamedEntryRegistry.h)
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"

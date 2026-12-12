@@ -2,6 +2,7 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"

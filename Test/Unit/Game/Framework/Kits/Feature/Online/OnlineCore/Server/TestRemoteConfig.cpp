@@ -281,7 +281,7 @@ SW_TEST_CASE( RemoteConfigTest, SnapshotRolloutIsCheckedBeforeNarrowing )
     {
         BitWriter writer;
         FormatDesc{ "RCFW" }.writeVersion( writer ); // RemoteConfig.cpp 의 묶음 머리와 같다
-        writer.writeVarUint( 1 );
+        writer.writeVarUint( uint64{ 1 } ); // 값 수
         ServiceKeyUtil::writeString( writer, "feature.wide" );
         writer.writeBits( static_cast<uint32>( RemoteConfigValueKind::Flag ), 3 );
         writer.writeVarInt( 1 );

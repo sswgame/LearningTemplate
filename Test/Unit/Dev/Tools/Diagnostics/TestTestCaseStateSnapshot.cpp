@@ -50,7 +50,7 @@ namespace
     {
         static constexpr string_view kModuleName = "TestCaseStateSnapshotTest";
 
-        int32 _value{ 0 };
+        GlobalValue<int32> _value{ 0 }; // 관리자는 맨 `int32` 칸을 받지 않는다(원자 칸)
 
         ~ScopedTestVariable() { engine::getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( kModuleName ); }
     };

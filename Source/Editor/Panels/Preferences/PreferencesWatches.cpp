@@ -6,6 +6,8 @@
  */
 #include "pch.h"
 
+#include "Core/Path/AbsolutePath.h"
+
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Config/EditorPreferencesStore.h"

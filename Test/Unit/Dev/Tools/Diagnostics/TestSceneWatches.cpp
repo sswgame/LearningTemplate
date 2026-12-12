@@ -1,6 +1,8 @@
 // SceneWatchesTest — 씬 감시 값(`Scene.*`, Dev/Tools/Diagnostics/SceneWatches.cpp).
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
