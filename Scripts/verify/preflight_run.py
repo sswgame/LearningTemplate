@@ -37,7 +37,7 @@ from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
 from verify.sanitizer_scope import Resume, SanitizerPlan, read_sanitizer_plan
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
-                                  find_resume_point, list_resume_records, read_failures, read_skip_decision, read_stages, reset_failures)
+                                  find_resume_point, list_resume_records, read_failures, read_stages, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
@@ -425,11 +425,6 @@ class StageContext:
         """통과 기록(build/verify.stages.json)의 sha, 없으면 빈 글. 테스트는 이것만 갈아 끼운다."""
         return read_stages(get_main_working_tree(self.root)).get(record, "")
 
-    def find_stale_reason(self, record: str) -> str | None:
-        """통과 기록 @p record 가 이 커밋을 덮지 않으면 그 까닭(기록한 커밋 · 그 뒤 바뀐 입력, `verify_record.decide_skip`), 덮으면 None. 테스트는 이것만 갈아 끼운다."""
-        covered, reason = read_skip_decision(self.root, record, self.sha)
-        return None if covered else reason
-
     def find_scope_base(self, *records: str) -> str:
         """바뀐 파일만 보는 갈래의 기준 커밋(`verify_record.find_scope_base`, 없으면 `PUSHED_BASE`) — 고른 까닭을 한 줄 찍는다. 테스트는 이것만 갈아 끼운다."""
         base, reason = find_scope_base(self.root, self.sha, records, PUSHED_BASE)
@@ -486,13 +481,11 @@ class Stage(abc.ABC):
     name: str
     last_start: str                                 # `--from` 이 이 이름까지면 돈다(제 이름이면 `--from` 으로 고를 수 있는 단계)
     record: str | None = None                       # 통과 기록 · 단계 시간의 이름(없으면 적지 않는다)
-    runs_with: str | None = None                    # 제 기록 없이 이 이름의 기록을 따라 돈다
     blocks_push: bool = True                        # 거짓이면 WINDOWS_OK 뒤에 돌고, 져도 다음 단계를 돈다(끝에서 진다)
     time_limit: str | None                          # 단계와 그 갈래가 띄우는 자식의 시한 칸(TimeLimits.json `_scripts`). None 은 자식을 띄우지 않는 단계뿐이다(`StageContext.run` 이 막는다)
     log: str = ""                                   # 진 단계의 로그(실패 요약에 적는다)
     inputs: tuple[Prerequisite, ...] = ()             # 있어야 하는 것
     prepares: tuple[Prerequisite, ...] = ()           # 이 단계가 만드는 것
-    runs_built: tuple[Prerequisite, ...] = ()         # 다시 짓지 않고 지어 둔 그대로 돌리는 것 — 이 실행이 짓지 않고 빌드 기록도 이 커밋을 덮지 않으면 시작에서 거절한다
     steps: tuple[Prerequisite | Job, ...] = ()        # 차례 — 입력은 앞에서 마련하고 갈래는 뒤에서 띄운다(단계 끝에서 모두 합류)
     standing_jobs: tuple[Job, ...] = ()             # 통과 기록으로 건너뛰는 단계여도 도는 갈래
 
@@ -592,7 +585,7 @@ class PreflightRun:
             if self.shell.options.no_linux and self._is_after_push(stage):
                 continue
             in_range = self._is_in_range(stage)
-            record = stage.record or stage.runs_with
+            record = stage.record
             if record is None and not in_range:
                 continue
             if record is not None and record not in map_record:
@@ -604,28 +597,6 @@ class PreflightRun:
                     self.shell.write_line(f"{stage.name}: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)")
             if in_range and (record is None or map_record[record]):
                 self._selected.append(stage)
-        self._refuse_stale_binaries()
-
-    def _refuse_stale_binaries(self) -> None:
-        """
-        고른 단계가 지어 둔 그대로 돌릴 것(`Stage.runs_built`)이 낡았으면 아무것도 돌리기 전에 멈춘다. 낡았다는 것은 이 실행이 다시 짓지 않는데(지을 단계를 `--from` 이
-        건너뛰었고 고른 단계의 입력도 아니다) 그 빌드 기록(`build.<프리셋>`)도 이 커밋을 덮지 않는다는 뜻이다. 코드를 고친 뒤 `--from linux` 로 부르면 옛 바이너리의 부하 측정이
-        이 커밋의 결과로 남았다. --dry-run 은 거절할 자리만 찍는다.
-        """
-        for stage in self._selected:
-            for item in stage.runs_built:
-                owner = next(other for other in self.stages if item in other.steps)
-                if owner in self._selected or any(item in other.inputs for other in self._selected):
-                    continue
-                reason = self.shell.find_stale_reason(f"{owner.record}.{item.record}")
-                if reason is None:
-                    continue
-                rebuild = next((other.last_start for other in reversed(self.stages) if item in other.inputs), self._start_names[0])
-                text = (f"--from {self.shell.options.start} 거절: {stage.name} 가 돌릴 {item.record} 바이너리가 낡았다({reason}) - "
-                        f"`bash Scripts/verify/preflight.sh --from {rebuild}` 로 다시 짓고 돈다")
-                if not self._dry:
-                    raise self._stop(text)
-                self.shell.write_line(f"[dry] 실제 실행은 여기서 멈춘다 - {text}")
 
     # --- 단계
 
@@ -672,7 +643,7 @@ class PreflightRun:
         index = next((position for position, other in enumerate(self._selected, 1) if other is stage), None)
         self.shell.enter_stage(stage.name, f"단계 {index or '-'}/{len(self._selected)} {stage.name}", stage.make_rerun())
         if index is not None:
-            expected = self._expected.get(stage.record or stage.runs_with or "")
+            expected = self._expected.get(stage.record or "")
             self.shell.write_line(f"== {stage.name} 시작{f' - 지난 p50 {format_duration(expected)}' if expected else ''}")
 
     def _record_stage_failure(self, stage: Stage, reason: str) -> None:
@@ -774,8 +745,8 @@ class PreflightRun:
 
     def _prepare_as_input(self, stage: Stage, item: Prerequisite) -> None:
         """
-        건너뛴 단계의 것을 뒤 단계의 입력으로 다시 마련하고 그 하위 기록을 이 커밋으로 옮긴다. 기록이 지은 커밋을 가리켜야 다음 실행의 낡음 판정
-        (`_refuse_stale_binaries`)이 방금 지은 것을 낡았다고 하지 않는다. 돌기 전에 기록을 지우는 까닭은 `_is_step_covered` 와 같다.
+        건너뛴 단계의 것을 뒤 단계의 입력으로 다시 마련하고 그 하위 기록을 이 커밋으로 옮긴다. 기록이 지은 커밋을 가리켜야 다음 실행의 하위 일 건너뛰기
+        (`_is_step_covered`)가 방금 지은 것을 다시 짓지 않는다. 돌기 전에 기록을 지우는 까닭도 `_is_step_covered` 와 같다.
         """
         record = f"{stage.record}.{item.record}" if stage.record and item.record else None
         if record is not None and not self._dry and not self.shell.run_record_command("verify-history", "clear", record):

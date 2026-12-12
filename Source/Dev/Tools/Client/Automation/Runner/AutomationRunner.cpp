@@ -650,7 +650,7 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileSeconds (a build without the frame profiler?)", {} ) );
             return;
         }
-        // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 — 기준선과 견주는 스크립트가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
+        // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
         GlobalVariableManager&    variables        = engine::getSubsystem<GlobalVariableManager>();
         const GlobalVariableInfo* pReportPath      = variables.findVariable( "gv_profileReportPath" );
         const bool                bReportPathGiven = pReportPath != nullptr && pReportPath->getValueAsString().empty() == false;

@@ -31,7 +31,7 @@ from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, 
 from verify.verify_record import find_input_changes
 
 SCENARIO_LABELS = frozenset({"hostgpu", "net"})   # 시나리오를 띄우는 항목 — 범위면 닿는 것만 돈다. 나머지(nogpu · import)는 늘 돈다
-LOAD_LABEL = "load"                               # gpu-release 가 늘 빼는 부하 측정(LoadStage 가 따로 돈다)
+LOAD_LABEL = "load"                               # gpu-release 가 늘 빼는 부하 측정(바로 뒤 LoadStage 가 예산과 함께 돈다)
 PAIR_PREFIX = "-DPAIR="                           # 두 번 기동 쌍 항목(`cmake -P RunStateDirPair.cmake`)의 시나리오 앞머리
 
 

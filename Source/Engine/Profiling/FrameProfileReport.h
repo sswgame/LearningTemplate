@@ -37,7 +37,21 @@ namespace sw
         int64 _callsPerFrameX10{ 0 }; ///< 프레임당 호출 수(카운터 구간이면 프레임당 합) × 10
     };
 
-    /** @brief 측정 한 회분의 보고 본문입니다. 칸을 더하면 `kSchemaVersion` 을 올린다(읽는 스크립트가 판을 본다). */
+    /** @brief 메모리 태그 하나의 측정 창 값입니다(`MemoryProfiler::getStats` 의 최고치와 예산). */
+    REFLECT()
+    struct SW_API FrameProfileMemoryTag
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name; ///< 태그 이름(`getMemoryTagName`, 예산 표 `_memoryBudget` 의 키)
+        PROPERTY()
+        int64 _peakBytes{ 0 }; ///< 측정 창에서 본 살아 있는 바이트의 최고치(창 시작에서 최고치를 되돌린다)
+        PROPERTY()
+        int64 _budgetBytes{ 0 }; ///< 엔진 설정 예산(바이트). 0 이면 예산이 없다
+    };
+
+    /** @brief 측정 한 회분의 보고 본문입니다. 출시 전이라 칸이 바뀌어도 판은 0 이다(읽는 스크립트는 칸 이름으로 읽고 없는 칸은 오류로 멈춘다). */
     REFLECT()
     struct SW_API FrameProfileReport
     {
@@ -81,11 +95,15 @@ namespace sw
         PROPERTY()
         int64 _pacingOverTwoAndHalf{ 0 };
         PROPERTY()
+        int64 _p95FrameMicro{ 0 }; ///< 프레임 간격의 p95(히스토그램 칸의 가운데 값, 칸 너비 100 us)
+        PROPERTY()
         int64 _allocationCount{ 0 }; ///< 측정 창의 sw 할당 수(메모리 프로파일러가 없으면 0 — `_allocationTracked` 로 가른다)
         PROPERTY()
         int64 _allocationsPerFrameX10{ 0 };
         PROPERTY()
         int64 _allocationTracked{ 0 }; ///< 할당을 셌으면 1(0 인 할당 수가 "없음" 인지 "안 셈" 인지 가른다)
+        PROPERTY()
+        vector<FrameProfileMemoryTag> _listMemoryTag; ///< 예산이 있거나 측정 창에서 잡힌 태그(할당을 세지 않았으면 빈다)
         PROPERTY()
         vector<FrameProfileScopeSummary> _listScope;
 

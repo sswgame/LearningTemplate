@@ -74,7 +74,6 @@ class FakeShell(StageContext):
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
         self.stage_records: dict[str, str] = {}                 # read_stage_record 가 돌려줄 통과 기록
-        self.stale: dict[str, str] = {}                         # find_stale_reason 이 돌려줄 통과 기록 → 이 커밋을 덮지 않는 까닭
         self.use_time_limit(make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
 
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
@@ -107,9 +106,6 @@ class FakeShell(StageContext):
 
     def read_stage_record(self, record: str) -> str:
         return self.stage_records.get(record, "")
-
-    def find_stale_reason(self, record: str) -> str | None:
-        return self.stale.get(record)   # 기록 파일 · git 없이 — 판정은 test_verify_record 가 본다
 
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         return self.map_resume.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
@@ -158,8 +154,8 @@ class StageTest(PreflightTest):
 
     def test_every_class_is_a_stage_in_file_order(self) -> None:
         list_name = [stage.name for stage in list_stages()]
-        self.assertEqual(list_name, ["build", "tidy", "changed", "cpu", "gpu-release", "flaky", "tree", "load", "linux", "sanitize"])
-        self.assertEqual(list_start_names(list_stages()), ["build", "changed", "cpu", "gpu-release", "linux"])
+        self.assertEqual(list_name, ["build", "tidy", "changed", "cpu", "gpu-release", "load", "flaky", "tree", "linux", "sanitize"])
+        self.assertEqual(list_start_names(list_stages()), ["build", "changed", "cpu", "gpu-release", "load", "linux"])
         for stage in list_stages():
             with self.subTest(stage=stage.name):
                 self.assertIn(stage.last_start, list_start_names(list_stages()))
@@ -500,11 +496,41 @@ class StageTest(PreflightTest):
                         TreeStage().run(self.shell())
                 TreeStage().run(self.shell(dry_run=True))
 
+    LOAD = "ctest -j6 --output-on-failure -L ^load$"
+    BUDGET = "py -3 -m Scripts load-budget check --since build/Ninja-Release/Testing/Logs/verify.ctest.load.log.start"
+
+    def run_load(self, list_check_fails: Sequence[bool], budget_log: Sequence[str] = ()) -> tuple[FakeShell, str | None]:
+        """load 단계 하나 — `load-budget check` 가 부를 때마다 @p list_check_fails 차례로 지고, 예산 로그는 @p budget_log 다. (가짜 셸, 진 까닭)."""
+        results = iter(list_check_fails)
+        shell = self.shell(lambda line: "load-budget check" in line and next(results))
+        with mock.patch.object(preflight_stages, "read_lines", return_value=list(budget_log)):
+            try:
+                LoadStage().run(shell)
+            except StageFailedError as failed:
+                return shell, str(failed)
+        return shell, None
+
     def test_load(self) -> None:
-        shell = self.shell()
-        LoadStage().run(shell)
-        self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -L ^load$"])
-        self.expect_failure(LoadStage(), "-L ^load$", f"LOAD_FAILED sha={SHA} - build/Ninja-Release/Testing/Logs/verify.ctest.load.log")
+        shell, failed = self.run_load([False])
+        self.assertIsNone(failed)
+        self.assertEqual(self.commands(shell), [self.LOAD, self.BUDGET], "예산 안이면 다시 돌지 않는다")
+        with self.assertRaisesRegex(StageFailedError, "^Ninja-Release ctest load$"):
+            LoadStage().run(self.shell("-L ^load$"))
+
+    def test_load_table_error_fails_without_rerun(self) -> None:
+        """빈 예산 · 표에 없는 시나리오 같은 결함은 끝 줄 LOAD_OVER_BUDGET= 가 없다 — 다시 돌려도 같아 곧바로 진다."""
+        shell, failed = self.run_load([True], ["[load-budget] game.testbed.load.characters: 예산 표에 없다"])
+        self.assertEqual(failed, "부하 예산 표 · 보고 결함 - build/verify.loadbudget.log")
+        self.assertEqual(self.commands(shell), [self.LOAD, self.BUDGET])
+
+    def test_load_over_budget_scenarios_repeat_and_use_median(self) -> None:
+        """예산을 넘은 시나리오만 두 번 더 돌리고, 첫 표지로 다시 견줘 세 보고의 중앙값을 본다. 중앙값이 예산 안이면 통과, 아니면 진다."""
+        rerun = r"ctest -j6 --output-on-failure -L ^load$ -R \.load\.(benchmark|characters)$ --repeat until-fail:2"
+        for second_fails, want in ((False, None), (True, "부하 예산 퇴행 - build/verify.loadbudget.log")):
+            with self.subTest(second_fails=second_fails):
+                shell, failed = self.run_load([True, second_fails], ["[load-budget] 시나리오 18 개", "LOAD_OVER_BUDGET=benchmark characters"])
+                self.assertEqual(failed, want)
+                self.assertEqual(self.commands(shell), [self.LOAD, self.BUDGET, rerun, self.BUDGET])
 
     def test_linux(self) -> None:
         for record, want in ((False, "py -3 -m Scripts linux-verify all"), (True, "py -3 -m Scripts linux-verify all --record")):
@@ -589,8 +615,8 @@ class RunTest(PreflightTest):
 
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Release-STL", "--preset Ninja-Release-ASan", "tidy"]
-    REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "flaky"]
-    AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
+    REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
+    AFTER = ["linux-verify all", "sanitize address"]
     BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-STL", "build.Ninja-Release-ASan"]
     CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
 
@@ -612,17 +638,19 @@ class RunTest(PreflightTest):
         shipping = [*self.REST[:3], "shipping-check", *self.REST[3:]]
         self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, *shipping])
         self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]])
-        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "-LE ^load$", "flaky"])
+        load = ["-L ^load$", "load-budget", "flaky"]
+        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "-LE ^load$", *load])
+        self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", *load], "--from load 도 Release 를 증분 빌드한 뒤 돈다")
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
-        self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER[:2]])
-        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", "flaky"])
+        self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER[:1]])
+        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", *load])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST])
 
     def test_passed_run_records_every_stage(self) -> None:
         shell = self.shell()
         self.assertEqual(self.run_all(shell), 0)
         list_record = [line.split()[-2] for line in shell.list_call if "verify-history pass" in line]
-        self.assertEqual([record for record in list_record if "." not in record], ["build", "changed", "cpu", "gpu-release", "linux"], "tidy 기록은 떼어 낸 프로세스가 적는다")
+        self.assertEqual([record for record in list_record if "." not in record], ["build", "changed", "cpu", "gpu-release", "load", "linux"], "tidy 기록은 떼어 낸 프로세스가 적는다")
         self.assertEqual(sorted(record for record in list_record if "." in record), sorted([*self.BUILD_STEP_RECORDS, *self.CPU_STEP_RECORDS]), "build · cpu 의 하위 일은 lint 빼고 제 기록을 남긴다")
         self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history ok {SHA}", shell.list_call)
@@ -744,7 +772,7 @@ class RunTest(PreflightTest):
                     self.assertEqual(shell.list_line[-1], "Linux 를 돌리지 않았다(--no-linux)")
 
     def test_after_push_failures_run_the_rest_and_keep_windows_ok(self) -> None:
-        for failing, want in (("-L ^load$", "LOAD_FAILED"), ("linux-verify all", "LINUX_FAILED"), ("sanitize address", "SANITIZE_FAILED (address)")):
+        for failing, want in (("linux-verify all", "LINUX_FAILED"), ("sanitize address", "SANITIZE_FAILED (address)")):
             with self.subTest(failing=failing):
                 shell = self.shell(failing)
                 self.assertEqual(self.run_all(shell), 1)
@@ -766,34 +794,25 @@ class RunTest(PreflightTest):
             self.assertIn(f"WINDOWS_FAILED ({reason}) - Linux 를 돌리지 않는다 sha={SHA} · 실패 1 건 build/verify.failures.md", shell.list_line)
             self.assertEqual([failure.item for failure in read_failures(self.root)], ["preflight"], "단계 밖에서 멈춘 것도 한 줄")
 
-    def test_from_refuses_to_run_stale_binaries(self) -> None:
-        """--from linux 는 Release 를 다시 짓지 않는다. 그 빌드 기록이 이 커밋을 덮지 않으면 load 가 옛 바이너리를 돌리기 전에 멈추고, 바뀐 것과 다시 지을 명령을 적는다."""
-        reason = "build.Ninja-Release: bbbbbbbbbb 뒤 입력이 바뀌었다(2 개 — 예: Source/a.cpp)"
-        shell = self.shell(start="linux")
-        shell.stale = {"build.Ninja-Release": reason}
-        self.assertEqual(self.run_all(shell), 1)
-        self.assertEqual(self.commands(shell), [], "아무것도 돌리지 않았다")
-        self.assertFalse(any("verify-history ok" in line for line in shell.list_call))
-        final = shell.list_line[-1]
-        self.assertIn("--from linux 거절: load 가 돌릴 Ninja-Release 바이너리가 낡았다", final)
-        self.assertIn(reason, final, "무엇이 바뀌었나")
-        self.assertIn("`bash Scripts/verify/preflight.sh --from gpu-release` 로 다시 짓고 돈다", final, "다시 짓는 명령")
-        self.assertEqual([failure.item for failure in read_failures(self.root)], ["preflight"])
-        shell = self.shell(start="linux")
-        self.assertEqual(self.run_all(shell), 0, "기록이 이 커밋을 덮으면 그대로 돈다")
-        self.assertIn("ctest -j6 --output-on-failure -L ^load$", shell.list_call)
-        shell = self.shell(start="linux", no_linux=True)
-        shell.stale = {"build.Ninja-Release": reason}
-        self.assertEqual(self.run_all(shell), 0, "load 가 돌지 않으면 볼 것이 없다")
-        shell = self.shell(start="linux", dry_run=True)
-        shell.stale = {"build.Ninja-Release": reason}
+    def test_load_runs_without_linux_and_blocks_push(self) -> None:
+        """load 는 --no-linux 묶음에서도 돌고 제 통과 기록 · 단계 시간 행을 남긴다. 지면 WINDOWS_OK 를 쓰지 않고 뒤 단계(flaky)를 시작하지 않는다."""
+        shell = self.shell(no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
-        self.assertTrue(any(line.startswith("[dry] 실제 실행은 여기서 멈춘다 - --from linux 거절") for line in shell.list_line))
+        self.assertIn("ctest -j6 --output-on-failure -L ^load$", shell.list_call)
+        self.assertIn(f"py -3 -m Scripts verify-history pass load {SHA}", shell.list_call)
+        self.assertTrue(any("verify-history stage load" in line and "--result passed" in line for line in shell.list_call), "단계 시간 표에 load 행이 생긴다")
+        shell = self.shell("-L ^load$", no_linux=True)
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertNotIn(OK_LINE, shell.list_line)
+        self.assertTrue(shell.list_line[-1].startswith("WINDOWS_FAILED (Ninja-Release ctest load)"), shell.list_line[-1])
+        self.assertFalse(any("verify-history flaky" in line for line in shell.list_call), "진 load 뒤 단계는 시작하지 않는다")
+        shell = self.shell(skipped=["load"], start="load", no_linux=True)
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertFalse(any("-L ^load$" in line for line in shell.list_call), "기록이 이 커밋을 덮으면(문서만 바뀜) 건너뛴다")
 
-    def test_from_rebuilt_input_is_not_stale_and_moves_its_build_record(self) -> None:
-        """--from gpu-release 는 Release 를 입력으로 다시 짓는다 — 옛 기록이어도 거절하지 않고, 지은 뒤 기록을 이 커밋으로 옮겨 다음 --from linux 가 거절하지 않게 한다."""
+    def test_from_rebuilt_input_moves_its_build_record(self) -> None:
+        """--from gpu-release 는 Release 를 입력으로 다시 짓고, 지은 뒤 그 빌드 기록을 이 커밋으로 옮긴다(다음 실행의 하위 일 건너뛰기가 방금 지은 것을 다시 짓지 않게)."""
         shell = self.shell(start="gpu-release")
-        shell.stale = {"build.Ninja-Release": "build.Ninja-Release: 통과 기록이 없다"}
         self.assertEqual(self.run_all(shell), 0)
         cleared = shell.list_call.index("py -3 -m Scripts verify-history clear build.Ninja-Release")
         built = shell.list_call.index("cmake --build --preset Ninja-Release -- -k 0")

@@ -11,13 +11,13 @@
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
 - 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 ASan 빌드 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다).
-- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LOAD_FAILED · LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
+- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
+- load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Config/Dev/LoadBudgets.json 과 비율로 견준다.
 - gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다. cpu 의 ASan nogpu 도 바뀐 파일이 닿는 단위 테스트만 돌고(`sanitizer_scope.py`),
   --full 이면 ASan ctest -L nogpu 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드하고
-  그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다. 다시 짓지 않고 지어 둔 그대로 도는 단계(load)만 남는 `--from linux` 는 Release 빌드 기록이 이 커밋을 덮지 않으면
-  아무것도 돌리지 않고 거절한다(바뀐 입력과 다시 지을 `--from` 명령을 끝 줄에 적는다).
+  그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다.
 - 이어 돌기: 단계가 지면 진 이름(`changed` 는 못 끝낸 몫을 고른 파일)을 build/verify.failed_tests.json 에 적고, 다음 실행은 같은 단계에서 진 이름과 진 커밋 뒤 바뀐 것만 돈다(`verify_record.find_resume_point`).
   changed(못 끝낸 몫 + 그 뒤 바뀐 파일이 닿는 항목) · cpu.nogpu(진 ctest 이름만 -R) · cpu.nogpu.files(진 좁힌 단위 실행을 고른 파일 + 그 뒤 바뀐 파일이 닿는 단위) · cpu.server(그 케이스만 --test-filter. cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다) ·
   gpu-release(진 항목 + 그 뒤 바뀐 것이 닿는 시나리오 항목) · linux(`linux-verify all --only=` 로 빌드 뒤 진 일 · 체인만)가 같은 기록 하나를 쓴다. 소스가 바뀌어도 통과한 항목은 다시 돌지 않고,
