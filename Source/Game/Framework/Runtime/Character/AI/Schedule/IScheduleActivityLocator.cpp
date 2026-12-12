@@ -2,10 +2,13 @@
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
+
+#include <limits>
 
 namespace sw
 {
@@ -128,6 +131,12 @@ namespace sw
         const vector<ScheduleSpotDef>& listSpot = _pCatalog->getSpots();
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
+            // 0 은 "예약 없음" 이고 겹친 id 는 `release` 가 하나만 지워, 남은 쪽이 그날 자리를 끝까지 쥔다. 깨진 저장의 그 줄만 버린다(최댓값은 다음 id 가 0 으로 돈다).
+            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() ||
+                                VectorUtil::containsIf( _listReservation, [&state]( const Reservation& reservation )
+            { return reservation._id == state._id; } );
+            if ( bBadID )
+                continue;
             int32 spotIndex = constant::invalid_index::kInt32;
             for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listSpot.size() ) && spotIndex < 0; ++candidateIndex )
             {

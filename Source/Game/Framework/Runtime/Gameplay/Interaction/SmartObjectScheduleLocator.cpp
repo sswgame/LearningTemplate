@@ -17,6 +17,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 
+#include <limits>
+
 namespace sw
 {
     SmartObjectScheduleLocator::SmartObjectScheduleLocator()
@@ -242,6 +244,12 @@ namespace sw
             return;
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
+            // 깨진 저장의 id(0 · 최댓값 · 겹침)는 버린다 — 까닭은 `ScheduleSpotLocator::restoreState` 와 같다.
+            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() ||
+                                VectorUtil::containsIf( _listReservation, [&state]( const Reservation& reservation )
+            { return reservation._id == state._id; } );
+            if ( bBadID )
+                continue;
             Reservation reservation;
             if ( SceneObjectReference::resolveInScene( *_pScene, state._object, reservation._objectID ) != SceneObjectResolveResult::Resolved )
                 continue; // 지웠거나 내려간(`ObjectNotLoaded`) 오브젝트다. 예약은 살아 있는 오브젝트 id 로만 들므로 다시 세운 계획이 새 자리를 고른다
