@@ -133,6 +133,7 @@ namespace sw
         {
             float3 position = origin.toAbsolute( target._lastKnownPosition );
             io.value( position );
+            io.check( position.isFinite() ); // 기억한 자리는 블랙보드를 지나 이동 목적지가 된다 — NaN 이 길찾기에 닿지 않게 읽기에서 거절한다
             io.value( target._id );
             io.value( target._age );
             io.check( target._age >= 0.0f );

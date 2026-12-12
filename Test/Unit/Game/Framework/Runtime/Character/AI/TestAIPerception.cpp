@@ -13,6 +13,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <cstring>
+#include <limits>
+
 using namespace sw;
 
 // AIPerceptionTest — AI 판단 간격(`ControlFrameInterval`)과 감각의 공유 질의(자극 원천이 팀 · 종류별 씬 공간 색인에 오르고 감각이 직접 묻는다)를 본다(nogpu).
@@ -268,5 +271,34 @@ SW_TEST_CASE( AIPerceptionTest, MemorySurvivesRestore )
     SW_EXPECT_TRUE( ( pTarget->_lastKnownPosition == float3{ 3.0f, 0.0f, 2.0f } ) );
     SW_EXPECT_TRUE( pTarget->_age == perception.findTarget( 7u )->_age );
     restored.sense( eye, forward, {}, nullptr, 1.5f );
+    SW_EXPECT_NULL( restored.findTarget( 7u ) );
+}
+
+/** @brief [AIPerceptionTest] 기억한 자리가 유한하지 않은 상태는 읽기가 거절한다 — 그 자리가 블랙보드를 지나 이동 목적지가 된다 */
+SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
+{
+    AIPerception perception;
+    perception.sense( float3{}, float3{ 0.0f, 0.0f, 1.0f }, { AIStimulus::makeHearing( float3{ 3.0f, 0.0f, 2.0f }, 7u, 10.0f ) }, nullptr, 0.1f );
+    Archive written;
+    perception.writeState( written );
+    vector<uint8>    listByte( written.getData(), written.getData() + written.getSize() );
+    constexpr float32 kRememberedX = 3.0f;
+    const float32     nan          = std::numeric_limits<float32>::quiet_NaN();
+    size_t            foundAt      = listByte.size();
+    for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
+    {
+        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, &kRememberedX, sizeof( float32 ) ) == 0 )
+            foundAt = offset;
+    }
+    SW_REQUIRE_TRUE( foundAt < listByte.size() );
+
+    AIPerception intact;
+    Archive      intactReading( listByte.data(), listByte.size() );
+    SW_EXPECT_TRUE( intact.readState( intactReading ) );
+
+    std::memcpy( listByte.data() + foundAt, &nan, sizeof( float32 ) );
+    AIPerception restored;
+    Archive      patchedReading( listByte.data(), listByte.size() );
+    SW_EXPECT_FALSE( restored.readState( patchedReading ) );
     SW_EXPECT_NULL( restored.findTarget( 7u ) );
 }
