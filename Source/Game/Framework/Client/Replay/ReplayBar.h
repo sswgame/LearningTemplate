@@ -46,7 +46,7 @@ namespace sw
          * @return 문서를 열지 못했거나 필요한 위젯이 없으면 false 이고 오류를 남깁니다(막대는 닫힌 채).
          */
         [[nodiscard]] bool open( UISubsystem& ui, string_view documentPath, ReplaySubsystem& replay );
-        /** @brief 막대를 닫습니다. 재생은 그대로 둡니다. 열려 있지 않으면 아무 일도 없습니다. */
+        /** @brief 막대를 닫습니다. 재생은 멈추지 않고 배속도 그대로이며, 막대로 건 일시정지만 풉니다. 열려 있지 않으면 아무 일도 없습니다. */
         void close();
         /** @brief 프레임마다 부릅니다. 슬라이더 범위와 값 · 시각 글 · 배속 글을 재생에 맞춥니다. 사용자가 화면을 닫았으면(뒤로 가기) 막대도 닫힌 것으로 칩니다. */
         void update();
@@ -67,6 +67,8 @@ namespace sw
         /** @brief 일시정지 · 배속을 세션에 넣습니다. 틀고 있지 않으면 할 일이 없습니다. */
         void applySpeed();
         void updateLabels();
+        /** @brief 막대를 닫힌 상태로 둡니다(닫기 단추 · 뒤로 가기 · `close` 가 함께 쓴다). 막대로 건 일시정지를 풉니다. */
+        void markClosed();
 
     private:
         ReplaySubsystem* _pReplay;
