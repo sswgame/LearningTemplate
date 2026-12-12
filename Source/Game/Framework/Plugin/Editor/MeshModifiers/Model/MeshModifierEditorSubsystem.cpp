@@ -346,6 +346,7 @@ namespace sw::editor
         , _inputBounds{}
         , _stagePreviewIndex{ constant::invalid_index::kInt32 }
         , _selectedControlPoint{}
+        , _pPointOwner{ nullptr }
         , _mirrorAxis{ 0 }
     {
         _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
@@ -439,6 +440,7 @@ namespace sw::editor
         {
             _stack = std::move( restored );
             _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+            _pPointOwner = nullptr; // 스택을 새로 지어 앞 모디파이어 주소가 사라졌다. 새 주소가 같은 자리에 나도 앞 점을 잇지 않는다
         } );
         return true;
     }
@@ -452,6 +454,7 @@ namespace sw::editor
         {
             bRestored = _savedStackText.has_value() && _stack.readJSONText( *_savedStackText );
             _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+            _pPointOwner = nullptr;
         } );
         if ( bRestored == false )
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould", "Mesh modifier stack of %# could not be restored to its saved state - undo brings the edits back", _meshPath.c_str() );
@@ -493,6 +496,7 @@ namespace sw::editor
         _stagePreviewIndex = constant::invalid_index::kInt32;
         _inputBounds       = MeshModifierBounds{};
         _selectedControlPoint.clear();
+        _pPointOwner = nullptr;
         _history.clear();
         _savedStackText = string{};
         _pDocument->markSaved();
@@ -528,6 +532,7 @@ namespace sw::editor
         if ( _stack.readJSONText( text ) == false ) // 스스로 만든 글이라 드물다. 실패하면 앞 스택 그대로다
             return false;
         _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+        _pPointOwner = nullptr;
         markDirty();
         return true;
     }
@@ -795,6 +800,7 @@ namespace sw::editor
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
+        _pPointOwner = nullptr;
         markDirty();
         return true;
     }
@@ -850,11 +856,16 @@ namespace sw::editor
         return true;
     }
 
-    void MeshModifierEditorSubsystem::setSelectedIndex( int32 index )
+    int32 MeshModifierEditorSubsystem::getSelectedControlPoint() const
     {
-        if ( index != _selectedIndex.get() )
-            _selectedControlPoint.clear();
-        _selectedIndex.select( index );
+        const bool bSameOwner = _pPointOwner != nullptr && _stack.findModifier( _selectedIndex.get() ) == _pPointOwner;
+        return bSameOwner ? _selectedControlPoint.get() : ListSelection::kNone;
+    }
+
+    void MeshModifierEditorSubsystem::setSelectedControlPoint( int32 index )
+    {
+        _selectedControlPoint.select( index );
+        _pPointOwner = _stack.findModifier( _selectedIndex.get() );
     }
 
     void MeshModifierEditorSubsystem::setPreviewTime( float32 time )
