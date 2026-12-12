@@ -28,6 +28,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -90,8 +91,6 @@ namespace sw
         /** @brief 몸(놓기 전이면 월드 가운데) 둘레의 청크만 월드에 올립니다. */
         void updateResidency();
         void logStatus() const override;
-        /** @brief 플레이어 폰의 조종자를 자동 플레이 스위치에 맞게 바꿉니다. 틱 밖의 게임 스레드에서 부릅니다. */
-        void syncAutoPlayPossession( GameObjectManager& manager );
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
@@ -115,12 +114,10 @@ namespace sw
         PROPERTY( CustomState )
         VoxelWorld _world;
         PROPERTY( Transient )
-        GameObjectHandle _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트입니다. 스폰한 오브젝트라 정리 목록에 들어갑니다.
+        AutoPlayPossession _autoPlay; ///< 자동 플레이 AI 조종자(스폰한 오브젝트라 정리 목록에 든다)
         PROPERTY( Transient )
         int32 _centerChunkX; ///< 상주 범위의 가운데 청크입니다(몸이 든 청크).
         PROPERTY( Transient )
         int32 _centerChunkZ;
-        PROPERTY( Transient )
-        int8 _appliedAutoPlay; ///< 플레이어 폰에 적용한 자동 플레이 상태입니다(−1 아직 없음, 0 끔, 1 켬).
     };
 } // namespace sw

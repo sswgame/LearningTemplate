@@ -39,7 +39,7 @@ namespace sw
     HousingPlotComponent::HousingPlotComponent()
         : _pCatalog{}
         , _layout{}
-        , _listView{}
+        , _partViews{}
         , _ghostCandidate{}
         , _ghostCheck{}
         , _ghost{}
@@ -147,9 +147,9 @@ namespace sw
     {
         const GameObjectManager* pManager = getObjectManager();
         uint32                   count    = 0;
-        for ( const PartView& view : _listView )
+        for ( const SimulationViewSync<PartLook>::Slot& slot : _partViews.getSlots() )
         {
-            if ( pManager != nullptr && pManager->resolveGameObject( view._object ) != nullptr )
+            if ( pManager != nullptr && pManager->resolveGameObject( slot._object ) != nullptr )
                 ++count;
         }
         return count;
@@ -355,7 +355,7 @@ namespace sw
     void HousingPlotComponent::onViewsDespawned()
     {
         // 베이스가 세운 것을 모두 지웠다 — 핸들만 비우고, 다음 플러시가 지금 배치와 미리보기대로 다시 세운다.
-        _listView.clear();
+        _partViews.clear();
         _ghost       = GameObjectHandle{};
         _bGhostDirty = _bGhostShown;
     }
@@ -364,7 +364,18 @@ namespace sw
     {
         if ( bRespawnViews )
             onViewsDespawned();
-        syncPartViews( manager );
+        // 배치 id 는 다시 쓰지 않는 안정 정체라 슬롯 번호로 쓴다. 다시 맞출 때마다 사라졌거나 세우지 못한 뷰도 다시 세운다.
+        _viewRevision = _layout.getRevision();
+        _partViews.respawnMissing( manager );
+        _partViews.beginCollect();
+        for ( const HousingPlacement& placement : _layout.getPlacements() )
+        {
+            _partViews.show( placement._placementID, PartLook{ placement._partID, placement._transform } );
+        }
+        _partViews.endCollect();
+        _partViews.flush( [this, &manager]( GameObjectHandle& inoutHandle )
+        { destroySpawned( manager, inoutHandle ); }, [this, &manager]( size_t placementID, const PartLook& look )
+        { return spawnPart( manager, static_cast<uint32>( placementID ), look ); } );
         syncGhost( manager );
     }
 
@@ -377,54 +388,21 @@ namespace sw
         pRoot->setLocalRotation( float3{ 0.0f, transform._yaw, 0.0f } );
     }
 
-    void HousingPlotComponent::syncPartViews( GameObjectManager& manager )
+    GameObjectHandle HousingPlotComponent::spawnPart( GameObjectManager& manager, uint32 placementID, const PartLook& look )
     {
-        // 배치와 뷰는 모두 id 오름차순이다 — 한 번 훑어 사라진 · 옮긴 뷰를 지우고 없는 뷰를 세운다(대량 배치에서도 O(n)).
-        _viewRevision                                 = _layout.getRevision();
-        const vector<HousingPlacement>& listPlacement = _layout.getPlacements();
-        vector<PartView>                listNext;
-        listNext.reserve( listPlacement.size() );
-        size_t viewIndex = 0;
-        for ( const HousingPlacement& placement : listPlacement )
+        const HousingPartDef*                    pPart = _pCatalog->findPart( look._partID );
+        StringBuilder<constant::buffer::kMax256> nameBuilder;
+        nameBuilder.appendFormat( "%#_Part%#", getOwner()->getName().c_str(), placementID );
+        const string     name{ nameBuilder.view() };
+        const DerivedKey orderKey = DerivedKey::make( 0, placementID ); // 배치 id 는 다시 쓰지 않는 안정 정체다
+        GameObject*      pObject  = pPart != nullptr ? spawnPrefab( manager, pPart->_prefabPath.path(), orderKey, name.c_str() ) : nullptr;
+        if ( pObject == nullptr )
         {
-            while ( viewIndex < _listView.size() && _listView[viewIndex]._placementID < placement._placementID )
-            {
-                destroySpawned( manager, _listView[viewIndex++]._object );
-            }
-            if ( viewIndex < _listView.size() && _listView[viewIndex]._placementID == placement._placementID )
-            {
-                PartView& view = _listView[viewIndex++];
-                if ( view._transform == placement._transform && manager.resolveGameObject( view._object ) != nullptr )
-                {
-                    listNext.push_back( view );
-                    continue;
-                }
-                destroySpawned( manager, view._object );
-            }
-            const HousingPartDef*                    pPart = _pCatalog->findPart( placement._partID );
-            StringBuilder<constant::buffer::kMax256> nameBuilder;
-            nameBuilder.appendFormat( "%#_Part%#", getOwner()->getName().c_str(), placement._placementID );
-            const string     name{ nameBuilder.view() };
-            const DerivedKey orderKey = DerivedKey::make( 0, placement._placementID ); // 배치 id 는 다시 쓰지 않는 안정 정체다
-            GameObject*      pObject  = pPart != nullptr ? spawnPrefab( manager, pPart->_prefabPath.path(), orderKey, name.c_str() ) : nullptr;
-            if ( pObject == nullptr )
-            {
-                SW_LOG_ERROR_ID( "HousingPlot.PartPrefabNotSpawned", "Housing plot '%#': placement %# of part '%#' could not spawn its prefab", _settings._plotID.c_str(), placement._placementID,
-                                 placement._partID.c_str() );
-                continue;
-            }
-            placeObject( *pObject, placement._transform );
-            PartView view;
-            view._placementID = placement._placementID;
-            view._transform   = placement._transform;
-            view._object      = pObject->getHandle();
-            listNext.push_back( view );
+            SW_LOG_ERROR_ID( "HousingPlot.PartPrefabNotSpawned", "Housing plot '%#': placement %# of part '%#' could not spawn its prefab", _settings._plotID.c_str(), placementID, look._partID.c_str() );
+            return GameObjectHandle{};
         }
-        while ( viewIndex < _listView.size() )
-        {
-            destroySpawned( manager, _listView[viewIndex++]._object );
-        }
-        _listView = std::move( listNext );
+        placeObject( *pObject, look._transform );
+        return pObject->getHandle();
     }
 
     void HousingPlotComponent::syncGhost( GameObjectManager& manager )

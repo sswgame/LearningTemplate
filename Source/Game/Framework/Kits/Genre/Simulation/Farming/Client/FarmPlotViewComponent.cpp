@@ -136,6 +136,8 @@ namespace sw
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
             _tileViews.destroyAll( *pManager );
+        else
+            _tileViews.clear(); // 매니저가 먼저 닫혔다 — 모습이 남았다고 보면 다음 플레이가 같은 칸을 세우지 않는다
         _shownRevision = 0;
     }
 

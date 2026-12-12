@@ -1,9 +1,7 @@
 #include "pch.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -24,6 +22,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelChunkComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -60,23 +59,15 @@ namespace sw
     private:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void despawnViews();
-        /** @brief 세운 청크 하나입니다. */
-        struct ChunkView
-        {
-            GameObjectHandle _object{};
-            optional<uint32> _builtRevision{}; ///< 마지막으로 메싱을 요청한 청크 판 번호. 아직 요청하지 않았으면 비어 있다
-        };
 
-        /** @brief 틱 뒤 게임 스레드: 그릴 청크를 맞추고 낡은 청크에 다시 메싱을 요청합니다. */
+        /** @brief 틱 뒤 게임 스레드: 그릴 범위의 올라온 청크만 보이게 맞추고(`SimulationViewSync`) 낡은 청크에 다시 메싱을 요청합니다. */
         void updateViews( GameObjectManager& manager, const VoxelGameModeComponent& director );
-        /** @brief 그릴 범위를 벗어났거나 내려간 청크의 뷰를 지웁니다. */
-        void removeHiddenViews( GameObjectManager& manager, const VoxelGameModeComponent& director );
-        /** @brief 청크 하나의 뷰를 세웁니다. 프리팹이 틀리면 한 번 오류를 남기고 더 세우지 않습니다. */
-        void spawnView( GameObjectManager& manager, const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ );
+        /** @brief 청크 하나의 뷰를 세웁니다. 프리팹이 틀리면 한 번 오류를 남기고 더 세우지 않습니다(빈 핸들). */
+        GameObjectHandle spawnChunk( GameObjectManager& manager, const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ );
         /** @brief 청크 뷰 하나의 블록 · 물 머티리얼이 준비됐는지 보고, 준비됐으면 아틀라스 칸을 카탈로그와 월드당 한 번 견줍니다. 다르면 오류 한 줄이 남습니다. */
         void updateAtlasGate( const GameObjectManager& manager, const VoxelGameModeComponent& director );
         /** @brief 세운 청크의 컴포넌트입니다. 오브젝트가 사라졌으면 nullptr 입니다. */
-        static VoxelChunkComponent* findChunk( GameObjectManager& manager, const ChunkView& view );
+        static VoxelChunkComponent* findChunk( GameObjectManager& manager, GameObjectHandle object );
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Chunk Prefab", Tooltip = "Prefab with a VoxelChunkComponent and its opaque and water meshes" )
@@ -85,7 +76,7 @@ namespace sw
         int32 _chunkBuildsPerFrame{ 4 };
 
         PROPERTY( Transient )
-        unordered_map<uint64, ChunkView> _mapChunkView; ///< 세운 청크. 키는 `VoxelWorld::makeChunkKey` 이다
+        SimulationViewSync<int32> _chunkViews; ///< 청크 번호(z × 청크 수 X + x) → 그 번호를 지은 청크 수 X. 월드가 유한해 번호가 빽빽하다
         PROPERTY( Transient )
         VoxelAtlasGridGate _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
         PROPERTY( Transient )
@@ -103,12 +94,15 @@ namespace sw
             {
                 return MathUtil::max( MathUtil::abs( chunkX - director.getCenterChunkX() ), MathUtil::abs( chunkZ - director.getCenterChunkZ() ) );
             }
+
+            /** @brief 월드 안 청크의 뷰 슬롯 번호(z × 청크 수 X + x)입니다. */
+            static size_t computeChunkIndex( const VoxelWorld& world, int32 chunkX, int32 chunkZ ) { return MathUtil::multiplySize( chunkZ, world.getChunkCountX() ) + static_cast<size_t>( chunkX ); }
         };
     } // namespace
 
     VoxelWorldViewComponent::VoxelWorldViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&VoxelWorldViewComponent::updateViews>() )
-        , _mapChunkView{}
+        , _chunkViews{}
         , _atlasGate{}
         , _bPrefabInvalid{ SW_FALSE }
         , _reserved{ 0 }
@@ -129,27 +123,48 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-        {
-            for ( const auto& entry : _mapChunkView )
-            {
-                pManager->destroyGameObject( entry.second._object );
-            }
-        }
-        _mapChunkView.clear();
+            _chunkViews.destroyAll( *pManager );
+        else
+            _chunkViews.clear(); // 매니저가 먼저 닫혔다 — 오브젝트는 이미 없고, 다음 플레이가 모두 다시 세운다
     }
 
     void VoxelWorldViewComponent::updateViews( GameObjectManager& manager, const VoxelGameModeComponent& director )
     {
-        removeHiddenViews( manager, director );
+        // 그릴 범위 안의 올라온 청크만 보이게 한다. 범위를 벗어났거나 내려간 청크는 `endCollect` 가 비운다.
+        const VoxelWorld& world   = director.getWorld();
+        const int32       centerX = director.getCenterChunkX();
+        const int32       centerZ = director.getCenterChunkZ();
+        const int32       radius  = director.getViewChunkRadius();
+        // 보일 id 는 번호를 지은 청크 수 X 다(1 이상이라 "없음" 과 다르다). 월드를 다른 너비로 다시 열면 같은 번호가 다른 청크라 다시 세운다.
+        const int32 chunkCountX = world.getChunkCountX();
+        _chunkViews.beginCollect();
+        for ( int32 chunkZ = centerZ - radius; chunkZ <= centerZ + radius; ++chunkZ )
+        {
+            for ( int32 chunkX = centerX - radius; chunkX <= centerX + radius; ++chunkX )
+            {
+                if ( world.isChunkResident( chunkX, chunkZ ) )
+                    _chunkViews.show( VoxelWorldViewComponentInternal::computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
+            }
+        }
+        _chunkViews.endCollect();
+        _chunkViews.flush( [&manager]( GameObjectHandle& inoutHandle )
+        {
+            manager.destroyGameObject( inoutHandle );
+            inoutHandle = GameObjectHandle{};
+        }, [this, &manager, &director]( size_t chunkIndex, int32 shownCountX )
+        {
+            const int32 index = static_cast<int32>( chunkIndex );
+            return spawnChunk( manager, director, index % shownCountX, index / shownCountX );
+        } );
         if ( _atlasGate.isPending() )
             updateAtlasGate( manager, director );
+        if ( _atlasGate.canDraw() == false )
+            return;
 
         // 몸에서 가까운 청크부터 본다 — 블록을 부순 곳이 먼저 다시 메싱된다. 처음 짓는 청크는 한도에 들지 않는다.
-        const VoxelWorld& world        = director.getWorld();
-        const int32       centerX      = director.getCenterChunkX();
-        const int32       centerZ      = director.getCenterChunkZ();
-        int32             rebuiltCount = 0;
-        for ( int32 ring = 0; ring <= director.getViewChunkRadius(); ++ring )
+        const vector<SimulationViewSync<int32>::Slot>& listSlot     = _chunkViews.getSlots();
+        int32                                          rebuiltCount = 0;
+        for ( int32 ring = 0; ring <= radius; ++ring )
         {
             for ( int32 chunkZ = centerZ - ring; chunkZ <= centerZ + ring; ++chunkZ )
             {
@@ -159,22 +174,16 @@ namespace sw
                     const VoxelChunk* const pChunk  = bOnRing ? world.findChunk( chunkX, chunkZ ) : nullptr;
                     if ( pChunk == nullptr )
                         continue;
-                    const uint64 key = VoxelWorld::makeChunkKey( chunkX, chunkZ );
-                    if ( ContainerUtil::contains( _mapChunkView, key ) == false )
-                        spawnView( manager, director, chunkX, chunkZ );
-                    const auto viewIt = _mapChunkView.find( key );
-                    if ( viewIt == _mapChunkView.end() || _atlasGate.canDraw() == false )
+                    VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[VoxelWorldViewComponentInternal::computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
+                    if ( pViewChunk == nullptr )
                         continue;
-                    ChunkView& view        = viewIt->second;
-                    const bool bFirstBuild = view._builtRevision.has_value() == false;
-                    const bool bUpToDate   = bFirstBuild == false && *view._builtRevision == pChunk->_revision;
-                    const bool bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
+                    const optional<uint32>& requested   = pViewChunk->findRequestedRevision();
+                    const bool              bFirstBuild = requested.has_value() == false;
+                    const bool              bUpToDate   = bFirstBuild == false && *requested == pChunk->_revision;
+                    const bool              bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
                     if ( bUpToDate || bOverBudget )
                         continue;
-                    view._builtRevision                   = pChunk->_revision;
-                    VoxelChunkComponent* const pViewChunk = findChunk( manager, view );
-                    if ( pViewChunk != nullptr )
-                        pViewChunk->requestRebuild();
+                    pViewChunk->requestRebuild( pChunk->_revision );
                     if ( bFirstBuild == false )
                         ++rebuiltCount;
                 }
@@ -182,31 +191,11 @@ namespace sw
         }
     }
 
-    void VoxelWorldViewComponent::removeHiddenViews( GameObjectManager& manager, const VoxelGameModeComponent& director )
-    {
-        // 지우면 사전이 원소를 옮기므로 키를 먼저 모은다. 사라질 청크가 없는 프레임은 할당이 없다.
-        vector<uint64> listGoneKey;
-        for ( const auto& entry : _mapChunkView )
-        {
-            const int32 chunkX = VoxelWorld::toChunkX( entry.first );
-            const int32 chunkZ = VoxelWorld::toChunkZ( entry.first );
-            const bool  bNear  = VoxelWorldViewComponentInternal::computeDistance( director, chunkX, chunkZ ) <= director.getViewChunkRadius();
-            if ( bNear == false || director.getWorld().isChunkResident( chunkX, chunkZ ) == false )
-                listGoneKey.push_back( entry.first );
-        }
-        for ( const uint64 key : listGoneKey )
-        {
-            const auto viewIt = _mapChunkView.find( key );
-            manager.destroyGameObject( viewIt->second._object );
-            _mapChunkView.erase( viewIt );
-        }
-    }
-
-    void VoxelWorldViewComponent::spawnView( GameObjectManager& manager, const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ )
+    GameObjectHandle VoxelWorldViewComponent::spawnChunk( GameObjectManager& manager, const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ )
     {
         AssetManager* const pAssets = game::findSubsystem<AssetManager>();
         if ( _bPrefabInvalid == SW_TRUE || pAssets == nullptr )
-            return;
+            return GameObjectHandle{};
         GameObject* const          pObject = pAssets->getAssetCache<PrefabCache>().spawn( &manager, _chunkPrefab.path(), SpawnLifetime::Derived, "VoxelChunk" );
         VoxelChunkComponent* const pChunk  = pObject != nullptr ? pObject->getComponent<VoxelChunkComponent>() : nullptr;
         MeshComponent* const       pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
@@ -216,19 +205,24 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelWorldView.ChunkPrefabInvalid", "Voxel world view: chunk prefab '%#' did not spawn a VoxelChunkComponent with a MeshComponent - no chunk is drawn", _chunkPrefab.path() );
             if ( pObject != nullptr )
                 manager.destroyGameObject( pObject );
-            return;
+            return GameObjectHandle{};
         }
         pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( float3{ static_cast<float32>( chunkX * kVoxelChunkSize ), 0.0f, static_cast<float32>( chunkZ * kVoxelChunkSize ) } ) );
         pChunk->assignChunk( director.getOwner()->getHandle(), chunkX, chunkZ );
-        _mapChunkView[VoxelWorld::makeChunkKey( chunkX, chunkZ )]._object = pObject->getHandle();
+        return pObject->getHandle();
     }
 
     void VoxelWorldViewComponent::updateAtlasGate( const GameObjectManager& manager, const VoxelGameModeComponent& director )
     {
-        if ( _mapChunkView.empty() )
-            return;
-        const GameObject* const          pObject = manager.resolveGameObject( _mapChunkView.begin()->second._object );
-        const VoxelChunkComponent* const pChunk  = pObject != nullptr ? pObject->getComponent<VoxelChunkComponent>() : nullptr;
+        // 서 있는 청크 뷰 하나면 된다 — 모든 청크가 같은 프리팹이다.
+        const VoxelChunkComponent* pChunk = nullptr;
+        for ( const SimulationViewSync<int32>::Slot& slot : _chunkViews.getSlots() )
+        {
+            const GameObject* const pObject = manager.resolveGameObject( slot._object );
+            pChunk                          = pObject != nullptr ? pObject->getComponent<VoxelChunkComponent>() : nullptr;
+            if ( pChunk != nullptr )
+                break;
+        }
         if ( pChunk == nullptr )
             return;
         MeshComponent* pOpaque = nullptr;
@@ -244,9 +238,9 @@ namespace sw
                                  static_cast<const float4*>( pWaterMaterial->getParameterData( "_atlasGrid" ) ), pOpaque->getMaterialPath().c_str() ); // 결과는 `canDraw` 로 읽는다
     }
 
-    VoxelChunkComponent* VoxelWorldViewComponent::findChunk( GameObjectManager& manager, const ChunkView& view )
+    VoxelChunkComponent* VoxelWorldViewComponent::findChunk( GameObjectManager& manager, GameObjectHandle object )
     {
-        GameObject* const pObject = manager.resolveGameObject( view._object );
+        GameObject* const pObject = manager.resolveGameObject( object );
         return pObject != nullptr ? pObject->getComponent<VoxelChunkComponent>() : nullptr;
     }
 } // namespace sw

@@ -24,7 +24,7 @@
 	<Tap slot="Key.Digit3" hold="1"/>
 	<WaitUntil watch="Shooter.WeaponIndex" equals="2" timeoutFrames="10"/>
 	<Expect watch="Shooter.PlayerControllerKind" is="Player"/>
-	<ExpectLog id="Shooter.PlayerTookBodyBack" atLeast="1" since="1"/>
+	<ExpectLog id="AutoPlay.PlayerTookPawnBack" atLeast="1" since="1"/>
 	<ExpectImage file="cctv.ppm" golden="cctv"/>
 	<Pass/>
 </Scenario>

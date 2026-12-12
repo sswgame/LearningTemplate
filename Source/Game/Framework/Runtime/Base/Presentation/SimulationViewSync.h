@@ -12,10 +12,12 @@ namespace sw
 {
     /**
      * @class SimulationViewSync
-     * @brief 슬롯 번호(유닛 · 건물 · 타일 번호)마다 지금 보이는 규칙 id @p TID 와 뷰 오브젝트 하나를 둡니다. `TID{}` 는 "보일 것 없음" 이다.
-     * @details 게임마다 따로 들던 "보일 것과 스폰한 것을 비교해 바뀐 슬롯을 쌓고 틱 뒤에 맞추는" 코드(Nile 건물 · 도로, Skirmish 유닛)를 하나로 모은다(감사 K-10).
-     *          언리얼 Mass Representation 프로세서 하나가 엔티티 → 액터를 맞추는 자리다. 틱(워커)에서는 `beginCollect` · `show` · `endCollect` 만, 틱 뒤에는 `flush` 만 부른다
-     *          (구조 쓰기는 틱 밖 — `scheduleFlush` 계약). 단계 · 색 같은 같은 오브젝트 안의 변화는 뷰 컴포넌트가 맞추고, 여기는 오브젝트를 바꿀 때만 쌓는다.
+     * @brief 슬롯 번호(유닛 · 건물 · 타일 · 배치 · 청크 번호)마다 지금 보이는 규칙 id @p TID 와 뷰 오브젝트 하나를 둡니다. `TID{}` 는 "보일 것 없음" 이다.
+     * @details 규칙 → 뷰 오브젝트 동기화의 정본이다. 게임마다 따로 들던 "보일 것과 스폰한 것을 견줘 바뀐 슬롯만 지우고 다시 세우는" 코드(Nile 건물 · 도로, Skirmish 유닛,
+     *          하우징 배치 뷰, 복셀 청크 뷰)를 이것 하나로 모은다(감사 K-10). 언리얼 Mass Representation 이 엔티티 → 액터를, Godot `MultiplayerSpawner` 가 안정 id → 노드를
+     *          맞추듯 안정 번호로 견준다. 틱(워커)에서는 `beginCollect` · `show` · `endCollect` 만, 틱 뒤에는 `respawnMissing` · `flush` 만 부른다
+     *          (구조 쓰기는 틱 밖, `scheduleFlush` 계약). 단계 · 색 같은 같은 오브젝트 안의 변화는 뷰 컴포넌트가 맞추고, 여기는 오브젝트를 바꿀 때만 쌓는다.
+     *          shortcut: 슬롯은 가장 큰 번호까지 빽빽한 배열이고 `endCollect` 가 모두 훑는다. 번호가 수만을 넘는 쓰는 쪽(큰 복셀 월드, 세이브를 넘어 자라는 하우징 배치 id)이 생기면 정렬된 성긴 키로 바꾼다.
      */
     template <typename TID>
     class SimulationViewSync
@@ -59,6 +61,21 @@ namespace sw
         }
 
         bool hasPending() const { return _listPending.empty() == false; }
+
+        /**
+         * @brief 틱 뒤(게임 스레드): 보일 id 가 있는데 오브젝트가 없는 슬롯(스폰이 실패했거나 다른 쪽이 지웠다)을 다시 세울 목록에 쌓습니다.
+         * @details @p manager 는 `GameObjectManager` 다(`destroyAll` 과 같은 까닭으로 템플릿). 매 프레임 부르지 않고 쓰는 쪽이 다시 맞출 때만 부른다.
+         */
+        template <typename TManager>
+        void respawnMissing( const TManager& manager )
+        {
+            for ( size_t index = 0; index < _listSlot.size(); ++index )
+            {
+                const Slot& slot = _listSlot[index];
+                if ( ( slot._shown == TID{} ) == false && manager.resolveGameObject( slot._object ) == nullptr )
+                    _listPending.push_back( index );
+            }
+        }
 
         /**
          * @brief 틱 뒤(게임 스레드): 바뀐 슬롯마다 옛 오브젝트를 @p destroy( GameObjectHandle& ) 로 지우고, 보일 id 가 있으면 @p spawn( index, id ) 가 낸 핸들을 둡니다.

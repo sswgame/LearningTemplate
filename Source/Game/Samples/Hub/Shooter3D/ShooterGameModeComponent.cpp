@@ -23,7 +23,6 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -143,14 +142,13 @@ namespace sw
         , _listReplicaSample{}
         , _listPendingReplica{}
         , _tintCache{}
-        , _autoPlayController{}
+        , _autoPlay{}
         , _listPlayerView{}
         , _listPlayerScratch{}
         , _resultKillCount{}
         , _pendingHeal{ 0.0f }
         , _profileReload{}
         , _enemyNetIDAllocator{}
-        , _appliedAutoPlay{ -1 }
         , _bSpawnEnemies{ SW_TRUE }
         , _bAmmoPending{ SW_FALSE }
         , _bPacingReady{ SW_FALSE }
@@ -298,11 +296,7 @@ namespace sw
         const float32 step      = MathUtil::min( deltaTime, 0.1f );
         if ( _bReplica == SW_TRUE )
         {
-            updateReplicaEnemies();
-            // 복제 쪽도 자동 플레이 조종자를 세운다 — 그 의도가 서버로 가는 입력이다.
-            GameObjectManager* pManager = getObjectManager();
-            if ( pManager != nullptr && _appliedAutoPlay != ( isAutoPlayOn() ? 1 : 0 ) )
-                syncAutoPlayPossession( *pManager );
+            updateReplicaEnemies(); // 복제 쪽도 자동 플레이 조종자를 세운다(그 의도가 서버로 가는 입력이다) — 틱 뒤 플러시가 맞춘다
             return;
         }
         updateEnemies();
@@ -316,15 +310,14 @@ namespace sw
 
     bool ShooterGameModeComponent::hasPendingSpawn() const
     {
-        const bool bAutoPlayChanged = _appliedAutoPlay != ( isAutoPlayOn() ? 1 : 0 );
-        return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _listPendingEffect.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayChanged;
+        const GameObjectManager* const pManager       = getObjectManager();
+        const bool                     bAutoPlayStale = pManager != nullptr && _autoPlay.isStale( *pManager, findAutoPlayPawn(), isAutoPlayOn() );
+        return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _listPendingEffect.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayStale;
     }
 
     void ShooterGameModeComponent::onViewsDespawned()
     {
-        // 자동 플레이 AI 오브젝트도 정리됐다. 다시 스폰할 때 빙의를 다시 맞춘다.
-        _autoPlayController = GameObjectHandle{};
-        _appliedAutoPlay    = -1;
+        _autoPlay.reset(); // 자동 플레이 AI 오브젝트도 걷혔다 — 다음 플러시가 다시 세운다
         _listEnemy.clear();
         // 풀의 인스턴스는 풀이 쥔다(스폰 목록에 없다) — 씬 오브젝트로 스냅샷에 실리지 않게 함께 걷는다.
         if ( GameObjectManager* pManager = getObjectManager() )
@@ -700,8 +693,14 @@ namespace sw
             spawnEffect( effect._position, effect._size, effect._color, effect._lifetimeSeconds );
         }
         _listPendingEffect.clear();
-        if ( _appliedAutoPlay != ( isAutoPlayOn() ? 1 : 0 ) )
-            syncAutoPlayPossession( manager );
+        // 어긋났으면 폰은 자동 플레이가 맡는 플레이어 폰이다(`findAutoPlayPawn` 이 네트 서버의 폰을 뺐다).
+        PawnComponent* const pAutoPlayPawn = _autoPlay.isStale( manager, findAutoPlayPawn(), isAutoPlayOn() ) ? findOn<PawnComponent>( _player ) : nullptr;
+        if ( pAutoPlayPawn != nullptr )
+        {
+            // 조종자와 그 행동 트리는 프리팹 데이터다(스켈레톤 적의 `enemy_ai.prefab.xml` 과 같은 길). 오브젝트 이름(`ShooterAutoPlay`)은 시나리오가 본다.
+            (void)_autoPlay.sync( manager, *pAutoPlayPawn, isAutoPlayOn(), [this, &manager]()
+            { return spawnPrefab( manager, _autoPlayPrefab.path(), DerivedKey::make( kAutoPlaySpawnKind, 0 ), "ShooterAutoPlay" ); } );
+        }
         const bool bPlayerPending = _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f;
         if ( bPlayerPending )
         {
@@ -718,45 +717,16 @@ namespace sw
         }
     }
 
-    void ShooterGameModeComponent::syncAutoPlayPossession( GameObjectManager& manager )
+    const PawnComponent* ShooterGameModeComponent::findAutoPlayPawn() const
     {
-        const bool     bAutoPlay     = isAutoPlayOn();
-        GameObject*    pPlayerObject = manager.resolveGameObject( _player );
-        PawnComponent* pPawn         = pPlayerObject != nullptr ? pPlayerObject->getComponent<PawnComponent>() : nullptr;
-        _appliedAutoPlay             = bAutoPlay ? 1 : 0; // 폰이 없어도 맞춘 것으로 친다. 매 틱 플러시를 잡지 않게 하기 위해서다.
-        if ( pPawn == nullptr )
-            return;
+        const GameObject* const pPlayerObject = findGameObject( _player );
+        if ( pPlayerObject == nullptr )
+            return nullptr;
         // 네트 서버의 폰은 원격 조종자가 쥔다 — 자동 플레이는 클라이언트 쪽 조종자가 하고, 그 의도가 선으로 온다.
-        const ShooterNetPawnComponent* pNetPawn = pPlayerObject->getComponent<ShooterNetPawnComponent>();
+        const ShooterNetPawnComponent* const pNetPawn = pPlayerObject->getComponent<ShooterNetPawnComponent>();
         if ( pNetPawn != nullptr && pNetPawn->isServer() )
-            return;
-        GameObject* pAIObject = manager.resolveGameObject( _autoPlayController );
-        if ( bAutoPlay )
-        {
-            if ( pAIObject == nullptr )
-            {
-                // 조종자와 그 행동 트리는 프리팹 데이터다(스켈레톤 적의 `enemy_ai.prefab.xml` 과 같은 길). 스폰한 것은 정리할 목록에 든다.
-                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), DerivedKey::make( kAutoPlaySpawnKind, 0 ), "ShooterAutoPlay" );
-                if ( pAIObject == nullptr || pAIObject->getComponent<ShooterAutoAimControllerComponent>() == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "ShooterGameMode.AutoPlayPrefabInvalid", "Auto play controller prefab '%#' did not spawn a ShooterAutoAimControllerComponent", _autoPlayPrefab.path() );
-                    return;
-                }
-                _autoPlayController = pAIObject->getHandle();
-            }
-            ShooterAutoAimControllerComponent* pAI = pAIObject->getComponent<ShooterAutoAimControllerComponent>();
-            if ( pAI != nullptr && pAI->getPawn() != pPawn->getHandle() )
-            {
-                pAI->possess( *pPawn );
-                SW_LOG_INFO_ID( "ShooterGameMode.AutoPlayTookPlayer", "[Shooter] auto play took the player" );
-            }
-            return;
-        }
-        // 끄면 플레이어 조종자에게 돌려주고 AI 를 정리한다. 이미 다른 조종자(플레이어)가 조종하고 있으면 그대로 둔다.
-        if ( ControlSystem::returnPawnToPlayer( manager, *pPawn, _autoPlayController ) )
-            SW_LOG_INFO_ID( "Shooter.PlayerTookBodyBack", "[Shooter] the player took the body back" );
-        if ( pAIObject != nullptr )
-            destroySpawned( manager, _autoPlayController );
+            return nullptr;
+        return pPlayerObject->getComponent<PawnComponent>();
     }
 
     void ShooterGameModeComponent::spawnEffectPools( GameObjectManager& manager )

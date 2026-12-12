@@ -86,14 +86,13 @@ namespace sw
         , _playerPosition{ _playerStart }
         , _shippingBinPosition{}
         , _shopPosition{}
-        , _autoFarmerObject{}
+        , _autoPlay{}
         , _stamina{ _maxStamina }
         , _lastLoggedHour{ -1 }
         , _hourOfDay{ _wakeHour }
         , _lastUsedTool{ FarmTool::Hoe }
         , _toolUseCount{ 0 }
         , _bRaining{ SW_FALSE }
-        , _bPossessionDirty{ SW_FALSE }
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -124,10 +123,7 @@ namespace sw
         // 농부는 폰의 의도대로 움직인다. 누가 냈는지(플레이어 또는 자동 농부)는 모른다. 빙의는 틱이 끝난 뒤 플러시가 스위치에 맞춘다.
         const PawnComponent* pFarmerPawn = findFarmerPawn();
         if ( pFarmerPawn != nullptr )
-        {
             applyFarmerIntent( deltaTime, *pFarmerPawn );
-            _bPossessionDirty = pFarmerPawn->isPossessed() == false || isAutoPlayOn() != isFarmerDrivenByAI() ? SW_TRUE : SW_FALSE;
-        }
 
         // 시간은 공유 시계를 공유 상태가 흘린다. 다음 날 2시가 되면 그 위치에서 쓰러져 아침이 된다(체력 반).
         const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
@@ -265,13 +261,29 @@ namespace sw
     void FarmGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
     {
         (void)bRespawnViews; // 모습은 클라이언트 모듈이 세운다 — 디렉터가 세우는 것은 자동 농부뿐이다
-        syncFarmerPossession( manager );
+        PawnComponent* const pPawn = findOn<PawnComponent>( _farmer );
+        if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
+            return;
+        // 자동 농부는 빙의 전에 따를 디렉터를 받는다(세운 자리에서).
+        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
+        {
+            GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, DerivedKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
+            FarmAutoFarmerAIComponent* const pFarmer = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
+            if ( pFarmer != nullptr )
+                pFarmer->assignGameMode( getOwner()->getHandle() );
+            return pObject;
+        } );
     }
 
     void FarmGameModeComponent::onViewsDespawned()
     {
-        _autoFarmerObject = GameObjectHandle{};
-        _bPossessionDirty = SW_FALSE;
+        _autoPlay.reset();
+    }
+
+    bool FarmGameModeComponent::hasPendingSpawn() const
+    {
+        const GameObjectManager* const pManager = getObjectManager();
+        return pManager != nullptr && _autoPlay.isStale( *pManager, findFarmerPawn(), isAutoPlayOn() );
     }
 
     const PawnComponent* FarmGameModeComponent::findFarmerPawn() const
@@ -279,46 +291,18 @@ namespace sw
         return findOn<PawnComponent>( _farmer );
     }
 
-    bool FarmGameModeComponent::isFarmerDrivenByAI() const
+    optional<PawnControllerKind> FarmGameModeComponent::findFarmerControllerKind() const
     {
-        const GameObjectManager* pManager = getObjectManager();
-        const PawnComponent*     pPawn    = findFarmerPawn();
-        return pManager != nullptr && pPawn != nullptr && ControlSystem::isPawnControlledBy( *pManager, *pPawn, _autoFarmerObject );
+        const GameObjectManager* const pManager = getObjectManager();
+        const PawnComponent* const     pPawn    = findFarmerPawn();
+        if ( pManager == nullptr || pPawn == nullptr )
+            return nullopt;
+        return ControlSystem::findControllerKind( *pManager, *pPawn );
     }
 
     const utf8* FarmGameModeComponent::getButtonName( FarmButton button )
     {
         return button < FarmButton::Count ? FarmGameModeComponentInternal::kArrButtonName[button] : "";
-    }
-
-    void FarmGameModeComponent::syncFarmerPossession( GameObjectManager& manager )
-    {
-        _bPossessionDirty    = SW_FALSE;
-        PawnComponent* pPawn = findOn<PawnComponent>( _farmer );
-        if ( pPawn == nullptr || isStarted() == false )
-            return;
-        if ( isAutoPlayOn() )
-        {
-            GameObject*                pObject = manager.resolveGameObject( _autoFarmerObject );
-            FarmAutoFarmerAIComponent* pAI     = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
-            if ( pAI == nullptr )
-            {
-                pObject           = spawnPrefab( manager, _autoFarmerPrefab, DerivedKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
-                pAI               = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
-                _autoFarmerObject = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
-            }
-            if ( pAI == nullptr )
-            {
-                SW_LOG_WARNING_ID( "FarmGameMode.AutoFarmerPrefabNo", "[Farm] auto farmer prefab '%#' has no FarmAutoFarmerAIComponent - auto play cannot take the farmer", _autoFarmerPrefab.c_str() );
-                return;
-            }
-            pAI->assignGameMode( getOwner()->getHandle() );
-            if ( isFarmerDrivenByAI() == false )
-                pAI->possess( *pPawn );
-            return;
-        }
-        // 자동 플레이를 끄면 플레이어 0 의 조종자가 되찾는다(씬에 없으면 만든다).
-        (void)ControlSystem::returnPawnToPlayer( manager, *pPawn, _autoFarmerObject );
     }
 
     // ------------------------------------------------------------------------------

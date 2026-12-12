@@ -14,6 +14,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
@@ -313,6 +314,65 @@ SW_TEST_CASE( ControlSystemTest, InputPeerFollowsThePossession )
     SW_EXPECT_EQUAL( 9u, rig._pPawn->getInputPeer() );
     pRemote->unpossess();
     SW_EXPECT_EQUAL( 0u, rig._pPawn->getInputPeer() );
+}
+
+// 켜면 AI 가 쥐고, 끄면 플레이어 0 이 되찾고 AI 는 사라진다. 다른 조종자(컷신)가 쥔 폰은 끈 채 그대로 둔다.
+SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
+{
+    ControlRig         rig;
+    AutoPlayPossession autoPlay;
+    GameObjectHandle   aiObject{};
+    int32              spawnCount = 0;
+    const auto         spawnAI    = [&rig, &aiObject, &spawnCount]()
+    {
+        ++spawnCount;
+        GameObject* const pObject = rig._manager.createGameObject( hashed_string( "AutoPlayAI" ) );
+        (void)pObject->addComponent<AIControllerComponent>();
+        aiObject = pObject->getHandle();
+        return pObject;
+    };
+    SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, nullptr, true ) ); // 폰이 없으면 맞출 것이 없다
+    SW_EXPECT_TRUE( autoPlay.isStale( rig._manager, rig._pPawn, false ) ); // 아무도 쥐지 않은 폰은 꺼진 채여도 플레이어에게 준다
+    SW_EXPECT_TRUE( autoPlay.isStale( rig._manager, rig._pPawn, true ) );
+
+    AIControllerComponent* const pAI = autoPlay.sync( rig._manager, *rig._pPawn, true, spawnAI );
+    SW_REQUIRE_NOT_NULL( pAI );
+    SW_EXPECT_TRUE( rig._pPawn->getController() == pAI->getHandle() );
+    SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, true ) );
+    SW_EXPECT_TRUE( autoPlay.isStale( rig._manager, rig._pPawn, false ) );
+    SW_EXPECT_TRUE( autoPlay.sync( rig._manager, *rig._pPawn, true, spawnAI ) == pAI ); // 이미 쥐었으면 다시 세우지 않는다
+    SW_EXPECT_EQUAL( 1, spawnCount );
+
+    SW_EXPECT_TRUE( autoPlay.sync( rig._manager, *rig._pPawn, false, spawnAI ) == nullptr );
+    SW_EXPECT_TRUE( ControlSystem::findControllerKind( rig._manager, *rig._pPawn ) == PawnControllerKind::Player );
+    SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, false ) );
+    rig.update();
+    SW_EXPECT_TRUE( rig._manager.resolveGameObject( aiObject ) == nullptr );
+
+    rig._pFirst->possess( *rig._pPawn );
+    SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, false ) );
+}
+
+// 프리팹이 AI 조종자를 세우지 못하면 오류 한 번이고, 걷기(`reset`) 전까지 플러시마다 다시 스폰하지 않는다.
+SW_TEST_CASE( AutoPlayPossessionTest, RefusedPrefabSpawnsOnceUntilReset )
+{
+    SW_EXPECT_LOG( "AutoPlay.ControllerPrefabInvalid" );
+    ControlRig         rig;
+    AutoPlayPossession autoPlay;
+    int32              spawnCount        = 0;
+    const auto         spawnNoController = [&rig, &spawnCount]()
+    {
+        ++spawnCount;
+        return rig._manager.createGameObject( hashed_string( "NotAController" ) );
+    };
+    SW_EXPECT_TRUE( autoPlay.sync( rig._manager, *rig._pPawn, true, spawnNoController ) == nullptr );
+    SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, true ) );
+    SW_EXPECT_TRUE( autoPlay.sync( rig._manager, *rig._pPawn, true, spawnNoController ) == nullptr );
+    SW_EXPECT_EQUAL( 1, spawnCount );
+    SW_EXPECT_FALSE( rig._pPawn->isPossessed() );
+
+    autoPlay.reset();
+    SW_EXPECT_TRUE( autoPlay.isStale( rig._manager, rig._pPawn, true ) );
 }
 
 SW_TEST_CASE( ControlSystemTest, ControllerProducesAndReleaseStopsTheMotion )

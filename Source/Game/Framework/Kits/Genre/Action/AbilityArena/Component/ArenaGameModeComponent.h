@@ -41,6 +41,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
+#include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 
@@ -50,7 +51,6 @@
 namespace sw
 {
     class AbilitySystemComponent;
-    class AIControllerComponent;
     struct AbilitySetDef;
     class Archive;
     class GameObject;
@@ -138,11 +138,9 @@ namespace sw
         uint32  getWave() const { return _wave; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpanSeconds; }
-        /** @brief 플레이어 폰을 지금 자동 전투 AI 가 조종하고 있으면 true 를 반환합니다(시나리오 프로브). */
-        bool isPlayerDrivenByAI() const;
-        /** @brief 플레이어를 쥔 쪽입니다. 자동 전투 AI 면 `AI`, 아니면 `Player` 입니다. */
+        /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
         FUNCTION( Watch = "Arena.PlayerControllerKind", Tooltip = "PawnControllerKind name of who holds the player (AI is the auto battle AI)" )
-        PawnControllerKind getPlayerControllerKind() const { return isPlayerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player; }
+        optional<PawnControllerKind> findPlayerControllerKind() const;
         /** @brief 플레이어 몸의 월드 X · Z 입니다(`findUnitPosition`). 몸이 없으면 값이 없다. */
         FUNCTION( Watch = "Arena.PlayerX", Tooltip = "World X of the arena player" )
         optional<float32> findPlayerX() const;
@@ -164,7 +162,8 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
-        bool               hasPendingSpawn() const override { return _listPendingUnit.empty() == false || _bPossessionDirty == SW_TRUE; }
+        /** @brief 스폰할 유닛이 쌓였거나 플레이어 폰을 쥔 조종자가 자동 플레이 스위치와 어긋났으면 true 입니다. */
+        bool hasPendingSpawn() const override;
 
     public:
         /** @brief 스폰할 유닛 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰합니다. 상태 칸(`_listPendingUnit`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
@@ -223,8 +222,6 @@ namespace sw
         [[nodiscard]] bool spawnUnit( GameObjectManager& manager, const SpawnRequest& request );
         /** @brief 읽은 유닛 @p restored 를 같은 번호로 다시 세우고 보기를 잇습니다(플러시, 기록 차례). 저장할 때 몸이 없었으면 세우지 않고, 세우지 못하면 오류를 남기고 건너뜁니다. */
         void spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored );
-        /** @brief 자동 전투 AI 조종자를 스폰합니다(한 번에 하나). 프리팹에 AI 조종자가 없으면 nullptr 입니다. */
-        AIControllerComponent* spawnAutoBattleController( GameObjectManager& manager );
         /** @brief 적 @p pawn(유닛 번호 @p unitID)을 조종할 AI 조종자를 종류별 프리팹으로 스폰해 조종하게 합니다. 반환값은 스폰한 조종자의 오브젝트입니다(없으면 빈 핸들). */
         GameObjectHandle spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, uint32 unitID, PawnComponent& pawn );
         /** @brief 종류의 몸 프리팹 경로입니다. */
@@ -233,8 +230,6 @@ namespace sw
         const string& findEnemyAIPrefabPath( ArenaUnitKind kind ) const;
         /** @brief 유닛 하나를 걷습니다 — 적은 몸 · AI 조종자를 풀에 돌려주고(`_enemyPool` · `_enemyAIPool`, 0 이면 지운다), 플레이어 몸은 지웁니다. 핸들을 비웁니다. */
         void retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit );
-        /** @brief 플레이어 폰을 자동 플레이 스위치에 맞는 조종자(자동 전투 AI 또는 플레이어 조종자)가 조종하게 합니다. 틱 밖(플러시)에서 부릅니다. */
-        void syncPlayerPossession( GameObjectManager& manager );
         /** @brief 현재 스냅샷의 플레이어 폰을 반환합니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
         /** @brief 쏜 탄을 시뮬레이션에 넣고 실은 스펙(`ProjectileCargo`)을 둡니다(틱 밖). 모습은 뷰가 세웁니다. */
@@ -308,7 +303,7 @@ namespace sw
         PROPERTY( Transient )
         GameObjectHandle _playerObject; ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
         PROPERTY( Transient )
-        GameObjectHandle _autoBattleObject; ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
+        AutoPlayPossession _autoPlay; ///< 자동 전투 AI 조종자(켜 있는 동안 산다)와 플레이어 폰의 빙의
         PROPERTY( RuntimeState )
         optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
@@ -328,9 +323,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
         PROPERTY( Transient )
-        uint8 _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        PROPERTY( Transient )
         uint8                  _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
-        [[maybe_unused]] uint8 _reserved       : 5;
+        [[maybe_unused]] uint8 _reserved       : 6;
     };
 } // namespace sw

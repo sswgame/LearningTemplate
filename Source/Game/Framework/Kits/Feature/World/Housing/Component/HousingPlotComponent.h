@@ -26,6 +26,7 @@
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
@@ -118,12 +119,13 @@ namespace sw
         bool               hasPendingSpawn() const override;
 
     private:
-        /** @brief 배치 하나의 뷰입니다. 변환이 바뀌면 다시 세운다. */
-        struct PartView
+        /** @brief 배치 하나가 지금 보이는 것(부품과 변환)입니다. 둘 중 하나가 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartLook{}`)이 "없음" 이다. */
+        struct PartLook
         {
-            uint32           _placementID{ 0 };
+            hashed_string    _partID{};
             HousingTransform _transform{};
-            GameObjectHandle _object{};
+
+            bool operator==( const PartLook& other ) const { return _partID == other._partID && _transform == other._transform; }
         };
 
         /** @brief 결과를 남기고 뷰 맞추기를 잡습니다. */
@@ -143,8 +145,9 @@ namespace sw
         void setReplicatedOwner( HousingPlotOwner owner ) { _replicatedOwner = owner; }
         /** @brief 오브젝트 루트를 부지 변환(자리 · 요)에 둡니다. */
         void placeObject( GameObject& object, const HousingTransform& transform ) const;
-        void syncPartViews( GameObjectManager& manager );
-        void syncGhost( GameObjectManager& manager );
+        /** @brief 배치 하나의 부품 프리팹을 세웁니다. 세우지 못하면 오류를 남기고 빈 핸들이다(다음에 다시 맞출 때 `respawnMissing` 이 다시 세운다). */
+        GameObjectHandle spawnPart( GameObjectManager& manager, uint32 placementID, const PartLook& look );
+        void             syncGhost( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Housing", DisplayName = "Plot", Tooltip = "Plot id, size in cells, levels, history and free placement" )
@@ -168,7 +171,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
         PROPERTY( Transient )
-        vector<PartView> _listView;
+        SimulationViewSync<PartLook> _partViews; ///< 배치 id(다시 쓰지 않는다) → 부품 뷰
         PROPERTY( Transient )
         HousingCandidate _ghostCandidate;
         PROPERTY( Transient )

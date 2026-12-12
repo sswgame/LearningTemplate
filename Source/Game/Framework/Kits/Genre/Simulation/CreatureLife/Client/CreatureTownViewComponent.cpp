@@ -202,6 +202,12 @@ namespace sw
             _objectViews.destroyAll( *pManager );
             _creatureViews.destroyAll( *pManager );
         }
+        else
+        {
+            // 매니저가 먼저 닫혔다 — 모습이 남았다고 보면 다음 플레이가 같은 슬롯을 세우지 않는다
+            _objectViews.clear();
+            _creatureViews.clear();
+        }
         _shownRevision = 0;
     }
 

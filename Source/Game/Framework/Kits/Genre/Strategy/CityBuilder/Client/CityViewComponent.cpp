@@ -90,6 +90,12 @@ namespace sw
             pManager->destroyGameObjects( _listGroundObject );
             pManager->destroyGameObjects( _listWalkerObject );
         }
+        else
+        {
+            // 매니저가 먼저 닫혔다 — 모습이 남았다고 보면 다음 플레이가 같은 슬롯을 세우지 않는다
+            _buildingViews.clear();
+            _roadViews.clear();
+        }
         _shownRevision   = 0;
         _bTerrainSpawned = SW_FALSE;
     }

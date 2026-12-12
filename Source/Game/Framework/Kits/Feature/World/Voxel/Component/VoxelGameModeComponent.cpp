@@ -13,11 +13,9 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelAutoPlayControllerComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 namespace sw
@@ -36,10 +34,9 @@ namespace sw
     VoxelGameModeComponent::VoxelGameModeComponent()
         : _pCatalog{}
         , _world{}
-        , _autoPlayController{}
+        , _autoPlay{}
         , _centerChunkX{ 0 }
         , _centerChunkZ{ 0 }
-        , _appliedAutoPlay{ -1 }
     {
     }
 
@@ -61,48 +58,13 @@ namespace sw
 
     void VoxelGameModeComponent::onViewsDespawned()
     {
-        // 자동 플레이 AI 오브젝트도 정리되었습니다. 다시 스폰할 때 빙의를 다시 맞춥니다.
-        _autoPlayController = GameObjectHandle{};
-        _appliedAutoPlay    = -1;
+        _autoPlay.reset(); // 자동 플레이 AI 오브젝트도 걷혔다 — 다음 플러시가 다시 세운다
     }
 
     bool VoxelGameModeComponent::hasPendingSpawn() const
     {
-        return _appliedAutoPlay != ( isAutoPlayOn() ? 1 : 0 );
-    }
-
-    void VoxelGameModeComponent::syncAutoPlayPossession( GameObjectManager& manager )
-    {
-        const bool     bAutoPlay = isAutoPlayOn();
-        PawnComponent* pPawn     = findOn<PawnComponent>( _player );
-        _appliedAutoPlay         = bAutoPlay ? 1 : 0; // 폰이 없어도 적용한 것으로 봅니다. 그래야 매 틱 플러시를 예약하지 않습니다.
-        if ( pPawn == nullptr )
-            return;
-        GameObject* pAIObject = manager.resolveGameObject( _autoPlayController );
-        if ( bAutoPlay )
-        {
-            if ( pAIObject == nullptr )
-            {
-                // 조종자와 그 행동 트리는 프리팹 데이터다. 오브젝트 이름(`VoxelAutoPlay`)은 시나리오가 본다. 스폰한 것은 정리 목록에 든다.
-                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), DerivedKey::make( 0, 0 ), "VoxelAutoPlay" ); // 한 번에 하나라 열쇠 하나
-                if ( pAIObject == nullptr || pAIObject->getComponent<VoxelAutoPlayControllerComponent>() == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "VoxelGameMode.AutoPlayPrefabInvalid", "Auto play controller prefab '%#' did not spawn a VoxelAutoPlayControllerComponent", _autoPlayPrefab.path() );
-                    return;
-                }
-                _autoPlayController = pAIObject->getHandle();
-            }
-            VoxelAutoPlayControllerComponent* pAI = pAIObject->getComponent<VoxelAutoPlayControllerComponent>();
-            if ( pAI != nullptr && pAI->getPawn() != pPawn->getHandle() )
-                pAI->possess( *pPawn );
-            SW_LOG_INFO_ID( "VoxelGameMode.AutoPlayTookPlayer", "[Voxel] auto play took the player" );
-            return;
-        }
-        // 끄는 경우입니다. 플레이어 조종자에게 폰을 돌려주고 AI 를 정리합니다. 이미 다른 조종자(플레이어)가 폰을 가지고 있으면 그대로 둡니다.
-        if ( ControlSystem::returnPawnToPlayer( manager, *pPawn, _autoPlayController ) )
-            SW_LOG_INFO_ID( "VoxelGameMode.PlayerTookBodyBack", "[Voxel] the player took the body back" );
-        if ( pAIObject != nullptr )
-            destroySpawned( manager, _autoPlayController );
+        const GameObjectManager* const pManager = getObjectManager();
+        return pManager != nullptr && _autoPlay.isStale( *pManager, findOn<PawnComponent>( _player ), isAutoPlayOn() );
     }
 
     bool VoxelGameModeComponent::applyBlockEdit( const VoxelCoord& coord, VoxelBlockIndex block )
@@ -195,9 +157,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     void VoxelGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
     {
-        (void)bRespawnViews; // 스폰하는 것은 자동 플레이 조종자뿐이고 적용 상태로 안다
-        if ( _appliedAutoPlay != ( isAutoPlayOn() ? 1 : 0 ) )
-            syncAutoPlayPossession( manager );
+        (void)bRespawnViews; // 스폰하는 것은 자동 플레이 조종자뿐이고 폰을 쥔 조종자로 안다
+        PawnComponent* const pPawn = findOn<PawnComponent>( _player );
+        if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
+            return;
+        // 조종자와 그 행동 트리는 프리팹 데이터다. 오브젝트 이름(`VoxelAutoPlay`)은 시나리오가 본다. 한 번에 하나라 열쇠 하나다.
+        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
+        { return spawnPrefab( manager, _autoPlayPrefab.path(), DerivedKey::make( 0, 0 ), "VoxelAutoPlay" ); } );
     }
 
     void VoxelGameModeComponent::updateResidency()

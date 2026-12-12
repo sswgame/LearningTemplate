@@ -50,6 +50,7 @@ namespace sw
 {
     VoxelChunkComponent::VoxelChunkComponent()
         : _scratchMesh{}
+        , _requestedRevision{}
         , _bRebuildRequested{ SW_FALSE }
         , _bApplyScheduled{ SW_FALSE }
         , _reserved{ 0 }
