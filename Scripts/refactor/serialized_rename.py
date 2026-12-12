@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-from common.cpp_text import CPP_COMMENT, CPP_TOKEN, STATE_ONLY_PROPERTY
+from common.cpp_text import CPP_COMMENT, STATE_ONLY_PROPERTY
 
 
 # ── 리플렉션 프로퍼티의 직렬화 이름 ──
@@ -49,79 +49,6 @@ def collect_reflected_properties(map_header: Mapping[str, str]) -> dict[str, lis
             if named is not None:
                 properties.setdefault(named.group(1), []).append((path, make_serialized_name(named.group(1))))
     return properties
-
-
-# ── 시간 길이 칸의 단위 선언 이전(일회용) ──
-# 파서가 `Duration` 칸(값 · 컨테이너 원소)에 `PROPERTY( Units = … )` 를 요구한다(`DeclarationValidator::isDurationUnitDeclared`).
-# 그 전에는 칸 이름의 접미가 단위였으므로 지금 이름에서 한 번 옮겨 적는다.
-# shortcut: 접미 표는 옛 `Duration` 접미 판정의 사본이다, 이전을 적용한 다음 커밋에서 이 절째 지운다.
-DURATION_NAME_UNIT = (("Nanoseconds", "ns"), ("Microseconds", "us"), ("Milliseconds", "ms"), ("Seconds", "s"), ("Ns", "ns"), ("Ms", "ms"))
-DURATION_TYPE = re.compile(r"(?<![\w:])(?:sw::)?Duration(?!\w)")
-UNITS_KEY = re.compile(r"\bUnits\s*=\s*(\w+)")
-MEMBER_DECLARATION = re.compile(r"\s*(?P<type>[\w:<>,\s*&()]+?)[\s*&>](?P<name>_[A-Za-z]\w*)\s*(?:[{=;\[:]|SW_)")
-
-
-def mask_cpp_text(raw: str) -> str:
-    """주석은 공백, 글 상수의 속은 `x` 로 가린 같은 길이의 글. 위치는 @p raw 와 같다."""
-    def mask(match: re.Match[str]) -> str:
-        token = match.group()
-        if token.startswith("/"):
-            return re.sub(r"[^\n]", " ", token)
-        quote = token.index(token[-1])
-        return token[:quote + 1] + re.sub(r"[^\n]", "x", token[quote + 1:-1]) + token[-1]
-    return CPP_TOKEN.sub(mask, raw)
-
-
-def find_duration_name_unit(name: str) -> str | None:
-    """칸 이름 접미의 시간 단위. 긴 철자를 먼저 본다(`Milliseconds` 가 `Seconds` 로 끝난다)."""
-    for suffix, unit in DURATION_NAME_UNIT:
-        if len(name) > len(suffix) and name.endswith(suffix):
-            return unit
-    return None
-
-
-def add_duration_units(raw: str) -> tuple[str, list[str], list[str]]:
-    """@p raw 의 `Duration` 칸 `PROPERTY` 마다 `Units = <이름 접미의 단위>` 를 더한다.
-    돌려주는 것: 새 글, 더한 칸(`줄: 이름 → 단위`), 고칠 수 없는 칸(접미 없음 · 이름과 다른 Units)."""
-    if "PROPERTY" not in raw or "Duration" not in raw:
-        return raw, [], []
-    text = mask_cpp_text(raw)
-    list_insert: list[tuple[int, int, str]] = []
-    list_added: list[str] = []
-    list_problem: list[str] = []
-    for match in PROPERTY_OPEN.finditer(text):
-        if "#" in match.group("head") or STATE_ONLY_PROPERTY.match(text, match.end("head")):   # 매크로 정의 · 칸 없는 선언
-            continue
-        depth, end = 1, match.end()
-        while depth and end < len(text):
-            depth += {"(": 1, ")": -1}.get(text[end], 0)
-            end += 1
-        member = MEMBER_DECLARATION.match(text, end)
-        if member is None or DURATION_TYPE.search(member.group("type")) is None:
-            continue
-        explicit = EXPLICIT_NAME.search(raw, match.end(), end)
-        name = explicit.group(1) if explicit else member.group("name")
-        unit = find_duration_name_unit(name)
-        declared = UNITS_KEY.search(text, match.end(), end)
-        line = text.count("\n", 0, match.start()) + 1
-        if declared is not None or unit is None:
-            if unit is None and declared is None:
-                list_problem.append(f"{line}: '{name}' 이름에 단위 접미가 없다")
-            elif unit is not None and declared.group(1) != unit:
-                list_problem.append(f"{line}: '{name}' 은 Units = {declared.group(1)} 인데 이름은 {unit} 이다")
-            continue
-        close = end - 1
-        args_end = close
-        while args_end > match.end() and text[args_end - 1].isspace():
-            args_end -= 1
-        if args_end == match.end():
-            list_insert.append((match.end(), close, f" Units = {unit} "))
-        else:
-            list_insert.append((args_end, args_end, f", Units = {unit}"))
-        list_added.append(f"{line}: {name} → {unit}")
-    for start, stop, piece in reversed(list_insert):
-        raw = raw[:start] + piece + raw[stop:]
-    return raw, list_added, list_problem
 
 
 def is_xml_path(path: str) -> bool:
