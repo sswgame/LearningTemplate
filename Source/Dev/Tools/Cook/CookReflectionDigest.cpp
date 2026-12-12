@@ -7,9 +7,16 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/ScenePreloadList.h"
+#include "Engine/Serialization/Format/BinaryWireVersion.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -187,6 +194,26 @@ namespace sw
         {
             canonical.append( text ).append( "\n" );
         }
-        return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
+        const uint64 schemaDigest = Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
+        // 값 인코딩 · 오브젝트 스키마 · 저작 XML 의 판 — 직렬화 코드가 코드 지문에 없으므로 쿠킹본에 닿는 판은 모두 여기 든다.
+        const uint64 versionDigest = Hasher{ schemaDigest }
+                                         .add( kCurrentBinaryWireVersion )
+                                         .add( kObjectReflectedSchemaVersion )
+                                         .add( SceneDocument::kAssetType._formatVersion )
+                                         .add( PrefabAsset::kAssetType._formatVersion )
+                                         .finish();
+        // 이 지문을 설정 해시로 쓰는 작업의 쿠킹본 머리 형식 — 판을 올리면 지문이 바뀌어 옛 쿠킹본을 DDC 에서 다시 쓰지 않는다. 씬 형식은 DLL 밖 값이라 상수식이 아니다.
+        const FormatDesc arrCookedFormat[] = { SceneDocument::kBinFormat, PrefabAsset::kBinFormat, ScenePreloadList::kFormat, NavMeshAsset::kFormat };
+        return foldFormats( versionDigest, arrCookedFormat );
+    }
+
+    uint64 CookReflectionDigest::foldFormats( uint64 digest, vector_reference<const FormatDesc> listFormat )
+    {
+        Hasher hasher{ digest };
+        for ( const FormatDesc& format : listFormat )
+        {
+            hasher.add( format._tag ).add( format._version );
+        }
+        return hasher.finish();
     }
 } // namespace sw

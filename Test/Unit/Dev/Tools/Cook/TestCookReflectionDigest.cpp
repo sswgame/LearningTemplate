@@ -7,6 +7,8 @@
 #include "Dev/Tools/Cook/CookReflectionDigest.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Content/CookJob.h"
 
 #include "Foundation/Reflection/FunctionInfo.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -18,7 +20,7 @@
 #include <memory>
 #include <new>
 
-// CookReflectionDigestTest — 쿠킹 키의 리플렉션 지문: 저작 칸의 배치(역할 · 형식 · 기반)와 쿠킹 결과를 정하는 메타데이터가 바뀌면 다르고, 쿠킹본이 싣지 않는 역할(SaveGame)은 같다(nogpu).
+// CookReflectionDigestTest — 쿠킹 키의 직렬화 형식 스냅숏: 저작 칸의 배치(역할 · 형식 · 기반), 쿠킹 결과를 정하는 메타데이터, 쿠킹본 형식 판이 바뀌면 다르고 쿠킹본이 싣지 않는 역할(SaveGame)은 같다(nogpu).
 
 using namespace sw;
 
@@ -155,4 +157,33 @@ SW_TEST_CASE( CookReflectionDigestTest, BaseTypeChangesTheDigest )
     const uint64 fromA    = DigestTestUtil::computeWith( derived );
     derived._parentFQN    = baseB._fullyQualifiedName;
     SW_EXPECT_TRUE( fromA != DigestTestUtil::computeWith( derived ) );
+}
+
+/**
+ * @brief [CookReflectionDigestTest] 쿠킹본 형식의 표나 판이 바뀌면 지문과, 그 지문을 설정 해시로 쓴 작업 키가 바뀐다
+ * @details 직렬화 코드는 코드 지문(`CookCodeInputs.json`)에 없다. 형식을 바꾸고 판을 올리면 이 지문이 옛 DDC 항목을 비켜 가야 한다(언리얼 DDC 판 GUID 자리).
+ */
+SW_TEST_CASE( CookReflectionDigestTest, FormatVersionChangesTheCookKey )
+{
+    const FormatDesc arrFormat[]   = { FormatDesc{ "SWSC", 1 }, FormatDesc{ "SWPF" } };
+    const FormatDesc arrRaised[]   = { FormatDesc{ "SWSC", 2 }, FormatDesc{ "SWPF" } };
+    const FormatDesc arrOtherTag[] = { FormatDesc{ "SWSX", 1 }, FormatDesc{ "SWPF" } };
+    const uint64     schemaDigest  = 0x1234u;
+    const uint64     plain         = CookReflectionDigest::foldFormats( schemaDigest, arrFormat );
+    const uint64     raised        = CookReflectionDigest::foldFormats( schemaDigest, arrRaised );
+    SW_EXPECT_EQUAL( plain, CookReflectionDigest::foldFormats( schemaDigest, arrFormat ) );
+    SW_EXPECT_TRUE( plain != raised );
+    SW_EXPECT_TRUE( plain != CookReflectionDigest::foldFormats( schemaDigest, arrOtherTag ) );
+    SW_EXPECT_TRUE( plain != CookReflectionDigest::foldFormats( schemaDigest + 1, arrFormat ) );
+
+    const auto computeSceneKey = []( const uint64 settingsHash )
+    {
+        CookJobDesc desc;
+        desc._cookerName   = "Scene";
+        desc._codeDigest   = 1;
+        desc._target       = "Any";
+        desc._settingsHash = settingsHash;
+        return CookJob::computeKey( desc, {} );
+    };
+    SW_EXPECT_TRUE( computeSceneKey( plain ) != computeSceneKey( raised ) );
 }

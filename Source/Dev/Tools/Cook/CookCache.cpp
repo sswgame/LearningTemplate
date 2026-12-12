@@ -7,6 +7,7 @@
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -45,10 +46,15 @@ namespace sw
         return _recordRootPath.join( builder.view() );
     }
 
+    uint64 CookCache::makeActionKey( const CookJobDesc& desc, string_view outputID )
+    {
+        return Hasher{}.add( CookJob::computeKey( desc, {} ) ).add( outputID, TextCase::Exact ).finish();
+    }
+
     bool CookCache::reuseFreshOutput( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath ) const
     {
         CookRecord record;
-        if ( CookRecord::read( makeRecordPath( outputID ), record ) == false )
+        if ( _derivedDataCache.readRecord( makeActionKey( desc, outputID ), record ) == false )
             return false;
         // `isFresh` 를 부른 뒤 이유를 찾으면 입력 파일을 두 번 해시한다 — 바뀐 입력을 한 번 찾아 판정과 이유에 함께 쓴다.
         const CookInput* const pChanged = record.findChangedInput();
@@ -161,13 +167,7 @@ namespace sw
         const optional<CookResult> finished = validateFinishedJob( job, step._step, outputID );
         if ( finished.has_value() )
             return *finished;
-        const CookRecord record = CookRecord::make( job, step._outputHash );
-        if ( _derivedDataCache.store( record._key, job.makeKeyDescription(), outputPath ) == false || record.write( makeRecordPath( outputID ) ) == false )
-        {
-            SW_LOG_ERROR_ID( "CookCache.CookCouldNotStore2", "Cook: could not store '%#' in the DDC or write its record", outputID );
-            return CookResult::Failed;
-        }
-        return CookResult::Cooked;
+        return storeCooked( job, CookRecord::make( job, step._outputHash ), outputID, outputPath );
     }
 
     CookResult CookCache::finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const
@@ -182,8 +182,14 @@ namespace sw
             SW_LOG_ERROR_ID( "CookCache.CookReportedWrittenBut", "Cook: '%#' was reported written but cannot be read back", outputPath.str() );
             return CookResult::Failed;
         }
-        const CookRecord record = CookRecord::make( job, *outputHash );
-        if ( _derivedDataCache.store( record._key, job.makeKeyDescription(), outputPath ) == false || record.write( makeRecordPath( outputID ) ) == false )
+        return storeCooked( job, CookRecord::make( job, *outputHash ), outputID, outputPath );
+    }
+
+    CookResult CookCache::storeCooked( const CookJob& job, const CookRecord& record, string_view outputID, const AbsolutePath& outputPath ) const
+    {
+        const bool bStored = _derivedDataCache.store( record._key, job.makeKeyDescription(), outputPath ) &&
+                             _derivedDataCache.writeRecord( makeActionKey( job.getDesc(), outputID ), record ) && record.write( makeRecordPath( outputID ) );
+        if ( bStored == false )
         {
             SW_LOG_ERROR_ID( "CookCache.CookCouldNotStore", "Cook: could not store '%#' in the DDC or write its record", outputID );
             return CookResult::Failed;

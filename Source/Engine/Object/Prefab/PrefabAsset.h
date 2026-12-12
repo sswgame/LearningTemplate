@@ -15,6 +15,7 @@
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/PrefabAssetKind.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
@@ -78,6 +79,11 @@ namespace sw
     public:
         /** @brief 프리팹 에셋 종류입니다 — 정의는 한 곳(`PrefabAssetKind.h`). */
         static constexpr const AssetTypeDef& kAssetType = PrefabAssetKind::kAssetType;
+        /**
+         * @brief 쿠킹본의 머리 형식입니다. 상태 뒤에 중첩 인스턴스 노드(부품 경로 `_partPath` · 고정 지역 id `_localID` — 감사 A-2)가 붙는다.
+         * @details 다른 판은 읽지 않는다(쿠킹본은 다시 쿠킹한다). 쿠킹 키(`CookReflectionDigest`)가 판을 읽으므로 배치를 바꾸고 판을 올리면 옛 쿠킹본을 다시 쓰지 않는다.
+         */
+        static constexpr FormatDesc kBinFormat{ "SWPF" };
 
         /** @brief 로드하지 않은 빈 프리팹으로 만듭니다. */
         PrefabAsset();

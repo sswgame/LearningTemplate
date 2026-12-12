@@ -56,7 +56,7 @@ namespace sw
             // 셀 색인의 구간 뒤에 그 조각의 HLOD 대리 파일 id(`StreamingCell::_hlodFileID`, 0 이면 없음)가 온다.
             // 그 뒤에 조각 내용의 XZ 경계(`StreamingCell::_contentBounds`, 최소 x · z · 최대 x · z — 빈 경계면 최소가 최대보다 크다)가 온다.
             // 그 뒤에 조각 씬 오브젝트의 파일 id 목록(`StreamingCell::_listFileID`, 수 · id 마다 8바이트)이 온다.
-            static constexpr FormatDesc kBinFormat{ "SWSC", 1 }; // 1: 셀 색인에 파일 id 목록
+            // 판은 `SceneDocument::kBinFormat` 이다(쿠킹 키가 판을 읽는다).
             // 고정 머리: 매직 · 판 · 머리 길이 · 내용 길이.
             static constexpr uint64 kFixedHeadBytes = 2u * sizeof( uint32 ) + 2u * sizeof( uint64 );
             // 씬 오브젝트 하나는 길이 앞머리(4바이트)를 쓰는 필드 다섯, 목록 수 둘, 파일 id · id 범위 · 앵커 id(8바이트씩)다 — 파일이 말한 개수를 그대로 잡지 않는 데 쓴다.
@@ -313,6 +313,8 @@ namespace sw
 
 namespace sw
 {
+    const FormatDesc SceneDocument::kBinFormat{ "SWSC", 1 };
+
     SW_ASSET_TYPE( Scene, SceneDocument::kAssetType );
     SW_DATA_INHERITANCE_SCHEMA( Scene, &SceneDocumentInternal::makeInheritanceSchema );
 
@@ -709,7 +711,7 @@ namespace sw
             return false;
         }
         Archive fixedArch( fixedHead.data(), fixedHead.size() );
-        if ( fixedArch.readFormatHead( SceneDocumentInternal::kBinFormat, absPath ) == false )
+        if ( fixedArch.readFormatHead( kBinFormat, absPath ) == false )
             return false;
         uint64 headSize{ 0 };
         uint64 contentSize{ 0 };
@@ -846,7 +848,7 @@ namespace sw
         }
         arch << maxCellFileID;
         Archive file;
-        file.writeFormatHead( SceneDocumentInternal::kBinFormat );
+        file.writeFormatHead( kBinFormat );
         file << static_cast<uint64>( SceneDocumentInternal::kFixedHeadBytes + arch.getSize() )
              << static_cast<uint64>( content.getSize() );
         file.writeBytes( arch.getData(), arch.getSize() );
