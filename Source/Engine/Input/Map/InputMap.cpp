@@ -118,9 +118,7 @@ namespace sw
     void InputMap::commitBinding( const hashed_string& action, InputActionValueType valueType, const ActionBinding& binding )
     {
         ActionEntry& entry = getOrCreateAction( action, valueType );
-        entry._definition._listBinding.push_back( binding );
-        entry._definition._listDefaultBinding.push_back( binding );
-        entry._state._listBindingState.push_back( makeBindingState( binding ) );
+        entry._listBinding.push_back( BindingEntry{ binding, binding, makeBindingState( binding ) } );
         ++_bindingRevision;
     }
 
@@ -400,16 +398,22 @@ namespace sw
     bool InputMap::rebindSlot( const hashed_string& action, InputSlot slot, uint32 bindIndex )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
 
         // 종류는 그대로 두고 그 종류에서 키가 들어가는 슬롯만 바꾼다(`rebindKey` 설명 참고). 단일 키로 바꾸면 수식 키와 축이 사라진다.
-        ActionBinding&         binding        = pEntry->_definition._listBinding[bindIndex];
+        ActionBinding&         binding        = pEntry->_listBinding[bindIndex]._binding;
         const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
         if ( foundSlotIndex.has_value() == false )
         {
             SW_LOG_WARNING_ID( "InputMap.RebindBindingBindingOne", "rebind: binding %# of '%#' is a '%#' binding - one key cannot replace it (bind it again, or edit its parts)", bindIndex,
                                action.c_str(), BindingKinds::toName( binding._kind ) );
+            return false;
+        }
+        if ( BindingKinds::canHoldSlot( binding._kind, slot ) == false )
+        {
+            SW_LOG_WARNING_ID( "InputMap.RebindSlotWrongDevice", "rebind: '%#' 의 바인딩 %# 은 '%#' 종류라 '%#' 를 담지 못한다 - 바꾸지 않는다", action.c_str(), bindIndex, BindingKinds::toName( binding._kind ),
+                               InputSlot::toText( slot ).c_str() );
             return false;
         }
         const uint32 slotIndex = *foundSlotIndex;
@@ -428,10 +432,10 @@ namespace sw
     {
         ActionEntry* pEntry      = findAction( action );
         const bool   bValidChord = key != Key::Unknown && ( modifierMask & ~ModifierKey::All ) == 0;
-        const bool   bNoBinding  = pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size();
+        const bool   bNoBinding  = pEntry == nullptr || bindIndex >= pEntry->_listBinding.size();
         if ( bNoBinding || bValidChord == false )
             return false;
-        ActionBinding& binding        = pEntry->_definition._listBinding[bindIndex];
+        ActionBinding& binding        = pEntry->_listBinding[bindIndex]._binding;
         const bool     bKeyboardSlot  = binding._arrSlot[0]._deviceKind == InputDeviceKind::Keyboard;
         const bool     bKeyOrShortcut = binding._kind == BindingKind::SingleSlot || binding._kind == BindingKind::Shortcut;
         if ( bKeyboardSlot == false || bKeyOrShortcut == false )
@@ -485,9 +489,10 @@ namespace sw
             const ActionEntry* pOther = otherName == action ? nullptr : findAction( otherName );
             if ( pOther == nullptr )
                 continue;
-            for ( const ActionBinding& other : pOther->_definition._listBinding )
+            for ( const BindingEntry& otherEntry : pOther->_listBinding )
             {
-                bool bSameInput = other._kind == pBinding->_kind && other._layer == pBinding->_layer && other._trigger == pBinding->_trigger &&
+                const ActionBinding& other      = otherEntry._binding;
+                bool                 bSameInput = other._kind == pBinding->_kind && other._layer == pBinding->_layer && other._trigger == pBinding->_trigger &&
                                   other._modifierMask == pBinding->_modifierMask;
                 for ( uint32 slotIndex = 0; bSameInput && slotIndex < slotCount; ++slotIndex )
                 {
@@ -506,33 +511,53 @@ namespace sw
     const ActionBinding* InputMap::getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listDefaultBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return nullptr;
-        return &pEntry->_definition._listDefaultBinding[bindIndex];
+        return &pEntry->_listBinding[bindIndex]._defaultBinding;
+    }
+
+    bool InputMap::isActionRemapped( const hashed_string& action ) const
+    {
+        const ActionEntry* pEntry = findAction( action );
+        if ( pEntry == nullptr )
+            return false;
+        for ( const BindingEntry& entry : pEntry->_listBinding )
+        {
+            if ( entry._binding.hasSameDefinition( entry._defaultBinding ) == false )
+                return true;
+        }
+        return false;
     }
 
     bool InputMap::rebindWithResolution( const hashed_string& action, InputSlot newSlot, ConflictResolution strategy, uint32 bindIndex )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
 
         // 대상의 어느 슬롯을 바꾸는지는 `rebindSlot` 과 같은 규칙이다(Chord 는 방아쇠, 키 하나로 못 바꾸는 종류는 거절). 늘 0 번에 쓰면
         // Chord 의 수식 키를 덮어쓰고, 겹침도 다른 액션의 0 번 슬롯만 보면 Chord 의 방아쇠나 축의 양의 키와 겹쳐도 알 수 없다.
-        const optional<uint32> foundTargetSlot = BindingKinds::findRebindSlotIndex( pEntry->_definition._listBinding[bindIndex]._kind );
+        const ActionBinding&   target          = pEntry->_listBinding[bindIndex]._binding;
+        const optional<uint32> foundTargetSlot = BindingKinds::findRebindSlotIndex( target._kind );
         if ( foundTargetSlot.has_value() == false )
         {
             SW_LOG_WARNING_ID( "InputMap.RebindBindingBindingOne", "rebind: binding %# of '%#' is a '%#' binding - one key cannot replace it (bind it again, or edit its parts)", bindIndex,
-                               action.c_str(), BindingKinds::toName( pEntry->_definition._listBinding[bindIndex]._kind ) );
+                               action.c_str(), BindingKinds::toName( target._kind ) );
+            return false;
+        }
+        if ( BindingKinds::canHoldSlot( target._kind, newSlot ) == false )
+        {
+            SW_LOG_WARNING_ID( "InputMap.RebindSlotWrongDevice", "rebind: '%#' 의 바인딩 %# 은 '%#' 종류라 '%#' 를 담지 못한다 - 바꾸지 않는다", action.c_str(), bindIndex, BindingKinds::toName( target._kind ),
+                               InputSlot::toText( newSlot ).c_str() );
             return false;
         }
         const uint32  targetSlot       = *foundTargetSlot;
-        ActionBinding candidate        = pEntry->_definition._listBinding[bindIndex];
+        ActionBinding candidate        = target;
         candidate._arrSlot[targetSlot] = newSlot;
         if ( reportVirtualCursorConflict( "rebind", action, candidate ) )
             return false;
         ++_bindingRevision;
-        const hashed_string targetLayer = pEntry->_definition._listBinding[bindIndex]._layer;
+        const hashed_string targetLayer = target._layer;
 
         hashed_string    conflictingAction{};
         uint32           conflictingBindIndex = 0;
@@ -543,11 +568,11 @@ namespace sw
             const ActionEntry* pOther = actName == action ? nullptr : findAction( actName );
             if ( pOther == nullptr )
                 continue;
-            for ( uint32 bIndex = 0; bIndex < pOther->_definition._listBinding.size(); ++bIndex )
+            for ( uint32 bIndex = 0; bIndex < pOther->_listBinding.size(); ++bIndex )
             {
-                if ( pOther->_definition._listBinding[bIndex]._layer != targetLayer )
+                if ( pOther->_listBinding[bIndex]._binding._layer != targetLayer )
                     continue;
-                conflictingSlot = findConflictingSlot( pOther->_definition._listBinding[bIndex], newSlot );
+                conflictingSlot = findConflictingSlot( pOther->_listBinding[bIndex]._binding, newSlot );
                 if ( conflictingSlot.has_value() )
                 {
                     conflictingAction    = actName;
@@ -564,9 +589,17 @@ namespace sw
             ActionEntry* pConflictEntry = findAction( conflictingAction );
             if ( strategy == ConflictResolution::Swap && pConflictEntry != nullptr )
             {
-                const InputSlot oldSlot                                                                   = pEntry->_definition._listBinding[bindIndex]._arrSlot[targetSlot];
-                pConflictEntry->_definition._listBinding[conflictingBindIndex]._arrSlot[*conflictingSlot] = oldSlot;
-                pEntry->_definition._listBinding[bindIndex]._arrSlot[targetSlot]                          = newSlot;
+                const InputSlot oldSlot  = pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot];
+                ActionBinding&  conflict = pConflictEntry->_listBinding[conflictingBindIndex]._binding;
+                // 맞바꿀 상대가 키보드만 받는 종류(2D 합성 · 조합 키)면 옛 슬롯이 패드 버튼일 때 그 종류가 담지 못한다.
+                if ( BindingKinds::canHoldSlot( conflict._kind, oldSlot ) == false )
+                {
+                    SW_LOG_WARNING_ID( "InputMap.RebindSwapWrongDevice", "rebind: '%#' 의 '%#' 바인딩은 '%#' 를 담지 못해 '%#' 와 맞바꾸지 않는다", conflictingAction.c_str(),
+                                       BindingKinds::toName( conflict._kind ), InputSlot::toText( oldSlot ).c_str(), action.c_str() );
+                    return false;
+                }
+                conflict._arrSlot[*conflictingSlot]                           = oldSlot;
+                pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot] = newSlot;
                 reseedBindingState( *pEntry, bindIndex );
                 reseedBindingState( *pConflictEntry, conflictingBindIndex );
                 return true;
@@ -575,19 +608,18 @@ namespace sw
             {
                 // 상대 바인딩을 통째로 지운다. 슬롯만 비우면 `Unknown` 이 저장되어 다음 읽기가 맵 전체를 거절한다(`removeBinding`).
                 (void)removeBinding( conflictingAction, conflictingBindIndex );
-                pEntry->_definition._listBinding[bindIndex]._arrSlot[targetSlot] = newSlot;
+                pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot] = newSlot;
                 reseedBindingState( *pEntry, bindIndex );
                 return true;
             }
             else if ( strategy == ConflictResolution::AddSecondary )
             {
-                // 현재 · 기본 · 상태 세 목록의 인덱스가 같아야 하므로 `commitBinding` 으로 넣는다.
                 commitBinding( action, pEntry->_definition._valueType, candidate );
                 return true;
             }
         }
 
-        pEntry->_definition._listBinding[bindIndex]._arrSlot[targetSlot] = newSlot;
+        pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot] = newSlot;
         reseedBindingState( *pEntry, bindIndex );
         return true;
     }
@@ -595,9 +627,9 @@ namespace sw
     bool InputMap::findRebindSlot( const hashed_string& action, uint32 bindIndex, InputSlot& outSlot ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
-        const ActionBinding&   binding        = pEntry->_definition._listBinding[bindIndex];
+        const ActionBinding&   binding        = pEntry->_listBinding[bindIndex]._binding;
         const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
         if ( foundSlotIndex.has_value() == false )
             return false;
@@ -609,9 +641,9 @@ namespace sw
     bool InputMap::findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputSlot& outSlot ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listDefaultBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
-        const ActionBinding&   binding        = pEntry->_definition._listDefaultBinding[bindIndex];
+        const ActionBinding&   binding        = pEntry->_listBinding[bindIndex]._defaultBinding;
         const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
         if ( foundSlotIndex.has_value() == false )
             return false;
@@ -623,9 +655,9 @@ namespace sw
     hashed_string InputMap::findBindingLayer( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return {};
-        return pEntry->_definition._listBinding[bindIndex]._layer;
+        return pEntry->_listBinding[bindIndex]._binding._layer;
     }
 
     bool InputMap::hasBindingConflict( const InputSlot& slot, const hashed_string& layer, string& outConflictingAction ) const
@@ -636,8 +668,9 @@ namespace sw
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
                 continue;
-            for ( const ActionBinding& binding : pEntry->_definition._listBinding )
+            for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
             {
+                const ActionBinding& binding = bindingEntry._binding;
                 if ( canLayersFireTogether( binding._layer, layer ) == false )
                     continue;
 
@@ -661,10 +694,13 @@ namespace sw
     bool InputMap::resetActionToDefault( const hashed_string& action )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || pEntry->_definition._listDefaultBinding.empty() )
+        if ( pEntry == nullptr || pEntry->_listBinding.empty() )
             return false;
 
-        pEntry->_definition._listBinding = pEntry->_definition._listDefaultBinding;
+        for ( BindingEntry& bindingEntry : pEntry->_listBinding )
+        {
+            bindingEntry._binding = bindingEntry._defaultBinding;
+        }
         rebuildBindingStates( *pEntry );
         ++_bindingRevision;
         return true;
@@ -675,11 +711,11 @@ namespace sw
         ++_bindingRevision;
         for ( ActionEntry& entry : _def._listActionEntry )
         {
-            if ( entry._definition._listDefaultBinding.empty() == false )
+            for ( BindingEntry& bindingEntry : entry._listBinding )
             {
-                entry._definition._listBinding = entry._definition._listDefaultBinding;
-                rebuildBindingStates( entry );
+                bindingEntry._binding = bindingEntry._defaultBinding;
             }
+            rebuildBindingStates( entry );
         }
     }
 
@@ -790,20 +826,19 @@ namespace sw
     ActionTrigger InputMap::getBindingTrigger( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return ActionTrigger::Pressed;
-        return pEntry->_definition._listBinding[bindIndex]._trigger;
+        return pEntry->_listBinding[bindIndex]._binding._trigger;
     }
 
     template <class TEdit>
     bool InputMap::editBinding( const hashed_string& action, uint32 bindIndex, TEdit&& edit )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
-        edit( pEntry->_definition._listBinding[bindIndex] );
-        if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
-            edit( pEntry->_definition._listDefaultBinding[bindIndex] );
+        edit( pEntry->_listBinding[bindIndex]._binding );
+        edit( pEntry->_listBinding[bindIndex]._defaultBinding );
         reseedBindingState( *pEntry, bindIndex );
         ++_bindingRevision;
         return true;
@@ -853,13 +888,10 @@ namespace sw
     bool InputMap::removeBinding( const hashed_string& action, uint32 bindIndex )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
-        pEntry->_definition._listBinding.erase( pEntry->_definition._listBinding.begin() + bindIndex );
+        pEntry->_listBinding.erase( pEntry->_listBinding.begin() + bindIndex );
         ++_bindingRevision;
-        pEntry->_state._listBindingState.erase( pEntry->_state._listBindingState.begin() + bindIndex );
-        if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
-            pEntry->_definition._listDefaultBinding.erase( pEntry->_definition._listDefaultBinding.begin() + bindIndex );
         return true;
     }
 
@@ -872,9 +904,7 @@ namespace sw
         // 덮은 액션을 지우면 앞 파일의 정의가 다시 읽힌다 — 저장이 덮던 파일에 지우기로 남긴다. 앞 파일에는 원래 정의가 남아 있다(`_listShadowed`).
         if ( entry._definition._bOverride == SW_TRUE && entry._definition._sourceIndex < _def._listSource.size() )
             _def._listSource[entry._definition._sourceIndex]._listRemove.push_back( action );
-        entry._definition._listBinding.clear();
-        entry._state._listBindingState.clear();
-        entry._definition._listDefaultBinding.clear();
+        entry._listBinding.clear();
         entry._definition._bOverride = SW_FALSE;
         entry._generation            = ++_nextGeneration;
         _def._mapAction.erase( it );
@@ -885,15 +915,78 @@ namespace sw
     uint32 InputMap::getBindingCount( const hashed_string& action ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr ? static_cast<uint32>( pEntry->_definition._listBinding.size() ) : 0;
+        return pEntry != nullptr ? static_cast<uint32>( pEntry->_listBinding.size() ) : 0;
     }
 
     const ActionBinding* InputMap::getBinding( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return nullptr;
-        return &pEntry->_definition._listBinding[bindIndex];
+        return &pEntry->_listBinding[bindIndex]._binding;
+    }
+
+    void InputMap::collectBindings( const ActionEntry& entry, vector<ActionBinding>& outListBinding )
+    {
+        outListBinding.clear();
+        outListBinding.reserve( entry._listBinding.size() );
+        for ( const BindingEntry& bindingEntry : entry._listBinding )
+        {
+            outListBinding.push_back( bindingEntry._binding );
+        }
+    }
+
+    uint32 InputMap::applyUserBindings( const InputMap& source, string_view sourceName )
+    {
+        uint32                skippedCount = 0;
+        vector<ActionBinding> listCandidate;
+        for ( const hashed_string& action : source._def._listActionName )
+        {
+            const ActionEntry* pRead  = source.findAction( action );
+            ActionEntry*       pEntry = findAction( action );
+            // 바인딩 번호로 기본 바인딩과 짝지으므로 수가 같아야 한다. 에셋에서 바인딩을 더하거나 지웠으면 그 액션의 재배치는 낡았다.
+            const bool bSameShape = pRead != nullptr && pEntry != nullptr && pEntry->_definition._valueType == pRead->_definition._valueType &&
+                                    pEntry->_listBinding.size() == pRead->_listBinding.size();
+            if ( bSameShape == false )
+            {
+                SW_LOG_WARNING_ID( "InputMap.UserBindingsStale", "사용자 바인딩 '%#': 액션 '%#' 이 맵에 없거나 값 종류 · 바인딩 수가 다르다 - 그 액션은 기본 바인딩으로 둔다", sourceName,
+                                   action.c_str() );
+                ++skippedCount;
+                continue;
+            }
+            collectBindings( *pRead, listCandidate );
+            bool bUsable = true;
+            for ( ActionBinding& candidate : listCandidate )
+            {
+                // 레이어 번호는 읽은 쪽 맵의 것이다. 이 맵의 번호로 다시 정한다.
+                const auto itLayer = _def._mapLayer.find( candidate._layer );
+                if ( itLayer == _def._mapLayer.end() )
+                {
+                    SW_LOG_WARNING_ID( "InputMap.UserBindingsUnknownLayer", "사용자 바인딩 '%#': 액션 '%#' 이 맵에 없는 레이어 '%#' 를 적었다 - 그 액션은 기본 바인딩으로 둔다", sourceName,
+                                       action.c_str(), candidate._layer.c_str() );
+                    bUsable = false;
+                    break;
+                }
+                candidate._cachedLayerIndex = itLayer->second;
+                if ( reportVirtualCursorConflict( sourceName, action, candidate ) )
+                {
+                    bUsable = false;
+                    break;
+                }
+            }
+            if ( bUsable == false )
+            {
+                ++skippedCount;
+                continue;
+            }
+            for ( size_t bindIndex = 0; bindIndex < listCandidate.size(); ++bindIndex )
+            {
+                pEntry->_listBinding[bindIndex]._binding = listCandidate[bindIndex];
+            }
+            rebuildBindingStates( *pEntry );
+            ++_bindingRevision;
+        }
+        return skippedCount;
     }
 
     void InputMap::ensureActionListed( const hashed_string& action )

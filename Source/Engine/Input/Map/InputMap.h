@@ -399,6 +399,11 @@ namespace sw
         /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
         const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
         /**
+         * @brief 액션의 바인딩 하나라도 기본 바인딩과 다르면(플레이어가 다시 묶었으면) true 입니다. 액션이 없으면 false 입니다.
+         * @details 사용자 바인딩 저장(`InputRemapSerializer::save`)과 에디터의 "바뀐 단축키" 표시가 이 판정 하나를 쓴다.
+         */
+        bool isActionRemapped( const hashed_string& action ) const;
+        /**
          * @brief 바인딩 @p bindIndex 와 같은 레이어 · 같은 발화 규칙 · 같은 입력(키 · 수정 키 · 단추)을 다른 액션이 쓰면 그 이름을 @p outOtherAction 에 담고 true 입니다.
          * @details 한 번 눌러 둘이 발화하는 겹침이다. 맵 더하기(`appendFromAsset`)와 재배치 창이 같은 검사를 쓴다.
          */
@@ -504,7 +509,7 @@ namespace sw
         [[nodiscard]] bool setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer );
         /**
          * @brief 바인딩 @p bindIndex 를 지웁니다. 뒤 바인딩의 번호가 당겨집니다. 없으면 false 입니다.
-         * @details 맵 정의를 고치는 일이라 현재 · 기본 · 상태 세 목록에서 함께 지운다(`commitBinding` 의 짝). 키만 비우면 파일이 이름 붙이지 못하는 `Unknown` 코드가 저장되어 다음 읽기가 맵 전체를 거절한다.
+         * @details 맵 정의를 고치는 일이라 기본 바인딩도 함께 지운다(`commitBinding` 의 짝). 키만 비우면 파일이 이름 붙이지 못하는 `Unknown` 코드가 저장되어 다음 읽기가 맵 전체를 거절한다.
          */
         [[nodiscard]] bool removeBinding( const hashed_string& action, uint32 bindIndex );
         /**
@@ -549,20 +554,16 @@ namespace sw
             Device ///< 가림과 상관없는 장치 값. 바인딩이 "보이게 되는 순간" 이미 눌려 있었는지 추적하는 데만 쓴다.
         };
 
-        /** @brief 액션 하나의 정의입니다 — 맵 파일 · 리바인드 · 패널 편집이 정하고 프레임은 바꾸지 않는다(언리얼 `UInputAction` + 매핑 컨텍스트의 몫). */
+        /** @brief 액션 하나의 정의입니다 — 맵 파일 · 리바인드 · 패널 편집이 정하고 프레임은 바꾸지 않는다(언리얼 `UInputAction` + 매핑 컨텍스트의 몫). 바인딩은 `ActionEntry::_listBinding` 이다. */
         struct ActionDef
         {
             InputActionValueType   _valueType;
-            vector<ActionBinding>  _listBinding;
-            vector<ActionBinding>  _listDefaultBinding; ///< `resetActionToDefault` 가 되돌리는 처음 바인딩(`_listBinding` 과 인덱스가 같다)
-            uint32                 _sourceIndex;        ///< 이 액션을 정한 묶음 파일 번호(`MapDef::_listSource`)
-            uint8                  _bOverride : 1;      ///< 앞 파일의 액션을 `<override>` 로 덮은 것이다
+            uint32                 _sourceIndex;   ///< 이 액션을 정한 묶음 파일 번호(`MapDef::_listSource`)
+            uint8                  _bOverride : 1; ///< 앞 파일의 액션을 `<override>` 로 덮은 것이다
             [[maybe_unused]] uint8 _reserved  : 7;
 
             ActionDef()
                 : _valueType{ InputActionValueType::Boolean }
-                , _listBinding{}
-                , _listDefaultBinding{}
                 , _sourceIndex{ 0 }
                 , _bOverride{ SW_FALSE }
                 , _reserved{ 0 }
@@ -570,23 +571,21 @@ namespace sw
             }
         };
 
-        /** @brief 액션 하나의 프레임 상태입니다 — `update` 가 매 프레임 바꾼다(언리얼 `FInputActionInstance` 의 몫). 바인딩 상태는 정의의 바인딩과 인덱스가 같다. */
+        /** @brief 액션 하나의 프레임 상태입니다 — `update` 가 매 프레임 바꾼다(언리얼 `FInputActionInstance` 의 몫). 바인딩마다의 상태는 `BindingEntry::_state` 다. */
         struct ActionFrameState
         {
-            vector<InputBindingState> _listBindingState;
-            float2                    _currentValue;
-            float32                   _heldSeconds;
-            ActionPhase               _currentPhase;
-            uint8                     _bDown        : 1;
-            uint8                     _bPressed     : 1;
-            uint8                     _bReleased    : 1;
-            uint8                     _bTriggered   : 1;
-            uint8                     _bToggleState : 1; ///< 토글 액션의 켜짐. 토글 여부는 `InputAccessibilitySettings` 가 가진다(맵을 다시 읽어도 남게)
-            [[maybe_unused]] uint8    _reserved     : 3;
+            float2                 _currentValue;
+            float32                _heldSeconds;
+            ActionPhase            _currentPhase;
+            uint8                  _bDown        : 1;
+            uint8                  _bPressed     : 1;
+            uint8                  _bReleased    : 1;
+            uint8                  _bTriggered   : 1;
+            uint8                  _bToggleState : 1; ///< 토글 액션의 켜짐. 토글 여부는 `InputAccessibilitySettings` 가 가진다(맵을 다시 읽어도 남게)
+            [[maybe_unused]] uint8 _reserved     : 3;
 
             ActionFrameState()
-                : _listBindingState{}
-                , _currentValue{ 0.0f, 0.0f }
+                : _currentValue{ 0.0f, 0.0f }
                 , _heldSeconds{ 0.0f }
                 , _currentPhase{ ActionPhase::None }
                 , _bDown{ SW_FALSE }
@@ -599,10 +598,22 @@ namespace sw
             }
         };
 
-        /** @brief 액션 저장소의 칸 하나입니다 — 정의와 프레임 상태, 구독, 핸들 세대. */
+        /**
+         * @brief 바인딩 하나입니다 — 현재 값, `resetActionToDefault` 가 되돌리는 기본 값, `update` 가 바꾸는 프레임 상태.
+         * @details 셋을 한 원소에 두어 번호가 어긋날 수 없다(목록 셋으로 두면 넣기 · 지우기마다 셋을 손으로 맞춰야 한다).
+         */
+        struct BindingEntry
+        {
+            ActionBinding     _binding;        ///< 지금 쓰는 바인딩(플레이어 재배치가 바꾼다)
+            ActionBinding     _defaultBinding; ///< 맵 정의의 바인딩(정의 편집 `setBinding*` 은 둘 다 바꾼다)
+            InputBindingState _state;
+        };
+
+        /** @brief 액션 저장소의 칸 하나입니다 — 정의와 바인딩, 프레임 상태, 구독, 핸들 세대. */
         struct ActionEntry
         {
             ActionDef                              _definition;
+            vector<BindingEntry>                   _listBinding;
             ActionFrameState                       _state;
             MulticastDelegate<void()>              _onTriggered; ///< `bindActionCallback`
             MulticastDelegate<void( ActionPhase )> _onPhase;     ///< `bindPhaseCallback` — 항목이 자기 단계만 거른다
@@ -612,6 +623,7 @@ namespace sw
 
             ActionEntry()
                 : _definition{}
+                , _listBinding{}
                 , _state{}
                 , _onTriggered{}
                 , _onPhase{}
@@ -775,15 +787,14 @@ namespace sw
         ActionEntry& getOrCreateAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );
         /**
          * @brief 바인딩 하나를 만들 때 공통으로 거치는 앞부분입니다. 레이어를 보장하고 액션을 목록에 올린 뒤, 레이어 인덱스를 캐시한 빈 바인딩을 반환합니다.
-         * @details 모든 `bind*` 가 이 함수와 `commitBinding` 을 거친다. 세 목록(현재, 기본값, 상태) 중 하나만 빠져도 바인딩과 상태의 인덱스가 어긋나기 때문이다.
-         *          종류별 필드(슬롯, 데드존, 배율 등)는 이 함수를 부르는 쪽이 채운다.
+         * @details 모든 `bind*` 가 이 함수와 `commitBinding` 을 거친다. 종류별 필드(슬롯, 데드존, 배율 등)는 이 함수를 부르는 쪽이 채운다.
          */
         ActionBinding beginBinding( const hashed_string& action, BindingKind kind, ActionTrigger trigger, const hashed_string& layer );
-        /** @brief 바인딩을 액션의 세 목록(현재, 기본값, 상태)에 함께 넣습니다. 그래서 세 목록의 인덱스가 항상 같습니다. */
+        /** @brief 바인딩을 현재 값 · 기본 값 · 새 상태로 든 원소(`BindingEntry`) 하나로 액션에 넣습니다. */
         void commitBinding( const hashed_string& action, InputActionValueType valueType, const ActionBinding& binding );
         /**
-         * @brief 바인딩 하나의 속성을 @p edit 로 고칩니다. 현재 · 기본 두 목록에 같이 쓰고, 상태를 다시 맞추고, 리비전을 올립니다.
-         * @details 편집기의 속성 편집(`setBinding*`)은 맵 정의를 고치는 일이라 기본 목록도 바뀌어야 한다. 하나라도 빠지면 `resetActionToDefault` 가 그 속성을 되돌린다.
+         * @brief 바인딩 하나의 속성을 @p edit 로 고칩니다. 현재 · 기본 두 값에 같이 쓰고, 상태를 다시 맞추고, 리비전을 올립니다.
+         * @details 편집기의 속성 편집(`setBinding*`)은 맵 정의를 고치는 일이라 기본 값도 바뀌어야 한다. 하나라도 빠지면 `resetActionToDefault` 가 그 속성을 되돌린다.
          * @return 액션이나 바인딩이 없으면 false 입니다.
          */
         template <class TEdit>
@@ -801,7 +812,7 @@ namespace sw
         [[nodiscard]] uint32 countVirtualCursorConflicts( string_view sourceName ) const;
         /**
          * @brief 바인딩 하나가 가상 커서가 마우스로 바꾸는 스틱 · 패드 버튼을 묶는지 보고, 묶으면 알리고 true 를 반환합니다.
-         * @details 맵 읽기(`countVirtualCursorConflicts`)와 사용자 바인딩 읽기(`InputRemapSerializer::load`)가 같은 검사를 쓴다 — 한쪽만 고치면 다른 길로 같은 충돌이 들어온다.
+         * @details 맵 읽기(`countVirtualCursorConflicts`) · 리바인드 · 사용자 바인딩 읽기(`applyUserBindings`)가 같은 검사를 쓴다. 한쪽만 고치면 다른 길로 같은 충돌이 들어온다.
          */
         [[nodiscard]] bool reportVirtualCursorConflict( string_view sourceName, const hashed_string& action, const ActionBinding& binding ) const;
         /** @brief @p cursor 가 켜져 있을 때 바인딩 하나가 한 입력을 두 입력으로 만드는지 보고, 그러면 알리고 true 를 반환합니다. @p cursor 가 끔이면 false 입니다. */
@@ -809,14 +820,18 @@ namespace sw
         /** @brief 바인딩 하나와 함께 켜질 수 있는 가상 커서입니다 — 맵 전체 값이 없으면 그 바인딩의 레이어와 함께 발화하는 레이어(`canLayersFireTogether`)의 값입니다. */
         InputMapVirtualCursor findVirtualCursorBeside( const hashed_string& layer ) const;
         /**
-         * @brief 액션 @p action 의 바인딩 중 @p firstIndex 부터 가상 커서와 겹치는 것(`reportVirtualCursorConflict`)을 알리고 지운 뒤 지운 수를 반환합니다.
-         * @details 바인딩 · 기본값 · 상태 세 목록을 함께 지운다 — 세 목록의 인덱스가 같다는 규칙은 맵이 지킨다(`commitBinding`).
+         * @brief @p source 에 읽은 사용자 바인딩으로 액션마다 현재 바인딩을 통째로 바꿉니다. 기본 바인딩은 그대로라 `resetActionToDefault` 가 되돌린다.
+         * @details 이 맵에 없는 액션, 값 종류나 바인딩 수가 다른 액션, 이 맵에 없는 레이어나 가상 커서와 겹치는 바인딩을 가진 액션은 알리고 건너뛴다.
+         *          에셋의 맵이 바뀌어 낡은 파일이 기동을 막지 않게 하고, 나머지 액션의 재배치는 남긴다.
+         * @return 건너뛴 액션 수입니다.
          */
-        uint32 removeVirtualCursorConflicts( string_view sourceName, const hashed_string& action, uint32 firstIndex );
+        uint32 applyUserBindings( const InputMap& source, string_view sourceName );
+        /** @brief 액션의 현재 바인딩을 @p outListBinding 에 차례대로 담습니다(저장 · 덮인 정의 기록). */
+        static void collectBindings( const ActionEntry& entry, vector<ActionBinding>& outListBinding );
 
     private:
         friend struct InputMapXML;          ///< `<action>` 원소 하나를 읽고 쓰는 도구(맵 정의 · 사용자 바인딩 공용)
-        friend struct InputRemapSerializer; ///< 사용자 바인딩 읽기가 가상 커서와 겹친 바인딩을 지운다(`removeVirtualCursorConflicts`)
+        friend struct InputRemapSerializer; ///< 사용자 바인딩 읽기가 액션마다 현재 바인딩을 바꾼다(`applyUserBindings`)
 
     private:
         /** @brief 레이어 스택 한 칸입니다(`pushLayer`). */

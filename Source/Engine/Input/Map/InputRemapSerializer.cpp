@@ -2,6 +2,7 @@
 
 #include "Engine/Input/Map/InputRemapSerializer.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/Map/InputMap.h"
@@ -34,6 +35,7 @@ namespace sw
                 {  "Alt",   ModifierKey::Alt},
                 {"Super", ModifierKey::Super},
             };
+            static constexpr const utf8* kRootElement    = "UserBindings";
             static constexpr const utf8* kArrRootChild[] = { "action" };
         };
     } // namespace
@@ -47,72 +49,58 @@ namespace sw
             return false;
 
         XMLDocument   doc;
-        const XMLNode root        = doc.appendRoot( "UserBindings" );
-        bool          bAllWritten = true;
+        const XMLNode root          = doc.appendRoot( InputRemapSerializerInternal::kRootElement );
+        bool          bAllWritten   = true;
+        uint32        remappedCount = 0;
         for ( const hashed_string& actionName : map.getActionNames() )
         {
+            if ( map.isActionRemapped( actionName ) == false )
+                continue;
+            ++remappedCount;
             bAllWritten = InputMapXML::writeAction( root, map, actionName ) && bAllWritten;
         }
+        // 바꾼 것이 없으면 파일을 남기지 않는다. 빈 파일이 남으면 다음 기동이 읽을 것도 없는 파일을 연다.
+        if ( remappedCount == 0 )
+            return FileUtil::exists( filePath ) == false || FileUtil::removeFile( filePath ).has_value();
         return bAllWritten && doc.saveCompleteToFile( filePath );
     }
 
     bool InputRemapSerializer::load( InputMap& map, const AbsolutePath& filePath )
     {
-        if ( filePath.empty() )
-            return false;
+        // 재배치하지 않은 플레이어는 파일이 없다. 그것은 실패가 아니다.
+        if ( filePath.empty() || FileUtil::exists( filePath ) == false )
+            return true;
 
-        // 사용자 바인딩은 `save` 가 디스크에 쓴 플레이어 파일이다 — 에셋 id 가 아니므로 디스크 입구로 읽는다.
+        // 사용자 바인딩은 `save` 가 디스크에 쓴 플레이어 파일이다. 에셋 id 가 아니므로 디스크 입구로 읽는다.
         XMLDocument doc;
         if ( doc.loadFromFile( filePath ) == false )
-            return false;
-
-        const XMLNode root = doc.getRoot( "UserBindings" );
-        if ( root.isValid() == false )
-            return false;
-
-        // 파일 모양과 바인딩의 판정은 문맥 하나에 적고 바인딩을 다 읽은 자리에서 낸다.
-        ValidationContext context( filePath.str() );
-        bool              bCursorConflict = false;
-        bool              bValid          = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context ); // 깨진 칸이 있는 바인딩은 넣지 않고 읽기를 실패로 돌린다
-        // 실패하면 이 읽기가 더한 것을 모두 되돌린다. 일부만 남으면 읽기가 실패했는데 키 몇 개만 바뀐 맵으로 논다.
-        struct ReadAction
         {
-            hashed_string _name;
-            uint32        _previousCount;
-            bool          _bExisted;
-        };
-        vector<ReadAction> listRead;
+            SW_LOG_WARNING_ID( "InputRemapSerializer.UserBindingsUnreadable", "사용자 바인딩 '%#' 을 읽지 못했다 - 기본 바인딩으로 둔다", filePath.str() );
+            return false;
+        }
+        const XMLNode root = doc.getRoot( InputRemapSerializerInternal::kRootElement );
+        if ( root.isValid() == false )
+        {
+            SW_LOG_WARNING_ID( "InputRemapSerializer.UserBindingsNoRoot", "사용자 바인딩 '%#' 에 <%#> 뿌리가 없다 - 기본 바인딩으로 둔다", filePath.str(), InputRemapSerializerInternal::kRootElement );
+            return false;
+        }
+
+        // 따로 둔 맵에 읽고, 파일 전체가 맞을 때만 대상 맵에 옮긴다. 깨진 파일이 키 몇 개만 바꾼 맵을 남기지 않는다.
+        ValidationContext context( filePath.str() );
+        bool              bValid = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context );
+        InputMap          read;
         for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
         {
-            const hashed_string actionName( actionNode.getAttributeText( "name" ) );
-            const uint32        previousCount = map.getBindingCount( actionName );
-            listRead.push_back( ReadAction{ actionName, previousCount, map.findAction( actionName ) != nullptr } );
-            InputMapXML::readAction( map, actionNode, hashed_string{}, context, bValid ); // `save` 가 바인딩마다 레이어를 적는다
-            // 맵 읽기와 같은 검사 — 가상 커서가 마우스로 바꾸는 스틱 · 버튼을 다시 묶은 바인딩은 넣지 않고 읽기를 실패로 돌린다.
-            bCursorConflict = map.removeVirtualCursorConflicts( filePath.str(), actionName, previousCount ) > 0 || bCursorConflict;
+            InputMapXML::readAction( read, actionNode, hashed_string{}, context, bValid ); // `save` 가 바인딩마다 레이어를 적는다
         }
         if ( bValid == false )
             context.addError( "InputRemapSerializer.UserBindingsInvalidAttribute", "the user bindings have invalid attribute values (listed above)" );
         (void)context.report();
-        const bool bLoaded = bCursorConflict == false && bValid;
-        if ( bLoaded )
-            return true;
-
-        // 같은 액션이 두 번 나오면 뒤의 것이 앞의 것 위에 더했으므로 뒤에서부터 되돌린다.
-        for ( size_t readIndex = listRead.size(); readIndex > 0; --readIndex )
-        {
-            const ReadAction& read = listRead[readIndex - 1];
-            if ( read._bExisted == false )
-            {
-                (void)map.removeAction( read._name );
-                continue;
-            }
-            for ( uint32 bindIndex = map.getBindingCount( read._name ); bindIndex > read._previousCount; --bindIndex )
-            {
-                (void)map.removeBinding( read._name, bindIndex - 1 );
-            }
-        }
-        return false;
+        if ( bValid == false )
+            return false;
+        // 낡은 액션(에셋에서 지웠거나 바인딩 수 · 레이어가 바뀐 것)은 그 액션만 기본으로 둔다. 나머지 재배치까지 버리면 에셋을 고칠 때마다 플레이어 설정이 사라진다.
+        (void)map.applyUserBindings( read, filePath.str() );
+        return true;
     }
 
     bool InputRemapSerializer::tryParseModifierNames( string_view text, uint8& outModifierMask )

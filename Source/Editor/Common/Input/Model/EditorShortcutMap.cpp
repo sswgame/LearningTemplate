@@ -16,7 +16,6 @@
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/InputCore/Key.h"
@@ -80,7 +79,7 @@ namespace sw::editor
         if ( bValid == false )
             return false;
         // 사용자 재배치(옛 `Shortcuts.json` 은 읽지 않는다). 낡은 줄은 경고하고 건너뛴다.
-        if ( DebugKeyActionsSubsystem::loadUserBindings( _map, getUserBindingsPath() ) == false )
+        if ( InputRemapSerializer::load( _map, getUserBindingsPath() ) == false )
             SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould", "EditorInputActionSubsystem: the user bindings '%#' could not be read - the default shortcuts are used", getUserBindingsPath().c_str() );
         return true;
     }
@@ -283,12 +282,7 @@ namespace sw::editor
 
     bool EditorShortcutMap::isShortcutModified( string_view action ) const
     {
-        const hashed_string  actionName( string( action ).c_str() );
-        const ActionBinding* pCurrent = _map.getBinding( actionName, 0 );
-        const ActionBinding* pDefault = _map.getDefaultBinding( actionName, 0 );
-        if ( pCurrent == nullptr || pDefault == nullptr )
-            return false;
-        return pCurrent->_kind != pDefault->_kind || pCurrent->_modifierMask != pDefault->_modifierMask || ( pCurrent->_arrSlot[0] == pDefault->_arrSlot[0] ) == false;
+        return _map.isActionRemapped( hashed_string( string( action ).c_str() ) );
     }
 
     uint32 EditorShortcutMap::countModifiedShortcuts() const
@@ -309,7 +303,7 @@ namespace sw::editor
 
     void EditorShortcutMap::saveUserBindings() const
     {
-        if ( DebugKeyActionsSubsystem::saveUserBindings( _map, getUserBindingsPath() ) == false )
+        if ( InputRemapSerializer::save( _map, getUserBindingsPath() ) == false )
             SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould2", "EditorInputActionSubsystem: the user bindings '%#' could not be written", getUserBindingsPath().c_str() );
     }
 } // namespace sw::editor

@@ -49,9 +49,10 @@ namespace sw
             return 0.0f;
         float32 bounded  = 0.0f;
         float32 relative = 0.0f;
-        for ( const ActionBinding& binding : pEntry->_definition._listBinding )
+        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
         {
-            float2 bValue{ 0.0f, 0.0f };
+            const ActionBinding& binding = bindingEntry._binding;
+            float2               bValue{ 0.0f, 0.0f };
             if ( isBindingLayerActive( binding ) == false || evaluateBindingDown( binding, bValue ) == false )
                 continue;
             float32& accumulator = BindingKinds::isRelative( binding ) ? relative : bounded;
@@ -70,9 +71,10 @@ namespace sw
 
         float2 bounded{ 0.0f, 0.0f };
         float2 relative{ 0.0f, 0.0f };
-        for ( const ActionBinding& binding : pEntry->_definition._listBinding )
+        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
         {
-            float2 bindingValue{ 0.0f, 0.0f };
+            const ActionBinding& binding = bindingEntry._binding;
+            float2               bindingValue{ 0.0f, 0.0f };
             if ( isBindingLayerActive( binding ) && evaluateBindingDown( binding, bindingValue ) )
             {
                 float2& accumulator = BindingKinds::isRelative( binding ) ? relative : bounded;
@@ -99,8 +101,9 @@ namespace sw
         if ( pEntry == nullptr || _pInput == nullptr )
             return false;
 
-        for ( const ActionBinding& binding : pEntry->_definition._listBinding )
+        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
         {
+            const ActionBinding& binding = bindingEntry._binding;
             if ( binding._kind == BindingKind::Chord && isBindingLayerActive( binding ) )
             {
                 const Key  modifierKey = static_cast<Key>( binding._arrSlot[0]._controlIndex );
@@ -181,11 +184,11 @@ namespace sw
         if ( bNotPressed )
             return false;
         bool bFound = false;
-        for ( size_t bindingIndex = 0; bindingIndex < pEntry->_definition._listBinding.size(); ++bindingIndex )
+        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
         {
-            if ( pEntry->_state._listBindingState[bindingIndex]._bPressed == SW_FALSE )
+            if ( bindingEntry._state._bPressed == SW_FALSE )
                 continue;
-            const ActionBinding& binding = pEntry->_definition._listBinding[bindingIndex];
+            const ActionBinding& binding = bindingEntry._binding;
             // 바인딩이 완성된 순간 — 단일 슬롯은 그 슬롯, 조합 키(수정자 + 트리거)·단축키는 이번 프레임에 눌린 슬롯 중 늦은 것이다.
             int32 slotCount = 0;
             if ( binding._kind == BindingKind::SingleSlot || binding._kind == BindingKind::Shortcut )
@@ -267,7 +270,7 @@ namespace sw
             const ActionEntry& entry = *pEntry;
             DebugActionState   state{};
             state._action      = actName;
-            state._layer       = entry._definition._listBinding.empty() ? hashed_string{} : entry._definition._listBinding[0]._layer;
+            state._layer       = entry._listBinding.empty() ? hashed_string{} : entry._listBinding[0]._binding._layer;
             state._valueType   = entry._definition._valueType;
             state._phase       = entry._state._currentPhase;
             state._value       = entry._state._currentValue;
@@ -301,14 +304,10 @@ namespace sw
                 continue;
             ActionEntry& actionEntry = *pEntry;
 
-            const size_t bindCount = actionEntry._definition._listBinding.size();
-            if ( actionEntry._state._listBindingState.size() != bindCount )
-                rebuildBindingStates( actionEntry );
-
             ActionFrameAccum accum{};
-            for ( size_t bindIndex = 0; bindIndex < bindCount; ++bindIndex )
+            for ( BindingEntry& bindingEntry : actionEntry._listBinding )
             {
-                updateBinding( actionEntry._definition._listBinding[bindIndex], actionEntry._state._listBindingState[bindIndex], deltaSeconds, currentMousePosition, accum );
+                updateBinding( bindingEntry._binding, bindingEntry._state, deltaSeconds, currentMousePosition, accum );
             }
 
             const bool bPreviousDown        = actionEntry._state._bDown == SW_TRUE;
@@ -472,16 +471,15 @@ namespace sw
 
     void InputMap::reseedBindingState( ActionEntry& entry, uint32 bindIndex ) const
     {
-        entry._state._listBindingState[bindIndex] = makeBindingState( entry._definition._listBinding[bindIndex] );
+        BindingEntry& bindingEntry = entry._listBinding[bindIndex];
+        bindingEntry._state        = makeBindingState( bindingEntry._binding );
     }
 
     void InputMap::rebuildBindingStates( ActionEntry& entry ) const
     {
-        entry._state._listBindingState.clear();
-        entry._state._listBindingState.reserve( entry._definition._listBinding.size() );
-        for ( const ActionBinding& binding : entry._definition._listBinding )
+        for ( BindingEntry& bindingEntry : entry._listBinding )
         {
-            entry._state._listBindingState.push_back( makeBindingState( binding ) );
+            bindingEntry._state = makeBindingState( bindingEntry._binding );
         }
     }
 
@@ -585,9 +583,10 @@ namespace sw
         const uint8 heldMask = static_cast<uint8>( ( bShiftHeld ? ModifierKey::Shift : 0 ) | ( bSuperHeld ? ModifierKey::Super : 0 ) );
         for ( const ActionEntry& entry : _def._listActionEntry )
         {
-            for ( const ActionBinding& other : entry._definition._listBinding )
+            for ( const BindingEntry& otherEntry : entry._listBinding )
             {
-                const bool bSameKey = other._arrSlot[0]._deviceKind == InputDeviceKind::Keyboard && other._arrSlot[0]._controlIndex == binding._arrSlot[0]._controlIndex;
+                const ActionBinding& other    = otherEntry._binding;
+                const bool           bSameKey = other._arrSlot[0]._deviceKind == InputDeviceKind::Keyboard && other._arrSlot[0]._controlIndex == binding._arrSlot[0]._controlIndex;
                 if ( bSameKey && other._modifierMask == heldMask )
                     return true;
             }
