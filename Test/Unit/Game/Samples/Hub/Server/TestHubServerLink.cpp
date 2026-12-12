@@ -343,6 +343,30 @@ SW_TEST_CASE( HubNetSessionTest, ReleasedAccountIsForgottenAfterItsLastWrite )
     SW_EXPECT_EQUAL( size_t{ 0 }, profiles.getKnownAccountCount() );
 }
 
+/** @brief [HubNetSessionTest] 결함: 쓰기 뒤에 기다리던 읽기를 청한 접속도 떠나면, 쓰기가 끝날 때 읽기를 맡기고 계정을 지우지 않았다 */
+SW_TEST_CASE( HubNetSessionTest, ReleasedAccountDropsItsWaitingLoad )
+{
+    MemoryServiceDatabase  database;
+    MemoryServiceStore     store( &database );
+    HubProfileStore        profiles;
+    vector<HubProfileLoad> listLoad;
+    profiles.linkStoreSource( makeStoreSource( store ) );
+    profiles.requestLoad( 7 );
+    (void)store.pollCompletions();
+    profiles.poll( listLoad );
+    HubProfile profile;
+    profile._coins = 5;
+    SW_REQUIRE_TRUE( profiles.requestSave( 7, profile ) );
+    profiles.requestLoad( 7 ); // 재접속 — 쓰기 뒤에 읽는다
+    profiles.releaseAccount( 7 ); // 그 재접속도 떠났다
+    SW_EXPECT_EQUAL( size_t{ 1 }, profiles.getKnownAccountCount() ); // 쓰기가 아직 거두어지지 않았다
+
+    (void)store.pollCompletions();
+    profiles.poll( listLoad );
+    SW_EXPECT_EQUAL( 0, profiles.getPendingCount() ); // 기다리던 읽기를 맡기지 않았다
+    SW_EXPECT_EQUAL( size_t{ 0 }, profiles.getKnownAccountCount() );
+}
+
 /** @brief [HubNetSessionTest] 결함: 진행을 읽는 중에 연결이 닫히면 그 계정을 놓지 않아 진행 저장소가 계정 기억을 끝없이 쌓았다 */
 SW_TEST_CASE( HubNetSessionTest, AccountClosedWhileLoadingIsForgotten )
 {
