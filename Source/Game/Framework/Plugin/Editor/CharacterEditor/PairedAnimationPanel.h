@@ -84,7 +84,6 @@ namespace sw::editor
         string                           _editError;
         string                           _newNotifyName;
         float32                          _previousScrubTime;
-        EditorTimelineState              _timelineState;  ///< 역할 트랙(`EditorTimeline`)의 키 끌기 · 입력 칸 상태
-        int32                            _selectedNotify; ///< 트랙에서 고른 알림(`_listNotify` 번호, 없으면 -1)
+        EditorTimelineState              _timelineState; ///< 역할 트랙(`EditorTimeline`)의 키 끌기 · 입력 칸 상태. 고른 알림은 모델이 쥔다(문서를 읽으면 풀린다)
     };
 } // namespace sw::editor

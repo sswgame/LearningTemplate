@@ -59,10 +59,9 @@ namespace sw
     optional<CraftResult> CraftingDemoComponent::submitCommand( const InventoryCommand& command )
     {
         GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr || findCharacter() == nullptr )
+        BitWriter         bytes;
+        if ( pOwner == nullptr || findCharacter() == nullptr || command.write( bytes ) == false )
             return nullopt;
-        BitWriter bytes;
-        command.write( bytes );
         optional<CraftResult> result = nullopt;
         (void)ControlSystem::acceptCommand( *pOwner, bytes, [this, &command, &result]( const AcceptedGameCommand& accepted )
         { result = runCommand( command, accepted ); } );

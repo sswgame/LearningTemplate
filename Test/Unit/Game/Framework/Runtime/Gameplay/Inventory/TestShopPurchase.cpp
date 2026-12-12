@@ -210,7 +210,7 @@ SW_TEST_CASE( ShopPurchaseTest, PurchaseBytesRoundTrip )
     bought._itemID = sw::hashed_string( "potion" );
     bought._count  = 3;
     sw::BitWriter writer;
-    bought.write( writer );
+    SW_REQUIRE_TRUE( bought.write( writer ) );
     sw::InventoryCommand loaded{};
     sw::BitReader        reader( writer.getBytes().data(), writer.getByteCount() );
     SW_REQUIRE_TRUE( loaded.read( reader ) );

@@ -139,10 +139,9 @@ namespace sw
         command._itemID = hashed_string( offer._offerID );
         command._count  = count;
         BitWriter bytes;
-        command.write( bytes );
         // 기록은 명령 입구가 한다(언리얼 데모 녹화는 서버가 적용한 결과를 싣는다). 가방은 입구가 준 증표로만 빌린다.
         receipt._status = ShopPurchaseStatus::Rejected;
-        if ( offer.computeTotal( count, total ) && pOwner != nullptr && pOwner->isStarted() )
+        if ( offer.computeTotal( count, total ) && pOwner != nullptr && pOwner->isStarted() && command.write( bytes ) )
         {
             (void)ControlSystem::acceptCommand( _commandTarget, bytes, [this, pOwner, &command, &receipt]( const AcceptedGameCommand& accepted )
             {

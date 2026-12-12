@@ -3,12 +3,15 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+
+#include <initializer_list>
 
 namespace sw
 {
@@ -193,13 +196,23 @@ namespace sw
         return InventoryCommandResult::InvalidSlot;
     }
 
-    void InventoryCommand::write( BitWriter& writer ) const
+    bool InventoryCommand::write( BitWriter& writer ) const
     {
+        const std::initializer_list<const hashed_string*> listName = { &_equipSlot, &_itemID, &_pickupName, &_value._parameter, &_value._option };
+        for ( const hashed_string* pName : listName )
+        {
+            // 월드 오브젝트 이름(`_pickupName`)은 길이 상한이 없다. 읽기가 거절할 바이트를 남기면 재생 · 서버가 그 명령을 못 읽는다.
+            if ( pName->view().size() > static_cast<size_t>( kMaxNameBytes ) )
+            {
+                SW_LOG_ERROR_ID( "InventoryCommand.NameTooLong", "Inventory command refused: name '%#' is longer than %# bytes", pName->c_str(), kMaxNameBytes );
+                return false;
+            }
+        }
         writer.writeVarUint( static_cast<uint64>( _kind ) );
         writer.writeVarInt( _fromSlot );
         writer.writeVarInt( _toSlot );
         writer.writeVarInt( _count );
-        for ( const hashed_string* pName : { &_equipSlot, &_itemID, &_pickupName, &_value._parameter, &_value._option } )
+        for ( const hashed_string* pName : listName )
         {
             const string_view name = pName->view();
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
@@ -208,11 +221,11 @@ namespace sw
         writer.writeFloat( _value._number._y );
         writer.writeFloat( _value._number._z );
         writer.writeFloat( _value._number._w );
+        return true;
     }
 
     bool InventoryCommand::read( BitReader& reader )
     {
-        constexpr int32  kMaxNameBytes = 64;
         InventoryCommand loaded{};
         const uint32     kind = reader.readVarUint<uint32>();
         loaded._fromSlot      = reader.readVarInt<int32>();

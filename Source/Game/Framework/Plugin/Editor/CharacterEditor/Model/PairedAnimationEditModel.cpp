@@ -37,6 +37,7 @@ namespace sw::editor
         : _content{}
         , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
         , _scrubTime{ 0.0f }
+        , _selectedNotify{ kNoNotify }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _content; } ),
@@ -88,7 +89,8 @@ namespace sw::editor
     {
         _content = std::move( staged );
         _state.reset( saveToString() );
-        _scrubTime = 0.0f;
+        _scrubTime      = 0.0f;
+        _selectedNotify = kNoNotify;
     }
 
     expected<void> PairedAnimationEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
@@ -228,7 +230,18 @@ namespace sw::editor
             return check;
         commitEdit( "Remove Notify", [this, notifyIndex]()
         { _content._listNotify.erase( _content._listNotify.begin() + static_cast<ptrdiff_t>( notifyIndex ) ); } );
+        _selectedNotify = kNoNotify; // 뒤 알림의 번호가 당겨진다
         return {};
+    }
+
+    void PairedAnimationEditModel::selectNotify( int32 notifyIndex )
+    {
+        _selectedNotify = notifyIndex >= 0 && static_cast<size_t>( notifyIndex ) < _content._listNotify.size() ? notifyIndex : kNoNotify;
+    }
+
+    int32 PairedAnimationEditModel::getSelectedNotify() const
+    {
+        return _selectedNotify >= 0 && static_cast<size_t>( _selectedNotify ) < _content._listNotify.size() ? _selectedNotify : kNoNotify;
     }
 
     expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time )

@@ -143,7 +143,8 @@ namespace sw
         /** @brief 그룹 접두(`save/`)로 나열합니다. 빈 문자열이면 모두 나열합니다. */
         virtual uint64 submitList( string_view groupPrefix )                              = 0;
         virtual int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) = 0;
-        virtual int32  getPendingCount() const                                            = 0;
+        /** @brief 맡겼지만 `pollCompletions` 로 아직 거두지 않은 요청 수입니다(끝났어도 거두기 전에는 센다). 0 인데 답을 못 받은 요청은 잃은 것이다(`LocalPlatformServices::readSlot`). */
+        virtual int32 getPendingCount() const = 0;
         /** @brief 남은 쓰기와 지우기를 끝까지 마치고 종료합니다. 종료할 때 세이브를 잃지 않게 하려는 것이며, 남은 읽기와 나열은 IOError 입니다. 그 뒤에 맡긴 일도 IOError 입니다. */
         virtual void shutdown() = 0;
 

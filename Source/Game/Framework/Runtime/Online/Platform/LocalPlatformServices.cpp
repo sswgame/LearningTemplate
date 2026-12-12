@@ -3,10 +3,10 @@
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 
 namespace sw
 {
@@ -21,6 +21,7 @@ namespace sw
         , _bAchievementsKept{ SW_TRUE }
         , _bStatsKept{ SW_TRUE }
         , _reserved{ 0 }
+        , _failedWriteStreak{ 0 }
     {
         SW_ASSERT( _store != nullptr );
         string text;
@@ -142,6 +143,7 @@ namespace sw
     LocalStoreCompletion LocalPlatformServices::readSlot( string_view slot )
     {
         const uint64                 requestID = _store->submitRead( slot, LocalStoreSeal::None );
+        const Deadline               deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kReadTimeoutMs ) );
         vector<LocalStoreCompletion> listCompletion;
         while ( true )
         {
@@ -154,7 +156,20 @@ namespace sw
                     return std::move( completion );
                 handleWriteCompletion( completion );
             }
-            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
+            // 남은 일 수는 맡긴 뒤 거두지 않은 요청 수다. 0 인데 답이 없으면 저장소가 요청을 잃었다(완료를 늘 돌려준다는 계약 위반).
+            const bool bLost = _store->getPendingCount() == 0;
+            if ( bLost || deadline.isExpired() )
+            {
+                SW_LOG_ERROR_ID( "LocalPlatformServices.SlotReadLost", "Local platform: the store %# the read of slot '%#' - treated as an I/O error",
+                                 bLost ? "dropped" : "did not finish within the timeout", slot );
+                LocalStoreCompletion failed;
+                failed._slot      = string( slot );
+                failed._requestID = requestID;
+                failed._result    = LocalStoreResult::IOError;
+                failed._operation = LocalStoreOperation::Read;
+                return failed;
+            }
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
         }
     }
 
@@ -217,8 +232,23 @@ namespace sw
 
     void LocalPlatformServices::handleWriteCompletion( const LocalStoreCompletion& completion )
     {
-        if ( completion._operation != LocalStoreOperation::Write || completion._result == LocalStoreResult::Ok )
+        if ( completion._operation != LocalStoreOperation::Write )
             return;
+        if ( completion._result == LocalStoreResult::Ok )
+        {
+            _failedWriteStreak = 0;
+            return;
+        }
+        // 실패가 이어지면(읽기 전용 · 가득 찬 디스크) 다시 쓰기 · 경고를 멈춘다. 그대로 두면 완료가 올 때마다 다시 쓰고 경고를 쌓는다.
+        if ( _failedWriteStreak >= kMaxWriteRetries )
+            return;
+        ++_failedWriteStreak;
+        if ( _failedWriteStreak == kMaxWriteRetries )
+        {
+            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotWritesGaveUp", "Local platform: slot '%#' could not be written (result %#) %# times in a row - not retried until the next change",
+                             completion._slot, static_cast<uint32>( completion._result ), static_cast<uint32>( kMaxWriteRetries ) );
+            return;
+        }
         SW_LOG_WARNING_ID( "LocalPlatformServices.SlotNotSaved", "Local platform: slot '%#' could not be written (result %#) - tried again on the next update", completion._slot,
                            static_cast<uint32>( completion._result ) );
         // 클라우드 파일은 바이트를 들고 있지 않아 부르는 쪽(다음 저장)이 다시 쓴다.
