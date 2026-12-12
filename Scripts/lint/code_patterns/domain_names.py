@@ -104,7 +104,8 @@ class DomainNamesPart(RulePart):
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str]]:
         exact, prefixes = self.name_patterns
-        if not any(name.rstrip("/") in file.text for name in prefixes):
+        # 따옴표 바로 뒤의 이름만 걸리므로 그 모양이 없는 파일은 토큰으로 나누지 않는다(`raw` 는 `draw` 안에도 있어 낱말만 보면 거의 모든 파일을 나눈다)
+        if not any(quote + name.rstrip("/") in file.text for name in prefixes for quote in ("\"", "'")):
             return []
         if file.path.endswith(".py"):
             return find_python_literals(file.text, exact, prefixes)
