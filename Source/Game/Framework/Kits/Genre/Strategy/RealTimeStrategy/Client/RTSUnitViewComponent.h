@@ -51,6 +51,12 @@ namespace sw
          * @details 뷰가 디렉터보다 뒤 그룹에서 돌면 한 프레임이 끝났을 때 0 이다. 앞 그룹에서 돌면 유닛이 움직인 만큼 뒤처진다 — 그룹 순서를 지키는지 시나리오가 본다.
          */
         float32 measureViewLag() const;
+        /**
+         * @brief 활성 씬의 모든 유닛 뷰 가운데 가장 큰 `measureViewLag` 입니다. 잰 뷰가 하나도 없으면(뷰가 없거나 모두 비교 불가) 값이 없다.
+         * @details 값이 없으면 감시 값이 실패해 시나리오가 빈 측정으로 통과하지 못한다. 씬 전체를 읽는 감시 값이라 대상 없이 부르는 정적 함수다.
+         */
+        FUNCTION( Watch = "Skirmish.ViewLagMax", Tooltip = "Largest distance between a unit view mesh and the game mode's unit position" )
+        static optional<float32> findViewLagMax();
         /** @brief 따라가는 유닛입니다(배정 전이면 무효). */
         RTSUnitID getUnitID() const { return _unitID; }
         /** @brief 한 번이라도 자리를 맞췄으면(보이기 시작했으면) true 입니다. */

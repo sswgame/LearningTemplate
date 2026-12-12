@@ -140,6 +140,9 @@ namespace sw
         /** @brief 포토 모드를 끕니다. 정지 요청을 풀고 디렉터 포즈로 컷합니다. 꺼 있으면 아무 일도 하지 않습니다. */
         void exitPhotoMode();
         bool isInPhotoMode() const { return _photoMode.isActive(); }
+        /** @brief 활성 씬에서 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드인지입니다. 씬이나 그 디렉터가 없으면 값이 없다. 대상 없이 읽는 감시 값이라 정적이다. */
+        FUNCTION( Watch = "PhotoMode.Active", Tooltip = "1 while the camera director that drives the view is in photo mode, else 0" )
+        static optional<bool> findViewDirectorPhotoMode();
         /** @brief 포토 모드 자유 카메라입니다. 조절 값을 바꾸거나 테스트가 읽습니다. */
         PhotoModeCamera&       getPhotoMode() { return _photoMode; }
         const PhotoModeCamera& getPhotoMode() const { return _photoMode; }
