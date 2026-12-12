@@ -3,6 +3,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -54,7 +55,7 @@ namespace sw
 {
     string XMLFields::getAttributeName( const PropertyInfo& prop )
     {
-        return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : makePropertyAttributeName( prop._name.view() );
+        return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : constant::reflection::makePropertyAttributeName( prop._name.view() );
     }
 
     string XMLFields::getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField )

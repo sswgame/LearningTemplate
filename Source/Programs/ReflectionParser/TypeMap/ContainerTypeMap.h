@@ -6,8 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-
-#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
 
 namespace sw
 {

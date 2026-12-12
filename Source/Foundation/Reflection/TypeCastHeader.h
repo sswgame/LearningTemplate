@@ -10,8 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-
-#include "Foundation/Reflection/ReflectionConstants.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 
 namespace sw
 {

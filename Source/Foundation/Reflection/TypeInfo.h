@@ -6,10 +6,11 @@
  *          옛 껍데기 `ReflectionTypes.h`(이 헤더 하나만 포함했다)는 지웠다(헤더 팬인 다이어트 ④).
  */
 #pragma once
+#include "Core/ReflectionSchema/ReflectionConstants.h"
+
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/FunctionInfo.h"
 #include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/ReflectionConstants.h"
 #include "Foundation/Reflection/TypeCastHeader.h"
 
 namespace sw

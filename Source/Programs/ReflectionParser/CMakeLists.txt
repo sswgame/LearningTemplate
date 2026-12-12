@@ -4,22 +4,10 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 0) ReflectionSchema — 파서와 엔진 런타임이 함께 지키는 리플렉션 스키마 헤더(헤더만, 구현 없음)
-# 파서는 Engine.dll 을 링크하지 않는다(순환). 그래도 `Source/` 가 Core 의 include 루트라 경로로는 나머지 Engine 헤더를 막지 못한다 —
-# 목록은 타깃 경계 표(`Config/Rules/Layers/TargetLayers.toml` 의 `[allow] reflectionparser`) 하나이고, 파서는 가드 `reflectionparser` 를 받아
-# 목록 밖 Engine 헤더를 include 하면(전이도) 컴파일이 멈춘다. 연 헤더가 막힌 헤더를 include 하면 configure 가 멈춘다(`target_guards.py`).
+# 0) 파서는 Engine.dll 을 링크하지 않는다(순환). 엔진 런타임과 함께 지키는 리플렉션 스키마 값은 Core(`Core/ReflectionSchema`)에서 읽는다.
+# `Source/` 가 Core 의 include 루트라 경로로는 위 층 헤더를 막지 못하므로 가드 `reflectionparser`(`Config/Rules/Layers/TargetLayers.toml`)가
+# Foundation 과 그 위 헤더를 include 하면(전이도) 컴파일을 멈춘다.
 # ------------------------------------------------------------------------------
-if(NOT SW_TARGET_LAYER_ALLOW_reflectionparser)
-	message(FATAL_ERROR "SW_TARGET_LAYER_ALLOW_reflectionparser is empty - Config/Rules/Layers/TargetLayers.toml needs an [allow] reflectionparser list")
-endif()
-list(TRANSFORM SW_TARGET_LAYER_ALLOW_reflectionparser PREPEND "${CMAKE_SOURCE_DIR}/Source/" OUTPUT_VARIABLE list_reflection_schema_header)
-add_library(ReflectionSchema INTERFACE)
-target_sources(ReflectionSchema INTERFACE
-	FILE_SET HEADERS
-	BASE_DIRS "${CMAKE_SOURCE_DIR}/Source"
-	FILES ${list_reflection_schema_header}
-)
-target_link_libraries(ReflectionSchema INTERFACE sw_public_source_includes)
 
 # ------------------------------------------------------------------------------
 # 1) libclang — 못 찾으면 구성이 선다. 찾는 순서는 cmake/Modules/Environment/FindLibclang.cmake.
@@ -43,7 +31,7 @@ list(REMOVE_ITEM PARSER_SOURCES ${EMIT_SOURCES})
 # 목적 파일은 실행 파일에 들어간다(Engine 의 EngineJolt_objects 와 같은 틀). 컴파일 설정은 아래 실행 파일과 같고 libclang 만 뺐다.
 # ------------------------------------------------------------------------------
 add_library(ReflectionParserEmit OBJECT ${EMIT_SOURCES})
-target_link_libraries(ReflectionParserEmit PRIVATE ReflectionSchema Core sw_global_options)
+target_link_libraries(ReflectionParserEmit PRIVATE Core sw_global_options)
 sw_apply_target_layer_guard(ReflectionParserEmit reflectionparser)
 sw_add_pch_entry_folder(ReflectionParserEmit PRIVATE core "Core/pch.h")
 target_include_directories(ReflectionParserEmit PRIVATE "${CMAKE_BINARY_DIR}/generated")
@@ -61,8 +49,7 @@ target_sources(ReflectionParser PRIVATE $<TARGET_OBJECTS:ReflectionParserEmit>)
 add_dependencies(ReflectionParser ReflectionParserEmit)
 
 # 헤더는 같은 폴더면 짧은 이름, 아니면 `Source/` 기준 전체 경로다 — 이 폴더를 include 경로에 두지 않는다(`sw_require_source_include_roots`).
-target_link_libraries(ReflectionParser PRIVATE ReflectionSchema)
-sw_apply_target_layer_guard(ReflectionParser reflectionparser) # 목록(ReflectionSchema) 밖 Engine · 위 타깃 헤더를 막는다
+sw_apply_target_layer_guard(ReflectionParser reflectionparser) # Foundation · Engine 과 위 타깃 헤더를 막는다
 sw_add_pch_entry_folder(ReflectionParser PRIVATE core "Core/pch.h")
 # 외부 헤더는 SYSTEM 으로 — 우리 경고 규칙(-Werror=covered-switch-default 등)이 그 안에 걸리지 않는다.
 target_include_directories(ReflectionParser SYSTEM PRIVATE "${libclang_include_dir}" "${CMAKE_SOURCE_DIR}/ThirdParty/nlohmann-json")

@@ -12,6 +12,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryBlock.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
@@ -21,8 +22,6 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
-#include "Foundation/Reflection/ReflectionConstants.h"
-#include "Foundation/Reflection/ReflectionEnumNames.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"

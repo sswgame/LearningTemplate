@@ -9,7 +9,8 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/ReflectionEnumNames.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/FunctionNetRole.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -118,9 +119,9 @@ SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithRegistryAndEnumUtil 
 }
 
 /**
- * @brief [ReflectionEnumNamesTest] ContainerKind · FunctionNetRole 이름 변환과 파싱
+ * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환과 파싱
  */
-SW_TEST_CASE( ReflectionEnumNamesTest, ContainerKindAndNetRoleNames )
+SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
 {
     sw::ContainerKind parsedKind = sw::ContainerKind::None;
     SW_EXPECT_TRUE( sw::tryParseContainerKind( "Sequence", parsedKind ) );

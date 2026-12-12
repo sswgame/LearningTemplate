@@ -1,9 +1,12 @@
 /**
  * @file ReflectionConstants.h
- * @brief Reflection 서브시스템이 쓰는 상수 · 데이터 테이블입니다.
+ * @brief Reflection 서브시스템이 쓰는 상수 · 데이터 테이블과 이름 규칙입니다.
+ * @details 반사 코드 생성기(ReflectionParser)는 Core 만 링크하므로 생성기와 런타임(Foundation/Reflection)이 함께 지키는 규칙은 이 헤더의 inline 함수로 둔다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Serialization/ReadLimits.h"
 
 namespace sw::constant::reflection
@@ -20,6 +23,23 @@ namespace sw::constant::reflection
     {
         const size_t last = fqn.rfind( kScopeDelimiter );
         return ( last != string_view::npos && last + 2 < fqn.size() ) ? fqn.substr( last + 2 ) : fqn;
+    }
+    /**
+     * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. 직접 적은 이름(`PROPERTY( Name = "bSrgb" )`)은 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_bX` 는 `x` 입니다.
+     * @details `_` 로 시작하는 바깥 키(유니티 `_Color`)는 `PROPERTY( ExternalKey = "_Color" )` 로 적고, 그 칸은 이 규칙을 거치지 않는다(`PropertyInfo::_bExternalKey`).
+     *          런타임 XML 읽기(`XMLFields`)와 생성기의 속성 이름 목록이 이 규칙 하나를 쓴다.
+     */
+    [[nodiscard]] inline string makePropertyAttributeName( string_view name )
+    {
+        if ( name.empty() || name.front() != '_' )
+            return string( name );
+        name.remove_prefix( 1 );
+        const bool bBooleanPrefix = name.size() > 1 && name[0] == 'b' && CharUtil::isUpper( name[1] );
+        if ( bBooleanPrefix == false )
+            return string( name );
+        string attribute( name.substr( 1 ) );
+        attribute[0] = CharUtil::toLower( attribute[0] );
+        return attribute;
     }
     /** @brief 열거형 기본 폴백 이름입니다. */
     inline constexpr const utf8* kNone = "None";

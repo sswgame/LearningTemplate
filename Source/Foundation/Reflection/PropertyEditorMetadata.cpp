@@ -3,9 +3,8 @@
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/Registry/RegistrationList.h"
-
-#include "Foundation/Reflection/ReflectionConstants.h"
 
 /**
  * @file PropertyEditorMetadata.cpp

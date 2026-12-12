@@ -3,10 +3,9 @@
  * @brief 프로퍼티 하나의 리플렉션 정보입니다.
  */
 #pragma once
-#include "Core/Base/CharUtil.h"
 #include "Core/Container/string.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
 
-#include "Foundation/Reflection/ContainerKind.h"
 #include "Foundation/Reflection/ReflectMetadataBox.h"
 
 namespace sw
@@ -112,7 +111,7 @@ namespace sw
         ContainerKind _containerKind;
         uint8         _bIsContainer : 1;
         uint8         _bIsBitField  : 1;
-        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`makePropertyAttributeName`)을 거치지 않는다. */
+        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`constant::reflection::makePropertyAttributeName`)을 거치지 않는다. */
         uint8                  _bExternalKey  : 1;
         [[maybe_unused]] uint8 _reservedFlags : 5;
 
@@ -422,22 +421,4 @@ namespace sw
         uint8  _bitMask;
         int64  _durationKeyUnit; ///< 한 단위의 나노초. 생성자가 형식 · 이름으로 한 번 정한다(`getDurationKeyUnit`)
     };
-
-    /**
-     * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. 직접 적은 이름(`PROPERTY( Name = "bSrgb" )`)은 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_bX` 는 `x` 입니다.
-     *        `_` 로 시작하는 바깥 키(유니티 `_Color`)는 `PROPERTY( ExternalKey = "_Color" )` 로 적고, 그 칸은 이 규칙을 거치지 않는다(`PropertyInfo::_bExternalKey`).
-     * @details 리플렉션 파서도 이 규칙으로 생성 목록의 속성 이름을 쓴다. 파서는 Engine.dll 을 링크하지 않아 헤더의 inline 함수로 둔다(`ReflectionEnumNames.h` 와 같은 까닭).
-     */
-    [[nodiscard]] inline string makePropertyAttributeName( string_view name )
-    {
-        if ( name.empty() || name.front() != '_' )
-            return string( name );
-        name.remove_prefix( 1 );
-        const bool bBooleanPrefix = name.size() > 1 && name[0] == 'b' && CharUtil::isUpper( name[1] );
-        if ( bBooleanPrefix == false )
-            return string( name );
-        string attribute( name.substr( 1 ) );
-        attribute[0] = CharUtil::toLower( attribute[0] );
-        return attribute;
-    }
 } // namespace sw

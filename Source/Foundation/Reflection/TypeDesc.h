@@ -9,10 +9,10 @@
  */
 #pragma once
 #include "Core/Container/span.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/String/NamedValue.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Foundation/Reflection/ContainerKind.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 
 namespace sw

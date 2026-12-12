@@ -4,6 +4,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
@@ -17,7 +18,6 @@
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyHandle.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/ReflectUnit.h"
 #include "Foundation/Reflection/ReflectedAny.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
@@ -2331,11 +2331,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, BitFieldResolveFailsWhenSetterTouchesTwoBi
 {
     SW_EXPECT_LOG( "Reflection.BitFieldNotLocated" );
     sw::PropertyInfo twoBits;
-    SW_EXPECT_FALSE( twoBits.resolveBitField( sizeof( uint32 ), []( void* pInstance ) { *static_cast<uint8*>( pInstance ) = 0x3; } ) );
+    SW_EXPECT_FALSE( twoBits.resolveBitField( sizeof( uint32 ), []( void* pInstance )
+    { *static_cast<uint8*>( pInstance ) = 0x3; } ) );
     SW_EXPECT_EQUAL( uint8{ 0 }, twoBits.getBitMask() );
 
     sw::PropertyInfo oneBit;
-    SW_EXPECT_TRUE( oneBit.resolveBitField( sizeof( uint32 ), []( void* pInstance ) { static_cast<uint8*>( pInstance )[1] = 0x4; } ) );
+    SW_EXPECT_TRUE( oneBit.resolveBitField( sizeof( uint32 ), []( void* pInstance )
+    { static_cast<uint8*>( pInstance )[1] = 0x4; } ) );
     SW_EXPECT_EQUAL( uint8{ 0x4 }, oneBit.getBitMask() );
     SW_EXPECT_EQUAL( size_t{ 1 }, oneBit.getOffset() );
 }
