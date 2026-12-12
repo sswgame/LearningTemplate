@@ -244,6 +244,8 @@ namespace sw::editor
                     if ( rewriteText( rewrite._rewrittenText ) == 0 )
                         return true;
                     inoutPlan._listReferrerID.push_back( projectFile );
+                    // 설정 · CMake 파일은 어느 콘텐츠 도메인에도 들지 않는다 — 미리보기의 바깥 참조 목록에 파일 경로 그대로 보여 무엇을 고치는지 알린다.
+                    VectorUtil::addUnique( inoutPlan._listOutsideDomain, projectFile );
                     outListRewrite.push_back( std::move( rewrite ) );
                     return true;
                 };
