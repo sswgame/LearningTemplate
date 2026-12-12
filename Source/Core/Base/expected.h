@@ -122,6 +122,17 @@ namespace sw
             appendDetail( detail );
         }
 
+        /**
+         * @brief 안쪽 오류 @p cause 를 대상으로 싣는 바깥 오류입니다. 대상은 `안쪽 문장: 안쪽 대상`(로그 `%#` 의 Error 꼴과 같다, 대상이 비면 문장만)이고 넘치면 자릅니다.
+         * @details 부르는 쪽이 `Error{ …, cause.message() }.appendDetail( cause.detail() )` 로 이으면 사이 글 없이 붙고, 한쪽만 넘기면 나머지를 잃는다.
+         */
+        Error( ErrorKind kind, const utf8* pMessage, const Error& cause ) noexcept
+            : Error{ kind, pMessage, cause.message() }
+        {
+            if ( cause.detail().empty() == false )
+                appendDetail( ": " ).appendDetail( cause.detail() );
+        }
+
         /** @brief 대상 뒤에 @p text 를 덧붙입니다. 용량을 넘는 부분은 버립니다. */
         Error& appendDetail( std::string_view text ) noexcept
         {

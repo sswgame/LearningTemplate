@@ -341,7 +341,7 @@ namespace sw
             if ( result.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#: %# (%#)", cleanKey, result.error().message(), result.error().detail() );
+                textBuilder.appendFormat( "%#: %#", cleanKey, result.error() );
                 _listParseError.push_back( string( textBuilder.view() ) );
                 return bConsumedNext;
             }

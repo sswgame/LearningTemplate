@@ -168,6 +168,19 @@ SW_TEST_CASE( StringTest, HashedString )
 }
 
 /**
+ * @brief [StringTest] `%#` 에 넘긴 Error 는 `문장: 대상` 이고, 대상이 비면 문장만이다
+ * @details 부르는 쪽이 `"%# (%#)", e.message(), e.detail()` 로 펼치면 빈 대상이 `문장 ()` 로 찍혔다.
+ */
+SW_TEST_CASE( StringTest, ErrorFormatsAsMessageAndDetail )
+{
+    sw::fixed_string<sw::constant::buffer::kMax64> text;
+    text.assignFormatTruncated( "[%#]", sw::Error{ sw::ErrorKind::NotFound, "no such file", "a/b.xml" } );
+    SW_EXPECT_EQUAL( sw::string_view( "[no such file: a/b.xml]" ), text.view() );
+    text.assignFormatTruncated( "[%#]", sw::Error{ sw::ErrorKind::InvalidArgument, "not a boolean" } );
+    SW_EXPECT_EQUAL( sw::string_view( "[not a boolean]" ), text.view() );
+}
+
+/**
  * @brief [StringTest] hashed_string 은 FName 규칙이다 — 같음은 대소문자 무시, 표시는 적은 철자 그대로, 순서는 사전순 · 빠른 순을 고른다
  * @details 표시 철자를 처음 intern 된 것 하나로 나눠 쓰면 "Hero" 를 먼저 만든 뒤 `hashed_string( "hero" ).c_str()` 도 "Hero" 가 되어
  *          에디터의 `hero` → `Hero` 이름 바꾸기가 아무 일도 하지 않는다. `operator<` 가 intern 순서를 따르면 실행마다 순서가 달라진다.

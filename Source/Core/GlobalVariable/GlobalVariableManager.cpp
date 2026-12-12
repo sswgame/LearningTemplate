@@ -660,7 +660,7 @@ namespace sw
         // 변경 알림은 setValueFromCommandLine 이 부른다.
         const expected<void> result = pInserted->setValueFromCommandLine( pendingValue );
         if ( result.has_value() == false )
-            SW_LOG_WARNING_ID( "GlobalVariableManager.Ignored", "-%#=%# : %# (%#). Ignored", stringName.c_str(), pendingValue.c_str(), result.error().message(), result.error().detail() );
+            SW_LOG_WARNING_ID( "GlobalVariableManager.Ignored", "-%#=%# : %#. Ignored", stringName.c_str(), pendingValue.c_str(), result.error() );
         return true;
     }
 
@@ -784,7 +784,7 @@ namespace sw
                                                            : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "no variable of that name is registered" } ) };
             if ( result.has_value() )
                 continue;
-            SW_LOG_ERROR_ID( "GlobalVariable.EnumTextNotApplied", "-%#=%# : not applied, %# (%#)", name.c_str(), text.c_str(), result.error().message(), result.error().detail() );
+            SW_LOG_ERROR_ID( "GlobalVariable.EnumTextNotApplied", "-%#=%# : not applied, %#", name.c_str(), text.c_str(), result.error() );
             bAllApplied = false;
         }
         return bAllApplied;

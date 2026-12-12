@@ -116,7 +116,7 @@ namespace sw
                 const expected<void> copied = copyIntoTarget( source, *target, mode );
                 if ( copied.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "FileUtil.CopyFileFailed", "copyFile '%#' -> '%#' failed: %# %#", source.str(), destination.str(), copied.error().message(), copied.error().detail() );
+                    SW_LOG_ERROR_ID( "FileUtil.CopyFileFailed", "copyFile '%#' -> '%#' failed: %#", source.str(), destination.str(), copied.error() );
                     return failIO( "copyFile", destination.str() );
                 }
                 bumpCreationEpoch();                                // 복사는 대상 파일을 만든다(없는 파일을 기억한 캐시가 버린다)
