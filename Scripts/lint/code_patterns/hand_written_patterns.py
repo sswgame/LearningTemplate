@@ -32,9 +32,15 @@ Scripts/lint/code_patterns/hand_written_patterns.py
    `NameHashIndex`(공용 충돌 검사 색인)로 넣는다. 섞기 · 씨앗 · `LogOnce` 처럼 겹쳐도 데이터가 바뀌지 않는 자리는 예외 표에 까닭과 함께 둔다.
    형식으로 못 막는 까닭: `getHash()` 는 섞기 · 씨앗 · 직렬화가 쓰는 공개 함수이고, 걸리는 것은 그 값을 키로 쓰는지다.
 
-9. 손으로 짝지은 상태 읽기 · 쓰기(옛 `state-shape`): `writeState( Archive& …` · `readState( Archive& …` 의 선언과 .cpp 정의는 `SW_DECLARE_STATE_IO()` 와
-   `serializeState( StateIO& io )` 하나가 맡는다(2026-11-07 — 125 형식이 두 함수의 칸 순서를 사람이 맞췄다). 머리의 인라인 정의는 `StateIO` 입구로 넘길 때만 된다.
-   형식으로 못 막는 까닭: 상태 코덱(`ComponentStateCodec`)은 `serializeState` 만 받지만, `Archive` 는 엔진 곳곳의 바이트 그릇이라 그것을 받는 멤버 짝을 새로 짓는 것은 막지 못한다.
+9. 손으로 짝지은 상태 읽기 · 쓰기(옛 `state-shape`): 상태 바이트의 칸 차례는 `SW_DECLARE_STATE_IO()` 형식의 `serializeState( StateIO& io )` 한 곳에만 둔다
+   (2026-11-07 — 125 형식이 두 함수의 칸 순서를 사람이 맞췄다). 판정 둘:
+   (a) `writeState( Archive& …` · `readState( Archive& …` 의 선언과 .cpp 정의는 그 매크로만 낸다. 머리의 인라인 정의는 `StateIO` 입구로 넘길 때만 된다.
+   (b) 이름과 상관없이 상태 바이트를 다루는 함수(동사 `write` · `read` · `save` · `restore` · `load` · `capture` · `apply` · `append` 로 시작하고 `State` · `Key` 가 든 이름,
+       인자에 `Archive&` · `ByteReader&` · `ByteWriter&` · `vector<uint8>&` · `span<const uint8>` · `const uint8*`)의 본문이 칸을 손으로 쓰거나 읽으면
+       (`ByteOrderCodec::` · `.readUint32(` · `.writeFloat32(` · `<<` · `>>` 꼴) `StateIO` 선언(입구 · 선언 형식의 `writeState` · `readState` · `serializeState`)을 지나야 한다.
+       (a) 만 있을 때는 `writeSaveState` · `writeSimulationState` · 되감기 키(`captureKey`)의 손 짝이 이름이 달라 빠졌다. 예외 열쇠는 `경로|형식::함수`.
+   형식으로 못 막는 까닭: 상태 코덱(`ComponentStateCodec`)은 `serializeState` 만 받지만, `Archive` · `ByteReader` 는 엔진 곳곳(에셋 · 넷 패킷 · 캐시)의 바이트 그릇이라
+   그것으로 상태 칸을 손으로 맞추는 함수를 새로 짓는 것은 막지 못한다. 이름 거르기(`State` · `Key`) 없이 보면 에셋 · 넷 코덱 167 함수(52 파일)가 걸려 예외 표가 판정을 덮는다(2026-12-13 에 잰 수).
 10. 프레임 함수 안의 리터럴 이름(옛 `frame-intern`): 틱 · 갱신 · 칠하기 함수(`onTick` · `tick…` · `update…` · `paint…`) 안의 `hashed_string( "글자" )` 는 프레임마다
    글자 → FNV → 샤드 뮤텍스를 지난다 — 함수 안 `static const hashed_string` 이나 데이터 칸으로 옮긴다(`.cpp` 만 본다). 예외 열쇠는 `경로|함수`.
    형식으로 못 막는 까닭: 리터럴 암시적 생성은 정상 코드이고, 자리마다 한 번 만드는 형식(C++20 고정 문자열 템플릿 인자)은 표준이 C++17 이라 미뤘다(2026-11-12).
@@ -102,6 +108,10 @@ ASSET_CARRIER_PATTERN = re.compile(r"withAsset\(|parseAssetText\(|parseAssetRoot
 STATE_ENTRY_FILE = "Source/Engine/Serialization/Serializer/StateIO.h"   # 입구 자신
 STATE_SIGNATURE = re.compile(r"\b(?:(\w+)\s*::\s*)?(writeState|readState)\s*\(\s*(?:sw::|::sw::)?Archive\s*&[^)]*\)\s*(?:const\s*)?(?:override\s*)?(?:=\s*0\s*)?([;{])")
 STATE_ENTRY_CALL = re.compile(r"\bStateIO\s+\w+\s*\(|\bStateIO::(?:writeObject|readAtomic|readInPlace)\s*\(")
+STATE_FUNCTION_NAME = re.compile(r"(?:\w+::)*(?:write|read|save|restore|load|capture|apply|append)\w*(?:State|Key)\w*")   # 상태 바이트 함수(정의는 FunctionSpans 가 찾는다)
+STATE_BYTE_PARAMETER = re.compile(r"\b(?:Archive|ByteReader|ByteWriter)\s*&|\bvector<\s*uint8\s*>\s*&|\bspan<\s*const\s+uint8\s*>|\bconst\s+uint8\s*\*")
+HAND_FIELD_CODEC = re.compile(r"\bByteOrderCodec::|\.(?:read|write)(?:Uint|Int|Float|Bool|String|Count|Pod|Byte|View)\w*\s*\(|<<|>>")
+STATE_DECLARATION_USE = re.compile(r"\bStateIO\b|\.writeState\s*\(|\.readState\s*\(|\bserializeState\s*\(")
 FRAME_FUNCTION_NAME = re.compile(r"(?:\w+::)+(onTick|tick\w*|update\w*|paint\w*)")   # 프레임 함수 정의 이름(정의는 FunctionSpans 가 찾는다)
 LITERAL_NAME = re.compile(r"hashed_string\s*[({]\s*\"")
 READ_FUNCTION_NAME = re.compile(r"(?:\w+::)*(?:load|read|parse)\w*")   # 읽기 함수 정의 이름(정의는 FunctionSpans 가 찾는다)
@@ -162,6 +172,21 @@ def find_state_pairs(code: str) -> list[tuple[int, str, str]]:
     return list_found
 
 
+def find_hand_state_functions(code: str) -> list[tuple[int, str]]:
+    """상태 바이트 함수 가운데 칸을 손으로 쓰거나 읽고 `StateIO` 선언을 지나지 않는 것의 (줄, 함수) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글이다."""
+    list_found: list[tuple[int, str]] = []
+    for span in find_function_spans(code):
+        if STATE_FUNCTION_NAME.fullmatch(span.name) is None:
+            continue
+        head_start = max(code.rfind(mark, 0, span.open_index) for mark in ";{}") + 1
+        if STATE_BYTE_PARAMETER.search(code, head_start, span.open_index) is None:
+            continue
+        hand = HAND_FIELD_CODEC.search(code, span.open_index, span.close_index) is not None
+        if hand and STATE_DECLARATION_USE.search(code, span.open_index, span.close_index) is None:
+            list_found.append((get_line_of(code, span.open_index), span.name))
+    return list_found
+
+
 def find_literal_names(code: str) -> list[tuple[str, str]]:
     """주석을 뺀 코드에서 프레임 함수 안 리터럴 이름의 (함수 이름, 줄) 을 돌려준다. `static` 줄은 한 번만 만들어지므로 뺀다."""
     list_found: list[tuple[str, str]] = []
@@ -218,6 +243,8 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     if is_our_cpp(path) and path != STATE_ENTRY_FILE:
         for line, name, message in find_state_pairs(file.code):
             list_violation.append(("statePair", f"{path}|{name}", f"{line}줄: {message}"))
+        for line, function in find_hand_state_functions(file.code):
+            list_violation.append(("statePair", f"{path}|{function}", f"{line}줄: 상태 바이트 함수 {function} 가 칸을 손으로 맞춘다 — 값 형식에 `SW_DECLARE_STATE_IO()` 를 달고 그 `writeState` · `readState` 로 싣는다"))
     if path.endswith(".cpp"):
         for function, line in find_literal_names(code):
             list_violation.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
@@ -308,6 +335,19 @@ class HandWrittenPart(RulePart):
         pair = "void A::writeState( Archive& outArchive ) const\n{\n}\n"
         assert [v[1] for v in violations("Source/A/a.cpp", pair)] == ["Source/A/a.cpp|writeState"]
         assert violations(STATE_ENTRY_FILE, pair) == [] and violations("Source/ThirdParty/x/a.cpp", pair) == [], "입구 자신 · 남의 코드는 보지 않는다"
+        hand_write = "bool A::writeSimulationState( vector<uint8>& outBytes ) const\n{\n    ByteOrderCodec::appendUint32( outBytes, _value );\n    return true;\n}\n"
+        hand_read = "bool A::restoreSimulationState( span<const uint8> bytes, const Context& context )\n{\n    ByteReader reader{ bytes.data(), bytes.size() };\n    _value = reader.readUint32();\n    return reader.isFullyRead();\n}\n"
+        hand_key = "bool B::captureKey( vector<uint8>& outBytes )\n{\n    ByteOrderCodec::appendUint32( outBytes, _tick );\n    return true;\n}\n"
+        assert [v[1] for v in violations("Source/A/a.cpp", hand_write + hand_read)] == ["Source/A/a.cpp|A::writeSimulationState", "Source/A/a.cpp|A::restoreSimulationState"], \
+            "이름이 writeState 가 아닌 손 짝도 잡아야 한다"
+        assert [v[1] for v in violations("Source/A/a.cpp", hand_key)] == ["Source/A/a.cpp|B::captureKey"], "되감기 키의 손 쓰기도 잡아야 한다"
+        declared = ("bool A::writeSimulationState( vector<uint8>& outBytes ) const\n{\n    Archive arch;\n    state.writeState( arch );\n    arch.writeData( outBytes );\n    return true;\n}\n"
+                    "bool A::restoreSimulationState( span<const uint8> bytes, const Context& context )\n{\n    Archive arch( bytes.data(), bytes.size() );\n    return state.readState( arch );\n}\n")
+        assert violations("Source/A/a.cpp", declared) == [], "StateIO 선언 형식으로 싣는 함수는 통과해야 한다"
+        delegating = "bool M::writeSimulationState( vector<uint8>& outBytes ) const\n{\n    return Chunks::write( list, outBytes );\n}\n"
+        codec = "bool MeshFormat::readMesh( ByteReader& reader )\n{\n    _count = reader.readUint32();\n    return true;\n}\n"
+        assert violations("Source/A/a.cpp", delegating) == [] and violations("Source/A/a.cpp", codec) == [], "넘기기만 하는 함수 · 상태가 아닌 코덱은 보지 않는다"
+        assert problems("Source/A/a.cpp", hand_key, _statePair={"Source/A/a.cpp|B::captureKey": "까닭"}) == [], "예외는 통과해야 한다"
         # 프레임 함수 안의 리터럴 이름(옛 frame-intern)
         tick = 'void Foo::onTick( float32 deltaTime )\n{\n    use( hashed_string( "A" ) );\n}\n'
         assert [v[1] for v in violations("Source/A/a.cpp", tick)] == ["Source/A/a.cpp|onTick"], "틱 안의 리터럴은 잡아야 한다"

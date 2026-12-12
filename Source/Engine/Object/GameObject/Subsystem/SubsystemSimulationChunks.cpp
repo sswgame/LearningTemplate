@@ -4,66 +4,74 @@
 
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Serialization/ByteReader.h"
+
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 리플레이 키의 서브시스템 덩이 목록입니다. 덩이 본문은 서브시스템이 쓴 바이트 그대로입니다. */
+        struct SimulationChunkList
+        {
+            struct Chunk
+            {
+                string        _name;
+                uint32        _version{ 0 };
+                vector<uint8> _bytes;
+                bool          _bClaimed{ false }; ///< 싣지 않는다 — 읽은 뒤 서브시스템과 짝지을 때만 쓴다
+            };
+            vector<Chunk> _listChunk;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void SimulationChunkList::serializeState( StateIO& io )
+        {
+            io.list( _listChunk, sizeof( uint32 ) * 3, [&io]( Chunk& chunk )
+            {
+                io.value( chunk._name );
+                io.value( chunk._version );
+                io.value( chunk._bytes );
+            } );
+            io.end();
+        }
+    } // namespace
+
     bool SubsystemSimulationChunks::write( span<const SubsystemSimulationEntry> listEntry, vector<uint8>& outBytes )
     {
         outBytes.clear();
-        uint32 chunkCount = 0;
-        for ( const SubsystemSimulationEntry& entry : listEntry )
-        {
-            chunkCount += entry._state.isCarried() ? 1u : 0u;
-        }
-        ByteOrderCodec::appendUint32( outBytes, chunkCount );
-        vector<uint8> chunk;
+        SimulationChunkList list;
         for ( const SubsystemSimulationEntry& entry : listEntry )
         {
             if ( entry._state.isCarried() == false )
                 continue;
-            if ( entry._pSubsystem->writeSimulationState( chunk ) == false )
+            SimulationChunkList::Chunk& chunk = list._listChunk.emplace_back();
+            if ( entry._pSubsystem->writeSimulationState( chunk._bytes ) == false )
                 return false;
-            const string_view name = entry._pSubsystem->getSubsystemName();
-            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
-            outBytes.insert( outBytes.end(), name.begin(), name.end() );
-            ByteOrderCodec::appendUint32( outBytes, entry._state.getVersion() );
-            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( chunk.size() ) );
-            outBytes.insert( outBytes.end(), chunk.begin(), chunk.end() );
+            chunk._name    = string( entry._pSubsystem->getSubsystemName() );
+            chunk._version = entry._state.getVersion();
         }
+        Archive arch;
+        list.writeState( arch );
+        if ( arch.isOk() == false )
+            return false;
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         return true;
     }
 
     bool SubsystemSimulationChunks::restore( span<const uint8> bytes, span<const SubsystemSimulationEntry> listEntry, const SubsystemSimulationRestoreContext& context )
     {
-        struct Chunk
-        {
-            string_view       _name;
-            uint32            _version;
-            span<const uint8> _bytes;
-            bool              _bClaimed;
-        };
-        constexpr size_t kMinChunkBytes = sizeof( uint32 ) * 3;
-        ByteReader       reader{ bytes.data(), bytes.size() };
-        const uint32     chunkCount = reader.readCount( kMinChunkBytes );
-        vector<Chunk>    listChunk;
-        listChunk.reserve( chunkCount );
-        for ( uint32 chunkIndex = 0; chunkIndex < chunkCount && reader.hasFailed() == false; ++chunkIndex )
-        {
-            Chunk chunk{};
-            chunk._name               = reader.readStringView();
-            chunk._version            = reader.readUint32();
-            const uint32       size   = reader.readUint32();
-            const uint8* const pBytes = reader.readView( size );
-            chunk._bytes              = span<const uint8>{ pBytes, pBytes != nullptr ? size : 0u };
-            listChunk.push_back( chunk );
-        }
-        if ( reader.isFullyRead() == false )
+        using Chunk = SimulationChunkList::Chunk;
+        SimulationChunkList list;
+        Archive             arch( bytes.data(), bytes.size() );
+        if ( list.readState( arch ) == false )
         {
             SW_LOG_ERROR_ID( "SubsystemSimulationChunks.Unread", "The subsystem simulation state of the replay key could not be read - nothing is restored" );
             return false;
         }
+        vector<Chunk>&       listChunk = list._listChunk;
         vector<const Chunk*> listMatched( listEntry.size(), nullptr );
         for ( size_t entryIndex = 0; entryIndex < listEntry.size(); ++entryIndex )
         {
@@ -73,7 +81,7 @@ namespace sw
             const string_view name = entry._pSubsystem->getSubsystemName();
             for ( Chunk& chunk : listChunk )
             {
-                if ( chunk._bClaimed == false && chunk._name == name )
+                if ( chunk._bClaimed == false && string_view( chunk._name ) == name )
                 {
                     chunk._bClaimed         = true;
                     listMatched[entryIndex] = &chunk;
@@ -111,7 +119,7 @@ namespace sw
         for ( size_t entryIndex = 0; entryIndex < listEntry.size(); ++entryIndex )
         {
             const Chunk* const pChunk = listMatched[entryIndex];
-            if ( pChunk == nullptr || listEntry[entryIndex]._pSubsystem->restoreSimulationState( pChunk->_bytes, context ) )
+            if ( pChunk == nullptr || listEntry[entryIndex]._pSubsystem->restoreSimulationState( span<const uint8>{ pChunk->_bytes.data(), pChunk->_bytes.size() }, context ) )
                 continue;
             unordered_map<uint64, uint64> mapCurrentID;
             for ( const auto& pair : context._mapObjectID )

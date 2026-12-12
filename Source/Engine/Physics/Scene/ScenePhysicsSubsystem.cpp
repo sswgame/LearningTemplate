@@ -10,8 +10,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Serialization/ByteReader.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -37,6 +35,8 @@
 #include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -369,32 +369,52 @@ namespace sw
         _mapPendingObjectID.clear();
     }
 
+    namespace
+    {
+        /** @brief 리플레이 키의 물리 몫입니다(`ScenePhysicsSubsystem::writeSimulationState`). 3D 씬 바이트는 백엔드가 쓴 그대로 싣습니다. */
+        struct PhysicsSimulationState
+        {
+            float32       _accumulator{ 0.0f };
+            uint64        _stepCount{ 0 };
+            vector<uint8> _bytes3D;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void PhysicsSimulationState::serializeState( StateIO& io )
+        {
+            io.value( _accumulator );
+            io.value( _stepCount );
+            io.value( _bytes3D );
+            io.end();
+        }
+    } // namespace
+
     bool ScenePhysicsSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        vector<uint8> bytes3D;
-        if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( bytes3D ) == false )
+        PhysicsSimulationState state;
+        if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( state._bytes3D ) == false )
             return false;
-        ByteOrderCodec::appendFloat32( outBytes, _stepTimer.getAccumulator() );
-        ByteOrderCodec::appendUint64( outBytes, _stepCount );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( bytes3D.size() ) );
-        outBytes.insert( outBytes.end(), bytes3D.begin(), bytes3D.end() );
+        state._accumulator = _stepTimer.getAccumulator();
+        state._stepCount   = _stepCount;
+        Archive arch;
+        state.writeState( arch );
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         return true;
     }
 
     bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
     {
-        ByteReader          reader{ bytes.data(), bytes.size() };
-        const float32       accumulator = reader.readFloat32();
-        const uint64        stepCount   = reader.readUint64();
-        const vector<uint8> bytes3D     = reader.readByteVector();
-        if ( reader.isFullyRead() == false || _stepTimer.restoreAccumulator( accumulator ) == false )
+        PhysicsSimulationState state;
+        Archive                arch( bytes.data(), bytes.size() );
+        if ( state.readState( arch ) == false || _stepTimer.restoreAccumulator( state._accumulator ) == false )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateUnread", "The physics state of the replay key could not be read - the physics is not restored" );
             return false;
         }
-        _stepCount                = stepCount;
-        _pendingSimulationState3D = bytes3D;
+        _stepCount                = state._stepCount;
+        _pendingSimulationState3D = std::move( state._bytes3D );
         _mapPendingObjectID       = context._mapObjectID;
         return true;
     }

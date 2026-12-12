@@ -4,8 +4,6 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
-#include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Serialization/ByteReader.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
@@ -14,7 +12,9 @@
 #include "Engine/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -56,6 +56,24 @@ namespace sw
             if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
                 pDispatcher->processEvents();
         }
+
+        /** @brief 되감기 키입니다. 씬 스냅샷과 서브시스템 덩이(`SubsystemSimulationChunks`)는 각자 쓴 바이트 그대로입니다. */
+        struct RewindKey
+        {
+            uint32        _appliedCommandBytes{ 0 }; ///< 이 틱에 실릴 명령 중 키를 찍기 전에 이미 적용한 바이트 수 — 이 키로 되돌린 재생은 그만큼 건너뛴다(두 번 적용하지 않게)
+            vector<uint8> _snapshot;
+            vector<uint8> _subsystems;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void RewindKey::serializeState( StateIO& io )
+        {
+            io.value( _appliedCommandBytes );
+            io.value( _snapshot );
+            io.value( _subsystems );
+            io.end();
+        }
     } // namespace
 
     ControlSceneRewindWorld::ControlSceneRewindWorld( IGameStateHost& instance, GameObjectManager& manager, float32 fixedDeltaSeconds )
@@ -90,50 +108,47 @@ namespace sw
         dispatchQueuedEvents();
         vector<SubsystemSimulationEntry> listEntry;
         collectSimulationStateEntries( _manager, listEntry );
-        vector<uint8> snapshot;
-        vector<uint8> subsystems;
-        if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || SubsystemSimulationChunks::write( listEntry, subsystems ) == false )
+        RewindKey key;
+        if ( _instance.captureSnapshot( SerializePurpose::Snapshot, key._snapshot ) == false || SubsystemSimulationChunks::write( listEntry, key._subsystems ) == false )
             return false;
-        outBytes.clear();
-        // 이 틱에 실릴 명령 중 키를 찍기 전에 이미 적용한 바이트 수다. 이 키로 되돌린 재생은 그만큼 건너뛴다(두 번 적용하지 않게).
         const ControlSystem* const pControl = ControlSystem::find( _manager );
-        ByteOrderCodec::appendUint32( outBytes, pControl != nullptr ? pControl->getPendingCommandByteCount() : 0u );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( snapshot.size() ) );
-        outBytes.insert( outBytes.end(), snapshot.begin(), snapshot.end() );
-        outBytes.insert( outBytes.end(), subsystems.begin(), subsystems.end() );
+        key._appliedCommandBytes            = pControl != nullptr ? pControl->getPendingCommandByteCount() : 0u;
+        Archive arch;
+        key.writeState( arch );
+        if ( arch.isOk() == false )
+            return false;
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         return true;
     }
 
     bool ControlSceneRewindWorld::restoreKey( uint32 keyTick, const vector<uint8>& bytes )
     {
         // 차례: 씬 스냅샷(씬을 비우고 오브젝트를 다시 세운다) → 씬 서브시스템의 시뮬레이션 상태(등록 차례) → 조종 틱 · 의도.
-        ByteReader          reader{ bytes.data(), bytes.size() };
-        const uint32        appliedCommandBytes = reader.readUint32();
-        const vector<uint8> snapshot            = reader.readByteVector();
-        if ( reader.hasFailed() )
+        RewindKey key;
+        Archive   arch( bytes.data(), bytes.size() );
+        if ( key.readState( arch ) == false )
         {
             SW_LOG_ERROR_ID( "ControlSceneRewindWorld.KeyTruncated", "Rewind to tick %#: the key bytes are truncated", keyTick );
             return false;
         }
-        const span<const uint8> subsystems{ bytes.data() + reader.getOffset(), bytes.size() - reader.getOffset() };
         // 버린 시간선에서 큐에 넣은 이벤트가 되돌린 시간선에 나뉘지 않게 먼저 버린다.
         if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
             pDispatcher->discardQueuedEvents();
         // 서브시스템 상태는 오브젝트를 주인 id 로 짝짓는다. 다른 실행에서 찍은 키는 id 가 새로 매겨지므로 스냅샷 복원이 낸 id 표로 옮긴다.
         unordered_map<uint64, uint64> mapObjectID;
-        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) == false )
+        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, key._snapshot, &mapObjectID ) == false )
             return false;
         // 복원이 걷은 파생 오브젝트(키 뒤에 감독이 세운 적 · 그 몸)는 지연 파괴로 남아 있다. 물리 상태는 씬의 바디 수를 키와 견주므로 그 바디를 먼저 지운다 —
         // 남기면 키에 없던 바디가 세어져 되돌리기가 거절됐다(`PhysicsScene.SimulationStateBodyCount`).
         _manager.processDeferredDestruction();
         vector<SubsystemSimulationEntry> listEntry;
         collectSimulationStateEntries( _manager, listEntry );
-        if ( SubsystemSimulationChunks::restore( subsystems, listEntry, SubsystemSimulationRestoreContext{ mapObjectID } ) == false )
+        if ( SubsystemSimulationChunks::restore( span<const uint8>{ key._subsystems.data(), key._subsystems.size() }, listEntry, SubsystemSimulationRestoreContext{ mapObjectID } ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );
         _keyTick             = keyTick;
-        _appliedCommandBytes = appliedCommandBytes;
+        _appliedCommandBytes = key._appliedCommandBytes;
         // 키 뒤에 처음 선 폰의 트랙은 여기서 걸지 않는다. 그 첫 틱 앞에서 `advanceScene` 이 건다.
         uint32 skippedCount = 0;
         IntentPlayback::resumeAt( _manager, _history, keyTick, &skippedCount );
