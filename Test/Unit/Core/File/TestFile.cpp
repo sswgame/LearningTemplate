@@ -210,6 +210,34 @@ SW_TEST_CASE( FileTest, HasExtensionMatchesCompoundSuffix )
 }
 
 /**
+ * @brief [FileTest] 할당 없는 `isSameDiskPath` 는 접은 글(`makeComparableDiskPath`) 둘을 견준 답과 같다 — 끝 구분자 · 구분자 · 대소문자 · 루트 · 빈 글
+ * @details 변이: 비교에서 끝 구분자를 떼지 않거나 `\` 를 접지 않거나 대소문자를 OS 규칙과 다르게 접으면 짝 하나가 갈려 진다.
+ */
+SW_TEST_CASE( FileTest, SameDiskPathMatchesComparableKeys )
+{
+    const sw::string_view arrPair[][2] = {
+        { "C:/Proj/A.txt", "c:\\proj\\a.txt" },
+        { "C:/Proj/A.txt", "C:/Proj/A.txt/" },
+        { "C:/Proj/A.txt", "C:/Proj/A.txt\\\\" },
+        { "/proj/Data", "/proj/data" },
+        { "/proj/data", "/proj/data2" },
+        { "/", "///" },
+        { "/", "" },
+        { "C:/", "C:" },
+        { "C:/", "c:\\" },
+        { "", "" },
+        { "a/b", "a/c" },
+    };
+    for ( const auto& pair : arrPair )
+    {
+        const bool bByKeys = sw::PathText::makeComparableDiskPath( pair[0] ) == sw::PathText::makeComparableDiskPath( pair[1] );
+        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( pair[0], pair[1] ) );
+        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( pair[1], pair[0] ) );
+    }
+    SW_EXPECT_EQUAL( sw::PathRules::kPathsAreCaseInsensitive, sw::PathText::isSameDiskPath( "/proj/Data", "/proj/data" ) );
+}
+
+/**
  * @brief [FileTest] 읽기/쓰기가 경로 대소문자 유지
  */
 SW_TEST_CASE( FileTest, ReadWritePreservesPathCase )

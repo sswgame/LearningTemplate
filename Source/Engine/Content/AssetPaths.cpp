@@ -693,15 +693,13 @@ namespace sw
             return nullopt;
         if ( scratchFolder.empty() == false && PathText::isPathUnderRoot( scratchFolder.str(), diskPath.str(), RootInclusion::ExcludeRoot ) )
             return scratchFolder.getParent();
-        const auto isSameFolder = []( const AbsolutePath& left, const AbsolutePath& right )
-        { return PathText::isPathUnderRoot( left.str(), right.str(), RootInclusion::IncludeRoot ) && PathText::isPathUnderRoot( right.str(), left.str(), RootInclusion::IncludeRoot ); };
         // 가장 가까운 조상부터 본다. 뿌리 폴더는 프로젝트 바로 아래 한 마디다.
         for ( AbsolutePath folder = FileUtil::toDiskPath( diskPath.str() ).getParent(); folder.empty() == false; )
         {
             const AbsolutePath project = folder.getParent();
             for ( const Internal::Row& row : Internal::kArrRow )
             {
-                if ( project.empty() == false && isSameFolder( Internal::makeRootFolder( project, row._kind ), folder ) )
+                if ( project.empty() == false && PathText::isSameDiskPath( Internal::makeRootFolder( project, row._kind ).str(), folder.str() ) )
                     return Internal::makeRootFolder( project, ContentRootKind::Authored );
             }
             const AbsolutePath parent = folder.getParent();

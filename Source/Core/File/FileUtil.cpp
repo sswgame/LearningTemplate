@@ -458,12 +458,6 @@ namespace sw
                 vector<uint8>  _listFolder; ///< `_listName` 과 같은 순서, 링크가 아닌 폴더면 1
             };
 
-            /** @brief 두 경로 구간이 같은지입니다(Windows 는 대소문자 무시 — 영문자만 접는다). */
-            static bool isSameComponent( string_view left, string_view right )
-            {
-                return StringUtil::equals( left, right, PlatformFileSystem::kPathsAreCaseInsensitive ? TextCase::IgnoreCase : TextCase::Exact );
-            }
-
             static bool collectChild( void* pContext, string_view name, const PlatformFileSystem::FileStatus& status )
             {
                 CollectContext& context = *static_cast<CollectContext*>( pContext );
@@ -825,7 +819,7 @@ namespace sw
 
         const size_t shorterCount = std::min( listRoot.size(), listPath.size() );
         size_t       commonCount  = 0;
-        while ( commonCount < shorterCount && FileUtilInternal::isSameComponent( listRoot[commonCount], listPath[commonCount] ) )
+        while ( commonCount < shorterCount && PathText::isSameDiskPath( listRoot[commonCount], listPath[commonCount] ) )
         {
             ++commonCount;
         }

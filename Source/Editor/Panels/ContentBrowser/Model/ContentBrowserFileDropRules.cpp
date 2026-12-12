@@ -34,8 +34,8 @@ namespace sw::editor
         for ( const ContentBrowserDroppedFile& file : listFile )
         {
             if ( VectorUtil::containsIf( outPlan._listImport, [&file]( const AbsolutePath& path )
-            { return path.str() == file._path; } ) )
-                continue; // 같은 파일을 두 번 놓았다 — 한 번만 받는다
+            { return PathText::isSameDiskPath( path.str(), file._path ); } ) )
+                continue; // 같은 파일을 두 번 놓았다 — 한 번만 받는다(받은 쪽은 `/` 로 맞춘 글이고 놓은 글은 OS 표기라 글 그대로는 Windows 에서 영영 맞지 않는다)
             ContentBrowserFileDropRejection reason{ ContentBrowserFileDropRejection::NotRegularFile };
             bool                            bRejected = true;
             if ( PathText::isAbsolutePath( file._path ) == false )

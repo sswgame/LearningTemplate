@@ -2,6 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
@@ -46,10 +47,13 @@ SW_TEST_CASE( ContentBrowserFileDropTest, DroppedFilesAreFilteredBeforeImport )
     rules._maxBytes      = 1024;
     rules._maxCount      = 8;
 
-    const string                      texture = Internal::makeAbsolute( "rock.PNG" );
+    const string texture = Internal::makeAbsolute( "rock.PNG" );
+    string       textureWindowsPath{ texture };
+    StringUtil::replaceChar( textureWindowsPath, '/', '\\' );
     vector<ContentBrowserDroppedFile> listFile{
         Internal::makeFile( texture, 100, true ),
         Internal::makeFile( texture, 100, true ),                                       // 같은 파일을 두 번 — 한 번만 받는다
+        Internal::makeFile( textureWindowsPath, 100, true ),                        // Windows 가 놓는 `\` 표기도 같은 파일이다
         Internal::makeFile( "relative/notes.txt", 10, true ),                           // 작업 폴더 상대 경로
         Internal::makeFile( Internal::makeAbsolute( "a/../../secret.txt" ), 10, true ), // `..` 성분
         Internal::makeFile( Internal::makeAbsolute( "folder.png" ), 0, false ),         // 폴더 · 없는 파일

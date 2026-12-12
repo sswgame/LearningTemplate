@@ -22,10 +22,16 @@ namespace sw
     class AssetWriteAccess : public PassKey
     {
     public:
-        /** @brief @p path 에 쓸 경로입니다. */
-        [[nodiscard]] AbsolutePath toWritablePath( const DiskPath& path ) const { return FileUtil::toDiskPath( path.str() ); }
+        /** @brief @p path 에 쓸 경로입니다. 같은 글이다(`AbsolutePath::openWritable` — 검증한 형식을 글로 다시 검사하지 않는다). */
+        [[nodiscard]] AbsolutePath toWritablePath( const DiskPath& path ) const { return PathKeyIssuer::open( path ); }
 
     private:
+        /** @brief Core 열쇠 `WritablePathKey` 를 이 문 안에서만 낸다(이 형식은 이미 `PassKey` 를 물려받아 `KeyIssuer` 를 함께 물려받지 않는다). */
+        struct PathKeyIssuer : private KeyIssuer<WritablePathKey>
+        {
+            [[nodiscard]] static AbsolutePath open( const DiskPath& path ) { return AbsolutePath::openWritable( path, issueKey() ); }
+        };
+
         friend class SceneSubsystem;              // 활성 씬 저장
         friend class KeyIssuer<AssetWriteAccess>; // 위 층의 접근 형식
         AssetWriteAccess() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
