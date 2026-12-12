@@ -109,6 +109,7 @@ STATE_ENTRY_FILE = "Source/Engine/Serialization/Serializer/StateIO.h"   # 입구
 STATE_SIGNATURE = re.compile(r"\b(?:(\w+)\s*::\s*)?(writeState|readState)\s*\(\s*(?:sw::|::sw::)?Archive\s*&[^)]*\)\s*(?:const\s*)?(?:override\s*)?(?:=\s*0\s*)?([;{])")
 STATE_ENTRY_CALL = re.compile(r"\bStateIO\s+\w+\s*\(|\bStateIO::(?:writeObject|readAtomic|readInPlace)\s*\(")
 STATE_FUNCTION_NAME = re.compile(r"(?:\w+::)*(?:write|read|save|restore|load|capture|apply|append)\w*(?:State|Key)\w*")   # 상태 바이트 함수(정의는 FunctionSpans 가 찾는다)
+STATE_FUNCTION_CALL = re.compile(r"\b(?:write|read|save|restore|load|capture|apply|append)\w*(?:State|Key)\w*\s*\(")
 STATE_BYTE_PARAMETER = re.compile(r"\b(?:Archive|ByteReader|ByteWriter)\s*&|\bvector<\s*uint8\s*>\s*&|\bspan<\s*const\s+uint8\s*>|\bconst\s+uint8\s*\*")
 HAND_FIELD_CODEC = re.compile(r"\bByteOrderCodec::|\.(?:read|write)(?:Uint|Int|Float|Bool|String|Count|Pod|Byte|View)\w*\s*\(|<<|>>")
 STATE_DECLARATION_USE = re.compile(r"\bStateIO\b|\.writeState\s*\(|\.readState\s*\(|\bserializeState\s*\(")
@@ -175,6 +176,8 @@ def find_state_pairs(code: str) -> list[tuple[int, str, str]]:
 def find_hand_state_functions(code: str) -> list[tuple[int, str]]:
     """상태 바이트 함수 가운데 칸을 손으로 쓰거나 읽고 `StateIO` 선언을 지나지 않는 것의 (줄, 함수) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글이다."""
     list_found: list[tuple[int, str]] = []
+    if STATE_FUNCTION_CALL.search(code) is None:
+        return list_found   # 함수 범위 찾기는 비싸다 — 상태 함수 이름이 없는 파일은 건너뛴다
     for span in find_function_spans(code):
         if STATE_FUNCTION_NAME.fullmatch(span.name) is None:
             continue
