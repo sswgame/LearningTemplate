@@ -174,6 +174,8 @@ def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], 
 
 #: 이만큼 최근에 고친 파일은 include 목록을 캐시에 두지 않는다(git 의 "racy" 항목). 같은 시각 칸 안에서 크기가 같게 또 고치면 시각 · 크기로는 모른다.
 INCLUDE_CACHE_RACY_NS = 2_000_000_000
+#: 역 포함 표 캐시 항목 꼴의 판. 항목 칸 · include 글 다루기를 바꾸면 올린다.
+INCLUDE_CACHE_FORMAT = "1"
 #: 도구 캐시 폴더(`Saved/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
 INCLUDE_INDEX_FOLDER_NAME = "include-index"
 
@@ -195,7 +197,8 @@ class IncludeIndex:
 
     def __init__(self, *roots: Path, cache_folder: Path | None = None) -> None:
         self._roots = roots
-        roots_digest = hashlib.sha256(repr([str(root) for root in roots]).encode("utf-8")).hexdigest()[:16]
+        # 뿌리와 함께 include 를 읽는 꼴(정규식 · 칸 순서)도 이름에 넣는다. 꼴이 바뀌면 옛 목록을 믿지 않고 새 파일로 다시 읽는다.
+        roots_digest = hashlib.sha256(repr([INCLUDE_CACHE_FORMAT, QUOTED_INCLUDE.pattern, *(str(root) for root in roots)]).encode("utf-8")).hexdigest()[:16]
         self._cache_file = None if cache_folder is None else cache_folder / f"{roots_digest}.json"
         self._map_includer: dict[str, list[Path]] | None = None
 

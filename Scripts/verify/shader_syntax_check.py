@@ -31,6 +31,7 @@ Scripts/verify/shader_syntax_check.py
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import re
 import tempfile
@@ -300,6 +301,8 @@ class ShaderSyntaxCommand(Command):
         cache.set_root(TEMPORARY_FOLDER_PLACEHOLDER, work_folder)
         map_tool_digest = {tool: make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
         tint_digest = make_tool_digest(cache, tint)
+        # fxc 변형의 의존 목록은 파이썬 IncludeClosure 가 푼다. 푸는 규칙이 바뀌면 옛 목록(파일을 덜 담았을 수 있다)을 믿지 않게 그 소스 해시를 키에 넣는다.
+        closure_digest = cache.digest(inspect.getfile(IncludeClosure)) or "-"
         closure = IncludeClosure()
         warning_policy = require_value(require_table(content_root.parent / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
         list_allowed_warning = [require_value(entry, "_pattern", str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, "_listAllowed", list, DEV_CONFIG_PATH)]
@@ -321,7 +324,8 @@ class ShaderSyntaxCommand(Command):
             output = work_folder / f"{index}.{extension}"
             command = make_compile_command(plan, format_name, variant, content_root, list_root, map_compiler[tool], output)
             key_command = make_compile_command(plan, format_name, variant, content_root, list_root, map_compiler[tool], work_folder / f"key.{extension}")
-            key = cache.make_key("shader-syntax-check", map_tool_digest[tool], f"{tint_digest} {json.dumps(plan['tint'])}" if is_wgsl else "", json.dumps(list_allowed_warning), *key_command)
+            key = cache.make_key("shader-syntax-check", map_tool_digest[tool], closure_digest if tool == "fxc" else "", f"{tint_digest} {json.dumps(plan['tint'])}" if is_wgsl else "",
+                                 json.dumps(list_allowed_warning), *key_command)
             if cache.is_passed(key):
                 return [], True
             with get_machine_slots().hold():   # 다른 작업자의 cpp-syntax-check · tidy 와 기계 코어 수를 나눈다

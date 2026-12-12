@@ -506,6 +506,8 @@ class IncludeIndexCacheTest(unittest.TestCase):
             source.write_text('#include "B.h"\n', encoding="utf-8")
             os.utime(source, ns=(old_ns, old_ns))
             self.assertEqual(make_include_index(root, cache_folder).get_including_files("A.h"), [source])
+            with mock.patch("common.compile_database.INCLUDE_CACHE_FORMAT", "test-next"):   # 꼴이 바뀌면 옛 목록을 믿지 않는다
+                self.assertEqual(make_include_index(root, cache_folder).get_including_files("B.h"), [source])
             os.utime(source, ns=(old_ns + 1_000_000_000, old_ns + 1_000_000_000))
             index = make_include_index(root, cache_folder)
             self.assertEqual(index.get_including_files("A.h"), [])
