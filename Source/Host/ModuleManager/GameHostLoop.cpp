@@ -207,7 +207,7 @@ namespace sw
     // HotReload 콜백. 게임(리로드 매니저에 거는 쪽은 동적 구성의 `DynamicGameModuleLoader`).
     // ======================================================================
 
-    void GameHostLoop::onAfterGameReload( DynamicLibraryView library )
+    bool GameHostLoop::onAfterGameReload( DynamicLibraryView library )
     {
         const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
         // 핸들을 받지 못했으면(기동 · RHI 교체) 리로드 매니저가 든 것을 쓴다. 배포는 정적 링크라 핸들이 없고 `linkGameAPI` 가 정적 테이블을 읽는다.
@@ -215,17 +215,18 @@ namespace sw
         if ( linkGameAPI( gameLibrary ) == false )
         {
             markReloadGraphBroken( "GameAPI bind failed after reload" );
-            return;
+            return false;
         }
 
         if ( createGameInstance() == false )
         {
             _gameAPI = {};
             markReloadGraphBroken( "Game create/initialize failed after reload" );
-            return;
+            return false;
         }
 
         restoreGameState();
+        return true;
     }
 
     bool GameHostLoop::suspendGameForReload()
@@ -305,9 +306,7 @@ namespace sw
         _gameAPI = {};
         if ( _moduleLoader->exportGameAPITable( library, _gameAPI ) == false )
             return false;
-
-        relinkGameSubsystems();
-
+        // 서비스 범위는 인스턴스를 만들 때 묶는다(`createGameInstance`) — 내리기가 늘 풀어서 만들기마다 다시 묶어야 한다.
         if ( _moduleLoader->registerModuleTypes( sw::config::kTargetGameModule ) == false )
             return false;
         return _gameAPI.create != nullptr && _gameAPI.destroy != nullptr;
@@ -457,12 +456,8 @@ namespace sw
     {
         // 테이블이 비었으면(앞 바인딩 실패) 리로드 경로가 모듈 핸들로 다시 바인딩한다. 핸들은 모듈 수명을 아는 이 클래스가 찾는다(배포는 정적 링크라 nullptr).
         if ( _gameAPI.create == nullptr || _gameAPI.initialize == nullptr )
-        {
-            onAfterGameReload( getLoadedModuleHandle( sw::config::kTargetGameModule ) );
-            return _game != nullptr;
-        }
+            return onAfterGameReload( getLoadedModuleHandle( sw::config::kTargetGameModule ) );
 
-        relinkGameSubsystems();
         if ( createGameInstance() == false )
             return false;
 
@@ -527,8 +522,10 @@ namespace sw
     bool GameHostLoop::createGameInstance()
     {
         // RHI 를 받은 호스트(App)는 디바이스가 있어야 만든다. 전용 서버는 RHI 가 없고 게임을 디바이스 없이 만든다.
+        const auto linkGameSubsystemSlots = [this]()
+        { relinkGameSubsystems(); };
         const auto initializeGame = [this]( void* pHandle )
         { return _gameAPI.initialize( pHandle, _pWindow ); };
-        return ModuleInstanceUtil::createInstance( _gameAPI, _game, initializeGame, _pRHI, _pRHI != nullptr, "Game" );
+        return ModuleInstanceUtil::createInstance( _gameAPI, _game, linkGameSubsystemSlots, initializeGame, _pRHI, _pRHI != nullptr, "Game" );
     }
 } // namespace sw

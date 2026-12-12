@@ -25,8 +25,8 @@ namespace sw
 
     bool StaticGameModuleLoader::startGameInstance()
     {
-        _loop.onAfterGameReload( DynamicLibraryView{} ); // 정적 링크 표로 바로 세운다
-        return true;
+        // 정적 링크 표로 바로 세운다. 실패를 알릴 리로드 그래프가 없어 그 답이 곧 기동 결과다 — true 로 덮으면 배포 호스트가 게임 없이 선다.
+        return _loop.onAfterGameReload( DynamicLibraryView{} );
     }
 
     DynamicLibraryView StaticGameModuleLoader::getLoadedModuleHandle( string_view /*moduleName*/ ) const

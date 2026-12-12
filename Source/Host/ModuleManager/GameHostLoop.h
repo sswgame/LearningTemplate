@@ -159,8 +159,9 @@ namespace sw
         /**
          * @brief 게임 모듈이 다시 로드된 직후(또는 기동 · 장치 교체가 테이블을 다시 받을 때) 불립니다. API 를 바인딩하고 인스턴스를 만든 뒤 상태를 복원합니다.
          * @param library 새로 로드된 라이브러리. 비었으면 적재기가 든 핸들을 쓴다(정적 링크는 늘 빈 핸들).
+         * @return 게임 인스턴스가 섰으면 true 입니다. 정적 링크 기동은 이 답이 곧 기동 결과다(리로드 그래프가 없어 실패를 따로 알릴 곳이 없다).
          */
-        void onAfterGameReload( DynamicLibraryView library );
+        [[nodiscard]] bool onAfterGameReload( DynamicLibraryView library );
         /**
          * @brief 새 게임 모듈이 리로드 직후 결함을 냈을 때 불립니다. 인스턴스와 API 테이블을 모듈을 부르지 않고 버립니다.
          * @param faultCode 예외 코드(Windows) 또는 시그널 번호(리눅스)

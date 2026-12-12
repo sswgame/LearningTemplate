@@ -1,7 +1,10 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
+
+#include "Engine/Content/AssetPaths.h"
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
@@ -226,6 +229,26 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
     SW_EXPECT_TRUE( session.getUndoStack().canUndo() );
     SW_EXPECT_FALSE( session.setTarget( nullptr ).has_value() ); // 대상 고르기도 같은 거절이다
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
+}
+
+/** @brief [MeshModifierEditorSubsystemTest] 곁의 사이드카를 읽지 못하면 대상을 잡지 않는다 — 빈 스택을 저장된 상태로 두면 다음 저장이 그 문서를 덮는다 */
+SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnreadableSidecarRefusesTheTarget )
+{
+    const AbsolutePath folder      = AssetPaths::getScratchFolderPath().join( "meshmod_broken_sidecar" );
+    const AbsolutePath sidecarPath = folder.join( "cube.modifiers.json" );
+    const string       brokenText  = "{ \"version\": 0, \"modifiers\": [ "; // 사람이 고치다 만 문서
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sidecarPath, brokenText ).has_value() );
+
+    MeshModifierEditorSubsystem session;
+    const expected<void>        picked = session.setTargetData( GameObjectHandle{}, "scratch/meshmod_broken_sidecar/cube.mesh", makeTriangleData() );
+    SW_EXPECT_FALSE( picked.has_value() );
+    SW_EXPECT_FALSE( session.hasTarget() );
+    SW_EXPECT_FALSE( session.isStackUnsaved() );
+    string onDisk;
+    SW_EXPECT_TRUE( FileUtil::readTextFile( sidecarPath, onDisk ).has_value() );
+    SW_EXPECT_EQUAL( brokenText, onDisk );
+    (void)FileUtil::removeFolder( folder );
 }
 
 /** @brief [MeshModifierEditorSubsystemTest] 미저장 판정은 비교 결과를 들고 있어도 스택이 바뀌는 길(편집 · 되돌리기 · 다시 하기 · 저장 상태로 돌리기)마다 새로 본다(감사 E-9 — 그리기마다 직렬화하지 않는다) */

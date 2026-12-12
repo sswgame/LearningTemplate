@@ -11,6 +11,12 @@
 
 namespace sw
 {
+    Duration ServerConfig::getStopTimeout() const
+    {
+        constexpr Duration kStopMargin = Duration::fromSeconds( 30 ); // server_image.py 의 STOP_MARGIN_SECONDS 와 같은 값
+        return _drainWaitSeconds + _shutdownGraceSeconds + kStopMargin;
+    }
+
     void ServerConfig::validate( ValidationContext& context ) const
     {
         // UDP 전송은 루프백 · 모든 인터페이스 두 가지로만 묶는다(주소군마다, `::` 는 이중 스택). 다른 주소를 모든 인터페이스로 바꿔 열지 않는다.
