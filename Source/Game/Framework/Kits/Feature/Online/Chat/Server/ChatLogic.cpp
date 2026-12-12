@@ -341,7 +341,8 @@ namespace sw
                 const optional<ChatHistoryKey> messageKey    = ChatHistoryKey::tryMake( request._channelID, request._sent, request._serverID, request._sequence );
                 const optional<ChatHistoryKey> cursorKey     = ChatHistoryKey::tryMake( request._channelID, request._sent, request._serverID, static_cast<uint64>( request._sequence ) + 1 );
                 const optional<string>         historyPrefix = ChatHistoryKey::tryMakePrefix( request._channelID );
-                if ( messageKey.has_value() == false || cursorKey.has_value() == false || historyPrefix.has_value() == false )
+                const bool                     bKeysMade     = messageKey.has_value() && cursorKey.has_value() && historyPrefix.has_value();
+                if ( bKeysMade == false )
                     return ChatServiceResult::fail( OnlineError::kInvalidRequest ); // 신고 요청의 채널 id 는 바깥 입력이다
                 vector<ServiceRecord> listRecord;
                 if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), *historyPrefix, cursorKey->view(), contextCount, SortOrder::Descending, listRecord )._result !=
@@ -432,7 +433,8 @@ namespace sw
 
     bool ChatLogic::initialize( const ChatLogicDependencies& dependencies, const ChatLogicDesc& settings )
     {
-        if ( dependencies._pStore == nullptr || dependencies._pDirectory == nullptr || dependencies._pScheduler == nullptr )
+        const bool bDependenciesSet = dependencies._pStore != nullptr && dependencies._pDirectory != nullptr && dependencies._pScheduler != nullptr;
+        if ( bDependenciesSet == false )
         {
             SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNeedsServiceStore", "ChatLogic needs a service store, an account directory and a scheduler" );
             return false;
@@ -445,7 +447,8 @@ namespace sw
         const bool bReportContextOk = 0 < settings._reportContextCount && settings._reportContextCount <= ServiceReportConstant::kMaxLineCount;
         const bool bReportRateOk    = settings._reportBurst > 0 && settings._reportRefillIntervalMs > Duration::zero() && settings._sanctionCacheMs > Duration::zero();
         const bool bQueueOk         = settings._maxQueuedHistory > 0 && settings._maxPendingSendPerMember > 0 && settings._pendingSendRetryAfterMs > Duration::zero();
-        if ( settings._maxChannelPerMember <= 0 || bReportContextOk == false || bReportRateOk == false || bQueueOk == false )
+        const bool bLimitsOk        = settings._maxChannelPerMember > 0 && bReportContextOk && bReportRateOk && bQueueOk;
+        if ( bLimitsOk == false )
         {
             SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNoLimits", "ChatLogic needs _maxChannelPerMember above zero (%#), _reportContextCount in 1..%# (%#), and _reportBurst (%#), _reportRefillIntervalMs (%#), _sanctionCacheMs (%#) above zero from the chat kit settings",
                              settings._maxChannelPerMember, static_cast<int32>( ServiceReportConstant::kMaxLineCount ), settings._reportContextCount, settings._reportBurst, settings._reportRefillIntervalMs.toMilliseconds(),

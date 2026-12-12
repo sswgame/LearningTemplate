@@ -68,7 +68,8 @@ namespace sw
             entry._placement._position = Internal::readFloat3( body );
             entry._placement._rotation = Internal::readFloat3( body );
             const bool bTwice          = VectorUtil::findBy<&MinigameNetEntry::_entryID>( listEntry, entry._entryID ) != nullptr;
-            if ( entry._entryID == 0 || bTwice || MinigameNetMessage::isValidName( name ) == false )
+            const bool bBadID          = entry._entryID == 0 || bTwice;
+            if ( bBadID || MinigameNetMessage::isValidName( name ) == false )
                 return NetHandleResult::Malformed; // 이름은 파일 경로가 된다 — 정해진 글자 밖이면 받지 않는다
             entry._name = string( name );
             listEntry.push_back( std::move( entry ) );

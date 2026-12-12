@@ -98,9 +98,10 @@ namespace sw
             return true;
         }
         // 접두는 정규형 폴더(끝 `/`)만 받는다 — `game/hub/data` 가 `game/hub/database/…` 까지 열지 않게.
-        const string_view folder  = prefix.empty() ? prefix : prefix.substr( 0, prefix.size() - 1 );
-        const bool        bFolder = prefix.size() > 1 && StringUtil::endsWith( prefix, "/" ) && AssetPaths::normalizeAssetID( folder ) == folder;
-        if ( bFolder == false || StringUtil::equals( folder, ModManifest::kModDomainRoot ) || AssetPaths::isUnderDomain( folder, ModManifest::kModDomainRoot ) )
+        const string_view folder     = prefix.empty() ? prefix : prefix.substr( 0, prefix.size() - 1 );
+        const bool        bFolder    = prefix.size() > 1 && StringUtil::endsWith( prefix, "/" ) && AssetPaths::normalizeAssetID( folder ) == folder;
+        const bool        bModFolder = StringUtil::equals( folder, ModManifest::kModDomainRoot ) || AssetPaths::isUnderDomain( folder, ModManifest::kModDomainRoot );
+        if ( bFolder == false || bModFolder )
         {
             context.addError( "ModSupportSettings.BadPrefix", "overridable prefix '%#' must be a normal-form asset folder ending in '/' outside 'mods/'",
                               prefix );

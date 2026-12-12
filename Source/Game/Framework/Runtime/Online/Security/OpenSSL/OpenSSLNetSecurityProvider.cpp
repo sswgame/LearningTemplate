@@ -963,7 +963,8 @@ namespace sw
     {
         using Internal = OpenSSLNetSecurityInternal;
         outSignatureBytes.clear();
-        if ( dataSize < 0 || ( pData == nullptr && dataSize > 0 ) )
+        const bool bMissingData = pData == nullptr && dataSize > 0;
+        if ( dataSize < 0 || bMissingData )
             return false;
         BIO* pKeyBio = BIO_new_mem_buf( privateKeyPem.data(), static_cast<int32>( privateKeyPem.size() ) );
         // 콜백이 비면 OpenSSL 기본 콜백이 암호 걸린 키의 암호를 콘솔에서 물어 서버 스레드가 멈춘다. 암호 없는 콜백은 0 을 돌려 읽기를 실패시킨다

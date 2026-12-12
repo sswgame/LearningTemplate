@@ -389,9 +389,11 @@ namespace sw
     bool MinigameSubsystem::enterMatch( string_view name, uint64 matchID )
     {
         MinigameDefinition definition;
-        if ( rejectIfLoadPending( name ) || loadDefinition( name, definition ) == false || validateDepth( name ) == false )
+        const bool         bDefinitionLoaded = rejectIfLoadPending( name ) == false && loadDefinition( name, definition );
+        if ( bDefinitionLoaded == false || validateDepth( name ) == false )
             return false;
-        if ( definition.isMatch() == false || matchID == 0 || _stack.findMatchID() != 0 )
+        const bool bMatchFree = matchID != 0 && _stack.findMatchID() == 0;
+        if ( definition.isMatch() == false || bMatchFree == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.MatchRefused", "Match %# for minigame '%#' is refused - %#", matchID, name,
                              _stack.findMatchID() != 0 ? "another match is still running" : "it is not a match minigame or carries no match id" );
@@ -415,12 +417,14 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReadySeconds must be > 0 (Config/Engine/EngineConfig.json)", name );
             return false;
         }
-        if ( isObserving() || ( bReplicated && pLink->hasAuthority() == false ) )
+        const bool bServerOwned = bReplicated && pLink->hasAuthority() == false;
+        if ( isObserving() || bServerOwned )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ServerEnters", "Minigame '%#' is refused - this world belongs to a server; only the server enters and leaves sub-level minigames", name );
             return false;
         }
-        if ( definition._entry == MinigameEntry::SubLevel && ( pScene == nullptr || placement.has_value() == false ) )
+        const bool bNoAnchor = pScene == nullptr || placement.has_value() == false;
+        if ( definition._entry == MinigameEntry::SubLevel && bNoAnchor )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SubLevelNeedsAnchor", "Minigame '%#' (entry=\"SubLevel\") is added at the transform of the object that enters it - %#", name,
                              pScene == nullptr ? "there is no active scene" : "no anchor object was given (MinigameTriggerComponent, or minigame.enter <name> <object>)" );
@@ -750,7 +754,8 @@ namespace sw
             _pActive->rebindReloadedCatalogs();
         // 나가기가 먼저다 — 같은 프레임에 끝난 미니게임의 트리거가 다음 진입을 맡겨도 끝낸 칸 위에 쌓지 않는다(나가기가 맵을 기다리면 진입은 `rejectIfLoadPending` 이 거절한다).
         // 다른 진입 · 나가기가 맵을 기다리는 동안은 미룬다 — 거절되면 끝난 판의 결과가 사라지고 그 판은 다시 끝내지 않는다.
-        if ( _pendingLeave.has_value() && isEntering() == false && isLeaving() == false )
+        const bool bIdle = isEntering() == false && isLeaving() == false;
+        if ( _pendingLeave.has_value() && bIdle )
         {
             MinigameResult pending = std::move( *_pendingLeave );
             _pendingLeave          = nullopt;
@@ -849,7 +854,9 @@ namespace sw
     {
         const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
         const Scene* const          pScene        = MinigameSubsystem::findActivePlayScene();
-        if ( _stack.getResultCount() == 0 || pScene == nullptr || pSceneManager->isTransitioning() || isEntering() || isLeaving() )
+        const bool                  bSceneStable  = _stack.getResultCount() != 0 && pScene != nullptr && pSceneManager->isTransitioning() == false;
+        const bool                  bMoving       = bSceneStable && ( isEntering() || isLeaving() );
+        if ( bSceneStable == false || bMoving )
             return;
         // 꺼낸 뒤에 넘긴다 — 받는 쪽이 다시 나가기 · 들어가기를 맡겨도 같은 결과가 두 번 가지 않는다.
         for ( const MinigameResult& result : _stack.takeResults( pScene->getSourcePath() ) )
@@ -863,7 +870,8 @@ namespace sw
         (void)future;
         if ( kind != SceneLoadKind::Travel || _bRequestingScene == SW_TRUE )
             return; // 도구가 연 씬이거나 이 흐름의 요청이다
-        if ( _stack.isEmpty() == false || isLeaving() || isObserving() )
+        const bool bInMinigame = _stack.isEmpty() == false || isLeaving() || isObserving();
+        if ( bInMinigame )
             clearForOutsideTravel( scenePath );
         if ( game::getSubsystem<GameSceneSubsystem>().isTitleScene( scenePath ) )
             _stack.clearResults(); // 하던 게임이 끝났다 — 다음 게임의 허브가 지난 게임의 보상을 받지 않는다
@@ -878,16 +886,19 @@ namespace sw
         }
         // 컴포넌트가 끝난 뒤다 — 에디터가 멈춘 플레이의 범위 · 칸 · 맡긴 일이 다음 플레이에 남지 않게 한다.
         _pendingEnter.clear();
-        _pendingPlacement = nullopt;
-        if ( _stack.isEmpty() == false || isLeaving() || isObserving() )
+        _pendingPlacement      = nullopt;
+        const bool bInMinigame = _stack.isEmpty() == false || isLeaving() || isObserving();
+        if ( bInMinigame )
             clearForOutsideTravel( "(the world stopped playing)" );
         _stack.clearResults();
     }
 
     void MinigameSubsystem::enterMinigameOfActiveScene()
     {
-        const Scene* const pScene = MinigameSubsystem::findActivePlayScene();
-        if ( pScene == nullptr || pScene->getSourcePath().empty() || _stack.isEmpty() == false || isEntering() || isLeaving() )
+        const Scene* const pScene      = MinigameSubsystem::findActivePlayScene();
+        const bool         bSceneNamed = pScene != nullptr && pScene->getSourcePath().empty() == false;
+        const bool         bFlowFree   = bSceneNamed && _stack.isEmpty() && isEntering() == false && isLeaving() == false;
+        if ( bFlowFree == false )
             return;
         const string                    sceneID = pScene->getSourcePath();
         const expected<ContentPackList> packs   = ContentPackList::loadCached( _gamePack._packRoot.get() ); // 이름마다 목록을 다시 읽지 않는다
@@ -915,7 +926,9 @@ namespace sw
             found = name;
         }
         MinigameDefinition definition;
-        if ( found.empty() || loadDefinition( found, definition ) == false || validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) == false || validateDepth( found ) == false )
+        const bool         bDefinitionLoaded = found.empty() == false && loadDefinition( found, definition );
+        const bool         bCanEnter         = bDefinitionLoaded && validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) && validateDepth( found );
+        if ( bCanEnter == false )
             return; // 미니게임의 맵이 아니거나 까닭을 남겼다
         unique_ptr<GameFeatureScope> pScope = activate( definition, ActivationRole::Player );
         if ( pScope == nullptr )
@@ -1011,8 +1024,9 @@ namespace sw
             return nullptr;
         }
         // 보기만 하는 피어의 플레이어는 들지 않았다 — 조작과 화면은 그대로다.
-        const bool bPlayer = role == ActivationRole::Player;
-        if ( bPlayer && ( pushInputLayers( *scope, definition ) == false || openLocalUsers( *scope, definition ) == false ) )
+        const bool bPlayer      = role == ActivationRole::Player;
+        const bool bPlayerReady = bPlayer == false || ( pushInputLayers( *scope, definition ) && openLocalUsers( *scope, definition ) );
+        if ( bPlayerReady == false )
             return nullptr;
         // UI 는 클라이언트 전용 부분이 연다 — 전용 서버(창구가 없다)는 화면이 없다.
         IGameInstanceClientHook* const pClientHook = bPlayer ? IGameInstanceClientHook::find() : nullptr;
@@ -1109,7 +1123,8 @@ namespace sw
                 subLevels.releaseBuild( name ); // 까닭은 남겼다 — 서버의 판은 그대로 세운다
                 continue;
             }
-            if ( bHeld == false || state == SubLevelState::Loading || _replicationServer.isReady( name, now ) == false )
+            const bool bHeldAndLoaded = bHeld && state != SubLevelState::Loading;
+            if ( bHeldAndLoaded == false || _replicationServer.isReady( name, now ) == false )
                 continue;
             subLevels.releaseBuild( name );
             _replicationServer.releaseEntry( name );
@@ -1125,9 +1140,10 @@ namespace sw
             return;
         }
         // 서버는 위에서부터 나온다 — 같은 앞부분은 그대로 두고 달라진 것부터 거두고 다시 세운다.
-        const vector<MinigameNetEntry>& listEntry = _replicationClient.getEntries();
-        size_t                          kept      = 0;
-        while ( kept < _listObserved.size() && kept < listEntry.size() && _listObserved[kept]._entryID == listEntry[kept]._entryID )
+        const vector<MinigameNetEntry>& listEntry   = _replicationClient.getEntries();
+        size_t                          kept        = 0;
+        const size_t                    sharedCount = _listObserved.size() < listEntry.size() ? _listObserved.size() : listEntry.size(); // 반복은 두 목록의 크기를 바꾸지 않는다
+        while ( kept < sharedCount && _listObserved[kept]._entryID == listEntry[kept]._entryID )
         {
             ++kept;
         }
@@ -1151,7 +1167,8 @@ namespace sw
                 if ( bFound && state == SubLevelState::Failed )
                     (void)subLevels.removeSubLevel( listEntry[index]._name ); // 방금 찾은 이름이다
             }
-            if ( observed._bAnswered == SW_FALSE && ( observed._bFailed == SW_TRUE || state != SubLevelState::Loading ) )
+            const bool bAnswerDue = observed._bFailed == SW_TRUE || state != SubLevelState::Loading;
+            if ( observed._bAnswered == SW_FALSE && bAnswerDue )
             {
                 observed._bAnswered = SW_TRUE;
                 _replicationClient.sendReady( observed._entryID, observed._bFailed == SW_FALSE );
@@ -1233,7 +1250,8 @@ namespace sw
             if ( bListed == false )
                 return false;
             SubLevelState state{ SubLevelState::Loading };
-            if ( _listObserved[index]._bFailed == SW_FALSE && ( subLevels.findSubLevelState( listEntry[index]._name, state ) == false || state != SubLevelState::Loaded ) )
+            const bool    bStillLoading = _listObserved[index]._bFailed == SW_FALSE && ( subLevels.findSubLevelState( listEntry[index]._name, state ) == false || state != SubLevelState::Loaded );
+            if ( bStillLoading )
                 return false;
         }
         return true;

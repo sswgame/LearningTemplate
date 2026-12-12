@@ -52,7 +52,8 @@ namespace sw
     {
         if ( ConfigRangeUtil::acceptRanges( settings, "HealthStateMachine" ) == false )
             return false;
-        if ( _health > settings._maxHealth || _shield > settings._maxShield || _downedHealth > settings._downedHealth )
+        const bool bOverLimit = _health > settings._maxHealth || _shield > settings._maxShield || _downedHealth > settings._downedHealth;
+        if ( bOverLimit )
         {
             SW_LOG_ERROR_ID( "HealthStateMachine.RestoredStateAboveSettings", "HealthStateMachine: the restored state (health %#, shield %#, downed %#) is above the settings (%#, %#, %#)", _health, _shield,
                              _downedHealth, settings._maxHealth, settings._maxShield, settings._downedHealth );

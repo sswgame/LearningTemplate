@@ -234,9 +234,11 @@ namespace sw
             _token     = reply._grant._token;
             _identity  = reply._grant._identity;
         }
-        if ( bOk && ( reply._operation == AccountMethodName::LinkCredential || reply._operation == AccountMethodName::LinkPlatform ) )
+        const bool bLinkOperation = reply._operation == AccountMethodName::LinkCredential || reply._operation == AccountMethodName::LinkPlatform;
+        if ( bOk && bLinkOperation )
             _identity = reply._grant._identity;
-        if ( bOk && ( reply._operation == AccountMethodName::Logout || reply._operation == AccountMethodName::RequestDeletion ) )
+        const bool bSessionEnding = reply._operation == AccountMethodName::Logout || reply._operation == AccountMethodName::RequestDeletion;
+        if ( bOk && bSessionEnding )
         {
             _bLoggedIn = SW_FALSE;
             _token     = LoginSessionToken{};

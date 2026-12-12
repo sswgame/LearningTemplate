@@ -55,9 +55,11 @@ namespace sw
 
     bool RestaurantGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pRecipes ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _shops.path(), _pShops ) == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
             return false;
-        if ( _listIngredient.empty() || _pShops->find( _shop ) == nullptr || _pCatalog->getDishes().empty() )
+        const bool bShopReady = _listIngredient.empty() == false && _pShops->find( _shop ) != nullptr;
+        if ( bShopReady == false || _pCatalog->getDishes().empty() )
         {
             SW_LOG_ERROR_ID( "Restaurant.SetupIncomplete", "Restaurant game mode: ingredients (%#), dishes (%#) and a known shop ('%#') are all required - the restaurant does not open", _listIngredient.size(),
                              _pCatalog->getDishes().size(), _shop.c_str() );
@@ -102,7 +104,8 @@ namespace sw
 
     hashed_string RestaurantGameModeComponent::findDishStation( int32 dishIndex ) const
     {
-        if ( isStarted() == false || dishIndex < 0 || dishIndex >= static_cast<int32>( _pCatalog->getDishes().size() ) )
+        const bool bDishKnown = isStarted() && 0 <= dishIndex && dishIndex < static_cast<int32>( _pCatalog->getDishes().size() );
+        if ( bDishKnown == false )
             return hashed_string{};
         const RecipeDef* const pRecipe = _pRecipes->find( _pCatalog->getDishes()[static_cast<size_t>( dishIndex )]._recipeID );
         return pRecipe != nullptr ? pRecipe->_station : hashed_string{};
@@ -116,7 +119,9 @@ namespace sw
     bool RestaurantGameModeComponent::submitAddStation( int32 dishIndex )
     {
         const hashed_string station = findDishStation( dishIndex );
-        if ( _phase != RestaurantPhase::Prepare || station.empty() || ( _stationPrice > 0 && _wallet.trySpend( Wallet::getDefaultCurrency(), _stationPrice ) == false ) )
+        const bool          bCanAdd = _phase == RestaurantPhase::Prepare && station.empty() == false;
+        const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( Wallet::getDefaultCurrency(), _stationPrice ) );
+        if ( bPaid == false )
             return false;
         _simulation.setStationCount( station, _simulation.countStations( station ) + 1 );
         _totalProfit -= _stationPrice; // 들인 돈도 장사의 비용이다
@@ -134,8 +139,9 @@ namespace sw
 
     bool RestaurantGameModeComponent::submitBuy( int32 ingredientIndex )
     {
-        const bool bMarketOpen = isStarted() && ( _phase == RestaurantPhase::Prepare || _phase == RestaurantPhase::Open );
-        if ( bMarketOpen == false || ingredientIndex < 0 || ingredientIndex >= static_cast<int32>( _listIngredient.size() ) )
+        const bool bMarketOpen      = isStarted() && ( _phase == RestaurantPhase::Prepare || _phase == RestaurantPhase::Open );
+        const bool bIngredientKnown = bMarketOpen && 0 <= ingredientIndex && ingredientIndex < static_cast<int32>( _listIngredient.size() );
+        if ( bIngredientKnown == false )
             return false;
         const hashed_string& itemID = _listIngredient[static_cast<size_t>( ingredientIndex )].key();
         const ShopResult     result = _simulation.buyIngredient( _shop, itemID, _buyCount );
@@ -151,8 +157,9 @@ namespace sw
 
     bool RestaurantGameModeComponent::submitPriceChange( int32 dishIndex, int32 steps )
     {
-        const bool bMenuOpen = isStarted() && _phase == RestaurantPhase::Prepare;
-        if ( bMenuOpen == false || dishIndex < 0 || dishIndex >= static_cast<int32>( _pCatalog->getDishes().size() ) )
+        const bool bMenuOpen  = isStarted() && _phase == RestaurantPhase::Prepare;
+        const bool bDishKnown = bMenuOpen && 0 <= dishIndex && dishIndex < static_cast<int32>( _pCatalog->getDishes().size() );
+        if ( bDishKnown == false )
             return false;
         const hashed_string& dishID = _pCatalog->getDishes()[static_cast<size_t>( dishIndex )]._id;
         return _simulation.setMenuPrice( dishID, _simulation.getMenuPrice( dishID ) + static_cast<int64>( steps ) * _priceStep );
@@ -251,7 +258,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 날 · 이익 합 · 단계 · 시계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 창고 · 평판을 먼저 읽는다.
-        if ( io.isReading() && ( _pCatalog == nullptr || _pRecipes == nullptr || _pShops == nullptr || _pItemCatalog == nullptr ) )
+        const bool bCatalogsLoaded = _pCatalog != nullptr && _pRecipes != nullptr && _pShops != nullptr && _pItemCatalog != nullptr;
+        if ( io.isReading() && bCatalogsLoaded == false )
         {
             SW_LOG_ERROR_ID( "Restaurant.StateNeedsCatalog", "Restaurant game mode: state read before the restaurant, recipe, shop and item catalogs are loaded - refused" );
             io.fail();

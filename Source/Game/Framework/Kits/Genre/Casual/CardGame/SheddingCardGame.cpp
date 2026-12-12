@@ -395,11 +395,14 @@ namespace sw
     {
         const size_t savedHandCount = _listHand.size(); // 사람 수는 설정이 정한다
         io.reflected( *this );                          // 차례 · 방향 · 쌓인 벌칙 · 선언 누락 대상 · 이긴 사람 · 색 · 손패 · 더미 · 난수 — 바닥은 칸의 `PROPERTY( Min · Max )`
-        if ( io.isWriting() || io.isOk() == false || io.check( _listHand.size() == savedHandCount ) == false )
+        const bool bReadOk = io.isWriting() == false && io.isOk();
+        if ( bReadOk == false || io.check( _listHand.size() == savedHandCount ) == false )
             return;
         const int32 handCount = static_cast<int32>( _listHand.size() );
         // 쌓인 벌칙은 덱을 넘지 못한다 — 쌓는 동안에는 뽑지 않아 카드가 돌아오지 않는다. 터무니없는 값은 `_pendingDraw += amount` 를 넘친다.
-        if ( io.check( _currentPlayer < handCount && _direction != 0 && _lastCardTarget < handCount && _winner < handCount && _pendingDraw <= SheddingCardGameInternal::kDeckCardCount ) == false ) // 칸 사이 · 설정 상한
+        const bool bSeatsValid = _currentPlayer < handCount && _lastCardTarget < handCount && _winner < handCount;
+        const bool bTableValid = bSeatsValid && _direction != 0 && _pendingDraw <= SheddingCardGameInternal::kDeckCardCount;
+        if ( io.check( bTableValid ) == false ) // 칸 사이 · 설정 상한
             return;
         // 이긴 사람은 손패를 다 낸 사람이다.
         io.check( _winner < 0 || _listHand[static_cast<size_t>( _winner )].isEmpty() );

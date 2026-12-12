@@ -38,7 +38,8 @@ namespace sw
                 optional<int32> seatIndex;
                 for ( size_t index = 0; index < room._listSeat.size() && token != 0; ++index )
                 {
-                    if ( room._listSeat[index]._bTaken && room._listSeat[index]._token == token && room._listSeat[index]._principalID == principalID )
+                    const bool bSameHolder = room._listSeat[index]._token == token && room._listSeat[index]._principalID == principalID;
+                    if ( room._listSeat[index]._bTaken && bSameHolder )
                         seatIndex = static_cast<int32>( index );
                 }
                 return seatIndex;
@@ -352,7 +353,8 @@ namespace sw
         }
         TurnRoom* pRoom = findRoomMutable( roomID );
         // 지난 세대의 토큰은 새 방의 자리를 열지 못한다. 새 자리도 주지 않는다 — 돌아오려던 판이 없어졌음을 알고 새로 들어오게 한다.
-        if ( token != 0 && ( pRoom == nullptr || pRoom->_generation != body._generation ) )
+        const bool bRoomGone = pRoom == nullptr || pRoom->_generation != body._generation;
+        if ( token != 0 && bRoomGone )
         {
             sendDenied( connectionID, roomID, TurnRejectReason::RoomClosed );
             return;

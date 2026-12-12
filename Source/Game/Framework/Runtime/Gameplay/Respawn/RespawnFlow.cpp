@@ -141,7 +141,8 @@ namespace sw
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( entryIndex )];
         if ( entry._maxUses > 0 && _listUses[static_cast<size_t>( entryIndex )] >= entry._maxUses )
             return RespawnRequestResult::UsesExhausted;
-        if ( entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false ) )
+        const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
+        if ( bCannotAfford )
             return RespawnRequestResult::CannotAfford;
         switch ( entry._kind )
         {
@@ -222,7 +223,8 @@ namespace sw
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _choiceEntry )];
         if ( entry._maxUses > 0 && _listUses[static_cast<size_t>( _choiceEntry )] >= entry._maxUses )
             return RespawnRequestResult::UsesExhausted;
-        if ( entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false ) )
+        const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
+        if ( bCannotAfford )
             return RespawnRequestResult::CannotAfford;
         for ( size_t index = 0; context._pCheckpoints != nullptr && index < context._pCheckpoints->getActivated().size(); ++index )
         {
@@ -277,7 +279,8 @@ namespace sw
     {
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _pendingEntry )];
         // 고른 뒤 자리가 준비되기를 기다리는 사이에 잔액이 줄었을 수 있다 — 외상으로 세우지 않고 다시 고른다.
-        if ( entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false ) )
+        const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
+        if ( bCannotAfford )
         {
             clearPending();
             return nullopt;
@@ -332,8 +335,9 @@ namespace sw
 
     bool RespawnFlow::isStateConsistent() const
     {
-        const int32 policyCount = static_cast<int32>( _rules._listPolicy.size() );
-        if ( static_cast<int32>( _listUses.size() ) != policyCount || _cursor > policyCount || _pendingEntry >= policyCount || _choiceEntry >= policyCount )
+        const int32 policyCount     = static_cast<int32>( _rules._listPolicy.size() );
+        const bool  bEntriesInRange = _cursor <= policyCount && _pendingEntry < policyCount && _choiceEntry < policyCount;
+        if ( static_cast<int32>( _listUses.size() ) != policyCount || bEntriesInRange == false )
             return false;
         for ( const int32 uses : _listUses )
         {

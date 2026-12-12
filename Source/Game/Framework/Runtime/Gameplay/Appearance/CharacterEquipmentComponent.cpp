@@ -246,14 +246,16 @@ namespace sw
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )
     {
-        const InventorySlot* pWorn = _equipment.findEquipped( slot );
-        if ( _bStarted == SW_FALSE || pWorn == nullptr || pWorn->isEmpty() )
+        const InventorySlot* pWorn       = _equipment.findEquipped( slot );
+        const bool           bSlotFilled = pWorn != nullptr && pWorn->isEmpty() == false;
+        if ( _bStarted == SW_FALSE || bSlotFilled == false )
             return false;
         const AppearanceDatabase*     pDatabase = game::findSubsystem<AppearanceDatabase>();
         const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? findItemSchema( *pDatabase, pWorn->_itemID ) : nullptr;
         InventorySlot                 dyed      = *pWorn;
         CustomizationValueSet         values    = dyed.getCustomization();
-        if ( pSchema == nullptr || pSchema->applyValue( value, false, values ) == false || dyed.setCustomization( values ) == false )
+        const bool                    bApplied  = pSchema != nullptr && pSchema->applyValue( value, false, values );
+        if ( bApplied == false || dyed.setCustomization( values ) == false )
             return false;
         if ( _equipment.setEquippedInstance( slot, dyed ) == false )
             return false;

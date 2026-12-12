@@ -108,8 +108,9 @@ namespace sw
             if ( chunk._track == ReplayTrack::FrameDelta )
             {
                 ByteReader    reader( chunk._bytes.data(), chunk._bytes.size() );
-                const float32 seconds = reader.readFloat32();
-                if ( reader.hasFailed() || reader.getRemainingByteCount() != 0 || ( seconds > 0.0f ) == false )
+                const float32 seconds     = reader.readFloat32();
+                const bool    bWholeChunk = reader.hasFailed() == false && reader.getRemainingByteCount() == 0;
+                if ( bWholeChunk == false || ( seconds > 0.0f ) == false )
                 {
                     SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMalformed", "Replay player: refused to open - the frame delta chunk of tick %# is not one positive finite f32 (%# byte(s))", chunk._tick, chunk._bytes.size() );
                     return false;
@@ -124,10 +125,12 @@ namespace sw
             {
                 // 복원 표시는 그 틱에 찍은 키(`ReplayRecorder::captureRestorePoint`, 표시 바로 앞 덩이)로 돌아간다. 아직 덩이 차례 그대로인 키 목록의 뒤에서 찾는다.
                 ByteReader   reader( chunk._bytes.data(), chunk._bytes.size() );
-                const uint32 keyTick = reader.readUint32();
-                const auto   found   = std::find_if( listKey.rbegin(), listKey.rend(), [&chunk]( const KeyEntry& key )
-                    { return key._tick == chunk._tick; } );
-                if ( reader.hasFailed() || reader.getRemainingByteCount() != 0 || keyTick != chunk._tick || found == listKey.rend() )
+                const uint32 keyTick     = reader.readUint32();
+                const auto   found       = std::find_if( listKey.rbegin(), listKey.rend(), [&chunk]( const KeyEntry& key )
+                        { return key._tick == chunk._tick; } );
+                const bool   bWholeChunk = reader.hasFailed() == false && reader.getRemainingByteCount() == 0;
+                const bool   bKeyFound   = keyTick == chunk._tick && found != listKey.rend();
+                if ( bWholeChunk == false || bKeyFound == false )
                 {
                     // shortcut: 앞 틱의 키로 되감는 표시(기록 중 되감기)는 같은 틱의 dt 를 두 번 적어 아래 dt 검사에서도 거절된다. 그런 기록을 만드는 기능이 생기면 Restore 뒤 구간을 따로 읽는다.
                     SW_LOG_ERROR_ID( "ReplayPlayer.RestoreUnsupported", "Replay player: refused to open - the restore chunk of tick %# does not return to a key captured at that tick", chunk._tick );
@@ -191,7 +194,8 @@ namespace sw
         const auto   isOutsideKeys = [firstTick, endTick]( const vector<KeyEntry>& list )
         { return std::any_of( list.begin(), list.end(), [firstTick, endTick]( const KeyEntry& key )
           { return key._tick < firstTick || key._tick > endTick; } ); };
-        if ( endTick > std::numeric_limits<uint32>::max() || isOutsideKeys( listKey ) || isOutsideKeys( listRestore ) )
+        const bool bKeysOutside = isOutsideKeys( listKey ) || isOutsideKeys( listRestore );
+        if ( endTick > std::numeric_limits<uint32>::max() || bKeysOutside )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.KeyOutsideRecording", "Replay player: refused to open - a key or restore chunk lies outside the recorded ticks %#..%#", firstTick, endTick );
             return false;
@@ -258,7 +262,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ReplayPlayer.SeekNoKey", "Replay player: no key snapshot at or before tick %# - cannot go back from tick %#", target, current );
             return false;
         }
-        if ( pKey != nullptr && ( target < current || pKey->_tick > current ) )
+        const bool bNeedsKey = pKey != nullptr && ( target < current || pKey->_tick > current );
+        if ( bNeedsKey )
         {
             const ReplayChunk& chunk = _pFile->getChunks()[pKey->_chunkIndex];
             if ( _pWorld->restoreKey( pKey->_tick, chunk._bytes ) == false )
@@ -380,9 +385,10 @@ namespace sw
     {
         const uint32 tick = _pWorld->getTick();
         // 기록이 이 틱에 키로 돌아갔으면(로컬 킬캠 복귀) 재생도 같은 키로 돌아간다. 기록 밖에서 바뀐 상태와 복원이 남긴 차이가 그 키에 들어 있다.
-        const auto restore = std::lower_bound( _listRestore.begin(), _listRestore.end(), tick, []( const KeyEntry& entry, uint32 value )
-        { return entry._tick < value; } );
-        if ( restore != _listRestore.end() && restore->_tick == tick && _pWorld->restoreKey( tick, _pFile->getChunks()[restore->_chunkIndex]._bytes ) == false )
+        const auto restore      = std::lower_bound( _listRestore.begin(), _listRestore.end(), tick, []( const KeyEntry& entry, uint32 value )
+             { return entry._tick < value; } );
+        const bool bRestoreTick = restore != _listRestore.end() && restore->_tick == tick;
+        if ( bRestoreTick && _pWorld->restoreKey( tick, _pFile->getChunks()[restore->_chunkIndex]._bytes ) == false )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.KeyNotRestored", "Replay player: the world could not restore the key snapshot of tick %# where the recording returned to it - playback stops here", tick );
             _divergedTick = tick;
@@ -392,10 +398,11 @@ namespace sw
         }
         // `open` 이 키를 기록한 틱 안으로 묶었으므로 `_firstTick <= tick` 이고, 부르는 쪽이 `tick < _endTick` 을 지킨다.
         SW_ASSERT( tick >= _firstTick && tick - _firstTick < _listDelta.size() );
-        const uint64 replayed = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
-        const auto   found    = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )
-             { return entry._tick < value; } );
-        if ( found != _listHash.end() && found->_tick == tick && replayed != found->_hash )
+        const uint64 replayed      = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
+        const auto   found         = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )
+                  { return entry._tick < value; } );
+        const bool   bHashRecorded = found != _listHash.end() && found->_tick == tick;
+        if ( bHashRecorded && replayed != found->_hash )
         {
             describeDivergedObjects( tick );
             SW_LOG_ERROR_ID( "Replay.Diverged", "Replay diverged at tick %#: recorded state hash %# and replayed %#, differing objects: %# - playback stops here", tick, found->_hash, replayed,

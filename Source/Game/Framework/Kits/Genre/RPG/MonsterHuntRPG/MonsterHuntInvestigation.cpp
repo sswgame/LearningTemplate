@@ -165,7 +165,8 @@ namespace sw
         optional<int32> openOrder;
         for ( const MonsterHuntClueDef& clue : _pContract->_listStep[static_cast<size_t>( _stepIndex )]._listClue )
         {
-            if ( isFoundInternal( clue._id ) == false && ( openOrder.has_value() == false || clue._order < *openOrder ) )
+            const bool bEarlier = openOrder.has_value() == false || clue._order < *openOrder;
+            if ( isFoundInternal( clue._id ) == false && bEarlier )
                 openOrder = clue._order;
         }
         return openOrder;

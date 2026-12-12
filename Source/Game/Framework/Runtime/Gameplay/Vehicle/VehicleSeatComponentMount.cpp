@@ -267,11 +267,13 @@ namespace sw
             pSeat->_occupantController        = TComponentHandle<ControllerComponent>{};
             pSeat->_previousVehicleController = TComponentHandle<ControllerComponent>{};
             // 사라진 탑승자의 조종자가 탈것을 쥔 채 남지 않는다. 내릴 때처럼 탈 때 쥐고 있던 조종자가 되찾는다.
-            const GameObject* pVehicle     = pSeat->getOwner();
-            PawnComponent*    pVehiclePawn = pVehicle != nullptr ? pVehicle->getComponent<PawnComponent>() : nullptr;
-            if ( pController != nullptr && pVehiclePawn != nullptr && pController->findPawn() == pVehiclePawn )
+            const GameObject* pVehicle       = pSeat->getOwner();
+            PawnComponent*    pVehiclePawn   = pVehicle != nullptr ? pVehicle->getComponent<PawnComponent>() : nullptr;
+            const bool        bHasController = pController != nullptr && pVehiclePawn != nullptr;
+            if ( bHasController && pController->findPawn() == pVehiclePawn )
                 pController->unpossess();
-            if ( pPreviousController != nullptr && pVehiclePawn != nullptr && pVehiclePawn->isPossessed() == false )
+            const bool bHasPrevious = pPreviousController != nullptr && pVehiclePawn != nullptr;
+            if ( bHasPrevious && pVehiclePawn->isPossessed() == false )
                 pPreviousController->possess( *pVehiclePawn );
             return;
         }

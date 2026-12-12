@@ -491,9 +491,10 @@ namespace sw
         {
             updateRunAndJump( map, input, moveX, bWasGrounded, deltaTime );
             // 경사 땅의 관성 — 탈것 · 썰매와 같은 식이다(가로 속도를 진행 방향 속도로, 오르는 쪽이 +x 면 사인이 +).
-            float32 slopeSurfaceY = 0.0f;
-            int32   slopeRise     = 0;
-            if ( bWasOnSlope && _velocity._y <= 0.0f && findSlopeSurface( map, PlatformerMotor2DInternal::kSkin, PlatformerMotor2DInternal::kSkin, slopeSurfaceY, slopeRise ) )
+            float32    slopeSurfaceY = 0.0f;
+            int32      slopeRise     = 0;
+            const bool bSlopeNoRise  = bWasOnSlope && _velocity._y <= 0.0f;
+            if ( bSlopeNoRise && findSlopeSurface( map, PlatformerMotor2DInternal::kSkin, PlatformerMotor2DInternal::kSkin, slopeSurfaceY, slopeRise ) )
                 _velocity._x += _settings._slopeInertia.computeAlongAcceleration( _velocity._x, static_cast<float32>( slopeRise ) * PlatformerMotor2DInternal::kSlopeSin, 0.0f, deltaTime ) * deltaTime;
         }
 
@@ -518,7 +519,9 @@ namespace sw
         }
         // 경사 끝에서 평지로 내려서는 걸음 — 지난 틱 경사 위였으면 평지 바닥도 경사와 같은 범위로 붙인다(빗변을 따라 내려온 몸이 평지 위에 떠 한 틱 공중이 되지 않게).
         // 평지에서 낭떠러지를 달려 나가는 몸은 붙이지 않는다(그대로 떨어진다).
-        if ( _bGrounded == SW_FALSE && bWasOnSlope && _velocity._y <= 0.0f && _bClimbing == SW_FALSE )
+        const bool bAirborneAfterSlope = _bGrounded == SW_FALSE && bWasOnSlope;
+        const bool bCanSnap            = _velocity._y <= 0.0f && _bClimbing == SW_FALSE;
+        if ( bAirborneAfterSlope && bCanSnap )
         {
             const float2 beforeSnap = _position;
             moveAxis( map, -map.getTileSize() * PlatformerMotor2DInternal::kSlopeSnapTile, true );

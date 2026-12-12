@@ -114,12 +114,13 @@ namespace sw
 
     void InventoryScreen::buildWidgets()
     {
-        using Internal                                = InventoryScreenInternal;
-        CharacterEquipmentComponent* const pCharacter = _character.get();
-        WidgetTree&                        tree       = getTree();
-        PanelWidget*                       pGrid      = tree.findWidget<PanelWidget>( hashed_string( kGridName ) );
-        PanelWidget*                       pEquipment = tree.findWidget<PanelWidget>( hashed_string( kEquipmentName ) );
-        if ( pGrid == nullptr || pEquipment == nullptr || tree.findWidgetByName( hashed_string( kActionsName ) ) == nullptr || pCharacter == nullptr )
+        using Internal                                  = InventoryScreenInternal;
+        CharacterEquipmentComponent* const pCharacter   = _character.get();
+        WidgetTree&                        tree         = getTree();
+        PanelWidget*                       pGrid        = tree.findWidget<PanelWidget>( hashed_string( kGridName ) );
+        PanelWidget*                       pEquipment   = tree.findWidget<PanelWidget>( hashed_string( kEquipmentName ) );
+        const bool                         bPanelsFound = pGrid != nullptr && pEquipment != nullptr && tree.findWidgetByName( hashed_string( kActionsName ) ) != nullptr;
+        if ( bPanelsFound == false || pCharacter == nullptr )
         {
             SW_LOG_ERROR_ID( "InventoryScreen.InventoryDocumentNeeds", "Inventory document %# needs '%#' and '%#' panels and an '%#' panel", getDocumentPath().c_str(), kGridName, kEquipmentName, kActionsName );
             _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
@@ -244,7 +245,8 @@ namespace sw
     void InventoryScreen::onSlotActivated( int32 bagSlot )
     {
         CharacterEquipmentComponent* const pCharacter = _character.get();
-        if ( pCharacter == nullptr || bagSlot < 0 || bagSlot >= pCharacter->getBag().getSlotCount() )
+        const bool                         bValidSlot = pCharacter != nullptr && 0 <= bagSlot && bagSlot < pCharacter->getBag().getSlotCount();
+        if ( bValidSlot == false )
             return;
         if ( _heldSlot == kNoSlot )
         {
@@ -279,9 +281,10 @@ namespace sw
 
     void InventoryScreen::onSlotReleased( int32 bagSlot, const float2& position )
     {
-        _pressedSlot      = kNoSlot;
-        const int32 under = findSlotAt( position );
-        if ( under == kNoSlot || under == bagSlot || _bLongPressFired == SW_TRUE )
+        _pressedSlot         = kNoSlot;
+        const int32 under    = findSlotAt( position );
+        const bool  bInPlace = under == kNoSlot || under == bagSlot;
+        if ( bInPlace || _bLongPressFired == SW_TRUE )
             return; // 제자리 뗌은 클릭(단추 명령)이 처리한다
         // 끌어 놓기 — 누른 칸에서 뗀 칸으로 옮긴다(집은 것이 있었으면 그것은 내려놓는다).
         _heldSlot = kNoSlot;
@@ -311,7 +314,8 @@ namespace sw
     void InventoryScreen::openActions( int32 bagSlot )
     {
         CharacterEquipmentComponent* const pCharacter = _character.get();
-        if ( pCharacter == nullptr || bagSlot < 0 || bagSlot >= pCharacter->getBag().getSlotCount() || pCharacter->getBag().getSlot( bagSlot ).isEmpty() )
+        const bool                         bValidSlot = pCharacter != nullptr && 0 <= bagSlot && bagSlot < pCharacter->getBag().getSlotCount();
+        if ( bValidSlot == false || pCharacter->getBag().getSlot( bagSlot ).isEmpty() )
             return;
         Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
         if ( pActions == nullptr )
@@ -335,8 +339,9 @@ namespace sw
         Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
         if ( pActions != nullptr )
             pActions->setVisibility( WidgetVisibility::Collapsed );
-        UISubsystem* pUI = getUISystem();
-        if ( _menuSlot != kNoSlot && _menuSlot < static_cast<int32>( _listSlotWidget.size() ) && pUI != nullptr )
+        UISubsystem* pUI            = getUISystem();
+        const bool   bMenuSlotShown = _menuSlot != kNoSlot && _menuSlot < static_cast<int32>( _listSlotWidget.size() );
+        if ( bMenuSlotShown && pUI != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _listSlotWidget[static_cast<size_t>( _menuSlot )]->getID() ); // 메뉴를 연 칸으로 돌아간다
         _menuSlot = kNoSlot;
     }
@@ -352,8 +357,9 @@ namespace sw
         vector<hashed_string> listCategory;
         for ( int32 index = 0; index < bag.getSlotCount() && pCatalog != nullptr; ++index )
         {
-            const ItemDef* pDef = bag.getSlot( index ).isEmpty() ? nullptr : pCatalog->find( bag.getSlot( index )._itemID );
-            if ( pDef != nullptr && pDef->_category.empty() == false && std::find( listCategory.begin(), listCategory.end(), pDef->_category ) == listCategory.end() )
+            const ItemDef* pDef         = bag.getSlot( index ).isEmpty() ? nullptr : pCatalog->find( bag.getSlot( index )._itemID );
+            const bool     bHasCategory = pDef != nullptr && pDef->_category.empty() == false;
+            if ( bHasCategory && std::find( listCategory.begin(), listCategory.end(), pDef->_category ) == listCategory.end() )
                 listCategory.push_back( pDef->_category );
         }
         auto iter = std::find( listCategory.begin(), listCategory.end(), _filter );
@@ -462,8 +468,9 @@ namespace sw
 
     void InventoryScreen::onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count )
     {
-        UIScreen* pScreen = ui.findScreen( screen );
-        if ( result != ConfirmDialogResult::Accepted || pScreen == nullptr || pScreen->isClosing() )
+        UIScreen*  pScreen     = ui.findScreen( screen );
+        const bool bScreenOpen = pScreen != nullptr && pScreen->isClosing() == false;
+        if ( result != ConfirmDialogResult::Accepted || bScreenOpen == false )
             return;
         command._count = count;
         (void)static_cast<InventoryScreen&>( *pScreen ).run( command );
@@ -518,10 +525,11 @@ namespace sw
             refresh();
         refreshDetails();
         // 길게 누르기(터치 · 마우스): 엔진 입력 설정의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.
-        UISubsystem*          pUI    = getUISystem();
-        const InputMap*       pMap   = pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr;
-        const InputSubsystem* pInput = pMap != nullptr ? pMap->getInputManager() : nullptr;
-        if ( _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE || pInput == nullptr )
+        UISubsystem*          pUI             = getUISystem();
+        const InputMap*       pMap            = pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr;
+        const InputSubsystem* pInput          = pMap != nullptr ? pMap->getInputManager() : nullptr;
+        const bool            bNoPendingPress = _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE;
+        if ( bNoPendingPress || pInput == nullptr )
             return;
         _pressSeconds += deltaSeconds;
         if ( _pressSeconds >= pInput->getTriggerRules().getSettings()._holdThresholdSeconds.toSecondsFloat32() )

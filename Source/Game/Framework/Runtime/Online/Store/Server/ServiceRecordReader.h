@@ -50,7 +50,8 @@ namespace sw
             const size_t      sizeBefore = outListRecord.size();
             page._result                 = connection.listRecords( table, ServiceListQuery{ keyPrefix, cursorKey, maxCount, order }, outListRecord );
             const size_t readCount       = outListRecord.size() - sizeBefore;
-            if ( page.isOk() && maxCount > 0 && readCount == static_cast<size_t>( maxCount ) )
+            const bool   bFullPage       = maxCount > 0 && readCount == static_cast<size_t>( maxCount );
+            if ( page.isOk() && bFullPage )
                 page._nextCursor = outListRecord.back()._key;
             return page;
         }

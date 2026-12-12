@@ -87,8 +87,10 @@ namespace sw
         {
             conditionCount += write._kind == ServiceWrite::Kind::Require || write._kind == ServiceWrite::Kind::RequireRange ? 1 : 0;
         }
-        const int32 writeCount = static_cast<int32>( _listWrite.size() ) - conditionCount;
-        if ( _bMalformed == SW_TRUE || _listWrite.empty() || writeCount > kMaxWriteCount || conditionCount > kMaxConditionCount )
+        const int32 writeCount     = static_cast<int32>( _listWrite.size() ) - conditionCount;
+        const bool  bHasWrites     = _bMalformed != SW_TRUE && _listWrite.empty() == false;
+        const bool  bCountsInLimit = writeCount <= kMaxWriteCount && conditionCount <= kMaxConditionCount;
+        if ( bHasWrites == false || bCountsInLimit == false )
             return false;
         for ( size_t writeIndex = 0; writeIndex < _listWrite.size(); ++writeIndex )
         {
@@ -96,8 +98,10 @@ namespace sw
             if ( write._kind == ServiceWrite::Kind::RequireRange )
             {
                 // 목록 읽기의 접두어 · 커서는 키 규칙을 지나지 않는다(빈 접두어는 표 전체) — 길이만 본다. 저장소에는 매개변수로 간다
-                const size_t maxSize = static_cast<size_t>( OnlineLimit::kMaxKeySize );
-                if ( write._table.empty() || write._key.size() > maxSize || write._range._cursorKey.size() > maxSize || write._range._maxCount <= 0 )
+                const size_t maxSize       = static_cast<size_t>( OnlineLimit::kMaxKeySize );
+                const bool   bSizesInLimit = write._key.size() <= maxSize && write._range._cursorKey.size() <= maxSize;
+                const bool   bRangeValid   = write._table.empty() == false && bSizesInLimit && write._range._maxCount > 0;
+                if ( bRangeValid == false )
                     return false;
                 continue; // 같은 키 검사에 들지 않는다 — 접두어는 레코드 키가 아니다
             }

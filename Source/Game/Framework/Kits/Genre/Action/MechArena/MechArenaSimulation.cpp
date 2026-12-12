@@ -178,10 +178,11 @@ namespace sw
             {
                 if ( pilot._comboStage < 0 )
                     return pilot._meleeSlot == constant::invalid_index::kInt32 && pilot._melee.isPlaying() == false;
-                const MechDef*                   pMech      = pilot.getMech();
-                const vector<MechWeaponSlotDef>& listWeapon = pMech->_listMode[static_cast<size_t>( pilot._mode )]._listWeapon;
-                const int32                      slotInMode = pilot._meleeSlot - pMech->computeSlotOffset( pilot._mode );
-                if ( pilot._melee.isPlaying() == false || slotInMode < 0 || slotInMode >= static_cast<int32>( listWeapon.size() ) )
+                const MechDef*                   pMech       = pilot.getMech();
+                const vector<MechWeaponSlotDef>& listWeapon  = pMech->_listMode[static_cast<size_t>( pilot._mode )]._listWeapon;
+                const int32                      slotInMode  = pilot._meleeSlot - pMech->computeSlotOffset( pilot._mode );
+                const bool                       bSlotInMode = 0 <= slotInMode && slotInMode < static_cast<int32>( listWeapon.size() );
+                if ( pilot._melee.isPlaying() == false || bSlotInMode == false )
                     return false;
                 const MechWeaponSlotDef& slot = listWeapon[static_cast<size_t>( slotInMode )];
                 return slot._kind == MechWeaponKind::Melee && pilot._comboStage < static_cast<int32>( slot._listMoveID.size() );
@@ -346,8 +347,9 @@ namespace sw
         int32     deckCost = 0;
         for ( const hashed_string& mechID : config._listMechID )
         {
-            const MechDef* pMech = _pMechCatalog->findMech( mechID );
-            if ( pMech == nullptr || pMech->_listMode.empty() || isMechDataComplete( *pMech ) == false )
+            const MechDef* pMech   = _pMechCatalog->findMech( mechID );
+            const bool     bUsable = pMech != nullptr && pMech->_listMode.empty() == false && isMechDataComplete( *pMech );
+            if ( bUsable == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the deck mech is unknown or its data is incomplete" } );
             // 기체를 바꿀 때마다 체력과 부스트를 다시 짜므로(equipMech) 덱의 모든 기체가 지금 범위 안이어야 한다(거절 사유는 각 initialize 가 남긴다).
             HealthStateMachine probeHealthMachine;
@@ -1128,8 +1130,11 @@ namespace sw
         io.flag( pilot._bMeleeHit );
         io.flag( pilot._bMeleeQueued );
         io.flag( bWasOverheated );
-        if ( io.check( 0 <= pilot._team && pilot._team < static_cast<int32>( _listTeamName.size() ) && 0 <= pilot._deckIndex && pilot._deckIndex < deckSize && 0 <= pilot._nextDeckIndex &&
-                       pilot._nextDeckIndex < deckSize && -1 <= pilot._comboStage && 0 <= pilot._kills && 0 <= pilot._deaths ) == false )
+        const bool bTeamValid   = 0 <= pilot._team && pilot._team < static_cast<int32>( _listTeamName.size() );
+        const bool bDeckValid   = 0 <= pilot._deckIndex && pilot._deckIndex < deckSize && 0 <= pilot._nextDeckIndex && pilot._nextDeckIndex < deckSize;
+        const bool bCountsValid = -1 <= pilot._comboStage && 0 <= pilot._kills && 0 <= pilot._deaths;
+        const bool bPilotValid  = bTeamValid && bDeckValid && bCountsValid;
+        if ( io.check( bPilotValid ) == false )
             return;
         if ( io.isReading() )
         {

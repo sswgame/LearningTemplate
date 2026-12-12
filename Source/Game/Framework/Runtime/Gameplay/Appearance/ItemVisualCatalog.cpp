@@ -214,7 +214,8 @@ namespace sw
                     AppearancePartVariantDef variant = AppearanceXMLUtil::readProperties<AppearancePartVariantDef>( node, context, _source._path, {} )._value;
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
-                    if ( variant._meshAsset.empty() == false || variant._prefabAsset.empty() == false || variant._spriteAsset.empty() == false )
+                    const bool bHasAsset = variant._meshAsset.empty() == false || variant._prefabAsset.empty() == false || variant._spriteAsset.empty() == false;
+                    if ( bHasAsset )
                     {
                         context.addError( "Appearance.MaterialVariantAsset", "%#: visual '%#' part '%#' material variant '%#' cannot name an asset (mesh · prefab · sprite)", _source._path, _visualID.c_str(),
                                           _part._name.c_str(), variant._name.c_str() );
@@ -358,8 +359,9 @@ namespace sw
                     if ( value._part.empty() == false && hasPart( _visual, value._part, context, _source._path, "damage <Material>" ) == false )
                         return true;
                     // 구간은 부품 안의 이름이라 부품을 함께 적는다(어느 부품의 구간인지 모르면 조용히 빗나간다).
-                    const AppearancePartDef* pPart = value._part.empty() ? nullptr : _visual.findPart( value._part );
-                    if ( value._section.empty() == false && ( pPart == nullptr || pPart->findSection( value._section ) == nullptr ) )
+                    const AppearancePartDef* pPart           = value._part.empty() ? nullptr : _visual.findPart( value._part );
+                    const bool               bSectionMissing = pPart == nullptr || pPart->findSection( value._section ) == nullptr;
+                    if ( value._section.empty() == false && bSectionMissing )
                     {
                         context.addError( "Appearance.SectionUnknown", "%#: visual '%#' damage stage '%#' <Material> names section '%#' without a part that lists it", _source._path, _visual._id.c_str(),
                                           _stage._name.c_str(), value._section.c_str() );
@@ -438,7 +440,8 @@ namespace sw
                     const bool bSocketBound = part._kind == AppearancePartKind::SocketPrefab || part._kind == AppearancePartKind::Sprite || bRigidSkinned;
                     if ( bSocketBound && part._placement.isEmpty() )
                         context.addError( "Appearance.PartSocketMissing", "%#: visual '%#' part '%#' needs a socket", _source._path, _visual._id.c_str(), part._name.c_str() );
-                    if ( part._kind == AppearancePartKind::BodyModification && ( part._placement.isEmpty() == false || part._bBreakable == SW_TRUE ) )
+                    const bool bSocketOrBreakable = part._placement.isEmpty() == false || part._bBreakable == SW_TRUE;
+                    if ( part._kind == AppearancePartKind::BodyModification && bSocketOrBreakable )
                         context.addError( "Appearance.PartBodyModificationInvalid", "%#: visual '%#' body modification '%#' cannot have a socket or break off", _source._path, _visual._id.c_str(), part._name.c_str() );
                     readPartChildren( node, part, context, _source, _visual._id );
                     const bool bLODRuleOnUnmerged = ( part._lodDetail != 1.0f || part._lodDropLevel != 0 ) && part._kind != AppearancePartKind::Skinned;

@@ -209,9 +209,10 @@ namespace sw
         const GameObjectManager* const pManager = getObjectManager();
         for ( const GameObjectHandle blocker : _listWalkBlocker )
         {
-            const GameObject* const         pObject = findGameObject( blocker );
-            const RigidBodyComponent* const pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
-            if ( pManager == nullptr || pBody == nullptr || pBody->getBodyType() != PhysicsBodyType::Static )
+            const GameObject* const         pObject     = findGameObject( blocker );
+            const RigidBodyComponent* const pBody       = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
+            const bool                      bStaticBody = pBody != nullptr && pBody->getBodyType() == PhysicsBodyType::Static;
+            if ( pManager == nullptr || bStaticBody == false )
             {
                 SW_LOG_ERROR_ID( "ParkGameMode.WalkBlockerNoBody", "[Park] walk blocker '%#' has no static rigid body - its size is the body's shape, the park cannot open", pObject != nullptr ? pObject->getName().c_str() : "?" );
                 return false;
@@ -385,8 +386,9 @@ namespace sw
             if ( io.check( pCoaster != nullptr ) == false )
                 return;
             // NaN · 큰 값은 감기 · 바퀴 수 계산을 망친다. 감아서 받아 주지 않고 거절한다.
-            const float32 length = pCoaster->_train.getTrack()->getLength();
-            if ( io.check( 0.0f <= distance && distance <= length && MathUtil::abs( speed ) <= CoasterTrain::kMaxSavedSpeed ) == false )
+            const float32 length   = pCoaster->_train.getTrack()->getLength();
+            const bool    bOnTrack = 0.0f <= distance && distance <= length;
+            if ( io.check( bOnTrack && MathUtil::abs( speed ) <= CoasterTrain::kMaxSavedSpeed ) == false )
                 return;
             pCoaster->_train.setDistance( distance );
             pCoaster->_train.setSpeed( speed );
@@ -404,8 +406,9 @@ namespace sw
         int32 cheapest = -1;
         for ( int32 placementIndex = 0; placementIndex < static_cast<int32>( _listPlacement.size() ); ++placementIndex )
         {
-            const RidePlacement& placement = _listPlacement[static_cast<size_t>( placementIndex )];
-            if ( placement._rideIndex < 0 && ( cheapest < 0 || placement._buildCost < _listPlacement[static_cast<size_t>( cheapest )]._buildCost ) )
+            const RidePlacement& placement  = _listPlacement[static_cast<size_t>( placementIndex )];
+            const bool           bLowerCost = cheapest < 0 || placement._buildCost < _listPlacement[static_cast<size_t>( cheapest )]._buildCost;
+            if ( placement._rideIndex < 0 && bLowerCost )
                 cheapest = placementIndex;
         }
         if ( cheapest < 0 )

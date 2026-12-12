@@ -125,7 +125,8 @@ namespace sw
             {
                 const bool bOwnerValid = unit._owner == RTSSimulation::kNoOwner || ( 0 <= unit._owner && unit._owner < playerCount );
                 const bool bFlagsValid = unit._bAlive <= SW_TRUE && unit._bHasRally <= SW_TRUE && unit._bSupplyBlocked <= SW_TRUE;
-                if ( bOwnerValid == false || bFlagsValid == false || generation == 0 )
+                const bool bSlotValid  = bOwnerValid && bFlagsValid && generation != 0;
+                if ( bSlotValid == false )
                     return false;
                 if ( unit._bAlive == SW_FALSE )
                     return true;
@@ -143,8 +144,9 @@ namespace sw
                 vector<uint8> listSeen( listUnit.size(), SW_FALSE );
                 for ( const uint32 slot : listFreeSlot )
                 {
-                    const RTSUnit& unit = listUnit[slot];
-                    if ( listSeen[slot] != SW_FALSE || unit._bAlive != SW_FALSE || unit._id.isValid() )
+                    const RTSUnit& unit       = listUnit[slot];
+                    const bool     bSlotInUse = unit._bAlive != SW_FALSE || unit._id.isValid();
+                    if ( listSeen[slot] != SW_FALSE || bSlotInUse )
                         return false;
                     listSeen[slot] = SW_TRUE;
                 }
@@ -385,8 +387,9 @@ namespace sw
 
     RTSUnitID RTSSimulation::spawnUnit( const hashed_string& defID, int32 owner, const float3& position )
     {
-        const RTSUnitDef* pDef = _pCatalog != nullptr ? _pCatalog->find( defID ) : nullptr;
-        if ( pDef == nullptr || ( owner != kNoOwner && findPlayer( owner ) == nullptr ) )
+        const RTSUnitDef* pDef          = _pCatalog != nullptr ? _pCatalog->find( defID ) : nullptr;
+        const bool        bUnknownOwner = owner != kNoOwner && findPlayer( owner ) == nullptr;
+        if ( pDef == nullptr || bUnknownOwner )
             return RTSUnitID{};
         int2      cell = _grid.computeCell( position );
         RTSUnitID linkedResource{};
@@ -1662,7 +1665,9 @@ namespace sw
                 if ( unit._agent.isMoving() )
                     unit._agent.stop();
                 const RTSUnit* pTarget = findUnit( unit._attackTarget );
-                if ( unit._pDef->canAttack() && ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > unit._pDef->_range ) )
+                if ( unit._pDef->canAttack() == false )
+                    return;
+                if ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > unit._pDef->_range )
                     unit._attackTarget = findAutoTarget( unit, unit._pDef->_range );
                 return;
             }

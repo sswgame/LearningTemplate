@@ -182,8 +182,9 @@ namespace sw
             const bool bCatalogReloaded = _pCatalog != nullptr && _schedule.getCatalog() != _pCatalog.get();
             if ( bCatalogReloaded )
             {
-                const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
-                if ( io.check( _pCatalog->getNPCs().empty() == false && pState != nullptr && initializeSchedule( pState->getClock() ) ) == false )
+                const GameStateComponent* const pState          = GameStateComponent::findOnOwner( *this );
+                const bool                      bScheduleOpened = _pCatalog->getNPCs().empty() == false && pState != nullptr && initializeSchedule( pState->getClock() );
+                if ( io.check( bScheduleOpened ) == false )
                     return;
             }
             _schedule.restoreSaveState( state );

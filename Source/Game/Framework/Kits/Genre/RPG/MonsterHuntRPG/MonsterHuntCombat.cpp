@@ -58,7 +58,8 @@ namespace sw
             cast._result = MonsterHuntCombatResult::UnknownSign;
             return cast;
         }
-        if ( bAlternate && ( pSign->_altSkill.empty() || pSkill == nullptr || pSkill->getRank( pSign->_altSkill ) <= 0 ) )
+        const bool bAlternateLocked = pSign->_altSkill.empty() || pSkill == nullptr || pSkill->getRank( pSign->_altSkill ) <= 0;
+        if ( bAlternate && bAlternateLocked )
         {
             cast._result = MonsterHuntCombatResult::AlternateLocked;
             return cast;

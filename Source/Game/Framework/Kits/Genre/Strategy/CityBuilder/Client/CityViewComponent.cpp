@@ -284,8 +284,9 @@ namespace sw
             GameObject* const pWalker = spawnView( manager, _walkerPrefab, "CityWalker" );
             if ( pWalker == nullptr )
                 return;
-            MeshComponent* const pMesh = pWalker->getComponent<MeshComponent>();
-            if ( pMesh != nullptr && pMesh->getMaterial() != nullptr && _listWalkerLook.empty() ) // 머티리얼 없이 만들면 빈 모습이 남아 다시 만들지 않는다
+            MeshComponent* const pMesh        = pWalker->getComponent<MeshComponent>();
+            const bool           bHasMaterial = pMesh != nullptr && pMesh->getMaterial() != nullptr;
+            if ( bHasMaterial && _listWalkerLook.empty() ) // 머티리얼 없이 만들면 빈 모습이 남아 다시 만들지 않는다
                 prepareWalkerLooks( catalog, pMesh->getMaterial() );
             CityWalkerViewComponent* const pView = pWalker->getComponent<CityWalkerViewComponent>();
             if ( pView != nullptr )

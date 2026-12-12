@@ -190,14 +190,16 @@ namespace sw
         const bool bWithinMax      = _health.getHealth() <= static_cast<float32>( getMaxHealthQuarters() ) && _magic.getValue() <= _magic.getMax() && _stamina.getValue() <= _stamina.getMax();
         const bool bBonusValid     = 0.0f <= _magic.getMaxBonus() && 0.0f <= _stamina.getMaxBonus() && _stamina.getMaxBonus() <= _settings._staminaVesselMax + 0.001f &&
                                  ( _bMagicUpgraded == SW_TRUE || _magic.getMaxBonus() <= 0.0f );
-        if ( ( bWithinSettings && bWithinMax && bBonusValid ) == false )
+        const bool bVitalsValid = bWithinSettings && bWithinMax && bBonusValid;
+        if ( bVitalsValid == false )
             context.addError( "adventure vitals are outside their settings" );
     }
 
     void AdventureVitals::finishStateRead()
     {
-        const float32 maxHealth = static_cast<float32>( _heartCount * kQuartersPerHeart );
-        if ( _heartCount < 1 || _heartCount > _settings._maxHeartCount || _health.getHealth() > maxHealth )
+        const float32 maxHealth      = static_cast<float32>( _heartCount * kQuartersPerHeart );
+        const bool    bHeartsInRange = 1 <= _heartCount && _heartCount <= _settings._maxHeartCount;
+        if ( bHeartsInRange == false || _health.getHealth() > maxHealth )
             return; // 설정을 두면 읽기 검사가 거절한다(여기서 설정 오류 로그를 남기지 않는다)
         HealthRules rules = _health.getSettings();
         rules._maxHealth  = maxHealth;

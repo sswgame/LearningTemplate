@@ -194,7 +194,8 @@ namespace sw
     {
         for ( const CameraManagerComponent* pCameraManager : manager.getComponentRegistry().getAll<CameraManagerComponent>() )
         {
-            if ( pCameraManager != nullptr && pCameraManager->isPendingDestroy() == false && pCameraManager->getViewTarget() == object )
+            const bool bAlive = pCameraManager != nullptr && pCameraManager->isPendingDestroy() == false;
+            if ( bAlive && pCameraManager->getViewTarget() == object )
                 return true;
         }
         return false;

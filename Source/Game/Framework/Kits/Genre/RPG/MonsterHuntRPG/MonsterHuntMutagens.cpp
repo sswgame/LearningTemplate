@@ -59,7 +59,9 @@ namespace sw
             return MonsterHuntSlotResult::InvalidSlot;
         if ( isGroupOpen( group ) == false )
             return MonsterHuntSlotResult::Locked;
-        if ( mutagenID.empty() == false && ( _pCatalog == nullptr || _pCatalog->findMutagen( mutagenID ) == nullptr ) )
+        const bool bNamed        = mutagenID.empty() == false;
+        const bool bKnownMutagen = bNamed && _pCatalog != nullptr && _pCatalog->findMutagen( mutagenID ) != nullptr;
+        if ( bNamed && bKnownMutagen == false )
             return MonsterHuntSlotResult::UnknownMutagen;
         _listGroup[static_cast<size_t>( group )]._mutagenID = mutagenID;
         return MonsterHuntSlotResult::Ok;

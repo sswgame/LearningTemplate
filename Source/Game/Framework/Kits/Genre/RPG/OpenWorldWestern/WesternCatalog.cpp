@@ -39,7 +39,8 @@ namespace sw
                     context.addError( "WesternCatalog.PeltGradeScalesNeedsExactly", "<PeltGrade scales> needs exactly four numbers (0..3 stars)" );
                     return false;
                 }
-                if ( scales._x < 0.0f || scales._y < 0.0f || scales._z < 0.0f || scales._w < 0.0f )
+                const bool bAnyNegative = scales._x < 0.0f || scales._y < 0.0f || scales._z < 0.0f || scales._w < 0.0f;
+                if ( bAnyNegative )
                 {
                     context.addError( "WesternCatalog.PeltGradeScalesNegative", "<PeltGrade scales> must not be negative" );
                     return false;

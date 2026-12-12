@@ -130,14 +130,16 @@ namespace sw
 
     void QuestLogComponent::handleInteractionCompleted( const InteractionCompletedEvent& event )
     {
-        if ( _restore.isOpen() == false || event._request._interaction.empty() || isOwnedPawn( event._request._interactor ) == false )
+        const bool bOpenAndNamed = _restore.isOpen() && event._request._interaction.empty() == false;
+        if ( bOpenAndNamed == false || isOwnedPawn( event._request._interactor ) == false )
             return;
         (void)_questLog.notify( QuestObjective::getCountedKindName( QuestCountedKind::Interact ), event._request._interaction );
     }
 
     void QuestLogComponent::handleCue( const GimmickCueEvent& event )
     {
-        if ( _restore.isOpen() == false || event._cue.empty() || isOwnedPawn( event._target ) == false )
+        const bool bOpenAndNamed = _restore.isOpen() && event._cue.empty() == false;
+        if ( bOpenAndNamed == false || isOwnedPawn( event._target ) == false )
             return;
         (void)_questLog.notify( QuestObjective::getCountedKindName( QuestCountedKind::Cue ), event._cue );
     }

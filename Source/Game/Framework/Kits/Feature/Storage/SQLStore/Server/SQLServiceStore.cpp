@@ -222,12 +222,13 @@ namespace sw
                         const ServiceWrite& write = listWrite[writeIndex];
                         if ( write._kind == ServiceWrite::Kind::RequireRange )
                             continue; // `validateRanges` 가 쓰기 전에 봤다
-                        const SQLValue table    = makeTableValue( write._table );
-                        const SQLValue key      = SQLValue::makeText( write._key );
-                        const bool     bAny     = write._expectedVersion == ServiceRecord::kAnyVersion;
-                        const bool     bAbsent  = write._expectedVersion == ServiceRecord::kAbsentVersion;
-                        bool           bMatched = true;
-                        if ( write._kind == ServiceWrite::Kind::Put && ( bAny || bAbsent ) )
+                        const SQLValue table        = makeTableValue( write._table );
+                        const SQLValue key          = SQLValue::makeText( write._key );
+                        const bool     bAny         = write._expectedVersion == ServiceRecord::kAnyVersion;
+                        const bool     bAbsent      = write._expectedVersion == ServiceRecord::kAbsentVersion;
+                        bool           bMatched     = true;
+                        const bool     bUnversioned = bAny || bAbsent;
+                        if ( write._kind == ServiceWrite::Kind::Put && bUnversioned )
                         {
                             const SQLValue arrParam[] = { table, key, makeBytesValue( accessBytes( write ) ), SQLValue::makeInt64( commitVersion ) };
                             result                    = _connection.execute( bAny ? kUpsertSQL : kInsertAbsentSQL, arrParam, 4, &_rowSet );

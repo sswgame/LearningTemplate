@@ -185,7 +185,8 @@ namespace sw
             const bool bInStage = _pStage != nullptr && 0 <= record._order && record._order < static_cast<int32>( _pStage->_listCheckpoint.size() );
             bCheckpointsValid   = bCheckpointsValid && bInStage && _pStage->_listCheckpoint[static_cast<size_t>( record._order )] == record._id;
         }
-        if ( io.check( bCheckpointsValid && ( _state == ActionStageState::NotStarted || _pStage != nullptr ) ) == false )
+        const bool bStageKnown = _state == ActionStageState::NotStarted || _pStage != nullptr;
+        if ( io.check( bCheckpointsValid && bStageKnown ) == false )
             return;
         if ( io.isWriting() )
             return;
@@ -224,7 +225,8 @@ namespace sw
 
     bool ActionPlatformerRespawnWorld::isStandingCell( int32 x, int32 y ) const
     {
-        if ( x < 0 || x >= _pMap->getWidth() || y < 1 || y >= _pMap->getHeight() )
+        const bool bInsideMap = 0 <= x && x < _pMap->getWidth() && 1 <= y && y < _pMap->getHeight();
+        if ( bInsideMap == false )
             return false;
         const PlatformTile below = _pMap->getTile( x, y - 1 );
         if ( below != PlatformTile::Solid && below != PlatformTile::OneWay )
@@ -264,7 +266,8 @@ namespace sw
                 const float3  candidate{ _pMap->getTileLeft( x ) + 0.5f * tileSize, _pMap->getTileBottom( y ) + _halfExtents._y, position._z };
                 const float32 distance = float3::getDistance( candidate, position );
                 // 같은 거리면 먼저 본 칸(아래 줄 · 왼쪽)이다 — 결과가 훑는 순서에만 매인다(결정적이다).
-                if ( distance > radius || ( best.has_value() && distance >= bestDistance ) )
+                const bool bNotCloser = best.has_value() && distance >= bestDistance;
+                if ( distance > radius || bNotCloser )
                     continue;
                 best         = candidate;
                 bestDistance = distance;

@@ -23,7 +23,8 @@ namespace sw
 
     UIReply InventorySlotWidget::onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase )
     {
-        if ( phase == UIRoutePhase::Bubble && event._button == MouseButton::Right && event._kind == UIPointerEventKind::Down )
+        const bool bRightDown = event._button == MouseButton::Right && event._kind == UIPointerEventKind::Down;
+        if ( phase == UIRoutePhase::Bubble && bRightDown )
         {
             _screen.onSlotSecondary( _bagSlot );
             return UIReply::makeHandled().requestFocus( getID() );

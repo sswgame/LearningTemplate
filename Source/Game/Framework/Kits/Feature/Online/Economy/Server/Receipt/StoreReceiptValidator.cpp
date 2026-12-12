@@ -523,7 +523,8 @@ namespace sw
     {
         // 서버 루프의 시각(유닉스 밀리초) 하나로 HTTP 시한 · 자격 · 조회 주기 · 조회 구간을 모두 잰다.
         _pHTTPClient->update();
-        if ( _bStopped == SW_FALSE && _bCursorRestored == SW_TRUE && _refundWindow.tryBegin( now ) )
+        const bool bPolling = _bStopped == SW_FALSE && _bCursorRestored == SW_TRUE;
+        if ( bPolling && _refundWindow.tryBegin( now ) )
         {
             const Duration lost = _refundWindow.getLost();
             if ( lost > Duration::zero() )

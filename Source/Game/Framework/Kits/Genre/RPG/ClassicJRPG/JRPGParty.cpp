@@ -56,8 +56,9 @@ namespace sw
 
     bool JRPGMember::isStateValid( const JRPGCatalog& catalog ) const
     {
-        const bool bKnown = _id.empty() == false && catalog.findClass( _classID ) != nullptr && _level.getLevel() <= catalog.getCurve().getMaxLevel();
-        if ( bKnown == false || VectorUtil::findDuplicate( _listSpell ) != nullptr || VectorUtil::findDuplicateBy<&JRPGManualProgress::_manualID>( _listManual ) != nullptr )
+        const bool bKnown          = _id.empty() == false && catalog.findClass( _classID ) != nullptr && _level.getLevel() <= catalog.getCurve().getMaxLevel();
+        const bool bKnownAndUnique = bKnown && VectorUtil::findDuplicate( _listSpell ) == nullptr && VectorUtil::findDuplicateBy<&JRPGManualProgress::_manualID>( _listManual ) == nullptr;
+        if ( bKnownAndUnique == false )
             return false;
         for ( const hashed_string& spellID : _listSpell )
         {
@@ -245,7 +246,8 @@ namespace sw
 
     void JRPGParty::addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount )
     {
-        if ( isValidIndex( memberIndex ) == false || _pCatalog == nullptr || amount <= 0 )
+        const bool bMemberKnown = isValidIndex( memberIndex ) && _pCatalog != nullptr;
+        if ( bMemberKnown == false || amount <= 0 )
             return;
         const JRPGManualDef* pManual = _pCatalog->findManual( manualID );
         if ( pManual == nullptr )
@@ -403,7 +405,8 @@ namespace sw
         for ( const JRPGLearnEntry& learn : classDef._listLearn )
         {
             // 모르는 주문은 카탈로그 읽기가 이미 오류로 알렸다. 배우면 세이브가 읽히지 않는다.
-            if ( learn._level != level || member.hasLearnedSpell( learn._spellID ) || _pCatalog->findSpell( learn._spellID ) == nullptr )
+            const bool bNewAtLevel = learn._level == level && member.hasLearnedSpell( learn._spellID ) == false;
+            if ( bNewAtLevel == false || _pCatalog->findSpell( learn._spellID ) == nullptr )
                 continue;
             member._listSpell.push_back( learn._spellID );
             pushEvent( JRPGPartyEvent::Kind::LearnedSpell, memberIndex, level, learn._spellID );

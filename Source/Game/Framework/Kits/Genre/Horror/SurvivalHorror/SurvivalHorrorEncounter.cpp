@@ -131,7 +131,8 @@ namespace sw
 
     void SurvivalHorrorEncounter::defeatIfBroken( SurvivalHorrorInvestigator& investigator )
     {
-        if ( investigator._bDefeated == SW_TRUE || ( investigator._health > 0 && investigator._sanity > 0 ) )
+        const bool bNotBroken = investigator._health > 0 && investigator._sanity > 0;
+        if ( investigator._bDefeated == SW_TRUE || bNotBroken )
             return;
         investigator._bDefeated = SW_TRUE;
         _turnOrder.removeCombatant( investigator._combatantID );
@@ -172,15 +173,17 @@ namespace sw
         int32 standingCount = 0;
         for ( const SurvivalHorrorInvestigator& investigator : _listInvestigator )
         {
-            const bool bBroken   = investigator._health <= 0 || investigator._sanity <= 0;
-            const bool bStanding = investigator._bDefeated == SW_FALSE;
-            if ( hasValidProperties( investigator ) == false || bBroken == bStanding || _turnOrder.hasCombatant( investigator._combatantID ) != bStanding )
+            const bool bBroken             = investigator._health <= 0 || investigator._sanity <= 0;
+            const bool bStanding           = investigator._bDefeated == SW_FALSE;
+            const bool bStandingConsistent = bBroken != bStanding && _turnOrder.hasCombatant( investigator._combatantID ) == bStanding;
+            if ( hasValidProperties( investigator ) == false || bStandingConsistent == false )
                 return false;
             standingCount += bStanding ? 1 : 0;
         }
         if ( _turnOrder.hasCombatant( kMonsterCombatantID ) == false || _turnOrder.getCombatantCount() != standingCount + 1 )
             return false;
-        if ( _monsterToughness < 0 || _monsterToughness > _monster._toughness || _turnCount < 0 )
+        const bool bToughnessInRange = 0 <= _monsterToughness && _monsterToughness <= _monster._toughness;
+        if ( bToughnessInRange == false || _turnCount < 0 )
             return false;
         const MatchResult expected = _monsterToughness == 0 ? MatchResult::Win : ( standingCount == 0 ? MatchResult::Lose : MatchResult::Ongoing );
         return _state == expected;

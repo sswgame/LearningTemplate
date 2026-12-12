@@ -317,8 +317,9 @@ namespace sw
             addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), refundedTransaction._transactionID, refunded ) ); // 애플 환불은 거래 전체다
         }
         vector<string>                             listIgnoredKey;
-        const PropertyReadResult<AppleHistoryPage> page = JSONFields::readExternal<AppleHistoryPage>( root, "apple notification history", listIgnoredKey, { "notificationHistory" } );
-        if ( page._bValid == false || ( page._value._bHasMore && page._value._paginationToken.empty() ) )
+        const PropertyReadResult<AppleHistoryPage> page            = JSONFields::readExternal<AppleHistoryPage>( root, "apple notification history", listIgnoredKey, { "notificationHistory" } );
+        const bool                                 bCannotContinue = page._value._bHasMore && page._value._paginationToken.empty();
+        if ( page._bValid == false || bCannotContinue )
         {
             outPage._bIncomplete = SW_TRUE; // 쪽이 더 있다는데 이을 수 없다
             return;

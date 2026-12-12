@@ -396,7 +396,8 @@ namespace sw
         const bool bRepeatedLine = VectorUtil::findDuplicateBy<&MenuEntry::_dishID>( _listMenu ) != nullptr || VectorUtil::findDuplicateBy<&StationSlot::_station>( _listStation ) != nullptr;
         // 별점 창보다 많은 만족도는 `pushSatisfaction` 이 남기지 않는다.
         const bool bTooManySatisfaction = _pCatalog != nullptr && _listSatisfaction.size() > static_cast<size_t>( _pCatalog->getRatingWindow() );
-        if ( bRepeatedLine || bTooManySatisfaction || VectorUtil::findDuplicateBy<&RestaurantCustomer::_id>( _listCustomer ) != nullptr )
+        const bool bListsInvalid        = bRepeatedLine || bTooManySatisfaction || VectorUtil::findDuplicateBy<&RestaurantCustomer::_id>( _listCustomer ) != nullptr;
+        if ( bListsInvalid )
             return false;
 
         vector<uint8> listSeatTaken( static_cast<size_t>( MathUtil::max( 0, _settings._seatCount ) ), SW_FALSE );
@@ -406,9 +407,11 @@ namespace sw
             const bool     bDishKnown = customer._dishID.empty() || pDish != nullptr;
             const bool     bTypeKnown = _pCatalog->findCustomerType( customer._typeID ) != nullptr;
             // 품질은 그 요리의 최대를 넘지 못하고, 앉은 손님은 고른 요리가 있다(`placeOrder`).
-            const bool bQualityValid = pDish != nullptr ? customer._quality <= pDish->getMaxQuality() : customer._quality == 0;
-            const bool bSeated       = RestaurantSimulationInternal::isSeated( customer );
-            if ( customer._id >= _nextCustomerID || bDishKnown == false || bTypeKnown == false || bQualityValid == false || ( bSeated && pDish == nullptr ) )
+            const bool bQualityValid      = pDish != nullptr ? customer._quality <= pDish->getMaxQuality() : customer._quality == 0;
+            const bool bSeated            = RestaurantSimulationInternal::isSeated( customer );
+            const bool bSeatedWithoutDish = bSeated && pDish == nullptr;
+            const bool bCustomerValid     = customer._id < _nextCustomerID && bDishKnown && bTypeKnown && bQualityValid && bSeatedWithoutDish == false;
+            if ( bCustomerValid == false )
                 return false;
             if ( bSeated == false )
                 continue;

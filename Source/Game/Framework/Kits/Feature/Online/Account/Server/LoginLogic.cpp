@@ -1136,7 +1136,8 @@ namespace sw
         }
         call._input._credential._password.secureZero();
         // 맞는 비밀번호로 들어왔으면 그 쌍의 셈을 지운다. 같은 주소(NAT)의 본인이 앞선 오타 때문에 창 끝까지 막히지 않게 한다.
-        if ( completion._result == LoginResult::Ok && call._input._attemptPairKey.empty() == false && _pRouter != nullptr )
+        const bool bClearAttempts = completion._result == LoginResult::Ok && call._input._attemptPairKey.empty() == false;
+        if ( bClearAttempts && _pRouter != nullptr )
             _pRouter->submit( CacheRequest::makeErase( call._input._attemptPairKey ), _cacheReplyOwner, []( const CacheReply& ) {} );
         _mapPasswordCall.erase( callIt );
         applyCompletion( std::move( completion ), serviceResult );

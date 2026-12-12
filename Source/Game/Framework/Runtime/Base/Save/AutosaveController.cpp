@@ -209,7 +209,8 @@ namespace sw
 
     bool AutosaveController::notifyQuit()
     {
-        if ( _settings._bOnQuit == SW_FALSE || _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring() )
+        const bool bBusy = _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring();
+        if ( _settings._bOnQuit == SW_FALSE || bBusy )
             return false;
         // 종료는 기다릴 수 없다 — 막혀 있으면(씬 전환 · 연출 · 깨진 복원) 쓰지 않고 마지막 좋은 슬롯을 남긴다.
         if ( isBlocked() )
@@ -223,7 +224,10 @@ namespace sw
 
     bool AutosaveController::saveNow( AutosaveTrigger trigger, const hashed_string& label )
     {
-        if ( isBlocked() || _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring() )
+        if ( isBlocked() )
+            return false;
+        const bool bBusy = _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring();
+        if ( bBusy )
             return false;
         _bPending = SW_FALSE;
         return performSave( trigger, label );
@@ -246,7 +250,9 @@ namespace sw
 
     bool AutosaveController::submitRestore( const AutosaveSlotInfo* pSlot, bool bCheckpoint )
     {
-        if ( pSlot == nullptr || _onLoad.isBound() == false || isScanning() || isRestoring() )
+        const bool bCanLoad = pSlot != nullptr && _onLoad.isBound();
+        const bool bBusy    = bCanLoad && ( isScanning() || isRestoring() );
+        if ( bCanLoad == false || bBusy )
             return false;
         // 적용은 게임이 씬을 옮긴 뒤일 수 있다(감사 G-7) — 체크포인트 표시는 완료에서 한다. 완료가 이 안에서 올 수도 있어 먼저 적는다.
         _restoringCheckpointID = bCheckpoint ? pSlot->_label : hashed_string{};
@@ -307,7 +313,8 @@ namespace sw
         const AutosaveSlotInfo* pLatest = nullptr;
         for ( const AutosaveSlotInfo& slot : _listSlot )
         {
-            if ( slot._sequence != 0 && ( pLatest == nullptr || slot._sequence > pLatest->_sequence ) )
+            const bool bNewer = pLatest == nullptr || slot._sequence > pLatest->_sequence;
+            if ( slot._sequence != 0 && bNewer )
                 pLatest = &slot;
         }
         return pLatest;
@@ -367,7 +374,8 @@ namespace sw
 
     bool AutosaveController::performSave( AutosaveTrigger trigger, const hashed_string& label )
     {
-        if ( _pStore == nullptr || _onSave.isBound() == false || _listSlot.empty() )
+        const bool bBound = _pStore != nullptr && _onSave.isBound();
+        if ( bBound == false || _listSlot.empty() )
             return false;
         // 가장 새 칸의 다음 칸 — 가장 새 칸은 건드리지 않는다(저장 도중 꺼져도 남는다).
         const AutosaveSlotInfo* pLatest = findLatestSlot();

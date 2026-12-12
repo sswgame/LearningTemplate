@@ -521,10 +521,11 @@ namespace sw
         if ( hasRestoredDerivedState( DerivedKey::make( ArenaGameModeComponentInternal::kUnitSpawnKind, restored._unitID ) ) == false )
             return; // 저장할 때 몸이 이미 없던 기록이다 — 다음 갱신이 걷던 것이라 세우지 않는다
         SpawnRequest request;
-        request._kind     = restored._kind;
-        request._position = restored._position;
-        request._unitID   = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다. 몸 · 조종자 상태는 세운 뒤 매니저가 같은 열쇠로 입힌다
-        if ( spawnUnit( manager, request ) == false || _listUnit.empty() || _listUnit.back()._unitID != restored._unitID )
+        request._kind       = restored._kind;
+        request._position   = restored._position;
+        request._unitID     = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다. 몸 · 조종자 상태는 세운 뒤 매니저가 같은 열쇠로 입힌다
+        const bool bSpawned = spawnUnit( manager, request ) && _listUnit.empty() == false && _listUnit.back()._unitID == restored._unitID;
+        if ( bSpawned == false )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.RestoredUnitNotSpawned", "[Arena] restored unit %# could not be spawned again - the replay leaves the recording here", restored._unitID );
             return;
@@ -679,7 +680,8 @@ namespace sw
         // 날아가는 값은 탄 정의다(어빌리티는 어느 탄인지와 실을 스펙만 정한다). 아레나에는 벽이 없어 날지 않거나 사거리가 없는 탄은 받지 않는다.
         const ProjectileCatalog* pCatalog    = game::findSubsystem<const ProjectileCatalog>();
         const ProjectileDef*     pProjectile = pCatalog != nullptr ? pCatalog->find( request._projectileID ) : nullptr;
-        if ( pProjectile == nullptr || pProjectile->_speed <= 0.0f || pProjectile->_range <= 0.0f )
+        const bool               bUnusable   = pProjectile == nullptr || pProjectile->_speed <= 0.0f || pProjectile->_range <= 0.0f;
+        if ( bUnusable )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.ProjectileUnusable", "[Arena] projectile '%#' is not in the projectile catalog or does not fly with a range - not fired", request._projectileID.c_str() );
             return;

@@ -220,7 +220,8 @@ namespace sw::editor
         const float2                 position = viewport.getImagePosition();
         const float2                 size     = viewport.getImageSize();
         _published._penetrationMarkCount      = 0;
-        if ( preview._bHasBody && size._x > 0.0f && size._y > 0.0f )
+        const bool bHasImage                  = size._x > 0.0f && size._y > 0.0f;
+        if ( preview._bHasBody && bHasImage )
         {
             float4x4 viewProjection{};
             float3   eye{};
@@ -938,7 +939,8 @@ namespace sw::editor
         const EditorPreviewViewport& viewport = getPreviewViewport();
         const float2                 position = viewport.getImagePosition();
         const float2                 size     = viewport.getImageSize();
-        if ( size._x <= 0.0f || size._y <= 0.0f || _previewState._bHasBody == false )
+        const bool                   bNoImage = size._x <= 0.0f || size._y <= 0.0f;
+        if ( bNoImage || _previewState._bHasBody == false )
             return;
         float4x4 viewProjection{};
         float3   eye{};
@@ -961,7 +963,8 @@ namespace sw::editor
         const bool               bPress        = bInsideImage && bDown && _gizmo.hasMouse() == false;
         const bool               bPlacingLayer = _bodyPickLayer != constant::invalid_index::kUint32;
         // 구간 고르기는 누른 프레임 한 번, 층 배치는 누른 동안 계속 따라간다.
-        if ( bPress == false || ( bPlacingLayer == false && pointer.wasPressed( EditorMouseButton::Left ) == false ) )
+        const bool bPickFrame = bPlacingLayer || pointer.wasPressed( EditorMouseButton::Left );
+        if ( bPress == false || bPickFrame == false )
         {
             if ( _bBodyPickDrag == SW_TRUE && bDown == false )
                 _bBodyPickDrag = SW_FALSE; // 끌기가 끝났다. 다음 그리기의 `flushEdits` 가 한 단계로 올린다
@@ -987,8 +990,9 @@ namespace sw::editor
                     (void)BodyCustomizationViewModel::addSkinLayer( appearance, database, layer );
                 if ( index == 0 )
                     EditorAutomationMarks::record( "charactereditor.body.addLayer.first" );
-                const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer );
-                if ( bPlaceableMarked == false && pDef != nullptr && pDef->_bPlaceable )
+                const SkinLayerDef* pDef       = database.getSkinLayers().findLayer( layer );
+                const bool          bPlaceable = pDef != nullptr && pDef->_bPlaceable;
+                if ( bPlaceableMarked == false && bPlaceable )
                 {
                     EditorAutomationMarks::record( "charactereditor.body.addLayer.placeable" ); // 배치 집기를 켤 수 있는 첫 층(문신 · 흉터)
                     bPlaceableMarked = true;

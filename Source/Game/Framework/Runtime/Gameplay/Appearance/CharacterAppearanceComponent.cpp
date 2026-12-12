@@ -80,9 +80,10 @@ namespace sw
                     return false;
                 for ( size_t index = 0; index < listLeft.size(); ++index )
                 {
-                    const BoneProportionEntry& left  = listLeft[index];
-                    const BoneProportionEntry& right = listRight[index];
-                    if ( left._bone != right._bone || ( left._scale == right._scale ) == false || ( left._offset == right._offset ) == false || ( left._rotation == right._rotation ) == false )
+                    const BoneProportionEntry& left       = listLeft[index];
+                    const BoneProportionEntry& right      = listRight[index];
+                    const bool                 bSameEntry = left._bone == right._bone && left._scale == right._scale && left._offset == right._offset && left._rotation == right._rotation;
+                    if ( bSameEntry == false )
                         return false;
                 }
                 return true;
@@ -102,9 +103,10 @@ namespace sw
             /** @brief 유닛 공간의 변환 @p inUnit 을 @p holder 의 주 컴포넌트 공간으로 옮깁니다(소켓 바인딩은 주 컴포넌트를 따른다). */
             static float4x4 toHolderSpace( const GameObject& holder, const float4x4& inUnit )
             {
-                const SceneComponent* pPrimary = holder.getPrimarySceneComponent();
-                const SceneComponent* pUnit    = findUnitScene( holder );
-                if ( pPrimary == nullptr || pUnit == nullptr || pUnit == pPrimary )
+                const SceneComponent* pPrimary      = holder.getPrimarySceneComponent();
+                const SceneComponent* pUnit         = findUnitScene( holder );
+                const bool            bSeparateUnit = pPrimary != nullptr && pUnit != nullptr && pUnit != pPrimary;
+                if ( bSeparateUnit == false )
                     return inUnit;
                 return inUnit * pUnit->getWorldMatrix() * pPrimary->getWorldMatrix().inverse();
             }
@@ -967,7 +969,8 @@ namespace sw
     {
         for ( const SpawnedPart& part : _listSpawnedPart )
         {
-            if ( part._owner == slot && part._bSocketPart == SW_TRUE && part._bMerged == SW_FALSE )
+            const bool bLooseSocketPart = part._bSocketPart == SW_TRUE && part._bMerged == SW_FALSE;
+            if ( part._owner == slot && bLooseSocketPart )
                 return part._object;
         }
         return GameObjectHandle{};
@@ -1650,7 +1653,8 @@ namespace sw
         if ( pBody == nullptr )
             return;
         const vector<ResolvedSkinLayer>& listLayer = _state.getResolved()._listSkinLayer;
-        if ( listLayer.empty() && _skinBake.getAppliedKey() == 0 && _skinBake.getPendingKey() == 0 )
+        const bool                       bNoBake   = _skinBake.getAppliedKey() == 0 && _skinBake.getPendingKey() == 0;
+        if ( listLayer.empty() && bNoBake )
             return; // 층이 없고 건 것도 없다 — 머티리얼 인스턴스를 만들지 않는다
         MaterialInstance* pInstance = CharacterSurfaceBinding::acquireInstance( *pBody );
         if ( pInstance == nullptr )
@@ -1923,7 +1927,8 @@ namespace sw
         }
         job._mergedKey = Hash::compute<HashAlgorithm::Local>( job._bakeKey, Internal::kMergedMeshKeySalt );
         vector<shared_ptr<Mesh>> listCached;
-        if ( job._listMergeLoad.empty() == false && AppearanceBakedMeshCache::tryGet( job._mergedKey, listCached ) && listCached.size() == 1 )
+        const bool               bCached = job._listMergeLoad.empty() == false && AppearanceBakedMeshCache::tryGet( job._mergedKey, listCached );
+        if ( bCached && listCached.size() == 1 )
             job._merged = listCached[0];
         // 같은 차림을 짓는 중이면 그것을 나눈다(결과가 같다). 미리보기는 나누지 않는다 — 걸 때 피팅 결과를 옮겨 간다. 읽기 오류도 나누지 않는다(차림마다 알린다).
         CharacterAppearanceInFlightTable* const  pInFlight = game::findSubsystem<CharacterAppearanceInFlightTable>();

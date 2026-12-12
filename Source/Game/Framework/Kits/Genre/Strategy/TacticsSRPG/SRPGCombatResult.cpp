@@ -99,7 +99,9 @@ namespace sw
                     if ( bCandidate == false )
                         continue;
                     const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, constant::ratio::kPercent<int32> );
-                    if ( preview.isValid() && ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) ) )
+                    if ( preview.isValid() == false )
+                        continue;
+                    if ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) )
                         best = preview;
                 }
                 return best;

@@ -117,9 +117,10 @@ namespace sw::editor
                 for ( size_t index = 1; index < listBone.size(); ++index )
                 {
                     // 없는 본은 `validateBone` 이 따로 알린다 — 그 사슬은 뿌리 → 끝 순서를 말할 수 없다.
-                    const optional<uint32> ancestor = skeleton.findBoneIndex( listBone[index - 1] );
-                    const optional<uint32> bone     = skeleton.findBoneIndex( listBone[index] );
-                    if ( ancestor.has_value() == false || bone.has_value() == false || isAncestor( skeleton, *ancestor, *bone ) == false )
+                    const optional<uint32> ancestor   = skeleton.findBoneIndex( listBone[index - 1] );
+                    const optional<uint32> bone       = skeleton.findBoneIndex( listBone[index] );
+                    const bool             bBothFound = ancestor.has_value() && bone.has_value();
+                    if ( bBothFound == false || isAncestor( skeleton, *ancestor, *bone ) == false )
                         return false;
                 }
                 return true;

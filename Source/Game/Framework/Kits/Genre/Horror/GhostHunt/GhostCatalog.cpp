@@ -88,7 +88,8 @@ namespace sw
                 }
             } );
             // 구분자만 적으면 어느 방법으로도 뒤질 수 없는 가구가 된다.
-            if ( bValid && furniture._bVacuum == false && furniture._bShake == false )
+            const bool bNoSearchMode = furniture._bVacuum == false && furniture._bShake == false;
+            if ( bValid && bNoSearchMode )
             {
                 context.addError( "GhostCatalog.FurnitureNeedsSearchMode", "furniture '%#' has an empty search mode (Vacuum, Shake)", furniture._id.c_str() );
                 bValid = false;

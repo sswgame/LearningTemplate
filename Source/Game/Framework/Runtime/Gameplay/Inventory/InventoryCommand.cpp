@@ -60,7 +60,8 @@ namespace sw
     {
         using Internal = InventoryCommandInternal;
         // 제작 횟수는 명령 바이트 값이다 — 대기열이 횟수만큼 재료를 꺼내므로 입구에서 묶는다.
-        if ( _kind == InventoryCommandKind::Craft && ( _count < 1 || _count > Crafter::kMaxBatch ) )
+        const bool bCountInRange = 1 <= _count && _count <= Crafter::kMaxBatch;
+        if ( _kind == InventoryCommandKind::Craft && bCountInRange == false )
             return InventoryCommandResult::InvalidCount;
         const bool bOwnerChecks = _kind == InventoryCommandKind::PickUp || _kind == InventoryCommandKind::Craft || _kind == InventoryCommandKind::CancelCraft || _kind == InventoryCommandKind::Buy;
         if ( _kind == InventoryCommandKind::Sort || bOwnerChecks )

@@ -43,7 +43,8 @@ namespace sw
     void WeatherSceneWriter::open( const WeatherCatalog* pCatalog )
     {
         close( nullptr );
-        if ( pCatalog == nullptr || ( pCatalog->getSceneBindings().empty() && pCatalog->getSoundBindings().empty() ) )
+        const bool bNoBindings = pCatalog != nullptr && pCatalog->getSceneBindings().empty() && pCatalog->getSoundBindings().empty();
+        if ( pCatalog == nullptr || bNoBindings )
             return;
         _pCatalog = pCatalog;
         _listSoundState.assign( pCatalog->getSoundBindings().size(), SoundState{} );

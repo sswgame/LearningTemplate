@@ -56,7 +56,8 @@ namespace sw
             SequenceTriggerComponent* pTrigger       = pTriggerObject != nullptr ? pTriggerObject->addComponent<SequenceTriggerComponent>() : nullptr;
             const GameObject*         pDirector      = manager.findGameObjectByName( hashed_string( directorName ) );
             const expected<FlagName>  progressFlag   = FlagRegistry::resolve( flag, name ); // 선언은 common 팩 표(data/flags.xml)
-            if ( pTrigger == nullptr || pDirector == nullptr || progressFlag.has_value() == false )
+            const bool                bObjectsFound  = pTrigger != nullptr && pDirector != nullptr;
+            if ( bObjectsFound == false || progressFlag.has_value() == false )
                 return;
             pTrigger->setSequence( pDirector->getHandle() );
             pTrigger->setProgressFlag( *progressFlag );

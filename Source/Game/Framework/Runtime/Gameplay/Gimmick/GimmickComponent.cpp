@@ -314,7 +314,8 @@ namespace sw
         const bool bParsed = _issues.getIssues().empty();
         // 매개변수 이름은 로드에서 한 번 대조한다(`linkParams`). 모르는 이름이 있거나 `Flag` 노드를 다 묶지 못하면 회로를 돌리지 않는다.
         optional<vector<GimmickFlagBinding>> listFlagBinding;
-        if ( _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed && linkParams() )
+        const bool                           bCircuitReady = _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed;
+        if ( bCircuitReady && linkParams() )
             listFlagBinding = GimmickFlagBinding::collect( _circuit, _issues ); // 묶지 못한 노드는 `getIssues` 에 오른다(아래에서 로그로도 남긴다)
         const bool bBuilt = listFlagBinding.has_value();
         if ( bBuilt == false )
@@ -382,7 +383,8 @@ namespace sw
 
     void GimmickComponent::onStateApplied( bool bRestored )
     {
-        if ( bRestored && _circuit.isBuilt() && _state.isEmpty() == false )
+        const bool bCircuitRestored = bRestored && _circuit.isBuilt();
+        if ( bCircuitRestored && _state.isEmpty() == false )
             applySavedState( _state );
     }
 

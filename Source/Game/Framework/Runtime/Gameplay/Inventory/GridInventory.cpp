@@ -22,7 +22,8 @@ namespace sw
 
     bool GridInventory::initialize( const ShapeDelegate& shapeLookup, int32 width, int32 height )
     {
-        if ( width < 1 || height < 1 || width > kMaxSide || height > kMaxSide )
+        const bool bSizeValid = 1 <= width && width <= kMaxSide && 1 <= height && height <= kMaxSide;
+        if ( bSizeValid == false )
         {
             SW_LOG_ERROR_ID( "GridInventory.GridInventoryRefusedXCells", "GridInventory: refused %# x %# cells - both must be between 1 and %#", width, height, kMaxSide );
             return false;
@@ -37,7 +38,8 @@ namespace sw
 
     bool GridInventory::growGrid( int32 width, int32 height )
     {
-        if ( width < _topology._width || height < _topology._height || width > kMaxSide || height > kMaxSide )
+        const bool bSizeValid = _topology._width <= width && width <= kMaxSide && _topology._height <= height && height <= kMaxSide;
+        if ( bSizeValid == false )
             return false;
         _topology = GridTopology( width, height );
         _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );

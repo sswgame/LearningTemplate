@@ -182,11 +182,13 @@ namespace sw
                                    pTarget->getName().c_str() );
             }
             // 다른 카메라에서 넘어오면 그 화면에서 이 프리셋의 블렌드로 섞는다. 같은 카메라면 디렉터가 이미 지금 화면에서 섞는다. 컷이 블렌드 시간을 정했으면 그쪽이 이긴다(아래).
-            if ( bActivated && bFromOtherCamera && signal._blendSeconds <= Duration::zero() )
+            const bool bCutFromOther = bActivated && bFromOtherCamera;
+            if ( bCutFromOther && signal._blendSeconds <= Duration::zero() )
                 pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pPreviousCamera ), pDirector->getCatalog().getBlend( hashed_string{}, presetID ) );
         }
         // 컷 항목의 섞임(`SequenceTrackItem::_easeInFrames` · 곡선) — 앞 컷 화면에서 섞어 들어온다(언리얼 Camera Cut 섹션의 Ease In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊는다.
-        if ( pDirector != nullptr && bFromOtherCamera && signal._blendSeconds > Duration::zero() )
+        const bool bCanBlend = pDirector != nullptr && bFromOtherCamera;
+        if ( bCanBlend && signal._blendSeconds > Duration::zero() )
         {
             BlendCurveDef blend{};
             blend._curve           = signal._blendCurve;

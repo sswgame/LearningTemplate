@@ -537,8 +537,10 @@ namespace sw
 
     void SkeletalDismembermentComponent::severCurrentMesh( SkeletalMeshComponent& unit )
     {
-        using Internal = SkeletalDismembermentComponentInternal;
-        if ( _listSeveredRegion.empty() || _pRegionTable == nullptr || unit.getMesh() == nullptr || unit.getMesh() == _pSeveredMesh || unit.getMesh()->hasSkin() == false )
+        using Internal             = SkeletalDismembermentComponentInternal;
+        const bool bHasRegions     = _listSeveredRegion.empty() == false && _pRegionTable != nullptr;
+        const bool bNewSkinnedMesh = bHasRegions && unit.getMesh() != nullptr && unit.getMesh() != _pSeveredMesh && unit.getMesh()->hasSkin();
+        if ( bNewSkinnedMesh == false )
             return;
         _pIntactMesh             = unit.getMesh();
         shared_ptr<Mesh> current = _pIntactMesh;

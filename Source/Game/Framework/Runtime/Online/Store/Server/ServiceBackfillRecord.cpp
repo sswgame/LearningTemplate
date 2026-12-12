@@ -54,7 +54,8 @@ namespace sw
         ServiceBackfillRecord    progress;
         uint64                   progressVersion = ServiceRecord::kAbsentVersion;
         const ServiceStoreResult read            = table.read( connection, progressKey, progress, &progressVersion );
-        if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound && read != ServiceStoreResult::Corrupt )
+        const bool               bAnswered       = read == ServiceStoreResult::Ok || read == ServiceStoreResult::NotFound || read == ServiceStoreResult::Corrupt;
+        if ( bAnswered == false )
             return read;
         const bool bKnown = read == ServiceStoreResult::Ok; // 깨진 진행은 표가 오류 로그를 남겼다. 처음부터 다시 훑고 읽은 버전 조건으로 덮어쓴다
         if ( bKnown )

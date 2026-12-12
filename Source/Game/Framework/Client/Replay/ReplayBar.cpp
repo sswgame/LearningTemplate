@@ -130,7 +130,8 @@ namespace sw
     void ReplayBar::markClosed()
     {
         // 막대가 건 일시정지는 막대와 함께 푼다. 닫힌 막대로는 다시 틀 수 없고 호스트도 이 재생에 막대를 다시 열지 않아, 두면 재생이 멈춘 채 남는다. 배속은 그대로 둔다.
-        if ( _bPaused != SW_FALSE && _pReplay != nullptr && _pReplay->isPlaying() )
+        const bool bPlaying = _pReplay != nullptr && _pReplay->isPlaying();
+        if ( _bPaused != SW_FALSE && bPlaying )
             (void)_pReplay->setPlaybackTicksPerFrame( _ticksPerFrame ); // 틀고 있으면 실패하지 않는다
         _screen.reset();
         _bOpen   = SW_FALSE;
@@ -228,7 +229,8 @@ namespace sw
 
     void ReplayBar::onScrub( float32 value )
     {
-        if ( _bSyncing != SW_FALSE || _pReplay == nullptr || _pReplay->isPlaying() == false )
+        const bool bPlaying = _pReplay != nullptr && _pReplay->isPlaying();
+        if ( _bSyncing != SW_FALSE || bPlaying == false )
             return;
         const expected<void> sought = _pReplay->seekPlayback( static_cast<uint32>( MathUtil::max( MathUtil::round( value ), 0.0f ) ) );
         if ( sought.has_value() == false )

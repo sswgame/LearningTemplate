@@ -146,9 +146,11 @@ namespace sw
     void LoadingScreenSubsystem::onSceneLoadCompleted( const SceneLoadCompletedEvent& event )
     {
         _loadFailureDialog.reset();
-        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-        const bool                  bSuperseded   = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
-        if ( event._bSuccess || bSuperseded || _pUISystem == nullptr || _pUISystem->isInitialized() == false )
+        const SceneSubsystem* const pSceneManager    = game::findSubsystem<SceneSubsystem>();
+        const bool                  bSuperseded      = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
+        const bool                  bNothingToReport = event._bSuccess || bSuperseded;
+        const bool                  bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
+        if ( bNothingToReport || bUIReady == false )
             return;
         ConfirmDialogDesc desc{};
         // 키를 넘긴다 — 바인딩이 지금 문화권으로 푼다(원문은 engine.strings.xml).
@@ -160,7 +162,8 @@ namespace sw
         _loadFailureDialog     = UIOwnedScreen( *_pUISystem, ConfirmDialogScreen::open( *_pUISystem, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [levelName]( ConfirmDialogResult result )
             {
             SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
-            if ( result == ConfirmDialogResult::Accepted && pScenes != nullptr && pScenes->requestLoadFuture( levelName, SceneLoadKind::Travel ).isValid() == false )
+            const bool            bRetry  = result == ConfirmDialogResult::Accepted && pScenes != nullptr;
+            if ( bRetry && pScenes->requestLoadFuture( levelName, SceneLoadKind::Travel ).isValid() == false )
                 SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", levelName.c_str() );
         } ) ) );
     }
@@ -173,7 +176,8 @@ namespace sw
     void LoadingScreenSubsystem::onSaveGameSaved( const SaveGameSavedEvent& event )
     {
         _saveFailureDialog.reset();
-        if ( event._bSuccess || _pUISystem == nullptr || _pUISystem->isInitialized() == false )
+        const bool bUIReady = _pUISystem != nullptr && _pUISystem->isInitialized();
+        if ( event._bSuccess || bUIReady == false )
             return;
         ConfirmDialogDesc desc{};
         desc._title        = SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" );
@@ -193,7 +197,9 @@ namespace sw
     {
         _saveFailureDialog.reset();
         // 세이브의 씬이 열리지 않아 진 것은 씬 로드 실패 알림이 이미 말한다.
-        if ( event._bSuccess || event._bSuperseded || isShowingLoadFailure() || _pUISystem == nullptr || _pUISystem->isInitialized() == false )
+        const bool bNothingToReport = event._bSuccess || event._bSuperseded || isShowingLoadFailure();
+        const bool bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
+        if ( bNothingToReport || bUIReady == false )
             return;
         ConfirmDialogDesc desc{};
         desc._title        = SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" );
@@ -261,8 +267,9 @@ namespace sw
         {
             _shownSeconds += deltaSeconds;
             _viewModel.setProgress( std::move( loadProgress ) );
-            const bool bSkipMinimum = LoadingScreenMinimumTime::current().shouldSkip();
-            if ( bLoading || ( bSkipMinimum == false && _shownSeconds < _settings._minimumSeconds.toSecondsFloat32() ) )
+            const bool bSkipMinimum    = LoadingScreenMinimumTime::current().shouldSkip();
+            const bool bHoldForMinimum = bSkipMinimum == false && _shownSeconds < _settings._minimumSeconds.toSecondsFloat32();
+            if ( bLoading || bHoldForMinimum )
             {
                 _spinnerAngle = MathUtil::fmod( _spinnerAngle + kSpinnerRadiansPerSecond * deltaSeconds, MathUtil::kPi * 2.0f );
                 static const hashed_string s_spinnerName( kSpinnerWidgetName );

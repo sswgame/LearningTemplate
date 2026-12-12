@@ -584,10 +584,11 @@ namespace sw
     {
         if ( io.isWriting() )
         {
-            vector<uint8>                pairedBytes = _pendingPairedBytes; // 참가자를 기다리는 동안은 그 바이트가 곧 진행이다
-            const GameObjectManager*     pManager    = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
-            const PairedAnimationSystem* pSystem     = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
-            if ( pairedBytes.empty() && pSystem != nullptr && _pairedSessionID != 0 )
+            vector<uint8>                pairedBytes    = _pendingPairedBytes; // 참가자를 기다리는 동안은 그 바이트가 곧 진행이다
+            const GameObjectManager*     pManager       = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+            const PairedAnimationSystem* pSystem        = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+            const bool                   bPairedSession = pSystem != nullptr && _pairedSessionID != 0;
+            if ( pairedBytes.empty() && bPairedSession )
                 pSystem->captureResumeBytes( _pairedSessionID, pairedBytes );
             serializeBody( io, _session, pairedBytes );
             return;
@@ -645,7 +646,8 @@ namespace sw
         hashed_string         defID = pDef != nullptr ? pDef->_id : hashed_string{};
         io.value( defID );
         shared_ptr<const InteractionDef> def;
-        if ( io.isReading() && io.isOk() && defID.empty() == false )
+        const bool                       bReadOk = io.isReading() && io.isOk();
+        if ( bReadOk && defID.empty() == false )
         {
             // 정의는 싣지 않고 대상(`_focus`, 상태 칸)의 것을 id 로 대조해 쥔다. 표를 다시 읽었어도 같은 id 면 새 판으로 잇는다.
             GameObjectManager*           pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;

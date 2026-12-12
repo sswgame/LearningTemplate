@@ -59,8 +59,9 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternOutlaw.RegionNotInCatalog", "[Western] region '%#' is not in the western catalog", regionID.c_str() );
             return false;
         }
-        const WesternAnimalDef* const pLootAnimal = catalog.findAnimalWithLoot();
-        if ( pLootAnimal != nullptr && ( pLoot == nullptr || pInventory == nullptr ) )
+        const WesternAnimalDef* const pLootAnimal      = catalog.findAnimalWithLoot();
+        const bool                    bLootSinkMissing = pLoot == nullptr || pInventory == nullptr;
+        if ( pLootAnimal != nullptr && bLootSinkMissing )
         {
             SW_LOG_ERROR_ID( "WesternOutlaw.LootWithoutCatalogOrBag", "[Western] animal '%#' names loot table '%#' but the outlaw has no loot catalog or bag - the outlaw does not start", pLootAnimal->_id.c_str(),
                              pLootAnimal->_lootTable.c_str() );

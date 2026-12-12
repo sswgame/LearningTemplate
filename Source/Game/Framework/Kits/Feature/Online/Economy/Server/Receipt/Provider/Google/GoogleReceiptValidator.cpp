@@ -256,9 +256,10 @@ namespace sw
     void GoogleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
     {
         vector<string>                             listIgnoredKey;
-        const PropertyReadResult<GoogleVoidedPage> page   = JSONFields::readExternal<GoogleVoidedPage>( root, "google voided page", listIgnoredKey, { "voidedPurchases" } );
-        const JSONValue                            voided = root.get( "voidedPurchases" );
-        if ( page._bValid == false || ( voided.isValid() && voided.isArray() == false ) )
+        const PropertyReadResult<GoogleVoidedPage> page             = JSONFields::readExternal<GoogleVoidedPage>( root, "google voided page", listIgnoredKey, { "voidedPurchases" } );
+        const JSONValue                            voided           = root.get( "voidedPurchases" );
+        const bool                                 bVoidedMalformed = voided.isValid() && voided.isArray() == false;
+        if ( page._bValid == false || bVoidedMalformed )
         {
             outPage._bIncomplete = SW_TRUE; // 읽지 못한 쪽을 성공으로 치면 그 쪽의 환불을 영영 놓친다
             return;

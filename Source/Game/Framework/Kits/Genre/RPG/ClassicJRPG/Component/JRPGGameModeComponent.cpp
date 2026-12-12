@@ -63,7 +63,8 @@ namespace sw
 
     bool JRPGGameModeComponent::validateSetup() const
     {
-        if ( _listHero.empty() || _listBoss.empty() || _pCatalog->findArea( _area.key() ) == nullptr )
+        const bool bBothTeamsSet = _listHero.empty() == false && _listBoss.empty() == false;
+        if ( bBothTeamsSet == false || _pCatalog->findArea( _area.key() ) == nullptr )
         {
             SW_LOG_ERROR_ID( "JRPG.SetupIncomplete", "JRPG game mode: heroes (%#), boss enemies (%#) and a known encounter area ('%#') are all required - the trail does not open",
                              _listHero.size(), _listBoss.size(), _area.c_str() );
@@ -311,9 +312,10 @@ namespace sw
 
     bool JRPGGameModeComponent::submitEquip()
     {
-        int32 memberIndex = 0;
-        int32 bagSlot     = 0;
-        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Explore || findNextGear( memberIndex, bagSlot ) == false )
+        int32      memberIndex   = 0;
+        int32      bagSlot       = 0;
+        const bool bExplorePhase = isMatchInProgress() && _phase == JRPGGamePhase::Explore;
+        if ( bExplorePhase == false || findNextGear( memberIndex, bagSlot ) == false )
             return false;
         const hashed_string itemID = _bag.getSlot( bagSlot )._itemID;
         JRPGMember&         member = _party.getMember( memberIndex );
@@ -411,7 +413,8 @@ namespace sw
     {
         getSoundQueue().queueEvent( event._kind == JRPGBattleEvent::Kind::Damage && event._combatantTeam == kJRPGEnemyTeam ? _hurtSound : _arrEventSound[event._kind] );
         hashed_string techniqueSound;
-        if ( event._kind == JRPGBattleEvent::Kind::Attack && event._combatantTeam == kJRPGPartyTeam && event._combatant.has_value() )
+        const bool    bPartyAttack = event._kind == JRPGBattleEvent::Kind::Attack && event._combatantTeam == kJRPGPartyTeam;
+        if ( bPartyAttack && event._combatant.has_value() )
         {
             const JRPGClassDef* const pClass = _pCatalog->findClass( _party.getMember( *event._combatant )._classID );
             techniqueSound                   = pClass != nullptr ? pClass->_attackSound : hashed_string{};
@@ -588,7 +591,8 @@ namespace sw
             return;
         // 자리 · 걸음 · 명령 멤버 · 단계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         // 전투는 전투 중일 때만 싣는다 — 다음 전투는 시작할 때 새로 열고 시드는 연 전투 수가 정한다.
-        if ( io.isReading() && ( _pCatalog == nullptr || _pItemCatalog == nullptr ) )
+        const bool bCatalogsLoaded = _pCatalog != nullptr && _pItemCatalog != nullptr;
+        if ( io.isReading() && bCatalogsLoaded == false )
         {
             SW_LOG_ERROR_ID( "JRPG.StateNeedsCatalog", "JRPG game mode: state read before the JRPG and item catalogs are loaded - refused" );
             io.fail();
@@ -629,9 +633,10 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         _battle.linkParty( _party );
-        const bool bCommandValid = _commandMember < _party.getMemberCount() && _party.getMember( _commandMember ).isAlive();
-        const bool bBattleValid  = _battle.getResult() == MatchResult::Ongoing && _battle.getEnemies().empty() == false && bCommandValid;
-        if ( io.check( _party.getMemberCount() > 0 && ( bInBattle == false || bBattleValid ) ) == false )
+        const bool bCommandValid     = _commandMember < _party.getMemberCount() && _party.getMember( _commandMember ).isAlive();
+        const bool bBattleValid      = _battle.getResult() == MatchResult::Ongoing && _battle.getEnemies().empty() == false && bCommandValid;
+        const bool bBattleConsistent = bInBattle == false || bBattleValid;
+        if ( io.check( _party.getMemberCount() > 0 && bBattleConsistent ) == false )
             return;
         // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bOnTrail = _trailMin._x <= _playerPosition._x && _playerPosition._x <= _trailMax._x && _trailMin._y <= _playerPosition._y && _playerPosition._y <= _trailMax._y;

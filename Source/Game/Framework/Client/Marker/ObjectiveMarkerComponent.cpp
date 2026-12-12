@@ -51,11 +51,12 @@ namespace sw
 
     bool ObjectiveMarkerComponent::onDocumentCreated( Widget& content )
     {
-        using Internal         = ObjectiveMarkerComponentInternal;
-        BorderPanel* pArrow    = castTo<BorderPanel>( content.findDescendant( hashed_string( Internal::kArrowName ) ) );
-        TextWidget*  pLabel    = castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kLabelName ) ) );
-        TextWidget*  pDistance = castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kDistanceName ) ) );
-        if ( pArrow == nullptr || pLabel == nullptr || pDistance == nullptr )
+        using Internal             = ObjectiveMarkerComponentInternal;
+        BorderPanel* pArrow        = castTo<BorderPanel>( content.findDescendant( hashed_string( Internal::kArrowName ) ) );
+        TextWidget*  pLabel        = castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kLabelName ) ) );
+        TextWidget*  pDistance     = castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kDistanceName ) ) );
+        const bool   bWidgetsFound = pArrow != nullptr && pLabel != nullptr && pDistance != nullptr;
+        if ( bWidgetsFound == false )
         {
             SW_LOG_ERROR_ID( "ObjectiveMarkerComponent.DocumentNeeds", "Objective marker document needs a BorderPanel '%#' and TextWidgets '%#' and '%#' - the marker is not shown", Internal::kArrowName, Internal::kLabelName,
                              Internal::kDistanceName );

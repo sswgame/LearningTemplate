@@ -176,7 +176,9 @@ namespace sw
     void ShopScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        if ( _pProvider != nullptr && ( _bBuilt == SW_FALSE || _pProvider->getRevision() != _shownRevision ) )
+        if ( _pProvider == nullptr )
+            return;
+        if ( _bBuilt == SW_FALSE || _pProvider->getRevision() != _shownRevision )
             rebuild();
     }
 

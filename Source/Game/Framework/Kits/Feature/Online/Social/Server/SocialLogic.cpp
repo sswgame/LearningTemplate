@@ -260,7 +260,8 @@ namespace sw
             {
                 if ( _displayName.empty() == false && resolveName( connection ) == false )
                     return;
-                if ( _displayName.empty() && isOpeningOperation() && verifyTarget( connection ) == false )
+                const bool bOpeningByID = _displayName.empty() && isOpeningOperation();
+                if ( bOpeningByID && verifyTarget( connection ) == false )
                     return;
                 // 두 링크 · 두 개수를 읽어 정한다 — 쓰지 않는 쪽(바뀌지 않은 상대 링크)도 판단의 근거라 시도의 읽기 집합이 모두 커밋 조건으로 건다.
                 const ServiceStoreResult result = ServiceCommitRunner::run<ServiceStoreResult>( connection, "Social.Link", [this]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
@@ -437,7 +438,8 @@ namespace sw
         for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
         {
             // 실패한 관계 읽기는 여기서만 다시 맡긴다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못하고, 그대로 두면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
-            if ( local._bLoadFailed == SW_TRUE && local._bLoading == SW_FALSE && now >= local._loadRetryAt )
+            const bool bRetryDue = local._bLoading == SW_FALSE && now >= local._loadRetryAt;
+            if ( local._bLoadFailed == SW_TRUE && bRetryDue )
             {
                 local._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
                 listReload.push_back( accountID );

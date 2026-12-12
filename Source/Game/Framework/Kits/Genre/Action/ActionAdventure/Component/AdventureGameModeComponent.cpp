@@ -64,9 +64,9 @@ namespace sw
         }
         if ( GameStateComponent::openOnOwner( *this, GameStateDesc{} ) == nullptr )
             return false;
-        const GameObject* const pPlayerState = requirePlayerState();
-        if ( pPlayerState == nullptr || PlayerComponentUtil::openOn<QuestLogComponent>( *pPlayerState, *_pQuests ) == nullptr ||
-             PlayerComponentUtil::requireOn<WalletComponent>( *pPlayerState ) == nullptr )
+        const GameObject* const pPlayerState    = requirePlayerState();
+        const bool              bQuestLogOpened = pPlayerState != nullptr && PlayerComponentUtil::openOn<QuestLogComponent>( *pPlayerState, *_pQuests ) != nullptr;
+        if ( bQuestLogOpened == false || PlayerComponentUtil::requireOn<WalletComponent>( *pPlayerState ) == nullptr )
             return false; // 까닭은 찾기가 남겼다
         if ( _campaign.initialize( _vitalsSettings, _startRegion.key() ) == false )
             return false;
@@ -132,7 +132,8 @@ namespace sw
         const bool bFirstVisit = _campaign.enterRegion( *pRegion, questLog, state.getFlags() );
         _pendingArea           = pRegion->_id;
         SW_LOG_INFO_ID( "Adventure.RegionEntered", "[Adventure] entered '%#'%#", pRegion->_name, bFirstVisit ? " for the first time" : "" );
-        if ( _encounterRegion.empty() && pRegion->hasEncounter() && _campaign.isEncounterCleared( *pRegion, state.getFlags() ) == false )
+        const bool bEncounterFree = _encounterRegion.empty() && pRegion->hasEncounter();
+        if ( bEncounterFree && _campaign.isEncounterCleared( *pRegion, state.getFlags() ) == false )
             _pendingEncounter = pRegion->_id;
     }
 
@@ -162,12 +163,14 @@ namespace sw
 
     void AdventureGameModeComponent::finishEncounter()
     {
-        const AdventureRegionCatalog* const pRegions  = findRegions();
-        GameStateComponent* const           pState    = GameStateComponent::findOnOwner( *this );
-        QuestLogComponent* const            pQuestLog = findOnPlayerState<QuestLogComponent>();
-        WalletComponent* const              pWallet   = findOnPlayerState<WalletComponent>();
-        const AdventureRegionDef* const     pRegion   = pRegions != nullptr ? pRegions->find( _encounterRegion ) : nullptr;
-        if ( pRegion == nullptr || pState == nullptr || pQuestLog == nullptr || pWallet == nullptr )
+        const AdventureRegionCatalog* const pRegions          = findRegions();
+        GameStateComponent* const           pState            = GameStateComponent::findOnOwner( *this );
+        QuestLogComponent* const            pQuestLog         = findOnPlayerState<QuestLogComponent>();
+        WalletComponent* const              pWallet           = findOnPlayerState<WalletComponent>();
+        const AdventureRegionDef* const     pRegion           = pRegions != nullptr ? pRegions->find( _encounterRegion ) : nullptr;
+        const bool                          bWorldFound       = pRegion != nullptr && pState != nullptr;
+        const bool                          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
+        if ( bWorldFound == false || bPlayerStateFound == false )
             return;
         _campaign.clearEncounter( *pRegion, pQuestLog->getQuestLog(), pState->getFlags() );
         _encounterRegion = hashed_string{};
@@ -239,11 +242,13 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )
             return;
-        const AdventureRegionCatalog* const pRegions  = findRegions();
-        GameStateComponent* const           pState    = GameStateComponent::findOnOwner( *this );
-        QuestLogComponent* const            pQuestLog = findOnPlayerState<QuestLogComponent>();
-        WalletComponent* const              pWallet   = findOnPlayerState<WalletComponent>();
-        if ( pRegions == nullptr || pState == nullptr || pQuestLog == nullptr || pWallet == nullptr )
+        const AdventureRegionCatalog* const pRegions          = findRegions();
+        GameStateComponent* const           pState            = GameStateComponent::findOnOwner( *this );
+        QuestLogComponent* const            pQuestLog         = findOnPlayerState<QuestLogComponent>();
+        WalletComponent* const              pWallet           = findOnPlayerState<WalletComponent>();
+        const bool                          bWorldFound       = pRegions != nullptr && pState != nullptr;
+        const bool                          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
+        if ( bWorldFound == false || bPlayerStateFound == false )
             return;
         const bool bUse = _bUseQueued == SW_TRUE;
         _bUseQueued     = SW_FALSE;

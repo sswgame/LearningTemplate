@@ -125,8 +125,9 @@ namespace sw
         if ( makePlan( field, unitIndex, plan ) == false )
             return false;
         // 이미 움직인 유닛의 계획은 제자리다. `moveUnit` 은 그 유닛을 거절하므로 제자리면 부르지 않는다(거절을 공격 포기로 읽었다).
-        const bool bInPlace = plan._moveCell == field.findUnit( unitIndex )->_cell;
-        if ( ( bInPlace || field.moveUnit( unitIndex, plan._moveCell ) ) && plan._attack.has_value() )
+        const bool bInPlace    = plan._moveCell == field.findUnit( unitIndex )->_cell;
+        const bool bInPosition = bInPlace || field.moveUnit( unitIndex, plan._moveCell );
+        if ( bInPosition && plan._attack.has_value() )
         {
             SRPGCombatResult result;
             (void)field.executeAttack( unitIndex, plan._attack->_weapon, plan._attack->_target, result ); // 결과는 result 로 넘긴다

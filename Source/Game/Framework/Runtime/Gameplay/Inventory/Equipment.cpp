@@ -305,10 +305,11 @@ namespace sw
         vector<InventorySlot> listRemoved;
         for ( const EquipmentSlot& worn : listWorn )
         {
-            const optional<int32> foundSlot = findSlotIndex( worn._name );
-            const ItemDef*        pDef      = _pCatalog != nullptr ? _pCatalog->find( worn._item._itemID ) : nullptr;
-            EquipmentSlot*        pTarget   = foundSlot.has_value() ? &listRestored[static_cast<size_t>( *foundSlot )] : nullptr;
-            if ( pTarget == nullptr || pDef == nullptr || pDef->_equipSlot != pTarget->_accept || pTarget->_item.isEmpty() == false )
+            const optional<int32> foundSlot    = findSlotIndex( worn._name );
+            const ItemDef*        pDef         = _pCatalog != nullptr ? _pCatalog->find( worn._item._itemID ) : nullptr;
+            EquipmentSlot*        pTarget      = foundSlot.has_value() ? &listRestored[static_cast<size_t>( *foundSlot )] : nullptr;
+            const bool            bSlotAccepts = pTarget != nullptr && pDef != nullptr && pDef->_equipSlot == pTarget->_accept;
+            if ( bSlotAccepts == false || pTarget->_item.isEmpty() == false )
             {
                 listRemoved.push_back( worn._item );
             }

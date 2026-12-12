@@ -198,8 +198,9 @@ namespace sw::editor
 
     bool AppearanceEditModel::moveSkinLayer( uint32 index, int32 delta )
     {
-        const int64 target = static_cast<int64>( index ) + delta;
-        if ( index >= _selection._listSkinLayer.size() || target < 0 || target >= static_cast<int64>( _selection._listSkinLayer.size() ) || delta == 0 )
+        const int64 target   = static_cast<int64>( index ) + delta;
+        const bool  bInRange = index < _selection._listSkinLayer.size() && 0 <= target && target < static_cast<int64>( _selection._listSkinLayer.size() );
+        if ( bInRange == false || delta == 0 )
             return false;
         return commitEdit( "Move Skin Layer", [this, index, target]()
         {

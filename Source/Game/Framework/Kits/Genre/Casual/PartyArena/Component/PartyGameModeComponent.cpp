@@ -64,7 +64,8 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( _items.empty() == false && ( acquireRequired( _items, _pItems ) == false || acquireBoundCatalog( _pItemCatalog ) == false ) )
+        const bool bItemDataBound = _items.empty() || ( acquireRequired( _items, _pItems ) && acquireBoundCatalog( _pItemCatalog ) );
+        if ( bItemDataBound == false )
             return false;
         PartyRoundSeries series;
         TrampolineArena  arena;

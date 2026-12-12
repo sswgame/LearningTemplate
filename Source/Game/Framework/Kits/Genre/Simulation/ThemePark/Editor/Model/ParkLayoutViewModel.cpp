@@ -220,7 +220,9 @@ namespace sw::editor
                 ride._timeSeconds = placement._ride._cycleTimeSeconds; // `_loadTimeSeconds` 는 코스터 칸이다 — 평지 놀이기구는 기본값 그대로다
             }
             ParkLayoutViewModelInternal::computeBounds( ride );
-            if ( bHadSelection && _selectedRide.isSet() == false && ride._id == selectedID && ride._name == selectedName )
+            const bool bSelectionPending = bHadSelection && _selectedRide.isSet() == false;
+            const bool bSelectedBefore   = ride._id == selectedID && ride._name == selectedName;
+            if ( bSelectionPending && bSelectedBefore )
                 _selectedRide.select( static_cast<int32>( _listRide.size() ) );
             _listRide.push_back( std::move( ride ) );
         }

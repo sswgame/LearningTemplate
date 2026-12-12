@@ -201,15 +201,17 @@ namespace sw
 
     bool PokerTable::needsAction( int32 seat ) const
     {
-        const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
-        if ( canAct( seat ) == false || ( pokerSeat._bActed == SW_TRUE && pokerSeat._committed >= _currentBet ) )
+        const PokerSeat& pokerSeat   = _listSeat[static_cast<size_t>( seat )];
+        const bool       bMatchedBet = pokerSeat._bActed == SW_TRUE && pokerSeat._committed >= _currentBet;
+        if ( canAct( seat ) == false || bMatchedBet )
             return false;
         // 겨룰 상대가 모두 올인이고 그만큼 이미 냈으면 더 걸 곳이 없다.
         for ( int32 other = 0; other < getSeatCount(); ++other )
         {
-            const PokerSeat& otherSeat = _listSeat[static_cast<size_t>( other )];
-            const bool       bLive     = other != seat && otherSeat._bInHand == SW_TRUE && otherSeat._bFolded == SW_FALSE;
-            if ( bLive && ( otherSeat._bAllIn == SW_FALSE || otherSeat._committed > pokerSeat._committed ) )
+            const PokerSeat& otherSeat    = _listSeat[static_cast<size_t>( other )];
+            const bool       bLive        = other != seat && otherSeat._bInHand == SW_TRUE && otherSeat._bFolded == SW_FALSE;
+            const bool       bCanStillBet = otherSeat._bAllIn == SW_FALSE || otherSeat._committed > pokerSeat._committed;
+            if ( bLive && bCanStillBet )
                 return true;
         }
         return false;
@@ -217,7 +219,8 @@ namespace sw
 
     bool PokerTable::canRaise( int32 seat ) const
     {
-        if ( seat < 0 || seat >= getSeatCount() || canAct( seat ) == false )
+        const bool bActingSeat = 0 <= seat && seat < getSeatCount() && canAct( seat );
+        if ( bActingSeat == false )
             return false;
         const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
         return pokerSeat._bActed == SW_FALSE || _currentBet - pokerSeat._committed >= _lastRaiseSize;

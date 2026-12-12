@@ -38,7 +38,8 @@ namespace sw
     optional<string> EconomyProtocol::makeJournalScope( EconomyJournalScope scope, string_view storeName )
     {
         // 스토어 이름은 `[0-9a-z_]` 다. 범위 규칙(`[0-9a-z_.]`)이 받는 '.' 은 여기서 막는다
-        if ( scope == EconomyJournalScope::Count || storeName.empty() || storeName.find( '.' ) != string_view::npos )
+        const bool bPlainStoreName = storeName.empty() == false && storeName.find( '.' ) == string_view::npos;
+        if ( scope == EconomyJournalScope::Count || bPlainStoreName == false )
             return nullopt;
         string text{ EconomyProtocolInternal::kArrScopePrefix[scope] };
         text.append( storeName );

@@ -77,7 +77,8 @@ namespace sw
 
     void GameModeViewComponent::dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode )
     {
-        if ( isTimeRunning() == false || _binding._pInput == nullptr || gameMode.isAcceptingInput() == false )
+        const bool bInputBound = isTimeRunning() && _binding._pInput != nullptr;
+        if ( bInputBound == false || gameMode.isAcceptingInput() == false )
             return;
         InputSubsystem* const pInput   = game::findSubsystem<InputSubsystem>();
         ControlSystem* const  pControl = ControlSystem::find( manager );

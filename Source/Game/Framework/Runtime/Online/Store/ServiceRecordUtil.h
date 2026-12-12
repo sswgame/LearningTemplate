@@ -117,9 +117,10 @@ namespace sw
                            "a durable record keeps the fields this build does not know - add `ServiceRecordUnknownFields _unknownProperties{};` (not a PROPERTY) to the record type" );
             const uint32         version = getVersion<T>();
             SecretBytes          upgraded; // 올린 사본도 원본과 같은 비밀을 싣는다
-            const vector<uint8>* pBytes      = &bytes;
-            uint32               readVersion = 0;
-            if ( readVersionHeader( bytes, readVersion ) && readVersion != version && upgradeRecord( *T::StaticType(), bytes, readVersion, version, upgraded ) )
+            const vector<uint8>* pBytes        = &bytes;
+            uint32               readVersion   = 0;
+            const bool           bOtherVersion = readVersionHeader( bytes, readVersion ) && readVersion != version;
+            if ( bOtherVersion && upgradeRecord( *T::StaticType(), bytes, readVersion, version, upgraded ) )
                 pBytes = &upgraded.reveal();
             T decoded;
             if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._listField ) ) // 읽기 검사는 이진 읽기 끝이 부른다(`PropertyConstraints::isReadAccepted`)
@@ -151,8 +152,9 @@ namespace sw
             const uint8*              pData = inOldBody.readBytesView( size );
             TOld                      oldRecord{};
             vector<SchemaOrphanValue> listOrphan;
-            if ( pData == nullptr || BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadParams::soft( listOrphan ) )._result != SerializeReadResult::Read ||
-                 listOrphan.empty() == false )
+            const bool                bRecordRead =
+                pData != nullptr && BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read;
+            if ( bRecordRead == false || listOrphan.empty() == false )
                 return false;
             TNew newRecord{};
             if ( Convert( oldRecord, newRecord ) == false )

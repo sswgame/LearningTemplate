@@ -95,7 +95,8 @@ namespace sw
     {
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        if ( pManager == nullptr || collision._pOther == nullptr || collision._bIs2D )
+        const bool               bNoPair  = pManager == nullptr || collision._pOther == nullptr;
+        if ( bNoPair || collision._bIs2D )
             return;
         // 닿은 상대 셰이프의 재질이 곧 표면 종류다(가시덩굴 · 전기 울타리 · 용암 바위) — 광선 표면(`SurfaceSample::resolveHit`)과 같은 규칙. 충격 세기는 충격량 ÷ 이 바디 질량(속도 변화)이다.
         const RigidBodyComponent* pSelfBody = pOwner->getComponent<RigidBodyComponent>();
@@ -168,7 +169,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile could not be read", sourceName );
         else if ( pZone->_compiled.compile( *pProfile, sourceName, game::findSubsystem<const AbilityCatalog>() ) )
             pZone->_bValid = SW_TRUE;
-        if ( pZone->_bValid == SW_TRUE && pOwner != nullptr && pOwner->getManager() != nullptr )
+        const bool bInWorld = pOwner != nullptr && pOwner->getManager() != nullptr;
+        if ( pZone->_bValid == SW_TRUE && bInWorld )
             ZoneTracker::onZoneOpened( *pOwner->getMutableManager(), pZone->_compiled );
         _listSurfaceZone.push_back( std::move( pZone ) );
         return *_listSurfaceZone.back();
@@ -208,9 +210,10 @@ namespace sw
             addContact( listContact, *pTable, contact );
         }
         // 잠김: 발이 물 · 용암 호수의 수면 아래면 그 액체의 종류다. 잠긴 비율은 깊이 ÷ 키.
-        const WaterBodyComponent* pWater = WaterBodyComponent::findWaterAt( manager, feet._x, feet._z );
-        float32                   depth  = 0.0f;
-        if ( pWater != nullptr && pWater->isUnderwater( feet, depth ) && depth > 0.0f )
+        const WaterBodyComponent* pWater      = WaterBodyComponent::findWaterAt( manager, feet._x, feet._z );
+        float32                   depth       = 0.0f;
+        const bool                bUnderwater = pWater != nullptr && pWater->isUnderwater( feet, depth );
+        if ( bUnderwater && depth > 0.0f )
         {
             ContactRecord contact;
             contact._kind      = pWater->getSurfaceKind().empty() ? pTable->_waterKind : pWater->getSurfaceKind();

@@ -211,8 +211,9 @@ namespace sw
 
     optional<uint32> ConquestSimulation::spawnUnit( const hashed_string& unitID, int32 team, float32 x, ConquestOrder order )
     {
-        const ConquestUnitDef* pDef = _pCatalog != nullptr ? _pCatalog->findUnit( unitID ) : nullptr;
-        if ( pDef == nullptr || team < 0 || team >= kConquestTeamCount )
+        const ConquestUnitDef* pDef       = _pCatalog != nullptr ? _pCatalog->findUnit( unitID ) : nullptr;
+        const bool             bKnownTeam = 0 <= team && team < kConquestTeamCount;
+        if ( pDef == nullptr || bKnownTeam == false )
             return nullopt;
         SW_ASSERT( _nextUnitID != ConquestUnit::kNoUnit ); // 감기면 옛 번호와 겹친다
         ConquestUnit unit;
@@ -275,10 +276,14 @@ namespace sw
                 listSiteMap.push_back( constant::invalid_index::kInt32 );
                 continue;
             }
-            const int32            currentIndex = static_cast<int32>( pCurrent - _listSite.data() );
-            const ConquestSiteDef& def          = *pCurrent->_pDef;
-            if ( io.check( VectorUtil::contains( listSiteMap, currentIndex ) == false && 0.0f <= site._gateHealth && site._gateHealth <= def._gateHealth && 0.0f <= site._wallHealth && site._wallHealth <= def._wallHealth &&
-                           0.0f <= site._captureProgress && site._captureProgress <= _pCatalog->getRules()._captureTimeSeconds.toSecondsFloat32() ) == false )
+            const int32            currentIndex  = static_cast<int32>( pCurrent - _listSite.data() );
+            const ConquestSiteDef& def           = *pCurrent->_pDef;
+            const bool             bFirstUse     = VectorUtil::contains( listSiteMap, currentIndex ) == false;
+            const bool             bGateValid    = 0.0f <= site._gateHealth && site._gateHealth <= def._gateHealth;
+            const bool             bWallValid    = 0.0f <= site._wallHealth && site._wallHealth <= def._wallHealth;
+            const bool             bCaptureValid = 0.0f <= site._captureProgress && site._captureProgress <= _pCatalog->getRules()._captureTimeSeconds.toSecondsFloat32();
+            const bool             bSiteValid    = bFirstUse && bGateValid && bWallValid && bCaptureValid;
+            if ( io.check( bSiteValid ) == false )
                 return;
             site._pDef = &def;
             *pCurrent  = site;
@@ -306,7 +311,10 @@ namespace sw
             io.value( building._trainProgress );
             io.value( building._siteIndex );
             io.value( building._workers );
-            if ( io.check( 0 <= building._siteIndex && building._siteIndex < siteCount && 0 <= building._workers && building._workers <= building._pDef->_workerSlots && 0.0f <= building._trainProgress ) == false )
+            const bool bSiteInRange   = 0 <= building._siteIndex && building._siteIndex < siteCount;
+            const bool bWorkersValid  = 0 <= building._workers && building._workers <= building._pDef->_workerSlots;
+            const bool bBuildingValid = bSiteInRange && bWorkersValid && 0.0f <= building._trainProgress;
+            if ( io.check( bBuildingValid ) == false )
                 return;
             if ( io.isReading() )
             {
@@ -333,7 +341,8 @@ namespace sw
             io.enumValue( unit._order, ConquestOrder::Charge );
             io.flag( unit._bAlive );
             io.flag( unit._bPlanted );
-            if ( io.isWriting() || io.check( unit._pDef != nullptr && unit._bAlive == SW_TRUE ) == false )
+            const bool bKnownAndAlive = unit._pDef != nullptr && unit._bAlive == SW_TRUE;
+            if ( io.isWriting() || io.check( bKnownAndAlive ) == false )
                 return;
             // 걸음 끝에 죽은 병사를 지우므로 상태에 든 병사는 살아 있다.
             const bool bSquadValid   = unit._squadSlot >= constant::invalid_index::kInt32 && ( unit._team == kConquestPlayerTeam || unit._squadSlot == constant::invalid_index::kInt32 );
@@ -360,9 +369,10 @@ namespace sw
         const bool bCommanderHealthValid = _commander._bAlive == SW_TRUE ? ( 0.0f < _commander._health && _commander._health <= rules._commanderHealth ) : _commander._health == 0.0f;
         const bool bCommanderInputValid  = -1.0f <= _commander._moveAxis && _commander._moveAxis <= 1.0f && ( _commander._facing == 1.0f || _commander._facing == -1.0f ) &&
                                           ( _commander._bAlive == SW_TRUE ) != _commander._respawn.isDead();
-        const bool bTimersValid = _elapsed >= 0.0f && _incomeTimer._remaining >= 0.0f && _waveTimer._remaining >= 0.0f; // 간격마다 바로 다시 걸어 걸음 사이에는 늦음이 남지 않는다
-        if ( bCommanderHealthValid == false || bCommanderInputValid == false || bTimersValid == false ||
-             ( _result != MatchResult::Ongoing && _result != MatchResult::Win && _result != MatchResult::Lose ) ) // 정복은 비기거나 도망치지 않는다
+        const bool bTimersValid = _elapsed >= 0.0f && _incomeTimer._remaining >= 0.0f && _waveTimer._remaining >= 0.0f;           // 간격마다 바로 다시 걸어 걸음 사이에는 늦음이 남지 않는다
+        const bool bResultKnown = _result == MatchResult::Ongoing || _result == MatchResult::Win || _result == MatchResult::Lose; // 정복은 비기거나 도망치지 않는다
+        const bool bHeaderValid = bCommanderHealthValid && bCommanderInputValid && bTimersValid && bResultKnown;
+        if ( bHeaderValid == false )
             return false;
 
         // 건물: 잃은 거점의 건물은 일꾼과 대기열을 비운다(`stepCapture`). 거점의 슬롯과 일꾼 수를 넘지 않는다.
@@ -370,10 +380,12 @@ namespace sw
             return false;
         for ( const ConquestBuilding& building : _listBuilding )
         {
-            const ConquestSite& site     = _listSite[static_cast<size_t>( building._siteIndex )];
-            const bool          bOwned   = site._owner == kConquestPlayerTeam;
-            const int32         siteUsed = VectorUtil::countBy<&ConquestBuilding::_siteIndex>( _listBuilding, building._siteIndex );
-            if ( siteUsed > site._pDef->_buildSlots || ( bOwned == false && ( building._workers != 0 || building._listQueue.empty() == false ) ) )
+            const ConquestSite& site         = _listSite[static_cast<size_t>( building._siteIndex )];
+            const bool          bOwned       = site._owner == kConquestPlayerTeam;
+            const int32         siteUsed     = VectorUtil::countBy<&ConquestBuilding::_siteIndex>( _listBuilding, building._siteIndex );
+            const bool          bBusy        = building._workers != 0 || building._listQueue.empty() == false;
+            const bool          bLostButBusy = bOwned == false && bBusy;
+            if ( siteUsed > site._pDef->_buildSlots || bLostButBusy )
                 return false;
         }
 
@@ -771,7 +783,8 @@ namespace sw
         const ConquestSite* pSpawnSite = nullptr;
         for ( const ConquestSite& site : _listSite )
         {
-            if ( site._owner == kConquestEnemyTeam && ( pSpawnSite == nullptr || site._pDef->_x > pSpawnSite->_pDef->_x ) )
+            const bool bHigherX = pSpawnSite == nullptr || site._pDef->_x > pSpawnSite->_pDef->_x;
+            if ( site._owner == kConquestEnemyTeam && bHigherX )
                 pSpawnSite = &site;
         }
         if ( pSpawnSite == nullptr )
@@ -842,8 +855,9 @@ namespace sw
                 const ConquestUnit& other = _listUnit[static_cast<size_t>( unitIndex )];
                 if ( other._bAlive == SW_FALSE || isHostileTeam( team, other._team ) == false )
                     continue;
-                const float32 distance = MathUtil::abs( other._x - x );
-                if ( distance <= bestDistance && ( best.isValid() == false || distance < bestDistance ) )
+                const float32 distance       = MathUtil::abs( other._x - x );
+                const bool    bFirstOrCloser = best.isValid() == false || distance < bestDistance;
+                if ( distance <= bestDistance && bFirstOrCloser )
                 {
                     best            = Target{};
                     best._unitIndex = unitIndex;
@@ -853,8 +867,9 @@ namespace sw
             }
             if ( team == kConquestEnemyTeam && _commander._bAlive == SW_TRUE )
             {
-                const float32 distance = MathUtil::abs( _commander._x - x );
-                if ( distance <= bestDistance && ( best.isValid() == false || distance < bestDistance ) )
+                const float32 distance       = MathUtil::abs( _commander._x - x );
+                const bool    bFirstOrCloser = best.isValid() == false || distance < bestDistance;
+                if ( distance <= bestDistance && bFirstOrCloser )
                 {
                     best             = Target{};
                     best._bCommander = SW_TRUE;
@@ -875,9 +890,10 @@ namespace sw
                 const bool bWall = site._gateHealth <= 0.0f && site._wallHealth > 0.0f && bUnits == false;
                 if ( bGate == false && bWall == false )
                     continue;
-                const float32 gateX    = computeGateX( site, team );
-                const float32 distance = MathUtil::abs( gateX - x );
-                if ( distance <= bestDistance && ( best.isValid() == false || distance < bestDistance ) )
+                const float32 gateX          = computeGateX( site, team );
+                const float32 distance       = MathUtil::abs( gateX - x );
+                const bool    bFirstOrCloser = best.isValid() == false || distance < bestDistance;
+                if ( distance <= bestDistance && bFirstOrCloser )
                 {
                     best            = Target{};
                     best._siteIndex = siteIndex;
@@ -1006,8 +1022,9 @@ namespace sw
         optional<int32> home;
         for ( int32 siteIndex = 0; siteIndex < static_cast<int32>( _listSite.size() ); ++siteIndex )
         {
-            const ConquestSite& site = _listSite[static_cast<size_t>( siteIndex )];
-            if ( site._owner == kConquestPlayerTeam && ( home.has_value() == false || site._pDef->_x < _listSite[static_cast<size_t>( *home )]._pDef->_x ) )
+            const ConquestSite& site    = _listSite[static_cast<size_t>( siteIndex )];
+            const bool          bLowerX = home.has_value() == false || site._pDef->_x < _listSite[static_cast<size_t>( *home )]._pDef->_x;
+            if ( site._owner == kConquestPlayerTeam && bLowerX )
                 home = siteIndex;
         }
         return home;

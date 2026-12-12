@@ -238,8 +238,9 @@ namespace sw
             const bool bHuman = person == kPlayer && bAutoPlay == false;
             if ( entry._bJumped == SW_FALSE )
             {
-                const bool bWants = bHuman ? _bUseQueued == SW_TRUE : _flightTime >= entry._jumpTime;
-                if ( bForced == false && ( bWants == false || bJumpOpen == false ) )
+                const bool bWants    = bHuman ? _bUseQueued == SW_TRUE : _flightTime >= entry._jumpTime;
+                const bool bJumpsNow = bWants && bJumpOpen;
+                if ( bForced == false && bJumpsNow == false )
                     continue;
                 const float2 plane = _flightPath.computePosition( _flightTime );
                 entry._bJumped     = SW_TRUE;
@@ -526,13 +527,15 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::stepPlayer( float32 deltaTime )
     {
-        const bool bReviving = _match.findPlayer( kPlayer )->_revivingTarget >= 0;
-        const bool bMoving   = _commandMove.getLength() >= BattleRoyaleGameModeComponentInternal::kMinDirection;
-        if ( bReviving && ( bMoving || _bUseHeld == SW_FALSE ) )
+        const bool bReviving        = _match.findPlayer( kPlayer )->_revivingTarget >= 0;
+        const bool bMoving          = _commandMove.getLength() >= BattleRoyaleGameModeComponentInternal::kMinDirection;
+        const bool bReviveBroken    = bMoving || _bUseHeld == SW_FALSE;
+        const bool bReviveRequested = _bUseHeld == SW_TRUE && bMoving == false;
+        if ( bReviving && bReviveBroken )
         {
             _match.endRevive( kPlayer );
         }
-        else if ( bReviving == false && _bUseHeld == SW_TRUE && bMoving == false )
+        else if ( bReviving == false && bReviveRequested )
         {
             const optional<int32> mate = findDownedMate( kPlayer, _reviveRange );
             if ( mate.has_value() )

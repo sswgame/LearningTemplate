@@ -73,8 +73,9 @@ namespace sw::editor
                 outCurve._listKey.clear();
                 for ( size_t index = 0; index < source.size(); ++index )
                 {
-                    const JSONValue pair = source.at( index );
-                    if ( pair.isArray() == false || ( pair.size() != 2 && pair.size() != 3 && pair.size() != 5 ) )
+                    const JSONValue pair     = source.at( index );
+                    const bool      bKeyPair = pair.isArray() && ( pair.size() == 2 || pair.size() == 3 || pair.size() == 5 );
+                    if ( bKeyPair == false )
                         return false;
                     const auto              time          = pair.at( 0 ).read<float32>();
                     const auto              value         = pair.at( 1 ).read<float32>();
@@ -478,9 +479,10 @@ namespace sw::editor
             JSONDocument document;
             if ( document.parse( jsonText, "modifiers.json" ) == false )
                 return false;
-            const JSONValue root    = document.getRoot();
-            uint32          version = 0;
-            if ( root.isObject() == false || root.readMember( "version", Requirement::Required, version ) == false || version != kVersion )
+            const JSONValue root         = document.getRoot();
+            uint32          version      = 0;
+            const bool      bVersionRead = root.isObject() && root.readMember( "version", Requirement::Required, version );
+            if ( bVersionRead == false || version != kVersion )
                 return false;
             bool            bRecomputeNormals = false; // 없으면 스택의 초기값(다시 세지 않음)이다
             const JSONValue modifiers         = root.get( "modifiers" );

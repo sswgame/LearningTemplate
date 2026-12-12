@@ -61,7 +61,8 @@ namespace sw
             /** @brief 나무가 설 수 있는 기둥이면 그 나무 해시를 돌려줍니다(해시 판정 · 지면이 풀 · 높이 여유 · 월드 가장자리). 이웃 청크를 읽지 않는 순수 함수다. */
             static optional<uint32> findTreeSite( int32 x, int32 z, const VoxelTerrainRules& settings, int32 sizeX, int32 sizeZ )
             {
-                if ( x < kTreeMargin || z < kTreeMargin || x >= sizeX - kTreeMargin || z >= sizeZ - kTreeMargin )
+                const bool bInsideMargin = kTreeMargin <= x && x < sizeX - kTreeMargin && kTreeMargin <= z && z < sizeZ - kTreeMargin;
+                if ( bInsideMargin == false )
                     return nullopt;
                 const uint32  treeHash = RandomMix::hashCoord( x, z, settings._seed ^ kTreeSalt );
                 const float32 roll     = static_cast<float32>( treeHash & 0xffffu ) / 65535.0f;
@@ -106,8 +107,9 @@ namespace sw
                     {
                         for ( int32 dx = -radius; dx <= radius; ++dx )
                         {
-                            const bool bCorner = MathUtil::abs( dx ) == radius && MathUtil::abs( dz ) == radius;
-                            if ( bCorner && ( radius == 1 || y == topY - 2 ) )
+                            const bool bCorner       = MathUtil::abs( dx ) == radius && MathUtil::abs( dz ) == radius;
+                            const bool bTrimmedLayer = radius == 1 || y == topY - 2;
+                            if ( bCorner && bTrimmedLayer )
                                 continue;
                             if ( chunk.get( x + dx, y, z + dz ) == kVoxelAirBlock )
                                 chunk.place( x + dx, y, z + dz, blocks._leaves );
@@ -233,7 +235,8 @@ namespace sw
         }
 
         // 나무는 지형을 다 채운 뒤에 세운다. 이웃 청크에 줄기가 선 나무도 잎이 이 청크에 걸칠 수 있어 테두리만큼 넓게 본다.
-        if ( blocks._log != kVoxelAirBlock && blocks._grass != kVoxelAirBlock && settings._treeChance > 0.0f )
+        const bool bTreeBlocks = blocks._log != kVoxelAirBlock && blocks._grass != kVoxelAirBlock;
+        if ( bTreeBlocks && settings._treeChance > 0.0f )
         {
             const int32 margin = VoxelTerrainInternal::kTreeMargin;
             for ( int32 z = chunk._originZ - margin; z < chunk._originZ + kVoxelChunkSize + margin; ++z )

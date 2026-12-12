@@ -101,7 +101,8 @@ namespace sw
         const AccountID        targetID = request._id;
         StreamConnectionHandle localConnection;
         const bool             bLocalTarget = _pHost != nullptr && _pHost->findConnection( targetID, localConnection );
-        if ( bLocalTarget || targetID == kInvalidAccountID || targetID == leaderID )
+        const bool             bEmptyOrSelf = targetID == kInvalidAccountID || targetID == leaderID;
+        if ( bLocalTarget || bEmptyOrSelf )
         {
             _pPartyLobby->inviteToParty( leaderID, targetID, context._now, call._callID ); // 빈 · 자기 대상은 로직이 거절한다
             return;
@@ -110,7 +111,8 @@ namespace sw
         const uint64           callID   = call._callID;
         const bool             bFinding = _presenceFinds.findByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEnd end )
                     {
-            if ( end == PendingRequestEnd::Cancelled || _pPartyLobby == nullptr || result.isLookupFailed() )
+            const bool bLobbyGone = end == PendingRequestEnd::Cancelled || _pPartyLobby == nullptr;
+            if ( bLobbyGone || result.isLookupFailed() )
             {
                 (void)failCall( callID, OnlineError::kUnavailable );
                 return;

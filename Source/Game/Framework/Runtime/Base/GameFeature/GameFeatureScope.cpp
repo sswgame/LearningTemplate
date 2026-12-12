@@ -220,8 +220,8 @@ namespace sw
         for ( const hashed_string& layer : _activated._listEnabledInputLayer )
         {
             // 스택에 남은 것은 위에서 알렸다 — 여기는 push 없이 켠(`setLayerEnabled`) 레이어다.
-            if ( VectorUtil::contains( _before._listEnabledInputLayer, layer ) || VectorUtil::contains( after._listEnabledInputLayer, layer ) == false ||
-                 VectorUtil::contains( after._listInputLayer, layer ) )
+            const bool bLeftEnabled = VectorUtil::contains( _before._listEnabledInputLayer, layer ) == false && VectorUtil::contains( after._listEnabledInputLayer, layer );
+            if ( bLeftEnabled == false || VectorUtil::contains( after._listInputLayer, layer ) )
                 continue;
             SW_LOG_ERROR_ID( "GameFeatureScope.LeakedEnabledInputLayer",
                              "Game feature scope '%#': input layer '%#' is still enabled after leaving though it is not on the layer stack - it was enabled without a scope cleanup (hold the pushLayer subscription in the scope)",
@@ -236,9 +236,11 @@ namespace sw
         };
         for ( const GlobalValue& activated : _activated._listGlobalValue )
         {
-            const GlobalValue* const pBefore = findValue( _before._listGlobalValue, activated._name );
-            const GlobalValue* const pAfter  = findValue( after._listGlobalValue, activated._name );
-            if ( pBefore == nullptr || pAfter == nullptr || pBefore->_value == activated._value || pAfter->_value == pBefore->_value )
+            const GlobalValue* const pBefore    = findValue( _before._listGlobalValue, activated._name );
+            const GlobalValue* const pAfter     = findValue( after._listGlobalValue, activated._name );
+            const bool               bBothKnown = pBefore != nullptr && pAfter != nullptr;
+            const bool               bUnchanged = bBothKnown && ( pBefore->_value == activated._value || pAfter->_value == pBefore->_value );
+            if ( bBothKnown == false || bUnchanged )
                 continue; // 켜기가 바꾸지 않았거나 되돌아왔다(켜는 사이 생기거나 사라진 변수는 모듈의 것이다)
             SW_LOG_ERROR_ID( "GameFeatureScope.LeakedGlobalVariable",
                              "Game feature scope '%#': global variable '%#' is '%#' after leaving (was '%#' before entering) - it was set outside GameFeatureScope::overrideGlobalVariable", _name.c_str(),

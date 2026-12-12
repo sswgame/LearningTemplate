@@ -124,7 +124,8 @@ namespace sw
         const optional<float32> speed = pAbilitySystem->getAttributeValue( CombatAttributes::moveSpeed() );
         // 속박 · 기절 · 둔화 배율은 공용 이동기와 같은 계약으로 읽는다(`MovementConstraint`).
         const MovementConstraint constraint = MovementConstraint::read( *pOwner );
-        if ( direction.getLengthSquared() > 0.0f && speed.has_value() && constraint._bMoveBlocked == SW_FALSE )
+        const bool               bWantsMove = direction.getLengthSquared() > 0.0f && speed.has_value();
+        if ( bWantsMove && constraint._bMoveBlocked == SW_FALSE )
             position = position + direction * ( *speed * constraint._speedScale * context.getDeltaTime().count() );
         if ( _kind != ArenaUnitKind::Player )
             separateFromEnemies( *pGameMode, position );

@@ -215,8 +215,9 @@ namespace sw
 
     bool ScavengerFacility::unlockDoor( const hashed_string& roomID )
     {
-        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
-        if ( _pFlags == nullptr || pDoor == nullptr || _pFlags->hasFlag( pDoor->_unlockFlag ) )
+        const LockedDoor* pDoor      = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
+        const bool        bDoorKnown = _pFlags != nullptr && pDoor != nullptr;
+        if ( bDoorKnown == false || _pFlags->hasFlag( pDoor->_unlockFlag ) )
             return false;
         _pFlags->setFlag( pDoor->_unlockFlag );
         _listUnlockedFlag.push_back( pDoor->_unlockFlag );
@@ -295,7 +296,8 @@ namespace sw
         ScavengerFacility& facility = *static_cast<ScavengerFacility*>( pFacility );
         facility._graph.clear();
         facility._listLockedDoor.clear();
-        if ( facility._layoutMoonID.empty() || facility._layoutSeed == 0u || facility._pCatalog == nullptr )
+        const bool bLayoutKnown = facility._layoutMoonID.empty() == false && facility._layoutSeed != 0u;
+        if ( bLayoutKnown == false || facility._pCatalog == nullptr )
             return;
         const ScavengerMoonDef* pMoon = facility._pCatalog->findMoon( facility._layoutMoonID );
         if ( pMoon == nullptr )

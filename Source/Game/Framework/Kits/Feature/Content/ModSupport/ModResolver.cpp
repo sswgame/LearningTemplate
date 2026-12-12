@@ -125,7 +125,9 @@ namespace sw
                     if ( dependencyIndex.has_value() && listPlaced[*dependencyIndex] == 0 )
                         bReady = false;
                 }
-                if ( bReady && ( nextIndex.has_value() == false || Internal::isLower( listManifest[index], listManifest[*nextIndex] ) ) )
+                if ( bReady == false )
+                    continue;
+                if ( nextIndex.has_value() == false || Internal::isLower( listManifest[index], listManifest[*nextIndex] ) )
                     nextIndex = index;
             }
             if ( nextIndex.has_value() == false )

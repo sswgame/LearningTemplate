@@ -145,7 +145,8 @@ namespace sw
                         PushDeviceRegistration registration;
                         if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
                             return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 손상된 영속 레코드는 건너뛰지 않고 이 쓰기를 Unavailable 로 끝낸다
-                        if ( record._key != key && ( pOldestKey == nullptr || registration._registeredMs < oldest ) )
+                        const bool bOlder = pOldestKey == nullptr || registration._registeredMs < oldest;
+                        if ( record._key != key && bOlder )
                         {
                             pOldestKey = &record._key;
                             oldest     = registration._registeredMs;
@@ -233,7 +234,9 @@ namespace sw
         // 운영 값은 서버 설정에서 온다 — 없는 값으로 서면 기기를 하나도 못 올리거나 재시도 없이 버린다.
         const bool bDeviceOk = 0 < settings._pushMaxDevicePerAccount && settings._pushMaxDevicePerAccount <= PushLimit::kMaxDevicePerAccount;
         const bool bRateOk   = settings._pushAccountBurst > 0 && settings._pushAccountRefillIntervalMs > Duration::zero();
-        if ( bDeviceOk == false || bRateOk == false || settings._pushMaxRetry <= 0 || settings._pushFirstBackoffMs <= Duration::zero() || settings._pushMaxTrackedAccountCount <= 0 )
+        const bool bRetryOk  = settings._pushMaxRetry > 0 && settings._pushFirstBackoffMs > Duration::zero();
+        const bool bLimitsOk = bDeviceOk && bRateOk && bRetryOk && settings._pushMaxTrackedAccountCount > 0;
+        if ( bLimitsOk == false )
         {
             SW_LOG_ERROR_ID( "PushNotificationDispatcher.PushDispatcherNoLimits", "PushDispatcher needs _pushMaxDevicePerAccount in 1..%# (%#), and _pushMaxRetry (%#), _pushFirstBackoffMs (%#), _pushAccountBurst (%#), _pushAccountRefillIntervalMs (%#) above zero",
                              static_cast<int32>( PushLimit::kMaxDevicePerAccount ), settings._pushMaxDevicePerAccount, settings._pushMaxRetry, settings._pushFirstBackoffMs.toMilliseconds(), settings._pushAccountBurst,

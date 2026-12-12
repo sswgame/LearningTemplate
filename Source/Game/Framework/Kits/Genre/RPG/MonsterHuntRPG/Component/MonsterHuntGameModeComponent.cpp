@@ -161,8 +161,9 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitLearnSkill()
     {
-        const SkillTreeDef* const pTree = _skills.getTree();
-        if ( isStarted() == false || isAlive() == false || pTree == nullptr )
+        const SkillTreeDef* const pTree         = _skills.getTree();
+        const bool                bHunterActive = isStarted() && isAlive();
+        if ( bHunterActive == false || pTree == nullptr )
             return false;
         for ( const SkillDef& skill : pTree->_listSkill )
         {
@@ -212,7 +213,9 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pRecipes ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false || validateSetup() == false || startQuest() == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
+        const bool bQuestStarted  = bCatalogsBound && acquireRequired( _elementChart.path(), _pChart ) && validateSetup() && startQuest();
+        if ( bQuestStarted == false )
             return false;
         const bool bOpened = _haggle.initialize( *_pCatalog, _contract.key() ) && _investigation.initialize( *_pCatalog, _contract.key(), _questLog ) &&
                              _combat.initialize( *_pCatalog, _seed ) && initializeBag() && initializeSkills();
@@ -336,7 +339,8 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitAttack( bool bStrong )
     {
-        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Hunt || _attackCooldown.isActive() )
+        const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
+        if ( bHunting == false || _attackCooldown.isActive() )
             return false;
         if ( _combat.performAction( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
             return false;
@@ -357,7 +361,8 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitDodge()
     {
-        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Hunt || _combat.performAction( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
+        const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
+        if ( bHunting == false || _combat.performAction( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
             return false;
         _dodge.start( _dodgeSeconds );
         getSoundQueue().queueEvent( _dodgeSound );
@@ -366,7 +371,8 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitSign( bool bAlternate )
     {
-        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Hunt || computeMonsterDistance() > _signReach )
+        const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
+        if ( bHunting == false || computeMonsterDistance() > _signReach )
             return false;
         StatBlock stats;
         computeStats( stats );
@@ -387,7 +393,8 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitBrew()
     {
-        if ( isStarted() == false || isAlive() == false || _brewRecipe.empty() || _alchemy.brew( _brewRecipe.key(), _bag, hashed_string{}, _hunterLevel ) != CraftResult::Ok )
+        const bool bCanBrew = isStarted() && isAlive() && _brewRecipe.empty() == false;
+        if ( bCanBrew == false || _alchemy.brew( _brewRecipe.key(), _bag, hashed_string{}, _hunterLevel ) != CraftResult::Ok )
             return false;
         getSoundQueue().queueEvent( _brewSound );
         SW_LOG_INFO_ID( "MonsterHunt.Brewed", "[MonsterHunt] brewed '%#'", _brewRecipe.c_str() );
@@ -396,7 +403,8 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitPotion()
     {
-        if ( isStarted() == false || isAlive() == false || _alchemy.drink( _potion.key(), _bag ) != MonsterHuntUseResult::Ok )
+        const bool bHunterActive = isStarted() && isAlive();
+        if ( bHunterActive == false || _alchemy.drink( _potion.key(), _bag ) != MonsterHuntUseResult::Ok )
             return false;
         getSoundQueue().queueEvent( _potionSound );
         return true;
@@ -528,7 +536,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 자리 · 체력 · 단계 · 공격 · 회피 · 괴물 공격 타이머는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
-        if ( io.isReading() && ( _pCatalog == nullptr || _pChart == nullptr || _pRecipes == nullptr || _pItemCatalog == nullptr ) )
+        const bool bDataLoaded = _pCatalog != nullptr && _pChart != nullptr && _pRecipes != nullptr && _pItemCatalog != nullptr;
+        if ( io.isReading() && bDataLoaded == false )
         {
             SW_LOG_ERROR_ID( "MonsterHunt.StateNeedsCatalog", "Monster hunt game mode: state read before the catalog, the recipes, the items and the element chart are loaded - refused" );
             io.fail();

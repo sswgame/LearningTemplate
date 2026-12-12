@@ -64,8 +64,9 @@ namespace sw
 
     RTSVisibility FogOfWar::get( int32 team, const int2& cell ) const
     {
-        const optional<size_t> cellIndex = _topology.findOffset( cell );
-        if ( team < 0 || team >= getTeamCount() || cellIndex.has_value() == false )
+        const optional<size_t> cellIndex  = _topology.findOffset( cell );
+        const bool             bKnownTeam = 0 <= team && team < getTeamCount();
+        if ( bKnownTeam == false || cellIndex.has_value() == false )
             return RTSVisibility::Unexplored;
         return static_cast<RTSVisibility>( _listTeamCell[static_cast<size_t>( team )][*cellIndex] );
     }

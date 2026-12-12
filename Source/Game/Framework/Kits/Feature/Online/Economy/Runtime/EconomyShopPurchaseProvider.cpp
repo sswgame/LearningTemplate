@@ -46,7 +46,8 @@ namespace sw
             /** @brief @p amount × @p count 가 원장 범위 안이면 @p outProduct 에 씁니다. */
             static bool multiplyInRange( int64 amount, int32 count, int64& outProduct )
             {
-                if ( amount < 0 || count < 1 || amount > LedgerConstant::kMaxAmount / static_cast<int64>( count ) )
+                const bool bValidInput = amount >= 0 && count >= 1;
+                if ( bValidInput == false || amount > LedgerConstant::kMaxAmount / static_cast<int64>( count ) )
                     return false;
                 outProduct = amount * static_cast<int64>( count );
                 return true;
@@ -139,7 +140,8 @@ namespace sw
     bool EconomyShopPurchaseProvider::makeOffer( const OfferDef& def, ShopOffer& outOffer )
     {
         const bool bOneVirtualPrice = def.isRealMoney() == false && def._listPrice.size() == 1 && def._listGrant.empty() == false;
-        if ( bOneVirtualPrice == false || def._listPrice[0]._amount < 1 || def._listPrice[0]._amount > LedgerConstant::kMaxAmount || def._maxCountPerPurchase < 1 )
+        const bool bPriceInRange    = bOneVirtualPrice && 1 <= def._listPrice[0]._amount && def._listPrice[0]._amount <= LedgerConstant::kMaxAmount;
+        if ( bPriceInRange == false || def._maxCountPerPurchase < 1 )
             return false;
         outOffer              = ShopOffer{};
         outOffer._offerID     = def._id;

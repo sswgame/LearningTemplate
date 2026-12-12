@@ -174,8 +174,9 @@ namespace sw
     {
         if ( stack.isEmpty() )
             return true;
-        const ItemDef* pDef = _pCatalog != nullptr ? _pCatalog->find( stack._itemID ) : nullptr;
-        if ( ( pDef == nullptr || pDef->_maxDurability <= 0.0f ) && stack.hasInstanceState() == false )
+        const ItemDef* pDef          = _pCatalog != nullptr ? _pCatalog->find( stack._itemID ) : nullptr;
+        const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
+        if ( bNoDurability && stack.hasInstanceState() == false )
         {
             if ( hasRoomFor( stack._itemID, stack._count ) == false )
                 return false;
@@ -491,7 +492,8 @@ namespace sw
 
     bool Inventory::setSlotCustomization( int32 slot, const CustomizationValueSet& values )
     {
-        if ( isValidSlot( slot ) == false || _listSlot[static_cast<size_t>( slot )].isEmpty() || _listSlot[static_cast<size_t>( slot )].setCustomization( values ) == false )
+        const bool bFilledSlot = isValidSlot( slot ) && _listSlot[static_cast<size_t>( slot )].isEmpty() == false;
+        if ( bFilledSlot == false || _listSlot[static_cast<size_t>( slot )].setCustomization( values ) == false )
             return false;
         ++_revision;
         return true;

@@ -208,7 +208,8 @@ namespace sw
 
     expected<void> HTTP2Connection::handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, MonotonicMilliseconds now, SecretBuffer& outBytes )
     {
-        if ( _continuationStreamID != 0 && ( header._type != static_cast<uint8>( HTTP2FrameType::Continuation ) || header._streamID != _continuationStreamID ) )
+        const bool bContinuesHeaders = header._type == static_cast<uint8>( HTTP2FrameType::Continuation ) && header._streamID == _continuationStreamID;
+        if ( _continuationStreamID != 0 && bContinuesHeaders == false )
             return failConnection( "expected CONTINUATION" );
         switch ( static_cast<HTTP2FrameType>( header._type ) )
         {

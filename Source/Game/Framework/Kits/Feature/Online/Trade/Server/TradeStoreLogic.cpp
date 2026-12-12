@@ -423,8 +423,9 @@ namespace sw
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Recover", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
             SessionRead              session;
-            const TradeServiceResult read = readSession( tradeID, session );
-            if ( read.hasError( OnlineError::kNotFound ) || ( read == TradeResult::Ok && session._snapshot.isClosed() ) )
+            const TradeServiceResult read    = readSession( tradeID, session );
+            const bool               bClosed = read == TradeResult::Ok && session._snapshot.isClosed();
+            if ( read.hasError( OnlineError::kNotFound ) || bClosed )
             {
                 ServiceTransaction transaction;
                 transaction.erase( getOwnerTable(), owned._key );

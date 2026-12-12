@@ -64,7 +64,8 @@ namespace sw
 
     bool RhythmGameModeComponent::submitMusicTime( float32 seconds )
     {
-        if ( isStarted() == false || _clock != RhythmClock::Music || _session.isFinished() )
+        const bool bOnMusicClock = isStarted() && _clock == RhythmClock::Music;
+        if ( bOnMusicClock == false || _session.isFinished() )
             return false;
         _musicTime = MathUtil::max( _musicTime, seconds );
         return true;
@@ -72,7 +73,8 @@ namespace sw
 
     bool RhythmGameModeComponent::pressLane( int32 lane )
     {
-        if ( isAcceptingInput() == false || lane < 0 || lane >= _pChart->getLaneCount() )
+        const bool bValidLane = isAcceptingInput() && 0 <= lane && lane < _pChart->getLaneCount();
+        if ( bValidLane == false )
             return false;
         _session.press( lane, _musicTime );
         return true;
@@ -80,7 +82,8 @@ namespace sw
 
     bool RhythmGameModeComponent::releaseLane( int32 lane )
     {
-        if ( isAcceptingInput() == false || lane < 0 || lane >= _pChart->getLaneCount() )
+        const bool bValidLane = isAcceptingInput() && 0 <= lane && lane < _pChart->getLaneCount();
+        if ( bValidLane == false )
             return false;
         _session.release( lane, _musicTime );
         return true;

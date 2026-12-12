@@ -53,8 +53,9 @@ namespace sw
         pManager->getTagIndex().findObjectsWithTags( _requiredTags, _listTagged );
         for ( const GameObject* pObject : _listTagged )
         {
-            const SceneComponent* pOther = pObject->getPrimarySceneComponent();
-            if ( pOther == nullptr || pObject->getObjectID() == selfID || pObject->isActiveInHierarchy() == false )
+            const SceneComponent* pOther       = pObject->getPrimarySceneComponent();
+            const bool            bOtherActive = pObject->getObjectID() != selfID && pObject->isActiveInHierarchy();
+            if ( pOther == nullptr || bOtherActive == false )
                 continue; // 꺼진 것(주운 열쇠 · 풀에 돌아간 것)은 앞에 서 있지 않다
             float3 offset = pOther->getWorldPosition() - center;
             if ( _bPlanar )

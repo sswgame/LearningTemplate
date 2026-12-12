@@ -745,7 +745,8 @@ namespace sw
             io.list( habitat._listTile, 4, [&]( int32& tileIndex )
             {
                 io.value( tileIndex );
-                if ( io.isWriting() || io.check( 0 <= tileIndex && tileIndex < tileCount ) == false )
+                const bool bTileInRange = 0 <= tileIndex && tileIndex < tileCount;
+                if ( io.isWriting() || io.check( bTileInRange ) == false )
                     return;
                 // 저장된 크기의 셀 번호 → 좌표 → 지금 셀 번호. 줄어든 마을 밖이면 서식지를 버리지 않고 거절한다.
                 const optional<int32> currentIndex = _topology.findIndex( savedTopology.toCell( tileIndex ) );
@@ -773,7 +774,8 @@ namespace sw
 
     bool CreatureTown::isEveryLinkValid() const
     {
-        if ( _pCatalog == nullptr && ( _listHabitat.empty() == false || _listCreature.empty() == false ) )
+        const bool bHasContent = _listHabitat.empty() == false || _listCreature.empty() == false;
+        if ( _pCatalog == nullptr && bHasContent )
             return false; // 카탈로그 없이는 서식지도 생물도 생기지 않는다(`refreshHabitats`, `attractVisitorsAt`)
 
         // 서식지: 카탈로그에 있고, 번호가 겹치지 않고, 셀은 한 서식지에만 속한다.

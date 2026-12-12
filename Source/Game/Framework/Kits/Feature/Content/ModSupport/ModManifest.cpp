@@ -48,8 +48,10 @@ namespace sw
              */
             [[nodiscard]] static bool validateOverridePath( string_view path, ValidationContext& context )
             {
-                const string normalized = AssetPaths::normalizeAssetID( path );
-                if ( normalized.empty() || normalized != path || path.find( '/' ) == string_view::npos || StringUtil::endsWith( path, "/" ) )
+                const string normalized       = AssetPaths::normalizeAssetID( path );
+                const bool   bNormalForm      = normalized.empty() == false && normalized == path;
+                const bool   bFileUnderDomain = path.find( '/' ) != string_view::npos && StringUtil::endsWith( path, "/" ) == false;
+                if ( bNormalForm == false || bFileUnderDomain == false )
                 {
                     context.addError( "ModManifest.BadOverride", "override '%#' is not an asset id in normal form (lowercase, '/', a file under a domain, no '..')", path );
                     return false;
@@ -75,8 +77,10 @@ namespace sw
         uint16 arrValue[3]{};
         for ( size_t index = 0; index < 3; ++index )
         {
-            int32 value = 0;
-            if ( listPart[index].empty() || StringUtil::parseInt( listPart[index], value ) == false || value < 0 || value > 65535 )
+            int32      value    = 0;
+            const bool bParsed  = listPart[index].empty() == false && StringUtil::parseInt( listPart[index], value );
+            const bool bInRange = bParsed && 0 <= value && value <= 65535;
+            if ( bInRange == false )
                 return false;
             arrValue[index] = static_cast<uint16>( value );
         }

@@ -153,9 +153,10 @@ namespace sw
 
     void AbilitySystemComponent::applyGameplayEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        if ( pManager == nullptr || target.isValid() == false || spec.isValid() == false )
+        const GameObject*        pOwner        = getOwner();
+        const GameObjectManager* pManager      = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const bool               bValidRequest = target.isValid() && spec.isValid();
+        if ( pManager == nullptr || bValidRequest == false )
             return;
         pManager->executeOrDeferPostTickOnScene( [target, spec]( GameObjectManager& sceneManager )
         {

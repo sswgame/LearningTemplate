@@ -165,7 +165,8 @@ namespace sw
                     ChunkView& view        = viewIt->second;
                     const bool bFirstBuild = view._builtRevision.has_value() == false;
                     const bool bUpToDate   = bFirstBuild == false && *view._builtRevision == pChunk->_revision;
-                    if ( bUpToDate || ( bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame ) )
+                    const bool bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
+                    if ( bUpToDate || bOverBudget )
                         continue;
                     view._builtRevision                   = pChunk->_revision;
                     VoxelChunkComponent* const pViewChunk = findChunk( manager, view );

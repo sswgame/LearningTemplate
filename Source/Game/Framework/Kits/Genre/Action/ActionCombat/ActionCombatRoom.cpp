@@ -48,7 +48,8 @@ namespace sw
                 for ( const MonsterShotDef& shot : def._listShot )
                 {
                     const ProjectileDef* pProjectile = pProjectiles->find( shot._projectileID );
-                    if ( pProjectile == nullptr || ( pProjectile->_lifetimeSeconds <= Duration::zero() && pProjectile->_range <= 0.0f ) )
+                    const bool           bEndless    = pProjectile != nullptr && pProjectile->_lifetimeSeconds <= Duration::zero() && pProjectile->_range <= 0.0f;
+                    if ( pProjectile == nullptr || bEndless )
                     {
                         SW_LOG_ERROR_ID( "ActionCombatRoom.ShotProjectileUnusable", "Monster '%#' shoots projectile '%#' that is not in the projectile catalog or has neither lifetime nor range - the action room does not spawn it",
                                          def._id, shot._projectileID.c_str() );
@@ -455,7 +456,9 @@ namespace sw
         {
             hashed_string monsterID = io.isWriting() ? _listMonsterDef[defIndex]._id : hashed_string{};
             io.value( monsterID );
-            if ( io.isReading() && ( io.isOk() == false || io.check( getOrCreateMonsterDef( monsterID ) == static_cast<int32>( defIndex ) ) == false ) )
+            if ( io.isReading() == false )
+                continue;
+            if ( io.isOk() == false || io.check( getOrCreateMonsterDef( monsterID ) == static_cast<int32>( defIndex ) ) == false )
                 return;
         }
 

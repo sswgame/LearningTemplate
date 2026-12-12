@@ -23,9 +23,10 @@ namespace sw
 
     void CityGameModeComponent::serializeGameState( StateIO& io )
     {
-        GameStateComponent* pState  = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
-        WalletComponent*    pWallet = io.isReading() ? findOnPlayerState<WalletComponent>() : nullptr;
-        if ( io.isReading() && io.check( pState != nullptr && pWallet != nullptr ) == false )
+        GameStateComponent* pState       = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
+        WalletComponent*    pWallet      = io.isReading() ? findOnPlayerState<WalletComponent>() : nullptr;
+        const bool          bStatesFound = pState != nullptr && pWallet != nullptr;
+        if ( io.isReading() && io.check( bStatesFound ) == false )
             return;
         io.header( kStateFormat ); // 배치를 마쳤는지는 상태 칸이다(`GameModeComponent::serializeState`)
         if ( io.isOk() == false )

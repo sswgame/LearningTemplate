@@ -52,7 +52,8 @@ namespace sw
             static optional<int32> computeChunkDeltaBits( const NetObjectState& netObject, uint64 baselineRevision )
             {
                 const size_t chunkCount = NetSnapshot::computeChunkCount( netObject._buffer.size() );
-                if ( baselineRevision < netObject._shapeRevision || netObject._listChunkRevision.size() != chunkCount || chunkCount == 0 )
+                const bool   bSameShape = baselineRevision >= netObject._shapeRevision && netObject._listChunkRevision.size() == chunkCount;
+                if ( bSameShape == false || chunkCount == 0 )
                     return nullopt;
                 size_t bits = chunkCount;
                 for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
@@ -287,7 +288,8 @@ namespace sw
             ownerState._buffer.clear();
         }
         outSnapshot._firstMissingInputTick = reader.readVarUint<uint32>();
-        if ( baselineCode != 0 && ( pBaseline == nullptr || pBaseline->_tick != baselineCode - 1u ) )
+        const bool bBaselineMissing        = pBaseline == nullptr || pBaseline->_tick != baselineCode - 1u;
+        if ( baselineCode != 0 && bBaselineMissing )
             return fail(); // 기준이 없으므로 서버가 곧 다른 기준으로 다시 보낸다
         // 기준에서 시작한다. 벡터 복사 대입은 이미 있는 원소에 대입하므로 @p outSnapshot 의 복제 객체 버퍼 용량을 재사용한다.
         if ( baselineCode != 0 )

@@ -330,8 +330,9 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::setAbilityEffectSlot( int32 entry, string_view attribute, string_view effectID )
     {
-        const bool bAbility = 0 <= entry && entry < static_cast<int32>( _listEntry.size() ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::Ability;
-        if ( bAbility == false || ( attribute != "cost" && attribute != "cooldown" ) )
+        const bool bAbility    = 0 <= entry && entry < static_cast<int32>( _listEntry.size() ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::Ability;
+        const bool bEffectSlot = attribute == "cost" || attribute == "cooldown";
+        if ( bAbility == false || bEffectSlot == false )
             return false;
         const bool bSet = _document.setCell( _listEntry[static_cast<size_t>( entry )]._element, attribute, effectID );
         rebuild();
@@ -340,9 +341,10 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::addSetMember( int32 entry, AbilityEntryKind memberKind, string_view id )
     {
-        const bool bSet    = 0 <= entry && entry < static_cast<int32>( _listEntry.size() ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::AbilitySet;
-        const bool bMember = memberKind == AbilityEntryKind::Ability || memberKind == AbilityEntryKind::Effect;
-        if ( bSet == false || bMember == false || id.empty() )
+        const bool bSet         = 0 <= entry && entry < static_cast<int32>( _listEntry.size() ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::AbilitySet;
+        const bool bMember      = memberKind == AbilityEntryKind::Ability || memberKind == AbilityEntryKind::Effect;
+        const bool bValidMember = bSet && bMember && id.empty() == false;
+        if ( bValidMember == false )
             return false;
         const bool bAdded = _document.addChild( _listEntry[static_cast<size_t>( entry )]._element, memberKind == AbilityEntryKind::Ability ? "Ability" : "Effect",
                                                 {

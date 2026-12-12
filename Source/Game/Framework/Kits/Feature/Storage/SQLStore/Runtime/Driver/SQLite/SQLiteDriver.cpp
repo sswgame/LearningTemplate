@@ -46,7 +46,8 @@ namespace sw
             static SQLResult toSQLResult( int32 code )
             {
                 // 고유 키 · 기본 키만 Constraint 다(`SQLResult::Constraint` · PostgreSQL 23505 와 같다). NOT NULL · CHECK · 외래 키는 다시 해도 같은 오류인데 Conflict 로 올라가 재시도를 돌게 했다.
-                if ( code == SQLITE_CONSTRAINT_UNIQUE || code == SQLITE_CONSTRAINT_PRIMARYKEY || code == SQLITE_CONSTRAINT_ROWID )
+                const bool bKeyConstraint = code == SQLITE_CONSTRAINT_UNIQUE || code == SQLITE_CONSTRAINT_PRIMARYKEY || code == SQLITE_CONSTRAINT_ROWID;
+                if ( bKeyConstraint )
                     return SQLResult::Constraint;
                 switch ( code & 0xFF ) // 확장 코드에서 기본 코드를 뽑는다
                 {

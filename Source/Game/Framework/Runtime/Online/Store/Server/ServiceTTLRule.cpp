@@ -288,7 +288,8 @@ namespace sw
             for ( const ServiceRecord& record : listTarget )
             {
                 UnixMilliseconds recordTime{};
-                if ( rule._pfnReadTime != nullptr && ( rule._pfnReadTime( record, recordTime ) == false || recordTime > cutoff ) )
+                const bool       bKept = rule._pfnReadTime != nullptr && ( rule._pfnReadTime( record, recordTime ) == false || recordTime > cutoff );
+                if ( bKept )
                     break; // 키 순서가 시각 순서다. 여기부터 남는다(읽지 못하는 것도 남긴다)
                 ++expiredCount;
             }

@@ -45,7 +45,8 @@ namespace sw::editor
         chain._name           = hashed_string( name );
         chain._listSourceBone = parseNames( sourceText );
         chain._listTargetBone = parseNames( targetText );
-        if ( canAddChain( listChain, chain._name ) == false || chain._listSourceBone.empty() || chain._listTargetBone.empty() )
+        const bool bHasBones  = chain._listSourceBone.empty() == false && chain._listTargetBone.empty() == false;
+        if ( canAddChain( listChain, chain._name ) == false || bHasBones == false )
             return false;
         outChain = std::move( chain );
         return true;

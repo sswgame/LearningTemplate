@@ -1274,15 +1274,18 @@ namespace sw
         {
             const bool bCompleted = generator._progress.isCompleted();
             completedCount += bCompleted ? 1 : 0;
-            if ( generator._bBlocked == SW_TRUE && ( _bGatesPowered == SW_FALSE || bCompleted ) )
+            const bool bBlockInvalid = _bGatesPowered == SW_FALSE || bCompleted;
+            if ( generator._bBlocked == SW_TRUE && bBlockInvalid )
                 return false;
         }
-        if ( completedCount != _completedGeneratorCount || ( completedCount >= rules._generatorsRequired && _bGatesPowered == SW_FALSE ) )
+        const bool bPowerMissing = completedCount >= rules._generatorsRequired && _bGatesPowered == SW_FALSE;
+        if ( completedCount != _completedGeneratorCount || bPowerMissing )
             return false;
 
         for ( const AsymmetricHorrorWindow& window : _listWindow )
         {
-            if ( window._blockedRemaining < 0.0f || window._chaseVaultCount < 0 || window._chaseVaultCount >= rules._window._blockCount )
+            const bool bVaultCountValid = 0 <= window._chaseVaultCount && window._chaseVaultCount < rules._window._blockCount;
+            if ( window._blockedRemaining < 0.0f || bVaultCountValid == false )
                 return false;
         }
         const bool bBreakingInvalid = _killer._breakingPallet >= 0 && _listPalletState[static_cast<size_t>( _killer._breakingPallet )] != PalletState::Dropped;
@@ -1320,10 +1323,11 @@ namespace sw
                     bBodyValid = healthMachine.isAlive();
                     break;
             }
-            const MatchParticipant* pEntry        = _match.findParticipant( survivor._participant );
-            const bool              bEntryInvalid = bStarted ? ( pEntry == nullptr || pEntry->_team != _survivorTeam ) : survivor._participant != constant::invalid_index::kInt32;
-            const bool              bCarryInvalid = ( survivor._state == SurvivorState::Carried ) != ( _killer._carrying == index );
-            if ( bBodyValid == false || bEntryInvalid || bCarryInvalid || survivor._hookStage > rules._hook._stages )
+            const MatchParticipant* pEntry           = _match.findParticipant( survivor._participant );
+            const bool              bEntryInvalid    = bStarted ? ( pEntry == nullptr || pEntry->_team != _survivorTeam ) : survivor._participant != constant::invalid_index::kInt32;
+            const bool              bCarryInvalid    = ( survivor._state == SurvivorState::Carried ) != ( _killer._carrying == index );
+            const bool              bSurvivorInvalid = bBodyValid == false || bEntryInvalid || bCarryInvalid || survivor._hookStage > rules._hook._stages;
+            if ( bSurvivorInvalid )
                 return false;
 
             const int32 target = survivor._activityTarget;
@@ -1371,7 +1375,8 @@ namespace sw
                 }
                 case SurvivorActivity::InLocker:
                 {
-                    if ( target < 0 || target >= static_cast<int32>( _listLocker.size() ) || _listLockerOccupant[static_cast<size_t>( target )] != index )
+                    const bool bInOwnLocker = 0 <= target && target < static_cast<int32>( _listLocker.size() ) && _listLockerOccupant[static_cast<size_t>( target )] == index;
+                    if ( bInOwnLocker == false )
                         return false;
                     break;
                 }

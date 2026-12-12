@@ -29,10 +29,11 @@ namespace sw
 
     void CreatureTownGameModeComponent::serializeGameState( StateIO& io )
     {
-        GameStateComponent*  pState      = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
-        ReputationComponent* pReputation = io.isReading() ? findOnPlayerState<ReputationComponent>() : nullptr;
-        QuestLogComponent*   pQuestLog   = io.isReading() ? findOnPlayerState<QuestLogComponent>() : nullptr;
-        if ( io.check( pState != nullptr && pReputation != nullptr && pQuestLog != nullptr ) == false )
+        GameStateComponent*  pState       = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
+        ReputationComponent* pReputation  = io.isReading() ? findOnPlayerState<ReputationComponent>() : nullptr;
+        QuestLogComponent*   pQuestLog    = io.isReading() ? findOnPlayerState<QuestLogComponent>() : nullptr;
+        const bool           bStatesFound = pState != nullptr && pReputation != nullptr && pQuestLog != nullptr;
+        if ( io.check( bStatesFound ) == false )
             return;
         io.header( kStateFormat );
         if ( io.isOk() == false )
@@ -74,7 +75,8 @@ namespace sw
             return false; // 까닭은 찾기가 남겼다
         QuestLogComponent*   pQuestLog   = PlayerComponentUtil::openOn<QuestLogComponent>( *pPlayerState, *_pQuestCatalog );
         ReputationComponent* pReputation = PlayerComponentUtil::openOn<ReputationComponent>( *pPlayerState, *_pFriendshipCatalog );
-        if ( pQuestLog == nullptr || pReputation == nullptr || initializeTown( _town, *pState, *pReputation, *pQuestLog ) == false )
+        const bool           bLogsOpened = pQuestLog != nullptr && pReputation != nullptr;
+        if ( bLogsOpened == false || initializeTown( _town, *pState, *pReputation, *pQuestLog ) == false )
             return false;
         // 업그레이드 오브젝트가 없거나 마을 밖이면 영영 사지 못한다. 데이터 오류라 판을 열 때 멈춘다.
         bool bUpgradeInTown = _upgradeHabitat.empty() || _listUpgradeObject.empty() == false;
@@ -107,10 +109,11 @@ namespace sw
     {
         const float32 deltaTime = frameTime.count();
         (void)deltaTime;
-        GameStateComponent* pState    = GameStateComponent::findOnOwner( *this );
-        QuestLogComponent*  pQuestLog = findOnPlayerState<QuestLogComponent>();
-        WalletComponent*    pWallet   = findOnPlayerState<WalletComponent>();
-        if ( pState == nullptr || pQuestLog == nullptr || pWallet == nullptr )
+        GameStateComponent* pState            = GameStateComponent::findOnOwner( *this );
+        QuestLogComponent*  pQuestLog         = findOnPlayerState<QuestLogComponent>();
+        WalletComponent*    pWallet           = findOnPlayerState<WalletComponent>();
+        const bool          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
+        if ( pState == nullptr || bPlayerStateFound == false )
             return;
         const WorldClock&   clock    = pState->getClock();
         const WeatherState* pWeather = pState->findWeather();

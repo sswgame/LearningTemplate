@@ -64,7 +64,8 @@ namespace sw
         }
         if ( _listPolicy.empty() == false && bAnyAutomatic == false )
             RespawnRulesInternal::appendError( errors, "every policy is requestOnly - nothing would ever be tried" );
-        if ( ( _penaltyCurrencyRatio > 0.0f || _penaltyCurrencyAmount > 0 ) && _penaltyCurrency.empty() )
+        const bool bCurrencyPenalty = _penaltyCurrencyRatio > 0.0f || _penaltyCurrencyAmount > 0;
+        if ( bCurrencyPenalty && _penaltyCurrency.empty() )
             RespawnRulesInternal::appendError( errors, "a currency penalty without penaltyCurrency" );
         return errors;
     }

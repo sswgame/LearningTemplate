@@ -113,11 +113,12 @@ namespace sw
         const bool bNothingToMeasure = _radius <= 0.0f || bSpentHere;
         if ( bNothingToMeasure )
             return;
-        const GameObject*     pOwner     = getOwner();
-        const GameObject*     pActivator = manager.resolveGameObject( _activator );
-        const SceneComponent* pSelf      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        const SceneComponent* pOther     = pActivator != nullptr ? pActivator->getPrimarySceneComponent() : nullptr;
-        if ( pSelf == nullptr || pOther == nullptr || pActivator->isActiveInHierarchy() == false )
+        const GameObject*     pOwner      = getOwner();
+        const GameObject*     pActivator  = manager.resolveGameObject( _activator );
+        const SceneComponent* pSelf       = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pOther      = pActivator != nullptr ? pActivator->getPrimarySceneComponent() : nullptr;
+        const bool            bBothPlaced = pSelf != nullptr && pOther != nullptr;
+        if ( bBothPlaced == false || pActivator->isActiveInHierarchy() == false )
         {
             _bActivatorInside = false; // 활성자가 사라졌거나 꺼졌다(파괴 · 로그아웃 · 비활성) — 나간 것이다. 다시 생겨 안이면 들어오는 순간이 된다
             return;
@@ -216,8 +217,9 @@ namespace sw
         if ( _radius > 0.0f && overlap._pOther->getHandle() == _activator )
             return;
         // 나타남의 진입을 받지 않는 볼륨 — 이 쌍의 다음 진입은 이탈 뒤에만 오므로(트리거 계약) 따로 기억할 것이 없다.
-        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
-        if ( _bIgnoreSpawnInside && pManager != nullptr && _spawnWindow.isOverlapSpawnEntry( *pManager, overlap ) )
+        const GameObjectManager* pManager     = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const bool               bChecksSpawn = _bIgnoreSpawnInside && pManager != nullptr;
+        if ( bChecksSpawn && _spawnWindow.isOverlapSpawnEntry( *pManager, overlap ) )
             return;
         (void)activate( overlap._pOther );
     }
@@ -238,7 +240,8 @@ namespace sw
             _bActivatorInside = false; // 컴포넌트를 끄고 켜도 위와 같다
             markAppeared();
         }
-        if ( ( propertyName == hashed_string( "_radius" ) || propertyName == hashed_string( "_cooldownSeconds" ) ) && hasBegunPlay() )
+        const bool bSubTickProperty = propertyName == hashed_string( "_radius" ) || propertyName == hashed_string( "_cooldownSeconds" );
+        if ( bSubTickProperty && hasBegunPlay() )
             refreshSubTicks();
         if ( propertyName == hashed_string( "_onEnter" ) )
             compileEnterActions();
@@ -255,7 +258,9 @@ namespace sw
     bool TriggerComponent::activate( const GameObject* pActivator )
     {
         // 진행 플래그가 없으면 한 번은 이 볼륨의 발동 수로, 있으면 그 플래그로 정한다(플레이어별 기록이면 활성자마다 따로).
-        if ( pActivator == nullptr || ( _bOnce && _progressFlag.isValid() == false && _fireCount > 0 ) || hasActivationAuthority() == false )
+        const bool bOnceSpent  = _bOnce && _progressFlag.isValid() == false && _fireCount > 0;
+        const bool bCannotFire = pActivator == nullptr || bOnceSpent;
+        if ( bCannotFire || hasActivationAuthority() == false )
             return false;
         if ( _bEnterActionsBroken || _cooldownLeft > 0.0f )
             return false;
@@ -264,7 +269,8 @@ namespace sw
         GameFlags* pFlags = _progressFlag.isValid() ? findProgressFlags( pActivator ) : nullptr;
         if ( _progressFlag.isValid() && pFlags == nullptr )
             return false; // 오류는 찾기가 남겼다 — 진행을 적을 곳이 없으면 일하지 않는다(볼륨의 발동 수로 대신하지 않는다)
-        if ( _bOnce && pFlags != nullptr && pFlags->hasFlag( _progressFlag ) )
+        const bool bAlreadyPassed = pFlags != nullptr && pFlags->hasFlag( _progressFlag );
+        if ( _bOnce && bAlreadyPassed )
             return false; // 이미 지난 진행(세이브에서 돌아온 플래그 · 같은 플래그의 다른 볼륨)
         if ( onVolumeActivated( *pActivator ) == false || runEnterActions( *pActivator ) == false )
             return false;

@@ -620,7 +620,8 @@ namespace sw
         outListUnitID.clear();
         const SRPGUnit* pUnit = findUnit( unitIndex );
         // 격파된 유닛을 개발하면 HP 가 가득 찬 채 죽어 있는 유닛이 된다.
-        if ( pUnit == nullptr || _pCatalog == nullptr || pUnit->_bAlive == SW_FALSE )
+        const bool bUnitKnown = pUnit != nullptr && _pCatalog != nullptr;
+        if ( bUnitKnown == false || pUnit->_bAlive == SW_FALSE )
             return;
         for ( const SRPGDevelopTarget& target : pUnit->_pDef->_listDevelop )
         {

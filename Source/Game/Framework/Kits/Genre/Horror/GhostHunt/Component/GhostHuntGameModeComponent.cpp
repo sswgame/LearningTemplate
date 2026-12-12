@@ -60,7 +60,9 @@ namespace sw
 
     bool GhostHuntGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _areaGraph, _pGraphAsset ) == false || acquireRequired( _lootCatalog, _pLoot ) == false )
+        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
+        const bool bDataLoaded    = bCatalogsBound && acquireRequired( _areaGraph, _pGraphAsset ) && acquireRequired( _lootCatalog, _pLoot );
+        if ( bDataLoaded == false )
             return false;
         const AreaDef* const pStart = _pGraphAsset->findArea( _startRoom );
         if ( pStart == nullptr )
@@ -350,8 +352,9 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 저택은 그래프 · 깃발 · 가방 · 지갑을 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 저택에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        const bool bBound = _pCatalog != nullptr && _pGraphAsset != nullptr && _pLoot != nullptr && _pItemCatalog != nullptr;
-        if ( io.isReading() && ( bBound == false || initializeMansion() == false ) )
+        const bool bBound         = _pCatalog != nullptr && _pGraphAsset != nullptr && _pLoot != nullptr && _pItemCatalog != nullptr;
+        const bool bRestoreFailed = io.isReading() && ( bBound == false || initializeMansion() == false );
+        if ( bRestoreFailed )
         {
             SW_LOG_ERROR_ID( "GhostHunt.StateNeedsCatalog", "Ghost hunt game mode: state read before the catalog and the area graph are bound - refused" );
             io.fail();

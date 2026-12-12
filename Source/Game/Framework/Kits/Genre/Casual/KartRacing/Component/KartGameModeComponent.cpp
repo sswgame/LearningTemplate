@@ -104,8 +104,9 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pTrackCatalog ) == false || acquireRequired( _vehicleSettings, _pVehicle ) == false )
             return false;
-        if ( _raceSettings._bItems &&
-             ( acquireRequired( _itemCatalog, _pRankTableCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireBoundCatalog( _pProjectileCatalog ) == false ) )
+        const bool bItemDataBound =
+            _raceSettings._bItems == false || ( acquireRequired( _itemCatalog, _pRankTableCatalog ) && acquireBoundCatalog( _pItemCatalog ) && acquireBoundCatalog( _pProjectileCatalog ) );
+        if ( bItemDataBound == false )
             return false;
         if ( initializeRace( _race ) == false )
             return false;

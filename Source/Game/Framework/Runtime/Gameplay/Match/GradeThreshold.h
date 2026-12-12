@@ -30,7 +30,8 @@ namespace sw
             const GradeThreshold* pBest = nullptr;
             for ( const GradeThreshold& threshold : listThreshold )
             {
-                if ( score + MathUtil::kLooseEpsilon >= threshold._min && ( pBest == nullptr || threshold._min > pBest->_min ) )
+                const bool bHigher = pBest == nullptr || threshold._min > pBest->_min;
+                if ( score + MathUtil::kLooseEpsilon >= threshold._min && bHigher )
                     pBest = &threshold;
             }
             return pBest;

@@ -80,7 +80,8 @@ namespace sw
             else if ( child.isNamed( "Mirror" ) )
             {
                 auto [params, bParamsRead] = reader.readProperties<BoneMirrorParams>( child );
-                if ( bParamsRead && params._left.empty() == false && params._right.empty() == false )
+                const bool bBothNamed      = params._left.empty() == false && params._right.empty() == false;
+                if ( bParamsRead && bBothNamed )
                     addMirrorPair( params._left, params._right );
             }
             else

@@ -247,7 +247,8 @@ namespace sw::editor
 
     void AbilityCatalogPanel::drawCatalogList()
     {
-        if ( hasFile() == false || isDocumentLoadFailed() || _model.getDocument().isParsed() == false )
+        const bool bFileLoaded = hasFile() && isDocumentLoadFailed() == false;
+        if ( bFileLoaded == false || _model.getDocument().isParsed() == false )
             return; // 항목이 없다 — 까닭은 오른쪽 편집이 보인다
         using Internal                           = AbilityCatalogPanelInternal;
         const vector<AbilityCatalogEntry>& list  = _model.getEntries();
@@ -264,8 +265,9 @@ namespace sw::editor
                 ImGui::SeparatorText( LocalizedText::findEnum( kind ) );
                 for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( list.size() ); ++entryIndex )
                 {
-                    const AbilityCatalogEntry& entry = list[static_cast<size_t>( entryIndex )];
-                    if ( entry._kind != kind || ( _filter.empty() == false && StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ) == false ) )
+                    const AbilityCatalogEntry& entry        = list[static_cast<size_t>( entryIndex )];
+                    const bool                 bFilteredOut = _filter.empty() == false && StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ) == false;
+                    if ( entry._kind != kind || bFilteredOut )
                         continue;
                     bool bIssue = false;
                     for ( const AbilityCatalogIssue& issue : _model.getIssues() )

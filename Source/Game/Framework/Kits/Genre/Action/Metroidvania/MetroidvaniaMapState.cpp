@@ -217,7 +217,8 @@ namespace sw
         {
             io.check( _pCatalog->findPickup( id ) != nullptr );
         }
-        if ( io.check( VectorUtil::findDuplicate( _listRegionMap ) == nullptr && VectorUtil::findDuplicate( _listSite ) == nullptr && VectorUtil::findDuplicate( _listPickup ) == nullptr ) )
+        const bool bAllUnique = VectorUtil::findDuplicate( _listRegionMap ) == nullptr && VectorUtil::findDuplicate( _listSite ) == nullptr && VectorUtil::findDuplicate( _listPickup ) == nullptr;
+        if ( io.check( bAllUnique ) )
         {
             // `restoreSaveState` 는 목록을 비우고 다시 채운다 — 읽은 목록의 사본을 넘긴다
             const vector<hashed_string> listRegionMap = _listRegionMap;

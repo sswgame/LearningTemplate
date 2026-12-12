@@ -58,7 +58,8 @@ namespace sw
                     arch >> value._amount;
                     pending._result._listValue.push_back( std::move( value ) );
                 }
-                if ( arch.isError() || scene.has_value() == false || scene->_path.empty() )
+                const bool bSceneRead = scene.has_value() && scene->_path.empty() == false;
+                if ( arch.isError() || bSceneRead == false )
                     return nullopt;
                 pending._scenePath = scene->_path;
                 return pending;
@@ -104,15 +105,18 @@ namespace sw
                 if ( kind == MinigameReturnPoint{ MinigameSubLevelReturn{} }.index() )
                 {
                     const string subLevelName = arch.readString();
-                    if ( arch.isError() || scenePath.empty() || subLevelName.empty() )
+                    const bool   bNamesRead   = scenePath.empty() == false && subLevelName.empty() == false;
+                    if ( arch.isError() || bNamesRead == false )
                         return nullopt;
                     return MinigameReturnPoint{
                         MinigameSubLevelReturn{ scenePath, hashed_string( subLevelName ) }
                     };
                 }
                 MinigameSuspendedScene suspended;
-                suspended._scenePath = scenePath;
-                if ( arch.readSection( suspended._saveSnapshot ) == false || arch.isError() || scenePath.empty() || suspended._saveSnapshot.empty() )
+                suspended._scenePath       = scenePath;
+                const bool bSnapshotRead   = arch.readSection( suspended._saveSnapshot ) && arch.isError() == false;
+                const bool bSuspendedValid = bSnapshotRead && scenePath.empty() == false && suspended._saveSnapshot.empty() == false;
+                if ( bSuspendedValid == false )
                     return nullopt;
                 if ( GameStateSnapshot::upgradeEnvelope( suspended._saveSnapshot ) == false )
                     return nullopt; // 까닭은 판 올림이 남겼다
@@ -181,8 +185,9 @@ namespace sw
                     break;
                 state._listResult.push_back( std::move( *pending ) );
             }
-            const bool bRead = arch.isError() == false && listFrame.size() == count && state._listResult.size() == resultCount && arch.getRemainingBytes() == 0;
-            if ( bRead == false || ( count == 0 && resultCount == 0 ) )
+            const bool bRead       = arch.isError() == false && listFrame.size() == count && state._listResult.size() == resultCount && arch.getRemainingBytes() == 0;
+            const bool bEmptyState = count == 0 && resultCount == 0;
+            if ( bRead == false || bEmptyState )
             {
                 SW_LOG_ERROR_ID( "MinigameStack.SaveStateNotRead", "The minigames this save was made in could not be read (%# of %# frames) - the save is not used",
                                  static_cast<uint32>( listFrame.size() ), count );

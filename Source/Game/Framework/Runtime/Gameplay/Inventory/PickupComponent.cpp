@@ -61,7 +61,8 @@ namespace sw
     {
         io.reflected( *this );
         io.end();
-        if ( io.isReading() && io.isOk() && _item.isEmpty() == false )
+        const bool bReadOk = io.isReading() && io.isOk();
+        if ( bReadOk && _item.isEmpty() == false )
             setItem( _item ); // 빈 조각은 시작 전이다 — 씬 데이터(id · 수)를 그대로 두고 `onBeginPlay` 가 세운다
     }
 

@@ -86,7 +86,8 @@ namespace sw
         vector<string> listName;
         StringUtil::forEachToken( names, ", ", [&]( string_view token )
         { listName.push_back( string( token ) ); } );
-        if ( listName.empty() || listName.size() > InputCommandInternal::kMaxButtonCount || VectorUtil::findDuplicate( listName ) != nullptr )
+        const bool bBadCount = listName.empty() || listName.size() > InputCommandInternal::kMaxButtonCount;
+        if ( bBadCount || VectorUtil::findDuplicate( listName ) != nullptr )
             return false;
         _listButtonName = std::move( listName );
         return true;
@@ -307,9 +308,10 @@ namespace sw
             if ( command._priority != pBest->_priority )
                 continue;
             // 같은 우선도 — 단계가 많은 것, 단계 수도 같으면 방향 · 버튼을 더 많이 적은 것("d/f+1" 이 "1" 을 이긴다).
-            const size_t stepCount = command._listStep.size();
-            const size_t bestCount = pBest->_listStep.size();
-            if ( stepCount > bestCount || ( stepCount == bestCount && InputCommandInternal::computeSpecificity( command ) > InputCommandInternal::computeSpecificity( *pBest ) ) )
+            const size_t stepCount     = command._listStep.size();
+            const size_t bestCount     = pBest->_listStep.size();
+            const bool   bMoreSpecific = stepCount == bestCount && InputCommandInternal::computeSpecificity( command ) > InputCommandInternal::computeSpecificity( *pBest );
+            if ( stepCount > bestCount || bMoreSpecific )
                 pBest = &command;
         }
         return pBest;

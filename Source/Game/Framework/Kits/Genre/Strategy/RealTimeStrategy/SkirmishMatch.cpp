@@ -133,7 +133,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "SkirmishMatch.MapLayoutPlacesBut", "[Skirmish] the map places '%#' but the unit catalog has no such unit - the match cannot start", placement._unitID.c_str() );
                 bValid = false;
             }
-            if ( placement._owner != RTSSimulation::kNoOwner && ( placement._owner < 0 || placement._owner >= playerCount ) )
+            const bool bOwnerInRange = 0 <= placement._owner && placement._owner < playerCount;
+            if ( placement._owner != RTSSimulation::kNoOwner && bOwnerInRange == false )
             {
                 SW_LOG_ERROR_ID( "SkirmishMatch.MapOwnerUnknown", "[Skirmish] the map places '%#' for player %# but has %# players - the match cannot start", placement._unitID.c_str(), placement._owner, playerCount );
                 bValid = false;
