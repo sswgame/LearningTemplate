@@ -16,6 +16,16 @@
 
 namespace
 {
+    /** @brief 열쇠 없이 칸에 바로 쓰는 `storeBits( bits )` 를 밖에서 부를 수 있는지 봅니다(접근 검사도 대입 실패로 친다). */
+    template <typename TStorage, typename = void>
+    struct HasOpenStoreBits : std::false_type
+    {
+    };
+    template <typename TStorage>
+    struct HasOpenStoreBits<TStorage, std::void_t<decltype( std::declval<TStorage&>().storeBits( std::declval<int32>() ) )>> : std::true_type
+    {
+    };
+
     /**
      * @brief 지역 `GlobalVariableManager` 하나에 네 종류(불리언 · 정수 · 실수 · 문자열) 변수를 등록한 테스트 바탕입니다.
      * @details 프로세스의 매니저(Engine 이 든다)를 쓰지 않으므로 테스트끼리 값을 나누지 않습니다. 정의 매크로가 정적 등록자를 거쳐 기동 때
@@ -628,6 +638,10 @@ SW_TEST_CASE( GlobalVariableTest, DeclaredRangeRejectsOutsideValuesAtEveryInput 
 static_assert( std::is_assignable_v<sw::GlobalRangedValue<int32>&, int32> == false, "a ranged global variable must not take a plain assignment" );
 static_assert( std::is_assignable_v<sw::GlobalRangedValue<float32>&, float32> == false, "a ranged global variable must not take a plain assignment" );
 static_assert( std::is_assignable_v<sw::GlobalValue<int32>&, int32>, "an unranged global variable keeps its assignment" );
+// 칸 바탕의 열쇠 없는 쓰기가 열려 있으면 `gv_x.storeBits( v )` 가 `trySet` 의 범위 검사를 비켜 간다. 쓰기 열쇠는 관리자 .cpp 만 낸다.
+static_assert( HasOpenStoreBits<sw::GlobalRangedValue<int32>>::value == false, "a ranged global variable must not take a key-less store" );
+static_assert( HasOpenStoreBits<sw::GlobalValueStorage<int32>>::value == false, "the storage base must not take a key-less store" );
+static_assert( std::is_constructible_v<sw::GlobalValueStoreKey> == false, "only the manager issues the store key" );
 
 /**
  * @brief 코드가 범위 변수에 쓰는 길(`trySet`)은 범위 밖 값과 NaN 을 거절하고 값을 그대로 둔다. 양 끝 값은 받고, 등록한 정보도 칸의 범위를 읽는다

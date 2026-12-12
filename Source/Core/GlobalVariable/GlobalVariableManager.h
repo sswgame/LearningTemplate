@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -263,21 +264,35 @@ namespace sw
     };
 
     /**
+     * @brief 관리자(.cpp)가 칸에 값을 바로 쓸 때 내는 열쇠입니다. 관리자는 범위(`GlobalVariableInfo::_range`)를 본 뒤에만 쓴다.
+     * @details 열쇠 없이 쓰는 공개 함수가 있으면 `gv_x.storeBits( v )` 가 범위 변수(`GlobalRangedValue`)의 `trySet` 을 비켜 간다. 열쇠는 관리자 .cpp 의 `KeyIssuer` 한 줄만 낸다.
+     */
+    class GlobalValueStoreKey final : public PassKey
+    {
+        friend class KeyIssuer<GlobalValueStoreKey>;
+
+        GlobalValueStoreKey() {} // NOLINT(modernize-use-equals-default): 사용자 제공 생성자라야 C++17 집합체가 아니다. 집합체면 아무나 `{}` 로 만든다
+    };
+
+    /**
      * @brief 값 전역 변수의 저장 칸 바탕입니다. 관리자(.cpp)는 C++ 형식을 모른 채 이 형식으로만 읽고 쓴다(enum 은 크기별 정수 칸).
      * @details 순서 없는(relaxed) 원자 읽기 · 쓰기다. 변수끼리 순서를 맞출 일이 없고, 4 바이트 relaxed 읽기는 보통 읽기와 같은 명령이다.
+     *          쓰기는 파생 형식(대입 · `trySet`)과 열쇠를 든 관리자만 한다.
      */
     template <typename TBits>
     class GlobalValueStorage
     {
     public:
         [[nodiscard]] TBits loadBits() const { return _bits.load( std::memory_order_relaxed ); }
-        void                storeBits( TBits bits ) { _bits.store( bits, std::memory_order_relaxed ); }
+        /** @brief 관리자의 쓰기입니다. 범위는 부른 쪽이 이미 봤다. */
+        void storeBits( const GlobalValueStoreKey& /*key*/, TBits bits ) { storeBits( bits ); }
 
     protected:
         explicit GlobalValueStorage( TBits bits )
             : _bits{ bits }
         {
         }
+        void storeBits( TBits bits ) { _bits.store( bits, std::memory_order_relaxed ); }
 
     private:
         atomic<TBits> _bits;
