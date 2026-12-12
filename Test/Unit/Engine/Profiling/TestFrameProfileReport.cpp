@@ -29,12 +29,22 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     scope._avgMicro         = 16000;
     scope._callsPerFrameX10 = 10;
     report._listScope.push_back( scope );
+    report._p95FrameMicro = 16650;
+    FrameProfileMemoryTag tag;
+    tag._name        = "Texture";
+    tag._peakBytes   = 300000000;
+    tag._budgetBytes = 1073741824;
+    report._listMemoryTag.push_back( tag );
 
     const AbsolutePath path = test::makeScratchPath( "report.profile.json" );
     SW_REQUIRE_TRUE( report.saveToFile( path ) );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "\"_allocationsPerFrameX10\"" ) != string::npos );
+    // 부하 예산 비교기(Scripts/verify/load_budget.py)가 이 칸 이름으로 읽는다.
+    SW_EXPECT_TRUE( text.find( "\"_p95FrameMicro\"" ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "\"_listMemoryTag\"" ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "\"_peakBytes\"" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "\"_schemaVersion\"" ) != string::npos );
 
     FrameProfileReport read;
@@ -48,4 +58,9 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listScope.size() );
     SW_EXPECT_EQUAL( string( "GT.Frame" ), read._listScope[0]._name );
     SW_EXPECT_EQUAL( int64( 16000 ), read._listScope[0]._avgMicro );
+    SW_EXPECT_EQUAL( int64( 16650 ), read._p95FrameMicro );
+    SW_REQUIRE_EQUAL( size_t( 1 ), read._listMemoryTag.size() );
+    SW_EXPECT_EQUAL( string( "Texture" ), read._listMemoryTag[0]._name );
+    SW_EXPECT_EQUAL( int64( 300000000 ), read._listMemoryTag[0]._peakBytes );
+    SW_EXPECT_EQUAL( int64( 1073741824 ), read._listMemoryTag[0]._budgetBytes );
 }

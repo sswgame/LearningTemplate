@@ -6,6 +6,7 @@
 
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
+#include "Core/Algorithm/SampleStatistics.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/string.h"
@@ -36,6 +37,24 @@ namespace sw
 {
     namespace
     {
+        /** @brief 프레임 간격 히스토그램(칸 너비 `FrameProfileSessionSubsystem::kPacingBinMicro`)에서 백분위를 읽습니다. */
+        struct FramePacingInternal
+        {
+            /** @brief 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
+            static int64 findBinMiddleMicro( const uint32* pArrBin, uint32 binCount, uint64 rank )
+            {
+                uint64 seen     = 0;
+                uint32 binIndex = 0;
+                for ( ; binIndex < binCount; ++binIndex )
+                {
+                    seen += pArrBin[binIndex];
+                    if ( seen >= rank )
+                        break;
+                }
+                return static_cast<int64>( binIndex ) * FrameProfileSessionSubsystem::kPacingBinMicro + FrameProfileSessionSubsystem::kPacingBinMicro / 2;
+            }
+        };
+
         /** @brief 캐시 계측(`CacheStats`) 보고입니다 — 측정 창 보고만 쓴다(개발 도구 전용이라 배포 엔진에 두지 않는다). */
         struct CacheStatsReportInternal
         {
@@ -343,6 +362,7 @@ namespace sw
         report._pacingMedianMicro                       = pacing._medianMicro;
         report._pacingOverOneAndHalf                    = pacing._overOneAndHalfMedian;
         report._pacingOverTwoAndHalf                    = pacing._overTwoAndHalfMedian;
+        report._p95FrameMicro                           = pacing._p95Micro;
         const MemoryProfiler* const pMemory             = MemoryProfiler::getActive();
         const bool                  bAllocationsTracked = _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr;
         if ( bAllocationsTracked && frames > 0 )
@@ -351,6 +371,18 @@ namespace sw
             report._allocationCount        = static_cast<int64>( allocationCount );
             report._allocationsPerFrameX10 = static_cast<int64>( ( allocationCount * 10 ) / frames );
             report._allocationTracked      = 1;
+            // 모든 태그를 쓴다. 비교기(`load-budget`)는 엔진 설정 `_memoryBudget` 의 범주를 칸 이름으로 찾고, 행이 없으면 결함으로 진다.
+            // 최고치 0 인 태그(편집기 시나리오의 Navigation 등)를 거르면 예산이 아직 걸리지 않은 호스트에서 그 행이 빠진다.
+            for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
+            {
+                const MemoryTag          tag   = static_cast<MemoryTag>( tagIndex );
+                const MemoryProfileStats stats = pMemory->getStats( tag );
+                FrameProfileMemoryTag    row{};
+                row._name        = getMemoryTagName( tag );
+                row._peakBytes   = static_cast<int64>( stats._peakAllocatedBytes );
+                row._budgetBytes = static_cast<int64>( stats._budgetBytes );
+                report._listMemoryTag.push_back( std::move( row ) );
+            }
         }
         profiler.collectScopeSummaries( report._listScope );
     }
@@ -398,17 +430,9 @@ namespace sw
         if ( total == 0 )
             return pacing;
 
-        // 중앙값이 든 칸 — 누적이 (n + 1) / 2 에 처음 닿는 칸
-        const uint64 medianRank = ( total + 1 ) / 2;
-        uint64       seen       = 0;
-        uint32       medianBin  = 0;
-        for ( ; medianBin < binCount; ++medianBin )
-        {
-            seen += pArrBin[medianBin];
-            if ( seen >= medianRank )
-                break;
-        }
-        pacing._medianMicro = static_cast<int64>( medianBin ) * kPacingBinMicro + kPacingBinMicro / 2;
+        // 순위는 다른 프레임 통계와 같은 최근접 순위다(`SampleStatistics`).
+        pacing._medianMicro = FramePacingInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentMedian ) );
+        pacing._p95Micro    = FramePacingInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentHigh ) );
 
         // 칸 아래 끝이 문턱 이상인 칸만 센다 — 문턱이 걸친 칸을 빼서 놓침을 부풀리지 않는다.
         const int64 oneAndHalf = pacing._medianMicro * 3 / 2;

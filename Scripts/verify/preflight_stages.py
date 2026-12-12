@@ -21,6 +21,7 @@ from verify.changed_tests import ChangedRow, ChangedRun, collect_pending_paths, 
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
+from verify.load_budget import OVER_BUDGET_LINE
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
 from verify.sanitizer_scope import SanitizerPlan
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
@@ -32,6 +33,8 @@ MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tidy.py 끝의 요약 줄
 TIDY_RESULT = "TIDY_RESULT="   # 떼어 낸 tidy 가 제 로그 끝에 덧붙이는 결과 줄
+LOAD_REPEAT_COUNT = 2                # 예산을 넘은 부하 시나리오를 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
+LOAD_BUDGET_TAIL_LINES = 30
 
 
 # ------------------------------------------------------------------------------
@@ -447,6 +450,47 @@ class GpuReleaseStage(Stage):
             raise StageFailedError(f"{RELEASE.preset} ctest")
 
 
+class LoadStage(Stage):
+    """부하 측정 시나리오(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. 시나리오는 값만 기록하고(`profile.report.json`), 판정은
+    `load-budget check` 가 예산 표(Config/Dev/LoadBudgets.json)와 비율로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
+    예산을 넘은 시나리오만 두 번 더 돌려 세 보고의 중앙값으로 다시 본다(한 번의 흔들림으로 지지 않게, docs/agents/Testing.md). 표 · 보고 결함(빈 예산 · 표에 없는
+    시나리오 · 조건 다름)은 다시 돌려도 같아 곧바로 진다."""
+
+    name = "load"
+    time_limit = "_preflightLoadSeconds"
+    last_start = "load"
+    record = "load"
+    inputs = (RELEASE,)
+    log = "build/verify.loadbudget.log"   # ctest 항목 실패는 run_tests 가 제 로그로 적는다. 단계 줄은 예산 판정에만 남는다
+    marker = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.load.log.start"   # run_tests(…, "load") 의 시작 표지. 다시 돈 보고도 이 뒤라 중앙값에 함께 든다
+
+    def run(self, shell: StageContext) -> None:
+        if not shell.run_tests(RELEASE.preset, "load", "-L", "^load$"):
+            raise StageFailedError(f"{RELEASE.preset} ctest load")
+        list_regressed = self._validate_budget(shell)
+        if not list_regressed:
+            return
+        shell.write_line(f"[load] 예산을 넘은 {len(list_regressed)} 개를 {LOAD_REPEAT_COUNT} 번 더 돌려 중앙값으로 다시 본다: {' '.join(list_regressed)}")
+        rerun = rf"\.load\.({'|'.join(re.escape(stem) for stem in list_regressed)})$"
+        if not shell.run_tests(RELEASE.preset, "load.rerun", "-L", "^load$", "-R", rerun, "--repeat", f"until-fail:{LOAD_REPEAT_COUNT}"):
+            raise StageFailedError(f"{RELEASE.preset} ctest load.rerun")
+        if self._validate_budget(shell):
+            raise StageFailedError(f"부하 예산 퇴행 - {self.log}")
+
+    def _validate_budget(self, shell: StageContext) -> list[str]:
+        """`load-budget check` — 통과면 빈 목록, 퇴행이면 다시 돌릴 파일 줄기(끝 줄 LOAD_OVER_BUDGET=). 줄기 없이 지면 표 · 보고 결함이라 여기서 진다."""
+        shell.announce("load budget")
+        code = shell.run([*SCRIPTS, "load-budget", "check", "--since", self.marker], self.log)   # 보고를 읽는 프리셋은 명령의 기본값(Release)과 같다
+        shell.show_tail(self.log, LOAD_BUDGET_TAIL_LINES)
+        shell.write_line(f"load-budget exit={code}")
+        if code == 0:
+            return []
+        list_stem = next((line[len(OVER_BUDGET_LINE):].split() for line in reversed(read_lines(shell.root / self.log)) if line.startswith(OVER_BUDGET_LINE)), [])
+        if not list_stem:
+            raise StageFailedError(f"부하 예산 표 · 보고 결함 - {self.log}")
+        return list_stem
+
+
 class FlakyStage(Stage):
     """흔들림 판정 — 최근 검증 커밋에서 같은 커밋에 통과 · 실패가 함께 있는 (테스트, 백엔드)가 격리 표 밖에서 문턱(Verify.json)을 넘으면 진다. 끝 줄 FLAKY=."""
 
@@ -477,26 +521,6 @@ class TreeStage(Stage):
         if list_change:
             shell.write_line("\n".join(list_change[:MAX_TREE_LINES]))
             raise StageFailedError("검증 중에 추적 파일이 바뀌었다(빌드 · 테스트가 소스 트리를 고쳤다)")
-
-
-class LoadStage(Stage):
-    """부하 측정 시나리오(16 개 약 6 분) — 묶음마다가 아니라 Linux 와 함께 모아서 돈다. 측정은 조절 값 · 퇴행 확인만이라 WINDOWS_OK 를 막지 않는다(VERIFIED 는 막는다).
-    바뀐 부하 시나리오는 changed 가 그대로 돈다."""
-
-    name = "load"
-    time_limit = "_preflightLoadSeconds"
-    last_start = "linux"
-    runs_with = "linux"
-    runs_built = (RELEASE,)   # WINDOWS_OK 뒤라 다시 짓지 않는다 — 앞 단계가 이 커밋으로 지은 Release 를 그대로 돈다
-    blocks_push = False
-    log = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.load.log"
-
-    def run(self, shell: StageContext) -> None:
-        if not shell.run_tests(RELEASE.preset, "load", "-L", "^load$"):
-            raise StageFailedError("load")
-
-    def make_failure(self, reason: str, sha: str) -> str:
-        return f"LOAD_FAILED sha={sha} - {self.log}"
 
 
 class LinuxStage(Stage):

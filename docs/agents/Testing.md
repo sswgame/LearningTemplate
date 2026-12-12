@@ -22,4 +22,4 @@
 - 에디터 UI 는 화소 골든을 두지 않는다(폰트 · DPI 가 머신마다 다르다). 같은 머신에서 PNG 를 읽는다.
 - 그림을 바꾸는 변경은 `<ExpectImagesDiffer>`, 기능 없는 백엔드는 `<SkipUnless watch="…">`.
 - 감시 값 · 로그 id · 리플렉션 컴포넌트 · 개발 명령 참조는 린트 `feature-refs` 가 본다(`Config/Rules/Lint/FeatureRefs.json`).
-- 측정 장치를 두는 시나리오는 판정 없이 값만 기록하고 문턱은 통합이 정한다.
+- 측정 장치를 두는 시나리오는 판정 없이 값만 기록하고 문턱은 통합이 정한다. 부하 시나리오(`<Load>`)의 문턱은 `Config/Dev/LoadBudgets.json` 이다. 통합이 `py -3 -m Scripts load-budget fill` 로 여러 번 돌린 중앙값을 채우고, 묶음 검증의 load 단계가 예산 대비 비율로 판정한다(넘으면 두 번 더 돌려 중앙값으로 다시 본다). 부하 시나리오를 더하거나 지우면 표 줄도 함께 고친다.

@@ -6,7 +6,7 @@
   ② 20×20×20 트리: 루트(NavMeshModifierComponent 표지) 아래 마디(TagComponent 표지) 아래 잎(큐브)을 만들고 잎 · 마디 · 루트를 차례로 19 번씩 복제한다(복제는 하위를 함께 옮긴다).
      표지 컴포넌트는 층마다 select.type 으로 그 층만 고르려는 것이다(편집기에서는 아무 일도 하지 않는다).
   모양마다 아무것도 안 하는 프레임(계층 정지) · Ctrl+A(전체 선택) 뒤 프레임을 두고, 값은 <Record>(행 다시 짓기 수 · 오브젝트 수 · 선택 수)로 남긴다. 측정 창(<Load>)은 마지막 모양(트리)의 프레임이다.
-  판정은 기능만이다 — 행 수 · 선택 수. 프레임 시간은 흔들려 판정하지 않는다.
+  시나리오의 판정은 기능만이다(행 수 · 선택 수). 측정 창의 p95 · 메모리는 묶음 검증의 load 단계가 예산(Config/Dev/LoadBudgets.json) 대비 비율로 본다.
   측정 창이 끝내므로 <Pass/> 가 없다. 하위 폴더라 편집기 체인(Scenario.editor)이 줍지 않고 따로 혼자 도는 항목이다.
   실행: ctest -L load (항목 Scenario.engine.editor.load.hierarchy8000) · App -EnableEditor -gv_traceSlowTickMs=100 -scenario=engine/automation/editor/load/hierarchy8000.scenario.xml -unattended
 -->

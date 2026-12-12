@@ -1,0 +1,28 @@
+{
+    "_comment": "부하 시나리오(ctest 라벨 load, Content 의 `automation/load/` · `automation/editor/load/`)의 예산 표. 묶음 검증의 load 단계가 `py -3 -m Scripts load-budget check` 로 각 실행의 profile.report.json 과 견준다(Scripts/verify/load_budget.py). _scenarios: 시나리오 이름(`<Scenario name>`) → p95 프레임 시간(ms)과 메모리 태그 최고치(MB, 태그는 Config/Engine/EngineConfig.json 의 `_memoryBudget` 과 같은 목록). 값은 통합이 이 기계에서 `py -3 -m Scripts load-budget fill` 로 _fillRuns 번 돌린 중앙값이고 손으로 고치지 않는다. 값이 비었거나 시나리오가 표에 없으면 load 단계가 진다. _measuredOn: 값을 잰 (빌드, 플랫폼, RHI) — 다른 조건의 보고와는 견주지 않는다. _regressionRatio: 예산 대비 이 비율을 넘으면 퇴행(넘은 시나리오만 두 번 더 돌려 세 번의 중앙값으로 다시 본다). _minFrameMilliseconds · _minMegabytes: 작은 값의 흔들림을 덮는 절대 여유(허용 = max(예산 × (1 + 비율), 예산 + 여유)).",
+    "_regressionRatio": 0.1,
+    "_minFrameMilliseconds": 0.5,
+    "_minMegabytes": 2.0,
+    "_fillRuns": 3,
+    "_measuredOn": null,
+    "_scenarios": {
+        "editor.load.hierarchy8000": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "editor.load.startuptime": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.appearancechurn": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.benchmark": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.charactermove": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.characters": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.housingbulk": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.instancechurn": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.locomotion2d": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.materialinstances": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.materialparams": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.materialpermutation": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.materialswap": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.navcrowd": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.navpathbudget": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.starskirmish_aiskirmish": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.streamingcells": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
+        "game.testbed.load.townsfolk": {"_p95FrameMilliseconds": null, "_peakMegabytes": null}
+    }
+}

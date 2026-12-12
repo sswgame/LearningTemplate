@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="cac8c7ed3da32ed6f8b5b4b18b3ec54d"?>
+<!--
+  부하 시나리오이자 내장 벤치마크(timedemo)의 본. 씬이 서면 120 프레임의 벽시계 프레임 시간을 재서 산출물 폴더에 bench.json(프레임 수 · 평균 · 최소 · 최대 · p50 · p95 · p99 · 평균 fps)을 쓴다.
+  측정 창(<Load>)의 profile.report.json 은 묶음 검증의 load 단계가 예산(Config/Dev/LoadBudgets.json)과 견준다. 측정 창이 끝내므로 <Pass/> 가 없다.
+  카메라 경로가 필요하면 시퀀스를 붙인 오브젝트를 두고 <PlaySequence object="…"/> 와 <WaitSequence object="…"/> 사이를 잰다.
+  실행: ctest -L load (항목 Scenario.testbed.load.benchmark) · App -scenario=game/testbed/automation/load/benchmark.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.load.benchmark" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>
+	<Load durationSeconds="10"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="120" render="true"/>
+	<EndFrameStats file="bench.json"/>
+</Scenario>

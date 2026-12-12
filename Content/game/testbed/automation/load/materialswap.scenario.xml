@@ -7,7 +7,7 @@
   감시 값: GT.GPUScene.build.patchEnter · patchLeave(바뀐 칸 수), GT.GPUScene.build.patchNewBatch(새 키를 끝에 붙인 배치 수),
            GT.GPUScene.build.partition(다시 나누기 — 드물어야 한다), GT.GPUScene.build 시간, 프레임 시간.
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인이 줍지 않는다.
-  실행: ctest -L load (항목 Scenario.hub.load.materialswap)
+  실행: ctest -L load (항목 Scenario.testbed.load.materialswap)
 -->
 <Scenario name="game.testbed.load.materialswap" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestMeshes" value="512"/>

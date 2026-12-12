@@ -60,6 +60,7 @@ namespace sw
         struct FramePacing
         {
             int64  _medianMicro{ 0 };          ///< 중앙 간격(그 칸의 가운데 값). 프레임이 없으면 0
+            int64  _p95Micro{ 0 };             ///< p95 간격(그 칸의 가운데 값). 부하 예산(`Config/Dev/LoadBudgets.json`)이 보는 프레임 시간이다. 프레임이 없으면 0
             uint32 _overOneAndHalfMedian{ 0 }; ///< 칸 아래 끝이 중앙 간격의 1.5 배 이상인 프레임 수
             uint32 _overTwoAndHalfMedian{ 0 }; ///< 칸 아래 끝이 중앙 간격의 2.5 배 이상인 프레임 수
         };
@@ -96,7 +97,7 @@ namespace sw
          *          시간으로 끊습니다(`-gv_profileSeconds`).
          */
         static bool isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget );
-        /** @brief 간격 히스토그램(@p binCount 칸, 칸 너비 `kPacingBinMicro`)에서 페이싱을 구합니다. 순수 함수입니다. */
+        /** @brief 간격 히스토그램(@p binCount 칸, 칸 너비 `kPacingBinMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
         static FramePacing computePacing( const uint32* pArrBin, uint32 binCount );
 
     private:
