@@ -198,6 +198,7 @@ namespace sw
         , _bReported{ SW_FALSE }
         , _bWarmedUp{ SW_FALSE }
         , _bAllocationTrackingStarted{ SW_FALSE }
+        , _bTraceRecordingStarted{ SW_FALSE }
         , _bExitOnCompletion{ SW_TRUE }
     {
     }
@@ -266,6 +267,7 @@ namespace sw
             if ( gv_profileTracePath.get().empty() == false )
             {
                 const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), "Game", 0 );
+                _bTraceRecordingStarted        = started.has_value() ? SW_TRUE : SW_FALSE;
                 if ( started.has_value() == false )
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
             }
@@ -297,7 +299,8 @@ namespace sw
         reportHitches();
         fillReport( profiler, frames, elapsedMicro );
         reportAllocations( frames );
-        if ( gv_profileTracePath.get().empty() == false )
+        // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
+        if ( _bTraceRecordingStarted == SW_TRUE )
             (void)ProfilerTraceExport::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
         _profilerRequest.set( profiler, false );
         return true;

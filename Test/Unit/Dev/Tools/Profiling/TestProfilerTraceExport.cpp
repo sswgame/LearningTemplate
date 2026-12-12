@@ -4,8 +4,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -477,6 +480,29 @@ SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
     SW_EXPECT_EQUAL( sw::string( "Client1" ), parsed->_meta._processName );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), parsed->_listThread.size() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), parsed->_listThread[0]._listEvent.size() );
+}
+
+/**
+ * @brief [ProfilerTraceExportTest] 끝나기 전에 내려가는 긴 기록은 기동 단계 종료가 모은 데까지 파일로 쓴다
+ * @details `profile.trace record <초>` 가 끝나기 전에 프로세스가 내려가면 기록이 파일 없이 사라졌다.
+ */
+SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
+{
+    sw::FrameProfilerSubsystem& profiler = sw::engine::getSubsystem<sw::FrameProfilerSubsystem>(); // 기동 단계 종료가 묻는 프로파일러다
+    const sw::AbsolutePath      path     = sw::test::makeScratchPath( "open.trace.json" );
+    SW_REQUIRE_TRUE( sw::ProfilerTraceExport::startRecording( profiler, sw::Duration::fromSeconds( sw::constant::time::kSecondsPerHour ), path, "Game", 0 ).has_value() );
+    const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
+    profiler.getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );
+
+    sw::ProfilerLaunchSubsystem launch;
+    launch.shutdownSubsystem();
+
+    SW_EXPECT_FALSE( sw::ProfilerTraceExport::isRecording( profiler ) );
+    sw::string json;
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceExport::parseTraceJSON( json );
+    SW_REQUIRE_TRUE( parsed.has_value() );
+    SW_EXPECT_TRUE( parsed->_listThread.empty() == false );
 }
 
 #endif // !SW_SHIPPING
