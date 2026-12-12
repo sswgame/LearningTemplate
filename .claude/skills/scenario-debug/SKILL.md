@@ -1,6 +1,6 @@
 ---
 name: scenario-debug
-description: "결함 추적 절차(테스트 · 빌드 · 런타임 · 자동화 시나리오): 재현 → 좁히기 → 근본 원인 → 회귀 테스트, 시나리오의 단독 · 체인 재현, 앞 단계 이분 탐색, 사진 · 임시 로그, 거짓 통과 찾기. 테스트 · 빌드가 깨지거나 예상과 다르게 동작할 때, 시나리오 · 체인 단계가 지거나 흔들릴 때, <WaitUntil> gave up · did not settle 같은 판정 경고를 볼 때 쓴다."
+description: "결함 추적 절차(테스트 · 빌드 · 런타임 · 자동화 시나리오): 재현 → 좁히기 → 근본 원인 → 회귀 테스트, 시나리오의 단독 · 체인 재현, 앞 단계 이분 탐색, 사진 · 임시 로그, 거짓 통과 찾기, RenderDoc 캡처(.rdc) 읽기. 테스트 · 빌드가 깨지거나 예상과 다르게 동작할 때, 시나리오 · 체인 단계가 지거나 흔들릴 때, <WaitUntil> gave up · did not settle 같은 판정 경고를 볼 때 쓴다."
 ---
 
 # scenario-debug
@@ -69,3 +69,15 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 - 의도한 렌더 변경으로 여러 골든이 지면 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 를 쓴다. 진 골든만 지우고 다시 떠서 지지 않은 골든은 그대로다. 손 정규식 스크립트를 새로 만들지 않는다.
 - `changed` 단계에서 진 시나리오는 표의 `전제` · `백엔드 <이름>` 묶음부터 본다(`preflight` 2 단계). 그 실행의 로그 · 보고는 `build/Ninja-Release/Testing/Changed/scenario/<시나리오>/`.
 - 로그의 Error · Warning 을 선언한 것과 대조한다.
+
+## 6. GPU 캡처 읽기(RenderDoc)
+
+그림이 틀렸는데 어느 패스 · 드로우인지 모를 때 한 프레임을 RenderDoc 으로 떠서 글로 읽는다. 서드파티 RenderDoc MCP 는 등록하지 않는다.
+
+1. 받기: `py -3 -m Scripts setup --install` 이 메인 작업 폴더 `Tools/RenderDoc` 에 판을 고정해 받는다(Windows. Linux 는 배포판 꾸러미).
+2. 뜨기: 단독 재현 명령줄에 `-renderdoc` 를 붙이고, 볼 프레임 앞 단계에 `<DevCommand line="renderdoc.capture"/>` 를 넣는다(에디터는 뷰포트 명령 `viewport.renderDocCapture`). 다음 Present 하나가 `<빌드>/Bin/Saved/RenderDoc/capture_frame<N>.rdc` 로 떨어진다.
+3. 읽기: `py -3 -m Scripts render-doc-inspect [캡처] [--events] [--png <파일>]`. 캡처를 주지 않으면 `--preset`(기본 Release)의 가장 최근 캡처를 읽는다. 패스(마커) 트리와 마커마다 드로우 수, API · 이벤트 · 드로우 수, 마지막 드로우를 찍는다. `--events` 는 모든 액션을, `--png` 는 마지막 드로우 직후 첫 렌더 타깃을 PNG 로 낸다.
+
+- 배포판 RenderDoc 에는 `py -3` 이 import 할 `renderdoc` 모듈이 없다. 모듈은 그것을 지은 파이썬 판에서만 읽힌다([python_module](https://renderdoc.org/docs/python_api/python_module.html)). 그래서 명령은 `qrenderdoc --py <스크립트>` 로 qrenderdoc 의 내장 파이썬(3.8)에서 돈다([faq](https://renderdoc.org/docs/python_api/faq.html#can-i-run-python-scripts-from-the-command-line)). `renderdoccmd` 에는 파이썬을 돌리는 하위 명령이 없다.
+- 이 기계에서 qrenderdoc 을 처음 띄우면 분석 동의 창이 `--py` 보다 먼저 떠서 기다린다. 명령은 `--timeout`(기본 300 초)을 넘기면 그 까닭을 적고 멈춘다. qrenderdoc 을 한 번 열어 답해 둔다.
+- 리플레이는 캡처를 뜬 그래픽 API 와 GPU 가 이 기계에 있어야 한다. 없으면 "리플레이할 수 없는 캡처" 로 멈춘다.
