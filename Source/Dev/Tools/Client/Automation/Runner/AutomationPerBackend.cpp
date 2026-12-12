@@ -42,6 +42,9 @@ namespace sw
         {
             static constexpr uint32      kTileColumnCount  = 2;            ///< 자식 창 바둑판의 열 수 — 백엔드 넷이면 2×2
             static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `Process::requestDump`)
+            /** @brief 자식 로그가 자랐는지 다시 보는 간격입니다(`observeProgress`). 파일이 자란 것을 알리는 사건이 없어 표본으로 본다 — 정지 시한이 이만큼 늦게 걸릴 수 있다. */
+            static constexpr Duration kProgressSampleInterval = Duration::fromSeconds( 1 );
+            static_assert( kProgressSampleInterval * 2 <= ScopedProgressReport::kInterval, "로그 크기 표본 간격은 진행 줄 간격보다 훨씬 짧아야 한다" );
 
             /** @brief `-scenario-backends` 를 거절하는 오류입니다. 받는 이름은 백엔드 기술자 표의 명령줄 이름이라 대상 끝에 그 목록을 붙인다(손으로 적은 목록이 `wgpu` 를 빠뜨렸다). */
             static Error makeBackendListError( const utf8* pMessage, string_view name )
@@ -796,7 +799,17 @@ namespace sw
             { return pChild->_bPending; } );
             if ( runningCount == 0 && bAnyPending == false )
                 break;
-            SystemMonotonicClock::sleep( Duration::fromMilliseconds( 50 ) );
+            // 자식 하나가 끝나거나 가장 이른 시한(프로세스 · 정지)이 올 때까지 잠든다. 로그 크기는 표본 간격마다 다시 본다.
+            vector<const Process*> listRunning;
+            Duration               wait = Internal::kProgressSampleInterval;
+            for ( const unique_ptr<Internal::Child>& pChild : listChild )
+            {
+                if ( pChild->_bLaunched == false )
+                    continue;
+                listRunning.push_back( &pChild->_process );
+                wait = MathUtil::min( wait, MathUtil::min( pChild->_killDeadline.getRemaining(), pChild->_stallDeadline.getRemaining() ) );
+            }
+            (void)Process::waitForAnyExit( listRunning, wait );
         }
 
         int32 firstFailure = 0;

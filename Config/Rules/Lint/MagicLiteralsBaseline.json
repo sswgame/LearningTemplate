@@ -77,7 +77,6 @@
     "Source/Dev/Tools/Automation/Watches/ObjectWatches.cpp": {"integer": 1},
     "Source/Dev/Tools/Client/Animation/AnimationRewindRecorder.cpp": {"float": 3, "integer": 1},
     "Source/Dev/Tools/Client/Automation/Runner/AutomationImage.cpp": {"integer": 1},
-    "Source/Dev/Tools/Client/Automation/Runner/AutomationPerBackend.cpp": {"integer": 1},
     "Source/Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h": {"minus-one": 1},
     "Source/Dev/Tools/Client/Automation/Scenario/AutomationRunnerWindowSteps.cpp": {"integer": 2},
     "Source/Dev/Tools/Client/Capture/PortraitStudio.cpp": {"float": 6, "integer": 2},
