@@ -89,7 +89,7 @@
 | 빌드 타깃(Game · Client · Server — 호스트가 읽지 않는 에셋 묶음, 팩 쿠킹 대상, 패키징 진입점 `--target`) | `BuildTarget`(열거자는 쿠킹 표 생성 X-macro `SW_BUILD_TARGET_TABLE`), 철자는 `BuildTargetInfo::getName`(쿠킹 키 · 스테이징 폴더에 든다). 모듈이 어느 실행 파일에 드는지는 매니페스트 비트 `ModuleTarget`(Game = 두 비트)이고, 이 빌드의 이름 글 `build::kTargetName` 은 CMake 경계다 | Core/Base/BuildTarget.h | `"Server"` · `"Client"` 글자 상수, 타깃 이름 글을 받아 표 이름과 견주는 검사 · 단언, 쓰는 곳마다 둔 타깃 이름 배열 |
 | 열쇠 순 · 겹침 없는 목록 | `sw::map` · `sw::set`(정렬 벡터, `insert().second` 가 겹침을 거절, 이진 탐색). 열쇠가 원소 안에 들면 원소와 열쇠 글을 양쪽 순서로 받는 투명 비교자(`using is_transparent = void`, 예: `PackChunkFiles::NameLess`)를 주고 `find( string_view )` 로 찾는다 | Core/Container/map.h · set.h | `std::lower_bound` 자리에 손으로 넣고 겹침을 따로 보는 벡터 |
 | 쓰임마다 다른 정수 번호(섞어 넘기면 컴파일 오류) | `TypedID<TTag, TValue, kNone>` | Core/Base/PassKey.h | 맨 `uint32` · `uint64` 번호를 다른 번호 자리에 넘기기 |
-| 상태 바이트 쓰기 · 읽기(한 함수가 두 방향을 낸다) | `StateIO`(`value` · `list( 목록, 원소 최소 바이트, 함수 )` · `section`) | Engine/Serialization/Serializer/StateIO.h | 쓰기 · 읽기 함수를 따로 두고 항목 크기 상수를 손으로 맞추기, `readCount( sizeof … )` 손 검사 |
+| 상태 바이트 쓰기 · 읽기(한 함수가 두 방향을 낸다) | `StateIO`(`value` · `list( 목록, 원소 최소 바이트, 함수 )` · `section`) | Engine/Serialization/Serializer/StateIO.h | 한 상태 형식에 쓰기 함수와 읽기 함수를 따로 두기(`writeState` · `readState( Archive& )` 짝은 린트 `code-patterns` 의 `statePair` 가 막는다) |
 
 ## 만들지 않은 공용 형식
 
@@ -97,4 +97,5 @@
 
 - 강형 `FileID` · `WideFileID`: 씬 노드의 `_fileID` 한 칸에 지역 id 와 넓은 id(인스턴스 멤버 · 하위 레벨 앵커)가 함께 들고, 어느 쪽인지는 앵커 칸(`_instanceAnchorFileID`)이 정한다. 형식 둘로 칸을 가를 수 없어 합쳐도 읽는 개념이 줄지 않는다. 지역 id 상한은 읽는 경계 하나(`SceneDocument::kMaxLocalFileID`, `validateFileIDs`)가 막는다(유니티 `LocalIdentifierInFile` 도 맨 정수다). 섞지 말아야 할 번호가 따로 생기면 `TypedID` 를 쓴다.
 - RHI 필수 · 선택 기능 표(`RHIRequiredFeature`): 숫자 하한은 이미 `RHIDeviceLimits::findBelowFloor` 하나다. 남은 필수 기능 검사는 API 마다 묻는 길이 달라(GL 함수 포인터, D3D12 Resource Binding Tier, WebGPU 기능 이름, Vulkan 확장) 열거 표를 두어도 백엔드마다 조회 코드가 그대로 남는다. 언리얼도 RHI 모듈마다 제 검사를 둔다. 공통 정책은 "경고를 남기고 `RHIInitResult::DriverUnsupported` 로 물러난다" 한 줄이다(`IRHIDevice::getInitResult`).
+- 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서): 정본은 위 `StateIO` 다. 리플레이 키의 시뮬레이션 상태(`writeSimulationState` · `restoreSimulationState` — Jolt 의 바디 · 구속 · 캐릭터 · 소프트 바디, `PhysicsContactTracker`, `AnimationSubsystem`, `SubsystemSimulationChunks`)는 `ByteReader` 로 남긴다. 읽기가 뜬 항목을 복원 표로 지금 오브젝트에 짝짓고 다 맞춘 뒤에만 입혀서, 한 값의 두 방향이 아니다(언리얼 `FArchive` 도 이런 복원은 읽은 뒤 따로 짝짓는다). Jolt 구속 · 캐릭터 칸은 Jolt `StateRecorder` 바이트를 그대로 싣는다.
 - WebGPU 콜백 userdata(장치 세대 · 시리얼) 등록표: 쓰는 곳이 WebGPU 백엔드 두 파일뿐이라 사본이 2 곳이 안 된다. (세대, 시리얼) 판정의 정본은 `RHITransferTicket` · `RHITransferSerials::classify`, 세대 있는 핸들은 `SlotHandleTable` 이다.
