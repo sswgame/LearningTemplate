@@ -97,6 +97,52 @@ namespace sw
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "RTAG" );
     };
 
+    class SerializeContext;
+
+    /**
+     * @class AssetTagName
+     * @brief 태그 조건(`assetTag`)의 인자 칸 하나입니다(`축.값`). 값은 `AssetTags::resolveTag` 만 만들어, 모르는 축 · 닫힌 목록 밖의 값은 칸을 읽을 때 오류다.
+     * @details 축 · 값 대조를 칸 형식이 맡는다(플래그 칸 `FlagName` 이 선언 표와 대조하는 것과 같은 자리). 컴파일한 식을 다시 훑어 인자를 대조하지 않는다.
+     */
+    class SW_API AssetTagName
+    {
+    public:
+        static constexpr const utf8* kTypeName = "AssetTagName"; ///< 리플렉션 형식 이름(직렬화 처리기가 이 이름으로 등록된다)
+
+        AssetTagName() = default;
+
+        /** @brief 태그 글(`축.값`)입니다. 빈 칸이면 빈 글이다. */
+        const string& getTag() const { return _tag; }
+        /** @brief 태그의 축입니다. 빈 칸이면 nullptr 이다. */
+        const AssetTagAxis* getAxis() const { return _pAxis; }
+
+        /** @brief 글 처리기를 둡니다(`SerializeContext` 기본 표). 읽기는 `AssetTags::resolveTag` 로 풀고, 틀리면 까닭을 오류 로그(`AssetTags.InvalidTag`)로 남기고 실패한다. */
+        static void registerSerializeHandler( SerializeContext& context );
+
+    private:
+        friend class AssetTags; ///< 값은 축 표를 보는 `resolveTag` 만 짓는다
+
+        AssetTagName( string_view tag, const AssetTagAxis& axis )
+            : _tag{ tag }
+            , _pAxis{ &axis }
+        {
+        }
+
+    private:
+        string              _tag{};
+        const AssetTagAxis* _pAxis{ nullptr };
+    };
+
+    /** @brief 태그 조건 `assetTag( 축.값 )` 의 칸입니다. 그냥 이름(`quality.low`)도 이 칸으로 읽는다. */
+    REFLECT()
+    struct SW_API AssetTagArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        AssetTagName _tag{};
+    };
+
     /** @brief 컴파일한 에셋 조건 하나입니다(`AssetTags::compileTest`). */
     struct SW_API AssetTagTest
     {
@@ -118,7 +164,7 @@ namespace sw
     class SW_API AssetTags final
     {
     public:
-        static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건. 축 · 값은 `compileTest` 가 컴파일한 뒤 대조한다
+        static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건. 축 · 값은 인자 칸(`AssetTagName`)이 읽을 때 대조한다
         static constexpr utf8        kSeparator     = '.';        ///< 축과 값을 가른다
 
         /** @brief @p composition 은 같은 주인(콘텐츠 루트)이 든 다시 읽기 기록이다(이것보다 먼저 서고 나중에 사라진다). */
@@ -134,6 +180,8 @@ namespace sw
         [[nodiscard]] static const AssetTagAxis* findAxisOfTag( string_view tag );
         /** @brief 축 이름을 표 순서대로 뒤에 붙입니다(오류 문장 · 편집기 목록). */
         static void collectAxisNames( vector<string>& outListName );
+        /** @brief 태그 글 @p tag(`축.값`)를 태그 칸 값으로 풉니다. 모양이 틀렸거나 모르는 축 · 닫힌 목록 밖의 값이면 그 까닭입니다. */
+        [[nodiscard]] static expected<AssetTagName> resolveTag( string_view tag );
 
         /**
          * @brief 값 하나 축 @p axisName 의 값을 @p value 로 바꿉니다. 빈 값은 끕니다.
@@ -166,7 +214,8 @@ namespace sw
         /**
          * @brief `_if` 글을 컴파일합니다. 그냥 이름은 태그이고, 태그 조건 말고 다른 조건(`flag` · `chance`)을 부르거나 모르는 축 · 닫힌 목록 밖의 값을 쓰면 오류입니다.
          * @details 게임 상태 조건을 막는 까닭: 에셋 문맥에는 게임 세계 칸이 없어 "모름" 으로 늘 거짓이 된다. 게임 플래그는 `flag` 축 태그로 넣는다(게임 코드가 `setTagActive`).
-         * @return 틀리면 까닭을 오류 로그(`AssetCondition.Invalid`)로 남기고 false 입니다.
+         *          다른 조건은 이름 표(`ConditionNameResolver::only`)가, 축 · 값은 인자 칸(`AssetTagName`)이 컴파일하며 막는다.
+         * @return 틀리면 까닭을 오류 로그(`AssetCondition.Invalid` · `AssetCondition.Invalid2`)로 남기고 false 입니다.
          */
         [[nodiscard]] static bool compileTest( string_view text, string_view sourceName, AssetTagTest& outTest );
 

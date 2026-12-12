@@ -13,6 +13,7 @@
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
 
 namespace sw
 {
@@ -40,10 +41,10 @@ namespace sw
             };
 
             /** @brief 태그 조건입니다. 문맥의 태그 칸이 없으면 "모름" 이라 거짓입니다. */
-            static bool hasTag( const GameplayContext& context, const ConditionNameArgument& args )
+            static bool hasTag( const GameplayContext& context, const AssetTagArgument& args )
             {
                 const AssetTagSet* pTags = context.find<AssetTagSlot>();
-                return pTags != nullptr && pTags->contains( args._name.c_str() );
+                return pTags != nullptr && pTags->contains( args._tag.getTag() );
             }
 
             static string makeTag( string_view axisName, string_view value )
@@ -89,7 +90,38 @@ namespace sw
         };
     } // namespace
 
-    SW_CONDITION( assetTag, ConditionNameArgument, &AssetTagsInternal::hasTag );
+    SW_CONDITION( assetTag, AssetTagArgument, &AssetTagsInternal::hasTag );
+} // namespace sw
+
+namespace sw
+{
+    void AssetTagName::registerSerializeHandler( SerializeContext& context )
+    {
+        // 빈 글은 칸을 비운다. 필수 칸이면 그 구조체의 읽기가 오류로 알린다(`DataPath` 와 같다).
+        context.registerTextHandler(
+            hashed_string( kTypeName ),
+            []( const void* pPointer )
+        { return static_cast<const AssetTagName*>( pPointer )->getTag(); },
+            []( void* pPointer, string_view stringView )
+        {
+            const string_view text = StringUtil::trim( stringView );
+            if ( text.empty() )
+            {
+                *static_cast<AssetTagName*>( pPointer ) = AssetTagName{};
+                return true;
+            }
+            expected<AssetTagName> tag = AssetTags::resolveTag( text );
+            if ( tag.has_value() == false )
+            {
+                vector<string> listAxis;
+                AssetTags::collectAxisNames( listAxis );
+                SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# '%#' (축: %#)", text, tag.error().message(), tag.error().detail(), StringUtil::join( listAxis, ", " ).c_str() );
+                return false;
+            }
+            *static_cast<AssetTagName*>( pPointer ) = std::move( *tag );
+            return true;
+        } );
+    }
 } // namespace sw
 
 namespace sw
@@ -168,6 +200,17 @@ namespace sw
         {
             outListName.emplace_back( axis._pName );
         }
+    }
+
+    expected<AssetTagName> AssetTags::resolveTag( string_view tag )
+    {
+        const AssetTagAxis* pAxis = findAxisOfTag( tag );
+        if ( pAxis == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "not axis.value of a known axis", tag } );
+        const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
+        if ( valid.has_value() == false )
+            return unexpected( valid.error() );
+        return AssetTagName{ tag, *pAxis };
     }
 
     bool AssetTags::setAxisValue( string_view axisName, string_view value )
@@ -392,58 +435,23 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetCondition.Invalid", "%#: an asset condition has an empty test - write the tags it asks for", sourceName );
             return false;
         }
-        AssetTagTest compiled;
-        if ( ConditionExpr::compile( text, sourceName, compiled._expr, ConditionNameResolver::checkedByCaller( kConditionName ) ) == false )
-            return false; // 까닭은 `ConditionExpr.Invalid` 가 남겼다
-        const ConditionEntry* pTagEntry = ConditionRegistry::find( kConditionName );
-        SW_ASSERT( pTagEntry != nullptr && "the assetTag condition is registered in this file" );
-        string error;
-        compiled._expr.forEachCall( [&]( ConditionFunction function, const void* pArgs )
+        AssetTagTest         compiled;
+        const expected<void> read = ConditionExpr::tryCompile( text, compiled._expr, ConditionNameResolver::only( kConditionName ) );
+        if ( read.has_value() == false )
         {
-            if ( error.empty() == false )
-                return;
-            if ( function != pTagEntry->_function )
-            {
-                error = "it calls a game condition - an asset condition only asks for tags (axis.value)";
-                return;
-            }
-            const string_view   tag   = static_cast<const ConditionNameArgument*>( pArgs )->_name.c_str();
-            const AssetTagAxis* pAxis = findAxisOfTag( tag );
-            if ( pAxis == nullptr )
-            {
-                vector<string> listAxis;
-                collectAxisNames( listAxis );
-                string axisText;
-                for ( const string& axis : listAxis )
-                {
-                    if ( axisText.empty() == false )
-                        axisText += ", ";
-                    axisText += axis;
-                }
-                StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "'%#' is not axis.value of a known axis (%#)", tag, axisText.c_str() );
-                error = string( errorBuilder.view() );
-                return;
-            }
-            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
-            if ( valid.has_value() == false )
-            {
-                StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "%# '%#'", valid.error().message(), valid.error().detail() );
-                error = string( errorBuilder.view() );
-                return;
-            }
-            if ( pAxis->_timing == AssetTagTiming::Load )
-            {
-                compiled._timing = AssetTagTiming::Load;
-                VectorUtil::addUnique( compiled._listLoadTag, tag );
-            }
-        } );
-        if ( error.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "AssetCondition.Invalid2", "%#: invalid asset condition '%#': %#", sourceName, text, error.c_str() );
+            SW_LOG_ERROR_ID( "AssetCondition.Invalid2", "%#: invalid asset condition '%#': %#", sourceName, text, read.error().detail() );
             return false;
         }
+        // 대조는 끝났다(`only` 가 다른 조건을, `AssetTagName` 이 축 · 값을 막았다). 여기서는 로드 축 태그만 모은다.
+        compiled._expr.forEachCall( [&]( ConditionFunction /*function*/, const void* pArgs )
+        {
+            const AssetTagName& tag = static_cast<const AssetTagArgument*>( pArgs )->_tag;
+            if ( tag.getAxis()->_timing == AssetTagTiming::Load )
+            {
+                compiled._timing = AssetTagTiming::Load;
+                VectorUtil::addUnique( compiled._listLoadTag, tag.getTag() );
+            }
+        } );
         outTest = std::move( compiled );
         return true;
     }

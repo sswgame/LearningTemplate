@@ -147,6 +147,9 @@ namespace sw
         // 다른 데이터를 가리키는 이름은 hashed_string 으로 둔다(리플렉션 파서가 기본값을(`PROPERTY( Required )` · `DefaultName`), 이 판정이 빈 값을 막는다).
         // 형식 이름은 파서가 정규화해 싣는다(`AssetRef<T>` 는 "AssetRef", `sw::` 없음) — 철자를 다듬지 않고 정규 이름(인턴된 이름)끼리 견준다.
         static const hashed_string kArrNameType[] = { hashed_string( PredefinedNameType::NameType_hashed_string ), hashed_string( PredefinedNameType::NameType_TagID ),
+                                                      hashed_string( "FlagName" ),
+                                                      hashed_string( "AttributeName" ),
+                                                      hashed_string( "AssetTagName" ),
                                                       hashed_string( "DataPath" ),
                                                       hashed_string( "AssetID" ),
                                                       hashed_string( "CatalogKey" ),

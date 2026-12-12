@@ -6,8 +6,10 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
@@ -81,6 +83,9 @@ namespace
 
     struct XTestUtil
     {
+        /** @brief 게임 상태를 묻는 조건 자리입니다. 에셋 조건은 이 조건을 부르지 못한다. */
+        static float64 readGameState( const GameplayContext& /*context*/, const EmptyParams& /*args*/ ) { return 1.0; }
+
         static AssetTagSet makeTags( std::initializer_list<const utf8*> listTag )
         {
             AssetTagSet tags;
@@ -135,6 +140,8 @@ namespace
             return schema;
         }
     };
+
+    SW_CONDITION( assetTestGameState, EmptyParams, &XTestUtil::readGameState );
 } // namespace
 
 /** @brief [AssetTagsTest] 묻는 태그가 모두 쿠킹 축이면 쿠킹 조건이고, 로드 축이 하나라도 있으면 로드 조건이며 그 태그를 든다 */
@@ -160,9 +167,13 @@ SW_TEST_CASE( AssetTagsTest, InvalidTestsAreLoadErrors )
     SW_EXPECT_LOG( "AssetCondition.Invalid" );
     SW_EXPECT_FALSE( AssetTags::compileTest( "  ", "test", test ) );
     SW_EXPECT_LOG( "AssetCondition.Invalid2" );
+    SW_EXPECT_LOG( "AssetTags.InvalidTag" ); // 축 · 값은 인자 칸(`AssetTagName`)이 읽을 때 거절한다
     SW_EXPECT_FALSE( AssetTags::compileTest( "colour.red", "test", test ) );
-    SW_EXPECT_LOG( "AssetCondition.Invalid2" );
     SW_EXPECT_FALSE( AssetTags::compileTest( "platform.amiga", "test", test ) );
+    SW_EXPECT_FALSE( AssetTags::compileTest( "assetTag(platform.amiga)", "test", test ) );
+    // 게임 상태 조건은 이름 표(`ConditionNameResolver::only`)가 거절한다. 인자 없는 등록 이름도 그냥 이름이면 태그로 읽혀 축 대조에서 진다
+    SW_EXPECT_FALSE( AssetTags::compileTest( "platform.windows && assetTestGameState()", "test", test ) );
+    SW_EXPECT_FALSE( AssetTags::compileTest( "assetTestGameState", "test", test ) );
 }
 
 /** @brief [AssetTagsTest] 값 하나 축은 값을 바꾸고, 여러 값 축은 켜고 끈다. 틀린 축 · 값은 오류이고 값을 바꾸지 않는다 */
@@ -414,6 +425,7 @@ SW_TEST_CASE( AssetRemapTest, MalformedTablesAreRejected )
     SW_EXPECT_LOG( "AssetRemap.Chained" );
     SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="b" /><Remap id="b" when="locale.ko" to="c" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetCondition.Invalid2" );
+    SW_EXPECT_LOG( "AssetTags.InvalidTag" );
     SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
     string remapped;
     SW_EXPECT_FALSE( AssetRemap::resolve( "a", remapped ) );

@@ -119,15 +119,31 @@ namespace sw
                 fail( textBuilder.view() );
                 return;
             }
+            if ( rejectForeignCall( name ) )
+                return;
             // 인자 대조는 칸 형식이 한다(`flag` 의 `FlagName` · `tag` 의 `TagID` 는 선언 표에 없는 이름을 거절한다). 이름 표는 그냥 이름만 본다.
             emitCall( *pEntry, InstancedStructText::splitList( argumentText, ',' ) );
+        }
+
+        /** @brief 이름 표가 조건 하나만 받는데(`ConditionNameResolver::only`) @p name 이 다른 조건이면 실패를 남기고 true 입니다. */
+        bool rejectForeignCall( string_view name )
+        {
+            const ConditionNameResolver& names = *_pNames;
+            if ( names._bOnlyCondition == false || name == string_view( names._pCondition ) )
+                return false;
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            textBuilder.appendFormat( "'%#' cannot be called here (this expression only asks '%#')", name, names._pCondition );
+            fail( textBuilder.view() );
+            return true;
         }
 
         /** @brief 그냥 이름입니다. 인자 없는 등록 이름이면 그 조건이고, 아니면 이름 표가 정한 조건에 이름을 넘깁니다. 표에 없으면 오류입니다. */
         void readBareName( string_view name )
         {
-            const ConditionEntry* pEntry = ConditionRegistry::find( name );
-            if ( pEntry != nullptr && pEntry->_pArgsOps->_pfnGetType()->getPropertiesWithBase().empty() )
+            // `only` 식에서는 인자 없는 등록 이름도 그 조건의 인자다(태그 값이 게임 조건 이름과 같아도 게임 조건을 부르지 않는다)
+            const ConditionEntry* pEntry      = _pNames->_bOnlyCondition ? nullptr : ConditionRegistry::find( name );
+            const bool            bNoArgument = pEntry != nullptr && pEntry->_pArgsOps->_pfnGetType()->getPropertiesWithBase().empty();
+            if ( bNoArgument )
             {
                 emitCall( *pEntry, {} );
                 return;

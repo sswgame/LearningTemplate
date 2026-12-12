@@ -194,14 +194,19 @@ SW_TEST_CASE( ConditionExprTest, BareNamesNeedTheResolver )
     SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "testFixed == 7 && testName(x) == 3", expr, ConditionNameResolver::none() ).has_value() );
     SW_EXPECT_TRUE( expr.evaluate( context ) );
 
-    SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "anything", expr, ConditionNameResolver::checkedByCaller( "testName" ) ).has_value() ); // 부르는 쪽이 `forEachCall` 로 대조한다
-    uint32 callCount = 0;
+    // 조건 하나만 부르는 식(`only`): 그냥 이름은 인자 없는 등록 이름(`testFixed`)이어도 그 조건의 인자다. 인자 대조는 그 조건의 칸 형식이 한다(`testName` 의 칸은 `hashed_string` 이라 무엇이든 받는다).
+    const ConditionNameResolver onlyName = ConditionNameResolver::only( "testName" );
+    SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "anything || testFixed || testName(other)", expr, onlyName ).has_value() );
+    vector<hashed_string> listArgument;
     expr.forEachCall( [&]( ConditionFunction /*function*/, const void* pArgs )
-    {
-        ++callCount;
-        SW_EXPECT_TRUE( static_cast<const ConditionNameArgument*>( pArgs )->_name == hashed_string( "anything" ) );
-    } );
-    SW_EXPECT_EQUAL( 1u, callCount );
+    { listArgument.push_back( static_cast<const ConditionNameArgument*>( pArgs )->_name ); } );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listArgument.size() );
+    SW_EXPECT_TRUE( listArgument[0] == hashed_string( "anything" ) );
+    SW_EXPECT_TRUE( listArgument[1] == hashed_string( "testFixed" ) );
+    SW_EXPECT_TRUE( listArgument[2] == hashed_string( "other" ) );
+    // 다른 조건을 부르면 컴파일 오류다(에셋 조건 `_when` 이 게임 조건을 부르지 못하는 길)
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "anything && testFixed() == 7", expr, onlyName ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "testAny(a, b)", expr, onlyName ).has_value() );
 }
 
 /** @brief [ConditionExprTest] 동작은 이름으로 찾아 칸을 읽어 부른다. 모르는 이름은 읽기 오류이고, 칸 없는 동작은 글로 돌아온다 */

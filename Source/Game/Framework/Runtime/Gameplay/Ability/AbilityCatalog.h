@@ -414,8 +414,11 @@ namespace sw
         [[nodiscard]] expected<shared_ptr<const AbilityEffectDef>> addEffect( const AbilityEffectDef& def );
         /** @brief 어빌리티 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
         [[nodiscard]] expected<int32> addAbility( const AbilityDef& def ) { return _abilities.tryAdd( def ); }
-        /** @brief 어빌리티 세트를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
-        [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def ) { return _abilitySets.tryAdd( def ); }
+        /**
+         * @brief 어빌리티 세트를 추가하고 그 번호(읽은 순서)를 돌려줍니다. 세트의 어트리뷰트 이름을 어트리뷰트 선언 표(`AttributeRegistry`)에 올린다.
+         * @details 데이터가 어트리뷰트를 정하므로 이름을 읽는 쪽(지역 식의 `AttributeName` 칸)은 이 선언과 대조한다. 같은 이름이 다른 철자로 이미 있으면 오류다.
+         */
+        [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def );
         /** @brief 큐 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. id 는 큐 태그다. */
         [[nodiscard]] expected<int32> addCue( const AbilityPresentationDef& def ) { return _cues.tryAdd( def ); }
 
@@ -431,8 +434,6 @@ namespace sw
         shared_ptr<const AbilityEffectDef> findEffect( const hashed_string& effectID ) const;
         const AbilityDef*                  findAbility( const hashed_string& abilityID ) const;
         const AbilitySetDef*               findAbilitySet( const hashed_string& setID ) const;
-        /** @brief 어느 세트의 어트리뷰트 세트든 @p attribute 를 적었으면 true 입니다. 데이터가 어트리뷰트를 정하므로 이름을 읽는 쪽(지역의 식)이 읽을 때 철자를 이것과 대조한다. */
-        [[nodiscard]] bool hasAttribute( const hashed_string& attribute ) const;
         /** @brief @p cueTag 나 그 가장 가까운 조상 태그의 큐 정의입니다. 없으면 nullptr 입니다(그 큐는 연출 없이 이벤트만 나간다). */
         const AbilityPresentationDef* findCue( TagID cueTag ) const;
 
