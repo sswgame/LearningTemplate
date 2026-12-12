@@ -37,6 +37,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
@@ -256,9 +257,12 @@ namespace sw
          */
         template <typename TContinue>
         void validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
-        /** @brief 캐시 키 @p key 를 INCR(처음이면 TTL @p window)하고 @p limit 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 와 기다릴 시간 @p window 입니다. */
+        /**
+         * @brief 서버 전체 창 @p key 를 하나 세고(`SharedWindowCounter`) @p limit 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 와 기다릴 시간 @p window 입니다.
+         * @details 저장소가 세지 못해도 계속한다. 부르는 쪽이 이 서버의 버킷(`consumeAttempt`)을 먼저 지났다.
+         */
         template <typename TContinue>
-        void recordAttemptInWindow( const string& key, int32 limit, Duration window, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        void recordSharedAttempt( const string& key, int32 limit, Duration window, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
         /** @brief `<접두사><(주소, 이름) 키 해시 32 자>` 시도 키를 만듭니다. 소금은 `_limitSalt` 입니다. 암호 연산이 실패하면 false 입니다. */
         [[nodiscard]] bool tryMakeLimitKey( const utf8* pPrefix, uint64 clientKey, string_view nameKey, string& outKey ) const;
         /** @brief 제공자를 찾아 확인을 맡깁니다. 표 검사와 서버 nonce 소비는 앞 단계 `prepareVerification` 이 끝냈습니다. */
@@ -325,6 +329,7 @@ namespace sw
         ServiceStoreTracker                                                _store;                      ///< 저장소에 맡긴 일의 앞이다
         Subscription                                                       _cacheReplyOwner;            ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
         CacheStoreRouter*                                                  _pRouter{ nullptr };         ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
+        SharedWindowCounter                                                _sharedWindow;               ///< 서버 전체 시도 창(주소 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
         vector<AfterDeleteAccountEntry>                                    _listAfterDeleteAccount;     ///< 탈퇴 뒤 키트 정리 훅(`setAfterDeleteAccount`)
         PasswordHashQueue                                                  _hashQueue;                  ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
         unordered_map<uint64, unique_ptr<LoginPasswordCall>>               _mapPasswordCall;            ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)

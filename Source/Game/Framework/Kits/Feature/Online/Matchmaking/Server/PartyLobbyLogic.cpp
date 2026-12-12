@@ -30,6 +30,16 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "mm/pinv/%x/%x";
         };
+        /** @brief 보낸 계정의 서버 전체 초대 창 `mm/pinvs/<보낸 계정 16진>` 입니다. 값은 창 안에서 센 수다. */
+        struct PartyInviteSentWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/pinvs/%x";
+        };
+        /** @brief 받는 계정의 서버 전체 초대 창 `mm/pinvr/<받는 계정 16진>` 입니다. */
+        struct PartyInviteReceivedWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/pinvr/%x";
+        };
         /** @brief 로비 기록 `mm/lobby/<로비 16진>` 입니다. */
         struct LobbyKeyShape
         {
@@ -45,6 +55,9 @@ namespace sw
         using PartyInviteKey  = ServiceKey<PartyInviteKeyShape>;
         using LobbyKey        = ServiceKey<LobbyKeyShape>;
         using LobbyListKey    = ServiceKey<LobbyListKeyShape>;
+
+        using PartyInviteSentWindowKey     = ServiceKey<PartyInviteSentWindowKeyShape>;
+        using PartyInviteReceivedWindowKey = ServiceKey<PartyInviteReceivedWindowKeyShape>;
 
         struct PartyLobbyLogicInternal
         {
@@ -356,6 +369,7 @@ namespace sw
         , _lobbyListIDAllocator{}
         , _inviteBySender{}
         , _inviteByTarget{}
+        , _inviteWindow{}
         , _maxPartySize{ 4 }
         , _sequence{ 0 }
     {
@@ -371,6 +385,7 @@ namespace sw
     bool PartyLobbyLogic::initialize( CacheStoreRouter* pRouter, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize )
     {
         // 실패하면 라우터 없는 서비스로 남긴다. 값을 범위 안으로 맞춰 돌지 않는다.
+        _inviteWindow.shutdown();
         _pRouter                = nullptr;
         const bool bPartySizeOk = PartyLobbyLimit::kMinPartySize <= maxPartySize && maxPartySize <= PartyLobbyLimit::kMaxPartySize;
         if ( bPartySizeOk == false )
@@ -386,6 +401,8 @@ namespace sw
         _policy       = policy;
         _sequence     = static_cast<uint32>( SecureRandom::nextUint64() ); // 순번은 난수에서 시작한다 — 0 에서 시작하면 재시작 뒤 캐시에 살아 있는 옛 기록(파티 30 분 · 로비 2 시간 · 티켓)과 id 가 겹친다(감사 O-7). 32 비트 순번이 한 바퀴 돌 때까지 겹치지 않는다
         _updater.initialize( pRouter );
+        if ( pRouter != nullptr )
+            _inviteWindow.initialize( *pRouter );
         return true;
     }
 
@@ -393,13 +410,14 @@ namespace sw
     {
         _updater.shutdown();
         _replyOwner.reset(); // 기다리던 캐시 답이 이 객체를 부르지 않게 지운다
+        _inviteWindow.shutdown();
         _mapListIDToList.clear();
         _pRouter = nullptr;
     }
 
     int32 PartyLobbyLogic::getPendingCount() const
     {
-        return _updater.getPendingCount() + ( _pRouter != nullptr ? _pRouter->getPendingCount( _replyOwner ) : 0 );
+        return _updater.getPendingCount() + _inviteWindow.getPendingCount() + ( _pRouter != nullptr ? _pRouter->getPendingCount( _replyOwner ) : 0 );
     }
 
     void PartyLobbyLogic::submitStep( const CacheRequest& cacheRequest, StepKind kind, const Request& request, uint64 listID, int32 slot )
@@ -451,7 +469,36 @@ namespace sw
             completeParty( request, MatchmakingServiceResult::fail( OnlineError::kRateLimited ), PartySnapshot{} );
             return;
         }
-        submitStep( CacheRequest::makeGet( PartyAccountKey{ leaderID }.view() ), StepKind::IndexRead, request );
+        // 보낸 계정 창을 먼저 세고 넘지 않았을 때만 받는 계정 창을 센다(버킷과 같은 차례). 한도를 넘긴 쪽이 남의 받는 창을 채우지 못한다.
+        _inviteWindow.record( PartyInviteSentWindowKey{ leaderID }.view(), kInviteBurst, kInviteWindow, [this, request]( SharedWindowResult sentResult )
+        {
+            if ( finishInviteIfOverLimit( request, sentResult ) )
+                return;
+            _inviteWindow.record( PartyInviteReceivedWindowKey{ request._targetID }.view(), kInviteReceivedBurst, kInviteReceivedWindow, [this, request]( SharedWindowResult receivedResult )
+            {
+                if ( finishInviteIfOverLimit( request, receivedResult ) )
+                    return;
+                submitStep( CacheRequest::makeGet( PartyAccountKey{ request._instigatorID }.view() ), StepKind::IndexRead, request );
+            } );
+        } );
+    }
+
+    bool PartyLobbyLogic::finishInviteIfOverLimit( const Request& request, SharedWindowResult counted )
+    {
+        switch ( counted )
+        {
+            case SharedWindowResult::Allowed:
+            case SharedWindowResult::NotCounted: // 캐시가 세지 못했으면 이 서버의 버킷만으로 막는다
+            {
+                return false;
+            }
+            case SharedWindowResult::OverLimit:
+            {
+                completeParty( request, MatchmakingServiceResult::fail( OnlineError::kRateLimited ), PartySnapshot{} );
+                return true;
+            }
+        }
+        return false;
     }
 
     void PartyLobbyLogic::acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag )

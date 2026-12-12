@@ -334,6 +334,7 @@ namespace sw
         , _revocationScanJob{}
         , _afterDeleteReplay{}
         , _store{}
+        , _sharedWindow{}
         , _listAfterDeleteAccount{}
         , _hashQueue{}
         , _mapPasswordCall{}
@@ -391,6 +392,7 @@ namespace sw
         _mapNameKeyToAccount.clear();
         _verifications.cancelAll(); // 답을 기다리던 요청은 버린다 — 연결이 닫히며 호스트가 답 없는 요청을 끝낸다
         _cacheReplyOwner.reset();   // 기다리던 캐시 답이 이 객체를 부르지 않게 한다
+        _sharedWindow.shutdown();   // 시도 창의 답도 같다
         _pRouter = nullptr;
         _revocations.cancelAll(); // 철회 대기열 항목은 저장소에 남아 다음 기동이 다시 한다
         _registeredPlatformProvider.clear();
@@ -532,7 +534,7 @@ namespace sw
     int32 LoginLogic::getPendingCount() const
     {
         const int32 cacheCount = _pRouter != nullptr ? _pRouter->getPendingCount( _cacheReplyOwner ) : 0;
-        return _store.getOpenCount() + _verifications.getOpenCount() + cacheCount + _hashQueue.getOpenCount();
+        return _store.getOpenCount() + _verifications.getOpenCount() + cacheCount + _sharedWindow.getPendingCount() + _hashQueue.getOpenCount();
     }
 
     void LoginLogic::attachCache( CacheStoreRouter* pRouter )
@@ -540,6 +542,7 @@ namespace sw
         SW_ASSERT( pRouter != nullptr );
         _pRouter         = pRouter;
         _cacheReplyOwner = pRouter->openReplyOwner();
+        _sharedWindow.initialize( *pRouter );
     }
 
     bool LoginLogic::tryMakeLimitKey( const utf8* pPrefix, uint64 clientKey, string_view nameKey, string& outKey ) const
@@ -564,19 +567,26 @@ namespace sw
     }
 
     template <typename TContinue>
-    void LoginLogic::recordAttemptInWindow( const string& key, int32 limit, Duration window, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed )
+    void LoginLogic::recordSharedAttempt( const string& key, int32 limit, Duration window, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed )
     {
-        _pRouter->submit( CacheRequest::makeIncrement( key, 1, window ), _cacheReplyOwner, [this, limit, window, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( const CacheReply& reply ) mutable
+        _sharedWindow.record( key, limit, window, [this, window, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( SharedWindowResult counted ) mutable
         {
-            const bool bOverLimit = reply._result == ServiceStoreResult::Ok && reply._integer > limit;
-            if ( bOverLimit == false )
+            switch ( counted )
             {
-                onAllowed(); // 캐시에 닿지 못했으면(Unavailable) 이 서버의 버킷만으로 막는다
-                return;
+                case SharedWindowResult::Allowed:
+                case SharedWindowResult::NotCounted: // 캐시가 세지 못했으면 이 서버의 버킷만으로 막는다
+                {
+                    onAllowed();
+                    break;
+                }
+                case SharedWindowResult::OverLimit:
+                {
+                    LoginGrant limited    = grant;
+                    limited._retryAfterMs = window; // 창이 끝날 때까지 — 위 끝이다
+                    pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
+                    break;
+                }
             }
-            LoginGrant limited    = grant;
-            limited._retryAfterMs = window; // 창이 끝날 때까지 — 위 끝이다
-            pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
         } );
     }
 
@@ -594,7 +604,7 @@ namespace sw
             pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), grant );
             return;
         }
-        recordAttemptInWindow( key, _settings._sharedAttemptLimit, _settings._sharedAttemptWindow, operation, requestTag, grant, std::forward<TContinue>( onAllowed ) );
+        recordSharedAttempt( key, _settings._sharedAttemptLimit, _settings._sharedAttemptWindow, operation, requestTag, grant, std::forward<TContinue>( onAllowed ) );
     }
 
     void LoginLogic::issueLoginNonce( uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
@@ -700,8 +710,8 @@ namespace sw
                 return;
             }
             const string pairKey = input._attemptPairKey;
-            recordAttemptInWindow( pairKey, _settings._maxFailedCount, _settings._lockoutMs, LoginOperation::Login, requestTag, buildGrant,
-                                   [this, admission, input = std::move( input )]() mutable
+            recordSharedAttempt( pairKey, _settings._maxFailedCount, _settings._lockoutMs, LoginOperation::Login, requestTag, buildGrant,
+                                 [this, admission, input = std::move( input )]() mutable
             { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
         } );
     }
