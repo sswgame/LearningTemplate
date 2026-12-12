@@ -25,10 +25,11 @@ namespace sw::editor
     void DataLayersViewModel::gather( DataLayersViewState& outState )
     {
         outState._listRow.clear();
-        outState._content             = DataLayersContent::NoActiveScene;
-        Scene* const          pScene  = editor::getActiveScene();
-        SceneSubsystem* const pScenes = editor::findSubsystem<SceneSubsystem>();
-        if ( pScene == nullptr || pScenes == nullptr || pScene->getObjectManager() == nullptr )
+        outState._content                 = DataLayersContent::NoActiveScene;
+        Scene* const          pScene      = editor::getActiveScene();
+        SceneSubsystem* const pScenes     = editor::findSubsystem<SceneSubsystem>();
+        const bool            bSceneReady = pScene != nullptr && pScenes != nullptr && pScene->getObjectManager() != nullptr;
+        if ( bSceneReady == false )
             return;
         if ( _sceneGeneration != pScenes->getSceneGeneration() )
         {

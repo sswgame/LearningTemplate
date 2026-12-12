@@ -131,8 +131,9 @@ namespace sw::editor
         {
             // 파일은 모두 옮겼다 — 빈 폴더 나무만 남았을 때만 지운다(`removeFolder` 는 재귀라, 그 사이 누가 넣은 파일이 있으면 지우지 않고 둔다)
             vector<AbsolutePath> listLeftFile;
-            const bool           bListed = FileUtil::collectFiles( sourceAbs, "", listLeftFile, ScanDepth::Recursive );
-            if ( bListed == false || listLeftFile.empty() == false || FileUtil::removeFolder( sourceAbs ).has_value() == false )
+            const bool           bListed  = FileUtil::collectFiles( sourceAbs, "", listLeftFile, ScanDepth::Recursive );
+            const bool           bRemoved = bListed && listLeftFile.empty() && FileUtil::removeFolder( sourceAbs ).has_value();
+            if ( bRemoved == false )
             {
                 SW_LOG_WARNING_ID( "ContentBrowserFileActions.SourceFolderKept", "Moved every file of '%#' but kept the folder (not empty or could not be removed)",
                                    PathText::getFileNamePart( sourceAbs.str() ) );

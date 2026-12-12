@@ -389,7 +389,8 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "UseInherited" ) } ) )
                 groupEdit( CatalogTableEditModel::Kind::InheritChildGroup );
         }
-        if ( section._bOverridden == false && section._bCleared == false && section._listNode.empty() == false )
+        const bool bInherited = section._bOverridden == false && section._bCleared == false;
+        if ( bInherited && section._listNode.empty() == false )
         {
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "OverrideInherited" ) } ) )

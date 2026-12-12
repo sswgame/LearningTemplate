@@ -243,8 +243,9 @@ namespace sw::editor
 
     bool InspectorImportEditModel::setOverride( string_view key, string_view valueText )
     {
-        AssetMeta meta;
-        if ( _kind == SourceKind::None || meta.parseXML( _metaText, _assetID ).has_value() == false || InspectorImportEditModelInternal::isSelectorKey( key ) )
+        AssetMeta  meta;
+        const bool bMetaRead = _kind != SourceKind::None && meta.parseXML( _metaText, _assetID ).has_value();
+        if ( bMetaRead == false || InspectorImportEditModelInternal::isSelectorKey( key ) )
             return false;
         vector<AssetImportOverride> listOverride = meta._listImportOverride;
         bool                        bFound       = false;

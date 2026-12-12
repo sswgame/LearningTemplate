@@ -266,7 +266,8 @@ namespace sw::editor
         if ( bHovered && pointer._wheel != 0.0f )
             _canvasView.applyWheel( pointer._wheel, float2{ pointer._position._x - canvasMin.x, pointer._position._y - canvasMin.y } );
         // 화면 이동은 끌기 문턱(입력 맵의 `dragThreshold`)을 넘은 뒤부터다 — 문턱 0 이면 오른쪽 클릭(메뉴)도 한 픽셀 끌기가 됐다(R1).
-        if ( bActive && ( pointer.isDragging( EditorMouseButton::Middle ) || pointer.isDragging( EditorMouseButton::Right ) ) )
+        const bool bViewDragged = bActive && ( pointer.isDragging( EditorMouseButton::Middle ) || pointer.isDragging( EditorMouseButton::Right ) );
+        if ( bViewDragged )
             _canvasView.applyDrag( float2{ pointer._delta._x, pointer._delta._y } );
     }
 

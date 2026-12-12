@@ -100,8 +100,9 @@ namespace sw::editor
         PackagingProgress progress{};
         if ( PackagingProgress::parseLine( line, progress ) && progress._state == PackagingState::Failed )
             return true;
-        const string_view trimmed = StringUtil::trim( line );
-        if ( StringUtil::startsWith( trimmed, "FAILED:" ) || StringUtil::startsWith( trimmed, "error:" ) || StringUtil::startsWith( trimmed, "Error:" ) )
+        const string_view trimmed    = StringUtil::trim( line );
+        const bool        bErrorLine = StringUtil::startsWith( trimmed, "FAILED:" ) || StringUtil::startsWith( trimmed, "error:" ) || StringUtil::startsWith( trimmed, "Error:" );
+        if ( bErrorLine )
             return true;
         return StringUtil::contains( line, ": error ", TextCase::Exact ) || StringUtil::contains( line, ": error:", TextCase::Exact ) || StringUtil::contains( line, ": fatal error", TextCase::Exact );
     }
@@ -276,7 +277,8 @@ namespace sw::editor
             (void)parseLine( line, progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
         }
         const bool bFinishedWithoutResult = progress._state == PackagingState::Idle || progress._state == PackagingState::Running;
-        if ( bFinishedWithoutResult || ( progress._state == PackagingState::Succeeded && exitCode != 0 ) )
+        const bool bSucceededWithError    = progress._state == PackagingState::Succeeded && exitCode != 0;
+        if ( bFinishedWithoutResult || bSucceededWithError )
         {
             progress._state   = PackagingState::Failed;
             progress._failure = listLine.empty() ? string{ "the packaging script printed nothing (is Python on PATH?)" } : listLine.back();

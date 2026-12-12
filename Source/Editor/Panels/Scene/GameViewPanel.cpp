@@ -55,8 +55,9 @@ namespace sw::editor
 
     void GameViewPanel::syncDevOverlayTexture()
     {
-        const RHITextureHandle texture = GameViewModel::findDevOverlayTexture();
-        if ( texture == _devOverlayTexture && ( _pDevOverlayTextureID != nullptr || texture == nullptr ) )
+        const RHITextureHandle texture     = GameViewModel::findDevOverlayTexture();
+        const bool             bRegistered = _pDevOverlayTextureID != nullptr || texture == nullptr;
+        if ( texture == _devOverlayTexture && bRegistered )
             return;
         releaseDevOverlayTexture();
         _pDevOverlayTextureID = EditorViewSurface::registerOverlayTexture( texture ); // 겹치기가 없거나 렌더 스레드가 아직 만들지 않았으면 nullptr(다음 프레임)
@@ -67,7 +68,8 @@ namespace sw::editor
     {
         // 렌더 텍스처는 겹치기가 처음 실린 뒤 캐시에 남는다(내용이 빈 프레임도 지운 채로 남는다) — 겹치기가 없으면 투명이라 그려도 보이지 않는다.
         syncDevOverlayTexture();
-        if ( _pDevOverlayTextureID == nullptr || imageSize._x <= 1.0f || imageSize._y <= 1.0f )
+        const bool bEmptyImage = imageSize._x <= 1.0f || imageSize._y <= 1.0f;
+        if ( _pDevOverlayTextureID == nullptr || bEmptyImage )
             return;
         ImGui::GetWindowDrawList()->AddImage( reinterpret_cast<ImTextureID>( _pDevOverlayTextureID ), ImVec2{ imagePosition._x, imagePosition._y },
                                               ImVec2{ imagePosition._x + imageSize._x, imagePosition._y + imageSize._y } );
@@ -152,9 +154,10 @@ namespace sw::editor
                                 EditorColorUtil::toImU32( kHintText ), kHint );
         }
 
-        const ViewportInputOverlay* const      pOverlay = GameViewModel::findInputOverlay();
-        const ViewportInputOverlayState* const pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
-        if ( imageSize.x > 1.0f && imageSize.y > 1.0f && pState != nullptr )
+        const ViewportInputOverlay* const      pOverlay      = GameViewModel::findInputOverlay();
+        const ViewportInputOverlayState* const pState        = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
+        const bool                             bImageVisible = imageSize.x > 1.0f && imageSize.y > 1.0f;
+        if ( bImageVisible && pState != nullptr )
             pOverlay->draw( pDrawList, imagePosition, imageSize, *pState );
     }
 

@@ -404,8 +404,9 @@ namespace sw::editor
     void VFXPreviewViewModel::syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction, bool bUnsaved )
     {
         // 글을 견주지 않는다 — 원문이 바뀐 때(`_bPreviewStale`)와 문서 스택의 미저장(`bUnsaved`)만 본다. 되돌려 저장한 글로 돌아오면 스택 판이 미저장을 내린다.
-        const bool bSame = string_view{ _previewEffectPath } == assetPath;
-        if ( bSame && ( interaction == EditInteraction::Continuous || _bPreviewStale == SW_FALSE ) )
+        const bool bSame        = string_view{ _previewEffectPath } == assetPath;
+        const bool bPreviewKept = interaction == EditInteraction::Continuous || _bPreviewStale == SW_FALSE;
+        if ( bSame && bPreviewKept )
             return;
         VFXComponent* pVFX = findSubject( pScene );
         if ( pVFX == nullptr )

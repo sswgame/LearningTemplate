@@ -66,9 +66,11 @@ namespace sw::editor
                     return index;
                 if ( index == fromIndex )
                     return toIndex;
-                if ( fromIndex < toIndex && fromIndex < index && index <= toIndex )
+                const bool bInForwardSpan = fromIndex < toIndex && fromIndex < index && index <= toIndex;
+                if ( bInForwardSpan )
                     return index - 1;
-                if ( toIndex < fromIndex && toIndex <= index && index < fromIndex )
+                const bool bInBackwardSpan = toIndex < fromIndex && toIndex <= index && index < fromIndex;
+                if ( bInBackwardSpan )
                     return index + 1;
                 return index;
             }
@@ -420,8 +422,9 @@ namespace sw::editor
 
     FloatCurve* SequenceEditModel::findCurveChannel()
     {
-        SequenceKeyTrack* pTrack = findCurveTrack();
-        if ( pTrack == nullptr || _curveChannel < 0 || _curveChannel >= static_cast<int32>( pTrack->_listChannel.size() ) )
+        SequenceKeyTrack* pTrack          = findCurveTrack();
+        const bool        bChannelInRange = pTrack != nullptr && 0 <= _curveChannel && _curveChannel < static_cast<int32>( pTrack->_listChannel.size() );
+        if ( bChannelInRange == false )
             return nullptr;
         return &pTrack->_listChannel[static_cast<size_t>( _curveChannel )];
     }

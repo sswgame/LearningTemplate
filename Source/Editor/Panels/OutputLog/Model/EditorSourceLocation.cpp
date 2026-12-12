@@ -89,7 +89,8 @@ namespace sw::editor
             if ( EditorLogCommandsInternal::readNumber( text, index + 1, line, end ) == false || line == 0 )
                 continue;
             // `경로(줄)` 은 닫는 괄호나 열 번호(`,`)가 뒤따라야 한다.
-            if ( ch == '(' && ( end >= text.size() || ( text[end] != ')' && text[end] != ',' ) ) )
+            const bool bLineClosed = end < text.size() && ( text[end] == ')' || text[end] == ',' );
+            if ( ch == '(' && bLineClosed == false )
                 continue;
 
             const string_view path = EditorLogCommandsInternal::readPathBefore( text, index );

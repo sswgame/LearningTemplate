@@ -104,7 +104,8 @@ namespace sw::editor
     {
         updateFocusedDocument();
         // 이 표는 프로젝트에 하나다 — 고른 문서가 없으면 프로젝트의 물리 설정을 연다(다른 물리 설정 파일은 열기 막대로).
-        if ( getLoadedAssetPath().empty() && getMatchingFocusedPath().empty() && _bOpenRequested == SW_FALSE )
+        const bool bHasDocument = getLoadedAssetPath().empty() == false || getMatchingFocusedPath().empty() == false;
+        if ( bHasDocument == false && _bOpenRequested == SW_FALSE )
         {
             _bOpenRequested = SW_TRUE;
             requestOpenDocument( PhysicsSubsystem::kSettingsPath );

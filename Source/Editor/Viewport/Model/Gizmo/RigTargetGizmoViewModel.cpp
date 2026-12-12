@@ -90,7 +90,8 @@ namespace sw::editor
     {
         if ( pMovedWorld != nullptr )
             outListCommand.push_back( RigTargetGizmoCommand{ RigTargetGizmoCommandKind::Drag, *pMovedWorld } );
-        if ( ( bDragging || pMovedWorld != nullptr ) && bUsing == false )
+        const bool bDragOpen = bDragging || pMovedWorld != nullptr;
+        if ( bDragOpen && bUsing == false )
             outListCommand.push_back( RigTargetGizmoCommand{ RigTargetGizmoCommandKind::Release, float4x4{} } );
     }
 

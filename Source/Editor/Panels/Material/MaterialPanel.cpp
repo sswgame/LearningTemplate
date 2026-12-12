@@ -386,8 +386,9 @@ namespace sw::editor
             // 기본값과 다른 행만 되돌리기 단추를 둔다 — 인스펙터와 같은 공용 단추라 모양 · 툴팁이 같다.
             if ( bModified )
             {
-                const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonShape::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } );
-                if ( ( bResetPressed || bResetByWheel ) && _model.resetProperty( hashed_string( pProp->_name.c_str() ) ) )
+                const bool bResetPressed   = EditorWidgets::drawButton( { EditorButtonShape::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } );
+                const bool bResetRequested = bResetPressed || bResetByWheel;
+                if ( bResetRequested && _model.resetProperty( hashed_string( pProp->_name.c_str() ) ) )
                 {
                     applyLivePreview();
                     bChanged = false; // 되돌린 값이 사본의 값이다 — 위젯이 고친 사본을 다시 쓰지 않는다

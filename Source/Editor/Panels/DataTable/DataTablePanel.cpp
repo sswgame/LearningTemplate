@@ -448,7 +448,8 @@ namespace sw::editor
 
             ImGui::TableSetColumnIndex( 0 );
             ImGui::TextUnformatted( record._key.c_str() );
-            if ( ImGui::IsItemHovered() && ( record._context.empty() == false || record._comment.empty() == false ) )
+            const bool bHasNote = record._context.empty() == false || record._comment.empty() == false;
+            if ( ImGui::IsItemHovered() && bHasNote )
             {
                 const string tooltip = SW_LOCKEYFORMAT( "EditorDataTable", "KeyTip",
                                                         TextArgumentList()

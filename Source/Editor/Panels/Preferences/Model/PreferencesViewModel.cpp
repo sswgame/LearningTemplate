@@ -89,7 +89,8 @@ namespace sw::editor
     void PreferencesViewModel::collectHiddenProperties( vector<hashed_string>& outListHidden ) const
     {
         outListHidden.clear();
-        if ( _bModifiedOnly == false || _pSelected == nullptr || _pSelected->_pfnGetType() == nullptr )
+        const bool bShowsModifiedOnly = _bModifiedOnly && _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr;
+        if ( bShowsModifiedOnly == false )
             return;
         for ( const PropertyInfo& prop : _pSelected->_pfnGetType()->getPropertiesWithBase() )
         {

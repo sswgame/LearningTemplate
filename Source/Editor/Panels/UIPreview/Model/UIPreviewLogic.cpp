@@ -104,7 +104,8 @@ namespace sw::editor
         {
             const float2 delta{ input._position._x - _lastPosition._x, input._position._y - _lastPosition._y };
             const bool   bEntered = input._bHovered && _bInside == false;
-            if ( bEntered || delta._x != 0.0f || delta._y != 0.0f )
+            const bool   bMoved   = delta._x != 0.0f || delta._y != 0.0f;
+            if ( bEntered || bMoved )
             {
                 UIPointerEvent move = event;
                 move._kind          = UIPointerEventKind::Move;
@@ -152,7 +153,8 @@ namespace sw::editor
                 plan._bMutates = true;
             }
         }
-        if ( bWasCaptured && _pressedMask == 0 && input._bHovered == false )
+        const bool bReleasedOutside = _pressedMask == 0 && input._bHovered == false;
+        if ( bWasCaptured && bReleasedOutside )
             plan._bClearHover = true; // 밖에서 놓았다 — 잡은 동안 남겨 둔 호버를 비운다
         return plan;
     }
@@ -272,8 +274,9 @@ namespace sw::editor
 
     bool UIPreviewLogic::findSafeZoneRect( const UIViewport& viewport, UIRect& outRect )
     {
-        const float4& insets = viewport._safeInsets; // 왼쪽, 위, 오른쪽, 아래
-        if ( insets._x <= 0.0f && insets._y <= 0.0f && insets._z <= 0.0f && insets._w <= 0.0f )
+        const float4& insets       = viewport._safeInsets; // 왼쪽, 위, 오른쪽, 아래
+        const bool    bEmptyInsets = insets._x <= 0.0f && insets._y <= 0.0f && insets._z <= 0.0f && insets._w <= 0.0f;
+        if ( bEmptyInsets )
             return false;
         outRect = UIRect{ insets._x, insets._y, viewport._size._x - insets._z, viewport._size._y - insets._w };
         return true;

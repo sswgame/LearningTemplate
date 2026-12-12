@@ -375,7 +375,8 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Remove Tile Map Data Layer", [&]
         {
-            if ( _layer != PaintLayer::Data || _dataLayerIndex < 0 || static_cast<size_t>( _dataLayerIndex ) >= _map._listDataLayer.size() )
+            const bool bLayerSelected = _layer == PaintLayer::Data && _dataLayerIndex >= 0 && static_cast<size_t>( _dataLayerIndex ) < _map._listDataLayer.size();
+            if ( bLayerSelected == false )
                 return false;
             _map._listDataLayer.erase( _map._listDataLayer.begin() + _dataLayerIndex );
             _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._listDataLayer.size() ) - 1 );
@@ -590,8 +591,9 @@ namespace sw::editor
             }
             case PaintLayer::Tile:
             {
-                const vector<TileBrush>& listBrush = _tileSet.getBrushes();
-                if ( _bErase == false && ( _brushIndex < 0 || _brushIndex >= static_cast<int32>( listBrush.size() ) ) )
+                const vector<TileBrush>& listBrush     = _tileSet.getBrushes();
+                const bool               bBrushInRange = 0 <= _brushIndex && _brushIndex < static_cast<int32>( listBrush.size() );
+                if ( _bErase == false && bBrushInRange == false )
                     return false;
                 const string_view brushName = _bErase ? string_view{} : string_view( listBrush[static_cast<size_t>( _brushIndex )]._name.c_str() );
                 if ( _map.getTileBrushName( x, y ) == brushName )
@@ -647,7 +649,8 @@ namespace sw::editor
         {
             if ( warp._tileX != x || warp._tileY != y )
                 continue;
-            if ( string_view( warp._targetMap ) == string_view( pTargetMap ) && warp._targetTileX == targetX && warp._targetTileY == targetY )
+            const bool bSameTarget = string_view( warp._targetMap ) == string_view( pTargetMap ) && warp._targetTileX == targetX && warp._targetTileY == targetY;
+            if ( bSameTarget )
                 return bOpened;
             warp._targetMap   = pTargetMap;
             warp._targetTileX = targetX;

@@ -29,8 +29,9 @@ namespace sw::editor
     {
         using Internal = CatalogTableEditModelInternal;
         // 편집이 원소 인덱스를 바꾸므로 설명에 쓸 이름은 먼저 읽는다.
-        string groupName;
-        if ( _element.has_value() && *_element >= 0 && static_cast<size_t>( *_element ) < inoutDocument.getParsed().getElements().size() )
+        string     groupName;
+        const bool bElementInRange = _element.has_value() && *_element >= 0 && static_cast<size_t>( *_element ) < inoutDocument.getParsed().getElements().size();
+        if ( bElementInRange )
             groupName = inoutDocument.getParsed().getElement( *_element )._name;
         const bool bNamesElement = _kind != Kind::None && _kind != Kind::AddRow;
         if ( bNamesElement && _element.has_value() == false )

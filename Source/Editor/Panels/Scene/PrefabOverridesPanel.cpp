@@ -74,7 +74,8 @@ namespace sw::editor
 
         PrefabEditorPanel* pWindow = PrefabEditorPanel::findIsolatingWindow(); // 프리팹 창이 열려 문서를 격리 중이면 그 창
         // 대상이 없으면 빈 덮어쓰기 표와 "모두 적용 · 되돌리기" 대신 무엇을 하면 되는지 한 줄 — 앱 화면 규칙의 빈 상태(uiaudit 15).
-        if ( prefabPath.empty() && instanceName.empty() && pWindow == nullptr )
+        const bool bHasInstance = prefabPath.empty() == false || instanceName.empty() == false;
+        if ( bHasInstance == false && pWindow == nullptr )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorScene", "PrefabNoInstance" ) );
             return;

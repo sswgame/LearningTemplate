@@ -291,8 +291,9 @@ namespace sw::editor
                 Component* pFound = nullptr;
                 object.forEachComponent( [&pFound, &typeName]( Component* pComponent )
                 {
-                    const TypeInfo* pType = pComponent->findCachedTypeInfo();
-                    if ( pFound == nullptr && pType != nullptr && pType->_fullyQualifiedName == typeName )
+                    const TypeInfo* pType     = pComponent->findCachedTypeInfo();
+                    const bool      bSameType = pType != nullptr && pType->_fullyQualifiedName == typeName;
+                    if ( pFound == nullptr && bSameType )
                         pFound = pComponent;
                 } );
                 return pFound;

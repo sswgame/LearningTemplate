@@ -81,9 +81,10 @@ namespace sw::editor
 
     void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeKind type, uint32 nodeID )
     {
-        DialogueAssetNode       node  = DialogueCursor::makeNode( type, nodeID );
-        const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( type );
-        if ( pInfo != nullptr && pInfo->_bHasSpeaker && inoutGraph._listSpeaker.empty() == false )
+        DialogueAssetNode       node        = DialogueCursor::makeNode( type, nodeID );
+        const DialogueNodeInfo* pInfo       = DialogueGraphAsset::findNodeInfo( type );
+        const bool              bHasSpeaker = pInfo != nullptr && pInfo->_bHasSpeaker;
+        if ( bHasSpeaker && inoutGraph._listSpeaker.empty() == false )
             node._speaker = inoutGraph._listSpeaker.front()._id;
         node._position._x = 200.0f + static_cast<float32>( ( node._id % 5 ) * 80 );
         node._position._y = 150.0f + static_cast<float32>( ( node._id % 5 ) * 60 );

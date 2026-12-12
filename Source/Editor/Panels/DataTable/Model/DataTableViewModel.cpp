@@ -407,7 +407,8 @@ namespace sw::editor
 
     bool DataTableViewModel::addKey( string_view key )
     {
-        if ( key.empty() || _localizationSheet._listTablePath.empty() || isLocalizationToolRunning() )
+        const bool bCanAdd = key.empty() == false && _localizationSheet._listTablePath.empty() == false && isLocalizationToolRunning() == false;
+        if ( bCanAdd == false )
             return false;
         for ( const LocalizationRecord& record : _localizationSheet._listRecord )
         {

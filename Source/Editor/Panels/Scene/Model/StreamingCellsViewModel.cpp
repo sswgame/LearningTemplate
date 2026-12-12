@@ -38,7 +38,8 @@ namespace sw::editor
 
         Scene*          pScene        = editor::getActiveScene();
         SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        if ( pScene == nullptr || pSceneManager == nullptr || pScene->getObjectManager() == nullptr )
+        const bool      bSceneReady   = pScene != nullptr && pSceneManager != nullptr && pScene->getObjectManager() != nullptr;
+        if ( bSceneReady == false )
             return;
         const SceneSettings& sceneSettings = pScene->getSceneSettings();
         outState._cellSize                 = sceneSettings._cellGrid._cellSize;

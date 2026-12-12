@@ -353,8 +353,9 @@ namespace sw::editor
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();
-        if ( pSortSpecs != nullptr && pSortSpecs->SpecsDirty && pSortSpecs->SpecsCount > 0 )
+        ImGuiTableSortSpecs* pSortSpecs   = ImGui::TableGetSortSpecs();
+        const bool           bSortChanged = pSortSpecs != nullptr && pSortSpecs->SpecsDirty && pSortSpecs->SpecsCount > 0;
+        if ( bSortChanged )
         {
             _viewModel.setSort( static_cast<uint32>( pSortSpecs->Specs[0].ColumnUserID ),
                                 pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );

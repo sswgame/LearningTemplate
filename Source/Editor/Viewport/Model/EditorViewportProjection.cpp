@@ -51,8 +51,10 @@ namespace sw::editor
             return false;
         float2 screenCenter{};
         float2 screenAxisEnd{};
-        if ( projectPoint( viewProj, center, canvasPosition, canvasSize, screenCenter ) == false || ( outScreenPt - screenCenter ).getLength() >= minPixels ||
-             projectPoint( viewProj, center + direction, canvasPosition, canvasSize, screenAxisEnd ) == false )
+        if ( projectPoint( viewProj, center, canvasPosition, canvasSize, screenCenter ) == false )
+            return true;
+        const bool bFarEnough = ( outScreenPt - screenCenter ).getLength() >= minPixels;
+        if ( bFarEnough || projectPoint( viewProj, center + direction, canvasPosition, canvasSize, screenAxisEnd ) == false )
             return true;
         const float2  screenAxis   = screenAxisEnd - screenCenter;
         const float32 screenLength = screenAxis.getLength();

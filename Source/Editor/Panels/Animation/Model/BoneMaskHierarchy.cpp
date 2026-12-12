@@ -75,14 +75,16 @@ namespace sw::editor
         listEntry.reserve( inoutMask._listEntry.size() + 1 );
         for ( const AnimationBoneMaskEntry& entry : inoutMask._listEntry )
         {
-            const bool bSameBone = entry._bone == bone;
-            if ( bSameBone && bSubtree && entry._bPropagate == SW_FALSE )
+            const bool bSameBone      = entry._bone == bone;
+            const bool bSubtreeOfBone = bSameBone && bSubtree;
+            if ( bSubtreeOfBone && entry._bPropagate == SW_FALSE )
             {
                 bChanged = true;
                 continue;
             }
-            AnimationBoneMaskEntry kept = entry;
-            if ( bSameBone && entry._bPropagate == bPropagate && bFound == false )
+            AnimationBoneMaskEntry kept       = entry;
+            const bool             bSameEntry = bSameBone && entry._bPropagate == bPropagate;
+            if ( bSameEntry && bFound == false )
             {
                 bFound       = true;
                 bChanged     = bChanged || entry._weight != clamped;

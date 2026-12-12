@@ -559,7 +559,8 @@ namespace sw::editor
                         const ImVec4 clip( minPoint.x, minPoint.y, maxPoint.x, maxPoint.y );
                         pDrawList->AddText( nullptr, 0.0f, ImVec2{ minPoint.x + inset, minPoint.y + inset }, EditorColorUtil::toImU32( ProfilerPanelInternal::kTimelineLabel ), pName, nullptr, 0.0f, &clip );
                     }
-                    if ( bHovered && minPoint.x <= mouse.x && mouse.x <= maxPoint.x && minPoint.y <= mouse.y && mouse.y <= maxPoint.y )
+                    const bool bMouseInside = minPoint.x <= mouse.x && mouse.x <= maxPoint.x && minPoint.y <= mouse.y && mouse.y <= maxPoint.y;
+                    if ( bHovered && bMouseInside )
                         _pHoveredRect = &rect;
                 }
                 const ImU32 boundaryColor = EditorColorUtil::toImU32( ProfilerPanelInternal::kFrameBoundary );

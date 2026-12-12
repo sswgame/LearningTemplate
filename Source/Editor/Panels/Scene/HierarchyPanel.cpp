@@ -459,7 +459,8 @@ namespace sw::editor
         const bool bSubmitted = EditorWidgets::inputText( SW_WIDGET_ID( "##InlineRename" ), _renameBuffer, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll );
         const bool bCanceled  = EditorInputGUI::wasCancelPressed();
         // 엔터도 칸을 놓으므로 확정은 한 번만 한다.
-        if ( bSubmitted || ( ImGui::IsItemDeactivated() && bCanceled == false ) )
+        const bool bCommitted = bSubmitted || ( ImGui::IsItemDeactivated() && bCanceled == false );
+        if ( bCommitted )
         {
             viewModel.renameObject( entry._id, _renameBuffer.c_str() );
             viewModel.endRename();

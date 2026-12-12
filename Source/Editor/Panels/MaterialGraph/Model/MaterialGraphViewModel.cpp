@@ -208,13 +208,15 @@ namespace sw::editor
 
     bool MaterialGraphViewModel::connectPins( uint32 fromPin, uint32 toPin )
     {
-        uint32 fromNode = 0;
-        uint32 fromSlot = 0;
-        uint32 toNode   = 0;
-        uint32 toSlot   = 0;
-        bool   bFromIn  = false;
-        bool   bToIn    = false;
-        if ( tryDecodePin( fromPin, fromNode, fromSlot, bFromIn ) == false || tryDecodePin( toPin, toNode, toSlot, bToIn ) == false || bFromIn || bToIn == false )
+        uint32     fromNode       = 0;
+        uint32     fromSlot       = 0;
+        uint32     toNode         = 0;
+        uint32     toSlot         = 0;
+        bool       bFromIn        = false;
+        bool       bToIn          = false;
+        const bool bDecoded       = tryDecodePin( fromPin, fromNode, fromSlot, bFromIn ) && tryDecodePin( toPin, toNode, toSlot, bToIn );
+        const bool bOutputToInput = bDecoded && bFromIn == false && bToIn;
+        if ( bOutputToInput == false )
             return false;
         vector<uint8> listSeen;
         listSeen.resize( _graph._listNode.size() );
@@ -387,9 +389,10 @@ namespace sw::editor
         const bool bWaiting = pScene == nullptr || _bPreviewDirty == SW_FALSE || _previewFramesLeft > 0 || documentPath.empty();
         if ( bWaiting )
             return;
-        _previewFramesLeft = kPreviewIntervalFrames;
-        _bPreviewDirty     = SW_FALSE;
-        if ( _bSubgraph != SW_FALSE || _result._listIssue.empty() == false || _result._hlsl.empty() )
+        _previewFramesLeft   = kPreviewIntervalFrames;
+        _bPreviewDirty       = SW_FALSE;
+        const bool bCompiled = _result._listIssue.empty() && _result._hlsl.empty() == false;
+        if ( _bSubgraph != SW_FALSE || bCompiled == false )
             return;
         MaterialGraphGeneratedPaths paths;
         if ( MaterialGraphGeneratedPaths::makeGeneratedPaths( documentPath, paths ) == false )
