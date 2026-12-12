@@ -81,7 +81,7 @@ namespace sw
 
     LocalStoreResult SQLLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
     {
-        const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), static_cast<int32>( envelopeBytes.size() ) ),
+        const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), envelopeBytes.size() ),
                                         SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNow().count() ) };
         const SQLResult result      = _connection->execute( "INSERT INTO sw_local_slot ( slot, bytes, written_at_ms ) VALUES ( ?, ?, ? ) "
                                                                  "ON CONFLICT ( slot ) DO UPDATE SET bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",

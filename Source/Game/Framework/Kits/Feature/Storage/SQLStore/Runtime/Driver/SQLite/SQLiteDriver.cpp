@@ -16,6 +16,7 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
+#include <limits>
 #include <sqlite3.h>
 
 namespace sw
@@ -193,6 +194,9 @@ namespace sw
                     // 빈 문자열과 빈 바이트도 NULL 이 아니다. 데이터 포인터가 nullptr 이면 sqlite3 가 NULL 로 바인딩하므로 따로 바인딩한다.
                     // 글 · 바이트는 SQLITE_STATIC 으로 빌려 준다. SQLITE_TRANSIENT 는 sqlite 가 제 사본을 만들고 지우지 않은 채 놓아 비밀 칸이 힙에 남는다.
                     // 빌린 값은 `execute` 가 끝나기 전에 `sqlite3_clear_bindings` 로 놓는다(모든 길이 지난다) — 그때까지 @p value 가 산다.
+                    // 길이 인자는 int 다. 잘라 넘기면 음수 길이가 되어 글은 NUL 까지만 묶이고 바이트는 정의되지 않은 동작이다.
+                    if ( value._bytes.size() > static_cast<size_t>( std::numeric_limits<int32>::max() ) )
+                        return SQLITE_TOOBIG;
                     switch ( value._type )
                     {
                         case SQLValueType::Null:

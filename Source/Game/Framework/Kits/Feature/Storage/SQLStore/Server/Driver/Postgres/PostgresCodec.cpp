@@ -7,6 +7,8 @@
 
 #include "Foundation/Network/TransportSecurity.h"
 
+#include <limits>
+
 namespace sw
 {
     string PostgresCodec::convertPlaceholders( string_view sql, int32& outParamCount )
@@ -113,6 +115,8 @@ namespace sw
                 }
                 case SQLValueType::Blob:
                 {
+                    if ( value._bytes.size() > static_cast<size_t>( std::numeric_limits<int32>::max() ) ) // libpq 의 길이 칸은 int 다
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "a byte parameter is longer than libpq takes (int32 length)" } );
                     outParameters._listValue[index]  = value._bytes.empty() ? "" : value._bytes.revealText().data(); // 빈 바이트도 NULL 이 아니다
                     outParameters._listLength[index] = static_cast<int32>( value._bytes.size() );
                     outParameters._listFormat[index] = kFormatBinary;

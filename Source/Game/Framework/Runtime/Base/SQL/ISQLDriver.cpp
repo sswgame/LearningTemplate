@@ -20,11 +20,12 @@ namespace sw
         return sqlValue;
     }
 
-    SQLValue SQLValue::makeBlob( const uint8* pData, int32 size )
+    SQLValue SQLValue::makeBlob( const uint8* pData, size_t size )
     {
         SQLValue sqlValue;
-        if ( pData != nullptr && size > 0 )
-            sqlValue._bytes = SecretBytes( pData, static_cast<size_t>( size ) );
+        SW_ASSERT( pData != nullptr || size == 0 );
+        if ( size > 0 )
+            sqlValue._bytes = SecretBytes( pData, size );
         sqlValue._type = SQLValueType::Blob;
         return sqlValue;
     }
