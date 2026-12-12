@@ -35,7 +35,7 @@ from common.stage_report import PASSED_RESULTS, read_stage_report
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
-                                  find_resume_point, read_failures, read_stages, reset_failures)
+                                  find_resume_point, list_resume_records, read_failures, read_stages, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
