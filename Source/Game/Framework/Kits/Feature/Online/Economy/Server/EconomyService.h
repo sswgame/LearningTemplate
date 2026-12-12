@@ -49,6 +49,7 @@ namespace sw
     struct LedgerAuditReport;
     struct OnlineCallContext;
     class OnlineServiceHost;
+    struct ReceiptDeliveryPage;
     struct ReceiptDeliveryTask;
     struct ReceiptRefundNotification;
     struct ReceiptValidationResult;
@@ -275,7 +276,7 @@ namespace sw
         /** @brief 지급 분개가 커밋된 영수증을 스토어에 알립니다. 지급의 완료가 부릅니다. 알릴 것이 없는 영수증이면 아무것도 하지 않습니다. */
         void confirmDelivery( const ReceiptValidationResult& receipt );
         /** @brief 남은 지급 알림 읽기의 완료입니다. 날아가는 중이 아닌 것을 다시 보내고 기한이 가까우면 오류 로그를 남깁니다. */
-        void completeDeliveryList( const vector<ReceiptDeliveryTask>& listTask, ServiceStoreResult result, ServiceStoreCompletion completion );
+        void completeDeliveryList( const ReceiptDeliveryPage& page, ServiceStoreResult result, ServiceStoreCompletion completion );
         /** @brief 지급 알림 레코드 지우기의 완료입니다. */
         void completeDeliveryRemoval( const string& recordKey, ServiceStoreResult result, ServiceStoreCompletion completion );
         void pollReceipts();
@@ -299,6 +300,7 @@ namespace sw
         AccountPresenceTracker                    _presenceFinds;             ///< 다른 서버에 붙은 계정을 찾는 잔액 변경 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         unordered_set<string>                     _uniqueSetDeliveryInFlight; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
         unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
+        string                                    _deliveryScanCursor;        ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
         BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceNotification`)
         OnlineServiceHost*                        _pHost;                     ///< `onServiceTick` 이 붙잡는다. 알림을 이 서버에 붙은 계정에 바로 보낸다
         MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)

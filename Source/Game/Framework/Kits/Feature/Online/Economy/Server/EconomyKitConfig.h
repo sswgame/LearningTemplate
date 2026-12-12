@@ -47,7 +47,7 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         Duration _deliveryAlarmMarginMs{}; ///< 지급 알림의 기한이 이만큼 안으로 오면 오류 로그를 남긴다(사람이 볼 시간)
         PROPERTY( Required, Min = 1 )
-        int32 _deliveryScanMaxCount{ 0 }; ///< 한 번에 읽는 지급 알림 수이다. 평소에는 비어 있고 끝난 것은 지워지므로 뒤쪽도 차례가 온다
+        int32 _deliveryScanMaxCount{ 0 }; ///< 한 번에 읽는 지급 알림 수이다. 다음 훑기는 앞 쪽의 마지막 키 뒤에서 이어 읽는다
         PROPERTY( Required, Min = 0, Max = 1439 )
         int32 _auditMinuteOfDay{ 0 }; ///< 보존 검사 시각(UTC 분)이다. 테이블 전체를 읽으므로 한가한 시간에 둔다
     };

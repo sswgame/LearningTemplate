@@ -77,6 +77,7 @@ namespace sw
         , _presenceFinds{}
         , _uniqueSetDeliveryInFlight{}
         , _uniqueSetDeliveryAlarmed{}
+        , _deliveryScanCursor{}
         , _balanceNotification{ *this }
         , _pHost{ nullptr }
         , _metricRegistry{ metricRegistry }
@@ -272,16 +273,16 @@ namespace sw
         if ( _deliveryJob.tryStart( now ) == false )
             return;
         const int32 maxCount = _settings._deliveryScanMaxCount;
-        _store.submit( [maxCount]( IServiceStoreConnection& connection )
+        _store.submit( [maxCount, afterKey = _deliveryScanCursor]( IServiceStoreConnection& connection )
         {
-            ServiceStoreRead<vector<ReceiptDeliveryTask>> read;
-            read._result = EconomyStoreLogic::listDeliveries( connection, maxCount, read._value );
+            ServiceStoreRead<ReceiptDeliveryPage> read;
+            read._result = EconomyStoreLogic::listDeliveries( connection, afterKey, maxCount, read._value );
             return read;
-        }, [this]( const ServiceStoreRead<vector<ReceiptDeliveryTask>>& read, ServiceStoreCompletion completion )
+        }, [this]( const ServiceStoreRead<ReceiptDeliveryPage>& read, ServiceStoreCompletion completion )
         { completeDeliveryList( read._value, read._result, completion ); } );
     }
 
-    void EconomyService::completeDeliveryList( const vector<ReceiptDeliveryTask>& listTask, ServiceStoreResult result, ServiceStoreCompletion completion )
+    void EconomyService::completeDeliveryList( const ReceiptDeliveryPage& page, ServiceStoreResult result, ServiceStoreCompletion completion )
     {
         _deliveryJob.finish();
         if ( result != ServiceStoreResult::Ok )
@@ -290,7 +291,8 @@ namespace sw
                 SW_LOG_WARNING_ID( "EconomyService.DeliveryScanFailed", "EconomyService: the delivery records could not be read - the next scan reads them again" );
             return;
         }
-        for ( const ReceiptDeliveryTask& task : listTask )
+        _deliveryScanCursor = page._bMore ? page._lastKey : string{};
+        for ( const ReceiptDeliveryTask& task : page._listTask )
         {
             const bool bLate = _now >= task._deadline - _settings._deliveryAlarmMarginMs;
             if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )
