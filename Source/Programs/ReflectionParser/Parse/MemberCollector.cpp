@@ -718,7 +718,7 @@ namespace sw
     {
         const ParserSession& session = *_pSession;
         return DeclarationValidator::applyExternalKey( prop, _pType->_site, owner ) && PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner, _pType->_site ) &&
-               PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) &&
+               PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isWriteTargetAllowed( prop, _pType->_site, owner ) &&
                PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
                DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
                DeclarationValidator::isDurationNameAllowed( prop, _pType->_site, owner ) && DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner );

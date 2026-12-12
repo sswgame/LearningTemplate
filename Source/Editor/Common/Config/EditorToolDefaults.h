@@ -40,8 +40,8 @@ namespace sw::editor
         PROPERTY( Required )
         DataPath _uiPreviewDocument; ///< UI 미리보기 패널이 처음 여는 UI 문서(에셋 경로)
 
-        PROPERTY( Required )
-        DataPath _inputReplayFile; ///< 입력 맵 패널의 리플레이 탭이 처음 가리키는 .swreplay 파일(에셋 경로)
+        PROPERTY( Required, WriteTarget )
+        DataPath _inputReplayFile; ///< 입력 맵 패널의 리플레이 탭이 처음 가리키는 .swreplay 파일(에셋 경로). 녹화가 이 파일을 쓰므로 아직 없을 수 있다
         PROPERTY( Required )
         DataPath _editorInputMap; ///< 에디터 단축키 · 몸짓의 입력 맵(에셋 경로, `EditorInputActionSubsystem` — 패널마다 레이어)
 

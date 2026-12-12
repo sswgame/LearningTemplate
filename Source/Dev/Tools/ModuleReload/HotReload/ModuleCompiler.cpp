@@ -117,7 +117,7 @@ namespace sw
         return _targetName;
     }
 
-    AbsolutePath ModuleCompiler::findBuildFolder() const
+    AbsolutePath ModuleCompiler::findBuildFolder()
     {
         // 빌드 트리는 바이너리 폴더(Bin)의 부모다. 없으면(패키지 · 복사한 바이너리) 빈 글 - 예전에는 Bin 으로 물러나 `cmake --build` 가 엉뚱한 이유로 실패했다.
         const AbsolutePath parentDir  = ProcessRoots::get()._binary.getParent();

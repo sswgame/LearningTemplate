@@ -55,6 +55,9 @@ FILE_ACTIVE_GAME = "ActiveGame.txt"
 # 모듈 빌드 성공 스탬프(Dev, `Bin/Modules/<이 이름>`) — 빌드가 동적 모듈을 모두 링크한 뒤에만 다시 쓴다(`sw_add_module_build_stamp`).
 # 바깥 빌드(터미널 · IDE)의 모듈 변경은 `ModuleHotReloadManager` 가 이 파일이 바뀔 때만 올린다(반쯤 링크된 집합을 올리지 않는다).
 FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
+# 이 빌드의 소스 트리 루트(절대 경로 한 줄)를 담는 파일(`Bin/<이 이름>`). configure 가 쓰고 `ProcessRoots::findSourceTreeRoot` 가 읽는다.
+# 패키지는 베끼지 않으므로(`build_package.py`) 없으면 배포본이다. 위쪽 폴더의 빌드 파일 이름으로 소스 트리를 짐작하지 않는다.
+FILE_SOURCE_TREE = "SourceTree.txt"
 # 사람이 쓰는 에디터 도구 값 — 기본값과 다른 값이 있을 때만 만든다(없으면 기본값).
 FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/editortooldefaults.json"
 

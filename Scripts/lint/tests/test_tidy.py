@@ -52,6 +52,9 @@ class ValidateSkippedTest(unittest.TestCase):
         self.assertIn("Source/Core/New.cpp", lines[1])
         _, failed = validate_skipped("t", ["Source/Core/Linux/New.cpp"], ["Source/Core/Linux/New.cpp"], 0, {"source/core/linux/new.cpp"}, other)
         self.assertFalse(failed)   # 다른 플랫폼 폴더는 이 DB 에 없는 것이 맞다
+        fixture = "Test/Integration/ReflectionParser/Fixtures/New.h"
+        _, failed = validate_skipped("t", ["Source/Core/A.cpp", fixture], [fixture], 1, {fixture.lower()}, other)
+        self.assertFalse(failed)   # 파서 사례는 컴파일하지 않고 파서에만 넣는다
         lines, failed = validate_skipped("t", ["Source/Core/Old.h"], ["Source/Core/Old.h"], 0, set(), other)
         self.assertTrue(failed)    # 볼 파일이 있는데 TU 0 개
         self.assertEqual(validate_skipped("t", [], [], 0, set(), other), ([], False))   # 바뀐 파일이 없으면 0 개가 맞다

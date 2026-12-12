@@ -51,6 +51,8 @@ namespace sw
         /** @brief 게임 모듈 이름(`SWGame`)을 지금 고른 게임의 빌드 대상(`SWGame_<게임>`)으로 바꿉니다. 그 밖의 이름(`EditorAll` · `EditorModule` · 빈 글 = 전체)은 그대로입니다. */
         [[nodiscard]] static string  resolveBuildTarget( string_view moduleName );
         static constexpr const utf8* kGameModuleName = "SWGame"; ///< 게임 모듈의 모듈 이름(산출물 `Bin/Modules/SWGame`)
+        /** @brief `cmake --build` 를 부를 빌드 트리(바이너리 폴더의 부모)입니다. 그 자리에 build.ninja · CMakeCache.txt 가 없으면(패키지 · 복사한 바이너리) 빈 경로입니다. */
+        [[nodiscard]] static AbsolutePath findBuildFolder();
 
         /**
          * @brief 모든 모듈을 비동기로 컴파일합니다.
@@ -82,8 +84,7 @@ namespace sw
         string getTargetName() const override;
 
     private:
-        void         runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, const StopToken& stopToken );
-        AbsolutePath findBuildFolder() const;
+        void runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, const StopToken& stopToken );
         /** @brief 빌드를 시작하지 못한 끝 경로입니다(빌드 폴더 없음 · 프로세스 시작 실패). 실패로 두고 빌드 감시에 알리고 컴파일 중 표시를 내립니다. */
         void failBeforeBuild( const string& moduleName );
         /** @brief 빌드 프로세스의 출력 줄을 읽어 수준별로 로그에 남깁니다. 이미 로드된 바이너리를 못 덮어쓴 줄이면 그 표시를 올립니다. 프로세스가 끝나면 돌아옵니다. */

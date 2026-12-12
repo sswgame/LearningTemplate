@@ -358,10 +358,18 @@ namespace sw
         }
         for ( size_t ownerIndex = 0; ownerIndex < listOwner.size(); ++ownerIndex )
         {
-            const JSONValue listField = listOwner.at( ownerIndex ).get( "listField" );
+            const JSONValue owner     = listOwner.at( ownerIndex );
+            const JSONValue listField = owner.get( "listField" );
             if ( listField.isArray() == false )
             {
                 SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid2", "Generated asset reference fields %#: owner %# needs listField", path.str(), static_cast<uint32>( ownerIndex ) );
+                return false;
+            }
+            // 쓰는 자리 칸(`PROPERTY( WriteTarget )`)도 경로 칸이라 `listField` 에도 든다. 쓰는 자리가 없는 주인은 이 키를 적지 않는다(생성기 `make_row`).
+            const JSONValue listWriteTarget = owner.get( "listWriteTargetField" );
+            if ( listWriteTarget.isValid() && listWriteTarget.isArray() == false )
+            {
+                SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid4", "생성 경로 칸 표 %#: 주인 %# 의 listWriteTargetField 가 배열이 아니다", path.str(), static_cast<uint32>( ownerIndex ) );
                 return false;
             }
             for ( size_t fieldIndex = 0; fieldIndex < listField.size(); ++fieldIndex )
@@ -374,6 +382,17 @@ namespace sw
                     return false;
                 }
                 _setField.insert( *field );
+            }
+            for ( size_t fieldIndex = 0; listWriteTarget.isValid() && fieldIndex < listWriteTarget.size(); ++fieldIndex )
+            {
+                const auto field = listWriteTarget.at( fieldIndex ).read<string>();
+                if ( field.has_value() == false || field->empty() )
+                {
+                    SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid5", "생성 경로 칸 표 %#: 주인 %# 의 쓰는 자리 칸 %# 가 빈 글이거나 글이 아니다", path.str(), static_cast<uint32>( ownerIndex ),
+                                     static_cast<uint32>( fieldIndex ) );
+                    return false;
+                }
+                _listWriteTargetField.push_back( *field );
             }
         }
         return true;

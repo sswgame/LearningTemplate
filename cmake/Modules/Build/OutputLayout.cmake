@@ -40,6 +40,13 @@ endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
+# 이 빌드의 소스 트리 — 실행 파일은 위쪽 폴더의 빌드 파일 이름으로 짐작하지 않고 제 폴더의 이 파일을 읽는다(`ProcessRoots::findSourceTreeRoot`). 패키지는 베끼지 않는다.
+# 언리얼 에디터도 프로젝트 루트를 명령줄의 .uproject 경로로 받고 위쪽 폴더를 훑지 않는다. Bin 밖으로 내보내는 실행 파일은 제 폴더로 이 함수를 부른다.
+function(sw_write_source_tree_file directory)
+	file(MAKE_DIRECTORY "${directory}")
+	file(CONFIGURE OUTPUT "${directory}/${SW_FILE_SOURCE_TREE}" CONTENT "${CMAKE_SOURCE_DIR}\n")
+endfunction()
+sw_write_source_tree_file("${CMAKE_BINARY_DIR}/Bin")
 # 링크 PDB 는 실행 파일 · DLL 옆에 두지 않는다. Shipping 은 배포 폴더(Bin) 밖 `Symbols/`,
 # Dev(Release 포함)는 `Bin/Symbols/` 다 — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
 # 찾아 섀도 복사본 옆에 복사한다.

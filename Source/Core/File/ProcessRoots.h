@@ -48,7 +48,7 @@ namespace sw
          */
         uint8 _bRunFromParent : 1;
         /**
-         * @brief 소스 트리에서 떴다(`findSourceTreeRoot` 가 찾았다). 패키지(`Packs` 만 있다) · Android 는 거짓이다.
+         * @brief 소스 트리를 가진 빌드에서 떴다(`findSourceTreeRoot` 가 읽었다). 패키지(`Packs` 만 있다) · Android 는 거짓이다.
          * @details 개발 정책 파일(`Config/Dev`)과 원본 콘텐츠는 소스 트리에만 있다. 그것을 읽는 기동 설정(`EngineStartupSettings`)이 이 값으로 읽을지 정한다(배포 쿠킹도 소스 트리에서 돈다).
          */
         uint8 _bSourceTree : 1;
@@ -57,11 +57,11 @@ namespace sw
         [[nodiscard]] static const ProcessRoots& get();
 
         /**
-         * @brief @p startFolder 에서 위로 올라가며 소스 트리 루트(`Content` 폴더와 `CMakeLists.txt` 가 함께 있는 첫 폴더)를 찾습니다. 없으면 빈 경로입니다.
-         * @details `Content` 하나만 보면 배포본을 `D:/Games/Content/…` 같은 남의 폴더 아래 두었을 때 소스 트리로 잘못 읽어 개발 정책 파일을 읽는다.
-         *          언리얼이 `.uproject` 로 프로젝트 루트를 정하는 것처럼 빌드 파일을 함께 본다.
+         * @brief 이 빌드의 소스 트리 루트입니다. configure 가 @p binary 에 쓴 파일(`config::kFileSourceTree`, 절대 경로 한 줄)을 읽고, 파일이 없으면 빈 경로입니다(패키지 · Android · 웹).
+         * @details 파일이 있는데 읽지 못하거나, 적힌 경로가 절대 경로가 아니거나, 그 아래 `Content` 가 없으면 멈춘다(빌드 폴더만 옮겨진 경우). 위쪽 폴더를 훑어 빌드 파일 이름으로
+         *          짐작하면 배포본을 남의 소스 트리 아래 두었을 때 그 트리로 잘못 읽는다. 언리얼 에디터도 프로젝트 루트를 명령줄의 `.uproject` 경로로 받는다.
          */
-        [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& startFolder );
+        [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& binary );
 
         /**
          * @brief 배포본(소스 트리 밖)의 쓰기 뿌리입니다. 데스크톱은 @p gameName 의 사용자 데이터 폴더(`UserDataPath::findDataFolder`) 안 `Saved` 이고, 사용자 폴더를 모르면 멈춘다.

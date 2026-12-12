@@ -19,6 +19,8 @@ DEFAULT_BASE = "origin/main"
 HOST_PLATFORM_FOLDER = "Windows"
 #: 빌드가 컴파일하는 C++ 폴더. 테스트 TU(`Test/Unit/…`)도 모듈 대상(`<모듈>_layerN_objects`)에 들어 함께 컴파일되므로 구문 확인은 둘 다 본다.
 BUILT_CXX_FOLDERS = ("Source", "Test")
+#: 컴파일하지 않고 리플렉션 파서에만 넣는 사례 폴더(`Test/Integration/ReflectionParser/RunParserFixture.cmake`, 소문자). 여기 새 파일은 TU 에 닿지 않는 것이 맞다.
+PARSER_FIXTURE_FOLDER = "test/integration/reflectionparser/fixtures/"
 #: clang-tidy 가 보는 폴더. 검사 묶음과 `HeaderFilterRegex` 가 Source 만 겨눈다(`.clang-tidy`).
 TIDY_FOLDERS = ("Source",)
 SOURCE_EXTENSIONS = {".cpp", ".cc", ".cxx"}
@@ -153,7 +155,7 @@ def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], 
 
     list_other = [path for path in list_skipped if is_other_platform(path)]
     list_missed = [path for path in list_skipped if not is_other_platform(path)]
-    list_added = [path for path in list_missed if path.lower() in set_added]
+    list_added = [path for path in list_missed if path.lower() in set_added and not path.lower().startswith(PARSER_FIXTURE_FOLDER)]
     wanted_count = sum(not is_other_platform(path) for path in list_wanted)
     no_unit = wanted_count > 0 and unit_count == 0
     failed = bool(list_added) or no_unit

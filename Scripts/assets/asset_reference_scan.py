@@ -90,8 +90,14 @@ def load_config(project_root: Path) -> FieldConfig:
     document = require_config(config_path)
     generated = require_config(generated_path)
     set_field: set[str] = set()
+    set_write_target: set[str] = set(require_value(document, "_listWriteTargetField", list, config_path))
     for owner in require_value(generated, "listOwner", list, generated_path):
         set_field.update(require_value(owner, "listField", list, generated_path))
+        # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `make_row`).
+        list_write_target = owner.get("listWriteTargetField", [])
+        if not isinstance(list_write_target, list):
+            raise ValueError(f"{generated_path}: listWriteTargetField 는 배열이어야 한다: {list_write_target!r}")
+        set_write_target.update(list_write_target)
     rules = load_rules(project_root)
     list_config_pattern = tuple(ConfigPattern(require_value(entry, "_filePattern", str, config_path), require_value(entry, "_keyPath", str, config_path),
                                               require_value(entry, "_kind", str, config_path), require_value(entry, "_withinKey", str, config_path), require_value(entry, "_bMayMatchNothing", bool, config_path))
@@ -105,7 +111,7 @@ def load_config(project_root: Path) -> FieldConfig:
                        tuple(require_value(document, "_listTextExtension", list, config_path)), frozenset(set_field), rules.list_imported,
                        tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)), rules.list_pack_domain,
                        tuple(require_value(document, "_listTagAttribute", list, config_path)), tuple(require_value(document, "_listConfigFile", list, config_path)), list_config_pattern,
-                       tuple(require_value(document, "_listWriteTargetField", list, config_path)))
+                       tuple(sorted(set_write_target)))
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------

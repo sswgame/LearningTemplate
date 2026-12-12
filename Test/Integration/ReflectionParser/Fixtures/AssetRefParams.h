@@ -1,13 +1,15 @@
 // EXPECT-TYPE: sw::fixture::FixtureAssetUser
 // EXPECT-GEN: "_single"
 // EXPECT-GEN: kContainer1{ sw::ContainerKind::Sequence, "AssetRef", nullptr,
-// EXPECT-ASSET-FIELD: _single FixtureAsset
-// EXPECT-ASSET-FIELD: _listMany FixtureAsset
-// EXPECT-ASSET-FIELD: single FixtureAsset
-// EXPECT-ASSET-FIELD: _dataPath -
-// EXPECT-ASSET-FIELD: _listDataPath -
-// EXPECT-NOT-ASSET-FIELD: _notAPath -
-// EXPECT-NOT-ASSET-FIELD: _namedBySource -
+// EXPECT-ASSET-FIELD: _single FixtureAsset read
+// EXPECT-ASSET-FIELD: _listMany FixtureAsset read
+// EXPECT-ASSET-FIELD: single FixtureAsset read
+// EXPECT-ASSET-FIELD: _dataPath - read
+// EXPECT-ASSET-FIELD: _listDataPath - read
+// EXPECT-ASSET-FIELD: _outputFolder - write
+// EXPECT-ASSET-FIELD: outputFolder - write
+// EXPECT-NOT-ASSET-FIELD: _notAPath
+// EXPECT-NOT-ASSET-FIELD: _namedBySource
 // EXPECT-NOT-GEN: AssetRef<FixtureAsset>"
 #pragma once
 #include "Core/Container/string.h"
@@ -29,7 +31,7 @@ namespace sw::fixture
         static constexpr AssetTypeDef kAssetType{ "FixtureAsset", kArrAssetSuffix, 1, {}, 0, {} };
     };
 
-    /** @brief 값 하나 · 한 겹 시퀀스 · 데이터 경로 칸과 그 시퀀스가 모두 생성 목록에 든다. 경로가 아닌 글 칸 · 이름 칸은 들지 않는다. */
+    /** @brief 값 하나 · 한 겹 시퀀스 · 데이터 경로 칸과 그 시퀀스가 모두 생성 목록에 든다. 경로가 아닌 글 칸 · 이름 칸은 들지 않는다. 쓰는 자리 칸은 셋째 열이 `write` 다. */
     REFLECT()
     struct FixtureAssetUser
     {
@@ -43,6 +45,8 @@ namespace sw::fixture
         DataPath _dataPath;
         PROPERTY()
         vector<DataPath> _listDataPath;
+        PROPERTY( WriteTarget )
+        DataPath _outputFolder;
         PROPERTY()
         string _notAPath;
         PROPERTY( NameSource = PhysicsMaterial )
