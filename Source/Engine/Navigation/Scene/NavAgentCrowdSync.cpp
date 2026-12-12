@@ -63,8 +63,17 @@ namespace sw
                 params._collisionQueryRange   = type._radius * 12.0f;
                 params._pathOptimizationRange = type._radius * 30.0f;
             }
-            params._height      = type._height;
-            agent._crowdAgentID = crowd.addAgent( origin.toAbsolute( currentPosition ), params );
+            params._height = type._height;
+            // 키 복원이면 기록 쪽 슬롯에 넣는다(`INavCrowd::addAgent`). 슬롯을 다른 에이전트가 차지했으면 대신 넣지 않고 오류로 알린다.
+            const NavCrowdAgentID savedSlot = agent._pendingCrowdSlot;
+            agent._crowdAgentID             = crowd.addAgent( origin.toAbsolute( currentPosition ), params, savedSlot );
+            agent._pendingCrowdSlot         = NavigationConstant::kInvalidAgentID;
+            if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID && savedSlot != NavigationConstant::kInvalidAgentID )
+            {
+                SW_LOG_ERROR_ID( "NavAgentCrowdSync.CrowdSlotTaken", "내비메시 에이전트 '%#': 리플레이 키의 군중 슬롯 %# 에 넣지 못했다(다른 에이전트가 차지했다) - 움직이지 않는다", pOwner->getName().c_str(), savedSlot.getValue() );
+                agent._moveStatus = NavMoveStatus::Failed;
+                return;
+            }
             if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID )
             {
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshCrowdFullAgents", "Navmesh '%#' crowd is full (%# agents) - '%#' does not move", runtime._agentType.c_str(), crowd.getMaxAgentCount(),
@@ -309,6 +318,8 @@ namespace sw
         io.value( _linkProgress );
         io.value( _linkID );
         io.value( _crowdBytes );
+        io.value( _crowdSlot );
+        io.check( _crowdSlot <= static_cast<uint32>( std::numeric_limits<int32>::max() ) ); // 슬롯은 `NavCrowdAgentID`(int32)로 돌아간다
     }
 
     void NavAgentCrowdSync::captureAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, NavAgentSimulationState& outState )
@@ -330,6 +341,9 @@ namespace sw
         outState._linkID          = agent._linkTraversal._linkID;
         if ( pCrowd != nullptr && agent._crowdAgentID != NavigationConstant::kInvalidAgentID )
             (void)pCrowd->writeAgentState( agent._crowdAgentID, outState._crowdBytes ); // 군중에 없는 번호면 빈 바이트 — 되돌린 에이전트는 목적지에서 경로를 찾는다
+        // 되돌린 쪽은 같은 슬롯에 넣는다(`INavCrowd::addAgent`). Detour 는 슬롯 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가르고, 빈 슬롯은 뒤에 든 에이전트가 채운다.
+        if ( outState._crowdBytes.empty() == false )
+            outState._crowdSlot = static_cast<uint32>( agent._crowdAgentID.getValue() );
     }
 
     void NavAgentCrowdSync::applyAgentState( NavMeshAgentComponent& agent, NavAgentSimulationState&& state )
@@ -353,6 +367,7 @@ namespace sw
         // 다시 세운 주인(감독의 적)이 건 순간이동 · 목적지 요청은 키의 상태가 덮는다. 군중 바이트가 없으면 군중에 넣을 때 목적지에서 경로를 찾는다.
         agent._bWarpPending      = SW_FALSE;
         agent._bDestinationDirty = agent._bHasDestination;
+        agent._pendingCrowdSlot  = state._crowdBytes.empty() ? NavigationConstant::kInvalidAgentID : NavCrowdAgentID{ static_cast<int32>( state._crowdSlot ) };
         agent._pendingCrowdState = std::move( state._crowdBytes );
     }
 

@@ -37,7 +37,8 @@ namespace sw
         float3        _desiredVelocity{};
         float32       _linkProgress{ 0.0f };
         uint32        _linkID{ 0 };
-        vector<uint8> _crowdBytes; ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
+        vector<uint8> _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
+        uint32        _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
         NavMoveStatus _moveStatus{};
         bool          _bHasDestination{ false };
         bool          _bOnNavMesh{ false };

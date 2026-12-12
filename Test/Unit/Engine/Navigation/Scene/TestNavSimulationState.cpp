@@ -457,6 +457,78 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearche
 }
 
 /**
+ * @brief [NavSimulationStateTest] 결함: 키 복원은 에이전트를 모두 빼고 등록 차례로 다시 넣어 기록 쪽 군중 슬롯을 당겨 채웠다. Detour 는 슬롯 차례로 돌며
+ *        경로 요청 줄 · 위상 최적화의 동률을 가르고 빈 슬롯은 뒤에 든 에이전트가 채우므로, 키 뒤에 든 적부터 차례가 갈렸다 — 되돌린 군중의 슬롯이 빈 자리까지 기록과 같다
+ * @details 기록 쪽: A · B · D 가 슬롯 0 · 1 · 2 에 들고 A 가 꺼져 슬롯 0 이 빈 채로 키를 뜬다. 두 쪽 모두 키 뒤에 E 를 세우면 빈 슬롯 0 에 들어야 한다.
+ *          등록 차례로 넣으면 되돌린 쪽은 B · D 가 0 · 1 에 들고 E 가 2 에 든다(상대 차례만 지켜도 같다). 목적지가 없어 에이전트는 서 있고, 슬롯의 자리로 누가 들었는지 가린다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlots )
+{
+    const hashed_string agentType{ "Walker" };
+    const float3        positionA{ -6.0f, 0.5f, 4.0f };
+    const float3        positionB{ 6.0f, 0.5f, 1.0f };
+    const float3        positionD{ 6.0f, 0.5f, -3.0f };
+    const float3        positionE{ -6.0f, 0.5f, -2.0f };
+    // 슬롯에 든 에이전트가 @p position 에 서 있으면 true 입니다(빈 슬롯은 false).
+    const auto isSlotAt = [&agentType]( const NavRestoreWorld& world, int32 slot, const float3& position )
+    {
+        const INavCrowd*   pCrowd = world.getNavigation().findCrowd( agentType );
+        NavCrowdAgentState state{};
+        const bool         bFound = pCrowd != nullptr && pCrowd->findAgentState( NavCrowdAgentID{ slot }, state );
+        const float32      dx     = state._position._x - position._x;
+        const float32      dz     = state._position._z - position._z;
+        return bFound && dx * dx + dz * dz < 0.25f;
+    };
+    // 플레이 중에 E 를 세워 씬 프레임의 시작 단계처럼 합치고 시작한 뒤 한 번 갱신한다.
+    const auto spawnLateAgent = [&positionE]( NavRestoreWorld& world )
+    {
+        NavMeshAgentComponent* pAgent = world.spawnAgent( "WalkerE", positionE, float3{} );
+        world.getObjects().mergePendingAdds();
+        (void)world.getObjects().dispatchPendingBeginPlay();
+        world.step();
+        return pAgent != nullptr;
+    };
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( recorded.prepare() );
+    NavMeshAgentComponent* pRecordedA = recorded.spawnAgent( "WalkerA", positionA, float3{} );
+    NavMeshAgentComponent* pRecordedB = recorded.spawnAgent( "WalkerB", positionB, float3{} );
+    NavMeshAgentComponent* pRecordedD = recorded.spawnAgent( "WalkerD", positionD, float3{} );
+    SW_REQUIRE_NOT_NULL( pRecordedA );
+    SW_REQUIRE_NOT_NULL( pRecordedB );
+    SW_REQUIRE_NOT_NULL( pRecordedD );
+    recorded.getObjects().beginPlay();
+    recorded.step();
+    pRecordedA->getOwner()->setActive( false );
+    recorded.step();
+    SW_REQUIRE_FALSE( isSlotAt( recorded, 0, positionA ) ); // A 가 빠져 슬롯 0 이 비었다. 아니면 이 테스트는 결함 자리를 지나지 않는다
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 1, positionB ) );
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 2, positionD ) );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    SW_REQUIRE_TRUE( spawnLateAgent( recorded ) );
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 0, positionE ) );
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( restored.prepare() );
+    NavMeshAgentComponent* pRestoredB = restored.spawnAgent( "WalkerB", positionB, float3{} );
+    NavMeshAgentComponent* pRestoredD = restored.spawnAgent( "WalkerD", positionD, float3{} );
+    SW_REQUIRE_NOT_NULL( pRestoredB );
+    SW_REQUIRE_NOT_NULL( pRestoredD );
+    unordered_map<uint64, uint64> mapObjectID;
+    mapObjectID.emplace( pRecordedB->getOwner()->getObjectID(), pRestoredB->getOwner()->getObjectID() );
+    mapObjectID.emplace( pRecordedD->getOwner()->getObjectID(), pRestoredD->getOwner()->getObjectID() );
+    restored.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    restored.step();
+    SW_EXPECT_TRUE( isSlotAt( restored, 1, positionB ) );
+    SW_EXPECT_TRUE( isSlotAt( restored, 2, positionD ) );
+    SW_REQUIRE_TRUE( spawnLateAgent( restored ) );
+    SW_EXPECT_TRUE( isSlotAt( restored, 0, positionE ) );
+}
+
+/**
  * @brief [NavSimulationStateTest] 결함: 장애물 캐시(Detour `dtTileCache`)는 다시 지을 타일 줄을 갱신마다 하나씩 줄이는데 이 줄이 키에 실리지 않았다.
  *        기록 쪽은 남은 타일만 이어 짓고 되돌린 쪽은 장애물을 처음부터 다시 넣어 같은 틱의 내비메시가 달랐다
  *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 모두 줄을 남김없이 지어 같은 내비메시에서 잇는다

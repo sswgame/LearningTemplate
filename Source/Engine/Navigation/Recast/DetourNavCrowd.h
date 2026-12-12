@@ -39,7 +39,7 @@ namespace sw
         [[nodiscard]] bool initialize( RecastNavMesh& navMesh, uint32 maxAgentCount, float32 maxAgentRadius );
         void               shutdown();
 
-        NavCrowdAgentID    addAgent( const float3& position, const NavCrowdAgentParams& params ) override;
+        NavCrowdAgentID    addAgent( const float3& position, const NavCrowdAgentParams& params, NavCrowdAgentID slot ) override;
         void               removeAgent( NavCrowdAgentID agentID ) override;
         void               updateAgentParams( NavCrowdAgentID agentID, const NavCrowdAgentParams& params ) override;
         bool               requestMoveTarget( NavCrowdAgentID agentID, const float3& target ) override;

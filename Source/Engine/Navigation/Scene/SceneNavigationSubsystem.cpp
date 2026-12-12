@@ -1230,9 +1230,24 @@ namespace sw
         if ( _listAgent.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.agents" );
-        for ( size_t agentIndex = 0; agentIndex < _listAgent.size(); ++agentIndex )
+        // 키 복원이 기록 쪽 슬롯에 다시 넣는 에이전트를 먼저 넣고(`NavAgentCrowdSync::syncAgentIntoCrowd`), 나머지는 등록 차례로 뒤에 넣는다.
+        // 같은 갱신에 새로 든 에이전트가 빈 첫 슬롯을 받아 복원할 슬롯을 먼저 차지하지 않게 한다.
+        bool bRestoredSlot = false;
+        for ( const NavMeshAgentComponent* pAgent : _listAgent )
         {
-            NavMeshAgentComponent& agent = *_listAgent[agentIndex];
+            bRestoredSlot = bRestoredSlot || pAgent->_pendingCrowdSlot != NavigationConstant::kInvalidAgentID;
+        }
+        vector<NavMeshAgentComponent*> listRestoreOrder;
+        if ( bRestoredSlot )
+        {
+            listRestoreOrder = _listAgent;
+            VectorUtil::sort<SortStability::Stable>( listRestoreOrder, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
+            { return pLhs->computeCrowdRestoreOrder() < pRhs->computeCrowdRestoreOrder(); } );
+        }
+        const vector<NavMeshAgentComponent*>& listSync = bRestoredSlot ? listRestoreOrder : _listAgent;
+        for ( size_t agentIndex = 0; agentIndex < listSync.size(); ++agentIndex )
+        {
+            NavMeshAgentComponent& agent = *listSync[agentIndex];
             if ( NavMeshState::isLive( agent ) == false )
             {
                 releaseAgent( &agent );
