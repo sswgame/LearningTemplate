@@ -19,6 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 #include <algorithm>
 
@@ -198,6 +199,19 @@ namespace
             , _rig{ _database, _cacheData, bBus ? &_hub : nullptr, kServerA }
         {
         }
+
+        /** @brief 표 @p table 에서 계정 @p ownerID 로 시작하는 레코드 하나를 이 빌드가 모르는 형식 머리로 덮습니다. */
+        void corruptOwnedRecord( const hashed_string& table, AccountID ownerID )
+        {
+            vector<ServiceRecord> listRecord;
+            SW_EXPECT_TRUE( _database.listRecords( table, { ServiceKeyUtil::makeHex64( ownerID ), "", 100 }, listRecord ) == ServiceStoreResult::Ok );
+            SW_EXPECT_EQUAL( size_t( 1 ), listRecord.size() );
+            if ( listRecord.size() != 1 )
+                return;
+            ServiceTransaction transaction;
+            ServiceStoreTestAccess::putBytes( transaction, table, listRecord[0]._key, vector<uint8>{ 9 } );
+            SW_EXPECT_TRUE( _database.commit( transaction ) == ServiceStoreResult::Ok );
+        }
     };
 } // namespace
 
@@ -366,6 +380,76 @@ SW_TEST_CASE( SocialLogicTest, FailedLoginLoadIsRetriedByUpdate )
     SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
     rig._service.update( kNow + Duration::fromSeconds( 60 ) ); // 읽은 뒤에는 다시 읽지 않는다
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+}
+
+/**
+ * @brief [SocialLogicTest] 깨진 관계 줄은 "관계 없음" 으로 읽지 않는다. 로그인 읽기가 실패로 남아 차단 조회가 Unknown 이고, `update` 가 다시 읽어도 고칠 때까지 Unknown 이다
+ * @details 변이: 읽지 못한 줄을 건너뛰면 읽기가 성공해 막음이 빠진 NotBlocked 가 되어 진다.
+ */
+SW_TEST_CASE( SocialLogicTest, CorruptLinkKeepsTheBlockUnknown )
+{
+    SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
+    SW_EXPECT_LOG( "SocialLogic.RecordCorrupt" );
+    SocialWorld    world;
+    SocialFixture& rig = world._rig;
+    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    rig._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
+    (void)rig.takeAll();
+    world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice );
+
+    rig._service.attachAccount( kAlice );
+    rig.poll();
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
+    rig._service.update( kNow );
+    SW_EXPECT_EQUAL( 1, rig._service.getPendingCount() ); // 실패한 읽기라 다시 맡긴다
+    rig.poll();
+    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
+    rig._service.listLinks( kAlice, 50 );
+    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
+}
+
+/**
+ * @brief [SocialLogicTest] 깨진 개수 레코드는 0 으로 읽지 않는다. 관계 바꾸기가 kUnavailable 이고 저장소에 아무것도 쓰지 않는다
+ * @details 변이: 깨진 개수를 0 으로 읽으면 신청이 Ok 가 되고 개수를 1 로 다시 써 상한이 초기화된다.
+ */
+SW_TEST_CASE( SocialLogicTest, CorruptCountIsNotReadAsZero )
+{
+    SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
+    SW_EXPECT_LOG( "SocialLogic.RecordCorrupt" );
+    SocialWorld    world;
+    SocialFixture& rig = world._rig;
+    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
+    (void)rig.takeNotifications();
+    world.corruptOwnedRecord( SocialLogic::getCountTable().getName(), kAlice );
+    const uint64 contentHash = world._database.computeContentHash();
+
+    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kCarol ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( contentHash, world._database.computeContentHash() );
+    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+}
+
+/**
+ * @brief [SocialLogicTest] 탈퇴 정리: 지운 계정의 깨진 줄은 지우고 역색인도 지운다. 상대의 깨진 개수는 0 으로 읽지 않고 Corrupt 로 멈춰 재시도 대기열에 남는다
+ * @details 변이: 깨진 내 줄에서 역색인을 지우지 않으면 막음 역색인이 남고, 상대 개수를 0 으로 읽으면 Ok 가 되어 진다.
+ */
+SW_TEST_CASE( SocialLogicTest, AccountDeletionWithCorruptRecords )
+{
+    SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
+    SW_EXPECT_LOG( "SocialLogic.RecordCorrupt" );
+    SocialWorld    world;
+    SocialFixture& rig = world._rig;
+    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice );
+    SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok );
+    vector<ServiceRecord> listBlockedBy;
+    SW_REQUIRE_TRUE( world._database.listRecords( SocialLogic::getBlockedByTable().getName(), { "", "", 100 }, listBlockedBy ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listBlockedBy.empty() );
+
+    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kCarol, kBob ) == SocialResult::Ok );
+    (void)rig.takeNotifications();
+    world.corruptOwnedRecord( SocialLogic::getCountTable().getName(), kBob );
+    SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kCarol, kNow ) == ServiceStoreResult::Corrupt );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.links( kCarol ).size() ); // 아무 줄도 지우지 않았다
 }
 
 /** @brief [SocialLogicTest] 접속 상태: 친구에게 알리고, 친구가 아니면 안 알린다. 조회는 이 서버 계정은 메모리, 다른 서버 계정은 캐시에서 읽는다. 틀린 값은 Invalid 다 */
