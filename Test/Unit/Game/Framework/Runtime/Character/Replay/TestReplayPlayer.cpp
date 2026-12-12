@@ -461,3 +461,37 @@ SW_TEST_CASE( ReplayPlayerTest, RefusesKeysOutsideTheRecordedTicks )
     SW_EXPECT_FALSE( player.open( late, &replayWorld, 8 ) );
     SW_EXPECT_EQUAL( 0u, replayWorld.getRestoreCount() );
 }
+
+/**
+ * @brief [ReplayPlayerTest] 결함: 무한 dt 나 합이 int64 나노초를 넘는 dt 를 받아 시간 찾기(`findTimeAtTick`)의 나노초 변환이 넘쳤다(정의되지 않은 동작). 이제 열 때 거절한다.
+ */
+SW_TEST_CASE( ReplayPlayerTest, RefusesInfiniteOrOverlongFrameDeltas )
+{
+    SW_EXPECT_LOG( "ReplayPlayer.FrameDeltaTooLong" );
+    CounterReplayWorld keyWorld;
+    vector<uint8>      key;
+    SW_REQUIRE_TRUE( keyWorld.captureKey( key ) );
+    const auto makeFile = [&key]( float32 firstDelta, float32 secondDelta ) // 파일에 적히는 f32 초 그대로다
+    {
+        ReplayFile    file{ kBuildID };
+        vector<uint8> first;
+        vector<uint8> second;
+        ByteOrderCodec::appendFloat32( first, firstDelta );
+        ByteOrderCodec::appendFloat32( second, secondDelta );
+        file.addChunk( ReplayTrack::KeySnapshot, 0, key );
+        file.addChunk( ReplayTrack::FrameDelta, 0, first );
+        file.addChunk( ReplayTrack::FrameDelta, 1, second );
+        return file;
+    };
+    const ReplayFile infinite = makeFile( 1.0f / 60.0f, BitUtil::bitsToFloat( 0x7f80'0000u ) ); // +inf 는 `seconds > 0` 을 지난다
+    const ReplayFile overlong = makeFile( 6.0e7f, 6.0e7f );                                     // 하나씩은 유한해도 합이 상한을 넘는다
+    const ReplayFile fine     = makeFile( 1.0f / 60.0f, 1.0f / 30.0f );
+
+    CounterReplayWorld replayWorld;
+    ReplayPlayer       player;
+    SW_EXPECT_FALSE( player.open( infinite, &replayWorld, 8 ) );
+    SW_EXPECT_FALSE( player.open( overlong, &replayWorld, 8 ) );
+    SW_EXPECT_EQUAL( 0u, replayWorld.getRestoreCount() );
+    SW_REQUIRE_TRUE( player.open( fine, &replayWorld, 8 ) );
+    SW_EXPECT_EQUAL( 2u, player.getEndTick() );
+}
