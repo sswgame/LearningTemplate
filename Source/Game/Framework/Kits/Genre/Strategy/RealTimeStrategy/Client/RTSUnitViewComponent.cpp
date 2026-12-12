@@ -10,6 +10,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSBattlefieldViewComponent.h"
@@ -71,6 +72,26 @@ namespace sw
         const float32 dx    = shown._x - pUnit->_position._x;
         const float32 dz    = shown._z - pUnit->_position._z;
         return MathUtil::sqrt( dx * dx + dz * dz );
+    }
+
+    optional<float32> RTSUnitViewComponent::findViewLagMax()
+    {
+        const GameObjectManager* const pManager = engine::findActiveObjectManager();
+        if ( pManager == nullptr )
+            return nullopt;
+        float32 lagMax        = 0.0f;
+        uint32  measuredCount = 0;
+        for ( const RTSUnitViewComponent* pView : pManager->getComponentRegistry().getAll<RTSUnitViewComponent>() )
+        {
+            const float32 lag = pView->measureViewLag();
+            if ( lag < 0.0f )
+                continue;
+            lagMax = MathUtil::max( lagMax, lag );
+            ++measuredCount;
+        }
+        if ( measuredCount == 0 )
+            return nullopt;
+        return lagMax;
     }
 
     void RTSUnitViewComponent::onTick( TickContext& context )

@@ -12,14 +12,10 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 namespace sw
 {
@@ -27,18 +23,9 @@ namespace sw
     {
         struct IntentDevCommandsInternalDev
         {
-            static GameObjectManager* findActiveManager()
-            {
-                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-                if ( pSceneManager == nullptr )
-                    return nullptr;
-                Scene* pScene = pSceneManager->getActiveScene();
-                return pScene != nullptr ? pScene->getObjectManager() : nullptr;
-            }
-
             static DevCommandResult runPlay( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager = findActiveManager();
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "intent: no active scene" );
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );

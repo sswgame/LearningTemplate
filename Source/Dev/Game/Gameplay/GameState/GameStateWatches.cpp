@@ -15,7 +15,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 namespace sw

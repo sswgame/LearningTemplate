@@ -164,6 +164,15 @@ namespace sw
         } );
     }
 
+    optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()
+    {
+        const GameObjectManager* const       pManager  = engine::findActiveObjectManager();
+        const CameraDirectorComponent* const pDirector = pManager != nullptr ? findViewDirector( *pManager ) : nullptr;
+        if ( pDirector == nullptr )
+            return nullopt;
+        return pDirector->isInPhotoMode();
+    }
+
     string CameraDirectorComponent::describeActivePreset() const
     {
         const hashed_string& id = getActivePresetID();

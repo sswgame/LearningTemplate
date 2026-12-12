@@ -26,17 +26,10 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraSystem.h"
-#include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 
 namespace sw
 {
@@ -51,9 +44,7 @@ namespace sw
         {
             static DevCommandResult runPreset( const vector<string>& listArgument )
             {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-                GameObjectManager*    pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "camera.preset: no active scene" );
                 const hashed_string id( listArgument[0] );

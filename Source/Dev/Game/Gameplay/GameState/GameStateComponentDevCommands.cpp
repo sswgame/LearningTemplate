@@ -20,14 +20,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 
 namespace sw
 {
@@ -38,8 +31,7 @@ namespace sw
             /** @brief 활성 씬에서 열린 월드 상태(씬에 하나)입니다. 없으면 까닭을 담은 실패입니다. */
             static expected<GameStateComponent*, DevCommandFailure> findGameState()
             {
-                SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
-                const GameObjectManager* pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "cheat: no active scene" );
                 GameStateComponent* const pFound = GameStateComponent::findOpen( pManager );

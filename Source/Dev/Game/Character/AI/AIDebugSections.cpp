@@ -15,8 +15,6 @@
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
-#include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
-#include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"

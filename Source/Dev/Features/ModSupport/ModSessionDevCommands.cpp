@@ -33,11 +33,7 @@
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
-#include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
-#include "Game/Framework/Kits/Feature/Content/ModSupport/ModResolver.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
-#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw

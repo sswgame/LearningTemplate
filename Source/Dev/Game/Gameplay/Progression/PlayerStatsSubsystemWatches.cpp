@@ -15,7 +15,6 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"

@@ -1,7 +1,7 @@
 /**
  * @file SmartObjectWatches.cpp
  * @brief 스마트 오브젝트 슬롯의 자동화 감시 값 `SmartObject.SlotOf` 입니다. 빈 슬롯 수 `SmartObject.FreeSlots` 는 `SmartObjectComponent` 의 `FUNCTION( Watch )` 다.
- * @details 차지한 쪽 이름을 key 로 받는다. 반사 감시 값은 인자를 받지 않아 여기 남는다.
+ * @details 차지한 쪽 오브젝트 이름을 key 로 받는다. 반사 감시 값도 key 하나는 받지만 글을 그대로 넘기므로, 옮기면 런타임 컴포넌트가 이름으로 오브젝트를 찾는 개발 전용 함수를 지녀야 해서 여기 남는다.
  */
 #include "pch.h"
 

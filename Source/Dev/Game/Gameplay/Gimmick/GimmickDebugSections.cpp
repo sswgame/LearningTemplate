@@ -21,13 +21,7 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
-#include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 namespace sw
 {

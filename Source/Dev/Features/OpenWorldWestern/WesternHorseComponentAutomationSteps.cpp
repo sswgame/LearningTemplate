@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
@@ -17,10 +18,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseMountComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 
 namespace sw
 {

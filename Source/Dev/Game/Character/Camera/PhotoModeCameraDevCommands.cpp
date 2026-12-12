@@ -16,7 +16,6 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 
 namespace sw
 {
