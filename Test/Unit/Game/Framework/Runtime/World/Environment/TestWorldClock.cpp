@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -54,6 +56,30 @@ SW_TEST_CASE( WorldClockTest, RefusesBadTimeAndNegativeScale )
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
     SW_EXPECT_FALSE( clock.setTime( 0, 24.0f ) );
     SW_EXPECT_FALSE( clock.setTimeScale( -1.0f ) );
+}
+
+/**
+ * @brief [WorldClockTest] 무한대 · NaN 인 배율 · 시각 · 걸음은 거절하고 시계는 그대로다
+ * @details 결함: NaN 은 `< 0` · `>= 24` 비교를 모두 지나 `setTime` 이 시각을 NaN 으로 두었다. 무한 배율 · 걸음은 `advanceGameSeconds` 의 반복이
+ *          남은 시간을 줄이지 못해 시 경계를 끝없이 넘으며 알림을 쌓았다(멈추지 않음).
+ */
+SW_TEST_CASE( WorldClockTest, RefusesNonFiniteTimeScaleAndStep )
+{
+    SW_EXPECT_LOG( "WorldClock.WorldClockRefusedTimeDay" );
+    SW_EXPECT_LOG( "WorldClock.WorldClockRefusedTimeScale" );
+    SW_EXPECT_LOG( "WorldClock.NonFiniteAdvance" );
+    WorldClock clock;
+    SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( clock.setTime( 0, 5.0f ) );
+    const float32 kNaN      = std::numeric_limits<float32>::quiet_NaN();
+    const float32 kInfinity = std::numeric_limits<float32>::infinity();
+    SW_EXPECT_FALSE( clock.setTime( 0, kNaN ) );
+    SW_EXPECT_FALSE( clock.setTimeScale( kInfinity ) );
+    SW_EXPECT_FALSE( clock.setTimeScale( kNaN ) );
+    clock.update( 1.0f ); // 배율은 1 그대로 — 한 시간
+    clock.advanceMinutes( kInfinity );
+    SW_EXPECT_NEAR( 6.0f, clock.getHour(), 0.001f );
+    SW_EXPECT_EQUAL( 0, clock.getDay() );
 }
 
 /**
