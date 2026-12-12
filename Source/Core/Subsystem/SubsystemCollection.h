@@ -287,7 +287,9 @@ namespace sw
         [[nodiscard]] bool registerBorrowed( T* pObject )
         {
             using TPlain = std::remove_const_t<T>;
-            if ( pObject == nullptr || findOwnEntry( getSubsystemTypeHash<TPlain>() ) != nullptr || findOwnEntry( getSubsystemTypeHash<const TPlain>() ) != nullptr )
+            if ( pObject == nullptr )
+                return false;
+            if ( findOwnEntry( getSubsystemTypeHash<TPlain>() ) != nullptr || findOwnEntry( getSubsystemTypeHash<const TPlain>() ) != nullptr )
                 return false;
             return registerEntry( getSubsystemTypeHash<T>(), const_cast<TPlain*>( pObject ), nullptr );
         }

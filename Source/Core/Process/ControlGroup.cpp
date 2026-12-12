@@ -143,7 +143,9 @@ namespace sw
         {
             const optional<string> text  = ControlGroupInternal::readValue( readFile, folderPath, fileName );
             const optional<uint64> bytes = text.has_value() ? ControlGroupInternal::parsePositive( *text ) : nullopt;
-            if ( bytes.has_value() && ( smallest.has_value() == false || *bytes < *smallest ) )
+            if ( bytes.has_value() == false )
+                return;
+            if ( smallest.has_value() == false || *bytes < *smallest )
                 smallest = bytes;
         } );
         return smallest;
@@ -160,7 +162,9 @@ namespace sw
         ControlGroupInternal::forEachFolderUpward( *location, [&]( const string& folderPath )
         {
             const optional<uint64> ceiling = ControlGroupInternal::readProcessorCeiling( readFile, *location, folderPath );
-            if ( ceiling.has_value() && ( smallest.has_value() == false || *ceiling < *smallest ) )
+            if ( ceiling.has_value() == false )
+                return;
+            if ( smallest.has_value() == false || *ceiling < *smallest )
                 smallest = ceiling;
         } );
         if ( smallest.has_value() == false )

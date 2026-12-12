@@ -50,7 +50,8 @@ namespace sw
         }
         if ( end == _position )
             return false;
-        if ( end < _text.size() && _text[end] == '.' && isDigitAt( end + 1 ) )
+        const bool bDotFollows = end < _text.size() && _text[end] == '.';
+        if ( bDotFollows && isDigitAt( end + 1 ) )
         {
             ++end;
             while ( isDigitAt( end ) )

@@ -1521,8 +1521,9 @@ namespace sw
         if ( _globalHighQueue.dequeue( outItem ) && outItem != 0 )
             return true;
 
-        WorkerSlot* const pLocalSlot = workerID >= 0 ? std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )].get() : nullptr;
-        if ( pLocalSlot != nullptr && pLocalSlot->_queue.pop( outItem ) && outItem != 0 )
+        WorkerSlot* const pLocalSlot   = workerID >= 0 ? std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )].get() : nullptr;
+        const bool        bPoppedLocal = pLocalSlot != nullptr && pLocalSlot->_queue.pop( outItem );
+        if ( bPoppedLocal && outItem != 0 )
             return true;
 
         if ( _globalWorkerQueue.dequeue( outItem ) && outItem != 0 )
@@ -1531,9 +1532,10 @@ namespace sw
         if ( pLocalSlot != nullptr )
         {
             // 마지막으로 훔친 곳부터 본다. 일을 쏟아내는 워커는 한동안 같은 워커다(Taskflow `_explore_task` 의 sticky victim).
-            const uint32 selfID     = static_cast<uint32>( workerID );
-            const uint32 lastVictim = pLocalSlot->_lastStealVictim;
-            if ( lastVictim != selfID && std::as_const( _listWorkerSlot )[lastVictim]->_queue.steal( outItem ) && outItem != 0 )
+            const uint32 selfID          = static_cast<uint32>( workerID );
+            const uint32 lastVictim      = pLocalSlot->_lastStealVictim;
+            const bool   bLastVictimGave = lastVictim != selfID && std::as_const( _listWorkerSlot )[lastVictim]->_queue.steal( outItem );
+            if ( bLastVictimGave && outItem != 0 )
                 return true;
             // 실패하면 워커마다 다른 난수 자리에서 한 바퀴를 돈다. 모두 같은 순서로 돌면 깨어난 워커들이 같은 데크의 top 에 CAS 를 겨룬다.
             // 한 바퀴를 다 도는 것은 그대로다. 잠들기 직전의 재확인이 모든 데크를 봐야 넣은 일이 잠든 워커 뒤에 남지 않는다.
@@ -1541,7 +1543,9 @@ namespace sw
             uint32 targetID               = pLocalSlot->_stealRandomState % numWorkers;
             for ( uint32 step = 0; step < numWorkers; ++step )
             {
-                if ( targetID != selfID && targetID != lastVictim && std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem ) && outItem != 0 )
+                const bool bNewVictim  = targetID != selfID && targetID != lastVictim;
+                const bool bVictimGave = bNewVictim && std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem );
+                if ( bVictimGave && outItem != 0 )
                 {
                     pLocalSlot->_lastStealVictim = targetID;
                     return true;
@@ -1600,7 +1604,8 @@ namespace sw
             return;
 
         // 연속 실행은 Normal 만 받는다. High · Low 는 전역 큐의 차례가 계약이다(위에서 메인 전용은 이미 메인 큐로 갔다).
-        if ( ppContinuation != nullptr && *ppContinuation == nullptr && pNode->_priority == Priority::Normal )
+        const bool bContinuationFree = ppContinuation != nullptr && *ppContinuation == nullptr;
+        if ( bContinuationFree && pNode->_priority == Priority::Normal )
         {
             *ppContinuation = pNode; // 큐의 참조(위 retain)는 이어 실행하는 `executeTask` 가 놓는다
             return;

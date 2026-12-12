@@ -153,7 +153,8 @@ namespace sw
     {
         const optional<AbsolutePath> resolvedPath = AbsolutePath::tryResolve( filePath, baseFolder );
         string                       text;
-        if ( _pResponseFileReader == nullptr || resolvedPath.has_value() == false || _pResponseFileReader( *resolvedPath, text ) == false )
+        const bool                   bReadable = _pResponseFileReader != nullptr && resolvedPath.has_value();
+        if ( bReadable == false || _pResponseFileReader( *resolvedPath, text ) == false )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( _pResponseFileReader == nullptr ? "Response files are not accepted here: @%#" : "Could not read the response file @%#", filePath );
@@ -163,7 +164,8 @@ namespace sw
 
         for ( string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
         {
-            if ( line.size() < 2 || line.front() != '"' || line.back() != '"' )
+            const bool bQuoted = line.size() >= 2 && line.front() == '"' && line.back() == '"';
+            if ( bQuoted == false )
             {
                 outListArgument.emplace_back( line );
                 continue;
@@ -175,7 +177,9 @@ namespace sw
             argument.reserve( line.size() );
             for ( size_t charIndex = 0; charIndex < line.size(); ++charIndex )
             {
-                if ( line[charIndex] == '\\' && charIndex + 1 < line.size() && ( line[charIndex + 1] == '"' || line[charIndex + 1] == '\\' ) )
+                const bool bBackslashBeforeChar = line[charIndex] == '\\' && charIndex + 1 < line.size();
+                const bool bEscapeSequence      = bBackslashBeforeChar && ( line[charIndex + 1] == '"' || line[charIndex + 1] == '\\' );
+                if ( bEscapeSequence )
                     ++charIndex;
                 argument.push_back( line[charIndex] );
             }
@@ -309,8 +313,10 @@ namespace sw
         ArgumentInfo& argument = _listArgument[iter->second];
 
         // `JoinedOrSeparate` 인자를 `=` 없이 적었으면 다음 인자가 값이다(clang 의 `-o <파일>`). 그 글은 키로 다시 읽지 않는다.
-        bool bConsumedNext = false;
-        if ( bHasValue == false && argument._bSeparateValue != SW_FALSE && argument.isFlagArgument() == false && pNextArgument != nullptr )
+        bool       bConsumedNext        = false;
+        const bool bTakesSeparateValue  = argument._bSeparateValue != SW_FALSE && argument.isFlagArgument() == false;
+        const bool bValueInNextArgument = bHasValue == false && pNextArgument != nullptr;
+        if ( bTakesSeparateValue && bValueInNextArgument )
         {
             valueString   = *pNextArgument;
             bHasValue     = true;

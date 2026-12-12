@@ -97,7 +97,8 @@ namespace sw
     {
         CheckoutRuleSignature* const   rule = FileWritePolicyInternal::s_policySlots._checkoutRule.get();
         PlatformFileSystem::FileStatus status;
-        if ( rule == nullptr || path.empty() || PlatformFileSystem::queryStatus( path.str(), status ) == false )
+        const bool                     bNothingToCheck = rule == nullptr || path.empty();
+        if ( bNothingToCheck || PlatformFileSystem::queryStatus( path.str(), status ) == false )
             return nullopt; // 없는 자리는 지우거나 옮길 것이 없다
         if ( status._kind == PlatformFileSystem::FileKind::File )
             return status._bReadOnly && rule( path.str() ) ? optional<AbsolutePath>{ path } : nullopt;
@@ -106,7 +107,8 @@ namespace sw
         optional<AbsolutePath> found;
         (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, rule]( const FolderEntry& entry )
         {
-            if ( entry._bFolder == false && FileUtil::isReadOnlyFile( entry.makePath() ) && rule( entry._path ) )
+            const bool bReadOnlyFile = entry._bFolder == false && FileUtil::isReadOnlyFile( entry.makePath() );
+            if ( bReadOnlyFile && rule( entry._path ) )
             {
                 found = entry.makePath();
                 return false;

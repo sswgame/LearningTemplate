@@ -369,7 +369,8 @@ namespace sw
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
         limit.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         const bool bLimitSet                   = params._bEndWithParent == false || ( hJob != nullptr && SetInformationJobObject( hJob, JobObjectExtendedLimitInformation, &limit, sizeof( limit ) ) != FALSE );
-        if ( hJob == nullptr || bLimitSet == false || AssignProcessToJobObject( hJob, pi.hProcess ) == FALSE )
+        const bool bJobReady                   = hJob != nullptr && bLimitSet;
+        if ( bJobReady == false || AssignProcessToJobObject( hJob, pi.hProcess ) == FALSE )
         {
             const DWORD error = GetLastError();
             TerminateProcess( pi.hProcess, 1 );

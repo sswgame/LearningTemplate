@@ -215,7 +215,9 @@ namespace sw
     {
         const auto ownersIt = _mapLockOwner.find( pLock );
         // 이 락을 가진 스레드가 없거나, 공유 요청이 공유 주인들만 만났으면 기다리지 않는다
-        if ( ownersIt == _mapLockOwner.end() || ( access == LockAccess::Shared && ownersIt->second._access == LockAccess::Shared ) )
+        if ( ownersIt == _mapLockOwner.end() )
+            return false;
+        if ( access == LockAccess::Shared && ownersIt->second._access == LockAccess::Shared )
             return false;
 
         for ( const std::thread::id ownerThread : ownersIt->second._listThreadID )

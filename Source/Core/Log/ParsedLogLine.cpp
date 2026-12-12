@@ -36,8 +36,9 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax32> label;
             label.assignFormatTruncated( "[%#] ", LogLineFormatInternal::kArrLevelLabel[level] );
-            const size_t found = line.find( label.view() );
-            if ( found != string_view::npos && ( levelEnd == string_view::npos || found + label.size() < levelEnd ) )
+            const size_t found     = line.find( label.view() );
+            const bool   bEarliest = levelEnd == string_view::npos || found + label.size() < levelEnd;
+            if ( found != string_view::npos && bEarliest )
             {
                 levelEnd       = found + label.size();
                 outLine._level = level;

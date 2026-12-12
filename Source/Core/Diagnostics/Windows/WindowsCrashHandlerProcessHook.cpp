@@ -365,9 +365,10 @@ namespace sw
                     }
                 }
                 // 폴트가 난 스레드의 이름(`SetThreadDescription` 으로 붙인 것 — 렌더 스레드 · 워커 · 게임 스레드를 가른다). 없으면 번호만 적는다.
-                utf8  arrThreadName[96]{};
-                PWSTR pWideName = nullptr;
-                if ( hThread != nullptr && SUCCEEDED( GetThreadDescription( hThread, &pWideName ) ) && pWideName != nullptr )
+                utf8       arrThreadName[96]{};
+                PWSTR      pWideName  = nullptr;
+                const bool bDescribed = hThread != nullptr && SUCCEEDED( GetThreadDescription( hThread, &pWideName ) );
+                if ( bDescribed && pWideName != nullptr )
                 {
                     (void)WideCharToMultiByte( CP_UTF8, 0, pWideName, -1, arrThreadName, static_cast<int32>( sizeof( arrThreadName ) - 1 ), nullptr, nullptr );
                     LocalFree( pWideName );

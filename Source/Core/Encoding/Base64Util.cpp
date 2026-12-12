@@ -63,7 +63,8 @@ namespace sw
                     text.remove_suffix( 1 );
                     ++paddingCount;
                 }
-                if ( paddingCount > 2 || ( paddingCount > 0 && paddedSize % 4 != 0 ) )
+                const bool bPaddedToWrongSize = paddingCount > 0 && paddedSize % 4 != 0;
+                if ( paddingCount > 2 || bPaddedToWrongSize )
                     return false;
                 if ( text.size() % 4 == 1 )
                     return false; // 6 비트 하나로는 바이트가 되지 않는다

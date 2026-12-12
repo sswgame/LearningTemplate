@@ -1282,10 +1282,12 @@ namespace sw
         {
             // 범위가 이 벡터 안이면(`v.insert( v.begin(), v.begin() + 1, v.end() )`) 키우기 · 밀기가 원본을 옮기거나 덮는다 — 먼저 복사본으로 뜬다.
             constexpr bool kIsElementPointer = std::is_pointer_v<InputIt> && std::is_same_v<std::remove_cv_t<std::remove_pointer_t<InputIt>>, T>;
-            if constexpr ( kIsElementPointer || std::is_same_v<InputIt, iterator> || std::is_same_v<InputIt, const_iterator> )
+            constexpr bool kIsOwnIterator    = std::is_same_v<InputIt, iterator> || std::is_same_v<InputIt, const_iterator>;
+            if constexpr ( kIsElementPointer || kIsOwnIterator )
             {
-                const T* pFirst = toPointer( first );
-                if ( _size > 0 && _pData <= pFirst && pFirst < _pData + _size )
+                const T*   pFirst      = toPointer( first );
+                const bool bInsideSelf = _pData <= pFirst && pFirst < _pData + _size;
+                if ( _size > 0 && bInsideSelf )
                 {
                     vector<T> listCopy( first, last );
                     return insert( makeIterator( _pData + offset ), std::make_move_iterator( listCopy.begin() ), std::make_move_iterator( listCopy.end() ) );
