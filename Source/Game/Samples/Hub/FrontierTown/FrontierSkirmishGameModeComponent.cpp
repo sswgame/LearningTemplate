@@ -78,10 +78,8 @@ namespace sw
         float3 _patrolB{ 10.5f, 0.0f, 6.5f };
 
         SW_CODEC_STATE RTSSimulation _world;
-        PROPERTY( RuntimeState )
-        RTSUnitID _worker{}; ///< 값 코덱(`SlotHandle::serializeState`)이 묶은 값 하나로 싣는다
-        PROPERTY( RuntimeState )
-        RTSUnitID _soldier{};
+        SW_CODEC_STATE RTSUnitID     _worker;
+        SW_CODEC_STATE RTSUnitID     _soldier;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _tickCount{ 0 };
         PROPERTY( RuntimeState )
@@ -91,6 +89,8 @@ namespace sw
 
     FrontierSkirmishGameModeComponent::FrontierSkirmishGameModeComponent()
         : _world{}
+        , _worker{}
+        , _soldier{}
         , _bPatrolToB{ SW_TRUE }
         , _reserved{ 0 }
     {
@@ -105,12 +105,22 @@ namespace sw
         if ( io.check( pState != nullptr && pWallet != nullptr ) == false )
             return;
         io.header( kStateFormat );
-        // 틱 수 · 순찰 방향 · 유닛 id 는 상태 칸이다(`GameModeComponent::serializeState`).
+        // 틱 수 · 순찰 방향은 상태 칸이다(`GameModeComponent::serializeState`). 유닛 id 는 묶은 값으로 손 본문이 싣는다.
+        uint64 workerValue  = _worker.packed();
+        uint64 soldierValue = _soldier.packed();
+        io.value( workerValue );
+        io.value( soldierValue );
+        if ( io.isOk() == false )
+            return;
         // RTSSimulation 는 옮길 수 없다(경로 풀이가 같은 객체의 격자를 참조한다) — 읽기는 지형을 다시 세운 _world 에 바로 한다. 유닛 · 시야 복원은 RTSSimulation 직렬화가 임시 값에 읽고 다 읽은 뒤에만 옮긴다.
         if ( io.isReading() && io.check( initializeWorld( _world, *pState, *pWallet ) ) == false )
             return;
         io.value( _world );
         io.end();
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        _worker  = RTSUnitID::fromPacked( workerValue );
+        _soldier = RTSUnitID::fromPacked( soldierValue );
     }
 
     bool FrontierSkirmishGameModeComponent::initializeWorld( RTSSimulation& outWorld, GameStateComponent& state, WalletComponent& wallet ) const
