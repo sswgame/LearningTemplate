@@ -129,7 +129,7 @@ namespace sw
                 if ( pHistory->hasChannel( channelName ) == false )
                     return DevCommandFailure::make( makeNoChannelReply( channelName ) );
                 vector<StateHashSample> listSample;
-                pHistory->collectChannel( channelName, fromTick, static_cast<uint32>( count ), listSample );
+                pHistory->collectChannel( channelName, fromTick, count, listSample );
                 reply.clear();
                 StateHashHistorySubsystem::writeReport( listSample, reply );
                 return DevCommandReply::ok( reply );
@@ -183,7 +183,7 @@ namespace sw
                 if ( pHistory->tryGetLatestChannel( channelName, latest ) )
                 {
                     const uint64 fromTick = latest._tick + 1 > count ? latest._tick + 1 - count : 0;
-                    pHistory->collectChannel( channelName, fromTick, static_cast<uint32>( count ), listSample );
+                    pHistory->collectChannel( channelName, fromTick, count, listSample );
                 }
                 if ( StateHashHistorySubsystem::writeReportLine( listSample, reply ) == false )
                 {

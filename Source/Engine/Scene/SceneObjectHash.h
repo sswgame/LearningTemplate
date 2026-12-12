@@ -169,7 +169,7 @@ namespace sw
         /** @brief `tryGetLatest` 의 이름 붙은 줄 판입니다. 줄이 없거나 비었으면 false 입니다. */
         [[nodiscard]] bool tryGetLatestChannel( string_view name, StateHashSample& outSample ) const;
         /** @brief `collect` 의 이름 붙은 줄 판입니다. 줄이 없으면 비웁니다. */
-        void collectChannel( string_view name, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const;
+        void collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
 
         /** @brief 틱 하나를 남깁니다. 가득 차면 가장 오래된 것을 덮습니다. 켜져 있지 않으면 아무 일도 없습니다. */
         void record( uint64 tick, uint64 hash );
@@ -180,8 +180,8 @@ namespace sw
         void recordActiveScene( uint64 tick );
         /** @brief 남은 샘플 중 가장 최근 것입니다(없으면 false). */
         [[nodiscard]] bool tryGetLatest( StateHashSample& outSample ) const;
-        /** @brief @p fromTick 이후(포함)의 샘플을 틱 순으로 최대 @p count 개 채웁니다. */
-        void collect( uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const;
+        /** @brief @p fromTick 이후(포함)의 샘플을 틱 순으로 최대 @p count 개 채웁니다. 개수는 명령 인자(u64)를 그대로 받는다(좁히면 2^32 이 0 개로 감겨 빈 답이 된다). */
+        void collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
 
         /** @brief 샘플을 한 줄에 하나(`<tick> <16자리 16진 해시>`)로 씁니다. */
         static void writeReport( const vector<StateHashSample>& listSample, string& outText );
@@ -210,7 +210,7 @@ namespace sw
             void               reset( uint32 capacity );
             void               record( uint32 capacity, const StateHashSample& sample );
             [[nodiscard]] bool tryGetLatest( uint32 capacity, StateHashSample& outSample ) const;
-            void               collect( uint32 capacity, uint64 fromTick, uint32 count, vector<StateHashSample>& outListSample ) const;
+            void               collect( uint32 capacity, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
         };
 
         /** @brief 이름 붙은 줄 하나입니다. 제공자가 nullptr 이면 구독이 풀렸고 이력만 남은 줄이다. */
