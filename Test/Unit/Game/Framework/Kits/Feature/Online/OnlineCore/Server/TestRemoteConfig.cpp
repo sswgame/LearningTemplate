@@ -3,11 +3,15 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+
+#include <limits>
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -259,9 +263,45 @@ SW_TEST_CASE( RemoteConfigTest, InvalidKeysAndValuesAreRejectedBeforeTheWrite )
     config.submitSet( front, "Bad.Key", makeInteger( 1, true ), makeAudit( 1 ) );
     config.submitSet( front, "feature.over", makeFlag( RemoteConfigValue::kFullRolloutPoints + 1 ), makeAudit( 2 ) );
     config.submitSet( front, "notice.long", tooLong, makeAudit( 3 ) );
+    RemoteConfigValue notANumber;
+    notANumber._type = RemoteConfigValueKind::Real;
+    notANumber._real = std::numeric_limits<float64>::quiet_NaN();
+    config.submitSet( front, "rate.nan", notANumber, makeAudit( 4 ) );
     (void)front.pollCompletions();
     SW_EXPECT_EQUAL( 0, config.getValueCount() );
     SW_EXPECT_EQUAL( 0, database.countRecords( RemoteConfig::getTable() ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceAuditLog::getTable() ) );
     front.shutdown();
+}
+
+/** @brief [RemoteConfigTest] 클라이언트 묶음의 출시 비율은 int32 로 좁히기 전에 범위를 본다. 2^32 + 100 이 100 으로 잘려 들어오지 않는다 */
+SW_TEST_CASE( RemoteConfigTest, SnapshotRolloutIsCheckedBeforeNarrowing )
+{
+    const auto makeSnapshot = []( int64 rollout )
+    {
+        BitWriter writer;
+        FormatDesc{ "RCFW" }.writeVersion( writer ); // RemoteConfig.cpp 의 묶음 머리와 같다
+        writer.writeVarUint( 1 );
+        ServiceKeyUtil::writeString( writer, "feature.wide" );
+        writer.writeBits( static_cast<uint32>( RemoteConfigValueKind::Flag ), 3 );
+        writer.writeVarInt( 1 );
+        writer.writeUint32( 0 );
+        writer.writeUint32( 0 );
+        ServiceKeyUtil::writeString( writer, "" );
+        writer.writeVarInt( rollout );
+        writer.writeBool( true );
+        return writer.releaseBytes();
+    };
+
+    const vector<uint8> valid = makeSnapshot( 100 );
+    BitReader           validReader( valid.data(), static_cast<int32>( valid.size() ) );
+    RemoteConfig        client;
+    SW_REQUIRE_TRUE( client.readClientSnapshot( validReader ) ); // 손으로 지은 묶음 모양이 맞다
+    SW_EXPECT_EQUAL( 1, client.getValueCount() );
+
+    const vector<uint8> wrapped = makeSnapshot( ( int64{ 1 } << 32 ) + 100 );
+    BitReader           wrappedReader( wrapped.data(), static_cast<int32>( wrapped.size() ) );
+    RemoteConfig        refused;
+    SW_EXPECT_FALSE( refused.readClientSnapshot( wrappedReader ) );
+    SW_EXPECT_EQUAL( 0, refused.getValueCount() );
 }

@@ -5,6 +5,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -53,16 +54,20 @@ namespace sw
                 outValue._real        = BitUtil::bitsToDouble( realBits );
                 if ( ServiceKeyUtil::readString( reader, RemoteConfigValue::kMaxTextSize, outValue._text ) == false )
                     return false;
-                const int64 rollout          = reader.readVarInt();
-                outValue._bClientVisible     = reader.readBool() ? SW_TRUE : SW_FALSE;
+                const int64 rollout      = reader.readVarInt();
+                outValue._bClientVisible = reader.readBool() ? SW_TRUE : SW_FALSE;
+                // 좁히기 전에 범위를 본다. int32 로 먼저 자르면 2^32 + 100 같은 값이 100 으로 바뀌어 검사를 지난다.
+                if ( reader.hasFailed() || rollout < 0 || rollout > RemoteConfigValue::kFullRolloutPoints )
+                    return false;
                 outValue._rolloutBasisPoints = static_cast<int32>( rollout );
-                return reader.hasFailed() == false && isValidValue( outValue );
+                return isValidValue( outValue );
             }
 
             static bool isValidValue( const RemoteConfigValue& value )
             {
+                // 실수는 유한해야 한다. NaN · 무한이 설정 값으로 서버와 클라이언트의 계산에 그대로 들어간다.
                 const bool bBasicOk = value._type <= RemoteConfigValueKind::Experiment && value._text.size() <= static_cast<size_t>( RemoteConfigValue::kMaxTextSize ) &&
-                                      0 <= value._rolloutBasisPoints && value._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
+                                      0 <= value._rolloutBasisPoints && value._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints && MathUtil::isFinite( value._real );
                 if ( bBasicOk == false )
                     return false;
                 vector<RemoteConfigVariant> listVariant;
