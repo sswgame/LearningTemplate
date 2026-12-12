@@ -52,10 +52,12 @@ namespace sw
         grid.query( bodyLayer, minX, minZ, maxX, maxZ, inoutListKey );
         for ( Component* pKey : inoutListKey )
         {
-            const RigidBodyComponent* pBody    = static_cast<const RigidBodyComponent*>( pKey );
-            GameObject*               pObject  = pBody->getOwner();
-            const bool                bDynamic = pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isTrigger() == false;
-            if ( bDynamic == false || pBody->isSimulated() == false || pObject == nullptr || pObject->getComponent<CharacterControllerComponent>() != nullptr )
+            const RigidBodyComponent* pBody      = static_cast<const RigidBodyComponent*>( pKey );
+            GameObject*               pObject    = pBody->getOwner();
+            const bool                bDynamic   = pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isTrigger() == false;
+            const bool                bSimulated = bDynamic && pBody->isSimulated();
+            const bool                bLooseBody = bSimulated && pObject != nullptr && pObject->getComponent<CharacterControllerComponent>() == nullptr;
+            if ( bLooseBody == false )
                 continue;
             outListCandidate.push_back( ZoneOccupantCandidate{ pObject, nullptr, pBody } );
         }

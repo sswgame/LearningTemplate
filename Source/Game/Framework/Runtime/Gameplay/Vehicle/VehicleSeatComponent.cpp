@@ -125,7 +125,8 @@ namespace sw
         }
         GameObject*           pVehicle = getOwner();
         const SceneComponent* pRoot    = pVehicle != nullptr ? pVehicle->getPrimarySceneComponent() : nullptr;
-        if ( isFree() || pRoot == nullptr || context.getDeltaTime().count() <= 0.0f )
+        const bool            bNoRider = isFree() || pRoot == nullptr;
+        if ( bNoRider || context.getDeltaTime().count() <= 0.0f )
         {
             _rideSampleCount  = 0;
             _rideAcceleration = float3{};

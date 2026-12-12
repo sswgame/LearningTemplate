@@ -63,9 +63,10 @@ namespace sw
         bValid = GameDataXML::readChildrenInto( node, "Tier", faction._listTier, [&]( const XMLNode& child, ReputationTier& outTier )
         {
             // 단계의 하한을 적지 않으면 세력의 하한이다(이 데이터의 값). readProperties 는 적지 않은 하한을 0 으로 되돌리므로 덮어쓰기로 읽는다.
-            outTier._minValue    = faction._minValue;
-            const bool bTierRead = XMLFields::overlayProperties( child, outTier, context ); // 이름 필수
-            if ( bTierRead && faction._minValue <= outTier._minValue && outTier._minValue <= faction._maxValue )
+            outTier._minValue          = faction._minValue;
+            const bool bTierRead       = XMLFields::overlayProperties( child, outTier, context ); // 이름 필수
+            const bool bInFactionRange = faction._minValue <= outTier._minValue && outTier._minValue <= faction._maxValue;
+            if ( bTierRead && bInFactionRange )
                 return true;
             context.addError( "Reputation.FactionTierInvalid", "faction '%#' has a <Tier> without a name or with min outside [min, max]", pID );
             return false;

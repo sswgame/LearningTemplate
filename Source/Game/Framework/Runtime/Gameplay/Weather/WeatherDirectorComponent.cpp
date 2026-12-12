@@ -83,7 +83,8 @@ namespace sw
             if ( pManager != nullptr )
                 (void)DecalRainWashSystem::getOrCreate( *pManager ); // 강수를 가진 쪽이 비 씻김도 붙인다 — 데칼(엔진)은 날씨를 모른다
         }
-        if ( pState == nullptr || pState->isFreshGame() == false || _startWeather.empty() )
+        const bool bFreshGame = pState != nullptr && pState->isFreshGame();
+        if ( bFreshGame == false || _startWeather.empty() )
             return; // 열지 못한 까닭은 판 상태가 남겼다. 복원한 판은 날씨도 복원했다
         pState->getWeather().forceWeather( _startWeather.key(), Duration::zero(), true );
         if ( pState->getWeather().getCurrent() != _startWeather.key() )

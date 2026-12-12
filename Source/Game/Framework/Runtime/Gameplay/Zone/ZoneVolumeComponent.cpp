@@ -87,8 +87,9 @@ namespace sw
     void ZoneVolumeComponent::releaseOccupants( GameObjectManager& manager )
     {
         _tracker.markAppeared( manager ); // 꺼진 동안 프레임마다 불린다 — 다시 켜지는 프레임까지 나타남 창을 열어 둔다(다시 켜짐은 나타남이다)
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr || _bReady == SW_FALSE || _tracker.getOccupants().empty() )
+        GameObject* const pOwner      = getOwner();
+        const bool        bOwnerReady = pOwner != nullptr && _bReady != SW_FALSE;
+        if ( bOwnerReady == false || _tracker.getOccupants().empty() )
             return;
         const ActionSource source{ getSourceName(), pOwner->getHandle() };
         _tracker.exitAllOccupants( manager, _compiled, source );
@@ -319,7 +320,8 @@ namespace sw
         _tracker.dispatchOverlapEvents( manager, _compiled, source, deltaTime );
 
         // 수명이 끝난 런타임 영역은 오브젝트째 지운다 — 끝(onEndPlay)이 안의 대상을 내보낸다.
-        if ( _lifetimeSeconds > Duration::zero() && _age >= _lifetimeSeconds.toSecondsFloat32() && pOwner->isPendingDestroy() == false )
+        const bool bLifetimeOver = _lifetimeSeconds > Duration::zero() && _age >= _lifetimeSeconds.toSecondsFloat32();
+        if ( bLifetimeOver && pOwner->isPendingDestroy() == false )
             manager.destroyGameObject( pOwner );
     }
 } // namespace sw

@@ -627,7 +627,8 @@ namespace sw
                 io.value( entry._price );
                 uint32 pieceCount = static_cast<uint32>( entry._listPiece.size() );
                 io.count( Inventory::kSlotStateMinBytes, pieceCount );
-                if ( io.check( entry._itemID.empty() == false && 0 <= entry._price && 0 < pieceCount ) == false )
+                const bool bEntryValid = entry._itemID.empty() == false && 0 <= entry._price && 0 < pieceCount;
+                if ( io.check( bEntryValid ) == false )
                     return;
                 if ( io.isReading() )
                     entry._listPiece.assign( pieceCount, InventorySlot{} );

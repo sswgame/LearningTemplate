@@ -55,7 +55,8 @@ namespace sw
 
     bool ShopOffer::computeTotal( int32 count, int64& outTotal ) const
     {
-        if ( count < 1 || count > _maxCount || _unitPrice < 0 )
+        const bool bCountInRange = 1 <= count && count <= _maxCount;
+        if ( bCountInRange == false || _unitPrice < 0 )
             return false;
         if ( _unitPrice > std::numeric_limits<int64>::max() / static_cast<int64>( count ) )
             return false;
@@ -101,10 +102,11 @@ namespace sw
         const hashed_string currency = _shop.getCurrency( _shopID );
         for ( const ShopStockDef& stock : pShop->_listStock )
         {
-            const hashed_string&  itemID = stock._itemID.key();
-            const ItemDef*        pItem  = _items.find( itemID );
-            const optional<int32> price  = _shop.computeBuyPrice( _shopID, itemID );
-            if ( pItem == nullptr || price.has_value() == false || _shop.isUnlocked( stock ) == false )
+            const hashed_string&  itemID  = stock._itemID.key();
+            const ItemDef*        pItem   = _items.find( itemID );
+            const optional<int32> price   = _shop.computeBuyPrice( _shopID, itemID );
+            const bool            bPriced = pItem != nullptr && price.has_value();
+            if ( bPriced == false || _shop.isUnlocked( stock ) == false )
                 continue; // 잠긴 진열은 보이지 않는다(가게 규칙과 같은 판정)
             ShopOffer offer{};
             offer._offerID     = itemID.c_str();
@@ -142,8 +144,9 @@ namespace sw
         BitWriter bytes;
         command.write( bytes );
         // 기록은 명령 입구가 한다(언리얼 데모 녹화는 서버가 적용한 결과를 싣는다). 가방은 입구가 준 증표로만 빌린다.
-        receipt._status = ShopPurchaseStatus::Rejected;
-        if ( offer.computeTotal( count, total ) && pOwner != nullptr && pOwner->isStarted() )
+        receipt._status          = ShopPurchaseStatus::Rejected;
+        const bool bOwnerStarted = pOwner != nullptr && pOwner->isStarted();
+        if ( offer.computeTotal( count, total ) && bOwnerStarted )
         {
             (void)ControlSystem::acceptCommand( _commandTarget, bytes, [this, pOwner, &command, &receipt]( const AcceptedGameCommand& accepted )
             {

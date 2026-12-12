@@ -35,7 +35,8 @@ namespace sw
             if ( io.isWriting() )
                 continue;
             // 쓰는 쪽은 아이템마다 한 줄을 쓴다. 겹친 줄을 합치면 int32 를 넘겨 음수 개수가 된다.
-            if ( io.check( itemID.empty() == false && amount > 0 && restored.getItemCount( itemID ) <= 0 ) == false )
+            const bool bNewLine = itemID.empty() == false && amount > 0 && restored.getItemCount( itemID ) <= 0;
+            if ( io.check( bNewLine ) == false )
                 return;
             restored.addItem( itemID, amount );
         }

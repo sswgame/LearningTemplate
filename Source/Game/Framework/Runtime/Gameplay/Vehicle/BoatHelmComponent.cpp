@@ -30,11 +30,12 @@ namespace sw
     void BoatHelmComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*           pOwner = getOwner();
-        const PawnComponent*  pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        BoatComponent*        pBoat  = pOwner != nullptr ? pOwner->getComponent<BoatComponent>() : nullptr;
-        const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        if ( pPawn == nullptr || pBoat == nullptr || pRoot == nullptr )
+        GameObject*           pOwner     = getOwner();
+        const PawnComponent*  pPawn      = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        BoatComponent*        pBoat      = pOwner != nullptr ? pOwner->getComponent<BoatComponent>() : nullptr;
+        const SceneComponent* pRoot      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const bool            bBoatReady = pPawn != nullptr && pBoat != nullptr && pRoot != nullptr;
+        if ( bBoatReady == false )
         {
             SW_LOG_ERROR_ONCE_ID( "BoatHelm.MissingParts", "'%#' has a BoatHelmComponent without a pawn, a Boat component or a scene component - the helm steers nothing",
                                   pOwner != nullptr ? pOwner->getName().c_str() : "?" );

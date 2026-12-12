@@ -353,7 +353,8 @@ namespace sw
             io.value( job._recipeID );
             io.value( job._remaining );
             io.value( job._count );
-            if ( io.check( job._recipeID.empty() == false && 0.0f <= job._remaining && 0 < job._count ) == false )
+            const bool bJobValid = job._recipeID.empty() == false && 0.0f <= job._remaining && 0 < job._count;
+            if ( io.check( bJobValid ) == false )
                 return;
             // 꺼낸 재료는 남은 횟수만큼이거나(인벤토리) 없다(바깥 재료). 횟수마다 조각 수, 조각마다 슬롯 하나
             uint32 unitCount = static_cast<uint32>( job._listUnitInput.size() );

@@ -90,8 +90,9 @@ namespace sw
             SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedStat", "Platform '%#' refused stat '%#'", _pPlatform->getStoreName(), change._id.c_str() );
         for ( const AchievementDef& achievement : _pCatalog->getAchievements() )
         {
-            const bool bWatched = achievement._statID == change._id;
-            if ( bWatched && isUnlocked( achievement._id ) == false && Internal::isPastThreshold( change._kind, change._newValue, achievement._threshold ) )
+            const bool bWatched     = achievement._statID == change._id;
+            const bool bStillLocked = bWatched && isUnlocked( achievement._id ) == false;
+            if ( bStillLocked && Internal::isPastThreshold( change._kind, change._newValue, achievement._threshold ) )
                 unlock( achievement );
         }
     }

@@ -217,8 +217,9 @@ namespace sw
             ZoneModuleDef base = ( bFound && over._op == ZoneOverrideOp::Merge ) ? *found : ZoneModuleDef{};
             base._name         = over._name;
             // 바꾸는 모듈 · 더하는 모듈도 모듈 에셋을 가리킬 수 있다 — 에셋이 출발이고 적은 칸이 얹힌다.
-            const DataPath& assetPath = over._modulePath.isSet() ? over._modulePath : base._modulePath;
-            if ( over._modulePath.isSet() || ( bFound == false && assetPath.isSet() ) )
+            const DataPath& assetPath     = over._modulePath.isSet() ? over._modulePath : base._modulePath;
+            const bool      bNewFromAsset = bFound == false && assetPath.isSet();
+            if ( over._modulePath.isSet() || bNewFromAsset )
             {
                 shared_ptr<const ZoneModuleDef> pAsset = SharedAssetCache<ZoneModuleDef>::acquire( assetPath.get() ).snapshot();
                 if ( pAsset == nullptr )

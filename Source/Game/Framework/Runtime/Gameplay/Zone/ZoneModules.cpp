@@ -152,8 +152,9 @@ namespace sw
             {
                 const ZoneActionEvent on = readOn( context );
                 // 나가는 순간도 참 구간의 끝이다 — `Lost` 는 참이었으면 한 번 한다(다시 나오는 순간 해제).
-                const bool bLost = on == ZoneActionEvent::Lost && context._pMemory->_bWasTrue == SW_TRUE;
-                if ( ( on == ZoneActionEvent::Exit && context._bConditionTrue == SW_TRUE ) || bLost )
+                const bool bLost       = on == ZoneActionEvent::Lost && context._pMemory->_bWasTrue == SW_TRUE;
+                const bool bExitedTrue = on == ZoneActionEvent::Exit && context._bConditionTrue == SW_TRUE;
+                if ( bExitedTrue || bLost )
                     run( context );
                 context._pMemory->_bWasTrue = SW_FALSE;
             }
@@ -378,7 +379,8 @@ namespace sw
             void onStay( ZoneEventContext& context, float32 deltaTime ) const override
             {
                 CharacterAppearanceComponent* const pAppearance = context._pTarget->getComponent<CharacterAppearanceComponent>();
-                if ( context._bConditionTrue == SW_FALSE || pAppearance == nullptr || pAppearance->hasSurfaceState() == false )
+                const bool                          bHasSurface = pAppearance != nullptr && pAppearance->hasSurfaceState();
+                if ( context._bConditionTrue == SW_FALSE || bHasSurface == false )
                     return; // 표면 채널이 없는 대상(물체 · 외형을 끈 캐릭터)은 할 일이 없다
                 const hashed_string    channel( context._pModule->getText( Channel ).c_str() );
                 const float32          amount = context._pModule->evaluateNumber( Rate, context._world ) * deltaTime;

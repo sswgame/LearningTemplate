@@ -53,9 +53,10 @@ namespace sw
                 const GameObject* const pTarget = context._world.find<ActionTargetSlot>();
                 if ( params._text.empty() || pTarget == nullptr )
                     return ActionResult::Failed;
-                const PawnComponent*     pPawn    = pTarget->getComponent<PawnComponent>();
-                const GameObjectManager* pManager = pTarget->getManager();
-                if ( pPawn != nullptr && pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().isBound() && ControlSystem::isLocallyControlled( *pManager, *pPawn ) == false )
+                const PawnComponent*     pPawn     = pTarget->getComponent<PawnComponent>();
+                const GameObjectManager* pManager  = pTarget->getManager();
+                const bool               bNetBound = pPawn != nullptr && pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().isBound();
+                if ( bNetBound && ControlSystem::isLocallyControlled( *pManager, *pPawn ) == false )
                     return ActionResult::Failed;
                 const UserSettingsSubsystem* pSettings = game::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings != nullptr )

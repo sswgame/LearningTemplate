@@ -203,9 +203,10 @@ namespace sw
 
     bool MountMovementComponent::setNetDriven( bool bNetDriven )
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        if ( bNetDriven && ( pRoot == nullptr || _bUseRootMotion || pOwner->getComponent<CharacterControllerComponent>() != nullptr ) )
+        const GameObject*     pOwner          = getOwner();
+        const SceneComponent* pRoot           = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const bool            bNetUnsupported = bNetDriven && ( pRoot == nullptr || _bUseRootMotion || pOwner->getComponent<CharacterControllerComponent>() != nullptr );
+        if ( bNetUnsupported )
         {
             SW_LOG_ERROR_ID( "MountMovement.NotPredictable", "Mount '%#' cannot be driven by the network tick - it needs a root and no character controller or root motion",
                              pOwner != nullptr ? pOwner->getName().c_str() : "?" );

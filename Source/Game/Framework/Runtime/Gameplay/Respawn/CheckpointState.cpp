@@ -24,7 +24,8 @@ namespace sw
         if ( pCurrent != nullptr && pCurrent->_id == def._id )
             return CheckpointActivation::AlreadyCurrent;
         // 앞으로만 가는 상태는 지금보다 앞쪽 체크포인트로 되돌아가지 않는다(플랫포머 — 건너뛴 것은 인정한다).
-        if ( _bForwardOnly == SW_TRUE && pCurrent != nullptr && def._order <= pCurrent->_order )
+        const bool bBehindCurrent = pCurrent != nullptr && def._order <= pCurrent->_order;
+        if ( _bForwardOnly == SW_TRUE && bBehindCurrent )
             return CheckpointActivation::Behind;
         for ( size_t index = 0; index < _listActivated.size(); ++index )
         {
@@ -70,7 +71,8 @@ namespace sw
     {
         const int32 count = static_cast<int32>( _listActivated.size() );
         // 켜면 늘 부활 지점이 생기므로 목록이 있는데 지금 자리가 없는 상태는 만들어지지 않는다.
-        if ( _currentIndex < constant::invalid_index::kInt32 || _currentIndex >= count || ( count > 0 ) != ( _currentIndex >= 0 ) )
+        const bool bIndexInRange = constant::invalid_index::kInt32 <= _currentIndex && _currentIndex < count;
+        if ( bIndexInRange == false || ( count > 0 ) != ( _currentIndex >= 0 ) )
             return false;
         for ( int32 index = 0; index < count; ++index )
         {
@@ -79,8 +81,9 @@ namespace sw
                 return false;
             for ( int32 previous = 0; previous < index; ++previous )
             {
-                const CheckpointRecord& earlier = _listActivated[static_cast<size_t>( previous )];
-                if ( earlier._id == record._id || ( _bForwardOnly == SW_TRUE && earlier._order >= record._order ) )
+                const CheckpointRecord& earlier     = _listActivated[static_cast<size_t>( previous )];
+                const bool              bOutOfOrder = _bForwardOnly == SW_TRUE && earlier._order >= record._order;
+                if ( earlier._id == record._id || bOutOfOrder )
                     return false;
             }
         }

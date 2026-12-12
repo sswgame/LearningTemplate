@@ -361,8 +361,9 @@ namespace sw
                 ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, listKey, listCandidate );
                 for ( const ZoneOccupantCandidate& candidate : listCandidate )
                 {
-                    GameObject* const pObject = candidate._pObject;
-                    if ( pObject == &occupant || pObject->isPendingDestroy() || ( ZoneTrackerInternal::findPosition( *pObject ) - center ).getLength() > radius )
+                    GameObject* const pObject     = candidate._pObject;
+                    const bool        bOtherAlive = pObject != &occupant && pObject->isPendingDestroy() == false;
+                    if ( bOtherAlive == false || ( ZoneTrackerInternal::findPosition( *pObject ) - center ).getLength() > radius )
                         continue;
                     if ( std::find( outListTarget.begin(), outListTarget.end(), pObject ) == outListTarget.end() )
                         outListTarget.push_back( pObject );
