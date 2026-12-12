@@ -9,8 +9,10 @@
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -47,7 +49,7 @@ namespace sw
 
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
             {
-                auto [fluid, bFluidRead] = AppearanceXMLUtil::readProperties<BodyFluidDef>( node, context, sourceName, { "path" } );
+                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "path" } );
                 if ( bFluidRead == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )
@@ -71,7 +73,7 @@ namespace sw
 
             static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
             {
-                auto [region, bRegionRead] = AppearanceXMLUtil::readProperties<WrinkleRegionDef>( node, context, sourceName );
+                auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, AppearanceXMLUtil::SourceScope( context, sourceName ) );
                 if ( bRegionRead == false )
                     return;
                 using Element                          = XMLCatalogElement<WrinkleReader>;
@@ -89,7 +91,7 @@ namespace sw
             static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, ValidationContext& context, string_view sourceName )
             {
                 // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
-                (void)AppearanceXMLUtil::overlayProperties( node, outProfile, context, sourceName, { "id" } );
+                (void)XMLFields::overlayProperties( node, outProfile, AppearanceXMLUtil::SourceScope( context, sourceName ), { "id" } );
                 // 동공은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게).
                 using Element                          = XMLCatalogElement<ProfileReader>;
                 static constexpr Element kArrElement[] = {
@@ -112,7 +114,7 @@ namespace sw
 
                 bool readSource( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [source, bSourceRead] = AppearanceXMLUtil::readProperties<WrinkleSourceDef>( node, context, _sourceName );
+                    auto [source, bSourceRead] = GameDataXML::readDef<WrinkleSourceDef>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) );
                     if ( bSourceRead )
                         _region._listSource.push_back( source );
                     return true;
@@ -127,14 +129,14 @@ namespace sw
 
                 bool readChannel( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<BodyChannelLayerDef>( node, context, _sourceName );
+                    auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) );
                     if ( bLayerRead )
                         _profile._listChannel.push_back( layer );
                     return true;
                 }
                 bool readJiggle( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [group, bRead] = AppearanceXMLUtil::readProperties<RigJiggleGroupParams>( node, context, _sourceName );
+                    auto [group, bRead] = GameDataXML::readDef<RigJiggleGroupParams>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) );
                     if ( bRead && VectorUtil::containsBy<&RigJiggleGroupParams::_group>( _profile._listJiggle, group._group ) )
                         context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats jiggle group '%#'", _sourceName, _profile._id.c_str(), group._group.c_str() );
                     else if ( bRead )
@@ -143,7 +145,7 @@ namespace sw
                 }
                 bool readActionScale( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [scale, bScaleRead] = AppearanceXMLUtil::readProperties<BodyActionScaleDef>( node, context, _sourceName );
+                    auto [scale, bScaleRead] = GameDataXML::readDef<BodyActionScaleDef>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) );
                     if ( bScaleRead )
                         _profile._listActionScale.push_back( scale );
                     return true;
@@ -155,7 +157,7 @@ namespace sw
                 }
                 bool readPupil( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [pupil, bPupilRead] = AppearanceXMLUtil::readProperties<BodyPupilDef>( node, context, _sourceName );
+                    auto [pupil, bPupilRead] = GameDataXML::readDef<BodyPupilDef>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) );
                     _profile._pupil          = std::move( pupil );
                     _profile._bHasPupil      = bPupilRead ? SW_TRUE : SW_FALSE;
                     const bool bInvalidPupil = _profile._pupil._minSize > _profile._pupil._maxSize || _profile._pupil._darkLuminance >= _profile._pupil._brightLuminance;
@@ -253,13 +255,8 @@ namespace sw
                 AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, _sourceName );
                 if ( profile._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                if ( _catalog.findProfile( profile._id ) != nullptr )
-                {
-                    context.addError( "Appearance.IDDuplicate", "%#: <BodyProfile> has a duplicate id '%#'", _sourceName, profile._id.c_str() );
-                    return true;
-                }
                 BodyProfileInternal::readProfile( node, profile, context, _sourceName );
-                _catalog._listProfile.push_back( std::move( profile ) );
+                (void)GameDataXML::addUnique( profile, AppearanceXMLUtil::SourceScope( context, _sourceName ), _catalog._profileCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };
@@ -270,10 +267,5 @@ namespace sw
         CatalogReader reader{ *this, sourceName };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
         return context.getIssues().size() == errorCountBefore;
-    }
-
-    const CharacterBodyProfileDef* CharacterBodyProfileCatalog::findProfile( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&CharacterBodyProfileDef::_id>( _listProfile, id );
     }
 } // namespace sw

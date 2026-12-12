@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -61,15 +62,15 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear();
 
-        [[nodiscard]] optional<int32>    findSlotIndex( const hashed_string& slot ) const;
+        [[nodiscard]] optional<int32>    findSlotIndex( const hashed_string& slot ) const { return _slotCatalog.findIndex( slot ); }
         bool                             hasSlot( const hashed_string& slot ) const { return findSlotIndex( slot ).has_value(); }
-        const SlotOccupancyDef*          findOccupancy( const hashed_string& id ) const;
-        const vector<AppearanceSlotDef>& getSlots() const { return _listSlot; }
+        const SlotOccupancyDef*          findOccupancy( const hashed_string& id ) const { return _occupancyCatalog.find( id ); }
+        const vector<AppearanceSlotDef>& getSlots() const { return _slotCatalog.getAll(); }
         /** @brief `"Head,Body,MainHand:Weapon"` 형식의 문자열입니다. `Equipment::initialize` 에 그대로 넘깁니다. */
         string makeEquipmentLayout() const;
 
     private:
-        vector<AppearanceSlotDef> _listSlot{};
-        vector<SlotOccupancyDef>  _listOccupancy{};
+        GameCatalog<AppearanceSlotDef, GameCatalogNoBase, &AppearanceSlotDef::_name> _slotCatalog{}; ///< 읽은 순서가 해석 순서이고 인덱스가 슬롯 번호다
+        GameCatalog<SlotOccupancyDef>                                                _occupancyCatalog{};
     };
 } // namespace sw

@@ -89,19 +89,23 @@ namespace sw
             } );
         }
 
-        /** @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의(`load` 멤버, 예: `LockDef`)는 그 읽기를, 아니면 스키마 읽기를 부릅니다. */
+        /**
+         * @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의(`load` 멤버, 예: `LockDef`)는 그 읽기를, 아니면 스키마 읽기를 부릅니다.
+         * @param listHandRead 칸 하나로 담지 않아 부르는 쪽이 따로 읽는 속성(이름 목록 · 배치)입니다. 스키마 읽기가 모르는 속성으로 알리지 않는다. 스스로 읽는 정의는 받지 않는다.
+         */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, ValidationContext& context )
+        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} )
         {
             if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
             {
+                SW_ASSERT( listHandRead.size() == 0 && "GameDataXML::readDef: 스스로 읽는 정의는 손 읽기 속성 목록을 받지 않는다" );
                 PropertyReadResult<TDef> result{};
                 result._bValid = result._value.load( node, context );
                 return result;
             }
             else
             {
-                return XMLFields::readProperties<TDef>( node, context );
+                return XMLFields::readProperties<TDef>( node, context, listHandRead );
             }
         }
 

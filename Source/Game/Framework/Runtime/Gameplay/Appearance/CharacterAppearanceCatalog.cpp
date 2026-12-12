@@ -10,8 +10,10 @@
 
 #include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
@@ -222,7 +224,7 @@ namespace sw
             static void readPreset( const XMLNode& node, CharacterAppearanceDef& outDef, ValidationContext& context, string_view sourceName )
             {
                 // 부르는 쪽이 칸 밖 값(id · 출처)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 쌓인다.
-                (void)AppearanceXMLUtil::overlayProperties( node, outDef, context, sourceName, { "id", "tags" } );
+                (void)XMLFields::overlayProperties( node, outDef, AppearanceXMLUtil::SourceScope( context, sourceName ), { "id", "tags" } );
                 AppearanceXMLUtil::readTags( node, "tags", outDef._tags, context, sourceName );
                 using Element                          = XMLCatalogElement<PresetReader>;
                 static constexpr Element kArrElement[] = {
@@ -529,14 +531,9 @@ namespace sw
                 AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, def._id, context, _sourceName );
                 if ( def._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                if ( _catalog.findPreset( def._id ) != nullptr )
-                {
-                    context.addError( "Appearance.IDDuplicate", "%#: <CharacterAppearance> has a duplicate id '%#'", _sourceName, def._id.c_str() );
-                    return true;
-                }
                 def._source = string( _sourceName );
                 CharacterAppearanceInternal::readPreset( node, def, context, _sourceName );
-                _catalog._listPreset.push_back( def );
+                (void)GameDataXML::addUnique( def, AppearanceXMLUtil::SourceScope( context, _sourceName ), _catalog._presetCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };
@@ -562,28 +559,14 @@ namespace sw
         if ( def._id.empty() )
             return false; // 빠진 id 는 위 읽기가 보고서에 남겼다
         def._source = string( sourceName );
-        // 같은 출처를 다시 읽으면(다시 내보낸 파일) 바꾸고, 다른 출처의 같은 id 는 load 처럼 먼저 것을 둔다.
-        CharacterAppearanceDef* pExisting = nullptr;
-        for ( CharacterAppearanceDef& existing : _listPreset )
-        {
-            if ( existing._id == def._id )
-                pExisting = &existing;
-        }
-        if ( pExisting != nullptr && pExisting->_source != def._source )
-        {
-            context.addError( "Appearance.IDDuplicate", "%#: <CharacterAppearance> id '%#' is already defined in '%#'", sourceName, def._id.c_str(), pExisting->_source.c_str() );
-            return false;
-        }
         CharacterAppearanceInternal::readPreset( presetNode, def, context, sourceName );
         if ( context.getIssues().size() != errorCountBefore )
             return false;
-        if ( pExisting != nullptr )
-        {
-            *pExisting = std::move( def );
-            return true;
-        }
-        _listPreset.push_back( std::move( def ) );
-        return true;
+        // 같은 출처를 다시 읽으면(다시 내보낸 파일) 바꾸고, 다른 출처의 같은 id 는 load 처럼 겹침 오류로 거절해 먼저 것을 둔다.
+        const CharacterAppearanceDef* pExisting = _presetCatalog.find( def._id );
+        if ( pExisting != nullptr && pExisting->_source == def._source )
+            return _presetCatalog.replace( def );
+        return GameDataXML::addUnique( def, AppearanceXMLUtil::SourceScope( context, sourceName ), _presetCatalog );
     }
 
     expected<void> CharacterAppearanceCatalog::writePresetToNode( const CharacterAppearanceDef& def, const XMLNode& outNode )
@@ -634,11 +617,6 @@ namespace sw
             layer.writeToXML( outNode.appendChild( "SkinLayer" ) );
         }
         return {};
-    }
-
-    const CharacterAppearanceDef* CharacterAppearanceCatalog::findPreset( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&CharacterAppearanceDef::_id>( _listPreset, id );
     }
 
     bool CharacterAppearanceCatalog::collectChain( const hashed_string& id, vector<const CharacterAppearanceDef*>& outListChain ) const

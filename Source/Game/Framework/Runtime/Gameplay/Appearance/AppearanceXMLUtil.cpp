@@ -7,12 +7,9 @@
 
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
-
-#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -72,17 +69,6 @@ namespace sw
             }
         };
     } // namespace
-
-    bool AppearanceXMLUtil::readAttributes( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, string_view sourceName,
-                                            std::initializer_list<string_view> listHandRead )
-    {
-        // 외형 문맥 하나가 여러 파일을 모으므로(글마다 파일 이름을 단다) 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
-        const string previousLabel = context.getSourceLabel();
-        context.setSource( 0, sourceName );
-        const bool bRead = XMLFields::overlayProperties( node, pInstance, typeInfo, context, listHandRead );
-        context.setSource( 0, previousLabel );
-        return bRead;
-    }
 
     bool AppearanceXMLUtil::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnownName, uint32 knownCount, ValidationContext& context, string_view sourceName )
     {

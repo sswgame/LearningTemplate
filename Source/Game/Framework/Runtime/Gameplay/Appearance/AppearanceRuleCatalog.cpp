@@ -2,16 +2,15 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceRuleCatalog.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -27,13 +26,13 @@ namespace sw
             template <typename TParams>
             static TParams readActionParams( const XMLNode& node, ValidationContext& context, string_view sourceName, std::initializer_list<string_view> listHandRead = {} )
             {
-                TParams params = AppearanceXMLUtil::readProperties<TParams>( node, context, sourceName, listHandRead )._value;
+                TParams params = GameDataXML::readDef<TParams>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), listHandRead )._value;
                 return params;
             }
 
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
             {
-                AppearanceRuleWhenParams params = AppearanceXMLUtil::readProperties<AppearanceRuleWhenParams>( node, context, sourceName, { "bodyShape", "bodyType" } )._value; // 오류는 보고서에 쌓인다
+                AppearanceRuleWhenParams params = GameDataXML::readDef<AppearanceRuleWhenParams>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "bodyShape", "bodyType" } )._value; // 오류는 보고서에 쌓인다
                 outCondition._bNegate           = params._bNot ? SW_TRUE : SW_FALSE;
                 outCondition._target            = params._target;                    // 태그 조건에서만 쓰는 선택 이름
                 const utf8* pBodyShape          = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
@@ -293,14 +292,9 @@ namespace sw
 
             bool readRule( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceRuleDef rule = AppearanceXMLUtil::readProperties<AppearanceRuleDef>( node, context, _sourceName )._value;
+                AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, AppearanceXMLUtil::SourceScope( context, _sourceName ) )._value;
                 if ( rule._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                if ( _catalog.findRule( rule._id ) != nullptr )
-                {
-                    context.addError( "Appearance.IDDuplicate", "%#: <Rule> has a duplicate id '%#'", _sourceName, rule._id.c_str() );
-                    return true;
-                }
                 using Internal                         = AppearanceRuleInternal;
                 using Reader                           = Internal::RuleReader;
                 using Element                          = XMLCatalogElement<Reader>;
@@ -318,7 +312,7 @@ namespace sw
                 (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ _sourceName, {} } );
                 if ( rule._listAction.empty() )
                     context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", _sourceName, rule._id.c_str() );
-                _catalog._listRule.push_back( rule );
+                (void)GameDataXML::addUnique( rule, AppearanceXMLUtil::SourceScope( context, _sourceName ), _catalog._ruleCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };
@@ -330,11 +324,6 @@ namespace sw
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
         reportConflicts( context, sourceName );
         return context.getIssues().size() == errorCountBefore;
-    }
-
-    const AppearanceRuleDef* AppearanceRuleCatalog::findRule( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&AppearanceRuleDef::_id>( _listRule, id );
     }
 
     bool AppearanceRuleCatalog::isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs )
@@ -352,12 +341,13 @@ namespace sw
 
     void AppearanceRuleCatalog::reportConflicts( ValidationContext& context, string_view sourceName ) const
     {
-        for ( size_t lhsIndex = 0; lhsIndex < _listRule.size(); ++lhsIndex )
+        const vector<AppearanceRuleDef>& listRule = _ruleCatalog.getAll();
+        for ( size_t lhsIndex = 0; lhsIndex < listRule.size(); ++lhsIndex )
         {
-            for ( size_t rhsIndex = lhsIndex + 1; rhsIndex < _listRule.size(); ++rhsIndex )
+            for ( size_t rhsIndex = lhsIndex + 1; rhsIndex < listRule.size(); ++rhsIndex )
             {
-                const AppearanceRuleDef& lhs = _listRule[lhsIndex];
-                const AppearanceRuleDef& rhs = _listRule[rhsIndex];
+                const AppearanceRuleDef& lhs = listRule[lhsIndex];
+                const AppearanceRuleDef& rhs = listRule[rhsIndex];
                 if ( lhs._priority != rhs._priority || isExclusive( lhs, rhs ) )
                     continue;
                 for ( const AppearanceRuleAction& left : lhs._listAction )

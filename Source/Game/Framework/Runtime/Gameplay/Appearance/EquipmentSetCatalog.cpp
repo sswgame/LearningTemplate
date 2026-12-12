@@ -7,6 +7,7 @@
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -22,7 +23,7 @@ namespace sw
 
             [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, string_view sourceName, const hashed_string& setID )
             {
-                outPiece = AppearanceXMLUtil::readProperties<EquipmentSetPieceDef>( node, context, sourceName, { "items" } )._value; // 오류는 보고서에 쌓인다
+                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, AppearanceXMLUtil::SourceScope( context, sourceName ), { "items" } )._value; // 오류는 보고서에 쌓인다
                 AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
                 if ( outPiece._slot.empty() || outPiece._listItem.empty() )
                 {
@@ -72,7 +73,7 @@ namespace sw
                 }
                 bool readVariant( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetVariantDef variant = AppearanceXMLUtil::readProperties<EquipmentSetVariantDef>( node, context, _source._path )._value;
+                    EquipmentSetVariantDef variant = GameDataXML::readDef<EquipmentSetVariantDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value;
                     if ( variant._bodyType.empty() )
                         context.addError( "Appearance.SetVariantNoBodyType", "%#: set '%#' <Variant> without a bodyType", _source._path, _set._id.c_str() );
                     using Element                          = XMLCatalogElement<VariantReader>;
@@ -86,7 +87,7 @@ namespace sw
                 }
                 bool readComplete( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetCompleteParams complete = AppearanceXMLUtil::readProperties<EquipmentSetCompleteParams>( node, context, _source._path, { "slots" } )._value;
+                    EquipmentSetCompleteParams complete = GameDataXML::readDef<EquipmentSetCompleteParams>( node, AppearanceXMLUtil::SourceScope( context, _source._path ), { "slots" } )._value;
                     _set._completeVisual                = complete._visual;
                     AppearanceXMLUtil::readNameList( node, "slots", _set._listCompleteSlot, context );
                     if ( _set._completeVisual.empty() || _set._listCompleteSlot.empty() )
@@ -113,14 +114,9 @@ namespace sw
 
             bool readSet( const XMLNode& node, ValidationContext& context )
             {
-                EquipmentSetDef def = AppearanceXMLUtil::readProperties<EquipmentSetDef>( node, context, _source._path )._value;
+                EquipmentSetDef def = GameDataXML::readDef<EquipmentSetDef>( node, AppearanceXMLUtil::SourceScope( context, _source._path ) )._value;
                 if ( def._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                if ( _catalog.findSet( def._id ) != nullptr )
-                {
-                    context.addError( "Appearance.IDDuplicate", "%#: <Set> has a duplicate id '%#'", _source._path, def._id.c_str() );
-                    return true;
-                }
                 // 완성 외형은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 슬롯 목록에 섞이지 않게).
                 using Element                          = XMLCatalogElement<EquipmentSetCatalogInternal::SetReader>;
                 static constexpr Element kArrElement[] = {
@@ -145,7 +141,7 @@ namespace sw
                     if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, slot ) == false )
                         context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", _source._path, def._id.c_str(), slot.c_str() );
                 }
-                _catalog._listSet.push_back( def );
+                (void)GameDataXML::addUnique( def, AppearanceXMLUtil::SourceScope( context, _source._path ), _catalog._setCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };
@@ -156,11 +152,6 @@ namespace sw
         CatalogReader reader{ *this, source };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
-    }
-
-    const EquipmentSetDef* EquipmentSetCatalog::findSet( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&EquipmentSetDef::_id>( _listSet, id );
     }
 
     void EquipmentSetCatalog::computePieces( const EquipmentSetDef& def, const hashed_string& bodyType, vector<EquipmentSetPieceDef>& outListPiece ) const

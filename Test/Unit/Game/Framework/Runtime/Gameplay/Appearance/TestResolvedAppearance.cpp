@@ -663,18 +663,36 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     XMLDocument presetDoc;
     SW_REQUIRE_TRUE( presetDoc.parse( R"(<CharacterAppearance id="Soldier" face="face_b"/>)", "test" ) );
     SW_EXPECT_FALSE( catalog.loadPresetFromNode( presetDoc.getRoot(), context, "presets/soldier.appearance.xml" ) );
-    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.IDDuplicate" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
 
     // 프리셋 에셋끼리 겹쳐도 같다
     XMLDocument otherDoc;
     SW_REQUIRE_TRUE( otherDoc.parse( R"(<CharacterAppearance id="Medic" face="face_a"/>)", "test" ) );
     SW_REQUIRE_TRUE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic.appearance.xml" ) );
     SW_EXPECT_FALSE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic_copy.appearance.xml" ) );
-    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.IDDuplicate" ), uint32{ 2 } );
+    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 2 } );
 
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 2 } );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pSoldier );
     SW_EXPECT_TRUE( pSoldier->_listFace[0] == hashed_string( "face_a" ) );
     SW_EXPECT_TRUE( pSoldier->_source == string( "presets.xml" ) );
+}
+
+// 한 파일 안에서 같은 id 를 두 번 적으면 로드가 지고 먼저 적은 것이 남는다. 오류에는 그 파일 이름이 달린다.
+SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedIDInOneFileIsRejected )
+{
+    CharacterAppearanceCatalog catalog;
+    ValidationContext          context;
+    XMLDocument                catalogDoc;
+    SW_REQUIRE_TRUE( catalogDoc.parse(
+        R"(<CharacterAppearanceCatalog><CharacterAppearance id="Soldier" face="face_a"/><CharacterAppearance id="Soldier" face="face_b"/></CharacterAppearanceCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( catalog.load( catalogDoc.getRoot(), context, "presets.xml" ) );
+
+    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
+    SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( context.getIssues()[0]._sourceLabel == string( "presets.xml" ) );
+    SW_EXPECT_TRUE( context.getSourceLabel().empty() ); // 출처 이름은 공용 읽기를 부르는 동안만 바뀐다
+    SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( catalog.getPresets()[0]._listFace[0] == hashed_string( "face_a" ) );
 }

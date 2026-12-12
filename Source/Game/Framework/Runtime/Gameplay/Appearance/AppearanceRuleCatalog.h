@@ -15,6 +15,7 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -257,10 +258,10 @@ namespace sw
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
-        void               clear() { _listRule.clear(); }
+        void               clear() { _ruleCatalog.clear(); }
 
-        const vector<AppearanceRuleDef>& getRules() const { return _listRule; }
-        const AppearanceRuleDef*         findRule( const hashed_string& id ) const;
+        const vector<AppearanceRuleDef>& getRules() const { return _ruleCatalog.getAll(); }
+        const AppearanceRuleDef*         findRule( const hashed_string& id ) const { return _ruleCatalog.find( id ); }
         /** @brief 두 규칙이 함께 맞을 수 없음이 글에서 바로 드러나면 true 입니다. */
         static bool isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs );
 
@@ -268,6 +269,6 @@ namespace sw
         void reportConflicts( ValidationContext& context, string_view sourceName ) const;
 
     private:
-        vector<AppearanceRuleDef> _listRule{};
+        GameCatalog<AppearanceRuleDef> _ruleCatalog{};
     };
 } // namespace sw
