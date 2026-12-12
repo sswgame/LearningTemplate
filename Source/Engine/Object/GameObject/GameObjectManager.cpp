@@ -85,7 +85,8 @@ namespace sw
     bool SceneFrameAccess::hasConflictWith( const SceneFrameAccess& later ) const
     {
         // 쓰기 · 쓰기, 쓰기 · 읽기(이번 프레임 · 지난 프레임 모두), 읽기 · 쓰기가 겹침이다. 읽기 · 읽기는 겹치지 않는다.
-        if ( intersects( _writes, later._writes ) || intersects( _writes, later._reads ) || intersects( _writes, later._readsPrevious ) )
+        const bool bWriteConflict = intersects( _writes, later._writes ) || intersects( _writes, later._reads ) || intersects( _writes, later._readsPrevious );
+        if ( bWriteConflict )
             return true;
         return intersects( _reads, later._writes ) || intersects( _readsPrevious, later._writes );
     }
@@ -349,7 +350,8 @@ namespace sw
                 const SceneSubsystemRegistration& other         = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
                 const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
                 const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < registration._completeStep;
-                if ( otherIndex == serviceIndex || ( bAfterLaunch == false && bInsideWindow == false ) || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
+                const bool                        bDuringJob    = otherIndex != serviceIndex && ( bAfterLaunch || bInsideWindow );
+                if ( bDuringJob == false || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
                                  _pState->_listSceneSubsystem[otherIndex]._pService->getSubsystemName(), getEnumName( other._frameStep ), pName );

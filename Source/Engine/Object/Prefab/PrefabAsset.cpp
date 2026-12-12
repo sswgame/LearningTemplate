@@ -315,7 +315,8 @@ namespace sw
                 PrefabAsset trimmedAsset;
                 string      fullState;
                 string      trimmedState;
-                if ( trimmedAsset.setNameAndState( asset.getName(), trimmedBody, format ) && asset.makeBaseState( fullState ) && trimmedAsset.makeBaseState( trimmedState ) && fullState == trimmedState )
+                const bool  bBothStates = trimmedAsset.setNameAndState( asset.getName(), trimmedBody, format ) && asset.makeBaseState( fullState ) && trimmedAsset.makeBaseState( trimmedState );
+                if ( bBothStates && fullState == trimmedState )
                     return trimmedBody;
                 SW_LOG_WARNING_ID( "PrefabAsset.DefaultOmitMismatch", "Prefab '%#' reads differently without its default values - all fields are written", asset.getName() );
                 return fullBody;
@@ -339,7 +340,8 @@ namespace sw
                 {
                     const PrefabInstanceNode& node     = listNode[index];
                     const PrefabInstanceNode& baseNode = listBaseNode[index];
-                    if ( node._prefabPath != baseNode._prefabPath || node._parentIndex != baseNode._parentIndex || node._attachKey != baseNode._attachKey )
+                    const bool                bMoved   = node._prefabPath != baseNode._prefabPath || node._parentIndex != baseNode._parentIndex || node._attachKey != baseNode._attachKey;
+                    if ( bMoved )
                     {
                         SW_LOG_ERROR_ID( "PrefabAsset.VariantMovedInheritedNode", "Variant '%#' moved or replaced nested instance '%#' its base has - a variant cannot", prefabName, baseNode._name );
                         return false;
@@ -814,8 +816,8 @@ namespace sw
         string         selfState;
         string         baseState;
         expected<void> overrides{};
-        if ( this->makeBaseState( selfState ) == false || base.makeBaseState( baseState ) == false ||
-             ( overrides = PrefabOverrides::computeOverrides( selfState, baseState, outOverrideXML ) ).has_value() == false )
+        const bool     bBothStates = this->makeBaseState( selfState ) && base.makeBaseState( baseState );
+        if ( bBothStates == false || ( overrides = PrefabOverrides::computeOverrides( selfState, baseState, outOverrideXML ) ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.VariantDeltaFailed", "Prefab variant '%#': its differences from '%#' could not be made (%#)", _name, _basePath,
                              overrides.has_value() ? string_view{} : overrides.error().message() );
@@ -851,7 +853,8 @@ namespace sw
         if ( trimmed.empty() || trimmed.front() != '{' )
             return DataInheritance::findBasePath( sourceText );
         JSONDocument doc;
-        if ( doc.parse( trimmed ) == false || doc.getRoot().isObject() == false || doc.getRoot().has( DataInheritance::kBaseAttribute ) == false )
+        const bool   bObjectRoot = doc.parse( trimmed ) && doc.getRoot().isObject();
+        if ( bObjectRoot == false || doc.getRoot().has( DataInheritance::kBaseAttribute ) == false )
             return {};
         return DataInheritance::resolveBaseText( doc.getRoot().get( DataInheritance::kBaseAttribute ).asString() );
     }
@@ -933,8 +936,9 @@ namespace sw
             string                     overrideXML;
             vector<PrefabInstanceNode> listOwnNode;
             XMLDocument                overrideDoc;
-            const bool                 bProperties = makeVariantFileProperties( overrideXML, listOwnNode );
-            if ( bProperties && overrideXML.empty() == false && overrideDoc.parse( overrideXML ) )
+            const bool                 bProperties   = makeVariantFileProperties( overrideXML, listOwnNode );
+            const bool                 bHasOverrides = bProperties && overrideXML.empty() == false;
+            if ( bHasOverrides && overrideDoc.parse( overrideXML ) )
                 (void)root.appendClone( overrideDoc.getRoot() );
             if ( bProperties == false || PrefabAssetInternal::writeNodesToXML( root, listOwnNode, PrefabAssetInternal::kRootParent ) == false )
             {
@@ -950,7 +954,8 @@ namespace sw
             }
             const string fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
             XMLDocument  fullBodyDoc;
-            if ( fullBody.empty() == false && fullBodyDoc.parse( fullBody ) && fullBodyDoc.getRoot().isValid() )
+            const bool   bBodyParsed = fullBody.empty() == false && fullBodyDoc.parse( fullBody );
+            if ( bBodyParsed && fullBodyDoc.getRoot().isValid() )
                 (void)completeRoot.appendClone( fullBodyDoc.getRoot() );
             const string variantText  = xmlDoc.saveToString();
             const bool   bCompleteDoc = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabAssetInternal::kRootParent );

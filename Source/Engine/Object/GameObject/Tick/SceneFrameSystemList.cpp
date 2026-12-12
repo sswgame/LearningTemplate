@@ -192,9 +192,10 @@ namespace sw
             {
                 for ( const uint32 systemIndex : wave._listSystem )
                 {
-                    const SceneFrameAccess& parallelAccess = _listAccess[systemIndex];
-                    const bool              bParallel      = _listEntry[systemIndex]._pSystem != nullptr && _listEntry[systemIndex]._pSystem->findParallelSystem() != nullptr;
-                    if ( bParallel && ( parallelAccess._reads.contains( SceneDataKind::Transform ) || parallelAccess._readsPrevious.contains( SceneDataKind::Transform ) ) )
+                    const SceneFrameAccess& parallelAccess  = _listAccess[systemIndex];
+                    const bool              bParallel       = _listEntry[systemIndex]._pSystem != nullptr && _listEntry[systemIndex]._pSystem->findParallelSystem() != nullptr;
+                    const bool              bReadsTransform = parallelAccess._reads.contains( SceneDataKind::Transform ) || parallelAccess._readsPrevious.contains( SceneDataKind::Transform );
+                    if ( bParallel && bReadsTransform )
                     {
                         manager.flushSceneTransforms();
                         break;

@@ -722,7 +722,8 @@ namespace sw
             _attachComponent = hashed_string( parentKey.c_str() );
             return;
         }
-        if ( params._bOmitExternalParent || ( params._omitAttachToObjectID != 0 && pParentOwner->getObjectID() == params._omitAttachToObjectID ) )
+        const bool bOmittedOwner = params._omitAttachToObjectID != 0 && pParentOwner->getObjectID() == params._omitAttachToObjectID;
+        if ( params._bOmitExternalParent || bOmittedOwner )
             return;
 
         // 부모 id 를 저장할 id 로 옮긴다 — 핸들 PROPERTY 와 같은 규칙 하나(`ObjectSaveParams::getSavedObjectID`).

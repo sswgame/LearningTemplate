@@ -188,7 +188,9 @@ namespace sw
                 }
                 for ( XMLNode child = instance.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( child.isElement() == false || ( bRoot && isRootOnlyField( child.getName() ) ) )
+                    if ( child.isElement() == false )
+                        continue;
+                    if ( bRoot && isRootOnlyField( child.getName() ) )
                         continue;
                     const XMLNode baseChild = findChildElement( base, child.getName() );
                     if ( baseChild.isValid() == false || baseChild.toString() != child.toString() )
@@ -559,7 +561,8 @@ namespace sw
             return true;
         XMLDocument baseDoc;
         XMLDocument overrideDoc;
-        if ( baseDoc.parse( baseStateXML ) == false || overrideDoc.parse( overrideXML ) == false || overrideDoc.getRoot( kRootName ).isValid() == false )
+        const bool  bBothParsed = baseDoc.parse( baseStateXML ) && overrideDoc.parse( overrideXML );
+        if ( bBothParsed == false || overrideDoc.getRoot( kRootName ).isValid() == false )
         {
             SW_LOG_ERROR_ID( "PrefabOverrides.VariantNotParsed", "'%#': its <%#> or its base state could not be parsed", sourceName, kRootName );
             return false;
@@ -577,8 +580,9 @@ namespace sw
         {
             for ( XMLNode entry = overrideRoot.findChild( pElement ); entry.isValid(); entry = entry.findNextSibling( pElement ) )
             {
-                const utf8* pKey = entry.findAttribute( pAttribute );
-                if ( ( requirement == Requirement::Optional && pKey == nullptr ) || hasKey( pKey ) )
+                const utf8* pKey            = entry.findAttribute( pAttribute );
+                const bool  bOptionalAbsent = requirement == Requirement::Optional && pKey == nullptr;
+                if ( bOptionalAbsent || hasKey( pKey ) )
                     continue;
                 SW_LOG_ERROR_ID( "PrefabOverrides.VariantTargetMissing", "'%#': <%# %#=\"%#\"> names a component its base does not have", sourceName, pElement, pAttribute, pKey != nullptr ? pKey : "" );
                 bAllFound = false;
@@ -614,7 +618,8 @@ namespace sw
             const XMLNode added    = PrefabOverridesInternal::findFirstElement( entry );
             uint64        storedID = 0;
             const bool    bKeyed   = added.isValid() && StringUtil::parseUint64( added.getAttributeText( PrefabOverridesInternal::kLocalID ), storedID ) && storedID != 0;
-            if ( bKeyed && ComponentStableKey::formatKey( storedID ) == componentKey && hasField( added ) )
+            const bool    bSameKey = bKeyed && ComponentStableKey::formatKey( storedID ) == componentKey;
+            if ( bSameKey && hasField( added ) )
                 return true;
         }
         return false;
@@ -630,8 +635,9 @@ namespace sw
 
         GameObjectManager      scratch;
         XMLDocument            defaultDoc;
-        const expected<string> defaultState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, SerializeFormat::XML );
-        if ( defaultState.has_value() == false || defaultDoc.parse( *defaultState ) == false || defaultDoc.getRoot().isValid() == false )
+        const expected<string> defaultState   = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, SerializeFormat::XML );
+        const bool             bDefaultParsed = defaultState.has_value() && defaultDoc.parse( *defaultState );
+        if ( bDefaultParsed == false || defaultDoc.getRoot().isValid() == false )
             return false;
 
         XMLDocument   outDoc;
@@ -681,8 +687,10 @@ namespace sw
                 element.appendAttribute( PrefabOverridesInternal::kLocalID, pLocalID );
             for ( const string& required : PrefabOverridesInternal::collectKeptPropertyNames( typeName ) )
             {
-                const utf8* pValue = component.findAttribute( required.c_str() );
-                if ( pValue != nullptr && defaultElement.findAttribute( required.c_str() ) != nullptr && StringUtil::equals( pValue, defaultElement.findAttribute( required.c_str() ) ) )
+                const utf8* pValue       = component.findAttribute( required.c_str() );
+                const utf8* pDefault     = defaultElement.findAttribute( required.c_str() );
+                const bool  bBothWritten = pValue != nullptr && pDefault != nullptr;
+                if ( bBothWritten && StringUtil::equals( pValue, pDefault ) )
                     element.appendAttribute( required.c_str(), pValue );
             }
             for ( const XMLAttribute& attribute : listAttribute )
