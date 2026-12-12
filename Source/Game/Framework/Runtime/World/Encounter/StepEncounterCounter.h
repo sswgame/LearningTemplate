@@ -51,8 +51,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 아직 조우한 적이 없음을 뜻하는 조우 뒤 걸음 수입니다(유예에 걸리지 않는다). */
-        static constexpr int32 kNoEncounterYet = 0x3fffffff;
+        /** @brief 아직 조우한 적이 없음을 뜻하는 조우 뒤 걸음 수입니다(유예에 걸리지 않는다). 칸의 Max 가 float32 로 저장돼 2 의 거듭제곱으로 둔다. */
+        static constexpr int32 kNoEncounterYet = 1 << 30;
 
         StepEncounterCounter() = default;
 
