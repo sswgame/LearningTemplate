@@ -1168,15 +1168,18 @@ namespace sw
         observed._scenePath = scene.getSourcePath();
         observed._bFailed   = SW_TRUE;
         // 맵은 이 피어의 정의에서 온다 — 선에는 이름뿐이다.
-        const bool bUsable = loadDefinition( entry._name, observed._definition ) && observed._definition._entry == MinigameEntry::SubLevel && observed._definition.isMatch() == false;
+        MinigameDefinition definition;
+        const bool         bUsable = loadDefinition( entry._name, definition ) && definition._entry == MinigameEntry::SubLevel && definition.isMatch() == false;
+        // 서버에서는 이것이 맨 위다. 아래 것은 쓸 수 없는 항목에도 덮이고(같은 서비스를 둘이 걸 수 없다) 이것이 내려갈 때 다시 켜진다(`leaveObserved`).
+        deactivateScope();
         if ( bUsable == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ObservedNotUsable", "The server entered minigame '%#' but it is not a sub-level minigame of this client - it is not added", entry._name );
-            _listObserved.push_back( std::move( observed ) );
+            _listObserved.push_back( std::move( observed ) ); // 정의가 없어 위 항목이 내려간 뒤에도 켜지지 않는다(`activateObservedTop`)
             return;
         }
-        deactivateScope(); // 같은 서비스를 둘이 걸 수 없다 — 덮는다(`activateObservedTop`)
-        const string mapPath = observed._definition._map.get();
+        const string mapPath = definition._map.get();
+        observed._definition = std::move( definition );
         _listObserved.push_back( std::move( observed ) );
         activateObservedTop(); // 맵의 컴포넌트가 시작할 때 기능 서비스 · 카탈로그를 찾는다 — 더하기 앞이다
         SceneSubLevelSubsystem& subLevels = scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
@@ -1195,7 +1198,7 @@ namespace sw
         {
             const ObservedMinigame& observed = _listObserved.back();
             if ( observed._bFailed == SW_FALSE )
-                removeSubLevel( MinigameSubLevelReturn{ observed._scenePath, observed._definition._name } );
+                removeSubLevel( MinigameSubLevelReturn{ observed._scenePath, observed._definition->_name } ); // 세운 항목만 정의를 가진다
             _listObserved.pop_back();
         }
         activateObservedTop();
@@ -1208,8 +1211,8 @@ namespace sw
             activateTop();
             return;
         }
-        const MinigameDefinition& definition = _listObserved.back()._definition;
-        _pActive                             = definition._name.empty() ? nullptr : activate( definition, ActivationRole::Observer );
+        const optional<MinigameDefinition>& definition = _listObserved.back()._definition;
+        _pActive                                       = definition.has_value() ? activate( *definition, ActivationRole::Observer ) : nullptr;
     }
 
     bool MinigameSubsystem::isServerWorldReady() const

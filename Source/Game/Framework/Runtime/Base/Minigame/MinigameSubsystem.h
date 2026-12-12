@@ -239,11 +239,11 @@ namespace sw
         /** @brief 클라이언트 — 서버가 들어간 하위 레벨 하나를 이 피어에 세운 것입니다(아래부터 위로, 맨 위만 켜져 있다). */
         struct ObservedMinigame
         {
-            MinigameDefinition _definition;
-            string             _scenePath;             ///< 얹은 바탕 씬(에셋 id)
-            uint32             _entryID{ 0 };          ///< 서버의 항목 번호
-            uint8              _bAnswered{ SW_FALSE }; ///< 서버에 준비를 알렸다
-            uint8              _bFailed{ SW_FALSE };   ///< 세우지 못했다 — 서버의 목록에서 빠질 때까지 다시 시도하지 않는다
+            optional<MinigameDefinition> _definition;            ///< 이 피어가 켤 수 있는 하위 레벨 정의. 쓸 수 없는 항목(없는 이름 · 씬 전환 · 매치)은 비어 있어 덮인 뒤에도 켜지지 않는다
+            string                       _scenePath;             ///< 얹은 바탕 씬(에셋 id)
+            uint32                       _entryID{ 0 };          ///< 서버의 항목 번호
+            uint8                        _bAnswered{ SW_FALSE }; ///< 서버에 준비를 알렸다
+            uint8                        _bFailed{ SW_FALSE };   ///< 세우지 못했다 — 서버의 목록에서 빠질 때까지 다시 시도하지 않는다
         };
 
         /** @brief 활성 씬의 넷 링크에 맞춰 복제 처리기를 세우고 돌립니다. 링크가 없으면 거둡니다. */
