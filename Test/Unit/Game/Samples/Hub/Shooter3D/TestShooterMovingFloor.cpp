@@ -295,7 +295,7 @@ namespace
         SubsystemCollection               _scope;
         unique_ptr<game::ScopedGameScope> _gameScope;
         Side                              _arrSide[kClientCount + 1];
-        int32                             _enemiesOff;
+        GlobalValue<int32>                _enemiesOff;
         float3                            _halfSize;
     };
 } // namespace

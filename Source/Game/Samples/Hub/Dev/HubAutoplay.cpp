@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Config/GameAutoplay.h"
 

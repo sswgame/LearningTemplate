@@ -2,6 +2,7 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
