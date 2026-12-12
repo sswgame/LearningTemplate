@@ -206,7 +206,8 @@ namespace sw
 
     void Win32SplashBackend::paintWindow( HDC hDC, const RECT& rcPaint )
     {
-        if ( _pImage == nullptr || _pImage->isValid() == false || _hWnd == nullptr )
+        const bool bNoImage = _pImage == nullptr || _pImage->isValid() == false;
+        if ( bNoImage || _hWnd == nullptr )
             return;
         const DDSImageData& splashData = *_pImage;
 

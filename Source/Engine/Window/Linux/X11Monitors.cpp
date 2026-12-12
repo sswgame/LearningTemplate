@@ -277,7 +277,8 @@ namespace sw
         // 머리말 참고: RandR 이 없거나 활성 모니터가 없다고 답하면 X screen 이 곧 화면이다. 크기 0 은 넣지 않는다 - 받는 쪽이 "화면 없음" 으로 읽는다.
         const int32 screen = DefaultScreen( pXDisplay );
         const int2  screenSize{ DisplayWidth( pXDisplay, screen ), DisplayHeight( pXDisplay, screen ) };
-        if ( outListMonitor.empty() && screenSize._x > 0 && screenSize._y > 0 )
+        const bool  bScreenHasSize = screenSize._x > 0 && screenSize._y > 0;
+        if ( outListMonitor.empty() && bScreenHasSize )
         {
             WindowMonitor monitor;
             monitor._name = "screen";

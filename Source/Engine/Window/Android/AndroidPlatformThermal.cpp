@@ -27,7 +27,8 @@ namespace sw
         const jobject        manager = jni.getSystemService( "power" ); // Context.POWER_SERVICE
         const optional<jint> status  = jni.callInt( manager, AndroidJNIScope::getClassTable()._powerManagerGetCurrentThermalStatus );
         // THERMAL_STATUS_NONE(0) ~ THERMAL_STATUS_SHUTDOWN(6). 모르는 값(새 API 단계)은 Unknown 으로 둔다.
-        if ( status.has_value() == false || *status < 0 || *status > 6 )
+        const bool bKnownStatus = status.has_value() && 0 <= *status && *status <= 6;
+        if ( bKnownStatus == false )
             return ThermalStatus::Unknown;
         return static_cast<ThermalStatus>( static_cast<uint8>( ThermalStatus::None ) + static_cast<uint8>( *status ) );
     }

@@ -163,7 +163,8 @@ namespace sw
 
     jobject AndroidJNIScope::getStaticObjectField( jclass classObject, jfieldID field ) const
     {
-        if ( _pEnv == nullptr || classObject == nullptr || field == nullptr )
+        const bool bNoField = classObject == nullptr || field == nullptr;
+        if ( _pEnv == nullptr || bNoField )
             return nullptr;
         const jobject value = _pEnv->GetStaticObjectField( classObject, field );
         return takeException() ? nullptr : value;

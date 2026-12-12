@@ -76,7 +76,8 @@ namespace sw
 
     void GenericWindow::updateModalLoop()
     {
-        if ( _bInModalLoopUpdate == SW_TRUE || _bRecreating == SW_TRUE || _onModalLoopUpdate.isBound() == false )
+        const bool bUpdateBlocked = _bInModalLoopUpdate == SW_TRUE || _bRecreating == SW_TRUE;
+        if ( bUpdateBlocked || _onModalLoopUpdate.isBound() == false )
             return;
         _bInModalLoopUpdate = SW_TRUE;
         _onModalLoopUpdate.get()();
@@ -230,16 +231,18 @@ namespace sw
         const bool bHasTileColumns = commandLine.isArgumentProvided( CommandLineArgument::WINDOW_TILE_COLUMNS );
         int32      x{ 0 };
         int32      y{ 0 };
-        const bool bPosition = bHasX || bHasY;
-        if ( bPosition && ( bHasX && bHasY && commandLine.getArgument( CommandLineArgument::WINDOW_X, x ) && commandLine.getArgument( CommandLineArgument::WINDOW_Y, y ) ) == false )
+        const bool bPosition     = bHasX || bHasY;
+        const bool bPositionRead = bHasX && bHasY && commandLine.getArgument( CommandLineArgument::WINDOW_X, x ) && commandLine.getArgument( CommandLineArgument::WINDOW_Y, y );
+        if ( bPosition && bPositionRead == false )
         {
             SW_LOG_ERROR_ID( "Window.WindowPositionNeedsBoth", "Window position needs both -WinX=<x> and -WinY=<y> as numbers - the window is not created" );
             return nullptr;
         }
         WindowTileSlot slot;
-        const bool     bTile = bHasTile || bHasTileColumns;
-        if ( bTile && ( bHasTile && bHasTileColumns && commandLine.getArgument( CommandLineArgument::WINDOW_TILE, slot._index ) &&
-                        commandLine.getArgument( CommandLineArgument::WINDOW_TILE_COLUMNS, slot._columnCount ) && slot.isValid() ) == false )
+        const bool     bTile     = bHasTile || bHasTileColumns;
+        const bool     bTileRead = bHasTile && bHasTileColumns && commandLine.getArgument( CommandLineArgument::WINDOW_TILE, slot._index ) &&
+                               commandLine.getArgument( CommandLineArgument::WINDOW_TILE_COLUMNS, slot._columnCount ) && slot.isValid();
+        if ( bTile && bTileRead == false )
         {
             SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created", WindowTileSlot::kMaxIndex,
                              WindowTileSlot::kMaxColumnCount );
@@ -254,8 +257,9 @@ namespace sw
         unique_ptr<GenericWindow> pWindow = createPlatformWindow();
         if ( pWindow == nullptr )
             return nullptr;
-        const bool bPlace = pWindow->canPlaceWindow();
-        if ( ( bPosition || bTile ) && bPlace == false )
+        const bool bPlace          = pWindow->canPlaceWindow();
+        const bool bPlacementAsked = bPosition || bTile;
+        if ( bPlacementAsked && bPlace == false )
             SW_LOG_INFO_ID( "Window.WindowPlacedByCompositor", "This window system places windows itself - -WinX/-WinTile are not applied" );
         if ( bPosition && bPlace )
             pWindow->setInitialPosition( x, y );

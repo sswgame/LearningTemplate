@@ -170,7 +170,8 @@ namespace sw
         /** @brief 반복할 때가 된 키의 누름을 다시 줄 세웁니다. 반복인지는 입력 관리자가 키 상태로 가른다(`InputSubsystem::beginFrame`). */
         void pushDueKeyRepeats( MonotonicNanoseconds now )
         {
-            if ( _repeatKeyCode == 0 || _repeatRate <= 0 || _pXkbState == nullptr )
+            const bool bNoRepeat = _repeatKeyCode == 0 || _repeatRate <= 0;
+            if ( bNoRepeat || _pXkbState == nullptr )
                 return;
             const Duration interval = Duration::fromSeconds( 1.0 / static_cast<float64>( _repeatRate ) );
             for ( uint32 count = 0; count < kMaxKeyRepeatsPerFrame && now >= _nextRepeat; ++count )
@@ -240,7 +241,8 @@ namespace sw
         /** @brief 소개됐지만 선택이 되지 않은 제안(끌어다 놓기 따위)을 버립니다. */
         void dropIntroducedOffer()
         {
-            if ( _pIntroducedOffer != nullptr && _pIntroducedOffer != _pSelectionOffer && _pIntroducedOffer != _pDragOffer )
+            const bool bUnclaimed = _pIntroducedOffer != _pSelectionOffer && _pIntroducedOffer != _pDragOffer;
+            if ( _pIntroducedOffer != nullptr && bUnclaimed )
                 wl_data_offer_destroy( _pIntroducedOffer );
             _pIntroducedOffer      = nullptr;
             _bIntroducedHasUTF8    = false;
@@ -538,8 +540,9 @@ namespace sw
             static void onDataDeviceEnter( void* pData, wl_data_device* pDevice, uint32 serial, wl_surface* pSurface, wl_fixed_t x, wl_fixed_t y, wl_data_offer* pOffer )
             {
                 (void)pDevice;
-                State& state = *static_cast<State*>( pData );
-                if ( pSurface != state._pSurface || pOffer == nullptr || pOffer != state._pIntroducedOffer )
+                State&     state       = *static_cast<State*>( pData );
+                const bool bStaleOffer = pOffer == nullptr || pOffer != state._pIntroducedOffer;
+                if ( pSurface != state._pSurface || bStaleOffer )
                     return; // 다른 표면(떼어 낸 창) · 빈 끌기 · 낡은 제안 — 받지 않는다(제안은 다음 `data_offer` 가 버린다)
                 if ( state._bIntroducedHasURIList == false )
                 {
@@ -827,7 +830,8 @@ namespace sw
                 const bool          bDown   = keyState == WL_KEYBOARD_KEY_STATE_PRESSED;
                 state.pushKey( keyCode, bDown );
                 // 반복하지 않는 키(수식 키)를 누르는 동안에도 앞 키의 반복은 잇는다. 반복은 마지막에 누른 반복 키 하나다.
-                if ( bDown && state._repeatRate > 0 && xkb_keymap_key_repeats( state._pKeymap, keyCode ) != 0 )
+                const bool bRepeatOn = bDown && state._repeatRate > 0;
+                if ( bRepeatOn && xkb_keymap_key_repeats( state._pKeymap, keyCode ) != 0 )
                 {
                     state._repeatKeyCode = keyCode;
                     state._nextRepeat    = MonotonicClock::now() + Duration::fromMilliseconds( state._repeatDelayMs );

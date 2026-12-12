@@ -47,7 +47,8 @@ namespace sw
                 const jmethodID             getDevice  = table._inputDeviceGetDevice;
                 const jmethodID             getSources = table._inputDeviceGetSources;
                 const jintArray             arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, table._inputDeviceGetDeviceIds ) );
-                if ( arrID == nullptr || getDevice == nullptr || getSources == nullptr )
+                const bool                  bNoMethods = getDevice == nullptr || getSources == nullptr;
+                if ( arrID == nullptr || bNoMethods )
                     return false;
                 JNIEnv* const pEnv  = jni.getEnv();
                 const jsize   count = pEnv->GetArrayLength( arrID );
@@ -191,8 +192,9 @@ namespace sw
     {
         (void)width;
         (void)height; // 표면 크기는 기기가 정한다(전체 화면) — 설정의 창 크기를 따르지 않는다
-        android_app* const pApp = AndroidWindowInternal::s_pApp;
-        if ( storeTitle( pTitle ) == false || pApp == nullptr || pApp->window == nullptr )
+        android_app* const pApp   = AndroidWindowInternal::s_pApp;
+        const bool         bNoApp = storeTitle( pTitle ) == false || pApp == nullptr;
+        if ( bNoApp || pApp->window == nullptr )
         {
             SW_LOG_ERROR_ID( "AndroidWindow.NoNativeWindow", "Android window needs the native window first (AndroidWindow::waitForInitialSurface before App::initialize)" );
             return false;
@@ -497,9 +499,12 @@ namespace sw
         {
             const bool        bActionPointer = pointer == actionIndex;
             PlatformInputKind kind           = PlatformInputKind::TouchMove;
-            if ( maskAction == AMOTION_EVENT_ACTION_DOWN || ( maskAction == AMOTION_EVENT_ACTION_POINTER_DOWN && bActionPointer ) )
+            const bool        bPointerDown   = maskAction == AMOTION_EVENT_ACTION_POINTER_DOWN && bActionPointer;
+            const bool        bPointerUp     = maskAction == AMOTION_EVENT_ACTION_POINTER_UP && bActionPointer;
+            const bool        bAllUp         = maskAction == AMOTION_EVENT_ACTION_UP || maskAction == AMOTION_EVENT_ACTION_CANCEL;
+            if ( maskAction == AMOTION_EVENT_ACTION_DOWN || bPointerDown )
                 kind = PlatformInputKind::TouchDown;
-            else if ( maskAction == AMOTION_EVENT_ACTION_UP || maskAction == AMOTION_EVENT_ACTION_CANCEL || ( maskAction == AMOTION_EVENT_ACTION_POINTER_UP && bActionPointer ) )
+            else if ( bAllUp || bPointerUp )
                 kind = PlatformInputKind::TouchUp;
             else if ( maskAction != AMOTION_EVENT_ACTION_MOVE )
                 continue; // 다른 손가락의 누름 · 뗌 이벤트에서 그 손가락은 움직이지 않았다

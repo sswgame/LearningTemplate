@@ -56,7 +56,8 @@ namespace sw
 
     bool AndroidInputView::attach( android_app* pApp, void ( *onReady )( android_app*, android_poll_source* ) )
     {
-        if ( pApp == nullptr || pApp->activity == nullptr || pApp->looper == nullptr || _pApp != nullptr )
+        const bool bAppNotReady = pApp == nullptr || pApp->activity == nullptr || pApp->looper == nullptr;
+        if ( bAppNotReady || _pApp != nullptr )
             return false;
         int32 arrFd[2] = { AndroidInputViewInternal::kClosedFd, AndroidInputViewInternal::kClosedFd };
         if ( pipe2( arrFd, O_CLOEXEC | O_NONBLOCK ) != 0 )

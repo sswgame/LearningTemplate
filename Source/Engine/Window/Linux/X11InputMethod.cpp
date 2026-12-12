@@ -294,12 +294,14 @@ namespace sw
         {
             // 입력기가 긴 글을 한 번에 확정했다. 글은 버퍼를 키워 다시 읽을 때까지 문맥에 남는다(XIM 규약).
             string longText( static_cast<size_t>( byteCount ), '\0' );
-            byteCount = Xutf8LookupString( static_cast<XIC>( _pInputContext ), pEvent, longText.data(), byteCount, &keySym, &status );
-            if ( ( status == XLookupChars || status == XLookupBoth ) && byteCount > 0 && _textSink.isBound() )
+            byteCount                = Xutf8LookupString( static_cast<XIC>( _pInputContext ), pEvent, longText.data(), byteCount, &keySym, &status );
+            const bool bLongTextRead = ( status == XLookupChars || status == XLookupBoth ) && byteCount > 0;
+            if ( bLongTextRead && _textSink.isBound() )
                 _textSink( WindowTextInputKind::Commit, string_view( longText.data(), static_cast<size_t>( byteCount ) ) );
             return;
         }
-        if ( ( status == XLookupChars || status == XLookupBoth ) && byteCount > 0 && _textSink.isBound() )
+        const bool bTextRead = ( status == XLookupChars || status == XLookupBoth ) && byteCount > 0;
+        if ( bTextRead && _textSink.isBound() )
             _textSink( WindowTextInputKind::Commit, string_view( arrStack, static_cast<size_t>( byteCount ) ) );
     }
 
@@ -329,7 +331,8 @@ namespace sw
         else if ( const X11InputMethodInternal::KeySymToUTF32Fn pKeySymToUTF32 = X11InputMethodInternal::findKeySymToUTF32() )
             codePoint = pKeySymToUTF32( static_cast<uint32_t>( sym ) ); // 옛 키심(키릴 · 그리스 · 히브리 등) - 표는 xkbcommon 이 든다
         // 제어 문자(Backspace 등의 키심)는 위 ASCII 길이 이미 다뤘다 - 여기 남은 0 · 제어 코드는 글자가 아니다.
-        if ( codePoint < X11InputMethodInternal::kFirstPrintable || ( X11InputMethodInternal::kDeleteCode <= codePoint && codePoint < X11InputMethodInternal::kFirstLatin1Printable ) )
+        const bool bHighControlCode = X11InputMethodInternal::kDeleteCode <= codePoint && codePoint < X11InputMethodInternal::kFirstLatin1Printable;
+        if ( codePoint < X11InputMethodInternal::kFirstPrintable || bHighControlCode )
             return;
         string text;
         StringUtil::appendUTF8( text, codePoint );
@@ -346,8 +349,9 @@ namespace sw
 
     void X11InputMethod::setWanted( bool bWanted )
     {
-        _bWanted = bWanted ? SW_TRUE : SW_FALSE;
-        if ( bWanted == false && _pInputContext != nullptr && _composition.isEmpty() == false )
+        _bWanted              = bWanted ? SW_TRUE : SW_FALSE;
+        const bool bComposing = _pInputContext != nullptr && _composition.isEmpty() == false;
+        if ( bWanted == false && bComposing )
         {
             utf8* const pPending = Xutf8ResetIC( static_cast<XIC>( _pInputContext ) );
             if ( pPending != nullptr )
