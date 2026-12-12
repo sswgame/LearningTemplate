@@ -135,9 +135,10 @@ namespace sw
          * 나머지는 키트의 메서드 테이블(`XxxMethod`), 알림 열거자, 키트 메시지 목록(`XxxProtocol::MessageTypes`), 본문 타입 태그입니다.
          */
         template <typename TMethodTable, typename TMessageTypes, typename TBody>
-        OnlinePushRelayEntry( const utf8* pName, TMethodTable, typename TMethodTable::PushName pushName, TMessageTypes, OnlinePushBody<TBody> )
+        OnlinePushRelayEntry( const utf8* pName, TMethodTable, typename TMethodTable::PushName pushName, TMessageTypes, OnlinePushBody<TBody>,
+                              SourceLocation site = SourceLocation::current() )
             : OnlinePushRelayEntry( pName, TMethodTable::toPush( pushName ), static_cast<int64>( pushName ), &typeFqn<typename TMethodTable::PushName>, &getBodyFqn<TBody>,
-                                    &convertBody<TMessageTypes, TBody> )
+                                    &convertBody<TMessageTypes, TBody>, site )
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
         }
@@ -146,9 +147,9 @@ namespace sw
          * 나머지는 알림 서술자(`XxxMethod::NewMail`)와 키트 메시지 목록입니다. 열거자와 본문 타입이 서술자 하나에서 나옵니다.
          */
         template <typename TPush, typename TMessageTypes>
-        OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes )
+        OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, SourceLocation site = SourceLocation::current() )
             : OnlinePushRelayEntry( pName, TPush::kKind, static_cast<int64>( TPush::kName ), &typeFqn<typename TPush::PushType>, &getBodyFqn<typename TPush::Body>,
-                                    &convertBody<TMessageTypes, typename TPush::Body> )
+                                    &convertBody<TMessageTypes, typename TPush::Body>, site )
         {
             static_assert( HasServerBusVersion<typename TPush::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
         }
@@ -175,7 +176,7 @@ namespace sw
         using FqnFunction     = hashed_string ( * )();
         using ConvertFunction = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
 
-        OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn, ConvertFunction pConvert );
+        OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn, ConvertFunction pConvert, SourceLocation site );
 
         template <typename TBody>
         static hashed_string getBodyFqn()

@@ -79,6 +79,6 @@ namespace sw
         };
 
         GameInstanceClient                       s_gameInstanceClient;
-        const IGameInstanceClientHook::Registrar s_gameInstanceClientRegistrar{ s_gameInstanceClient };
+        const IGameInstanceClientHook::Registrar s_gameInstanceClientRegistrar{ &s_gameInstanceClient };
     } // namespace
 } // namespace sw

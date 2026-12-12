@@ -29,6 +29,8 @@ namespace
 
         static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateProbe, "DuplicateProbeRegistry", RegistrationOrder::Insertion, true )
     };
+
+    SW_DEFINE_STATIC_REGISTRAR( DuplicateProbeRegistrar, const DuplicateProbe*, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove );
 } // namespace
 
 /**
@@ -87,14 +89,14 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
     const DuplicateProbe                      immediate{ "immediate" };
     const DuplicateProbe                      deferred{ "deferred" };
     {
-        const StaticRegistrar<const DuplicateProbe*> immediateRegistrar{ &immediate, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove };
+        const StaticRegistrar<const DuplicateProbe*> immediateRegistrar{ &immediate, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove, SourceLocation::current() };
         SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "immediate" ) == &immediate );
         SW_EXPECT_TRUE( chain.getHead() == nullptr );
 
         optional<StaticRegistrar<const DuplicateProbe*>> deferredRegistrar;
         {
             const ModuleImageLoadScope imageLoadScope;
-            deferredRegistrar.emplace( &deferred, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove );
+            deferredRegistrar.emplace( &deferred, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove, SourceLocation::current() );
         }
         SW_EXPECT_FALSE( ModuleImageLoadScope::isActive() );
         ModuleObjectRegistrar* const pTaken = chain.takeAll();
@@ -113,6 +115,19 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
     SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
     SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "immediate" ) );
     chain.resetHead( pPreviousHead );
+}
+
+/** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_REGISTRAR` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
+SW_TEST_CASE( StaticRegistrationTest, DefinedRegistrarRecordsTheLineThatBuiltIt )
+{
+    const DuplicateProbe          probe{ "sited" };
+    const int32                   builtLine = __LINE__ + 1;
+    const DuplicateProbeRegistrar registrar{ &probe };
+    const optional<SourceLocation> site = StaticRegistrarSite::findSiteOf( &probe );
+    SW_REQUIRE_TRUE( site.has_value() );
+    SW_REQUIRE_NOT_NULL( site->_pFile );
+    SW_EXPECT_TRUE( StringUtil::contains( site->_pFile, "TestStaticRegistrationSite" ) );
+    SW_EXPECT_EQUAL( builtLine, site->_line );
 }
 
 /** @brief [StaticRegistrationTest] 실행 중 손으로 부른 등록이 겹치면(테스트가 일부러 겹치는 것) 오류 로그는 남지만 정적 등록 거절로 세지 않는다 — 시작 검사를 흔들지 않는다 */

@@ -42,14 +42,14 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, "online push relay", RegistrationOrder::ByOrderThenName, true )
 
     OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn,
-                                                ConvertFunction pConvert )
+                                                ConvertFunction pConvert, SourceLocation site )
         : _pName{ pName }
         , _pGetPushEnumFqn{ pGetPushEnumFqn }
         , _pGetBodyFqn{ pGetBodyFqn }
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
         , _kind{ kind }
-        , _registrar{ this, &OnlinePushRelayEntry::registerOrStop, &NamedEntryRegistry<OnlinePushRelayEntry>::unregisterEntry }
+        , _registrar{ this, &OnlinePushRelayEntry::registerOrStop, &NamedEntryRegistry<OnlinePushRelayEntry>::unregisterEntry, site }
     {
     }
 

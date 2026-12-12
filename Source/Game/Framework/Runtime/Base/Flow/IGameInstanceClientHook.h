@@ -50,12 +50,6 @@ namespace sw
         static void detach( IGameInstanceClientHook* pHook );
 
         /** @struct Registrar @brief 클라이언트 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나) — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        struct Registrar final : StaticRegistrar<IGameInstanceClientHook*>
-        {
-            explicit Registrar( IGameInstanceClientHook& hook )
-                : StaticRegistrar{ &hook, &IGameInstanceClientHook::attach, &IGameInstanceClientHook::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, IGameInstanceClientHook*, &IGameInstanceClientHook::attach, &IGameInstanceClientHook::detach );
     };
 } // namespace sw

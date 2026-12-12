@@ -448,7 +448,7 @@ namespace sw
         };
 
         const IRenderDebugChecks::Factory   s_renderDebugChecksFactory{ &RenderDebugChecks::create };
-        const IRenderDebugChecks::Registrar s_renderDebugChecksRegistrar{ s_renderDebugChecksFactory };
+        const IRenderDebugChecks::Registrar s_renderDebugChecksRegistrar{ &s_renderDebugChecksFactory };
     } // namespace
 
     SW_DEV_COMMAND( GPUInspectPixel, "gpu.inspect", "gpu.inspect <x> <y> [attachment] | gpu.inspect off",

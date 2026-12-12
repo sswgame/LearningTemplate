@@ -135,12 +135,6 @@ namespace sw
         static void detach( const IFileServeMount* pMount );
 
         /** @struct Registrar @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        struct Registrar final : StaticRegistrar<const IFileServeMount*>
-        {
-            explicit Registrar( const IFileServeMount& mount )
-                : StaticRegistrar{ &mount, &IFileServeMount::attach, &IFileServeMount::detach }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, const IFileServeMount*, &IFileServeMount::attach, &IFileServeMount::detach );
     };
 } // namespace sw

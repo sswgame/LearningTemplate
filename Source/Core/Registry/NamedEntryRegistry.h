@@ -104,7 +104,7 @@ namespace sw
     struct RegistrarType final : ::sw::StaticRegistrar<const EntryType*>                                                      \
     {                                                                                                                         \
         template <typename TRegistry = ::sw::NamedEntryRegistry<EntryType>>                                                   \
-        explicit RegistrarType( const EntryType* pEntry, ::sw::SourceLocation site = {} )                                     \
+        explicit RegistrarType( const EntryType* pEntry, ::sw::SourceLocation site = ::sw::SourceLocation::current() )        \
             : ::sw::StaticRegistrar<const EntryType*>{ pEntry, &TRegistry::registerEntry, &TRegistry::unregisterEntry, site } \
         {                                                                                                                     \
         }                                                                                                                     \

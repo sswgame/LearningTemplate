@@ -194,8 +194,8 @@ namespace sw
         using RegisterFunction   = bool ( * )( TItem item );
         using UnregisterFunction = void ( * )( TItem item );
 
-        /** @param site 등록 매크로가 선 자리(`SW_STATIC_REGISTRATION` 이 `SourceLocation::current()` 를 넘긴다) — 겹친 이름을 두 자리와 함께 알린다 */
-        StaticRegistrar( TItem item, RegisterFunction pRegister, UnregisterFunction pUnregister, SourceLocation site = {} )
+        /** @param site 등록 줄이 선 자리입니다(겹친 이름을 두 자리와 함께 알린다). 기본값이 없어 빠뜨리면 컴파일되지 않고, 등록자 형식의 생성자가 기본 인자 `SourceLocation::current()` 로 받아 넘긴다 */
+        StaticRegistrar( TItem item, RegisterFunction pRegister, UnregisterFunction pUnregister, SourceLocation site )
             : StaticRegistrarSite{ toAddress( item ), site }
             , _item{ item }
             , _pRegister{ pRegister }
@@ -248,14 +248,16 @@ namespace sw
 } // namespace sw
 
 /**
- * @brief 기능의 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안). @p TItem 을 받아 @p pRegister 로 올리고 @p pUnregister 로 내린다(`StaticRegistrar`).
+ * @brief 기능의 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안이나 주인 클래스 안). @p TItem 을 받아 @p pRegister 로 올리고 @p pUnregister 로 내린다(`StaticRegistrar`).
+ * @details 등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::Registrar s_registrar{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
  */
-#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, pRegister, pUnregister )                                                                \
-    struct RegistrarType final : ::sw::StaticRegistrar<TItem>                                                                                     \
-    {                                                                                                                                             \
-        explicit RegistrarType( TItem item, ::sw::SourceLocation site = {} ) : ::sw::StaticRegistrar<TItem>{ item, pRegister, pUnregister, site } \
-        {                                                                                                                                         \
-        }                                                                                                                                         \
+#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, pRegister, pUnregister )                        \
+    struct RegistrarType final : ::sw::StaticRegistrar<TItem>                                             \
+    {                                                                                                     \
+        explicit RegistrarType( TItem item, ::sw::SourceLocation site = ::sw::SourceLocation::current() ) \
+            : ::sw::StaticRegistrar<TItem>{ item, pRegister, pUnregister, site }                          \
+        {                                                                                                 \
+        }                                                                                                 \
     }
 
 /**

@@ -23,6 +23,6 @@ namespace sw
         };
 
         SnapshotFaultLaunchHook             s_snapshotFaultLaunchHook;
-        const ISnapshotFaultHook::Registrar s_snapshotFaultLaunchHookRegistrar{ s_snapshotFaultLaunchHook };
+        const ISnapshotFaultHook::Registrar s_snapshotFaultLaunchHookRegistrar{ &s_snapshotFaultLaunchHook };
     } // namespace
 } // namespace sw
