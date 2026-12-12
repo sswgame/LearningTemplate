@@ -18,6 +18,7 @@
     #include "Core/Time/MonotonicClock.h"
 
     #include <cerrno>
+    #include <poll.h>
     #include <sys/syscall.h>
     #include <sys/uio.h>
     #include <thread>
@@ -253,7 +254,7 @@ namespace sw
 
         /**
          * @brief 링이 다시 쓸 수 없게 됐습니다. 이 스레드가 맡은 요청을 모두 끝낸 뒤에야 돌아온다(큐에 남은 것 · 커널에 걸린 것 모두).
-         * @details 걸린 읽기는 커널이 아직 버퍼에 쓸 수 있어 바로 실패로 끝내지 않는다. 시스템 호출 없이 완료 링을 거두며 기다리고, 시한이 지나면
+         * @details 걸린 읽기는 커널이 아직 버퍼에 쓸 수 있어 바로 실패로 끝내지 않는다. enter 없이 완료 링을 거두고 링 서술자의 `poll` 로 다음 완료를 기다리며, 시한이 지나면
          *          남은 연산 · 버퍼를 새게 두고 실패로 끝낸 뒤 링을 닫는다(`AsyncReadOperationList::abandonAll`, IOCP `failPort` 와 같은 규칙). 링 fd 를 닫으면
          *          커널이 취소를 비동기로 끝내 그 뒤에도 버퍼에 쓸 수 있고, 닫은 링의 완료는 거둘 수 없다(잃은 완료 EBADR 은 영영 오지 않는다).
          */
@@ -262,10 +263,20 @@ namespace sw
             _bRingFailed = SW_TRUE;
             _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
             const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kFailureReap );
-            while ( _listOperation.empty() == false && deadline.isExpired() == false )
+            for ( ;; )
             {
                 reapCompletions();
-                ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
+                const Duration remaining = deadline.getRemaining();
+                if ( _listOperation.empty() || remaining <= Duration::zero() )
+                    break;
+                // 완료 항목이 생기면 링 서술자가 읽을 수 있게 된다(io_uring 의 poll 지원). enter 는 실패해 여기 왔으니 그 사건을 `poll` 로 남은 시한까지 기다린다.
+                // 걸린 읽기는 큐 상한(SQ 칸 수)을 넘지 않고 완료 링은 그 두 배라 넘치지 않는다 — 읽을 수 있다는 신호는 늘 거둘 항목이 있다는 뜻이다.
+                pollfd      ringPoll{ _ringFd, POLLIN, 0 };
+                const int32 readyCount  = ::poll( &ringPoll, 1, static_cast<int32>( remaining.toMilliseconds() ) + 1 );
+                const bool  bPollFailed = readyCount < 0 && errno != EINTR;
+                const bool  bRingGone   = readyCount > 0 && ( ringPoll.revents & POLLIN ) == 0; // POLLERR · POLLNVAL — 이 서술자로는 더 기다릴 수 없다
+                if ( bPollFailed || bRingGone )
+                    break;
             }
             if ( _listOperation.empty() )
                 return;

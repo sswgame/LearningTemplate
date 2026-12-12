@@ -87,6 +87,8 @@ namespace sw
     {
         if ( _pInner != nullptr )
             _pInner->wake();
+        else
+            INetTransport::wake(); // 안쪽 전송이 없으면 기본 대기에서 잔다(`waitForReceive`)
     }
 
     void NetSimTrafficCounter::markHandshakeComplete( const NetAddress& remote )

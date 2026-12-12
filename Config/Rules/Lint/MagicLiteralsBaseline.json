@@ -486,7 +486,6 @@
     "Source/Foundation/Network/Message/NetRequestClient.cpp": {"integer": 8},
     "Source/Foundation/Network/Message/NetRequestClient.h": {"integer": 1},
     "Source/Foundation/Network/Security/NetPacketSealer.cpp": {"integer": 4},
-    "Source/Foundation/Network/Transport/INetTransport.cpp": {"integer": 1},
     "Source/Foundation/Network/Transport/LinuxKernel/EpollStreamTransport.cpp": {"integer": 2},
     "Source/Foundation/Network/Transport/NetEmulationTransport.cpp": {"float": 3},
     "Source/Foundation/Network/Transport/PlatformSocketUtil.cpp": {"integer": 2},

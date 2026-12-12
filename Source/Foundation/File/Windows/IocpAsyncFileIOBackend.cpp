@@ -157,6 +157,8 @@ namespace sw
                     if ( HasOverlappedIoCompleted( &_listOperation[index]->_overlapped ) )
                         _listOperation.finish( _listOperation[index], AsyncIOStatus::ReadFailed );
                 }
+                // 물러나기다 — OS 가 OVERLAPPED 를 놓았다는 사건을 받을 길이 없다. 완료 패킷은 실패한 포트에 갇혔고, 파일 핸들의 신호는 한 핸들에 겹친 읽기가
+                // 여럿이라 먼저 끝난 읽기의 신호에 헛돈다. 읽기마다 이벤트를 달면 포트가 멀쩡한 모든 읽기가 그 값을 치른다(io_uring 은 링 서술자를 `poll` 한다).
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }
             if ( _listOperation.empty() )
