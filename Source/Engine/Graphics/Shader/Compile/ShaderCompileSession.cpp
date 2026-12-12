@@ -21,7 +21,7 @@ namespace sw
             _pResolver = sw::make_shared<const ShaderSourceResolver>( std::move( *resolver ) );
     }
 
-    expected<ShaderCompileInput> ShaderCompileSession::resolve( const ShaderSourceID& source )
+    shared_ptr<const expected<ShaderCompileInput>> ShaderCompileSession::resolve( const ShaderSourceID& source )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -30,9 +30,9 @@ namespace sw
                 return iter->second;
         }
         // 디스크는 잠금 밖에서 본다 — 두 워커가 같은 소스를 함께 풀어도 답이 같다.
-        const expected<ShaderCompileInput> input = _pResolver->resolve( source );
-        ScopedLock<mutex>                  lock{ _mutex };
-        return _mapInput.emplace( source.str(), input ).first->second;
+        shared_ptr<const expected<ShaderCompileInput>> pInput = sw::make_shared<expected<ShaderCompileInput>>( _pResolver->resolve( source ) );
+        ScopedLock<mutex>                              lock{ _mutex };
+        return _mapInput.emplace( source.str(), std::move( pInput ) ).first->second;
     }
 
     bool ShaderCompileSession::findShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem )

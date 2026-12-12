@@ -172,10 +172,10 @@ namespace sw
         if ( itShared == _data._mapRequiredDataPack.end() )
             return GamePackDataUtil::tryMakeOwnedKindPath( _packRoot.get(), owner, kindLabel, outPath );
         // 다른 팩의 데이터는 이 게임이 싣는 팩(게임 팩 + 의존을 따라 닿는 팩)에서만 읽는다(언리얼 플러그인 의존과 같은 자리).
-        const expected<ContentPackList> packs = ContentPackList::loadCached( _packRoot.get() );
+        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _packRoot.get() );
         if ( packs.has_value() == false )
             return unexpected( packs.error() );
-        if ( packs->contains( itShared->second ) == false )
+        if ( ( *packs )->contains( itShared->second ) == false )
         {
             Error error{ ErrorKind::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, kind)", itShared->second };
             error.appendDetail( ", " ).appendDetail( kindLabel );

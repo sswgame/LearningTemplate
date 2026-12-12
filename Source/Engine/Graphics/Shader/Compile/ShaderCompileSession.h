@@ -32,8 +32,8 @@ namespace sw
 
         /** @brief 소스 해석기입니다(include 를 묶음의 표로 읽는다). include 루트를 풀지 못했으면 nullptr 이고 오류는 만들 때 남았습니다. */
         [[nodiscard]] const shared_ptr<const ShaderSourceResolver>& getResolver() const { return _pResolver; }
-        /** @brief @p source 를 풉니다(`ShaderSourceResolver::resolve` 를 소스마다 한 번). 해석기가 있을 때만 부릅니다. */
-        [[nodiscard]] expected<ShaderCompileInput> resolve( const ShaderSourceID& source );
+        /** @brief @p source 를 풉니다(`ShaderSourceResolver::resolve` 를 소스마다 한 번). 해석기가 있을 때만 부릅니다. 표가 든 답을 함께 쥐어 돌려준다(변형마다 경로 목록을 복사하지 않는다). */
+        [[nodiscard]] shared_ptr<const expected<ShaderCompileInput>> resolve( const ShaderSourceID& source );
         /** @brief `ShaderIncludeResolver::findShadowedHeaders` 를 폴더마다 한 번 부른 결과입니다. 해석기가 있을 때만 부릅니다. */
         [[nodiscard]] bool findShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem );
         /** @brief `CookRecord::isFresh` 와 같되 입력마다 지금 해시를 묶음에서 한 번만 구합니다. */
@@ -53,10 +53,10 @@ namespace sw
         [[nodiscard]] expected<uint64> computeInputHash( const CookInput& input );
 
     private:
-        shared_ptr<const ShaderSourceResolver>              _pResolver;
-        mutex                                               _mutex;
-        unordered_map<string, expected<ShaderCompileInput>> _mapInput;
-        unordered_map<string, ShadowedHeaders>              _mapShadowedHeaders;
-        unordered_map<string, uint64>                       _mapInputHash; ///< 열쇠는 `CookInput::makeSourceKey`
+        shared_ptr<const ShaderSourceResolver>                                _pResolver;
+        mutex                                                                 _mutex;
+        unordered_map<string, shared_ptr<const expected<ShaderCompileInput>>> _mapInput;
+        unordered_map<string, ShadowedHeaders>                                _mapShadowedHeaders;
+        unordered_map<string, uint64>                                         _mapInputHash; ///< 열쇠는 `CookInput::makeSourceKey`
     };
 } // namespace sw

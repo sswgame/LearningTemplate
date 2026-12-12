@@ -65,13 +65,13 @@ namespace sw::editor
         const DataPath& gamePackRoot = editor::getSubsystem<const GameConfig>()._packRoot;
         if ( gamePackRoot.isSet() == false )
             return {};
-        const expected<ContentPackList> packs = ContentPackList::loadCached( gamePackRoot.get() );
+        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( gamePackRoot.get() );
         if ( packs.has_value() == false )
         {
             SW_LOG_ERROR_ID( "EditorPaths.PackListUnreadable", "The packs of game '%#' could not be listed - %# (%#)", gamePackRoot.c_str(), packs.error().message(), packs.error().detail() );
             return {};
         }
-        return packs->collectPackRoots();
+        return ( *packs )->collectPackRoots();
     }
 
     vector<DiskPath> EditorPaths::collectGamePackFolders( string_view folder )

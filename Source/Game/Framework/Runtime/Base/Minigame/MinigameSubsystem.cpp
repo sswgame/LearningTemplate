@@ -153,15 +153,15 @@ namespace sw
 
     string MinigameSubsystem::findMinigameOfMap( string_view packRoot, string_view sceneID )
     {
-        const expected<ContentPackList> packs = ContentPackList::loadCached( packRoot );
+        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( packRoot );
         if ( packs.has_value() == false || sceneID.empty() )
             return {};
         vector<string> listName;
-        packs->collectOwners( kManifestKind, listName );
+        ( *packs )->collectOwners( kManifestKind, listName );
         string found;
         for ( const string& name : listName )
         {
-            const expected<string> assetPath = packs->resolveKind( kManifestKind, name );
+            const expected<string> assetPath = ( *packs )->resolveKind( kManifestKind, name );
             MinigameDefinition     definition;
             const bool             bMap = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._map.isSet() && definition._map.get() == sceneID;
             if ( bMap == false )
@@ -176,13 +176,13 @@ namespace sw
     void MinigameSubsystem::collectNames( vector<string>& outListName ) const
     {
         outListName.clear();
-        const expected<ContentPackList> packs = ContentPackList::loadCached( _gamePack._packRoot.get() );
+        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _gamePack._packRoot.get() );
         if ( packs.has_value() == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %# (%#)", _gamePack._packRoot.c_str(), packs.error().message(), packs.error().detail() );
             return;
         }
-        packs->collectOwners( kManifestKind, outListName );
+        ( *packs )->collectOwners( kManifestKind, outListName );
     }
 
     void MinigameSubsystem::collectPortals( vector<MinigameDefinition>& outListPortal ) const
@@ -900,8 +900,8 @@ namespace sw
         const bool         bFlowFree   = bSceneNamed && _stack.isEmpty() && isEntering() == false && isLeaving() == false;
         if ( bFlowFree == false )
             return;
-        const string                    sceneID = pScene->getSourcePath();
-        const expected<ContentPackList> packs   = ContentPackList::loadCached( _gamePack._packRoot.get() ); // 이름마다 목록을 다시 읽지 않는다
+        const string                                      sceneID = pScene->getSourcePath();
+        const expected<shared_ptr<const ContentPackList>> packs   = ContentPackList::loadCached( _gamePack._packRoot.get() ); // 이름마다 목록을 다시 읽지 않는다
         if ( packs.has_value() == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %# (%#)", _gamePack._packRoot.c_str(), packs.error().message(), packs.error().detail() );
@@ -909,11 +909,11 @@ namespace sw
         }
         string         found;
         vector<string> listName;
-        packs->collectOwners( kManifestKind, listName );
+        ( *packs )->collectOwners( kManifestKind, listName );
         for ( const string& name : listName )
         {
             MinigameDefinition     definition;
-            const expected<string> assetPath = packs->resolveKind( kManifestKind, name ); // 이름은 매니페스트에서 모았다
+            const expected<string> assetPath = ( *packs )->resolveKind( kManifestKind, name ); // 이름은 매니페스트에서 모았다
             const bool             bSameMap  = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._entry == MinigameEntry::SceneSwitch &&
                                   definition.isMatch() == false && definition._map.isSet() && definition._map.get() == sceneID; // 매치는 배정으로만 들어간다 — 혼자 하는 미니게임과 맵을 나눠도 이 씬은 하나로 정해진다
             if ( bSameMap == false )

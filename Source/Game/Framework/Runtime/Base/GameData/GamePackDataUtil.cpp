@@ -26,10 +26,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the data kind is not registered (SW_ASSET_TYPE)", kindLabel } );
         if ( PathText::trimTrailingSlashes( packRoot ).empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the data kind needs a pack root, but the game has none", kindLabel } );
-        const expected<ContentPackList> packs = ContentPackList::loadCached( packRoot );
+        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( packRoot );
         if ( packs.has_value() == false )
             return unexpected( packs.error() );
-        const expected<ContentPackKindMatch> match = packs->findKind( kindLabel, owner );
+        const expected<ContentPackKindMatch> match = ( *packs )->findKind( kindLabel, owner );
         if ( match.has_value() == false )
             return unexpected( match.error() );
         // 쿠커는 공용 팩에서 게임 설정의 <RequiredData> 줄만 굽는다(PackReachableSet::addRequiredDataRoots). <Depends> 로 닿은 공용 팩의 종류를 여기서 풀면 에디터에서만 읽히고 배포본에는 그 파일이 없다.
@@ -40,7 +40,7 @@ namespace sw
             error.appendDetail( ", " ).appendDetail( matchedRoot );
             return unexpected( error );
         }
-        expected<string> path = packs->resolveKind( kindLabel, owner );
+        expected<string> path = ( *packs )->resolveKind( kindLabel, owner );
         if ( path.has_value() == false )
             return unexpected( path.error() );
         outPath = std::move( *path );
