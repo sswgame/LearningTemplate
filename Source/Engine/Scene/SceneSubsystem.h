@@ -355,7 +355,7 @@ namespace sw
         /** @brief 활성 씬을 @p absPath 에 쓰고, @p sourceID 가 있으면 씬의 소스로 삼습니다. 저장이 막혔거나 활성 씬이 없으면 false 입니다. */
         [[nodiscard]] bool writeActiveScene( const AbsolutePath& absPath, const string& sourceID );
         /** @brief 활성 씬만 틱합니다. 붙잡힌 동안(`holdActiveSceneUpdate`)에는 틱하지 않습니다. */
-        void update( float32 deltaTime );
+        void update( GameSeconds deltaTime );
         /**
          * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 `deltaTime * 시간 배율` 로 틱합니다. 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
          * @details 활성 씬 틱과 별개로 프레임마다 한 번 부릅니다(`Engine::updateScenes` 가 호스트의 미리보기 뷰 요청에서 키를 모아 넘긴다).

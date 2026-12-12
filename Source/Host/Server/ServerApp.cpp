@@ -802,12 +802,13 @@ namespace sw
     void ServerApp::updateOnce( float32 deltaSeconds )
     {
         // App::run 의 한 프레임에서 창, 에디터, 사용자 설정, 백엔드 교체를 뺀 것이다. 한 틱은 고정 스텝 하나다.
-        _launch.getEngine().beginFrame( GameSeconds{ deltaSeconds }, RealSeconds{ deltaSeconds } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
+        const GameSeconds gameDeltaTime{ deltaSeconds };
+        _launch.getEngine().beginFrame( gameDeltaTime, RealSeconds{ deltaSeconds } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
         _launch.getHostLoop()->beginFrame();
         _launch.getHostLoop()->updateGameFrame( deltaSeconds, 1, deltaSeconds ); // 한 틱은 고정 스텝 하나다
         _launch.updateModuleReload();
         const ModuleFrameState& frameState = _launch.getHostLoop()->getFrameState();
-        _launch.getEngine().update( deltaSeconds, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
+        _launch.getEngine().update( gameDeltaTime, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
         _launch.getEngine().endFrame();
     }
 

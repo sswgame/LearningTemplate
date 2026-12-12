@@ -117,7 +117,7 @@ namespace sw
         , _headlessState{}
         , _bQuitRequested{ SW_FALSE }
         , _rhiInitResult{ RHIInitResult::NotStarted }
-        , _sceneDeltaSeconds{ 0.0f }
+        , _sceneDeltaSeconds{}
         , _bGamePaused{ SW_FALSE }
         , _frameDeltaTime{}
         , _frameUnscaledDeltaTime{}
@@ -514,11 +514,11 @@ namespace sw
         }
     }
 
-    void Engine::updateScenes( float32 deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )
+    void Engine::updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )
     {
         const ViewportTarget& mainOutput = views.getMainOutput();
         const bool            bTickScene = sceneTick == SceneTick::Run;
-        _sceneDeltaSeconds               = bTickScene ? deltaTime : 0.0f;
+        _sceneDeltaSeconds               = bTickScene ? deltaTime : GameSeconds{};
         BLOCK( "Scene update" )
         {
             SW_PROFILE_SCOPE( "GT.Scene.tick" );
@@ -581,7 +581,7 @@ namespace sw
         _pEngineUI->updateFrame( frame );
     }
 
-    void Engine::update( float32 deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick )
+    void Engine::update( GameSeconds deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick )
     {
         // 주 출력 — 게임 뷰가 있으면 그것(게임 카메라 · 화면 UI · 화면 사각형 뷰), 씬 뷰만 있으면 씬 뷰, 둘 다 없으면 백버퍼다.
         const ViewportTarget& mainOutput = views.getMainOutput();
@@ -592,7 +592,7 @@ namespace sw
         const bool                 bHasOutput  = mainOutput._width > 0 && mainOutput._height > 0;
         const uint32               vpWidth     = bHasOutput ? mainOutput._width : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._width : ( pMainWindow != nullptr ? pMainWindow->getWidth() : 0 ) );
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
-        _frameDeltaTime                        = GameSeconds{ deltaTime };
+        _frameDeltaTime                        = deltaTime;
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
         _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 
@@ -628,7 +628,7 @@ namespace sw
         }
     }
 
-    void Engine::update( float32 deltaTime, SceneTick sceneTick )
+    void Engine::update( GameSeconds deltaTime, SceneTick sceneTick )
     {
         update( deltaTime, FrameViewports{}, ViewCameraProviderDelegate{}, sceneTick );
     }

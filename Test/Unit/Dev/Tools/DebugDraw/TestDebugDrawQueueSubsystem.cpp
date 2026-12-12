@@ -28,16 +28,16 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, ItemsBecomeVisibleAtFrameEndAndOneFra
     queue.drawLine( float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f }, kWhite );
     SW_EXPECT_TRUE( queue.getVisibleLines().empty() );
 
-    queue.endFrame( 1.0f / 60.0f );
+    queue.endFrame( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
 
-    queue.endFrame( 1.0f / 60.0f );
+    queue.endFrame( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( queue.getVisibleLines().empty() );
 
     // 일시정지(델타 0)에는 한 프레임짜리도 남는다 — 멈춘 화면에서 마지막 프레임의 디버그 도형을 본다.
     queue.drawLine( float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, kWhite );
-    queue.endFrame( 0.0f );
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
+    queue.endFrame( GameSeconds{} );
     SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
 }
 
@@ -52,7 +52,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem
 
     for ( uint32 frameIndex = 0; frameIndex < 2; ++frameIndex )
     {
-        queue.endFrame( 0.1f );
+        queue.endFrame( GameSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
         SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleTexts().size() );
         SW_EXPECT_EQUAL( string( "hp 10" ), string( queue.getVisibleTexts()[0]._text.c_str() ) );
@@ -60,12 +60,12 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem
     // 0.2 초가 흘렀다. 일시정지 프레임은 시간을 흘리지 않는다.
     for ( uint32 frameIndex = 0; frameIndex < 5; ++frameIndex )
     {
-        queue.endFrame( 0.0f );
+        queue.endFrame( GameSeconds{} );
         SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
     }
-    queue.endFrame( 0.1f ); // 0.3 초 — 이 프레임까지 보이고 지난다
+    queue.endFrame( GameSeconds{ 0.1f } ); // 0.3 초 — 이 프레임까지 보이고 지난다
     SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
-    queue.endFrame( 0.1f );
+    queue.endFrame( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( queue.getVisibleSpheres().empty() );
     SW_EXPECT_TRUE( queue.getVisibleTexts().empty() );
 }
@@ -87,13 +87,13 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DisabledCategoryIsHidden )
 
     queue.setCategoryEnabled( "AI", false );
     SW_EXPECT_FALSE( queue.isCategoryEnabled( "ai" ) ); // 이름은 대소문자를 가리지 않는다
-    queue.endFrame( 0.1f );
+    queue.endFrame( GameSeconds{ 0.1f } );
     SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
     SW_EXPECT_NEAR( 1.0f, queue.getVisibleLines()[0]._to._y, 1e-6f );
 
     // 다시 켜면 남은 시간 안의 도형이 돌아온다.
     queue.setCategoryEnabled( "AI", true );
-    queue.endFrame( 0.1f );
+    queue.endFrame( GameSeconds{ 0.1f } );
     SW_EXPECT_EQUAL( size_t( 2 ), queue.getVisibleLines().size() );
 }
 
@@ -115,7 +115,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
 {
     DebugDrawQueueSubsystem queue;
     queue.drawBox( float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 2.0f, 3.0f }, kWhite );
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 12 ), queue.getVisibleLines().size() );
     float32 edgeLengthSum{ 0.0f };
     for ( const DebugLine& line : queue.getVisibleLines() )
@@ -126,7 +126,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
 
     queue.clear();
     queue.drawBox( float3{ 5.0f, 5.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f }, kWhite );
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 4 ), queue.getVisibleLines().size() );
     for ( const DebugLine& line : queue.getVisibleLines() )
     {
@@ -137,7 +137,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
     // X 반 크기가 0 이면 YZ 평면의 사각형이다(변 길이 2 · 4).
     queue.clear();
     queue.drawBox( float3{}, float3{ 0.0f, 1.0f, 2.0f }, kWhite );
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 4 ), queue.getVisibleLines().size() );
     float32 flatLengthSum{ 0.0f };
     for ( const DebugLine& line : queue.getVisibleLines() )
@@ -151,7 +151,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
     queue.clear();
     const quaternion rotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kPi * 0.5f );
     queue.drawOrientedBox( float3{}, float3{ 3.0f, 0.5f, 0.0f }, rotation, kWhite );
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
     float32 maxAbsY{ 0.0f };
     for ( const DebugLine& line : queue.getVisibleLines() )
     {
@@ -168,7 +168,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, ArrowHasAShaftAndAPlanarHead )
     DebugDrawQueueSubsystem queue;
     queue.drawArrow( float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, kWhite, Duration::zero(), "Nav" );
     queue.drawArrow( float3{ 1.0f, 1.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f }, kWhite ); // 길이 0 은 넣지 않는다
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
     const vector<DebugLine>& listLine = queue.getVisibleLines();
     SW_REQUIRE_EQUAL( size_t( 5 ), listLine.size() );
     SW_EXPECT_NEAR( 10.0f, listLine[0]._to._x, 1e-6f );
@@ -202,7 +202,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, AbsoluteShapesFollowTheWorldOrigin )
                                   sw::float3{ 1000.0f, 0.0f, -1995.0f }
     },
                       1.0f, color, sw::Duration::fromSeconds( 10.0f ) );
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
     SW_EXPECT_NEAR( 1.0f, queue.getVisibleLines()[0]._from._x, 1e-4f );
@@ -210,7 +210,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, AbsoluteShapesFollowTheWorldOrigin )
     SW_EXPECT_NEAR( 5.0f, queue.getVisibleSpheres()[0]._center._z, 1e-4f );
 
     queue.shiftOrigin( sw::float3{ -100.0f, 0.0f, 0.0f } );
-    queue.endFrame( 0.0f );
+    queue.endFrame( GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
     SW_EXPECT_NEAR( -99.0f, queue.getVisibleLines()[0]._from._x, 1e-4f );
     SW_EXPECT_NEAR( -100.0f, queue.getVisibleSpheres()[0]._center._x, 1e-4f );

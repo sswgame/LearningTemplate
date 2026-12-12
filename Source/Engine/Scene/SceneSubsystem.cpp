@@ -856,7 +856,7 @@ namespace sw
     /**
      * @brief 활성 씬을 매 프레임 갱신합니다.
      */
-    void SceneSubsystem::update( float32 deltaTime )
+    void SceneSubsystem::update( GameSeconds deltaTime )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _leakCheck.isRunning() )
@@ -864,7 +864,7 @@ namespace sw
         if ( _pActiveScene == nullptr || _activeUpdateHoldCount > 0 )
             return;
 
-        _pActiveScene->update( deltaTime );
+        _pActiveScene->update( deltaTime.count() );
     }
 
     Subscription SceneSubsystem::holdActiveSceneUpdate()

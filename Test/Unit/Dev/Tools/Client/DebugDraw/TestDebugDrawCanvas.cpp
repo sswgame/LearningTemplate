@@ -35,7 +35,7 @@ SW_TEST_CASE( DebugDrawCanvasTest, PaintAddsOneQuadPerVisibleSegment )
     DebugDrawQueueSubsystem queue;
     queue.drawLine( float3{ -0.5f, 0.0f, 0.5f }, float3{ 0.5f, 0.0f, 0.5f }, float4{ 1.0f, 0.0f, 0.0f, 1.0f } );
     queue.drawSphere( float3{ 0.0f, 0.0f, 0.5f }, 0.25f, float4{ 0.0f, 1.0f, 0.0f, 1.0f } );
-    queue.endFrame( 1.0f / 60.0f );
+    queue.endFrame( GameSeconds{ 1.0f / 60.0f } );
 
     CanvasDrawList canvas;
     canvas._targetSize = float2{ 256.0f, 256.0f };

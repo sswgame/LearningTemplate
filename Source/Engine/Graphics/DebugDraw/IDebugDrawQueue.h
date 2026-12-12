@@ -14,6 +14,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
@@ -56,10 +57,10 @@ namespace sw
         }
 
         /** @brief 이번 프레임에 넣은 것과 남은 것을 보이는 목록으로 확정하고 시간을 흘립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다(게임 스레드). 0 이면(일시정지) 아무것도 빼지 않는다. */
-        void endFrame( float32 deltaSeconds )
+        void endFrame( GameSeconds deltaTime )
         {
             if constexpr ( kEnabled )
-                endFrameInternal( deltaSeconds );
+                endFrameInternal( deltaTime );
         }
         /** @brief 남은 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). */
         void shiftOrigin( const float3& delta )
@@ -74,7 +75,7 @@ namespace sw
         virtual void drawBoxInternal( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category ) = 0;
         virtual void drawArrowInternal( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )         = 0;
         virtual void drawTextInternal( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )      = 0;
-        virtual void endFrameInternal( float32 deltaSeconds )                                                                                                        = 0;
+        virtual void endFrameInternal( GameSeconds deltaTime )                                                                                                       = 0;
         virtual void shiftOriginInternal( const float3& delta )                                                                                                      = 0;
 
     private:
