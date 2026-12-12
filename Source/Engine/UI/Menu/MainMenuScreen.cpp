@@ -65,8 +65,9 @@ namespace sw
 
     void MainMenuScreen::onQuitConfirmed( UISubsystem& ui, UIScreenHandle menu, ConfirmDialogResult result )
     {
-        UIScreen* pMenu = ui.findScreen( menu );
-        if ( result != ConfirmDialogResult::Accepted || pMenu == nullptr || pMenu->isClosing() )
+        UIScreen*  pMenu     = ui.findScreen( menu );
+        const bool bMenuOpen = pMenu != nullptr && pMenu->isClosing() == false;
+        if ( result != ConfirmDialogResult::Accepted || bMenuOpen == false )
             return;
         static const hashed_string s_quitName( UIGlobalCommandRegistrySubsystem::kQuitGame );
         Widget*                    pButton = pMenu->getTree().findWidgetByName( s_quitName );

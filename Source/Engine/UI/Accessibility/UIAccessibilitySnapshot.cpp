@@ -129,7 +129,8 @@ namespace sw
     {
         for ( size_t index = 0; index < _listNode.size(); ++index )
         {
-            if ( _listNode[index]._screen == screen && _listNode[index]._widget.isValid() && _listNode[index]._widget.getKey() == widgetKey )
+            const bool bSameWidget = _listNode[index]._widget.isValid() && _listNode[index]._widget.getKey() == widgetKey;
+            if ( _listNode[index]._screen == screen && bSameWidget )
                 return static_cast<uint32>( index );
         }
         return nullopt;

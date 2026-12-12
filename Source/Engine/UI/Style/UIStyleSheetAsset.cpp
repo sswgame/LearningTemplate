@@ -88,9 +88,10 @@ namespace sw
                  */
                 [[nodiscard]] bool expandTypeVariation( const XMLNode& element, ValidationContext& context ) const
                 {
-                    const utf8* pName    = element.findAttribute( kNameAttribute );
-                    const utf8* pExtends = element.findAttribute( kExtendsAttribute );
-                    if ( StringUtil::isNullOrEmpty( pName ) || StringUtil::isNullOrEmpty( pExtends ) || StringUtil::equals( pName, pExtends ) )
+                    const utf8* pName        = element.findAttribute( kNameAttribute );
+                    const utf8* pExtends     = element.findAttribute( kExtendsAttribute );
+                    const bool  bNameMissing = StringUtil::isNullOrEmpty( pName ) || StringUtil::isNullOrEmpty( pExtends );
+                    if ( bNameMissing || StringUtil::equals( pName, pExtends ) )
                         return fail( context, element, "TypeVariation needs _name and a different _extends" );
                     const hashed_string variationClass( pName );
                     const hashed_string baseClass( pExtends );
@@ -280,8 +281,9 @@ namespace sw
                 {
                     const utf8 marker = cursor.peek();
                     cursor.advance();
-                    const string_view identifier = readIdentifier( cursor );
-                    if ( identifier.empty() || ( marker != '.' && marker != '#' && marker != ':' ) )
+                    const string_view identifier   = readIdentifier( cursor );
+                    const bool        bKnownMarker = marker == '.' || marker == '#' || marker == ':';
+                    if ( identifier.empty() || bKnownMarker == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a selector has unsupported syntax", text } );
                     if ( marker == '.' )
                     {

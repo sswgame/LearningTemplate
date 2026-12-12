@@ -60,8 +60,9 @@ namespace sw
             /** @brief 넓힌 상자 안에서 중심이 가장 가까운 조작을 찾습니다(`hitTestTouch`). 가려진 · 꺼진 위젯은 보지 않는다. */
             static void findNearestTouchTarget( const Widget& widget, const float2& screenPoint, float32 minTargetSize, const Widget*& ioBest, float32& ioBestDistance )
             {
-                const WidgetVisibility visibility = widget.getVisibility();
-                if ( visibility == WidgetVisibility::Collapsed || visibility == WidgetVisibility::Hidden || visibility == WidgetVisibility::HitTestInvisible )
+                const WidgetVisibility visibility      = widget.getVisibility();
+                const bool             bSubtreeSkipped = visibility == WidgetVisibility::Collapsed || visibility == WidgetVisibility::Hidden || visibility == WidgetVisibility::HitTestInvisible;
+                if ( bSubtreeSkipped )
                     return;
                 const bool bTarget = visibility == WidgetVisibility::Visible && widget.supportsFocus() && widget.isEnabledInHierarchy();
                 if ( bTarget )
@@ -75,7 +76,8 @@ namespace sw
                     const float32         dx       = screenPoint._x - center._x;
                     const float32         dy       = screenPoint._y - center._y;
                     const float32         distance = dx * dx + dy * dy;
-                    if ( MathUtil::abs( dx ) <= halfX && MathUtil::abs( dy ) <= halfY && distance < ioBestDistance )
+                    const bool            bInside  = MathUtil::abs( dx ) <= halfX && MathUtil::abs( dy ) <= halfY;
+                    if ( bInside && distance < ioBestDistance )
                     {
                         ioBest         = &widget;
                         ioBestDistance = distance;
@@ -143,11 +145,12 @@ namespace sw
 
     bool UIWidgetPath::hitTestTouch( const WidgetTree& tree, const float2& screenPoint, float32 minTargetSize, UIWidgetPath& outPath )
     {
-        const bool          bHit    = hitTest( tree, screenPoint, outPath );
-        const Widget* const pLeaf   = bHit ? tree.findWidgetByID( outPath.getLeaf() ) : nullptr;
-        const bool          bDirect = pLeaf != nullptr && pLeaf->supportsFocus();
-        const Widget* const pRoot   = tree.getRoot();
-        if ( bDirect || minTargetSize <= 0.0f || pRoot == nullptr )
+        const bool          bHit          = hitTest( tree, screenPoint, outPath );
+        const Widget* const pLeaf         = bHit ? tree.findWidgetByID( outPath.getLeaf() ) : nullptr;
+        const bool          bDirect       = pLeaf != nullptr && pLeaf->supportsFocus();
+        const Widget* const pRoot         = tree.getRoot();
+        const bool          bNoWideSearch = minTargetSize <= 0.0f || pRoot == nullptr;
+        if ( bDirect || bNoWideSearch )
             return bHit;
         const Widget* pBest        = nullptr;
         float32       bestDistance = MathUtil::kMaxFloat;

@@ -267,7 +267,8 @@ namespace sw
             return;
         // 위젯은 상태가 바뀔 때만 만진다(접힘 ↔ 보임, 슬롯 변경). 매 프레임 하는 일은 월드 점을 기록에 적는 것뿐이다.
         const uint8 wantedState = bMarkerHidden ? 1 : 2;
-        if ( _gpuState != wantedState || ( wantedState == 2 && _bGPUSlotDirty == SW_TRUE ) )
+        const bool  bSlotDirty  = wantedState == 2 && _bGPUSlotDirty == SW_TRUE;
+        if ( _gpuState != wantedState || bSlotDirty )
         {
             Widget* pMarker = pService->findScreenMarker( _markerWidget );
             if ( pMarker == nullptr )
@@ -391,8 +392,9 @@ namespace sw
         const SceneComponent* pScene        = pOwner->getPrimarySceneComponent();
         const bool            bMarkerHidden = pScene == nullptr || inoutView._pCamera == nullptr || isActive() == false || _bHidden == SW_TRUE || shouldShowMarker() == false;
         // GPU 투영 — 프레임의 공용 카메라는 첫 GPU 마커의 관리자 것이다(패킷의 값이 하나). 다른 관리자의 마커는 CPU 투영으로 남는다.
-        const bool bCameraReady = inoutView._pCamera != nullptr;
-        if ( bCameraReady && inoutView._pGPUManager == nullptr && isGPUProjected() )
+        const bool bCameraReady  = inoutView._pCamera != nullptr;
+        const bool bManagerUnset = bCameraReady && inoutView._pGPUManager == nullptr;
+        if ( bManagerUnset && isGPUProjected() )
         {
             inoutView._pGPUManager       = pManager;
             inoutView._gpuViewProjection = inoutView._viewProjection;

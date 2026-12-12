@@ -528,7 +528,8 @@ namespace sw
         const LaidOutGlyph* pPrevious = nullptr;
         for ( const LaidOutGlyph& glyph : listGlyph )
         {
-            if ( glyph._cluster < displayByte && ( pPrevious == nullptr || glyph._cluster > pPrevious->_cluster ) )
+            const bool bLater = pPrevious == nullptr || glyph._cluster > pPrevious->_cluster;
+            if ( glyph._cluster < displayByte && bLater )
                 pPrevious = &glyph;
         }
         return pPrevious != nullptr ? localLeft + pPrevious->_origin._x : endX;

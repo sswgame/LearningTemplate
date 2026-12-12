@@ -78,7 +78,8 @@ namespace sw
                 uint32 pointCount = 0;
                 for ( const float3& corner : arrCorner )
                 {
-                    if ( bHeightBand == false || ( minHeight <= corner._y && corner._y <= maxHeight ) )
+                    const bool bInBand = minHeight <= corner._y && corner._y <= maxHeight;
+                    if ( bHeightBand == false || bInBand )
                         outArrPoint[pointCount++] = corner;
                 }
                 if ( bHeightBand == false )
@@ -310,7 +311,8 @@ namespace sw
 
     float32 DirectionalShadowProjection::computeFadeStartDepth( float32 nearDepth, float32 endDepth, float32 fadeFraction )
     {
-        if ( fadeFraction <= 0.0f || endDepth >= DirectionalShadowCascade::kUnboundedDepth || endDepth <= nearDepth )
+        const bool bNoFadeRange = endDepth >= DirectionalShadowCascade::kUnboundedDepth || endDepth <= nearDepth;
+        if ( fadeFraction <= 0.0f || bNoFadeRange )
             return DirectionalShadowCascade::kUnboundedDepth;
         return endDepth - ( endDepth - nearDepth ) * MathUtil::min( fadeFraction, 1.0f );
     }

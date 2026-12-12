@@ -158,11 +158,12 @@ namespace sw
         }
         text.append( "] by " );
         // `update` 와 같은 순서로 누가 단계를 정하는지 가른다.
+        const bool bGPUSelects = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false && isGPUSelectable( *pMesh, component.getSkinSlot() );
         if ( pMesh->getLODs().empty() )
             text.append( "single" );
         else if ( castTo<MeshSectionComponent>( &component ) != nullptr )
             text.append( "section" );
-        else if ( _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false && isGPUSelectable( *pMesh, component.getSkinSlot() ) )
+        else if ( bGPUSelects )
             text.appendFormat( "gpu (strict pick %#)", pMesh->selectLOD( allowedError ) );
         else if ( _forcedLOD >= 0 )
             text.appendFormat( "forced %#", _forcedLOD );
@@ -217,7 +218,8 @@ namespace sw
                 continue;
             const MeshComponent& component = static_cast<const MeshComponent&>( *_listPrimitive[index] );
             const Mesh*          pMesh     = component.getRawMesh();
-            if ( component.getSkinSlot() == constant::invalid_index::kUint32 || pMesh == nullptr || pMesh->hasSkin() == false )
+            const bool           bSkinned  = pMesh != nullptr && pMesh->hasSkin();
+            if ( component.getSkinSlot() == constant::invalid_index::kUint32 || bSkinned == false )
                 continue;
             _listSkinCandidate.push_back( SkinBudgetCandidate{ pMesh, pick._allowedError, component.getLODIndex(), pick._lodIndex, component.getPrimitiveIndex() } );
             _listSkinCandidatePick.push_back( index );

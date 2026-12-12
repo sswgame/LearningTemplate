@@ -156,10 +156,10 @@ namespace sw
             size_t best = 0;
             for ( size_t index = 1; index < _listQueued.size(); ++index )
             {
-                const Entry& candidate = _listQueued[index];
-                const Entry& current   = _listQueued[best];
-                if ( candidate._desc._priority > current._desc._priority ||
-                     ( candidate._desc._priority == current._desc._priority && candidate._order < current._order ) )
+                const Entry& candidate              = _listQueued[index];
+                const Entry& current                = _listQueued[best];
+                const bool   bEarlierAtSamePriority = candidate._desc._priority == current._desc._priority && candidate._order < current._order;
+                if ( candidate._desc._priority > current._desc._priority || bEarlierAtSamePriority )
                     best = index;
             }
             Entry entry = _listQueued[best];

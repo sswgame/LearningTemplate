@@ -512,6 +512,7 @@ namespace sw
                 const string    iface( pIface );
                 const string    name( pName );
                 DBusMessageIter variant;
+                const bool      bRootToolkitName = target._bRoot && name == "ToolkitName";
                 if ( iface == kIfaceAcc )
                 {
                     const bool bTextProperty = name == "Name" || name == "Description" || name == "Locale";
@@ -558,7 +559,7 @@ namespace sw
                     dbus_message_iter_open_container( pIter, DBUS_TYPE_VARIANT, "d", &variant );
                     appendDouble( &variant, value );
                 }
-                else if ( iface == kIfaceApp && ( target._bRoot && name == "ToolkitName" ) )
+                else if ( iface == kIfaceApp && bRootToolkitName )
                 {
                     dbus_message_iter_open_container( pIter, DBUS_TYPE_VARIANT, "s", &variant );
                     appendString( &variant, kToolkitName );

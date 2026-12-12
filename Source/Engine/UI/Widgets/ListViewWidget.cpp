@@ -83,8 +83,9 @@ namespace sw
 
     optional<uint32> ListViewWidget::findItemIndex( const Widget& row ) const
     {
-        const optional<uint32> rowIndex = findChildIndex( &row );
-        if ( rowIndex.has_value() == false || *rowIndex >= _listRowItem.size() || _listRowItem[*rowIndex] == constant::invalid_index::kUint32 )
+        const optional<uint32> rowIndex  = findChildIndex( &row );
+        const bool             bRowKnown = rowIndex.has_value() && *rowIndex < _listRowItem.size();
+        if ( bRowKnown == false || _listRowItem[*rowIndex] == constant::invalid_index::kUint32 )
             return nullopt;
         return _listRowItem[*rowIndex];
     }

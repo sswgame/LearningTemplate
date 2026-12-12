@@ -173,8 +173,9 @@ namespace sw
                     const bool bReformat = context._bTextRevisionChanged && binding._expression._format.empty() == false;
                     if ( bViewModelMoved == false && bReformat == false )
                         break;
-                    const uint64 fieldSerial = _pViewModel->findFieldChangeSerial( binding._sourceField );
-                    if ( bReformat || ( fieldSerial > _seenSerial && fieldSerial != binding._skipSerial ) )
+                    const uint64 fieldSerial   = _pViewModel->findFieldChangeSerial( binding._sourceField );
+                    const bool   bFieldChanged = fieldSerial > _seenSerial && fieldSerial != binding._skipSerial;
+                    if ( bReformat || bFieldChanged )
                         (void)apply( binding, context ); // 필드가 바뀌었는지는 위젯이 알림(`notifyPropertyWritten`)으로 안다
                     break;
                 }
@@ -526,9 +527,10 @@ namespace sw
 
     bool UIBindingManager::apply( ActiveBinding& binding, const UIBindingContext& context )
     {
-        Widget*    pWidget  = _pScreen->getTree().findWidgetByID( binding._widget );
-        const bool bSetting = binding._expression._source == UIBindingSource::Setting;
-        if ( pWidget == nullptr || ( bSetting == false && _pViewModel == nullptr ) )
+        Widget*    pWidget           = _pScreen->getTree().findWidgetByID( binding._widget );
+        const bool bSetting          = binding._expression._source == UIBindingSource::Setting;
+        const bool bViewModelMissing = bSetting == false && _pViewModel == nullptr;
+        if ( pWidget == nullptr || bViewModelMissing )
             return false;
         _bApplying           = SW_TRUE; // 범위, 선택지, 사용 가능 여부도 쓴다
         binding._bDirty      = SW_FALSE;

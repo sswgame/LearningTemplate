@@ -51,7 +51,8 @@ namespace sw
 
     UIScreenHandle QuantityDialogScreen::open( UISubsystem& ui, const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult )
     {
-        if ( maxCount < 1 || title.empty() || onResult.isBound() == false )
+        const bool bArgumentsValid = maxCount >= 1 && title.empty() == false && onResult.isBound();
+        if ( bArgumentsValid == false )
         {
             SW_LOG_ERROR_ID( "QuantityDialogScreen.QuantityDialogNeedsTitle", "Quantity dialog needs a title, a maximum of at least 1 and a result handler - '%#' (max %#) was not opened",
                              title.c_str(), maxCount );

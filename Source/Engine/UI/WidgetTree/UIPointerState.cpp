@@ -48,7 +48,8 @@ namespace sw
         const WidgetTree::DispatchScope dispatch{ tree }; // 들고 남(hover)과 경로 전달이 한 구간이다
         UIPointerResult                 result{};
         // 잡은 위젯이 떨어졌으면 잡기를 해제한다.
-        if ( _captured != kInvalidWidgetID && ( _pCaptureTree == nullptr || _pCaptureTree->findWidgetByID( _captured ) == nullptr ) )
+        const bool bCaptureLost = _captured != kInvalidWidgetID && ( _pCaptureTree == nullptr || _pCaptureTree->findWidgetByID( _captured ) == nullptr );
+        if ( bCaptureLost )
             (void)setCapture( nullptr, kInvalidWidgetID );
 
         const bool bCapturedHere = _captured != kInvalidWidgetID && _pCaptureTree == &tree;
@@ -110,7 +111,8 @@ namespace sw
 
     void UIPointerState::relinkTree( WidgetTree* const pPrevious )
     {
-        if ( pPrevious != nullptr && pPrevious != _pHoverTree && pPrevious != _pCaptureTree )
+        const bool bStillUsed = pPrevious == _pHoverTree || pPrevious == _pCaptureTree;
+        if ( pPrevious != nullptr && bStillUsed == false )
             (void)VectorUtil::removeSingleSwap( pPrevious->_listPointerState, this );
         if ( _pHoverTree != nullptr )
             (void)VectorUtil::addUnique( _pHoverTree->_listPointerState, this );
