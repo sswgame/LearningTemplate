@@ -134,6 +134,7 @@ namespace sw
         , _inputCheckedPresetID{}
         , _contextPreset{}
         , _listHeldContext{}
+        , _listActiveContext{}
         , _teleportTarget{}
         , _targetTeleport{}
         , _pendingDeltaTime{ 0.0f }
@@ -538,9 +539,9 @@ namespace sw
         const bool bViewHeld = _bViewOverride || _photoMode.isActive();
         if ( _selectedPreset.empty() || bViewHeld )
             return;
-        vector<hashed_string> listActive = _listContext;
-        listActive.insert( listActive.end(), _listHeldContext.begin(), _listHeldContext.end() );
-        const hashed_string target = _pCatalog->resolveContextPreset( _selectedPreset, listActive );
+        _listActiveContext.assign( _listContext.begin(), _listContext.end() );
+        _listActiveContext.insert( _listActiveContext.end(), _listHeldContext.begin(), _listHeldContext.end() );
+        const hashed_string target = _pCatalog->resolveContextPreset( _selectedPreset, _listActiveContext );
         if ( target == _contextPreset )
             return;
         _contextPreset = target;
