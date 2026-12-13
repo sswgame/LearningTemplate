@@ -487,6 +487,12 @@ namespace sw
 
         const float32 oldBase = pData->_baseValue;
         float32       newBase = modifier.applyToBase( oldBase, stackScale );
+        if ( MathUtil::isFinite( newBase ) == false )
+        {
+            // NaN 은 어느 비교에도 거짓이라 클램프 훅 · 죽음 판정을 지나 체력에 남는다 — 쓰지 않는다.
+            SW_LOG_ERROR_ID( "AbilitySystemComponent.EffectValueNotFinite", "이펙트 '%#' 가 '%#' 에 유한하지 않은 값(크기 %#)을 쓰려 했다 - 건너뛴다", spec._pDef->_id.c_str(), modifier._attribute.c_str(), modifier._magnitude );
+            return;
+        }
         pAttributeSet->preAttributeBaseChange( modifier._attribute, newBase );
         guardHealthBaseChange( modifier._attribute, oldBase, newBase );
         pData->_baseValue = newBase;

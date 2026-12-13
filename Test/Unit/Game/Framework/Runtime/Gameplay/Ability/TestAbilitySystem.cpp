@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+#include <cmath>
+
 using namespace sw;
 
 namespace
@@ -278,6 +280,25 @@ SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeSkipsTheModifier )
     byCaller._op = AttributeModOp::Override;
     pDef->_listModifier.push_back( byCaller );
     (void)rig.apply( pDef );
+    SW_EXPECT_EQUAL( 50.0f, rig.base( Rig::kMana ) );
+}
+
+/** @brief [AbilityEffectTest] 결함: NaN 크기 · 값이 base 에 그대로 들어가 클램프 · 죽음 판정을 지나 체력에 남았다 — 유한하지 않은 base 는 쓰지 않는다 */
+SW_TEST_CASE( AbilityEffectTest, NonFiniteBaseValueIsRefused )
+{
+    SW_EXPECT_LOG( "AbilitySystemComponent.AttributeValueNotFinite" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.EffectValueNotFinite" );
+    Rig rig;
+    SW_EXPECT_FALSE( rig._pAbilities->setAttributeBaseValue( Rig::kMana, std::nanf( "" ) ) );
+    auto                  pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    AbilityEffectModifier byCaller;
+    byCaller._attribute       = Rig::kMana;
+    byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
+    byCaller._setByCallerName = hashed_string( "Spent" );
+    pDef->_listModifier.push_back( byCaller );
+    AbilityEffectSpec spec = rig._pAbilities->makeOutgoingSpec( pDef );
+    spec.setSetByCallerMagnitude( hashed_string( "Spent" ), std::nanf( "" ) );
+    (void)rig._pAbilities->applyGameplayEffectSpecToSelf( spec );
     SW_EXPECT_EQUAL( 50.0f, rig.base( Rig::kMana ) );
 }
 

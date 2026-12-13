@@ -237,7 +237,7 @@ namespace sw
         /** @brief base 값입니다. 없는 어트리뷰트면 비어 있습니다. */
         [[nodiscard]] optional<float32> getAttributeBaseValue( const hashed_string& name ) const;
         /**
-         * @brief base 값을 정합니다. 세트의 훅으로 클램프하고, current 를 다시 집계한 뒤 알립니다. 어트리뷰트가 없으면 false 입니다.
+         * @brief base 값을 정합니다. 세트의 훅으로 클램프하고, current 를 다시 집계한 뒤 알립니다. 어트리뷰트가 없으면 false, @p value 가 유한하지 않으면 오류를 남기고 false 입니다.
          * @details 즉시 이펙트가 아니라 코드에서 직접 바꿀 때 씁니다. 레벨 업, 세이브 불러오기, 디버그가 해당합니다.
          */
         bool setAttributeBaseValue( const hashed_string& name, float32 value );
