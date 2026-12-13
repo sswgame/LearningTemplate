@@ -18,8 +18,13 @@ namespace
     {
         static constexpr uint64 kSourceHash = 0x1234u;
 
-        static uint64 computeKeptSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ ) { return kSourceHash; }
-        static uint64 computeEditedSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ ) { return kSourceHash + 1u; }
+        static sw::expected<uint64> computeKeptSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ ) { return kSourceHash; }
+        static sw::expected<uint64> computeEditedSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ ) { return kSourceHash + 1u; }
+        static sw::expected<uint64> computeNewSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ ) { return uint64{ 0 }; }
+        static sw::expected<uint64> computeUnreadableSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ )
+        {
+            return sw::unexpected( sw::Error{ sw::ErrorKind::AccessDenied, "refused by the test" } );
+        }
 
         static sw::editor::EditorDocumentAutosaveEntry makeEntry( sw::string_view projectRoot )
         {
@@ -72,6 +77,27 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, ForeignProjectAndChangedSourceAreRefus
     SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
 
     sw::editor::EditorDocumentAutosaveEntry::scan( listSession, sw::test::makeScratchPath( "OtherProject" ).str(), &Internal::computeKeptSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
+}
+
+/** @brief [EditorDocumentAutosaveTest] 새 문서(기록 해시 0)의 사본도 읽지 못한 원본에는 거절 이유가 붙는다 — 읽기 실패를 0(없음)으로 접으면 그 사본이 원본을 덮는다 */
+SW_TEST_CASE( EditorDocumentAutosaveTest, UnreadableSourceIsRefused )
+{
+    using Internal                                   = EditorDocumentAutosaveTestInternal;
+    const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
+    const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
+    const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
+    auto                               entry = Internal::makeEntry( projectRoot.str() );
+    entry._sourceContentHash                 = 0;
+    SW_REQUIRE_TRUE( entry.write( sessionFolder ) );
+
+    sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeNewSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_TRUE( listEntry[0]._refusal.empty() ); // 원본이 아직 없다 — 복원할 수 있다
+
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeUnreadableSourceHash, listEntry );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
     SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
 }

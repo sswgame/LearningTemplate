@@ -64,7 +64,7 @@ namespace sw::editor
         }
     }
 
-    void EditorDocumentAutosaveEntry::scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, uint64 ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
+    void EditorDocumentAutosaveEntry::scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
                                             vector<EditorDocumentAutosaveEntry>& outListEntry )
     {
         using Internal = EditorDocumentAutosaveInternal;
@@ -94,12 +94,23 @@ namespace sw::editor
                 if ( entry._documentPath.empty() || FileUtil::exists( entry._textAbs ) == false )
                     continue; // 짝이 없는 메타 — 복구할 글이 없다
                 // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다(씬 자동 저장과 같은 규칙) — 사본이 남의 일을 덮지 않게.
+                // 읽지 못한 원본은 기준과 견줄 수 없다 — 0(새 문서)으로 보면 기록이 0 인 사본이 그 원본을 덮는다.
                 if ( PathText::isSameDiskPath( projectKey, entry._projectRoot ) == false )
+                {
                     entry._refusal = "it was written for another project";
+                }
                 else if ( document.has_value() == false )
+                {
                     entry._refusal = "the original document is gone";
-                else if ( computeSourceHash( entry ) != entry._sourceContentHash )
-                    entry._refusal = "the original document changed after this copy";
+                }
+                else
+                {
+                    const expected<uint64> currentHash = computeSourceHash( entry );
+                    if ( currentHash.has_value() == false )
+                        entry._refusal = "the original document could not be read";
+                    else if ( *currentHash != entry._sourceContentHash )
+                        entry._refusal = "the original document changed after this copy";
+                }
                 outListEntry.push_back( std::move( entry ) );
             }
         }
