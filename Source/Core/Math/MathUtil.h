@@ -351,6 +351,24 @@ namespace sw
             return static_cast<TInt>( round( x ) );
         }
 
+        /**
+         * @brief `roundToInt` 와 같되 @p TInt 범위 밖의 값은 그 끝값으로 자릅니다(언리얼 `FMath::Clamp` 뒤 `RoundToInt` 와 같은 뜻). 데이터 · 피해처럼 크기를 믿을 수 없는 값을 셀 때 쓴다.
+         * @details 끝값을 부동소수로 옮기면 올림될 수 있어(int32 최대 → 2^31) 그 경계와 같거나 넘으면 끝값이다. NaN 은 받지 않는다(단언).
+         */
+        template <typename TInt, typename TFloat>
+        [[nodiscard]] static SW_INLINE TInt roundToIntSaturated( const TFloat x ) noexcept
+        {
+            static_assert( std::is_integral_v<TInt>, "TInt should be integral" );
+            static_assert( std::is_floating_point_v<TFloat>, "TFloat should be floating point" );
+            SW_ASSERT( isNan( x ) == false );
+            const TFloat rounded = round( x );
+            if ( rounded >= static_cast<TFloat>( std::numeric_limits<TInt>::max() ) )
+                return std::numeric_limits<TInt>::max();
+            if ( rounded <= static_cast<TFloat>( std::numeric_limits<TInt>::min() ) )
+                return std::numeric_limits<TInt>::min();
+            return static_cast<TInt>( rounded );
+        }
+
         /** @brief 내림(floor)을 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 floor( const float32 x ) noexcept { return ::floorf( x ); }
         [[nodiscard]] static SW_INLINE float64 floor( const float64 x ) noexcept { return ::floor( x ); }

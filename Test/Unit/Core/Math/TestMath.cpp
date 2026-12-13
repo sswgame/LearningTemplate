@@ -35,6 +35,18 @@ SW_TEST_CASE( MathTest, WrapAngleEndsForHugeAndNonFiniteValues )
     SW_EXPECT_TRUE( MathUtil::isNan( MathUtil::wrapAngle( std::numeric_limits<float32>::quiet_NaN() ) ) );
 }
 
+/** @brief [MathTest] roundToIntSaturated 는 범위 안은 roundToInt 와 같고, 범위 밖 · 무한은 끝값으로 자른다(float 로 옮긴 int32 최대 2^31 도 끝값) */
+SW_TEST_CASE( MathTest, RoundToIntSaturatedClampsOutOfRange )
+{
+    SW_EXPECT_EQUAL( 3, MathUtil::roundToIntSaturated<int32>( 2.5f ) );
+    SW_EXPECT_EQUAL( -3, MathUtil::roundToIntSaturated<int32>( -2.5f ) );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), MathUtil::roundToIntSaturated<int32>( 2147483648.0f ) );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), MathUtil::roundToIntSaturated<int32>( 1.0e30f ) );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::min(), MathUtil::roundToIntSaturated<int32>( -std::numeric_limits<float32>::infinity() ) );
+    SW_EXPECT_EQUAL( std::numeric_limits<int64>::max(), MathUtil::roundToIntSaturated<int64>( 1.0e30 ) );
+    SW_EXPECT_EQUAL( 2147483647, MathUtil::roundToIntSaturated<int32>( 2147483647.0 ) ); // float64 는 int32 끝값을 그대로 담는다
+}
+
 /** @brief [MathTest] normalizeOr 는 길이가 문턱 이하이거나 유한하지 않으면 대신값을, 아니면 단위 벡터를 낸다 */
 SW_TEST_CASE( MathTest, NormalizeOrFallsBackForShortOrNonFiniteVectors )
 {
