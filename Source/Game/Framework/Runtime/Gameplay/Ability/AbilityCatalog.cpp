@@ -530,6 +530,14 @@ namespace sw
                     context.addError( "AbilityCatalog.AbilitySetAttributeInvalid", "ability set '%#' has an <Attribute> with invalid fields - skipped", pID );
                     return false;
                 }
+                // 뒤바뀐 범위를 조용히 맞바꾸지 않는다 — 적은 사람이 어느 끝을 틀렸는지 코드가 알 수 없다.
+                const bool bRangeInverted = attributeEntry._minValue.has_value() && attributeEntry._maxValue.has_value() && *attributeEntry._minValue > *attributeEntry._maxValue;
+                if ( bRangeInverted )
+                {
+                    context.addError( "AbilityCatalog.AbilitySetAttributeRangeInverted", "어빌리티 세트 '%#' 의 어트리뷰트 '%#' 범위가 뒤바뀌었다(min %# > max %#) - 세트를 건너뛴다", pID, attributeEntry._attribute.c_str(), *attributeEntry._minValue,
+                                      *attributeEntry._maxValue );
+                    return false;
+                }
                 setEntry._listAttribute.push_back( attributeEntry );
             }
             outDef._listAttributeSet.push_back( std::move( setEntry ) );

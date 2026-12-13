@@ -49,8 +49,8 @@ namespace sw
     {
         if ( name.empty() )
             return;
-        const bool bSwapped = maxValue < minValue;
-        _mapRange.insert_or_assign( name, AttributeRange{ bSwapped ? maxValue : minValue, bSwapped ? minValue : maxValue } );
+        SW_ASSERT( minValue <= maxValue ); // 뒤바뀌거나 NaN 인 범위는 호출 쪽 잘못이다. 데이터의 범위는 카탈로그가 먼저 거절한다(AbilitySetAttributeRangeInverted)
+        _mapRange.insert_or_assign( name, AttributeRange{ minValue, maxValue } );
     }
 
     bool AttributeSet::hasAttribute( const hashed_string& name ) const
