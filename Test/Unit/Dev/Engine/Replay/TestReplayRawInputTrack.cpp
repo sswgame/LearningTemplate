@@ -1,8 +1,9 @@
-// ReplayRawInputTrackTest: 원시 입력 트랙의 녹화 · 상한 · 프레임 번호 재생 · 탐색, `.swreplay` 덩이 왕복과 깨진 덩이 · 파일 거절(nogpu).
+// ReplayRawInputTrackTest: 원시 입력 트랙의 녹화 · 상한 · 프레임 번호 재생 · 탐색, `.swreplay` 덩이 왕복과 깨진 덩이 · 재생할 수 없는 이벤트 · 파일 거절(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Dev/Engine/Replay/ReplayRawInputTrack.h"
 
@@ -155,6 +156,44 @@ SW_TEST_CASE( ReplayRawInputTrackTest, BrokenChunksAreRefused )
     refuses( 0, vector<uint8>{ 0, 0, 0xC0, 0x7F, 0, 0, 0, 0 } );             // 프레임 시간이 NaN 이다
     refuses( 1, vector<uint8>{ 0, 0, 0x80, 0x3F, 0, 0, 0, 0 } );             // 프레임 0 이 빠졌다
     refuses( 0, vector<uint8>{ 0, 0, 0x80, 0x3F, 0, 0, 0, 0, 7 } );          // 끝에 남는 바이트가 있다
+    refuses( 0, vector<uint8>{ 0, 0, 0x80, 0xBF, 0, 0, 0, 0 } );             // 프레임 시간이 음수(-1)다
+}
+
+/**
+ * @brief [ReplayRawInputTrackTest] 바이트 그대로 실린 이벤트 가운데 NUL 없는 글 · NaN 축 값은 거절한다. 글은 칸 끝에서 멈춰 읽는다
+ * @details 변이: `isPlayableEvent` 검사를 빼면 두 덩이가 읽혀 진다. `getText` 가 칸을 C 문자열로 읽으면 칸 밖을 읽는다(ASan 이 잡는다).
+ */
+SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
+{
+    SW_EXPECT_LOG( "Replay.RawInputChunkBroken" );
+    const auto makeChunk = []( const RawInputEvent& event )
+    {
+        vector<uint8> bytes;
+        ByteOrderCodec::appendFloat32( bytes, 0.016f );
+        ByteOrderCodec::appendUint32( bytes, 1 );
+        const uint8* const pEventBytes = reinterpret_cast<const uint8*>( &event );
+        bytes.insert( bytes.end(), pEventBytes, pEventBytes + sizeof( RawInputEvent ) );
+        return bytes;
+    };
+    ReplayRawInputTrack kept    = makeThreeFrameTrack();
+    const auto          refuses = [&]( const RawInputEvent& event )
+    {
+        ReplayFile file{ 1 };
+        file.addChunk( ReplayTrack::RawInput, 0, makeChunk( event ) );
+        SW_EXPECT_FALSE( kept.readChunks( file, "unplayable" ) );
+        SW_EXPECT_EQUAL( uint32( 3 ), kept.getFrameCount() );
+    };
+
+    RawInputEvent textWithoutNull = RawInputEvent::makeTextInput( "a" ); // 칸을 모두 채워 NUL 이 없다
+    Memory::set( textWithoutNull._payload._textData._arrUTF8, 'x', sizeof( textWithoutNull._payload._textData._arrUTF8 ) );
+    SW_EXPECT_EQUAL( sizeof( textWithoutNull._payload._textData._arrUTF8 ), textWithoutNull.getText().size() );
+    refuses( textWithoutNull );
+    refuses( RawInputEvent::makeGamepadAxis( 0, std::numeric_limits<float32>::quiet_NaN() ) );
+
+    ReplayFile file{ 1 };
+    file.addChunk( ReplayTrack::RawInput, 0, makeChunk( RawInputEvent::makeTextInput( "abc" ) ) );
+    SW_REQUIRE_TRUE( kept.readChunks( file, "playable" ) );
+    SW_EXPECT_TRUE( kept.getFrames()[0]._listRawEvent[0].getText() == "abc" );
 }
 
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) // 웹은 빌드 id 가 없어 저장을 거절한다(`ModuleRegistrationHostSubsystem::findThisBuildID`)

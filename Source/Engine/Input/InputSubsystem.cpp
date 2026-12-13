@@ -840,13 +840,13 @@ namespace sw
 
             case RawInputEventKind::TextInput:
             {
-                onTextInput( rawEvent._payload._textData._arrUTF8 );
+                onTextInput( rawEvent.getText() );
                 break;
             }
 
             case RawInputEventKind::TextComposition:
             {
-                _pendingComposition += rawEvent._payload._textData._arrUTF8;
+                _pendingComposition += rawEvent.getText();
                 if ( rawEvent._bTextContinued == SW_FALSE )
                 {
                     onTextComposition( _pendingComposition );
