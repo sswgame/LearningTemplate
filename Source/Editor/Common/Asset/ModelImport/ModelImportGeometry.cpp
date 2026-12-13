@@ -28,6 +28,7 @@
 // 구현은 이 TU 한 곳에서 펼친다. `parseDocument` 가 cgltf 안의 jsmn 으로 토큰을 먼저 센다.
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
+#undef CGLTF_IMPLEMENTATION // cgltf 의 구현 절에는 포함 가드가 없다. 유니티 묶음의 뒤 TU(ModelImportUtil · ModelImporter)가 cgltf.h 를 다시 읽어도 구현을 또 펼치지 않게 한다
 
 namespace sw::editor
 {
