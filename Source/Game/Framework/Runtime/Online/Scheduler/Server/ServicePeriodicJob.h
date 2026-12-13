@@ -46,13 +46,15 @@ namespace sw
 
         /**
          * @brief 지금 돌 차례면 시작 표시를 하고 true 입니다 — 도는 중이 아니고, 요청됐거나 주기가 지났다.
-         * @details 시작하면 요청 표시를 지우고 다음 주기를 @p now 에서 센다.
+         * @details 시작하면 요청 표시를 지우고 다음 주기를 @p now 에서 센다. 서버 틱의 시각은 벽시계라 NTP 가 계단으로 되돌릴 수 있다 —
+         *          다음 시각이 한 주기보다 멀리 남았으면 시계가 되돌아간 것으로 보고 지금 돈다(두면 되돌린 만큼 작업이 선다).
          */
         [[nodiscard]] bool tryStart( UnixMilliseconds now )
         {
             if ( _bRunning == SW_TRUE )
                 return false;
-            const bool bDue = _bRequested == SW_TRUE || ( _period > Duration::zero() && now >= _nextDueMs );
+            const bool bPeriodDue = now >= _nextDueMs || _nextDueMs - now > _period;
+            const bool bDue       = _bRequested == SW_TRUE || ( _period > Duration::zero() && bPeriodDue );
             if ( bDue == false )
                 return false;
             _bRequested = SW_FALSE;
