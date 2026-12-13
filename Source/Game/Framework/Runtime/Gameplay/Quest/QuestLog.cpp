@@ -255,7 +255,8 @@ namespace sw
                 if ( bMatches == false )
                     continue;
                 const int32 before = progress._listCount[index];
-                const int32 after  = MathUtil::clamp( bAbsolute ? value : before + value, 0, objective._count );
+                const int64 wanted = bAbsolute ? static_cast<int64>( value ) : static_cast<int64>( before ) + value; // 보상이 int32 끝값까지 알린다 — 더하기가 넘치지 않게
+                const int32 after  = static_cast<int32>( MathUtil::clamp<int64>( wanted, 0, objective._count ) );
                 if ( after == before )
                     continue;
                 progress._listCount[index] = after;

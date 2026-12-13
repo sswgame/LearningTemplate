@@ -1,8 +1,9 @@
-// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef).
+// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef), 평판 변화량의 범위.
 // PlayerStatsSlotTest — 통계는 로컬 저장 슬롯으로 저장하고, 깨진 슬롯 파일은 직전 세대로 읽는다(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
@@ -133,4 +134,27 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationReadsFieldBoundsTiersAndLinks )
     SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_listLink.size() );
     SW_EXPECT_NEAR( -0.5f, pTown->_listLink[0]._ratio, 1e-6f );
     SW_EXPECT_TRUE( catalog.find( hashed_string( "Bad" ) ) == nullptr );
+}
+
+/** @brief [ProgressionCatalogsTest] 평판 변화량이 int32 끝값이어도 넘치지 않고 세력 범위에서 멈추고, 큰 비율의 연결도 넘치지 않는다(미니게임 보상은 결과 값을 int32 끝값까지 넘긴다) */
+SW_TEST_CASE( ProgressionCatalogsTest, ReputationExtremeDeltaClampsWithoutOverflow )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ReputationCatalog>
+        <Faction id="Town" min="-100" max="100" start="10"><Link faction="Rival" ratio="1000000"/></Faction>
+        <Faction id="Rival" min="-50" max="50" start="0"/>
+    </ReputationCatalog>)",
+                                                   "reputation" ) );
+    const hashed_string town( "Town" );
+    const hashed_string linked( "Rival" );
+    ReputationState     state;
+    state.initialize( catalog );
+    SW_EXPECT_EQUAL( 90, state.changeValue( town, MathUtil::kMaxInt32 ) );
+    SW_EXPECT_EQUAL( 100, state.getValue( town ) );
+    SW_EXPECT_EQUAL( 50, state.getValue( linked ) );
+    SW_EXPECT_EQUAL( -200, state.changeValue( town, -MathUtil::kMaxInt32 ) );
+    SW_EXPECT_EQUAL( -100, state.getValue( town ) );
+    SW_EXPECT_EQUAL( -50, state.getValue( linked ) );
+    state.setValue( hashed_string( "Stranger" ), MathUtil::kMaxInt32 ); // 카탈로그에 없는 id 는 0..1000
+    SW_EXPECT_EQUAL( 1000, state.getValue( hashed_string( "Stranger" ) ) );
 }

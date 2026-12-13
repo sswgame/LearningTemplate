@@ -1,6 +1,7 @@
 // QuestLogTest — 퀘스트 일지: 받기 조건, 목표 세기(선택 목표 · 개수 정하기), 단계 사슬 · 선택지 · 시간 제한, 저장과 데이터가 바뀐 뒤의 복원, 카탈로그 검사(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
@@ -163,6 +164,15 @@ SW_TEST_CASE_F( QuestLogTest, NotifyCountSetsAbsolute )
     SW_EXPECT_EQUAL( 1, _log.notifyCount( "Have", "herb", -3 ) );
     SW_EXPECT_EQUAL( 0, _log.findProgress( "gather" )->_listCount[0] );
     SW_EXPECT_EQUAL( 1, _log.notifyCount( "Have", "herb", 50 ) );
+    SW_EXPECT_TRUE( _log.getStatus( "gather" ) == QuestStatus::Completed );
+}
+
+/** @brief [QuestLogTest] 이미 센 목표에 int32 끝값을 더해도 넘치지 않고 목표 수에서 멈춘다(미니게임 보상은 결과 값을 int32 끝값까지 알린다) */
+SW_TEST_CASE_F( QuestLogTest, ExtremeNotifyAmountClampsWithoutOverflow )
+{
+    SW_REQUIRE_TRUE( _log.start( "gather", 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_EQUAL( 1, _log.notify( "Have", "herb", 1 ) );
+    SW_EXPECT_EQUAL( 1, _log.notify( "Have", "herb", MathUtil::kMaxInt32 ) );
     SW_EXPECT_TRUE( _log.getStatus( "gather" ) == QuestStatus::Completed );
 }
 

@@ -119,7 +119,7 @@ namespace sw
         return tierIndex;
     }
 
-    int32 ReputationState::applyDelta( const hashed_string& factionID, int32 delta )
+    int64 ReputationState::applyDelta( const hashed_string& factionID, int64 delta )
     {
         const FactionDef*     pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
         Entry&                entry    = acquireEntry( factionID );
@@ -127,8 +127,9 @@ namespace sw
         const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : ReputationInternal::kUnknownMax;
         const int32           oldValue = entry._value;
         const optional<int32> oldTier  = computeTierIndex( pFaction, oldValue );
-        entry._value                   = MathUtil::clamp( oldValue + delta, minValue, maxValue );
-        const optional<int32> newTier  = computeTierIndex( pFaction, entry._value );
+        // 64 비트로 더한 뒤 자른다 — 미니게임 보상은 int32 끝값까지 넘기고, 읽은 값은 세력 범위 밖일 수 있다.
+        entry._value                  = static_cast<int32>( MathUtil::clamp<int64>( static_cast<int64>( oldValue ) + delta, minValue, maxValue ) );
+        const optional<int32> newTier = computeTierIndex( pFaction, entry._value );
         if ( newTier != oldTier )
         {
             ReputationEvent event;
@@ -138,28 +139,30 @@ namespace sw
             event._value     = entry._value;
             _eventBuffer.push( event );
         }
-        return entry._value - oldValue;
+        return static_cast<int64>( entry._value ) - oldValue;
     }
 
     int32 ReputationState::changeValue( const hashed_string& factionID, int32 delta )
     {
-        const int32       changed  = applyDelta( factionID, delta );
+        const int64       changed  = applyDelta( factionID, delta );
         const FactionDef* pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
         if ( pFaction != nullptr && changed != 0 )
         {
             for ( const ReputationLink& link : pFaction->_listLink )
             {
-                const float32 linked = static_cast<float32>( changed ) * link._ratio;
-                (void)applyDelta( link._factionID, static_cast<int32>( linked < 0.0f ? linked - 0.5f : linked + 0.5f ) ); // 연결 세력의 바뀐 양은 쓰지 않는다
+                // 비율에는 상한이 없다 — int32 로 바로 바꾸면 넘친다. 반올림한 뒤 int32 범위로 자른다(연결 세력의 범위가 다시 자른다).
+                const float64 linked  = static_cast<float64>( changed ) * static_cast<float64>( link._ratio );
+                const float64 rounded = linked < 0.0 ? linked - 0.5 : linked + 0.5;
+                const float64 limit   = static_cast<float64>( MathUtil::kMaxInt32 );
+                (void)applyDelta( link._factionID, static_cast<int64>( MathUtil::clamp( rounded, -limit, limit ) ) ); // 연결 세력의 바뀐 양은 쓰지 않는다
             }
         }
-        return changed;
+        return static_cast<int32>( MathUtil::clamp<int64>( changed, -MathUtil::kMaxInt32, MathUtil::kMaxInt32 ) );
     }
 
-    // 바뀐 양은 쓰지 않는다. 범위 밖이면 경계에서 멈춘다
     void ReputationState::setValue( const hashed_string& factionID, int32 value )
     {
-        (void)applyDelta( factionID, value - getValue( factionID ) ); // 바뀐 양은 쓰지 않는다. 범위 밖이면 경계에서 멈춘다
+        (void)applyDelta( factionID, static_cast<int64>( value ) - getValue( factionID ) ); // 바뀐 양은 쓰지 않는다. 범위 밖이면 경계에서 멈춘다
     }
 
     void ReputationState::advanceDay()
@@ -170,10 +173,9 @@ namespace sw
         {
             if ( faction._dailyDecay <= 0 )
                 continue;
-            const int32 value = getValue( faction._id );
-            const int32 gap   = faction._startValue - value;
+            const int64 gap = static_cast<int64>( faction._startValue ) - getValue( faction._id );
             if ( gap != 0 )
-                (void)applyDelta( faction._id, MathUtil::clamp( gap, -faction._dailyDecay, faction._dailyDecay ) ); // 바뀐 양은 쓰지 않는다
+                (void)applyDelta( faction._id, MathUtil::clamp<int64>( gap, -faction._dailyDecay, faction._dailyDecay ) ); // 바뀐 양은 쓰지 않는다
         }
     }
 

@@ -181,7 +181,8 @@ namespace sw
         using Entry = ReputationEntry;
 
         Entry& acquireEntry( const hashed_string& factionID );
-        int32  applyDelta( const hashed_string& factionID, int32 delta );
+        /** @brief 값에 @p delta 를 더해 범위로 자르고 실제로 바뀐 양을 돌려줍니다. 64 비트로 셈해 int32 끝값의 변화도 넘치지 않는다. */
+        int64 applyDelta( const hashed_string& factionID, int64 delta );
         /** @brief `getTierIndex` 의 계산입니다. 값 이하인 마지막 단계를 고르고, 그런 단계가 없으면 0(가장 낮은 단계)이며, 단계가 아예 없으면 없음입니다. */
         static optional<int32> computeTierIndex( const FactionDef* pFaction, int32 value );
 
