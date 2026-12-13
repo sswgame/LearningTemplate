@@ -320,6 +320,21 @@ namespace sw
             return event;
         }
 
+        /**
+         * @brief 글 이벤트(`TextInput` · `TextComposition`)의 글입니다. 칸 안의 첫 NUL 까지입니다.
+         * @details 칸을 C 문자열로 읽지 않는다. 바깥 파일(입력 리플레이)에서 바이트 그대로 읽은 이벤트는 NUL 이 없을 수 있어 칸 끝에서 멈춘다.
+         */
+        [[nodiscard]] string_view getText() const
+        {
+            const utf8* pText  = _payload._textData._arrUTF8;
+            size_t      length = 0;
+            while ( length < constant::buffer::kMax32 && pText[length] != '\0' )
+            {
+                ++length;
+            }
+            return string_view{ pText, length };
+        }
+
     private:
         /**
          * @brief 글자를 페이로드에 담습니다. 넘치면 UTF-8 글자 경계에서 자릅니다.

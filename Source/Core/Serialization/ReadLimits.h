@@ -30,9 +30,23 @@ namespace sw
          * @details 문서를 재귀로 도는 코드(합치기 · 되살리기 · 직렬화 · 상속 합치기)가 모드 글 하나에 C 스택을 다 쓰지 않게 막는다. 자산마다 더 좁은 상한은 그 주인 형식의 `depthOnly` 값이다.
          */
         static constexpr uint32 kMaxDocumentDepth = 256;
+        /**
+         * @brief XML · JSON 문서 입구가 받는 글 바이트 수입니다. 가장 큰 데이터 파일(Config 1.26 MB, Content 0.71 MB)의 약 50 배다.
+         * @details 파서가 나무를 짓기 전에 거른다. 모드나 소켓으로 받은 글 하나가 메모리를 다 쓰지 못하게 한다. pugixml 은 나무를 다 지은 뒤에 노드를 세므로
+         *          XML 의 최대 메모리는 이 상한이 묶는다.
+         */
+        static constexpr uint64 kMaxDocumentByteCount = uint64{ 64 } << 20;
+        /**
+         * @brief XML · JSON 문서 하나가 담는 노드 수입니다. XML 은 원소와 속성을 더하고, JSON 은 값(객체 · 배열 · 원소)을 센다.
+         * @details 가장 큰 데이터 파일(XML 원소 8012 + 속성 20045, JSON 값 8668)의 약 37 배다. 실제 문서는 노드 하나가 약 25 B 라 이 상한이 바이트 상한보다
+         *          먼저 걸린다(약 25 MB). 행 하나가 노드 5 개인 생성 목록이면 약 20 만 행이다. 더 큰 목록은 팩 청크처럼 파일을 나눈다.
+         */
+        static constexpr uint64 kMaxDocumentNodeCount = uint64{ 1 } << 20;
 
         /** @brief 중첩 깊이 @p maxDepth 만 묶는 입구의 상한입니다. 개수 · 바이트 칸은 0 이라 그 판정을 물으면 거절한다. */
         [[nodiscard]] static constexpr ReadLimits depthOnly( uint32 maxDepth ) noexcept { return ReadLimits{ 0, 0, maxDepth }; }
+        /** @brief XML · JSON 문서 입구의 상한입니다(`kMaxDocumentNodeCount` · `kMaxDocumentByteCount` · `kMaxDocumentDepth`). */
+        [[nodiscard]] static constexpr ReadLimits forDocument() noexcept { return ReadLimits{ kMaxDocumentNodeCount, kMaxDocumentByteCount, kMaxDocumentDepth }; }
 
         /** @brief 선언 개수가 상한 안이고, 원소 하나가 적어도 @p minElementSize 를 차지할 때 남은 @p availableSize 에 담기면 true 입니다. 할당은 이 답을 본 뒤에 한다. */
         [[nodiscard]] constexpr bool allowsCount( uint64 declaredCount, uint64 minElementSize, uint64 availableSize ) const noexcept

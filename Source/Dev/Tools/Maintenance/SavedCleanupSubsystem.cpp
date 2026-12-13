@@ -41,7 +41,10 @@ namespace sw
                 return FileUtil::isPathUnderFolder( saved, joined ) ? optional<AbsolutePath>{ joined } : nullopt;
             }
 
-            /** @brief @p folder 바로 아래 항목을 새것부터 줄 세웁니다. */
+            /**
+             * @brief @p folder 바로 아래 항목을 새것부터 줄 세웁니다.
+             * @details 쓰기 시각을 못 읽은 항목은 넣지 않는다(옮기지도 지우지도 않는다). 0 으로 두면 가장 오래된 것이 되어 `_minAgeSeconds` 를 건너뛰고 바로 버려진다.
+             */
             static vector<Entry> listNewestFirst( const AbsolutePath& folder )
             {
                 vector<Entry> listEntry;
@@ -51,7 +54,9 @@ namespace sw
                     item._path    = entry.makePath();
                     item._bFolder = entry._bFolder;
                     FileStat itemStat{};
-                    item._writeTicks = FileUtil::getFileStat( item._path, itemStat, FileStatTarget::FileOrFolder ) ? static_cast<int64>( itemStat._writeTime ) : 0;
+                    if ( FileUtil::getFileStat( item._path, itemStat, FileStatTarget::FileOrFolder ) == false )
+                        return true;
+                    item._writeTicks = static_cast<int64>( itemStat._writeTime );
                     listEntry.push_back( std::move( item ) );
                     return true;
                 } );

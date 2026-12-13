@@ -14,7 +14,7 @@ namespace sw
 {
     uint32 LocalizationCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache, uint32& outFailedCount )
     {
-        const CookJobDesc    desc = CookJobDesc::make( "Localization", 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
+        const CookJobDesc    desc = CookJobDesc::make( CookerID::Localization, 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
         const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& normalized = source.getPath();

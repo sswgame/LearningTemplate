@@ -14,6 +14,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
@@ -69,7 +70,7 @@ namespace sw::editor
     {
         const cgltf_options params = makeParams();
         cgltf_data*         pData  = nullptr;
-        if ( cgltf_parse( &params, listByte.data(), listByte.size(), &pData ) != cgltf_result_success )
+        if ( ModelImportGeometry::parseDocument( params, listByte, sourcePath.str(), pData ) != cgltf_result_success )
         {
             cgltf_free( pData );
             return hash; // 깨진 원본은 임포트가 오류로 알린다

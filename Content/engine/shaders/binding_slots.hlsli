@@ -64,7 +64,7 @@
 //   FrameCB b4: 프레임마다 한 번 올린다(키 라이트 · 하늘 · 안개 · 전역 머티리얼 값). 모든 뷰 · 패스가 같은 슬롯을 건다.
 //   ViewCB  b3: 뷰마다 한 번 올린다(뷰-투영 · 지터 · 방향광 캐스케이드 · 카메라 후처리). 그 뷰의 패스가 같은 슬롯을 건다.
 //   PassCB  b0: 패스마다 올린다(패스 플래그 · 엔진 텍스처 번호 · 구조 버퍼 수 · 풀스크린 패스 칸). 드로우마다 바뀌는 값은 루트 상수 · 인스턴스 버퍼에 있다.
-// 칸이 어느 버퍼에 드는지는 binding.hlsli 의 선언 자리가 정하고, C++ 표(PassConstantInfo::getBuffer)와 굽기 검사가 대조한다.
+// 칸이 어느 버퍼에 드는지는 binding.hlsli 의 선언 자리가 정하고, C++ 표(EngineConstantInfo::getBuffer)와 굽기 검사가 대조한다.
 #define SW_SLOT_PASS_CB     0
 #define SW_SLOT_MATERIAL_CB 1
 #define SW_SLOT_VIEW_CB     3
@@ -418,7 +418,7 @@
 
 // ------------------------------------------------------------------------------
 // 9) 패스 플래그 — PassCB 의 `g_Flags` 비트. 뷰마다 다른 값이라(다중 뷰: CCTV 는 후처리를 끈다) 셰이더 퍼뮤테이션이 아니라 상수로 싣는다.
-//    C++(FrameRenderer::updatePassConstants)와 셰이더가 같은 비트를 본다.
+//    C++(FrameRenderer::updateEngineConstants)와 셰이더가 같은 비트를 본다.
 // ------------------------------------------------------------------------------
 #define SW_PASS_FLAG_NATIVE_BINDLESS 1  // 네이티브 bindless(DX12 · Vulkan) — 텍스처 배열을 인덱스로 읽는다
 #define SW_PASS_FLAG_SKIP_POST       2  // 이 뷰는 후처리를 끈다 — post_chain 이 블룸 · 외곽선 · 톤맵을 건너뛰고 원본을 낸다

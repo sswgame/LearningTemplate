@@ -378,7 +378,9 @@ namespace sw
         for ( size_t index = 0; index < listNode.size(); ++index )
         {
             VisualLogEntry entry;
-            if ( readEntry( listNode.at( index ), entry ) == false )
+            // 질의(`collect` 의 lower_bound · `findFrameRange`)는 기록이 프레임 순이고 다음에 적을 프레임(`frame`)을 넘지 않는다고 본다. 손으로 고친 파일은 그 순서를 지키지 않을 수 있다.
+            const bool bEntryRead = readEntry( listNode.at( index ), entry ) && entry._frame <= frame && ( listLoaded.empty() || listLoaded.back()._frame <= entry._frame );
+            if ( bEntryRead == false )
             {
                 SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogEntryBroken", "Visual log '%#': entry %# is broken", diskPath.str(), static_cast<uint32>( index ) );
                 return false;

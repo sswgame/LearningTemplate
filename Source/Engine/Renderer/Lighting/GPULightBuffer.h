@@ -112,7 +112,7 @@ namespace sw
         [[nodiscard]] uint32 appendReflectionProbe( uint64 componentID, uint32 revision, const ReflectionProbeAsset& data );
         /**
          * @brief 스카이 라이트의 자리를 잡습니다 — 거칠기 단계의 옥타헤드럴 텍셀(반사 프로브와 같은 차례) 뒤에 SH9 원소 `kLightProbeFloat4Count` 개가 붙는다.
-         * @details 스카이 라이트는 라이트 목록의 원소가 아니다(씬에 하나, 위치가 없다) — 자리는 `getSkyLight` 가 패스 상수 모양으로 준다. 열쇠는 `SkyLightData::_revision` 이다.
+         * @details 스카이 라이트는 라이트 목록의 원소가 아니다(씬에 하나, 위치가 없다) — 자리는 `getSkyLight` 가 엔진 상수 모양으로 준다. 열쇠는 `SkyLightData::_revision` 이다.
          */
         void appendSkyLight( const SkyLightData& data );
         /**

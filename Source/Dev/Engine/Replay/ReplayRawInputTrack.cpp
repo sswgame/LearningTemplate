@@ -2,6 +2,7 @@
 
 #include "Dev/Engine/Replay/ReplayRawInputTrack.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -61,6 +62,49 @@ namespace sw
                         return false;
                 }
                 return true;
+            }
+
+            /**
+             * @brief 파일에서 바이트 그대로 읽은 이벤트를 장치에 넣어도 되는지 봅니다.
+             * @details 실수 칸의 NaN · 무한대는 장치 상태(패드 축 · 휠 · 원시 이동)를 거쳐 게임플레이로 번진다. 글 칸에 NUL 이 없으면 녹화기(`makeTextInput`)가 쓴 것이 아니다.
+             */
+            static bool isPlayableEvent( const RawInputEvent& event )
+            {
+                if ( MathUtil::isFinite( event._frameFraction ) == false )
+                    return false;
+                switch ( event._type )
+                {
+                    case RawInputEventKind::MouseWheel:
+                    case RawInputEventKind::MouseWheelHorizontal:
+                        return MathUtil::isFinite( event._payload._mouseData._wheelDelta );
+                    case RawInputEventKind::MouseRawDelta:
+                        return MathUtil::isFinite( event._payload._mouseData._rawDelta._x ) && MathUtil::isFinite( event._payload._mouseData._rawDelta._y );
+                    case RawInputEventKind::GamepadAxis:
+                        return MathUtil::isFinite( event._payload._gamepadData._axisValue );
+                    case RawInputEventKind::TextInput:
+                    case RawInputEventKind::TextComposition:
+                        return event.getText().size() <= RawInputEvent::kMaxTextBytes;
+                    // 실수 · 글 칸이 없는 종류다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. 새 종류는 여기서 컴파일이 멈춘다(`default` 없음).
+                    case RawInputEventKind::None:
+                    case RawInputEventKind::KeyDown:
+                    case RawInputEventKind::KeyUp:
+                    case RawInputEventKind::MouseMove:
+                    case RawInputEventKind::MouseButtonDown:
+                    case RawInputEventKind::MouseButtonUp:
+                    case RawInputEventKind::MouseDoubleClick:
+                    case RawInputEventKind::GamepadButtonDown:
+                    case RawInputEventKind::GamepadButtonUp:
+                    case RawInputEventKind::GamepadConnectionChanged:
+                    case RawInputEventKind::FocusGained:
+                    case RawInputEventKind::FocusLost:
+                    case RawInputEventKind::PointerEntered:
+                    case RawInputEventKind::PointerLeft:
+                    case RawInputEventKind::TouchDown:
+                    case RawInputEventKind::TouchMove:
+                    case RawInputEventKind::TouchUp:
+                        return true;
+                }
+                return false; // 파일의 종류 바이트가 열거 밖이다
             }
         };
         static_assert( ReplayRawInputTrackInternal::matchesRecordedLayout(), "raw input chunk layout changed: bump the ReplayFile version" );
@@ -171,8 +215,9 @@ namespace sw
             ReplayRawInputFrame frame{};
             frame._deltaTime        = reader.readFloat32();
             const uint32 eventCount = reader.readUint32();
-            const bool   bRead      = chunk._tick == listFrame.size() && reader.hasFailed() == false && reader.readPodList( frame._listRawEvent, eventCount ) &&
-                               reader.getRemainingByteCount() == 0;
+            const bool   bRead      = chunk._tick == listFrame.size() && reader.hasFailed() == false && frame._deltaTime >= 0.0f &&
+                               reader.readPodList( frame._listRawEvent, eventCount ) && reader.getRemainingByteCount() == 0 &&
+                               VectorUtil::allOf( frame._listRawEvent, &ReplayRawInputTrackInternal::isPlayableEvent );
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "Replay.RawInputChunkBroken", "Replay '%#': raw input chunk of frame %# is broken (expected frame %#)", sourceName, chunk._tick, static_cast<uint32>( listFrame.size() ) );

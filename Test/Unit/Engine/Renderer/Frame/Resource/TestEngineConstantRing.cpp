@@ -1,10 +1,10 @@
 /**
- * @file TestPassConstantRing.cpp
+ * @file TestEngineConstantRing.cpp
  * @brief 뷰 · 프레임마다 한 번 올리는 상수 버퍼(ViewCB · FrameCB)의 슬롯 표(`SharedConstantBufferTable`)입니다 — 뷰마다 제 슬롯을 받고, 한 뷰의 패스들은 슬롯 하나를 나눠 쓰는가.
  */
 #include "pch.h"
 
-#include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantRing.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
@@ -13,7 +13,7 @@ using namespace sw;
 
 namespace
 {
-    struct PassConstantRingTestUtil
+    struct EngineConstantRingTestUtil
     {
         /** @brief 슬롯을 잡았다고 치는 만들기입니다. 부를 때마다 @p inoutNext 번 슬롯을 내고 @p inoutMakeCount 를 셉니다. */
         static SharedConstantBufferTable::Entry find( SharedConstantBufferTable& table, uint64 layoutHash, uint32& inoutNext, uint32& inoutMakeCount )
@@ -30,15 +30,15 @@ namespace
 } // namespace
 
 /**
- * @brief [PassConstantRingTest] 뷰가 둘인 프레임(CCTV 렌더 텍스처 뒤 주 시점): 두 뷰는 서로 다른 ViewCB 슬롯을 받고, 한 뷰 안의 패스들은 같은 슬롯을 다시 쓴다. FrameCB 는 프레임 내내 하나다
+ * @brief [EngineConstantRingTest] 뷰가 둘인 프레임(CCTV 렌더 텍스처 뒤 주 시점): 두 뷰는 서로 다른 ViewCB 슬롯을 받고, 한 뷰 안의 패스들은 같은 슬롯을 다시 쓴다. FrameCB 는 프레임 내내 하나다
  * @details 변이: `beginView` 가 뷰 표를 비우지 않으면 주 시점이 CCTV 의 뷰-투영으로 그려져 둘째 단언이, 표가 칸을 남기지 않으면 패스마다 슬롯을 새로 잡아 첫 단언이 진다.
  */
-SW_TEST_CASE( PassConstantRingTest, EachViewGetsItsOwnViewConstantBuffer )
+SW_TEST_CASE( EngineConstantRingTest, EachViewGetsItsOwnViewConstantBuffer )
 {
-    using Util                    = PassConstantRingTestUtil;
-    constexpr uint64 kViewLayout  = 0x1234u;
-    constexpr uint64 kFrameLayout = 0x5678u;
-    PassConstantRing ring;
+    using Util                      = EngineConstantRingTestUtil;
+    constexpr uint64   kViewLayout  = 0x1234u;
+    constexpr uint64   kFrameLayout = 0x5678u;
+    EngineConstantRing ring;
     ring.beginFrame();
     uint32 next      = 10;
     uint32 makeCount = 0;
@@ -71,11 +71,11 @@ SW_TEST_CASE( PassConstantRingTest, EachViewGetsItsOwnViewConstantBuffer )
 }
 
 /**
- * @brief [PassConstantRingTest] 슬롯을 못 잡은 만들기(링 고갈)는 표에 남지 않는다 — 다음 패스가 다시 잡아 본다. 배치가 다르면 칸이 따로다
+ * @brief [EngineConstantRingTest] 슬롯을 못 잡은 만들기(링 고갈)는 표에 남지 않는다 — 다음 패스가 다시 잡아 본다. 배치가 다르면 칸이 따로다
  */
-SW_TEST_CASE( PassConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSeparate )
+SW_TEST_CASE( EngineConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSeparate )
 {
-    PassConstantRing ring;
+    EngineConstantRing ring;
     ring.beginFrame();
     SharedConstantBufferTable& table = ring.getViewTable();
 
@@ -84,58 +84,58 @@ SW_TEST_CASE( PassConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSepara
     SW_EXPECT_TRUE( failed._index == kInvalidDescriptorIndex );
     uint32                                 next      = 3;
     uint32                                 makeCount = 0;
-    const SharedConstantBufferTable::Entry retried   = PassConstantRingTestUtil::find( table, 1u, next, makeCount );
+    const SharedConstantBufferTable::Entry retried   = EngineConstantRingTestUtil::find( table, 1u, next, makeCount );
     SW_EXPECT_EQUAL( 1u, makeCount );
     SW_EXPECT_TRUE( retried._index != kInvalidDescriptorIndex );
 
-    const SharedConstantBufferTable::Entry otherLayout = PassConstantRingTestUtil::find( table, 2u, next, makeCount );
+    const SharedConstantBufferTable::Entry otherLayout = EngineConstantRingTestUtil::find( table, 2u, next, makeCount );
     SW_EXPECT_EQUAL( 2u, makeCount );
     SW_EXPECT_TRUE( otherLayout._index != retried._index );
 }
 
 /**
- * @brief [PassConstantRingTest] 슬롯은 덩어리 버퍼를 자른 구간이다: 한 덩어리의 슬롯은 같은 버퍼 · 256 B 정렬 오프셋 · 서로 다른 디스크립터를 갖고, 칸이 모자라면 덩어리 단위로 늘며 상한 없이 늘어난다
+ * @brief [EngineConstantRingTest] 슬롯은 덩어리 버퍼를 자른 구간이다: 한 덩어리의 슬롯은 같은 버퍼 · 256 B 정렬 오프셋 · 서로 다른 디스크립터를 갖고, 칸이 모자라면 덩어리 단위로 늘며 상한 없이 늘어난다
  * @details 변이: 슬롯마다 버퍼를 만들면 첫 단언이, 오프셋을 칸 크기로 늘리지 않으면 둘째 단언이, 늘리기가 덩어리를 붙이지 않으면 셋째 단언이 진다.
  */
-SW_TEST_CASE( PassConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
+SW_TEST_CASE( EngineConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
 {
     test::FakeRHIDevice device;
-    PassConstantRing    ring;
+    EngineConstantRing  ring;
     SW_REQUIRE_TRUE( ring.initialize( &device ) );
-    SW_EXPECT_EQUAL( PassConstantRing::kInitialSlotCount, ring.getSlotCount() );
+    SW_EXPECT_EQUAL( EngineConstantRing::kInitialSlotCount, ring.getSlotCount() );
     ring.beginFrame();
 
-    const PassConstantRing::Slot first  = ring.acquire();
-    const PassConstantRing::Slot second = ring.acquire();
+    const EngineConstantRing::Slot first  = ring.acquire();
+    const EngineConstantRing::Slot second = ring.acquire();
     SW_EXPECT_TRUE( first._range._buffer == second._range._buffer );
-    SW_EXPECT_EQUAL( first._range._offset + PassConstantRing::kSlotBytes, second._range._offset );
+    SW_EXPECT_EQUAL( first._range._offset + EngineConstantRing::kSlotBytes, second._range._offset );
     SW_EXPECT_EQUAL( 0u, second._range._offset % constant::render::kConstantBufferAlignment );
-    SW_EXPECT_EQUAL( PassConstantRing::kSlotBytes, second._range._size );
+    SW_EXPECT_EQUAL( EngineConstantRing::kSlotBytes, second._range._size );
     SW_EXPECT_TRUE( first._index != second._index );
 
     // 4096 칸 상한이 없다 — 덩어리를 붙여 그 위로 는다
     const uint32 needed = 4096u + 1u;
     ring.ensureCapacity( &device, needed );
     const uint32 grown = ring.getSlotCount();
-    SW_EXPECT_TRUE( grown >= needed && grown % PassConstantRing::kSlotsPerChunk == 0 );
+    SW_EXPECT_TRUE( grown >= needed && grown % EngineConstantRing::kSlotsPerChunk == 0 );
     ring.release( &device );
     SW_EXPECT_EQUAL( 0u, ring.getSlotCount() );
 }
 
 /**
- * @brief [PassConstantRingTest] 링은 고갈되지 않는다: 직렬 기록에서 몫을 넘긴 슬롯은 덩어리를 붙여 새 칸으로 주고(앞 슬롯을 나눠 주지 않는다), 다음 프레임 예약은 잰 최고 수위의 두 배를 붙인다
+ * @brief [EngineConstantRingTest] 링은 고갈되지 않는다: 직렬 기록에서 몫을 넘긴 슬롯은 덩어리를 붙여 새 칸으로 주고(앞 슬롯을 나눠 주지 않는다), 다음 프레임 예약은 잰 최고 수위의 두 배를 붙인다
  * @details 변이: 몫을 넘긴 `acquire` 가 앞 칸을 다시 주면 칸이 겹쳐 첫 단언이, 예약이 최고 수위를 보지 않으면 둘째 단언이, 첫 프레임을 잰 것으로 치면 셋째 단언이 진다.
  */
-SW_TEST_CASE( PassConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping )
+SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping )
 {
     test::FakeRHIDevice device;
-    PassConstantRing    ring;
+    EngineConstantRing  ring;
     SW_REQUIRE_TRUE( ring.initialize( &device ) );
     SW_EXPECT_FALSE( ring.hasMeasuredFrame() ); // 잰 프레임이 없으면 병렬로 기록하지 않는다
     ring.beginFrame();
 
     // 첫 프레임: 처음 몫(64 칸)의 세 배를 받는다 — 칸마다 서로 다른 디스크립터 · 구간이다
-    const uint32              requestCount = PassConstantRing::kInitialSlotCount * 3u;
+    const uint32              requestCount = EngineConstantRing::kInitialSlotCount * 3u;
     vector<RHIBufferSRVIndex> listIndex;
     listIndex.reserve( requestCount );
     for ( uint32 index = 0; index < requestCount; ++index )

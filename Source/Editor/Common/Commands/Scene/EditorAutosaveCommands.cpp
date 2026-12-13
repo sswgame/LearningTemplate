@@ -170,10 +170,12 @@ namespace sw::editor
                     }
                     else if ( entry._sourceID.empty() == false ) // 새 씬(원본 없음)은 견줄 원본이 없다 — 프로젝트만 본다
                     {
-                        const uint64 currentHash = EditorAutosaveCommands::computeSourceHash( entry._sourceID );
-                        if ( currentHash == 0 )
+                        const expected<uint64> currentHash = EditorAutosaveCommands::computeSourceHash( entry._sourceID );
+                        if ( currentHash.has_value() == false )
+                            entry._refusal = "the original scene could not be read";
+                        else if ( *currentHash == 0 )
                             entry._refusal = "the original scene is gone";
-                        else if ( currentHash != entry._sourceContentHash )
+                        else if ( *currentHash != entry._sourceContentHash )
                             entry._refusal = "the original scene changed after this copy";
                     }
                     outListEntry.push_back( std::move( entry ) );
@@ -254,11 +256,12 @@ namespace sw::editor
                 State& state = getState();
                 if ( state._sessionFolder.empty() )
                     return false; // 세션을 열지 못했다(이유는 beginSession 이 남겼다)
-                const bool         bUntitled         = sourceID.empty();
-                const string       slotName          = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
-                const AbsolutePath slotFolder        = state._sessionFolder.join( slotName );
-                const uint64       sourceHash        = bUntitled ? 0 : EditorAutosaveCommands::computeSourceHash( sourceID ); // 새 씬은 견줄 원본이 없다(메타 sourceHash=0)
-                const bool         bSourceUnreadable = bUntitled == false && sourceHash == 0;
+                const bool             bUntitled  = sourceID.empty();
+                const string           slotName   = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
+                const AbsolutePath     slotFolder = state._sessionFolder.join( slotName );
+                const expected<uint64> sourceHash = bUntitled ? expected<uint64>{ uint64{ 0 } } : EditorAutosaveCommands::computeSourceHash( sourceID ); // 새 씬은 견줄 원본이 없다(메타 sourceHash=0)
+                // 읽지 못했거나 사라진 원본은 견줄 기준이 없다 — 0 을 적으면 복구가 그 사본을 새 씬처럼 원본 위에 연다.
+                const bool bSourceUnreadable = sourceHash.has_value() == false || ( bUntitled == false && *sourceHash == 0 );
                 if ( bSourceUnreadable || FileUtil::ensureFolderExists( slotFolder ).has_value() == false )
                     return false;
                 vector<uint32> listGeneration;
@@ -271,7 +274,7 @@ namespace sw::editor
                     return false;
                 }
                 StringBuilder<constant::buffer::kMax256> metaBuilder;
-                metaBuilder.appendFormat( "source=%#\nproject=%#\nsaved=%#\nsourceHash=%#\n", AssetIndex::makeIndexedReferenceText( sourceID ), ProcessRoots::get()._project.str(), FileUtil::getCurrentFileWriteTime(), sourceHash );
+                metaBuilder.appendFormat( "source=%#\nproject=%#\nsaved=%#\nsourceHash=%#\n", AssetIndex::makeIndexedReferenceText( sourceID ), ProcessRoots::get()._project.str(), FileUtil::getCurrentFileWriteTime(), *sourceHash );
                 const string meta{ metaBuilder.view() };
                 if ( FileUtil::writeFile( makeMetaPath( slotFolder, generation ), meta ).has_value() == false )
                 {
@@ -851,20 +854,21 @@ namespace sw::editor
         return string();
     }
 
-    uint64 EditorAutosaveCommands::computeSourceHash( string_view sourceID )
+    expected<uint64> EditorAutosaveCommands::computeSourceHash( string_view sourceID )
     {
         const optional<DiskPath> sourcePath = editor::getSubsystem<AssetPaths>().toDiskPath( sourceID );
-        const expected<uint64>   hash       = sourcePath.has_value() ? ContentHash::computeFile( *sourcePath ) : expected<uint64>{ uint64{ 0 } };
-        // shortcut: 읽지 못한 원본도 0(없음)이다 — 복구는 기록한 해시와 달라 "원본이 바뀌었다" 로 묻는다. 없던 원본이 읽지 못하게 생긴 경우만 같은 값이 된다.
-        return hash.has_value() ? *hash : 0;
+        if ( sourcePath.has_value() == false || FileUtil::isRegularFile( *sourcePath ) == false )
+            return uint64{ 0 };
+        return ContentHash::computeFile( *sourcePath );
     }
 
-    uint64 EditorAutosaveCommands::computeDocumentSourceHash( const EditorDocumentAutosaveEntry& entry )
+    expected<uint64> EditorAutosaveCommands::computeDocumentSourceHash( const EditorDocumentAutosaveEntry& entry )
     {
         if ( entry._panelID.empty() )
             return computeSourceHash( entry._documentPath );
         const optional<AbsolutePath> filePath = EditorDocumentAutosaveEntry::resolveFileID( entry._documentPath );
-        const expected<uint64>       hash     = filePath.has_value() ? ContentHash::computeFile( *filePath ) : expected<uint64>{ uint64{ 0 } };
-        return hash.has_value() ? *hash : 0; // `computeSourceHash` 와 같은 규칙
+        if ( filePath.has_value() == false || FileUtil::isRegularFile( *filePath ) == false )
+            return uint64{ 0 };
+        return ContentHash::computeFile( *filePath );
     }
 } // namespace sw::editor

@@ -123,6 +123,14 @@ namespace sw::editor
          */
         static uint32 promoteSceneRootsToTopAncestor( vector<uint8>& inoutBytes );
 
+        /**
+         * @brief glTF · GLB 바이트 @p bytes 를 cgltf 로 읽습니다(`cgltf_parse`). glTF 를 읽는 곳은 모두 이것을 지난다.
+         * @return JSON 부분이 문서 입구 상한(`ReadLimits::forDocument` 의 바이트 수 · 토큰 수)을 넘으면 읽지 않고 오류를 남긴 뒤 `cgltf_result_out_of_memory` 입니다.
+         * @details cgltf 는 JSON 토큰 표(토큰 하나 32 B)를 한 번에 잡고 그 수만큼 배열을 짓는다. 할당 없이 세는 jsmn 첫 걸음으로 먼저 거른다.
+         *          가장 큰 저장소 원본(kaykit skeleton_warrior.glb)이 토큰 약 35 만 개라 상한까지 약 3 배가 남는다.
+         */
+        [[nodiscard]] static cgltf_result parseDocument( const cgltf_options& params, const vector<uint8>& bytes, string_view sourcePath, cgltf_data*& pOutData );
+
         /** @brief 규칙에 따라 메시를 옮깁니다. `translation`(원본 공간)을 적용한 다음 `recenter` 를 적용합니다. 경계 상자는 삼각형이 쓰는 정점만으로 측정합니다(엔진 공간). */
         static void applyRule( const ModelImportRule& rule, ModelImportUtil::ImportMesh& inoutMesh );
 

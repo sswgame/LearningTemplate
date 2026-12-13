@@ -45,7 +45,7 @@ namespace sw
         void reportBufferUpdateInsideRenderPass( const utf8* pWhat ) const;
         /** @brief 패스 밖의 일(@p pOperation — 전이 · 복사 · 디스패치 · 새 패스 열기)이 열린 렌더 패스를 닫았음을 알립니다(`IRHICommandContext::endRenderPassBefore`). 그 패스의 남은 드로우는 빠진다. */
         void reportRenderPassInterrupted( const utf8* pOperation ) const;
-        /** @brief 이번 프레임에 이미 쓴 상수 버퍼 구간(@p offset 에서 시작)을 다시 썼음을 알립니다(앞 드로우도 마지막 값을 읽는다 — 드로우마다 다른 값이면 버퍼를 나눈다, `PassConstantRing`). */
+        /** @brief 이번 프레임에 이미 쓴 상수 버퍼 구간(@p offset 에서 시작)을 다시 썼음을 알립니다(앞 드로우도 마지막 값을 읽는다 — 드로우마다 다른 값이면 버퍼를 나눈다, `EngineConstantRing`). */
         void reportConstantBufferRewrite( RHIBufferHandle handle, uint32 offset ) const;
         /**
          * @brief 텍스처를 받는 호출(@p pOperation — 렌더 패스 컬러 타깃 · 전이 · 블릿)이 핸들 0 을 받아 그 일을 버렸음을 알립니다(`IRHICommandContext` 가 판정한다).

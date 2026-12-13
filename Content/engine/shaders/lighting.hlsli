@@ -221,7 +221,7 @@ struct ReflectionProbe
 
 /**
  * @brief 스카이 라이트 — 씬의 하늘을 거칠기 단계마다 거른 환경광(PassCB g_SkyLight, 배치는 binding_slots.hlsli 8 절). 반사 프로브 · 프로브 볼륨이 덮지 않는 곳의 환경광이다.
- * @details 언리얼 Sky Light · 유니티 Environment Reflections / Lighting(Skybox) · Godot Sky 자리. 라이트 원소가 아니라 패스 상수라 라이트 루프 밖(물의 하늘 반사)에서도 읽는다.
+ * @details 언리얼 Sky Light · 유니티 Environment Reflections / Lighting(Skybox) · Godot Sky 자리. 라이트 원소가 아니라 엔진 상수라 라이트 루프 밖(물의 하늘 반사)에서도 읽는다.
  */
 struct SkyLight
 {

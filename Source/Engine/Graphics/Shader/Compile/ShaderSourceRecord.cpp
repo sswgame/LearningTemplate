@@ -15,8 +15,8 @@ namespace sw
         struct ShaderSourceRecordInternal
         {
             static constexpr FormatDesc kFormat{ "SWSR" };
-            /** @brief 입력 하나가 파일에서 차지하는 최소 바이트입니다(종류 1 + 글 길이 둘 8 + 해시 8). */
-            static constexpr size_t kMinInputBytes = 17;
+            /** @brief 입력 하나가 파일에서 차지하는 최소 바이트입니다(종류 1 + 글 길이 둘 8 + 해시 있음 1 + 해시 8). */
+            static constexpr size_t kMinInputBytes = 18;
             /** @brief 동작 하나가 파일에서 차지하는 바이트입니다(키 8 + 해시 8 + 번호 4). */
             static constexpr size_t kEntryBytes = 20;
 
@@ -28,7 +28,11 @@ namespace sw
                 outInput._kind        = static_cast<CookInputKind>( kind );
                 outInput._source      = reader.readString();
                 outInput._extension   = reader.readString();
-                outInput._contentHash = reader.readUint64();
+                const uint8  presence = reader.readUint8(); // 찾지 못한 입력은 해시가 없다 — 해시 0 은 값이라 따로 적는다
+                const uint64 hash     = reader.readUint64();
+                if ( presence > 1 )
+                    return false;
+                outInput._contentHash = presence == 1 ? optional<uint64>{ hash } : optional<uint64>{};
                 return reader.hasFailed() == false;
             }
         };
@@ -82,7 +86,8 @@ namespace sw
                 writer.writeUint8( static_cast<uint8>( input._kind ) );
                 writer.writeString( input._source );
                 writer.writeString( input._extension );
-                writer.writeUint64( input._contentHash );
+                writer.writeUint8( input._contentHash.has_value() ? 1 : 0 );
+                writer.writeUint64( input._contentHash.has_value() ? *input._contentHash : 0 );
             }
         }
         vector<uint64> listActionKey;

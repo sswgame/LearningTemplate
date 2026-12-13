@@ -18,7 +18,7 @@
  *
  * 공중 원근(하늘이 대기 모드인 뷰 — 대기 LUT 의 SkyAerialPerspective): 안개 뒤에 겹친다(applyAerialPerspective). 안개가 없는 뷰도 이 패스가 공중 원근만 그린다(C++ FrameRecorder::executeFogPass).
  *
- * 바인딩 계약: 패스 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 공중 원근 LUT(역할 SkyAerialPerspective, 선택),
+ * 바인딩 계약: 엔진 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 공중 원근 LUT(역할 SkyAerialPerspective, 선택),
  * froxel 누적(역할 FogVolume, 볼륨이 켜진 뷰만 걸린다).
  */
 #include "binding.hlsli"

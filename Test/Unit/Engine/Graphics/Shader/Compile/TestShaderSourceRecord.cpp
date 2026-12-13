@@ -44,6 +44,33 @@ SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
     SW_EXPECT_FALSE( loaded.read( bytes ) );
 }
 
+/** @brief [ShaderSourceRecordTest] 해시 0 인 입력과 찾지 못한 입력(해시 없음)은 쓰고 읽어도 다른 입력이다 */
+SW_TEST_CASE( ShaderSourceRecordTest, ZeroHashIsNotMissing )
+{
+    CookInput missing;
+    missing._kind   = CookInputKind::DiskFile;
+    missing._source = "D:/x/none.hlsli";
+    CookInput zero  = missing;
+    zero._contentHash = uint64( 0 );
+
+    ShaderSourceRecord record;
+    record.add( 1, 100, { missing } );
+    record.add( 2, 200, { zero } );
+    vector<uint8> bytes;
+    record.write( bytes );
+
+    ShaderSourceRecord loaded;
+    SW_REQUIRE_TRUE( loaded.read( bytes ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), loaded.getInputLists().size() );
+    SW_REQUIRE_TRUE( loaded.find( 1 ) != nullptr && loaded.find( 2 ) != nullptr );
+    const vector<CookInput>& listMissing = loaded.getInputLists()[loaded.find( 1 )->_inputListIndex];
+    const vector<CookInput>& listZero    = loaded.getInputLists()[loaded.find( 2 )->_inputListIndex];
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listZero.size() );
+    SW_EXPECT_FALSE( listMissing[0]._contentHash.has_value() );
+    SW_EXPECT_TRUE( listZero[0]._contentHash == uint64( 0 ) );
+}
+
 /** @brief [ShaderSourceRecordTest] 머리(`FormatDesc` 표 · 판)가 틀린 바이트는 본문이 맞아도 읽지 않는다 */
 SW_TEST_CASE( ShaderSourceRecordTest, WrongHeadIsRefused )
 {

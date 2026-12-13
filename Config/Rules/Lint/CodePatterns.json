@@ -395,7 +395,6 @@
     },
     "_domainName": {
         "Source/Engine/Animation/Codec/RawAnimationCodec.h|raw": "애니메이션 코덱 이름이다(임포트 규칙 animationCodec 값). 원본 뿌리 도메인과 같은 낱말일 뿐이다",
-        "Scripts/lint/rules/assets.py|raw": "자체 검사 표본의 animationCodec 값(코덱 이름)이다",
-        "Scripts/refactor/migrate_content_layout.py|raw/": "끝난 일회용 이전 명령이 옛 배치 글(`raw/game/playground/…`)을 그대로 찾는다. 표 이름이 바뀌어도 옛 글은 바뀌지 않는다"
+        "Scripts/lint/rules/assets.py|raw": "자체 검사 표본의 animationCodec 값(코덱 이름)이다"
     }
 }

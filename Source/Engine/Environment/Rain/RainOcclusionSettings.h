@@ -42,7 +42,7 @@ namespace sw
         [[nodiscard]] float3 computeEye( const float3& viewPosition ) const;
         /** @brief @p eye 에서 곧장 내려다본 정사영 뷰-투영입니다. */
         [[nodiscard]] float4x4 computeViewProjection( const float3& eye ) const;
-        /** @brief 패스 상수 `g_RainOcclusionParams`(깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬 1)입니다. */
+        /** @brief 엔진 상수 `g_RainOcclusionParams`(깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬 1)입니다. */
         [[nodiscard]] float4 makeShaderParams() const;
     };
 } // namespace sw

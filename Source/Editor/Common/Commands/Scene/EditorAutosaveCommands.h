@@ -15,6 +15,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
@@ -151,9 +152,12 @@ namespace sw::editor
         static string makeSlotName( string_view sourceID );
         /** @brief 사본 옆 메타 글(`key=value` 줄들)에서 @p key 의 값을 찾습니다. 없으면 빈 글입니다. 씬 사본 · 문서 사본 · 세션 주인 기록이 같은 모양이다. */
         [[nodiscard]] static string findMetaValue( string_view metaText, string_view key );
-        /** @brief 에셋 id @p sourceID 의 원본 파일 내용 해시입니다. 풀지 못하거나 아직 없으면(새 문서) 0 입니다 — 사본을 쓸 때와 복구할 때 같은 규칙으로 견준다. */
-        [[nodiscard]] static uint64 computeSourceHash( string_view sourceID );
-        /** @brief 문서 사본 @p entry 가 가리키는 원본의 내용 해시입니다 — 에셋 문서는 `computeSourceHash`, 상태 문서는 저장할 파일(`EditorDocumentAutosaveEntry::resolveFileID`). */
-        [[nodiscard]] static uint64 computeDocumentSourceHash( const EditorDocumentAutosaveEntry& entry );
+        /**
+         * @brief 에셋 id @p sourceID 의 원본 파일 내용 해시입니다. 풀지 못하거나 아직 없으면(새 문서) 0 입니다 — 사본을 쓸 때와 복구할 때 같은 규칙으로 견준다.
+         * @return 있는 파일을 읽지 못하면 오류입니다. 0 으로 접으면 기록이 0 인 사본(새 문서)이 그 원본 위에 복원된다.
+         */
+        [[nodiscard]] static expected<uint64> computeSourceHash( string_view sourceID );
+        /** @brief 문서 사본 @p entry 가 가리키는 원본의 내용 해시입니다 — 에셋 문서는 `computeSourceHash`, 상태 문서는 저장할 파일(`EditorDocumentAutosaveEntry::resolveFileID`). 규칙은 `computeSourceHash` 와 같다. */
+        [[nodiscard]] static expected<uint64> computeDocumentSourceHash( const EditorDocumentAutosaveEntry& entry );
     };
 } // namespace sw::editor

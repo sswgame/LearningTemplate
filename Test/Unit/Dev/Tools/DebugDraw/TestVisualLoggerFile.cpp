@@ -1,0 +1,44 @@
+// 비주얼 로그 파일(`*.vlog.json`) 읽기: 질의가 기대는 프레임 순서를 지키지 않은 파일은 거절한다.
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Dev/Tools/DebugDraw/VisualLoggerSubsystem.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+/**
+ * @brief [VisualLoggerFileTest] 기록 프레임이 줄거나 파일의 다음 프레임을 넘으면 거절하고 지금 기록을 그대로 둔다. 순서가 맞으면 읽는다
+ * @details 변이: 읽기가 순서를 보지 않으면 `collect` 의 lower_bound 가 정렬되지 않은 범위를 받아 기록을 빠뜨리고, `findFrameRange` 가 앞뒤 프레임을 거꾸로 낸다.
+ */
+SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
+{
+    const auto writeLog = []( const utf8* pName, uint64 headerFrame, uint64 firstFrame, uint64 secondFrame ) -> AbsolutePath
+    {
+        const utf8* const                         pEntry = R"("object": 0, "category": "AI", "shape": "Text", "text": "t", "radius": 0, "position": [0, 0, 0], "extent": [0, 0, 0], "color": [1, 1, 1, 1])";
+        StringBuilder<constant::buffer::kMax1024> text;
+        text.appendFormat( R"({ "version": %#, "frame": %#, "entries": [ { "frame": %#, %# }, { "frame": %#, %# } ] })", VisualLoggerSubsystem::kFileFormat._version, headerFrame, firstFrame, pEntry,
+                           secondFrame, pEntry );
+        const AbsolutePath path = test::makeScratchPath( pName );
+        SW_EXPECT_TRUE( FileUtil::writeFile( path, text.view() ).has_value() );
+        return path;
+    };
+
+    VisualLoggerSubsystem logger;
+    SW_REQUIRE_TRUE( logger.loadFromFile( writeLog( "ordered.vlog.json", 5, 2, 4 ) ) );
+    uint64 firstFrame = 0;
+    uint64 lastFrame  = 0;
+    SW_REQUIRE_TRUE( logger.findFrameRange( firstFrame, lastFrame ) );
+    SW_EXPECT_EQUAL( uint64( 2 ), firstFrame );
+    SW_EXPECT_EQUAL( uint64( 4 ), lastFrame );
+
+    SW_EXPECT_LOG( "VisualLoggerSubsystem.VisualLogEntryBroken" );
+    SW_EXPECT_FALSE( logger.loadFromFile( writeLog( "reversed.vlog.json", 5, 4, 2 ) ) );
+    SW_EXPECT_FALSE( logger.loadFromFile( writeLog( "ahead.vlog.json", 3, 2, 4 ) ) ); // 다음에 적을 프레임보다 뒤다
+    SW_EXPECT_EQUAL( size_t( 2 ), logger.getEntryCount() );
+    SW_REQUIRE_TRUE( logger.findFrameRange( firstFrame, lastFrame ) );
+    SW_EXPECT_EQUAL( uint64( 2 ), firstFrame );
+}

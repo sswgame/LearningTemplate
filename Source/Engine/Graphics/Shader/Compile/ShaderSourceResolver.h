@@ -127,7 +127,7 @@ namespace sw
         struct File
         {
             vector<uint8>       _bytes;
-            optional<CookInput> _input;                 ///< 작업에 적을 입력(없는 후보면 해시 0). 만들지 못했으면 빈 값이고 그 파일은 못 읽은 것이다
+            optional<CookInput> _input;                 ///< 작업에 적을 입력(없는 후보면 해시 없음). 만들지 못했으면 빈 값이고 그 파일은 못 읽은 것이다
             uint8               _bReadable{ SW_FALSE }; ///< 정규 파일이고 바이트를 읽었다
         };
 

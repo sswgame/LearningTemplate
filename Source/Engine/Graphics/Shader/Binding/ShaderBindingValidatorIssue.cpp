@@ -108,15 +108,15 @@ namespace sw
             }
 
             /**
-             * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kPassConstantNames` 의 이름 가운데 `PassConstantInfo::getBuffer` 가 @p buffer 인 것과,
+             * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kEngineConstantNames` 의 이름 가운데 `EngineConstantInfo::getBuffer` 가 @p buffer 인 것과,
              *        바인더가 레지스트리 번호로 채우는 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이 그렇다. 번호는 패스가 등록하므로 번호 칸은 PassCB 에만 둔다.
              */
             static bool isEngineBufferField( string_view name, EngineConstantBuffer buffer )
             {
-                for ( const PassConstant constant : EnumRange<PassConstant>{} )
+                for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
                 {
-                    if ( name == shaderslot::kPassConstantNames[constant] )
-                        return PassConstantInfo::getBuffer( constant ) == buffer;
+                    if ( name == shaderslot::kEngineConstantNames[constant] )
+                        return EngineConstantInfo::getBuffer( constant ) == buffer;
                 }
                 shaderslot::BindlessIndexField indexField{};
                 return buffer == EngineConstantBuffer::Pass && shaderslot::tryParseBindlessIndexField( name, indexField );
@@ -507,14 +507,14 @@ namespace sw
             }
 
             /**
-             * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kPassConstantNames` · `PassConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
+             * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kEngineConstantNames` · `EngineConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
              * @details 바인더는 버퍼에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 이 버퍼에 드는 표의 이름이 모두 필드로 있는지와,
              *          필드마다 C++ 가 이 버퍼의 값으로 채우는지(`isEngineBufferField`)를 함께 본다. 다른 버퍼에 들어야 할 칸이 여기 있으면 그 칸은 뷰 · 프레임마다 한 번
              *          (또는 패스마다) 올라가 C++ 가 쓰는 때와 어긋난다. 풀스크린 패스가 덧붙인 칸(PassCB 만)은 표지 `kPassUserParamsBegin` 의 오프셋부터이고
              *          패스 정의가 이름으로 채우므로 둘째 검사에서 뺀다. D3D 리플렉션은 쓰지 않는 필드도 목록에 남겨 DX11 · DX12 만 본다(SPIR-V 쪽은
              *          컴파일러가 버린 필드가 빠질 수 있다). 멤버 목록이 빈 버퍼(리소스 목록에서만 온 것)는 건너뛴다.
              */
-            void validatePassConstants( const ShaderReflectionData& reflection )
+            void validateEngineConstants( const ShaderReflectionData& reflection )
             {
                 if ( Internal::isSPIRV( _targetFormat ) )
                     return;
@@ -523,11 +523,11 @@ namespace sw
                     EngineConstantBuffer engineBuffer{};
                     if ( buffer._listVariable.empty() || shaderslot::findEngineConstantBuffer( string_view( buffer._name ), engineBuffer ) == false )
                         continue;
-                    for ( const PassConstant constant : EnumRange<PassConstant>{} )
+                    for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
                     {
-                        if ( PassConstantInfo::getBuffer( constant ) != engineBuffer )
+                        if ( EngineConstantInfo::getBuffer( constant ) != engineBuffer )
                             continue;
-                        const string_view name( shaderslot::kPassConstantNames[constant] );
+                        const string_view name( shaderslot::kEngineConstantNames[constant] );
                         bool              bFound = false;
                         for ( const ShaderVariableInfo& variable : buffer._listVariable )
                         {
@@ -540,8 +540,8 @@ namespace sw
                         if ( bFound )
                             continue;
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 PassConstantInfo::getBuffer 가 어긋났다)", buffer._name,
-                                                  shaderslot::kPassConstantNames[constant] );
+                        textBuilder.appendFormat( "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 EngineConstantInfo::getBuffer 가 어긋났다)", buffer._name,
+                                                  shaderslot::kEngineConstantNames[constant] );
                         report( buffer._name, string( textBuilder.view() ) );
                     }
 
@@ -556,7 +556,7 @@ namespace sw
                         if ( variable._offset >= userParamsOffset || Internal::isEngineBufferField( string_view( variable._name ), engineBuffer ) )
                             continue;
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (PassConstant 와 shaderslot::kPassConstantNames 에 더하고 PassConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
+                        textBuilder.appendFormat( "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (EngineConstant 와 shaderslot::kEngineConstantNames 에 더하고 EngineConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
                                                   "풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
                                                   buffer._name, variable._name );
                         report( buffer._name, string( textBuilder.view() ) );
@@ -784,7 +784,7 @@ namespace sw
                     EngineConstantBuffer engineBuffer{};
                     if ( buffer._name == shaderslot::cbname::kRootConstants )
                         validateRootConstantSize( reflection );
-                    else if ( shaderslot::findEngineConstantBuffer( buffer._name, engineBuffer ) == false ) // 엔진 상수 버퍼는 필드 이름으로 대조한다(validatePassConstants)
+                    else if ( shaderslot::findEngineConstantBuffer( buffer._name, engineBuffer ) == false ) // 엔진 상수 버퍼는 필드 이름으로 대조한다(validateEngineConstants)
                         validateGPUStructSize( buffer, "상수 버퍼", true );
                 }
             }
@@ -961,7 +961,7 @@ namespace sw
         checks.validateVertexInputs( reflection );
         checks.validateStructuredElementLayouts( reflection );
         checks.validateGPUStructSizes( reflection );
-        checks.validatePassConstants( reflection );
+        checks.validateEngineConstants( reflection );
         checks.validateStageTextureUnitLimit( listReflected );
         checks.validateStageStorageBufferLimit( listReflected );
         return checks._issueCount;

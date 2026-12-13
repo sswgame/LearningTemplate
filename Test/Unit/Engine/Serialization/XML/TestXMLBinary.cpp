@@ -201,6 +201,72 @@ SW_TEST_CASE( XMLBinaryTest, TooDeepDocumentsAreRefused )
     SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( chain ) ) );
 }
 
+/**
+ * @brief [XMLBinaryTest] 글 문서는 상한 바이트 · 원소와 속성 수까지 받고 넘으면 거절한다. 굽기는 상한을 넘는 나무를 굽지 않고, 쿠킹본 검사는 머리의 개수로 거절한다
+ */
+SW_TEST_CASE( XMLBinaryTest, OversizedDocumentsAreRefused )
+{
+    const auto makeFlat = []( uint64 nodeCount ) // 루트 하나와 속성 하나, 자식 `nodeCount - 2` 개
+    {
+        string text( "<r k=\"v\">" );
+        for ( uint64 index = 2; index < nodeCount; ++index )
+        {
+            text.append( "<a/>" );
+        }
+        text.append( "</r>" );
+        return text;
+    };
+    XMLDocument limit;
+    SW_REQUIRE_TRUE( limit.parse( makeFlat( ReadLimits::kMaxDocumentNodeCount ) ) );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( XMLBinary::encode( limit.getRoot(), bytes ) );
+    SW_EXPECT_TRUE( XMLBinary::validate( viewBytes( bytes ) ) );
+    (void)limit.getRoot().appendChild( "a" );
+    SW_EXPECT_FALSE( XMLBinary::encode( limit.getRoot(), bytes ) ); // 쓴 쿠킹본은 늘 읽힌다
+    SW_EXPECT_TRUE( bytes.empty() );
+
+    SW_EXPECT_LOG( "Xml.TooLarge" );
+    XMLDocument many;
+    SW_EXPECT_FALSE( many.parse( makeFlat( ReadLimits::kMaxDocumentNodeCount + 1 ) ) );
+    SW_EXPECT_FALSE( many.getRoot().isValid() );
+
+    string padded( "<r/>" );
+    padded.append( static_cast<size_t>( ReadLimits::kMaxDocumentByteCount ) - padded.size(), ' ' );
+    XMLDocument big;
+    SW_EXPECT_TRUE( big.parse( padded ) );
+    padded.push_back( ' ' );
+    SW_EXPECT_FALSE( big.parse( padded, "big" ) );
+    SW_EXPECT_TRUE( big.getRoot().isValid() ); // 실패한 다시 읽기는 쓰던 문서를 둔다
+
+    // 원소 하나에 속성 `kMaxDocumentNodeCount` 개를 이은 쿠킹본: 레코드는 모두 맞아 개수 상한만 걸린다.
+    const uint32          attributeCount = static_cast<uint32>( ReadLimits::kMaxDocumentNodeCount );
+    const XMLBinaryHeader header{ XMLBinary::kFormat._tag, XMLBinary::kFormat._version, 1, attributeCount, 2 };
+    const size_t          attributeBase = sizeof( header ) + sizeof( XMLBinaryNode );
+    vector<uint8>         wide( attributeBase + size_t{ attributeCount } * sizeof( XMLBinaryAttribute ) + header._stringBytes, uint8{ 0 } );
+    std::memcpy( wide.data(), &header, sizeof( header ) );
+    const XMLBinaryNode node{ static_cast<uint32>( sizeof( header ) ), 0, 1, 0, XMLBinary::kNone, XMLBinary::kNone };
+    std::memcpy( wide.data() + sizeof( header ), &node, sizeof( node ) );
+    for ( uint32 index = 0; index < attributeCount; ++index )
+    {
+        const size_t             offset = attributeBase + size_t{ index } * sizeof( XMLBinaryAttribute );
+        const XMLBinaryAttribute attribute{ static_cast<uint32>( offset ), 0, 1, index + 1 < attributeCount ? index + 1 : XMLBinary::kNone };
+        std::memcpy( wide.data() + offset, &attribute, sizeof( attribute ) );
+    }
+    wide[wide.size() - 2] = 'r';
+    SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( wide ) ) );
+    // 속성을 하나 덜 이으면 검사를 지난다. 위 거절이 개수 때문임을 보인다.
+    const uint32          fewerCount = attributeCount - 1;
+    const XMLBinaryHeader fewer{ header._magic, header._version, 1, fewerCount, 2 };
+    vector<uint8>         trimmed( attributeBase + size_t{ fewerCount } * sizeof( XMLBinaryAttribute ) + fewer._stringBytes, uint8{ 0 } );
+    std::memcpy( trimmed.data(), wide.data(), trimmed.size() - fewer._stringBytes );
+    std::memcpy( trimmed.data(), &fewer, sizeof( fewer ) );
+    const size_t             lastOffset = attributeBase + size_t{ fewerCount - 1 } * sizeof( XMLBinaryAttribute );
+    const XMLBinaryAttribute last{ static_cast<uint32>( lastOffset ), 0, 1, XMLBinary::kNone };
+    std::memcpy( trimmed.data() + lastOffset, &last, sizeof( last ) );
+    trimmed[trimmed.size() - 2] = 'r';
+    SW_EXPECT_TRUE( XMLBinary::validate( viewBytes( trimmed ) ) );
+}
+
 /** @brief [XMLBinaryTest] 잘린 바이트 · 범위 밖 번호 · 뒤로 도는 번호 · 다른 판은 거절한다 — 하나씩 뒤집은 바이트는 거절되거나 범위 안에서 읽힌다 */
 SW_TEST_CASE( XMLBinaryTest, BrokenBytesAreRefused )
 {

@@ -2,9 +2,11 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
@@ -189,4 +191,30 @@ SW_TEST_CASE( ModelImportPBRTest, MissingImageFileFails )
     SW_EXPECT_FALSE( ModelImportMaterial::readPBRMaterial( *parsed._pData, sourcePath, result ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+/**
+ * @brief [ModelImportPBRTest] glTF 입구(`ModelImportGeometry::parseDocument`)는 JSON 토큰이 문서 상한을 넘으면 cgltf 가 토큰 표를 잡기 전에 거절하고, 상한 안의 같은 꼴은 읽는다
+ */
+SW_TEST_CASE( ModelImportPBRTest, OversizedGltfJSONIsRefused )
+{
+    // extras 배열의 원소 하나가 토큰 하나다. 앞뒤 토큰(루트 · asset · version · extras 키 · 배열)은 열 개 안이다.
+    const auto makeJSON = []( uint64 elementCount )
+    {
+        string json = R"({ "asset": { "version": "2.0" }, "extras": [)";
+        for ( uint64 index = 0; index < elementCount; ++index )
+        {
+            json += index == 0 ? "0" : ",0";
+        }
+        json += "] }";
+        return vector<uint8>( json.begin(), json.end() );
+    };
+    const cgltf_options params = ModelImportUtil::makeParams();
+    ParsedGltf          small;
+    SW_EXPECT_TRUE( ModelImportGeometry::parseDocument( params, makeJSON( 16 ), "small.gltf", small._pData ) == cgltf_result_success );
+
+    ParsedGltf large;
+    SW_EXPECT_LOG( "ModelImportGeometry.GlTFTooLarge" );
+    SW_EXPECT_TRUE( ModelImportGeometry::parseDocument( params, makeJSON( ReadLimits::kMaxDocumentNodeCount ), "large.gltf", large._pData ) == cgltf_result_out_of_memory );
+    SW_EXPECT_TRUE( large._pData == nullptr );
 }

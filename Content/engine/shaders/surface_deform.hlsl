@@ -2,7 +2,7 @@
  * surface_deform.hlsl — 표면 변형 층을 읽는 지면. 발자국 · 끌린 자국 · 바퀴 자국 · 파묻힘 테두리 · 깔때기가
  * 정점을 내리고(월드 위치 오프셋) 법선을 기울인다. 충돌 · 내비는 그대로다 — 보이는 것만 꺼진다.
  *
- * 층(텍스처 · 창)은 머티리얼 칸이 아니라 패스가 거는 값이다(surface_deform_layer.hlsli — 엔진 텍스처 칸 SurfaceDeform · 패스 상수 g_SurfaceDeformParams).
+ * 층(텍스처 · 창)은 머티리얼 칸이 아니라 패스가 거는 값이다(surface_deform_layer.hlsli — 엔진 텍스처 칸 SurfaceDeform · 엔진 상수 g_SurfaceDeformParams).
  * 지형(terrain.hlsl)도 같은 층을 읽는다.
  *
  * 머티리얼 셰이더 뼈대(material_shader.hlsli · material_shader_main.hlsli)의 사용자다. 머티리얼은 **정점 셰이더만** 읽는다 —

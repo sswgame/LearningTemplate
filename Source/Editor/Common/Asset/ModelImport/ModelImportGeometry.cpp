@@ -13,6 +13,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
@@ -23,6 +24,11 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include <meshoptimizer.h>
+
+// 구현은 이 TU 한 곳에서 펼친다. `parseDocument` 가 cgltf 안의 jsmn 으로 토큰을 먼저 센다.
+#define CGLTF_IMPLEMENTATION
+#include <cgltf.h>
+#undef CGLTF_IMPLEMENTATION // cgltf 의 구현 절에는 포함 가드가 없다. 유니티 묶음의 뒤 TU(ModelImportUtil · ModelImporter)가 cgltf.h 를 다시 읽어도 구현을 또 펼치지 않게 한다
 
 namespace sw::editor
 {
@@ -480,6 +486,33 @@ namespace sw::editor
         vector<uint8> rewrittenBytes = Internal::rewriteBytes( inoutBytes, span, *rewrittenJSON );
         inoutBytes.swap( rewrittenBytes );
         return promotedCount;
+    }
+
+    cgltf_result ModelImportGeometry::parseDocument( const cgltf_options& params, const vector<uint8>& bytes, string_view sourcePath, cgltf_data*& pOutData )
+    {
+        pOutData = nullptr;
+        ModelImportGeometryInternal::GltfJSONSpan span{};
+        if ( ModelImportGeometryInternal::findJSONSpan( bytes, span ) )
+        {
+            constexpr ReadLimits kLimits      = ReadLimits::forDocument();
+            const bool           bBytesWithin = kLimits.allowsByteCount( span._jsonSize );
+            int                  tokenCount   = 0; // 음수(깨진 JSON)는 cgltf 가 알린다
+            if ( bBytesWithin )
+            {
+                jsmn_parser counter;
+                jsmn_init( &counter );
+                tokenCount = jsmn_parse( &counter, reinterpret_cast<const char*>( bytes.data() ) + span._jsonOffset, span._jsonSize, nullptr, 0 );
+            }
+            const bool bTokensWithin = tokenCount <= 0 || kLimits.allowsCounted( static_cast<uint64>( tokenCount ) );
+            if ( bBytesWithin == false || bTokensWithin == false )
+            {
+                SW_LOG_ERROR_ID( "ModelImportGeometry.GlTFTooLarge", "glTF '%#': JSON 이 문서 상한(%# 바이트 · 토큰 %# 개)을 넘는다(%# 바이트 · 토큰 %# 개)", sourcePath, ReadLimits::kMaxDocumentByteCount,
+                                 ReadLimits::kMaxDocumentNodeCount, static_cast<uint64>( span._jsonSize ), tokenCount );
+                return cgltf_result_out_of_memory;
+            }
+        }
+        // JSON 자리를 찾지 못한 GLB 머리는 cgltf 가 알린다.
+        return cgltf_parse( &params, bytes.data(), bytes.size(), &pOutData );
     }
 
     void ModelImportGeometry::applyRule( const ModelImportRule& rule, ModelImportUtil::ImportMesh& inoutMesh )

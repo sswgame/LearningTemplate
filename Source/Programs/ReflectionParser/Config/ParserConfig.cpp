@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -47,7 +48,7 @@ namespace sw
 
             /**
              * @brief 설정 파일을 JSON 으로 읽고, 읽었으면 경로를 남깁니다.
-             * @return 선택 파일이 없거나 비었으면 null 객체와 true, 필수 파일(`Requirement::Required`)이 없거나 있는데 못 읽거나 JSON 이 깨졌으면 false 입니다.
+             * @return 선택 파일이 없거나 비었으면 null 객체와 true, 필수 파일(`Requirement::Required`)이 없거나 있는데 못 읽거나 JSON 이 깨졌거나 문서 상한(`ReadLimits::forDocument`)을 넘으면 false 입니다.
              * @details 깨진 설정을 기본값으로 대신하지 않는다 — 어느 칸이 왜 무시됐는지 남지 않고 libclang 오류가 엉뚱한 자리에서 난다.
              */
             [[nodiscard]] static bool loadDocument( const AbsolutePath& path, vector<AbsolutePath>& inoutListLoadedFile, nlohmann::json& outDocument, Requirement requirement )
@@ -71,13 +72,35 @@ namespace sw
                 inoutListLoadedFile.push_back( path );
                 if ( text.empty() )
                     return true;
-                try
+                // 엔진 문서 입구(`JSONDocument`)와 같은 상한이다. 파서가 값을 짓기 전에 바이트를, 짓는 동안 값 수 · 깊이를 본다.
+                constexpr ReadLimits                    kLimits    = ReadLimits::forDocument();
+                uint64                                  valueCount = 0;
+                bool                                    bTooLarge  = kLimits.allowsByteCount( text.size() ) == false;
+                const nlohmann::json::parser_callback_t callback   = [&valueCount, &bTooLarge, kLimits]( int depth, nlohmann::json::parse_event_t event, nlohmann::json& ) -> bool
                 {
-                    outDocument = nlohmann::json::parse( text );
+                    const bool bValue = event == nlohmann::json::parse_event_t::object_start || event == nlohmann::json::parse_event_t::array_start ||
+                                        event == nlohmann::json::parse_event_t::value;
+                    if ( bValue )
+                        ++valueCount;
+                    bTooLarge = bTooLarge || kLimits.allowsCounted( valueCount ) == false || kLimits.allowsDepth( static_cast<uint32>( depth ) ) == false;
+                    return bTooLarge == false; // 넘은 뒤의 값은 짓지 않는다(메모리를 더 쓰지 않게)
+                };
+                if ( bTooLarge == false )
+                {
+                    try
+                    {
+                        outDocument = nlohmann::json::parse( text, callback );
+                    }
+                    catch ( const nlohmann::json::parse_error& exception )
+                    {
+                        SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileNot", "Parser setting file '%#' is not valid JSON: %#", path.str(), exception.what() );
+                        return false;
+                    }
                 }
-                catch ( const nlohmann::json::parse_error& exception )
+                if ( bTooLarge )
                 {
-                    SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileNot", "Parser setting file '%#' is not valid JSON: %#", path.str(), exception.what() );
+                    SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileTooLarge", "파서 설정 파일 '%#' 이 문서 상한(%# 바이트 · 값 %# 개 · 깊이 %#)을 넘는다", path.str(), ReadLimits::kMaxDocumentByteCount,
+                                     ReadLimits::kMaxDocumentNodeCount, ReadLimits::kMaxDocumentDepth );
                     return false;
                 }
                 return true;

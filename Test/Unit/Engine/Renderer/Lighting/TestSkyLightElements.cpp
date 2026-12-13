@@ -43,7 +43,7 @@ namespace
     using Util = SkyLightElementsTestUtil;
 } // namespace
 
-/** @brief [SkyLightElementsTest] 스카이 라이트는 앞선 원소 뒤에 텍셀 · SH9 차례로 붙고, 자리(한 변 · 단계 수 · 첫 원소)는 패스 상수 모양으로 나온다 */
+/** @brief [SkyLightElementsTest] 스카이 라이트는 앞선 원소 뒤에 텍셀 · SH9 차례로 붙고, 자리(한 변 · 단계 수 · 첫 원소)는 엔진 상수 모양으로 나온다 */
 SW_TEST_CASE( SkyLightElementsTest, TexelsThenAmbientFollowTheEarlierElements )
 {
     const SkyLightData       skyLight = Util::makeSkyLight( 1.0f, 1 );

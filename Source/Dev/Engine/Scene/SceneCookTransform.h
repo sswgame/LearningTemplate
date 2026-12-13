@@ -54,7 +54,8 @@ namespace sw
         /** @brief 쿠킹본 하나의 대상 오브젝트 @p listObject 로 곁 출력을 @p outputPath 에 씁니다. 바꿀 것이 없으면 `Skipped` 다. */
         using WriteFunction = CookOutputResult ( * )( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
-        string            _name;              ///< 쿠킹 작업 이름이자 코드 지문 입력 목록(`Config/Dev/CookCodeInputs.json`)의 키. 곁 출력 작업의 설정 해시는 리플렉션 지문이다(고칠 칸의 배치가 타입 표에서 온다)
+        CookerID          _cooker;            ///< 곁 출력 작업의 쿠커. 곁 출력 작업의 설정 해시는 리플렉션 지문이다(고칠 칸의 배치가 타입 표에서 온다)
+        string            _name;              ///< 표의 이름(`CookCodeDigest::getName( _cooker )`) — 이름 순으로 돌고 이름으로 찾는다
         string            _outputSuffix;      ///< 쿠킹본(`<x>.scene.bin` · `<x>.prefab.bin`) 옆 곁 출력의 꼬리. `.bin` 을 이것으로 바꾼다(예: `.road.mesh`)
         string            _componentTypeName; ///< 변환이 보는 컴포넌트 타입 이름. 펼친 프리팹의 어느 부품 상태 글에도 이 이름이 없으면 그 프리팹을 짓지 않는다
         TransformFunction _pTransform{ nullptr };
@@ -128,9 +129,9 @@ namespace sw
     class SceneCookTransformRegistrar
     {
     public:
-        SceneCookTransformRegistrar( const utf8* pName, const utf8* pOutputSuffix, const utf8* pComponentTypeName, SceneCookTransform::TransformFunction pTransform,
+        SceneCookTransformRegistrar( CookerID cooker, const utf8* pOutputSuffix, const utf8* pComponentTypeName, SceneCookTransform::TransformFunction pTransform,
                                      SceneCookTransform::WriteFunction pWrite, SourceLocation site = SourceLocation::current() )
-            : _transform{ string( pName ), string( pOutputSuffix ), string( pComponentTypeName ), pTransform, pWrite }
+            : _transform{ cooker, string( CookCodeDigest::getName( cooker ) ), string( pOutputSuffix ), string( pComponentTypeName ), pTransform, pWrite }
             , _registrar{ &_transform, &SceneCookTransformRegistry::registerEntry, &SceneCookTransformRegistry::unregisterEntry, site }
         {
         }

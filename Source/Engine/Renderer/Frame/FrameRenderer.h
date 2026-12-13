@@ -24,10 +24,10 @@
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
 #include "Engine/Renderer/Frame/PostProcess/FramePostProcessMaterials.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameUpscale.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantRing.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantValues.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
-#include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
-#include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
 #include "Engine/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
@@ -452,8 +452,8 @@ namespace sw
         void releasePassResources();
         /** @brief 컴퓨트 상수 버퍼 테이블을 채웁니다. 새 컴퓨트 상수 버퍼는 여기에 한 줄만 추가하면 됩니다. 생성과 해제를 따로 적지 않습니다. */
         void collectComputeConstantBuffers( ComputeConstantBufferRow ( &outArrRow )[_s_kComputeConstantBufferCount] );
-        /** @brief 프레임을 시작할 때마다 패스 상수 슬롯 커서를 되감고 시드를 0번 슬롯에 맞춥니다. */
-        void resetPassCbRing();
+        /** @brief 프레임을 시작할 때마다 엔진 상수 링 커서를 되감고 시드를 0번 슬롯에 맞춥니다. */
+        void resetEngineCbRing();
         /** @brief 이번 프레임의 출력 크기(`_state._outputWidth` · `_outputHeight`)를 정합니다 — 덮어쓴 크기가 있으면(0 이 아니면) 그 값, 없으면 백버퍼입니다. */
         void updateOutputSize( uint32 overrideWidth, uint32 overrideHeight );
         /** @brief 주 시점의 풀과 출력 크기를 따르는 자원을 맞춥니다. 풀 크기는 출력 크기(`updateOutputSize`) × 사각형 × 해상도 배율입니다. */
@@ -478,7 +478,7 @@ namespace sw
          * @return 슬롯 수(0 이면 쓰지 않음)
          */
         uint32 prepareCascadeCullInputs();
-        /** @brief 이번 프레임의 비 가림 맵을 준비합니다(`FrameRainOcclusion::beginFrame`) — 읽는 것(날씨 값 · 맵을 읽는 강수)이 있을 때만 그린다. 패스 상수를 채우기 전에 부른다. */
+        /** @brief 이번 프레임의 비 가림 맵을 준비합니다(`FrameRainOcclusion::beginFrame`) — 읽는 것(날씨 값 · 맵을 읽는 강수)이 있을 때만 그린다. 엔진 상수를 채우기 전에 부른다. */
         void prepareRainOcclusion( const RenderFramePacket& packet );
         /**
          * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 컬링 슬롯을 맞춥니다(상수 버퍼 · 절두체 = 그 타일의 뷰-투영). 상한은 `RenderSettings::_shadowLocalCullSlotLimit`(감사 RN-5).
@@ -506,10 +506,10 @@ namespace sw
         void releaseTransientResources();
 
         /**
-         * @brief 패스 상수 값(PassConstantValues)을 채웁니다. 업로드와 바인딩은 ShaderParameterBinder 가 합니다.
+         * @brief 엔진 상수 값(EngineConstantValues)을 채웁니다. 업로드와 바인딩은 ShaderParameterBinder 가 합니다.
          * @param mainViewProj 주 시점 카메라의 뷰-투영입니다. 카메라가 없는 프레임은 여기까지 오지 않습니다(기본 카메라로 대신 그리지 않는다).
          */
-        void updatePassConstants( const RHIUploadPhase& phase, FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
+        void updateEngineConstants( const RHIUploadPhase& phase, FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
          * @brief 뷰 패스 고르기가 보는 이번 프레임의 씬 상태를 준비해 값으로 냅니다 — 주 시점과 추가 뷰가 같은 값을 쓴다. 프레임에 한 번, 스냅샷을 적용한 뒤 부른다.
          * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
@@ -589,7 +589,7 @@ namespace sw
 
     private:
         IRHIDevice* _pDevice;
-        /** @brief 셋업이 채우고 패스 기록이 읽는 프레임 데이터(GPUScene · 그래프 · 뷰 · 라이트 · 그림자 · 하늘 · 패스 상수 링 · 캔버스 · 입자)입니다. 협력 객체가 참조하므로 그들보다 앞에 선언한다. */
+        /** @brief 셋업이 채우고 패스 기록이 읽는 프레임 데이터(GPUScene · 그래프 · 뷰 · 라이트 · 그림자 · 하늘 · 엔진 상수 링 · 캔버스 · 입자)입니다. 협력 객체가 참조하므로 그들보다 앞에 선언한다. */
         FrameRenderState    _state;
         RenderPipelineAsset _pipelineResource;
         /**

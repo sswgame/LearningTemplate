@@ -436,15 +436,35 @@ namespace sw
                 return pugi::xml_node{};
             }
 
-            /** @brief 원소 중첩(루트가 1)이 문서 입구 상한(`ReadLimits::kMaxDocumentDepth`)을 넘으면 true 입니다. 부모 포인터로 돌아 스택 · 할당이 없다. */
-            [[nodiscard]] static bool isTooDeep( const pugi::xml_node& document )
+            /** @brief 문서 입구 상한(`ReadLimits::forDocument`)에서 걸린 칸입니다. */
+            enum class ExceededLimit : uint8
             {
-                uint32         depth = 0;
-                pugi::xml_node node  = document;
+                None,
+                Depth,     ///< 원소 중첩(루트가 1)
+                NodeCount, ///< 원소와 속성 수의 합
+            };
+
+            /** @brief 원소 중첩과 원소 · 속성 수가 문서 입구 상한 안인지 봅니다. 부모 포인터로 돌아 스택 · 할당이 없다. */
+            [[nodiscard]] static ExceededLimit findExceededLimit( const pugi::xml_node& document )
+            {
+                constexpr ReadLimits kLimits   = ReadLimits::forDocument();
+                uint32               depth     = 0;
+                uint64               nodeCount = 0;
+                pugi::xml_node       node      = document;
                 while ( true )
                 {
-                    if ( depth > ReadLimits::kMaxDocumentDepth && node.type() == pugi::node_element )
-                        return true;
+                    if ( node.type() == pugi::node_element )
+                    {
+                        if ( kLimits.allowsDepth( depth ) == false )
+                            return ExceededLimit::Depth;
+                        ++nodeCount;
+                        for ( pugi::xml_attribute attribute = node.first_attribute(); attribute; attribute = attribute.next_attribute() )
+                        {
+                            ++nodeCount;
+                        }
+                        if ( kLimits.allowsCounted( nodeCount ) == false )
+                            return ExceededLimit::NodeCount;
+                    }
                     if ( const pugi::xml_node child = node.first_child() )
                     {
                         ++depth;
@@ -457,7 +477,7 @@ namespace sw
                         --depth;
                     }
                     if ( node == document )
-                        return false;
+                        return ExceededLimit::None;
                     node = node.next_sibling();
                 }
             }
@@ -1032,6 +1052,15 @@ namespace sw
             _impl = std::move( staged );
             return true;
         }
+        // 쿠킹본은 레코드라 글보다 커서 위에서 `XMLBinary::validate` 가 제 상한으로 본다.
+        if ( ReadLimits::forDocument().allowsByteCount( xmlText.size() ) == false )
+        {
+            StringBuilder<constant::buffer::kMax256> error;
+            error.appendFormat( "%#: 문서가 %# 바이트로 상한 %# 바이트를 넘는다", source, xmlText.size(), ReadLimits::kMaxDocumentByteCount );
+            _lastError = LastError{ string( error.view() ) };
+            SW_LOG_ERROR_ID( "Xml.TooLarge", "%#", _lastError._message );
+            return false;
+        }
 
         pugi::xml_document&          doc               = staged->doc;
         const bool                   bNumericReference = xmlText.find( kNumericReference ) != string_view::npos; // 참조로 저장한 `\r` 이 있을 수 있다 — 다듬기를 직접 한다
@@ -1061,12 +1090,21 @@ namespace sw
             return false;
         }
 
-        if ( XMLDocumentInternal::isTooDeep( doc ) )
+        const XMLDocumentInternal::ExceededLimit exceeded = XMLDocumentInternal::findExceededLimit( doc );
+        if ( exceeded == XMLDocumentInternal::ExceededLimit::Depth )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: elements nest deeper than %#", source, ReadLimits::kMaxDocumentDepth );
             _lastError = LastError{ string( error.view() ) };
             SW_LOG_ERROR_ID( "Xml.TooDeep", "%#", _lastError._message );
+            return false;
+        }
+        if ( exceeded == XMLDocumentInternal::ExceededLimit::NodeCount )
+        {
+            StringBuilder<constant::buffer::kMax256> error;
+            error.appendFormat( "%#: 원소와 속성이 상한 %# 개를 넘는다", source, ReadLimits::kMaxDocumentNodeCount );
+            _lastError = LastError{ string( error.view() ) };
+            SW_LOG_ERROR_ID( "Xml.TooLarge", "%#", _lastError._message );
             return false;
         }
 

@@ -57,9 +57,12 @@ namespace sw
 
         /** @brief @p bytes 가 쿠킹본이면 true 입니다(머리의 표식만 본다). */
         [[nodiscard]] static bool isBinary( string_view bytes );
-        /** @brief 원소 @p root 의 나무를 쿠킹본으로 굽습니다. 무효 원소면 false 입니다. */
+        /** @brief 원소 @p root 의 나무를 쿠킹본으로 굽습니다. 무효 원소이거나 `validate` 의 개수 · 글 바이트 상한을 넘으면 false 입니다. */
         [[nodiscard]] static bool encode( const XMLNode& root, vector<uint8>& outBytes );
-        /** @brief 쿠킹본의 모든 번호 · 글 자리가 범위 안이고, 나무가 순환하지 않으며, 원소 중첩이 `ReadLimits::kMaxDocumentDepth` 안이면 true 입니다. 읽는 쪽은 이것을 지난 바이트만 따라간다. */
+        /**
+         * @brief 쿠킹본의 모든 번호 · 글 자리가 범위 안이고, 나무가 순환하지 않으며, 원소 중첩 · 원소와 속성 수 · 글 묶음 바이트가 문서 입구 상한(`ReadLimits::forDocument`) 안이면 true 입니다.
+         * @details 읽는 쪽은 이것을 지난 바이트만 따라간다. 머리의 개수는 표를 할당하기 전에 본다.
+         */
         [[nodiscard]] static bool validate( string_view bytes );
         /** @brief 쿠킹본을 XML 글로 되살립니다. 깨졌으면 false 입니다. */
         [[nodiscard]] static bool decodeText( string_view bytes, string& outText );

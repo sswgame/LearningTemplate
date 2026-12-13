@@ -122,7 +122,7 @@ namespace sw
         /**
          * @brief 상수 버퍼 페이지의 구간 쓰기(`writeConstantBufferSlice` · `updateConstantBufferSlice`)가 프레임 칸 없이 버퍼 그 자리에 가는지입니다(DX11 — `UpdateSubresource1(NO_OVERWRITE)`).
          * @details 참이면 앞 프레임의 GPU 가 아직 읽는 구간을 다시 쓰면 안 된다(NO_OVERWRITE 는 "있던 내용을 덮지 않는다" 는 약속이다 —
-         *          https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/ne-d3d11_1-d3d11_copy_flags). 프레임마다 되감는 링(`PassConstantRing`)은 그래서 비행 중 프레임 수만큼 덩어리 묶음을 돌린다.
+         *          https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/ne-d3d11_1-d3d11_copy_flags). 프레임마다 되감는 링(`EngineConstantRing`)은 그래서 비행 중 프레임 수만큼 덩어리 묶음을 돌린다.
          *          거짓인 백엔드(DX12 · Vulkan · GL)는 페이지가 프레임 칸을 갖고, WebGPU 는 큐 쓰기가 앞서 낸 일 뒤에 실행돼 같은 구간을 프레임마다 다시 써도 된다.
          */
         uint8 _bConstantPageWritesInPlace{ SW_FALSE };
@@ -152,7 +152,7 @@ namespace sw
         uint8 _bGPUBreadcrumbs{ SW_FALSE };
         /**
          * @brief 머티리얼 셰이더에 헐 · 도메인 스테이지를 붙인 변형(변위 머티리얼 `MATERIAL_DISPLACEMENT`)을 그릴 수 있는지입니다.
-         * @details 패스 XML 의 선택 스테이지(`_hullEntryPoint`)와 달리 헐 · 도메인이 머티리얼 버퍼 · 머티리얼 텍스처 · 패스 상수를 읽는다.
+         * @details 패스 XML 의 선택 스테이지(`_hullEntryPoint`)와 달리 헐 · 도메인이 머티리얼 버퍼 · 머티리얼 텍스처 · 엔진 상수를 읽는다.
          *          DX11 · DX12 는 참, Vulkan 은 장치 기능 `tessellationShader` 가 있을 때 참이다. OpenGL 은 거짓이다 — 구조 버퍼를 두 스테이지가 함께 읽으면
          *          ARB_gl_spirv 드라이버가 링크를 거절한다(binding.hlsli 9 절). WebGPU 는 테셀레이션이 없다. 거짓이면 변형을 만들지 않고 오류를 남긴다
          *          (`FramePSOManager.DisplacementUnsupported`) — 평면으로 대신 그리지 않는다(언리얼도 테셀레이션 없는 플랫폼에서 변위를 빼지만 여기서는 빠진 그림을 숨기지 않는다).

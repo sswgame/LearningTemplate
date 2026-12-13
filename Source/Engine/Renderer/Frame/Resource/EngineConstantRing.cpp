@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantRing.h"
 
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    PassConstantRing::PassConstantRing()
+    EngineConstantRing::EngineConstantRing()
         : _arrFrameSlots{}
         , _pDevice{ nullptr }
         , _frameSlotsCount{ 1 }
@@ -23,7 +23,7 @@ namespace sw
     {
     }
 
-    bool PassConstantRing::appendChunk( IRHIDevice* pDevice, FrameSlots& frameSlots )
+    bool EngineConstantRing::appendChunk( IRHIDevice* pDevice, FrameSlots& frameSlots )
     {
         RHIBufferDesc chunkDesc{};
         chunkDesc._kind             = RHIBufferKind::ConstantPage;
@@ -56,7 +56,7 @@ namespace sw
         return true;
     }
 
-    bool PassConstantRing::initialize( IRHIDevice* pDevice )
+    bool EngineConstantRing::initialize( IRHIDevice* pDevice )
     {
         if ( pDevice == nullptr )
             return false;
@@ -76,7 +76,7 @@ namespace sw
         return true;
     }
 
-    void PassConstantRing::release( IRHIDevice* pDevice )
+    void EngineConstantRing::release( IRHIDevice* pDevice )
     {
         if ( pDevice != nullptr )
         {
@@ -96,7 +96,7 @@ namespace sw
         clear();
     }
 
-    void PassConstantRing::clear()
+    void EngineConstantRing::clear()
     {
         for ( FrameSlots& frameSlots : _arrFrameSlots )
         {
@@ -110,7 +110,7 @@ namespace sw
         _frameTable.reset();
     }
 
-    void PassConstantRing::beginFrame()
+    void EngineConstantRing::beginFrame()
     {
         // shortcut: 묶음은 렌더러 프레임마다 하나씩 넘긴다. 장치 beginFrame 이 비행 중 상한을 기다리고 렌더러 프레임이 장치 프레임보다 잦지 않다는 전제다.
         //           한 장치 프레임에 렌더러 프레임이 둘 이상 생기는 길이 생기면 장치의 기록 칸 번호(`RHIFrameFenceRing::getRecordingSlot`)로 고른다.
@@ -121,7 +121,7 @@ namespace sw
         _frameTable.reset();
     }
 
-    PassConstantRing::Slot PassConstantRing::acquire()
+    EngineConstantRing::Slot EngineConstantRing::acquire()
     {
         const uint32 ticket = _cursor.fetch_add( 1, std::memory_order_relaxed );
 
@@ -140,24 +140,24 @@ namespace sw
         return listSlot[ticket];
     }
 
-    void PassConstantRing::growForTicket( uint32 ticket )
+    void EngineConstantRing::growForTicket( uint32 ticket )
     {
         FrameSlots&  frameSlots = _arrFrameSlots[_currentFrameSlots];
         const uint32 slotCount  = static_cast<uint32>( frameSlots._listSlot.size() );
         // 병렬 기록 중에는 다른 기록 스레드가 이 배열을 읽고 레지스트리도 바꿀 수 없다. 앞 슬롯을 나눠 주거나 드로우를 건너뛰면 틀린 그림이라 멈춘다.
         if ( _pDevice == nullptr || _pDevice->isParallelRecording() )
         {
-            reportFatalError( "PassConstantRing: slot %# is past the %# slots reserved for parallel recording (twice the highest frame so far) - reserveForRecording must run before the graph records",
+            reportFatalError( "EngineConstantRing: slot %# is past the %# slots reserved for parallel recording (twice the highest frame so far) - reserveForRecording must run before the graph records",
                               ticket, slotCount );
         }
         while ( static_cast<uint32>( frameSlots._listSlot.size() ) <= ticket )
         {
             if ( appendChunk( _pDevice, frameSlots ) == false )
-                reportFatalError( "PassConstantRing: could not add a %#-byte pass constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._listSlot.size() ) );
+                reportFatalError( "EngineConstantRing: could not add a %#-byte engine constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._listSlot.size() ) );
         }
     }
 
-    void PassConstantRing::ensureCapacity( IRHIDevice* pDevice, uint32 needed )
+    void EngineConstantRing::ensureCapacity( IRHIDevice* pDevice, uint32 needed )
     {
         if ( pDevice == nullptr )
             return;
@@ -168,7 +168,7 @@ namespace sw
             {
                 if ( appendChunk( pDevice, frameSlots ) == false )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "PassConstantRing.CouldNotGrow", "Could not add a %#-byte pass constant chunk (have %# slots, need %#)", kChunkBytes,
+                    SW_LOG_ERROR_ONCE_ID( "EngineConstantRing.CouldNotGrow", "Could not add a %#-byte engine constant chunk (have %# slots, need %#)", kChunkBytes,
                                           static_cast<uint32>( frameSlots._listSlot.size() ), needed );
                     break;
                 }
