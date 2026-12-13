@@ -120,6 +120,26 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyThenSlotsInOrder )
     SW_EXPECT_TRUE( _resolved._listSocketSource[1]._socketSet == hashed_string( "rifle.sockets.xml" ) );
 }
 
+// 한 세트에 같은 체형의 변형이 둘이거나 한 변형에 같은 슬롯 조각이 둘이면 로드 오류다 — 뒤 것이 말없이 이기지 않는다.
+SW_TEST_CASE( EquipmentSetCatalogTest, VariantDuplicatesAreRefused )
+{
+    SW_EXPECT_LOG( "Appearance.SetVariantDuplicate" );
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    AppearanceDatabase database;
+    SW_EXPECT_FALSE( database.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><Set id="TwoGiants">
+        <Piece slot="Head" items="helmet"/>
+        <Variant bodyType="Giant"><Piece slot="Head" items="hood"/></Variant>
+        <Variant bodyType="Giant"><Piece slot="Head" items="helmet"/></Variant>
+    </Set></EquipmentSetCatalog>)",
+                                                           "test" ) );
+    SW_EXPECT_FALSE( database.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><Set id="TwoHeads">
+        <Piece slot="Head" items="helmet"/>
+        <Variant bodyType="Giant"><Piece slot="Head" items="hood"/><Piece slot="Head" items="helmet"/></Variant>
+    </Set></EquipmentSetCatalog>)",
+                                                           "test" ) );
+    (void)database.getLoadIssues().report();
+}
+
 // 장비를 바꿨다고 알리면 주소 · 판 번호가 그대로여도 다시 푼다 — 지운 장비 자리에 같은 판 번호의 새 장비가 와도 옛 해석이 남지 않는다.
 SW_TEST_CASE_F( AppearanceResolverTest, StateResolvesAgainAfterEquipmentChange )
 {
