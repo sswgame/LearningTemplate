@@ -72,6 +72,7 @@ namespace sw
         , _listRestore{}
         , _listHash{}
         , _listDelta{}
+        , _listTickStart{}
         , _firstTick{ 0 }
         , _endTick{ 0 }
         , _ticksPerFrame{ 1 }
@@ -165,8 +166,11 @@ namespace sw
             SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMissing", "Replay player: refused to open - the file has no frame delta chunk (an intent-only file plays through intent.play)" );
             return false;
         }
-        vector<float32> listDelta;
+        vector<float32>  listDelta;
+        vector<Duration> listTickStart;
         listDelta.reserve( listDeltaEntry.size() );
+        listTickStart.reserve( listDeltaEntry.size() + 1 );
+        listTickStart.push_back( Duration::zero() );
         const uint32 firstTick = listDeltaEntry.front()._tick;
         Duration     recorded  = Duration::zero();
         for ( const DeltaEntry& entry : listDeltaEntry )
@@ -188,6 +192,8 @@ namespace sw
             }
             recorded += delta;
             listDelta.push_back( entry._seconds );
+            // 시간 찾기 둘(`findTimeAtTick` · `findTickAtTime`)이 읽는 합이다. 예전에 두 함수가 부를 때마다 더하던 차례 그대로 더해 짝이 어긋나지 않는다.
+            listTickStart.push_back( listTickStart.back() + Duration::fromSeconds( entry._seconds ) );
         }
         // 키 · 복원 틱은 파일 값이다. 첫 dt 틱 앞의 키로 되돌리면 dt 목록 앞을, 끝 틱 뒤면 뒤를 읽는다 — 기록한 틱 [첫 틱, 끝 틱] 밖은 거절한다.
         const uint64 endTick       = uint64{ firstTick } + listDelta.size();
@@ -229,6 +235,7 @@ namespace sw
         _listRestore          = std::move( listRestore );
         _listHash             = std::move( listHash );
         _listDelta            = std::move( listDelta );
+        _listTickStart        = std::move( listTickStart );
         _firstTick            = firstTick;
         _endTick              = static_cast<uint32>( endTick );
         _maxSeekTicksPerFrame = maxSeekTicksPerFrame;
@@ -312,13 +319,11 @@ namespace sw
 
     Duration ReplayPlayer::findTimeAtTick( uint32 tick ) const
     {
-        // `findTickAtTime` 과 같은 순서로 더한다. 순서가 다르면 반올림이 달라 짝이 어긋난다.
-        Duration elapsed = Duration::zero();
-        for ( uint32 index = 0; index < static_cast<uint32>( _listDelta.size() ) && _firstTick + index < tick; ++index )
-        {
-            elapsed += Duration::fromSeconds( _listDelta[index] );
-        }
-        return elapsed;
+        // 재생 막대가 프레임마다 묻는다 — `open` 이 쌓아 둔 합을 읽는다(dt 전부를 프레임마다 더하지 않는다).
+        if ( _listTickStart.empty() || tick <= _firstTick )
+            return Duration::zero();
+        const size_t index = MathUtil::min( static_cast<size_t>( tick - _firstTick ), _listDelta.size() );
+        return _listTickStart[index];
     }
 
     uint32 ReplayPlayer::findTickBeforeEnd( Duration length ) const
@@ -330,14 +335,13 @@ namespace sw
 
     uint32 ReplayPlayer::findTickAtTime( Duration elapsed ) const
     {
-        Duration tickEnd = Duration::zero();
-        for ( size_t index = 0; index < _listDelta.size(); ++index )
-        {
-            tickEnd += Duration::fromSeconds( _listDelta[index] );
-            if ( elapsed < tickEnd )
-                return _firstTick + static_cast<uint32>( index );
-        }
-        return _endTick;
+        // 틱 자리의 끝 시간(`_listTickStart[자리 + 1]`)이 @p elapsed 보다 큰 첫 틱이다. dt 가 양수라 합은 오름차순이다(`open` 이 거른다).
+        if ( _listTickStart.size() < 2 )
+            return _endTick;
+        const auto found = std::upper_bound( _listTickStart.begin() + 1, _listTickStart.end(), elapsed );
+        if ( found == _listTickStart.end() )
+            return _endTick;
+        return _firstTick + static_cast<uint32>( found - ( _listTickStart.begin() + 1 ) );
     }
 
     expected<optional<uint32>> ReplayPlayer::findFirstHashMismatch( const ReplayFile& left, const ReplayFile& right )

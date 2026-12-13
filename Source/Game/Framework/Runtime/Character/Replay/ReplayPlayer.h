@@ -14,6 +14,7 @@
  *          게임 스레드 하나에서 씁니다. 파일과 세계는 재생기보다 오래 살아야 합니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -117,11 +118,12 @@ namespace sw
 
         const ReplayFile*   _pFile;
         IIntentRewindWorld* _pWorld;
-        vector<KeyEntry>    _listKey;     ///< 틱 오름차순
-        vector<KeyEntry>    _listRestore; ///< 복원 표시의 틱과 돌아갈 키 덩이(틱 오름차순)
-        vector<HashEntry>   _listHash;    ///< 틱 오름차순
-        vector<float32>     _listDelta;   ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
-        uint32              _firstTick;   ///< dt 가 있는 첫 틱(기록을 시작한 틱)
+        vector<KeyEntry>    _listKey;       ///< 틱 오름차순
+        vector<KeyEntry>    _listRestore;   ///< 복원 표시의 틱과 돌아갈 키 덩이(틱 오름차순)
+        vector<HashEntry>   _listHash;      ///< 틱 오름차순
+        vector<float32>     _listDelta;     ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
+        vector<Duration>    _listTickStart; ///< 틱 `_firstTick + 자리` 가 시작하는 기록 시간(앞 dt 의 합, 끝 틱까지 `_listDelta` 보다 하나 많다). 막대가 프레임마다 묻는 시간을 dt 전부를 더하지 않고 찾는다
+        uint32              _firstTick;     ///< dt 가 있는 첫 틱(기록을 시작한 틱)
         uint32              _endTick;
         uint32              _ticksPerFrame;
         uint32              _maxSeekTicksPerFrame;
