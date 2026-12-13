@@ -1632,11 +1632,10 @@ namespace sw
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
-        // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
+        // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
-            const bool bInPackedSourceFolder = imported._bPackedSource && PackCookerInternal::containsFolder( listFolder, imported._folder );
-            if ( bInPackedSourceFolder && imported.isExcludedFromPack( fileName ) )
+            if ( imported.isExcludedFromPack( normalized ) )
                 return false;
         }
         for ( const string& directory : config._listGlobalExcludeFolder )
