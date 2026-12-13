@@ -298,8 +298,11 @@ namespace sw
         const bool     bNoPendingChoice = pProgress == nullptr || pProgress->_status != QuestStatus::Active || pProgress->_bAwaitingChoice == SW_FALSE;
         if ( bNoPendingChoice )
             return false;
-        const QuestDef*   pQuest = _pCatalog->find( questID );
-        const QuestStage* pStage = pQuest->findStage( pProgress->_stageID );
+        // 카탈로그 없이 연 일지(허브의 `_bOpenAtBeginPlay`)는 읽은 진행을 대조 없이 들고 있다 — 선택 대기로 읽힌 퀘스트에 정의가 없을 수 있다.
+        const QuestDef*   pQuest = _pCatalog != nullptr ? _pCatalog->find( questID ) : nullptr;
+        const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
+        if ( pStage == nullptr )
+            return false;
         for ( const QuestBranch& branch : pStage->_listBranch )
         {
             if ( branch._choice == choice )

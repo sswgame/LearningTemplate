@@ -203,6 +203,25 @@ SW_TEST_CASE_F( QuestLogTest, BranchesWaitForChoice )
     SW_EXPECT_TRUE( bSawReward );
 }
 
+/** @brief [QuestLogTest] 카탈로그 없이 연 일지(허브)가 선택 대기로 읽은 퀘스트를 고르면 거절한다(카탈로그를 거치지 않고 정의를 읽어 멈췄다) */
+SW_TEST_CASE_F( QuestLogTest, ChooseWithoutCatalogIsRefused )
+{
+    finishIntro();
+    SW_REQUIRE_TRUE( _log.start( "wolves", 2 ) == QuestStartResult::Ok );
+    (void)_log.notify( "Kill", "wolf", 2 );
+    (void)_log.notify( "Talk", "elder" );
+    SW_REQUIRE_EQUAL( SW_TRUE, _log.findProgress( "wolves" )->_bAwaitingChoice );
+    Archive archive;
+    _log.writeState( archive );
+
+    QuestLog withoutCatalog;
+    Archive  reading( archive.getData(), archive.getSize() );
+    SW_REQUIRE_TRUE( withoutCatalog.readState( reading ) );
+    SW_REQUIRE_EQUAL( SW_TRUE, withoutCatalog.findProgress( "wolves" )->_bAwaitingChoice );
+    SW_EXPECT_FALSE( withoutCatalog.choose( "wolves", "spare" ) );
+    SW_EXPECT_TRUE( withoutCatalog.getStatus( "wolves" ) == QuestStatus::Active );
+}
+
 /** @brief [QuestLogTest] 실패 결말 · 시간 제한 · 실패시키기 · 포기: 실패한 퀘스트와 포기한 퀘스트는 다시 받을 수 있다 */
 SW_TEST_CASE_F( QuestLogTest, FailAndAbandon )
 {
