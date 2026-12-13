@@ -35,7 +35,7 @@ namespace sw
 namespace sw
 {
     /** @brief 알림을 받는 쪽입니다. 애니메이터가 `setNotifyListener` 로 참조만 하므로, 받는 쪽이 사라지기 전에 등록을 해제해야 합니다. */
-    class SW_API IAnimationNotifyListener
+    class IAnimationNotifyListener
     {
     public:
         IAnimationNotifyListener()                                             = default;
@@ -84,7 +84,7 @@ namespace sw
 namespace sw
 {
     /** @brief 루트 모션을 오브젝트에 옮기기 전에 고치는 쪽입니다(모션 워핑). 게임 스레드에서 불립니다. 애니메이터가 빌립니다. */
-    class SW_API IRootMotionModifier
+    class IRootMotionModifier
     {
     public:
         IRootMotionModifier()                                        = default;

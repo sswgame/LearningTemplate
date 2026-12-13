@@ -25,7 +25,7 @@ namespace sw
      * @class IAudioOutputDevice
      * @brief 출력 장치 하나입니다(파일 머리말). 서비스가 게임 스레드에서 부릅니다. 장치 스레드에서 엔진을 당기는 것은 `startOutput` 과 `stopOutput` 사이뿐입니다.
      */
-    class SW_API IAudioOutputDevice
+    class IAudioOutputDevice
     {
     public:
         virtual ~IAudioOutputDevice() = default;

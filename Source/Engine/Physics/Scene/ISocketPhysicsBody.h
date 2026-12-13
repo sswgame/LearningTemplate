@@ -15,7 +15,7 @@ namespace sw
      * @brief 소켓 부착이 물리에 맡기는 창구입니다.
      * @details 떼는 순간 지금 월드 변환 · 속도로 바디를 시작하고, 되돌아가거나 붙을 때 끝냅니다. 그 사이에는 매 틱 바디 변환을 읽어 씁니다.
      */
-    class SW_API ISocketPhysicsBody
+    class ISocketPhysicsBody
     {
     public:
         ISocketPhysicsBody()                                       = default;

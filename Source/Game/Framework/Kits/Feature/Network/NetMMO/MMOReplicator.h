@@ -394,7 +394,7 @@ namespace sw
      * @class INetClientWorld
      * @brief 클라이언트 복제가 묻는 클라이언트 월드입니다 — 자리의 셀이 다 올랐는지, 셀에 놓인 복제 객체의 오브젝트가 있는지. 씬 구현은 `MMOSceneClientWorld` 입니다.
      */
-    class SW_KIT_API INetClientWorld
+    class INetClientWorld
     {
     public:
         INetClientWorld()          = default;

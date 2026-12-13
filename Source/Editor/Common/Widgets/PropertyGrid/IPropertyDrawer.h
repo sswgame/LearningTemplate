@@ -19,7 +19,7 @@ namespace sw::editor
 namespace sw::editor
 {
     /** @brief 프로퍼티 타입 하나의 인스펙터 위젯 */
-    class SW_EDITOR_API IPropertyDrawer
+    class IPropertyDrawer
     {
     public:
         IPropertyDrawer()                                    = default;

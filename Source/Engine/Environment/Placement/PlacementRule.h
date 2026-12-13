@@ -88,7 +88,7 @@ namespace sw
      * @brief 배치가 묻는 표면입니다. 지형(3D)과 타일 맵(2D)이 구현합니다. 표면이 없으면 높이 0, 평평함, 레이어 0 이 가득입니다.
      * @details 스레드: 배치 계산 동안 읽기만 합니다.
      */
-    class SW_API IPlacementSurface
+    class IPlacementSurface
     {
     public:
         IPlacementSurface()          = default;

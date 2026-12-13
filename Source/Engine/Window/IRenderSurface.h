@@ -20,7 +20,7 @@ namespace sw
      * @class IRenderSurface
      * @brief 스왑체인이 붙을 네이티브 표면입니다. `GenericWindow` 가 구현하고 `RHI` 와 `IRHIDevice` 가 사용합니다.
      */
-    class SW_API IRenderSurface
+    class IRenderSurface
     {
     public:
         /** @brief 빈 표면 인터페이스를 만듭니다. */

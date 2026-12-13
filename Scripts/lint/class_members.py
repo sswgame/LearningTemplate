@@ -123,13 +123,15 @@ def classify_statement(statement: str, class_name: str) -> str | None:
 
 
 class ClassInfo:
-    def __init__(self, name: str, is_struct: bool, line: int, bases: list[str] | None = None) -> None:
+    def __init__(self, name: str, is_struct: bool, line: int, bases: list[str] | None = None, export_macro: str = "") -> None:
         self.name = name
         self.is_struct = is_struct
         self.line = line
         self.bases = bases or []  # 기반 클래스 이름(꺾쇠 인자를 지운 것)
+        self.export_macro = export_macro  # 머리의 내보내기 매크로(`SW_API` · `SW_GAME_API` …), 없으면 빈 글
         self.items: list[tuple[str, str, int, str]] = []  # (종류, 접근, 줄, 문장)
         self.static_statements: list[tuple[int, str]] = []  # (줄, 문장) — 정적 멤버. 순서 규칙 밖이라 items 에 없다
+        self.body_lines: set[int] = set()  # 클래스 안에서 본문을 연 함수의 줄(items · static_statements 의 줄과 같다)
         self.has_friend = False  # 몸통에 friend 선언이 있다(패스키 꼴 판정)
 
 
@@ -146,6 +148,15 @@ def parse_bases(after_name: str) -> list[str]:
     return list_base
 
 
+EXPORT_MACRO = re.compile(r"\bSW_\w*API\b")
+
+
+def find_export_macro(match: re.Match[str]) -> str:
+    """타입 머리(`TYPE_HEAD`) 안의 내보내기 매크로 이름, 없으면 빈 글."""
+    found = EXPORT_MACRO.search(match.group(0))
+    return found.group(0) if found else ""
+
+
 def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: list[ClassInfo]) -> None:
     access = "public" if info.is_struct else "private"
     index = start
@@ -159,7 +170,7 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
             match = TYPE_HEAD.search(type_head)
             if match and "(" not in type_head[:match.start()] and match.group(1).startswith(("class", "struct", "union")) and "=" not in type_head[match.end():]:
                 close = match_brace(code, index)
-                nested = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]))
+                nested = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]), find_export_macro(match))
                 parse_class(code, index + 1, close, nested, out_classes)
                 out_classes.append(nested)
                 index = close + 1
@@ -183,6 +194,7 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
                 index = match_brace(code, index) + 1  # 중괄호 초기화 — 문장을 잇는다
                 continue
             close = match_brace(code, index)  # 함수 본문
+            info.body_lines.add(get_line_of(code, index))
             kind = classify_statement(head, info.name)
             if kind:
                 info.items.append((kind, access, get_line_of(code, index), head))
@@ -226,7 +238,7 @@ def parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], o
             match = TYPE_HEAD.search(type_head)
             close = match_brace(code, index)
             if match and match.group(1).startswith(("class", "struct", "union")) and "(" not in type_head[:match.start()] and "=" not in type_head[match.end():] and match.group(2):
-                info = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]))
+                info = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]), find_export_macro(match))
                 parse_class(code, index + 1, close, info, out_classes)
                 out_classes.append(info)
             elif re.search(r"\bnamespace\b[^()]*$|\bextern\s*$", head.strip() and head or ""):

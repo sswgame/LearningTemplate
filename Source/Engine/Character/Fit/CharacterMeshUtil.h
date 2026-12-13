@@ -36,7 +36,7 @@ namespace sw
 namespace sw
 {
     /** @brief 병합의 머티리얼 그룹과 아틀라스 훅입니다. 훅이 없으면(nullptr) 그룹은 조각 이름이고 UV 는 그대로입니다. */
-    class SW_API IMeshMergeHooks
+    class IMeshMergeHooks
     {
     public:
         IMeshMergeHooks()                                    = default;

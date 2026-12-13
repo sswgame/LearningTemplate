@@ -48,7 +48,7 @@ namespace sw
      * @details `send` · `close` · `setReceivePaused` · `connect` 는 아무 스레드에서나. `initialize` · `listen` · `shutdown` 은 한 스레드(소유자)에서.
      *          `shutdown` 이 돌아오면 콜백은 더 오지 않는다(열린 연결은 모두 `Shutdown` 으로 닫히며 `onStreamClosed` 를 받는다).
      */
-    class SW_API IStreamTransport
+    class IStreamTransport
     {
     public:
         IStreamTransport()          = default;

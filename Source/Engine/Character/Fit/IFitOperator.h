@@ -37,7 +37,7 @@ namespace sw
 namespace sw
 {
     /** @brief 피팅 연산 하나입니다. 상태가 없어야 합니다(같은 인스턴스를 여러 짝에 부릅니다). */
-    class SW_API IFitOperator
+    class IFitOperator
     {
     public:
         IFitOperator()                                 = default;

@@ -237,7 +237,7 @@ namespace sw
      * @details 엔진 기본은 물리 씬의 레이캐스트(`PhysicsAudioOcclusionQuery`, Object/Component/Audio)이고, 물리 씬이 없으면 이 인터페이스를 쓰지 않는다(항상 0).
      *          레이캐스트는 가림만 낸다(`AudioPropagation::makeOcclusion`). 방 · 포털 그래프(`AudioRoomGraph`)는 회절까지 낸다.
      */
-    class SW_API IAudioOcclusionQuery
+    class IAudioOcclusionQuery
     {
     public:
         IAudioOcclusionQuery()          = default;

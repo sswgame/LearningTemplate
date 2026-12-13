@@ -35,7 +35,7 @@ namespace sw
      * @class IAnimationPoseSampler
      * @brief 재생할 것(클립) 하나를 시각에서 포즈로 샘플합니다. 클립 · 트랙 맵 · 본 LOD 마스크를 가진 쪽(스켈레탈 애니메이터)이 구현합니다.
      */
-    class SW_API IAnimationPoseSampler
+    class IAnimationPoseSampler
     {
     public:
         IAnimationPoseSampler()                                          = default;
@@ -51,7 +51,7 @@ namespace sw
      * @class IAnimationRootMotionSource
      * @brief 재생할 것(입력) 하나가 걸음 하나 동안 낸 루트 모션을 답합니다. 포즈 노드가 입력의 루트 모션을 모아 제 루트 모션을 낼 때 부릅니다(스켈레탈 애니메이터가 구현).
      */
-    class SW_API IAnimationRootMotionSource
+    class IAnimationRootMotionSource
     {
     public:
         IAnimationRootMotionSource()                                               = default;
@@ -67,7 +67,7 @@ namespace sw
      * @class IAnimationCurveSink
      * @brief 재생할 것(입력) 하나의 커브를 가중치를 곱해 이번 프레임 커브에 더합니다. 포즈 노드가 입력의 커브를 섞을 때 부릅니다(스켈레탈 애니메이터가 구현).
      */
-    class SW_API IAnimationCurveSink
+    class IAnimationCurveSink
     {
     public:
         IAnimationCurveSink()                                        = default;
