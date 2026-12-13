@@ -22,7 +22,7 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Height of the bump at the center (0 = no change, negative dents)", "m" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, 0.001f, 10000.0f, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Radius of the affected area", "m" ) ) },
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, { 0.001f, 10000.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Radius of the affected area", "m" ) ) },
             _falloffParam{ addParam( MeshModifierParamDef{ "Falloff", MeshModifierParamKind::Float, kExponentRange, float3{ 2.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Sharpness of the bump edge (higher = narrower peak)" ) ) }
         {
         }

@@ -47,7 +47,7 @@ namespace sw::editor
         PathFollowModifier( PathModifierUtil::PathSpace space, const utf8* pPathTooltip )
             : MeshModifier()
             , _pathParam{
-                  addParam( MeshModifierParamDef{ "Path", MeshModifierParamKind::Reference, 0.0f, 0.0f, float3{ 0.0f, 0.0f, 0.0f }, 1, "Spline object" }
+                  addParam( MeshModifierParamDef{ "Path", MeshModifierParamKind::Reference, { 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 0.0f }, 1, "Spline object" }
                                 .withLayout( "Path", pPathTooltip )
                                 .withRequiredComponent( "SplineComponent" ) )
         },

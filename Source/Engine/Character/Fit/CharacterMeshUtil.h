@@ -68,7 +68,7 @@ namespace sw
         hashed_string                _material{}; ///< 구간 없는 부품의 머티리얼 경로(훅이 그룹을 고르는 재료)
         const Mesh*                  _pMesh{ nullptr };
         vector<MeshMergeSectionPick> _listSection{};   ///< 넣을 구간(조각마다 하나, 고르지 않은 구간의 삼각형은 빠진다). 비우면 메시 전체(LOD 0 — 구간을 가리지 않는다)가 조각 하나다
-        optional<uint32>             _socketBone;      ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
+        optional<uint32>             _socketBone{};    ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
         float4x4                     _restTransform{}; ///< 강체 부품의 쉬는 자리(부품 공간 → 합친 메시의 바인드 공간, 회전 · 이동 · 균등 배율). `_socketBone` 이 없으면 읽지 않는다
     };
 } // namespace sw
@@ -88,7 +88,7 @@ namespace sw
     struct MeshMergePartRange
     {
         hashed_string          _name{};
-        optional<uint32>       _socketBone;      ///< 강체 부품의 소켓 본(스킨 부품은 비어 있다)
+        optional<uint32>       _socketBone{};    ///< 강체 부품의 소켓 본(스킨 부품은 비어 있다)
         float4x4               _restTransform{}; ///< 강체 부품을 옮긴 변환(떼어 낼 때 역으로 되돌린다)
         vector<MeshMergeRange> _listRange{};     ///< 조각마다 하나(합친 순서)
     };

@@ -26,9 +26,9 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamKind::Vector3, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Motion", "Per-axis offset amplitude", "m" ) )
         },
-            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamKind::Float, 0.0f, 50.0f, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Motion", "Oscillation speed over time" ) ) },
-            _phaseVariationParam{ addParam( MeshModifierParamDef{ "Phase Variation", MeshModifierParamKind::Float, 0.0f, 1.0f, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Variation", "How much each vertex phase differs (0 = all move together)" ) ) },
-            _noiseParam{ addParam( MeshModifierParamDef{ "Noise", MeshModifierParamKind::Float, 0.0f, 1.0f, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Variation", "Blend from sine (0) to smooth value noise (1)" ) ) },
+            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamKind::Float, { 0.0f, 50.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Motion", "Oscillation speed over time" ) ) },
+            _phaseVariationParam{ addParam( MeshModifierParamDef{ "Phase Variation", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Variation", "How much each vertex phase differs (0 = all move together)" ) ) },
+            _noiseParam{ addParam( MeshModifierParamDef{ "Noise", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Variation", "Blend from sine (0) to smooth value noise (1)" ) ) },
             _seedParam{ addParam( MeshModifierParamDef{ "Seed", MeshModifierParamKind::Int, kDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Variation", "Random seed for per-vertex phase and noise" ) ) }
         {
         }

@@ -88,7 +88,7 @@ namespace sw::editor
                                 .withLayout( "Colliders", "Static collider shapes in modifier space (sphere uses size x as radius)" ) )
         },
             _marginParam{ addParam( MeshModifierParamDef{ "Margin", MeshModifierParamKind::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Extra distance kept outside each collider surface", "m" ) ) },
-            _softnessParam{ addParam( MeshModifierParamDef{ "Softness", MeshModifierParamKind::Float, 0.0f, 1.0f, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Reduces the push-out (0 = to the surface, 1 = almost none)" ) ) }
+            _softnessParam{ addParam( MeshModifierParamDef{ "Softness", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Reduces the push-out (0 = to the surface, 1 = almost none)" ) ) }
         {
         }
 

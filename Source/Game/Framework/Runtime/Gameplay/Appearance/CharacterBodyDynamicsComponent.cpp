@@ -177,7 +177,7 @@ namespace sw
             return;
         for ( const BodyFluidDef& fluid : pProfile->_listFluid )
         {
-            _listFluid.push_back( FluidStream{ {}, fluid._name, {}, 0.0f } );
+            _listFluid.push_back( FluidStream{ {}, fluid._name } );
         }
     }
 
