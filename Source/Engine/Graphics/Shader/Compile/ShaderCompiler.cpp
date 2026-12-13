@@ -117,9 +117,8 @@ namespace sw
             /** @brief 컴파일 동작을 만듭니다. @p desc 는 `makeFullDesc` 를 지난 것이고 @p sourceHash 는 주 소스의 내용 해시입니다. */
             static CompileAction makeCompileAction( const ShaderCompileDesc& desc, uint64 sourceHash )
             {
-                CompileAction action;
-                action._bUseCache  = true;
-                action._sourceHash = sourceHash;
+                uint64 fxcHash   = 0;
+                bool   bUseCache = true;
                 // define 은 정본(정렬)으로 적는다. 받은 차례로 적으면 같은 조합이 차례만 달라 두 벌이 쌓인다. 헤더는 키에 넣지 않는다. 어느 헤더를 열었는지는
                 // 컴파일하고 나서야 알아(키는 컴파일 전에 필요하다) 작업의 입력으로 기록하고, 맞출 때 그 기록의 입력이 지금도 같은지 본다(`CookRecord::isFresh`).
                 string text;
@@ -136,20 +135,19 @@ namespace sw
                 const ShaderTargetFormatInfo* const pTargetInfo = ShaderTargetFormatTable::find( desc._targetFormat );
                 if ( pTargetInfo != nullptr && pTargetInfo->_tool == ShaderCompilerTool::Fxc )
                 {
-                    action._fxcHash   = ShaderBackendCall::getFxcLibraryHash();
-                    action._bUseCache = action._fxcHash != 0;
-                    text.append( "fxc=" ).append( to_string( action._fxcHash ) ).append( "\n" );
+                    fxcHash   = ShaderBackendCall::getFxcLibraryHash();
+                    bUseCache = fxcHash != 0;
+                    text.append( "fxc=" ).append( to_string( fxcHash ) ).append( "\n" );
                 }
 #endif
-                action._jobDesc._cookerName   = "Shader";
-                action._jobDesc._codeDigest   = ShaderCompiler::getToolchainDigest(); // 도구 지문 — DXC 나 옵션을 바꾸면 옛 바이트를 돌려주면 안 된다
-                action._jobDesc._target       = string( ShaderCooker::getSubfolderForFormat( desc._targetFormat ) );
-                action._jobDesc._settingsHash = Hash::compute( string_view{ text }, TextCase::Exact );
+                // 도구 지문 — DXC 나 옵션을 바꾸면 옛 바이트를 돌려주면 안 된다.
+                CookJobDesc jobDesc = CookJobDesc::makeShader( ShaderCompiler::getToolchainDigest(), ShaderCooker::getSubfolderForFormat( desc._targetFormat ),
+                                                               Hash::compute( string_view{ text }, TextCase::Exact ) );
 
-                text.append( "target=" ).append( action._jobDesc._target ).append( "\ntoolchain=" ).append( to_string( action._jobDesc._codeDigest ) );
+                text.append( "target=" ).append( jobDesc._target ).append( "\ntoolchain=" ).append( to_string( jobDesc.getCodeDigest() ) );
                 text.append( "\nsourceHash=" ).append( to_string( sourceHash ) );
-                action._actionKey = Hash::compute( string_view{ text }, TextCase::Exact );
-                return action;
+                const uint64 actionKey = Hash::compute( string_view{ text }, TextCase::Exact );
+                return CompileAction{ std::move( jobDesc ), actionKey, sourceHash, fxcHash, bUseCache };
             }
 
             /** @brief 요청 하나의 소스 해석기입니다. include 루트를 풀지 못하면 nullptr 입니다(오류는 남았다). */
@@ -215,7 +213,7 @@ namespace sw
                 const string reachable = ShaderReachableText::make( string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ), setup._call._desc._entryPoint );
                 SourceKey    sourceKey;
                 sourceKey._description.append( "Shader preprocessed text\ntarget=" ).append( setup._action._jobDesc._target ).append( "\nprofile=" ).append( setup._call._profile );
-                sourceKey._description.append( "\nentry=" ).append( setup._call._desc._entryPoint ).append( "\ntoolchain=" ).append( to_string( setup._action._jobDesc._codeDigest ) );
+                sourceKey._description.append( "\nentry=" ).append( setup._call._desc._entryPoint ).append( "\ntoolchain=" ).append( to_string( setup._action._jobDesc.getCodeDigest() ) );
                 sourceKey._description.append( "\nfxc=" ).append( to_string( setup._action._fxcHash ) ).append( "\nlength=" ).append( to_string( reachable.size() ) );
                 sourceKey._description.append( "\ntext=" ).append( to_string( Hash::compute( reachable, TextCase::Exact ) ) );
                 sourceKey._key = Hash::compute( sourceKey._description, TextCase::Exact );
@@ -548,7 +546,7 @@ namespace sw
             static LoadedRecord findSourceRecord( const DerivedDataCache& cache, const ShaderCompileDesc& desc, const CompileAction& action, ShaderCompileSession& session )
             {
                 LoadedRecord source;
-                source._description = ShaderSourceRecord::makeKeyDescription( desc._source.str(), action._jobDesc._target, action._jobDesc._codeDigest, action._sourceHash );
+                source._description = ShaderSourceRecord::makeKeyDescription( desc._source.str(), action._jobDesc._target, action._jobDesc.getCodeDigest(), action._sourceHash );
                 vector<uint8> bytes;
                 if ( cache.find( source.getKey(), source._description, bytes ) == false || source._record.read( bytes ) == false )
                     source._record = ShaderSourceRecord{};
@@ -1005,7 +1003,7 @@ namespace sw
         {
             // SPIR-V 타깃 환경(-fspv-target-env)은 Vulkan 요구 판이다.
             constexpr uint32 kVulkanTargetVersion = constant::render::kVulkanRequiredMajor * 1000 + constant::render::kVulkanRequiredMinor;
-            const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( "ShaderCompiler" ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
+            const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
             // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
             const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
             return policy.has_value() ? Hasher{}.add( digest ).add( policy->computeHash() ).finish() : digest;

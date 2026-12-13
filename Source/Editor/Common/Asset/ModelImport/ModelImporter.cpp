@@ -1089,7 +1089,7 @@ namespace sw::editor
             string_view getSourceFolderName() const override { return ModelImporter::kImportFolder; }
             string_view getDigestHeader() const override { return ModelImportUtil::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "메시"; }
-            uint64      findCodeDigest() const override { return CookCodeDigest::find( "ModelImport" ); }
+            uint64      findCodeDigest() const override { return CookCodeDigest::find( CookerID::ModelImport ); }
             /** @brief 결과 글이 `_shared/` · 머티리얼 에셋 경로를 적으므로 DDC 키에 에셋 경로를 넣는다. */
             bool         isImportedPathEmbedded() const override { return true; }
             void         collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override { ModelImporter::collectImportedFiles( importedPath, outListPath ); }

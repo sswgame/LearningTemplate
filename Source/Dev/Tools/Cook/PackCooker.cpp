@@ -563,9 +563,7 @@ namespace sw
             [[nodiscard]] static bool selectFiles( const PackConfig& config, const PackCookParams& params, const vector<string>& listDomain, const GamePackLists& gamePackLists, const CookJobDesc& desc,
                                                    PackSelection& outSelection )
             {
-                CookJobDesc reachDesc = desc;
-                reachDesc._cookerName = "PackReach";
-                const CookJob reachJob( reachDesc );
+                const CookJob reachJob( CookJobDesc::make( CookerID::PackReach, desc._settingsHash, desc._target ) );
 
                 PackReachInputs inputs;
                 if ( loadReachInputs( config, params, listDomain, gamePackLists, inputs ) == false )
@@ -1732,15 +1730,12 @@ namespace sw
         // `cookAllPacks` 와 같은 설정 사본(엔진 규칙 + 굽는 게임들의 규칙)이다 — 고르는 것이 갈리면 굽지 않은 변형을 팩이 찾는다.
         PackConfig                        config = engineConfig;
         PackCookerInternal::GamePackLists gamePackLists;
-        CookJobDesc                       desc;
-        desc._cookerName = "PackGameRules";
         {
-            const CookJob gameRulesJob{ desc };
+            const CookJob gameRulesJob{ CookJobDesc::make( CookerID::PackGameRules, 0 ) };
             if ( PackCookerInternal::mergeGameCookRules( params, listDomain, config._cookRules, gamePackLists ) == false )
                 return false;
         }
-        desc._cookerName = "PackReach";
-        const CookJob                       reachJob{ desc };
+        const CookJob                       reachJob{ CookJobDesc::make( CookerID::PackReach, 0 ) };
         PackCookerInternal::PackReachInputs inputs;
         if ( PackCookerInternal::loadReachInputs( config, params, listDomain, gamePackLists, inputs ) == false )
             return false;
@@ -1777,15 +1772,13 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax128> targetBuilder;
         targetBuilder.appendFormat( "%#-%#", BuildTargetInfo::getName( params._buildTarget ), params._shaderFolder );
-        CookJobDesc desc = CookJobDesc::make( "Pack", 0, targetBuilder.view() ); // 설정 해시는 게임 규칙을 합친 뒤 채운다
+        CookJobDesc desc = CookJobDesc::make( CookerID::Pack, 0, targetBuilder.view() ); // 설정 해시는 게임 규칙을 합친 뒤 채운다
 
         // 엔진 규칙 뒤에 굽는 게임들의 규칙을 합친 사본이 이 쿠킹의 설정이다(언리얼 DefaultGame.ini 의 쿠킹 설정이 엔진 기본을 덮는 자리). 작업 범위 안에서 읽는다.
         PackConfig                        config = engineConfig;
         PackCookerInternal::GamePackLists gamePackLists; // 게임마다 팩 목록을 한 번 읽어 고르기까지 쓴다
         {
-            CookJobDesc rulesDesc = desc;
-            rulesDesc._cookerName = "PackGameRules";
-            const CookJob gameRulesJob{ rulesDesc };
+            const CookJob gameRulesJob{ CookJobDesc::make( CookerID::PackGameRules, 0, desc._target ) };
             if ( PackCookerInternal::mergeGameCookRules( params, listDomain, config._cookRules, gamePackLists ) == false )
                 return false;
         }

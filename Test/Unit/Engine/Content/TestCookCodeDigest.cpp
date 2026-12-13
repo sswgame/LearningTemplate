@@ -2,26 +2,58 @@
 #include "pch.h"
 
 #include "Engine/Content/CookCodeDigest.h"
+#include "Engine/Content/CookJob.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
 
-/** @brief [CookCodeDigestTest] 쿠커마다 지문이 있고 서로 다르다. 목록에 없는 이름은 0 이다 */
+/**
+ * @brief [CookCodeDigestTest] 모든 쿠커가 이름과 입력 목록의 지문을 갖고, 이름은 서로 다르다. 지문을 나눠 쓰는 쿠커(팩 고르기 · 게임 규칙 → 팩)만 지문이 같다
+ * @details 변이: 열거자를 더하고 이름 표나 `Config/Dev/CookCodeInputs.json` 에 올리지 않으면 이름이 비거나 지문이 0 이라 진다.
+ */
 SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
 {
-    vector<uint64> listSeen;
-    for ( const utf8* pName : { "Scene", "ScenePreload", "SceneHLODMesh", "Prefab", "NavMesh", "VertexAnimation", "Pack", "ShaderCompiler" } )
+    vector<string_view> listSeenName;
+    vector<uint64> listSeenDigest;
+    for ( uint32 index = 0; index < static_cast<uint32>( CookerID::Count ); ++index )
     {
-        const uint64 digest = CookCodeDigest::find( pName );
+        const CookerID    cooker = static_cast<CookerID>( index );
+        const utf8* const pName  = CookCodeDigest::getName( cooker );
+        const uint64      digest = CookCodeDigest::find( cooker );
+        SW_EXPECT_TRUE_MSG( string_view( pName ).empty() == false, "an unnamed cooker id" );
         SW_EXPECT_TRUE_MSG( digest != 0, pName );
-        for ( const uint64 seen : listSeen )
+        for ( const string_view seen : listSeenName )
+        {
+            SW_EXPECT_TRUE_MSG( seen != string_view( pName ), pName );
+        }
+        listSeenName.push_back( pName );
+        const bool bSharedDigest = cooker == CookerID::PackReach || cooker == CookerID::PackGameRules;
+        if ( bSharedDigest )
+            continue;
+        for ( const uint64 seen : listSeenDigest )
         {
             SW_EXPECT_TRUE_MSG( seen != digest, pName );
         }
-        listSeen.push_back( digest );
+        listSeenDigest.push_back( digest );
     }
-    SW_EXPECT_EQUAL( uint64( 0 ), CookCodeDigest::find( "Nothing" ) );
+    SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackReach ) );
+    SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackGameRules ) );
+}
+
+/** @brief [CookCodeDigestTest] 작업 값은 쿠커의 이름과 지문을 함께 싣고, 셰이더 작업은 받은 도구 지문을 싣는다 */
+SW_TEST_CASE( CookCodeDigestTest, JobDescCarriesTheCookerDigest )
+{
+    const CookJobDesc scene = CookJobDesc::make( CookerID::Scene, 7 );
+    SW_EXPECT_TRUE( scene.getCooker() == CookerID::Scene );
+    SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Scene ), scene.getCodeDigest() );
+    SW_EXPECT_EQUAL( string( "Any" ), scene._target );
+    SW_EXPECT_EQUAL( uint64( 7 ), scene._settingsHash );
+
+    const CookJobDesc shader = CookJobDesc::makeShader( 42, "vulkan", 3 );
+    SW_EXPECT_TRUE( shader.getCooker() == CookerID::Shader );
+    SW_EXPECT_EQUAL( uint64( 42 ), shader.getCodeDigest() );
+    SW_EXPECT_TRUE( CookJob::makeKeyDescription( scene, {} ).find( "cooker=Scene\n" ) != string::npos );
 }
 
 /**

@@ -147,7 +147,7 @@ namespace sw::editor
             string_view getSourceFolderName() const override { return HeightfieldImporter::kImportFolder; }
             string_view getDigestHeader() const override { return HeightfieldImporterInternal::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "지형 에셋"; }
-            uint64      findCodeDigest() const override { return CookCodeDigest::find( "HeightfieldImport" ); }
+            uint64      findCodeDigest() const override { return CookCodeDigest::find( CookerID::HeightfieldImport ); }
             bool        isSourceFile( string_view path ) const override
             {
                 return HeightfieldImporter::isSourceHeightfield( path ) || HeightfieldImporter::isSourceLayerWeights( path );

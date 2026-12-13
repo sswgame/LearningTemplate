@@ -1,7 +1,7 @@
 /**
  * @file WaterSurfaceBuilder.h
  * @brief 물(`WaterBodyComponent`)의 수면 메시 짓기와, 그것을 쓰는 두 자리(미리보기 창구 · 씬 쿠킹 변환)입니다. 개발 전용 폴더라 배포 구성은 짓지 않는다.
- * @details 미리보기는 `IWaterSurfacePreview` 로, 쿠킹 변환은 `SceneCookTransform` 목록(이름 `kCookTransformName`)으로 이 파일의 .cpp 가 정적 등록한다.
+ * @details 미리보기는 `IWaterSurfacePreview` 로, 쿠킹 변환은 `SceneCookTransform` 목록(쿠커 `kCookTransform`)으로 이 파일의 .cpp 가 정적 등록한다.
  *          쿠킹 변환은 쿠킹본(씬 · 프리팹)의 물마다 구운 수면의 구간을 적고, 곁 출력 작업이 그 물 전부를 파일 하나(`<씬>.scene.water.mesh`)로 굽는다.
  *          언리얼 Water 의 수면 메시를 쿠킹 때 굽는 자리다. 깊이(정점 색 알파)는 쿠킹 씬의 지형(길 높이 레이어까지 얹힌 값)에서 굽는다.
  */
@@ -26,8 +26,8 @@ namespace sw
     /** @struct WaterSurfaceBuilder @brief 파일 머리말 참고(전부 static). */
     struct WaterSurfaceBuilder
     {
-        /** @brief 씬 쿠킹 변환의 이름(쿠킹 작업 이름 · 코드 지문 키)입니다. */
-        static constexpr const utf8* kCookTransformName = "SceneWaterSurface";
+        /** @brief 씬 쿠킹 변환의 쿠커(쿠킹 작업 · 표의 이름과 코드 지문 키)입니다. */
+        static constexpr CookerID kCookTransform = CookerID::SceneWaterSurface;
         /** @brief 쿠킹본 옆 구운 수면 메시의 꼬리입니다. */
         static constexpr const utf8* kBakedMeshSuffix = ".water.mesh";
 

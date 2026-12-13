@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    struct CookJobDesc;
+    class CookJobDesc;
     struct CookRecord;
 } // namespace sw
 

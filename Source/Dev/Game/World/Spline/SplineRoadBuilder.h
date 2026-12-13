@@ -1,7 +1,7 @@
 /**
  * @file SplineRoadBuilder.h
  * @brief 스플라인 길(`SplineRoadComponent`)의 메시 · 지형 레이어 짓기와, 그것을 쓰는 두 자리(에디터 미리보기 · 씬 쿠킹 변환)입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포 구성에 없다.
- * @details 미리보기는 `ISplineRoadPreview` 로, 쿠킹 변환은 `SceneCookTransform` 목록(이름 `kCookTransformName`)으로 이 파일의 .cpp 가 정적 등록한다.
+ * @details 미리보기는 `ISplineRoadPreview` 로, 쿠킹 변환은 `SceneCookTransform` 목록(쿠커 `kCookTransform`)으로 이 파일의 .cpp 가 정적 등록한다.
  *          쿠킹 변환은 쿠킹본(씬 · 프리팹)의 길마다 구운 메시의 구간(`makeBakedSectionName`)과 삼각 메시 충돌(`RigidBodyComponent`, 정적)을 적고, 곁 출력 작업이 그 길 전부를
  *          파일 하나(`<씬>.scene.road.mesh` · `<프리팹>.prefab.road.mesh`)로 굽는다. 언리얼 Landscape Spline 을 쿠킹 때 스태틱 메시로 굽는 자리와 같다(HLOD 메시 쿠커와 같은 두 작업 꼴).
  *          씬 엔티티로 굽히는 길(프리팹 인스턴스 루트 · 중첩 씬 멤버 포함)은 씬 쿠킹이, 실행 때 쿠킹된 프리팹에서 스폰되는 부품의 길은 프리팹 쿠킹이 굽는다.
@@ -30,8 +30,8 @@ namespace sw
     {
         /** @brief 단면 한 장의 정점 수입니다. 단면은 꺾인 선분 아홉이고 선분마다 두 정점이라 면마다 노멀이 따로다. */
         static constexpr uint32 kProfileVertexCount = 18;
-        /** @brief 씬 쿠킹 변환의 이름(쿠킹 작업 이름 · 코드 지문 키)입니다. */
-        static constexpr const utf8* kCookTransformName = "SceneSplineRoad";
+        /** @brief 씬 쿠킹 변환의 쿠커(쿠킹 작업 · 표의 이름과 코드 지문 키)입니다. */
+        static constexpr CookerID kCookTransform = CookerID::SceneSplineRoad;
         /** @brief 쿠킹한 씬 옆 구운 길 메시의 꼬리입니다. */
         static constexpr const utf8* kBakedMeshSuffix = ".road.mesh";
 
@@ -69,8 +69,8 @@ namespace sw
         /** @brief 쿠킹 변환의 곁 출력입니다. 쿠킹본 하나의 길을 모두 지어 파일 하나에 씁니다. 길이 없으면 건너뛰고, 지을 수 없는 길이 있으면 오류다. */
         static CookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
-        /** @brief 지형 깎기 쿠킹 변환의 이름입니다. 길보다 뒤에 돈다(이름순). */
-        static constexpr const utf8* kTerrainCookTransformName = "SceneTerrainLayers";
+        /** @brief 지형 깎기 쿠킹 변환의 쿠커입니다. 길보다 뒤에 돈다(이름순). */
+        static constexpr CookerID kTerrainCookTransform = CookerID::SceneTerrainLayers;
         /** @brief 쿠킹한 씬 옆 깎은 높이장의 꼬리입니다. */
         static constexpr const utf8* kCookedHeightfieldSuffix = ".cooked.heightfield";
         /**

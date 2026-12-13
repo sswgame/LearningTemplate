@@ -645,7 +645,7 @@ namespace sw::editor
             string_view  getSourceFolderName() const override { return TextureImporter::kImportFolder; }
             string_view  getDigestHeader() const override { return TextureImporterInternal::kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "DDS"; }
-            uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
+            uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::TextureImport ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return TextureImporter::makeImportedTexturePath( contentRoot, sourcePath ); }
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override

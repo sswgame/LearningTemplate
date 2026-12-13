@@ -22,7 +22,7 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
     const AbsolutePath filePath = folder.join( "a.txt" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() && FileUtil::writeFile( filePath, "one" ).has_value() );
 
-    CookJob              job( CookJobDesc{ ._cookerName = "Fake", ._codeDigest = 1, ._target = "Test", ._settingsHash = 0 } );
+    CookJob              job( CookJobDesc::make( CookerID::Scene, 0, "Test" ) );
     vector<uint8>        bytes;
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetIO::readBinaryFile( filePath, bytes ) );
@@ -71,7 +71,7 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
     const AssetID                   presentID = test::ScopedScratchDomain::makeID( "base.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.xml" ), "<A/>" ).has_value() );
 
-    const CookJob job{ CookJobDesc{} };
+    const CookJob job{ CookJobDesc::make( CookerID::Scene, 0 ) };
     SW_EXPECT_FALSE( AssetIO::hasAsset( missingID ) );
     SW_EXPECT_TRUE( AssetIO::hasAsset( presentID ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, job.getInputs().size() );

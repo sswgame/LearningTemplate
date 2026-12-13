@@ -63,7 +63,8 @@ namespace
         }
     };
 
-    const CookJobDesc kDesc{ ._cookerName = "Fake", ._codeDigest = 1, ._target = "Test", ._settingsHash = 0 };
+    // 코드 지문을 고를 수 있는 공개 길은 셰이더 작업뿐이라 그것으로 가짜 쿠커의 지문(1 → 2)을 바꾼다.
+    const CookJobDesc kDesc = CookJobDesc::makeShader( 1, "Test", 0 );
 } // namespace
 
 /**
@@ -135,8 +136,7 @@ SW_TEST_CASE( CookCacheTest, CooksAgainWhenInputOrVersionChanges )
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:two" ), fixture.readOutput( "x.bin" ) );
 
-    CookJobDesc nextVersion = kDesc; // 쿠커 코드가 바뀌면 지문이 바뀌어 다시 굽는다
-    nextVersion._codeDigest = 2;
+    const CookJobDesc nextVersion = CookJobDesc::makeShader( 2, kDesc._target, kDesc._settingsHash ); // 쿠커 코드가 바뀌면 지문이 바뀌어 다시 굽는다
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, nextVersion, "x.bin" ) );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture._cookCache, nextVersion, "x.bin" ) );
     SW_EXPECT_EQUAL( 3, fixture._bakeCount );

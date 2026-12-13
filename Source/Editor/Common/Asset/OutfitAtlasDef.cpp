@@ -397,7 +397,7 @@ namespace sw::editor
                 string_view  getSourceFolderName() const override { return OutfitAtlasDef::kImportFolder; }
                 string_view  getDigestHeader() const override { return "SWOUTFITATLASIMPORT 0"; }
                 string_view  getImportedLabel() const override { return "아틀라스 메시"; }
-                uint64       findCodeDigest() const override { return CookCodeDigest::find( "OutfitAtlasImport" ); }
+                uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::OutfitAtlasImport ); }
                 bool         isSourceFile( string_view path ) const override { return StringUtil::endsWith( path, OutfitAtlasDef::kExtension ); }
                 AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return OutfitAtlasDef::makeImportedPath( contentRoot, sourcePath ); }
                 const utf8*  findUnsupportedReason( const AbsolutePath& sourcePath ) const override

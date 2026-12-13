@@ -25,6 +25,7 @@
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Content/CookCodeDigest.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -96,26 +97,41 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct CookJobDesc
+     * @class CookJobDesc
      * @brief 작업 키에 들어가는 쿠커 쪽 값입니다.
      * @details `_output` 은 같은 입력에서 만드는 출력을 가른다 — 문화권마다의 번역 표 · 클립마다의 정점 애니메이션은 입력이 똑같아, 이 칸이 없으면 한 DDC 열쇠에 서로 다른 바이트를
      *          번갈아 썼다. `CookCache` 가 출력마다 채운다(`forOutput`). 요청 하나가 출력 하나이고 설정 해시가 그 요청인 작업(셰이더)은 비운다.
+     *          쿠커와 코드 지문은 만드는 함수(`make` · `makeShader`)만 채운다. 둘을 따로 고치면 이름과 지문이 어긋나고, 빈 값은 지문 0 의 키가 된다.
      */
-    struct CookJobDesc
+    class CookJobDesc
     {
-        string _cookerName;        ///< 쿠커 이름(예: "Scene")
-        uint64 _codeDigest{ 0 };   ///< 쿠커 코드의 지문(`CookCodeDigest::find`) — 코드가 바뀌면 그 쿠커의 결과가 모두 다시 베이크된다. 0 이면 `make` · 키 짓기가 계약 위반으로 멈춘다
-        string _target;            ///< 대상 플랫폼 · 백엔드(예: "Windows")
-        uint64 _settingsHash{ 0 }; ///< 쿠킹 설정의 해시(설정이 없으면 0 을 명시한다)
-        string _output{};          ///< 이 작업이 만드는 출력의 이름(`CookCache` 가 채운다)
+    public:
+        string _target;       ///< 대상 플랫폼 · 백엔드(예: "Windows")
+        uint64 _settingsHash; ///< 쿠킹 설정의 해시(설정이 없으면 0 을 명시한다)
+        string _output;       ///< 이 작업이 만드는 출력의 이름(`CookCache` 가 채운다)
 
+    private:
+        CookJobDesc( CookerID cooker, uint64 codeDigest, string_view target, uint64 settingsHash )
+            : _target{ target }
+            , _settingsHash{ settingsHash }
+            , _output{}
+            , _cooker{ cooker }
+            , _codeDigest{ codeDigest }
+        {
+        }
+
+    public:
         /**
-         * @brief 쿠커 @p cookerName 의 작업 값입니다. 코드 지문은 같은 이름으로 찾는다(`Config/Dev/CookCodeInputs.json` 의 키). 표에 없는 이름은 계약 위반으로 멈춘다.
+         * @brief 쿠커 @p cooker 의 작업 값입니다. 코드 지문은 입력 목록(`Config/Dev/CookCodeInputs.json`)에서 찾고, 목록에 없거나 셰이더면 계약 위반으로 멈춘다.
          * @param settingsHash 쿠킹 설정의 해시입니다. 설정이 없는 쿠커도 0 을 적어 넘긴다.
          * @param target 대상 플랫폼 · 백엔드입니다. 대상을 가리지 않는 쿠커는 `"Any"` 이고, 팩은 빌드 대상과 셰이더 폴더다.
-         * @details 셰이더 컴파일 작업은 이것을 쓰지 않는다. 코드 지문이 입력 목록의 한 줄이 아니라 도구 지문(`ShaderCompiler::getToolchainDigest`, DXC 판과 경고 목록을 섞는다)이라서다.
          */
-        SW_API static CookJobDesc make( string_view cookerName, uint64 settingsHash, string_view target = "Any" );
+        SW_API static CookJobDesc make( CookerID cooker, uint64 settingsHash, string_view target = "Any" );
+        /**
+         * @brief 셰이더 컴파일 작업의 값입니다. 코드 지문이 입력 목록의 한 줄이 아니라 도구 지문(`ShaderCompiler::getToolchainDigest`, DXC 판과 경고 목록을 섞는다)이라 따로 받는다.
+         * @details 지문 0 은 계약 위반으로 멈춘다.
+         */
+        SW_API static CookJobDesc makeShader( uint64 toolchainDigest, string_view target, uint64 settingsHash );
 
         /** @brief 출력 @p output 을 만드는 작업의 값입니다. */
         [[nodiscard]] CookJobDesc forOutput( string_view output ) const
@@ -124,6 +140,14 @@ namespace sw
             desc._output     = string( output );
             return desc;
         }
+
+        CookerID getCooker() const { return _cooker; }
+        /** @brief 쿠커 코드의 지문입니다 — 코드가 바뀌면 그 쿠커의 결과가 모두 다시 베이크된다. 0 이 아니다. */
+        uint64 getCodeDigest() const { return _codeDigest; }
+
+    private:
+        CookerID _cooker;
+        uint64   _codeDigest;
     };
 } // namespace sw
 

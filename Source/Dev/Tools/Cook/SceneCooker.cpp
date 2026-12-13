@@ -59,7 +59,7 @@ namespace sw
              * @brief 쿠킹 전에 올라와 있어야 하는 쿠킹 변환입니다(엔진 Dev 폴더 · GameFrameworkDev 의 정적 등록). 정적 링크 구성은 등록자 오브젝트를 통째로 링크하지만
              *        (`sw_link_whole_archive` — Engine · 모듈 목록), 빠지면 길 · 물이 굽히지 않은 채 배포에 실려 실행 때 NotBaked 로 멈춘다. 쿠킹에서 먼저 멈춘다.
              */
-            static constexpr const utf8* kArrRequiredTransform[] = { "SceneSplineRoad", "SceneTerrainLayers", "SceneWaterSurface" };
+            static constexpr CookerID kArrRequiredTransform[] = { CookerID::SceneSplineRoad, CookerID::SceneTerrainLayers, CookerID::SceneWaterSurface };
 
             /** @brief 오브젝트의 상태를 파일 id 로 적은 XML 입니다. 쿠킹 전 · 쿠킹된 뒤의 상태를 비교하는 기준입니다. */
             [[nodiscard]] static expected<string> makeStateText( Scene& scene, const GameObject* pObject )
@@ -472,8 +472,9 @@ namespace sw
             return 0;
         }
 
-        for ( const utf8* pTransformName : SceneCookerInternal::kArrRequiredTransform )
+        for ( const CookerID transform : SceneCookerInternal::kArrRequiredTransform )
         {
+            const utf8* const pTransformName = CookCodeDigest::getName( transform );
             if ( SceneCookTransformRegistry::find( pTransformName ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookTransformMissing", "Scene cook: the cook transform '%#' is not registered (its development module or Dev folder was not linked) - nothing is cooked",
@@ -484,10 +485,10 @@ namespace sw
             return 0;
 
         // 쿠킹된 상태는 리플렉션 표로 쓴다 — 타입 · 프로퍼티가 바뀌면 같은 XML 이라도 다시 베이크한다.
-        const CookJobDesc desc = CookJobDesc::make( "Scene", reflectionDigest );
+        const CookJobDesc desc = CookJobDesc::make( CookerID::Scene, reflectionDigest );
         // 프리로드 목록 · HLOD 메시는 씬 작업과 따로 도는 작업이라 키가 따로다. 어느 칸이 경로인지 · 기본값 · 대리를 짓는 값은 타입 표가 정한다(입력 파일만으로는 모른다).
-        const CookJobDesc preloadDesc = CookJobDesc::make( "ScenePreload", reflectionDigest );
-        const CookJobDesc meshDesc    = CookJobDesc::make( "SceneHLODMesh", reflectionDigest );
+        const CookJobDesc preloadDesc = CookJobDesc::make( CookerID::ScenePreload, reflectionDigest );
+        const CookJobDesc meshDesc    = CookJobDesc::make( CookerID::SceneHLODMesh, reflectionDigest );
 
         // 다시 구운 씬의 시간 합과 가장 느린 씬(요약 로그). 씬은 차례로 굽는다 — 에셋 캐시와 결과가 프로세스 하나의 것이라, 나눈다면 언리얼 멀티프로세스 쿡처럼 프로세스를 가른다.
         int64                cookedNanoseconds  = 0;
@@ -508,7 +509,7 @@ namespace sw
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = cookCache.cookFile( CookJobDesc::make( pTransform->_name, reflectionDigest ), sideID, sidePath, [&]()
+                const CookResult   sideResult = cookCache.cookFile( CookJobDesc::make( pTransform->_cooker, reflectionDigest ), sideID, sidePath, [&]()
                   { return SceneCookerInternal::cookTransformOutput( services, *pTransform, scenePath, sidePath ); } );
                 inoutPass.addSideOutput( sideResult );
             }

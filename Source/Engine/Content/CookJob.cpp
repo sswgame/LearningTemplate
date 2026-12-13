@@ -102,17 +102,23 @@ namespace sw
             _assetPaths.closeCookSession();
     }
 
-    CookJobDesc CookJobDesc::make( string_view cookerName, uint64 settingsHash, string_view target )
+    CookJobDesc CookJobDesc::make( const CookerID cooker, const uint64 settingsHash, const string_view target )
     {
-        CookJobDesc desc;
-        desc._cookerName   = string( cookerName );
-        desc._codeDigest   = CookCodeDigest::find( cookerName );
-        desc._target       = string( target );
-        desc._settingsHash = settingsHash;
-        // 쿠커 이름이 표에 없으면(오타 · 표에 올리지 않음) 만드는 자리에서 멈춘다 — 키를 지을 때 멈추면 어느 쿠커인지 멀다.
-        if ( desc._codeDigest == 0 )
-            internal::reportContractViolation( "CookJobDesc::make got a cooker name that Config/Dev/CookCodeInputs.json does not list" );
-        return desc;
+        // 셰이더 작업의 지문은 도구 지문이다 — 입력 목록의 지문으로 지으면 DXC 를 바꿔도 키가 그대로다.
+        if ( cooker == CookerID::Shader )
+            internal::reportContractViolation( "CookJobDesc::make got CookerID::Shader - shader jobs use makeShader with the toolchain digest" );
+        const uint64 codeDigest = CookCodeDigest::find( cooker );
+        // 표에 없으면(입력 목록에 올리지 않음) 만드는 자리에서 멈춘다 — 키를 지을 때 멈추면 어느 쿠커인지 멀다.
+        if ( codeDigest == 0 )
+            internal::reportContractViolation( "CookJobDesc::make got a cooker that Config/Dev/CookCodeInputs.json does not list" );
+        return CookJobDesc{ cooker, codeDigest, target, settingsHash };
+    }
+
+    CookJobDesc CookJobDesc::makeShader( const uint64 toolchainDigest, const string_view target, const uint64 settingsHash )
+    {
+        if ( toolchainDigest == 0 )
+            internal::reportContractViolation( "CookJobDesc::makeShader got no toolchain digest" );
+        return CookJobDesc{ CookerID::Shader, toolchainDigest, target, settingsHash };
     }
 
     CookJob::CookJob( const CookJobDesc& desc )
@@ -325,11 +331,8 @@ namespace sw
 
         // 사람이 읽을 수 있는 기준 글을 만들어 해시한다 — 칸 사이 구분자가 있어 이름 둘이 붙어 다른 이름이 되지 않는다.
         string canonical;
-        // 지문 0 은 키에 코드 의존이 빠진 것이다 — 코드가 바뀌어도 옛 결과를 재사용하므로 모든 구성에서 멈춘다(키를 짓는 모든 길이 여기를 지난다).
-        if ( desc._codeDigest == 0 )
-            internal::reportContractViolation( "CookJobDesc has no code digest - list the cooker in Config/Dev/CookCodeInputs.json (CookCodeDigest::find)" );
         canonical.append( "format=" ).append( sw::to_string( kCookFormat._version ) ).append( "\n" );
-        canonical.append( "cooker=" ).append( desc._cookerName ).append( "\ncode=" ).append( sw::to_string( desc._codeDigest ) );
+        canonical.append( "cooker=" ).append( CookCodeDigest::getName( desc.getCooker() ) ).append( "\ncode=" ).append( sw::to_string( desc.getCodeDigest() ) );
         canonical.append( "\ntarget=" ).append( desc._target ).append( "\nsettings=" ).append( sw::to_string( desc._settingsHash ) ).append( "\n" );
         if ( desc._output.empty() == false )
             canonical.append( "output=" ).append( desc._output ).append( "\n" );

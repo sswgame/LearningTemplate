@@ -56,7 +56,7 @@ namespace sw
     uint32 VertexAnimationCooker::cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookCache& cookCache,
                                            uint32& outFailedCount )
     {
-        const CookJobDesc    desc = CookJobDesc::make( "VertexAnimation", BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
+        const CookJobDesc    desc = CookJobDesc::make( CookerID::VertexAnimation, BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
         const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string& relativePath = source.getAssetID();
