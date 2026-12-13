@@ -22,8 +22,8 @@
 		<RenderPassAttachment _name="BloomMip4" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip5" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip6" _op="Remove" />
-		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="" _resolutionDivisor="1" />
-		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="" _resolutionDivisor="1" />
+		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" />
+		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="SceneDepth" _resolutionDivisor="1" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="TAA" _op="Remove" />
