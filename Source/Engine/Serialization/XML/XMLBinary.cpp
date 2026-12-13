@@ -79,6 +79,16 @@ namespace sw
             }
             [[nodiscard]] static const utf8* getStrings( const XMLBinaryHeader& header ) { return reinterpret_cast<const utf8*>( getAttributes( header ) + header._attributeCount ); }
 
+            /**
+             * @brief 원소 · 속성 수의 합과 글 묶음 바이트가 문서 입구 상한(`ReadLimits::forDocument`) 안이면 true 입니다.
+             * @details 글 묶음은 읽은 글의 이름 · 값이라 원문보다 길지 않다. 그래서 글 입구를 지난 문서는 굽기도 이 검사를 지난다.
+             */
+            [[nodiscard]] static bool isWithinDocumentLimits( uint64 nodeCount, uint64 attributeCount, uint64 stringBytes )
+            {
+                constexpr ReadLimits kLimits = ReadLimits::forDocument();
+                return kLimits.allowsCounted( nodeCount + attributeCount ) && kLimits.allowsByteCount( stringBytes );
+            }
+
             /** @brief 원소 하나를 글 문서에 옮깁니다(되살리기). */
             static void copyNode( const XMLBinaryNode& source, const XMLNode& target )
             {
@@ -119,6 +129,8 @@ namespace sw
             return false;
         XMLBinaryInternal::Builder builder;
         (void)builder.addNode( root );
+        if ( XMLBinaryInternal::isWithinDocumentLimits( builder._listNode.size(), builder._listAttribute.size(), builder._strings.size() ) == false )
+            return false; // 쓴 쿠킹본은 늘 `validate` 를 지난다
         const size_t nodeBytes      = builder._listNode.size() * sizeof( XMLBinaryNode );
         const size_t attributeBytes = builder._listAttribute.size() * sizeof( XMLBinaryAttribute );
         for ( size_t index = 0; index < builder._listNode.size(); ++index )
@@ -151,8 +163,9 @@ namespace sw
         const XMLBinaryHeader& header        = *reinterpret_cast<const XMLBinaryHeader*>( bytes.data() );
         const uint64           expectedBytes = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( XMLBinaryNode ) + uint64{ header._attributeCount } * sizeof( XMLBinaryAttribute ) +
                                      header._stringBytes;
-        const bool bHeaderInvalid = header._version != kFormat._version || header._nodeCount == 0 || header._stringBytes == 0;
-        const bool bSizeInvalid   = expectedBytes != bytes.size() || bytes.back() != 0;
+        const bool bHeaderInvalid = header._version != kFormat._version || header._nodeCount == 0 || header._stringBytes == 0 ||
+                                    XMLBinaryInternal::isWithinDocumentLimits( header._nodeCount, header._attributeCount, header._stringBytes ) == false;
+        const bool bSizeInvalid = expectedBytes != bytes.size() || bytes.back() != 0;
         if ( bHeaderInvalid || bSizeInvalid )
             return false;
         const XMLBinaryNode*      pNodes      = XMLBinaryInternal::getNodes( header );
