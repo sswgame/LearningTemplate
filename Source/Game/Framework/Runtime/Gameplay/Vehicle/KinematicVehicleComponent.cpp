@@ -12,6 +12,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -164,21 +165,43 @@ namespace sw
             (void)_teleport.consume( *pRoot ); // 트랜스폼 복원의 순간이동은 되돌린 자리다 — 다음 틱이 모터를 멈추지 않게
     }
 
+    const SplinePath* KinematicVehicleComponent::findRailPath() const
+    {
+        const GameObject*        pOwner   = getOwner();
+        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObject*        pRail    = pManager != nullptr && _rail.isValid() ? pManager->resolveGameObject( _rail ) : nullptr;
+        const SplineComponent*   pSpline  = pRail != nullptr ? pRail->getComponent<SplineComponent>() : nullptr;
+        const SplinePath* const  pPath    = pSpline != nullptr ? &pSpline->getWorldPath() : nullptr;
+        return pPath != nullptr && pPath->isValid() ? pPath : nullptr;
+    }
+
     bool KinematicVehicleComponent::attachRail()
     {
-        GameObject*             pOwner   = getOwner();
-        GameObjectManager*      pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        GameObject*             pRail    = pManager != nullptr && _rail.isValid() ? pManager->resolveGameObject( _rail ) : nullptr;
-        const SplineComponent*  pSpline  = pRail != nullptr ? pRail->getComponent<SplineComponent>() : nullptr;
-        const SplinePath* const pPath    = pSpline != nullptr ? &pSpline->getWorldPath() : nullptr;
-        if ( pPath == nullptr || pPath->isValid() == false )
+        const SplinePath* const pPath = findRailPath();
+        if ( pPath == nullptr )
         {
+            const GameObject* pOwner = getOwner();
             SW_LOG_ERROR_ID( "KinematicVehicle.RailMissing", "'%#': the rail module needs a Rail object with a spline of two or more points; the vehicle does not move",
                              pOwner != nullptr ? pOwner->getName().c_str() : "" );
             return false;
         }
         _motor.setRail( pPath );
         return true;
+    }
+
+    bool KinematicVehicleComponent::rebindRail()
+    {
+        if ( _motor.getSettings()._rail._bEnabled == false )
+            return true;
+        // 곡선은 레일 오브젝트의 것이다 — 걸음마다 핸들로 다시 찾는다(빌리면 포인터, 들면 핸들). 레일이 지워지거나 셀과 함께 내려가면 멈춘다.
+        const SplinePath* const pPath = findRailPath();
+        _motor.rebindRail( pPath );
+        if ( pPath != nullptr )
+            return true;
+        const GameObject* pOwner = getOwner();
+        SW_LOG_ERROR_ID( "KinematicVehicle.RailLost", "'%#': its rail object is gone or no longer has a valid spline; the vehicle stops", pOwner != nullptr ? pOwner->getName().c_str() : "" );
+        _bReady = false;
+        return false;
     }
 
     KinematicVehicleInput KinematicVehicleComponent::toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex )
@@ -206,10 +229,11 @@ namespace sw
         using Internal = KinematicVehicleComponentInternal;
         Component::onTick( context );
         _listFrameEvent.clear();
-        GameObject*          pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        SceneComponent*      pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        if ( pRoot == nullptr || _bReady == false )
+        GameObject*          pOwner   = getOwner();
+        const PawnComponent* pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        SceneComponent*      pRoot    = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const bool           bStopped = pRoot == nullptr || _bReady == false;
+        if ( bStopped || rebindRail() == false )
             return;
         // 자리는 모터의 것이다 — 순간이동(문 · 리스폰)은 모터가 받아야 다음 쓰기가 도로 되돌리지 않는다. 운동을 지우는 순간이동이면 모터도 멈춘다.
         if ( const optional<TeleportType> teleport = _teleport.consume( *pRoot ) )

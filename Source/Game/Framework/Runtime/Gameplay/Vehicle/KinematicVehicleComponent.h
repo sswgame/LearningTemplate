@@ -92,8 +92,15 @@ namespace sw
             VehicleSurface sampleSurface( float32 x, float32 z ) const override;
         };
 
-        /** @brief 레일 모듈이면 `_rail` 오브젝트의 스플라인 월드 곡선을 모터에 겁니다. 없으면 오류를 남기고 false 입니다. */
+        /** @brief `_rail` 오브젝트의 스플라인 월드 곡선입니다. 오브젝트 · 스플라인이 없거나 점이 둘 미만이면 nullptr 입니다. 지금 호출 안에서만 쓴다. */
+        [[nodiscard]] const SplinePath* findRailPath() const;
+        /** @brief 레일 모듈이면 `_rail` 오브젝트의 스플라인 월드 곡선을 모터에 겁니다(가장 가까운 거리로 올라탄다). 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool attachRail();
+        /**
+         * @brief 레일 모듈이면 걸음 전에 곡선을 다시 찾아 모터에 겁니다(레일 위 거리는 그대로). 레일 모듈이 아니면 true 입니다.
+         * @details 레일 오브젝트가 사라졌으면 오류를 남기고 멈춘다(`_bReady` 를 끈다) — 모터가 지운 오브젝트의 곡선을 읽지 않게 한다.
+         */
+        [[nodiscard]] bool rebindRail();
 
     private:
         PROPERTY( Category = "Vehicle", DisplayName = "Tuning", Required, Tooltip = "Vehicle tuning data (*.vehicle.xml): mass, drive, resistances, handling modules" )

@@ -310,6 +310,11 @@ namespace sw
         void setGround( const IVehicleGround* pGround ) { _pGround = pGround; }
         /** @brief 레일 모듈의 곡선(월드)을 정합니다. 빌려 씁니다. 지금 위치에서 가장 가까운 거리로 올라탑니다. */
         void setRail( const SplinePath* pRail );
+        /**
+         * @brief 레일 곡선 포인터만 바꿉니다(레일 위 거리는 그대로). 곡선은 남의 오브젝트 것이라 이번 걸음 동안만 빌린다 — 주인이 걸음마다 핸들로 다시 찾아 건다(`KinematicVehicleComponent::onTick`).
+         * @details 레일 오브젝트가 지워지거나 셀과 함께 내려가면 이전 포인터는 매달린다. 찾지 못하면 nullptr 을 걸고, 레일 걸음은 움직이지 않는다.
+         */
+        void rebindRail( const SplinePath* pRail ) { _pRail = pRail; }
         /** @brief 위치와 방향을 두고 멈춘 상태로 돌립니다. 드리프트, 부스트, 니트로도 비웁니다. */
         void reset( const float3& position, float32 yaw );
         void setPosition( const float3& position ) { _position = position; }
