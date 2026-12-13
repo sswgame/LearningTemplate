@@ -85,6 +85,7 @@ namespace sw
         ZoneParamKind          _kind{ ZoneParamKind::Number };
         ConditionExpr          _expr{};                  ///< Number
         string                 _text{};                  ///< Text(원문은 모든 형식이 든다 — 인스펙터 · 진단)
+        hashed_string          _textName{};              ///< Text — 원문의 이름. 처리기가 사건마다 이름을 다시 찾지 않게 읽을 때 한 번 짓는다
         int64                  _enumValue{ 0 };          ///< Enum
         float3                 _vector{};                ///< Vector
         vector<GameActionCall> _listCall{};              ///< Actions
@@ -137,6 +138,8 @@ namespace sw
         static float32 evaluateNumber( const ZoneCompiledParam& param, const GameplayContext& context );
         /** @brief 글 칸 @p slot 입니다. */
         const string& getText( uint32 slot ) const { return getParam( slot )._text; }
+        /** @brief 글 칸 @p slot 의 이름(블랙보드 키 · 채널 · 영역)입니다. */
+        const hashed_string& getTextName( uint32 slot ) const { return getParam( slot )._textName; }
         /** @brief 열거 칸 @p slot(`ZoneParamInfo::makeEnum<E>`)입니다. 읽을 때 검사했으므로 늘 선언된 열거자다. 다른 열거형으로 읽으면 멈춘다. */
         template <typename E>
         E getEnum( uint32 slot ) const

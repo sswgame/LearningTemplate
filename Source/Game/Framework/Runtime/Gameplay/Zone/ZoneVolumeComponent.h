@@ -68,8 +68,8 @@ namespace sw
         float32 getHorizontalReach() const;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
         bool computeStreamingBounds( AABB& outBox ) const override;
-        /** @brief 이 볼륨이 건 효과의 출처(`volume:<오브젝트 이름>`)입니다. */
-        hashed_string getSourceName() const;
+        /** @brief 이 볼륨이 건 효과의 출처(`volume:<오브젝트 이름>`)입니다. 준비되기 전(`isReady` 가 false)에는 빈 이름입니다. */
+        const hashed_string& getSourceName() const { return _sourceName; }
         /** @brief 프로필 · 덮어쓰기를 합치고 컴파일했으면 true 입니다(실패는 시작할 때 오류로 남는다). */
         bool                       isReady() const { return _bReady == SW_TRUE; }
         const ZoneTracker&         getTracker() const { return _tracker; }
@@ -145,6 +145,8 @@ namespace sw
         vector<ZoneOccupantCandidate> _listCandidateScratch; ///< 격자 질의 결과 재사용 버퍼
         PROPERTY( Transient )
         vector<Component*> _listKeyScratch; ///< 색인 질의의 열쇠 버퍼(재사용)
+        PROPERTY( Transient )
+        hashed_string _sourceName; ///< 동작의 출처 이름 `volume:<오브젝트 이름>` — 열 때 한 번 짓는다
         PROPERTY( Transient )
         uint8 _bReady : 1;
         PROPERTY( Transient )

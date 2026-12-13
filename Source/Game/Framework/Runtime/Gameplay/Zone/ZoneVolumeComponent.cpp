@@ -41,6 +41,7 @@ namespace sw
         , _tracker{}
         , _listCandidateScratch{}
         , _listKeyScratch{}
+        , _sourceName{}
         , _bReady{ SW_FALSE }
         , _bOpened{ SW_FALSE }
         , _bIgnoreSpawnInside{ SW_FALSE }
@@ -129,14 +130,6 @@ namespace sw
         return _halfExtents;
     }
 
-    hashed_string ZoneVolumeComponent::getSourceName() const
-    {
-        const GameObject* const                  pOwner = getOwner();
-        StringBuilder<constant::buffer::kMax256> sourceName;
-        sourceName.appendFormat( "volume:%#", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
-        return hashed_string( sourceName.view() );
-    }
-
     bool ZoneVolumeComponent::composeProfile( ZoneProfile& outProfile ) const
     {
         const GameObject* const                  pOwner = getOwner();
@@ -197,7 +190,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Zone.VolumeNotReady", "Zone volume '%#' does not run: its profile did not load (see the errors above)", pOwner->getName().c_str() );
             return;
         }
-        _bReady = SW_TRUE;
+        StringBuilder<constant::buffer::kMax256> actionSourceName;
+        actionSourceName.appendFormat( "volume:%#", pOwner->getName().c_str() );
+        _sourceName = hashed_string( actionSourceName.view() ); // 프레임마다 글을 이어 이름을 찾지 않게 한 번 짓는다(표면 지역의 `_sourceName` 과 같다)
+        _bReady     = SW_TRUE;
         if ( GameObjectManager* pManager = pOwner->getMutableManager() )
             ZoneTracker::onZoneOpened( *pManager, _compiled );
     }

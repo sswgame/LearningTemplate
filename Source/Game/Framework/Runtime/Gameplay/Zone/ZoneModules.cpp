@@ -274,7 +274,7 @@ namespace sw
                 Blackboard* const pBoard = context._world.find<BlackboardWriteSlot>();
                 if ( pBoard == nullptr )
                     return; // AI 가 없는 대상(플레이어 · 물체)은 할 일이 없다
-                const hashed_string key( context._pModule->getText( Key ).c_str() );
+                const hashed_string& key = context._pModule->getTextName( Key );
                 if ( isListened( *pBoard, key ) == false )
                     return;
                 if ( context._bConditionTrue == SW_TRUE )
@@ -285,8 +285,8 @@ namespace sw
 
             void onExit( ZoneEventContext& context ) const override
             {
-                Blackboard* const   pBoard = context._world.find<BlackboardWriteSlot>();
-                const hashed_string key( context._pModule->getText( Key ).c_str() );
+                Blackboard* const    pBoard = context._world.find<BlackboardWriteSlot>();
+                const hashed_string& key    = context._pModule->getTextName( Key );
                 if ( pBoard != nullptr && isListened( *pBoard, key ) )
                     (void)pBoard->clearByName( key );
             }
@@ -385,10 +385,10 @@ namespace sw
                 const bool                          bHasSurface = pAppearance != nullptr && pAppearance->hasSurfaceState();
                 if ( context._bConditionTrue == SW_FALSE || bHasSurface == false )
                     return; // 표면 채널이 없는 대상(물체 · 외형을 끈 캐릭터)은 할 일이 없다
-                const hashed_string    channel( context._pModule->getText( Channel ).c_str() );
-                const float32          amount = context._pModule->evaluateNumber( Rate, context._world ) * deltaTime;
-                CharacterSurfaceState& state  = pAppearance->getSurfaceState();
-                bool                   bKnown = true;
+                const hashed_string&   channel = context._pModule->getTextName( Channel );
+                const float32          amount  = context._pModule->evaluateNumber( Rate, context._world ) * deltaTime;
+                CharacterSurfaceState& state   = pAppearance->getSurfaceState();
+                bool                   bKnown  = true;
                 for ( uint32 region = 0; region < state.getRegionCount(); ++region )
                 {
                     bKnown = state.addRegionValue( region, channel, amount ) && bKnown;

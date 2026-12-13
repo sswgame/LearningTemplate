@@ -65,6 +65,9 @@ namespace sw
         , _listSpawnHeld{}
         , _listSpawnHeldNext{}
         , _spawnWindow{}
+        , _listTargetScratch{}
+        , _listKeyScratch{}
+        , _listCandidateScratch{}
         , _arrLog{}
         , _logCount{ 0 }
         , _generation{ 0 }
@@ -205,8 +208,8 @@ namespace sw
         };
 
         // 1. 대상이 바뀐 모듈의 이탈 · 진입
-        vector<ModuleTarget>& listHeld = occupancy._listModuleTarget;
-        vector<GameObject*>   listTarget;
+        vector<ModuleTarget>& listHeld   = occupancy._listModuleTarget;
+        vector<GameObject*>&  listTarget = _listTargetScratch;
         for ( size_t moduleIndex = 0; moduleIndex < listModule.size(); ++moduleIndex )
         {
             const ZoneCompiledModule& module = listModule[moduleIndex];
@@ -356,10 +359,8 @@ namespace sw
                 const float32           radius      = radiusParam.has_value() ? ZoneCompiledModule::evaluateNumber( module._listParam[*radiusParam], GameplayContext{} ) : kDefaultNearbyRadius;
                 const float3            center      = ZoneTrackerInternal::findPosition( occupant );
                 // 근처는 물리로 움직이는 개체(캐릭터 · 움직이는 강체)다 — 씬을 훑지 않고 씬 공간 색인의 물리 층에서 고른다(지역 볼륨 · 표면 지역이 그 층의 사용자다).
-                vector<Component*>            listKey;
-                vector<ZoneOccupantCandidate> listCandidate;
-                ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, listKey, listCandidate );
-                for ( const ZoneOccupantCandidate& candidate : listCandidate )
+                ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, _listKeyScratch, _listCandidateScratch );
+                for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
                 {
                     GameObject* const pObject     = candidate._pObject;
                     const bool        bOtherAlive = pObject != &occupant && pObject->isPendingDestroy() == false;

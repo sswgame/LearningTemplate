@@ -197,6 +197,7 @@ namespace sw
                     }
                     case ZoneParamKind::Text:
                     {
+                        outParam._textName = hashed_string( outParam._text.c_str() );
                         return true;
                     }
                     case ZoneParamKind::Enum:
