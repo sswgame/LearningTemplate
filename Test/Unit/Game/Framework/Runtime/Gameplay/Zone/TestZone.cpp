@@ -484,6 +484,10 @@ SW_TEST_CASE( ZoneTest, LoadRejectsWhatItCannotRun )
     SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "e", "Action", {
                                                                              { "do", "ability.applyEffect(effect=GE_Missing)" }
     } ) ) );
+    SW_EXPECT_LOG( "AbilityActions.SetByCallerWithoutValue" ); // SetByCaller 이름만 적고 값 이름을 빠뜨렸다
+    SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "e2", "Action", {
+                                                                              { "do", "ability.applyEffect(effect=GE_Missing, setByCaller=Data.Damage)" }
+    } ) ) );
     SW_EXPECT_LOG( "Zone.ParamMissing" );
     SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "f", "Blackboard", {} ) ) );
     SW_EXPECT_TRUE( compiled.isEmpty() );

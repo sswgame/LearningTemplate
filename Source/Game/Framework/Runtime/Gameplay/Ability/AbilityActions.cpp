@@ -174,7 +174,17 @@ namespace sw
             return false;
         }
         if ( bEffect )
-            return Internal::validateEffect( *pCatalog, static_cast<const AbilityEffectActionParams*>( pParams )->_effect, sourceName );
+        {
+            // SetByCaller 이름과 값 이름은 함께 적는다 — 하나만 적으면 값이 조용히 버려지거나 실행할 때마다 실패한다.
+            const AbilityEffectActionParams& effectParams = *static_cast<const AbilityEffectActionParams*>( pParams );
+            if ( effectParams._setByCaller.empty() != effectParams._value.empty() )
+            {
+                SW_LOG_ERROR_ID( "AbilityActions.SetByCallerWithoutValue", "%#: ability.applyEffect '%#' 는 setByCaller('%#') 와 value('%#') 를 함께 적어야 한다", sourceName, effectParams._effect.c_str(),
+                                 effectParams._setByCaller.c_str(), effectParams._value.c_str() );
+                return false;
+            }
+            return Internal::validateEffect( *pCatalog, effectParams._effect, sourceName );
+        }
         if ( bRemove )
             return Internal::validateEffect( *pCatalog, static_cast<const AbilityEffectRemoveParams*>( pParams )->_effect, sourceName );
         if ( bStacks )
