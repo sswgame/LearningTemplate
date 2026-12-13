@@ -468,6 +468,23 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
     SW_EXPECT_TRUE( refused.getProjectiles().empty() );
 }
 
+/** @brief [ProjectileTest] 같은 id 가 둘인 상태 바이트는 거절한다 — 받으면 id 로 탄을 찾는 쪽(복제 · 맞힘 처리)이 다른 탄을 집는다 */
+SW_TEST_CASE( ProjectileTest, StateWithDuplicateIDIsRefused )
+{
+    ProjectileSimulation original;
+    const uint32         firstID = original.spawn( Util::makeBullet( 5.0f ) );
+    (void)original.spawn( Util::makeBullet( 6.0f ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, original.getProjectiles().size() );
+    original.accessProjectiles()[1]._id = firstID; // 쓰기는 고친 값을 그대로 싣는다
+
+    Archive written;
+    original.writeState( written );
+    ProjectileSimulation refused;
+    Archive              reading( written.getData(), written.getSize() );
+    SW_EXPECT_FALSE( refused.readState( reading ) );
+    SW_EXPECT_TRUE( refused.getProjectiles().empty() );
+}
+
 /** @brief [ProjectileTest] step 은 이번 걸음의 사건만 돌려준다 — 지난 걸음의 사건이 남지 않고, 시간이 흐르지 않은 걸음은 비어 있다 */
 SW_TEST_CASE( ProjectileTest, StepReturnsOnlyThisStepEvents )
 {
