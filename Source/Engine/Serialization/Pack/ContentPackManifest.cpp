@@ -496,7 +496,7 @@ namespace sw
             }
 
             /** @brief 들고 있던 팩 목록을 버리고 세대를 올립니다(잠금 안). @p diskDomainGeneration 은 그 뒤 목록이 기대는 디스크 도메인 세대다. */
-            void clearPackListsLocked( uint64 diskDomainGeneration ) const
+            void clearPackListsLocked( uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
             {
                 _mapPackList.clear();
                 ++_packListEpoch;
@@ -504,7 +504,7 @@ namespace sw
             }
 
             /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
-            void rebuildLocked( const vector<string>& listDiskDomain, uint64 diskDomainGeneration ) const
+            void rebuildLocked( const vector<string>& listDiskDomain, uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
             {
                 _mapGUID.clear();
                 _listFolder.clear();
@@ -557,32 +557,33 @@ namespace sw
             mutable uint8 _bDirty                                                         SW_GUARDED_BY( _mutex );
             vector<Subscription>                                                          _listWatch; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
         };
-
-        /**
-         * @class ContentPackKindSourceSubsystem
-         * @brief 매니페스트 종류 칸(`IAssetKindSource`)을 든 엔진 서비스입니다. 공장이 칸에 건다 — 콘텐츠 층의 종류 판정이 이 층을 include 하지 않고 찾는다.
-         */
-        class ContentPackKindSourceSubsystem final : public Subsystem
-        {
-        public:
-            static constexpr const utf8* kSubsystemName = "ContentPackKindSource";
-
-            SubsystemInitResult initializeSubsystem() override
-            {
-                _kindSource.invalidate(); // 감시 창구가 먼저 섰으면 여기서 매니페스트 감시를 건다(색인을 다시 지을 때도 다시 건다)
-                return SubsystemInitResult::Succeeded;
-            }
-            const utf8* getSubsystemName() const override { return kSubsystemName; }
-
-            IAssetKindSource&            getKindSource() { return _kindSource; }
-            const ContentPackKindSource& getPackKindSource() const { return _kindSource; }
-
-        private:
-            ContentPackKindSource _kindSource;
-
-            SW_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem, Required );
-        };
     } // namespace
+
+    /**
+     * @class ContentPackKindSourceSubsystem
+     * @brief 매니페스트 종류 칸(`IAssetKindSource`)을 든 엔진 서비스입니다. 공장이 칸에 건다 — 콘텐츠 층의 종류 판정이 이 층을 include 하지 않고 찾는다.
+     * @details 칸을 가진 형식은 외부 연결이어야 해서 이름 없는 이름공간 밖에 둔다(칸이 형식의 정적 멤버다, 다른 .cpp 의 칸 서브시스템도 같다). 안에 두면 decltype 에서만 쓰는 숨은 friend `getSubsystemSlotTraits` 를 clang 이 -Wunneeded-internal-declaration 으로 알린다.
+     */
+    class ContentPackKindSourceSubsystem final : public Subsystem
+    {
+    public:
+        static constexpr const utf8* kSubsystemName = "ContentPackKindSource";
+
+        SubsystemInitResult initializeSubsystem() override
+        {
+            _kindSource.invalidate(); // 감시 창구가 먼저 섰으면 여기서 매니페스트 감시를 건다(색인을 다시 지을 때도 다시 건다)
+            return SubsystemInitResult::Succeeded;
+        }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+
+        IAssetKindSource&            getKindSource() { return _kindSource; }
+        const ContentPackKindSource& getPackKindSource() const { return _kindSource; }
+
+    private:
+        ContentPackKindSource _kindSource;
+
+        SW_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem, Required );
+    };
 
     expected<shared_ptr<const ContentPackList>> ContentPackList::loadCached( string_view gamePackRoot )
     {

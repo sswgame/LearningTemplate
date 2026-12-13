@@ -79,7 +79,7 @@ namespace sw
     static_assert( true, "" )
 // NOLINTEND(bugprone-macro-parentheses)
 
-/** @brief 타입 @p Type 의 서브시스템 칸을 선언합니다. @p requirement 는 `Required` · `Optional` 입니다. 클래스 본문 안에 두고, 클래스는 `SW_API` 로 내보낸다(.cpp 안의 형식은 빼도 된다). */
+/** @brief 타입 @p Type 의 서브시스템 칸을 선언합니다. @p requirement 는 `Required` · `Optional` 입니다. 클래스 본문 안에 두고, 클래스는 `SW_API` 로 내보낸다(.cpp 안의 형식은 빼도 된다). 칸이 형식의 정적 멤버라 형식은 외부 연결이어야 한다(이름 없는 이름공간에 두지 않는다). */
 #define SW_SUBSYSTEM_SLOT( Type, requirement ) SW_SUBSYSTEM_SLOT_IMPL( Type, Type, requirement )
 /** @brief 위와 같고, 창구가 const 로 돌려줍니다(읽기 전용 값 묶음 — 설정 · 기본 에셋 표). */
 #define SW_SUBSYSTEM_SLOT_CONST( Type, requirement ) SW_SUBSYSTEM_SLOT_IMPL( Type, const Type, requirement )
