@@ -36,7 +36,7 @@ namespace sw
                 return bSubject || bWorld;
             }
 
-            static bool rollChance( const GameplayContext& context, const ConditionNumberArgument& args )
+            static bool rollChance( const GameplayContext& context, const ConditionChanceArgument& args )
             {
                 return RandomMix::toUnitFloat( context.getSeed() ) < args._value; // 식이 호출 자리 번호를 섞은 씨앗을 넘긴다 — 한 식의 chance 둘은 독립 굴림이다
             }
@@ -113,7 +113,7 @@ namespace sw
 
     SW_CONDITION( flag, ConditionFlagArgument, &GameConditionsInternal::readFlag );
     SW_CONDITION( tag, ConditionTagArgument, &GameConditionsInternal::hasTag );
-    SW_CONDITION( chance, ConditionNumberArgument, &GameConditionsInternal::rollChance );
+    SW_CONDITION( chance, ConditionChanceArgument, &GameConditionsInternal::rollChance );
     SW_CONDITION( bodyShape, ConditionNameListArgs, &GameConditionsInternal::hasBodyShape );
     SW_CONDITION( bodyType, ConditionNameListArgs, &GameConditionsInternal::hasBodyType );
 

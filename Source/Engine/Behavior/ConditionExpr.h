@@ -63,13 +63,16 @@ namespace sw
         vector<hashed_string> _listName{};
     };
 
-    /** @brief 수 하나를 받는 조건의 칸입니다(`chance(0.5)`). */
+    /**
+     * @brief 확률 하나를 받는 조건의 칸입니다(`chance(0.5)`). 0 ~ 1 밖이면 식 컴파일이 실패한다.
+     * @details 백분율로 적은 `chance(50)` 은 늘 참, `chance(-1)` 은 늘 거짓인 조건이 되어 오류 없이 지나갔다(유니티 `Random.value` 비교 · 언리얼 확률 칸의 0..1 메타처럼 범위를 칸에 둔다).
+     */
     REFLECT()
-    struct SW_API ConditionNumberArgument
+    struct SW_API ConditionChanceArgument
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _value{ 0.0f };
     };
 } // namespace sw
