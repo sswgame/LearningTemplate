@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -37,4 +38,23 @@ SW_TEST_CASE( StatBlockTest, ReadAttributesRejectsNonNumbers )
     (void)context.report();
     SW_EXPECT_EQUAL( size_t( 1 ), stats.getCount() );
     SW_EXPECT_FALSE( stats.hasValue( hashed_string( "gold" ) ) );
+}
+
+/**
+ * @brief [StatBlockTest] 읽은 블록(세이브 · 데이터)의 이름이 겹치면 읽기 검사가 거절한다 — 비용 { gold:5, gold:5 } 는 금 6 으로 `canAfford` 를 지나 10 을 뺀다
+ * @details 공개 API 는 겹침을 만들지 않아 칸을 프로퍼티로 고친다(읽기가 넣는 바이트와 같은 모양).
+ */
+SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
+{
+    const TypeInfo* const pType = StatBlock::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const PropertyInfo* const pList = pType->findPropertyInHierarchy( hashed_string( "_listValue" ) );
+    SW_REQUIRE_NOT_NULL( pList );
+
+    StatBlock cost;
+    auto&     listValue = *static_cast<vector<StatValue>*>( pList->getRawPointer( &cost ) ); // 칸이 비공개라 프로퍼티로 쓴다
+    listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
+    listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
 }
