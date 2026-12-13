@@ -38,10 +38,12 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
         if ( cellIndex.has_value() == false )
             return;
-        uint8& slot = _listCost[*cellIndex];
-        if ( slot == cost )
+        // 0 은 휴리스틱을 깨뜨린다(공짜 칸). 바꾼 값으로 견줘야 같은 0 을 다시 넣을 때 리비전이 오르지 않는다(흐름장 · 경로 캐시를 버리지 않는다).
+        const uint8 safeCost = cost == 0 ? 1 : cost;
+        uint8&      slot     = _listCost[*cellIndex];
+        if ( slot == safeCost )
             return;
-        slot = cost == 0 ? 1 : cost; // 0 은 휴리스틱을 깨뜨린다(공짜 칸)
+        slot = safeCost;
         ++_revision;
     }
 

@@ -31,6 +31,21 @@ SW_TEST_CASE( NavGridTest, InitializeRefusesNonFiniteSizeAndOverflowingCellCount
 }
 
 /**
+ * @brief [NavGridTest] 비용 0 은 1 로 들어가고, 같은 0 을 다시 넣어도 리비전이 오르지 않는다(흐름장 · 경로 캐시가 낡았다고 보지 않는다)
+ */
+SW_TEST_CASE( NavGridTest, SettingZeroCostTwiceKeepsRevision )
+{
+    sw::NavGrid grid;
+    SW_REQUIRE_TRUE( grid.initialize( 4, 3, 1.0f, sw::float3{ 0.0f, 0.0f, 0.0f } ) );
+    grid.setCost( 1, 1, 0 );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( grid.getCost( 1, 1 ) ) );
+    const uint32 revision = grid.getRevision();
+    grid.setCost( 1, 1, 0 );
+    grid.setCost( 1, 1, 1 );
+    SW_EXPECT_EQUAL( revision, grid.getRevision() );
+}
+
+/**
  * @brief [NavGridTest] 격자에서 아주 먼 위치 · NaN 위치의 셀은 정수 변환을 넘치지 않고 격자 밖이다
  */
 SW_TEST_CASE( NavGridTest, FarAndNaNPositionsMapOutside )
