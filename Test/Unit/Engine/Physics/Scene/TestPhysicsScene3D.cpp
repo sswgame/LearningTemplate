@@ -1486,3 +1486,45 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
     SW_REQUIRE_TRUE( pSaved->createJoint( extra ).isValid() );
     SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
 }
+
+/**
+ * @brief [PhysicsScene3DTest] 뜬 상태를 같은 씬에 되돌린 뒤 다시 뜨면 바이트가 같다(쌓인 상자의 바디 짝 표 · 접촉 쌍, 사슬의 구속 · 캐릭터 칸)
+ * @details 상태 값 형식(`JoltPhysicsScene::SavedSimulationState`)의 쓰기와 읽기가 칸을 빠뜨리거나 어긋나게 놓으면 두 번째 바이트가 달라진다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
+{
+    const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
+    {
+        using Internal                           = PhysicsSimulationStateTestInternal;
+        const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
+        SW_REQUIRE_TRUE( pScene != nullptr );
+        vector<PhysicsBodyHandle> listBox;
+        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, listBox ) );
+        vector<float3>               listIgnored;
+        vector<Internal::ContactKey> listContact;
+        Internal::stepAndRecord( *pScene, listBox, false, 30, listIgnored, listContact );
+        SW_REQUIRE_TRUE( listContact.empty() == false ); // 닿은 쌍이 있어야 접촉 쌍 칸을 본다
+        vector<uint8> state;
+        SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
+        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+        vector<uint8> stateAgain;
+        SW_REQUIRE_TRUE( pScene->saveSimulationState( stateAgain ) );
+        SW_EXPECT_TRUE( stateAgain == state );
+    }
+    {
+        using Internal                           = PhysicsJointStateTestInternal;
+        const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
+        SW_REQUIRE_TRUE( pScene != nullptr );
+        vector<PhysicsBodyHandle> listLink;
+        PhysicsCharacterHandle    character{};
+        SW_REQUIRE_TRUE( Internal::buildChain( *pScene, false, listLink, character ) );
+        vector<float3> listIgnored;
+        Internal::walkAndRecord( *pScene, listLink, character, 30, listIgnored );
+        vector<uint8> state;
+        SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
+        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+        vector<uint8> stateAgain;
+        SW_REQUIRE_TRUE( pScene->saveSimulationState( stateAgain ) );
+        SW_EXPECT_TRUE( stateAgain == state );
+    }
+}

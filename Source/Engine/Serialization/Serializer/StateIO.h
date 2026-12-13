@@ -123,6 +123,7 @@ namespace sw
      *          - 형식 안의 형식은 `io.value( _child )` 로 부른다. 바깥 사본 하나로 원자성이 끝나 안쪽은 사본을 또 만들지 않는다.
      *
      *          바이트 약속: 칸은 `Archive` 의 `<<` · `>>` 그대로 놓이고 개수는 uint32 다. 이름은 길이가 붙은 글자이고 빈 이름은 빈 글이다.
+     *          `remainingBytes` 만 길이 없이 형식 끝에 붙는다.
      *          손으로 `writeState` · `readState` 를 짝지어 쓰는 모양과, 이름이 다른 상태 바이트 함수(세이브 몫 · 리플레이 키 · 되감기 키)가 `ByteOrderCodec` · `ByteReader` 로
      *          칸을 손으로 맞추는 모양은 린트(`code-patterns` 의 `statePair`)가 막는다. 그런 함수는 값 형식 하나에 `SW_DECLARE_STATE_IO` 를 달아 싣는다.
      */
@@ -237,6 +238,12 @@ namespace sw
             if ( inoutValue.has_value() )
                 value( *inoutValue );
         }
+        /**
+         * @brief 형식의 마지막 칸인 바깥 스트림입니다. 쓸 때는 길이 없이 붙이고, 읽을 때는 남은 바이트를 모두 받습니다. 뒤에 칸을 두지 않습니다(읽을 칸이 남지 않는다).
+         * @details 제 끝과 잘림을 스스로 아는 바깥 라이브러리 스트림(Jolt `StateRecorder`)을 품을 때 쓴다. 그 스트림의 깨짐은 라이브러리가 되돌려 보아야 알므로
+         *          길이를 또 붙이지 않는다. 품은 바이트 전체는 바깥 칸(`vector<uint8>`)이 이미 길이로 감싼다.
+         */
+        void remainingBytes( vector<uint8>& inoutBytes );
         /** @brief 남은 시간을 그대로 놓습니다. 음수 늦음까지 있어야 복원한 뒤 같은 발생 시각이 나옵니다. NaN 은 거절합니다. */
         void value( Countdown& inoutCountdown );
         /** @brief 고정 걸음 타이머의 남은 시간만 놓습니다. 걸음과 상한은 설정이 정하므로 @p inoutTimer 는 설정된 타이머여야 합니다. 음수와 한 프레임 상한을 넘는 값을 거절합니다. */

@@ -6,7 +6,6 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
@@ -14,6 +13,8 @@
 #include "Engine/Physics/Jolt/JoltJobManager.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Geometry/RayAABox.h>
@@ -337,23 +338,16 @@ namespace sw
                 return pResult;
             }
 
-            /** @brief Jolt 기록기가 뜬 바이트(구속 · 캐릭터 하나)를 길이와 함께 붙입니다. */
-            static void writeRecorded( ByteWriter& writer, JPH::StateRecorderImpl& recorder )
+            /** @brief Jolt 기록기가 뜬 바이트(시스템 · 구속 · 캐릭터 · 소프트 바디 하나)입니다. */
+            static vector<uint8> copyRecorded( JPH::StateRecorderImpl& recorder )
             {
                 const std::string bytes = recorder.GetData();
-                writer.writeUint32( static_cast<uint32>( bytes.size() ) );
-                writer.writeBytes( reinterpret_cast<const uint8*>( bytes.data() ), bytes.size() );
+                vector<uint8>     result;
+                result.assign( reinterpret_cast<const uint8*>( bytes.data() ), reinterpret_cast<const uint8*>( bytes.data() ) + bytes.size() );
+                return result;
             }
 
-            /** @brief `writeRecorded` 가 붙인 바이트를 복사 없이 봅니다. 모자라면 빈 뷰이고 @p reader 에 실패가 남습니다. */
-            static span<const uint8> readRecorded( ByteReader& reader )
-            {
-                const uint32 byteCount = reader.readUint32();
-                const uint8* pBytes    = reader.readView( byteCount );
-                return reader.hasFailed() ? span<const uint8>{} : span<const uint8>{ pBytes, byteCount };
-            }
-
-            /** @brief `readRecorded` 의 바이트로 Jolt 객체(`Constraint` · `CharacterVirtual`)를 되돌립니다. 바이트가 모자라면 false 입니다. */
+            /** @brief `copyRecorded` 의 바이트로 Jolt 객체(`Constraint` · `CharacterVirtual`)를 되돌립니다. 바이트가 모자라면 false 입니다. */
             template <typename TJoltObject>
             static bool restoreRecorded( TJoltObject& object, span<const uint8> bytes )
             {
@@ -1842,14 +1836,17 @@ namespace sw
     namespace
     {
         /** @brief 상태 바이트에 바디 짝 표를 앞에 두는 칸 하나의 크기입니다(사용자 값 · 차례 · Jolt 번호). */
-        constexpr size_t kSimulationBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint32 );
+        constexpr uint32 kSimulationBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint32 );
         /** @brief 구속 칸 하나의 최소 크기입니다(A 자리 · B 자리 · 차례 · 풀이 차례 · Jolt 바이트 길이). */
-        constexpr size_t kSimulationConstraintEntryBytes = sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 );
+        constexpr uint32 kSimulationConstraintEntryBytes = sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 );
         /** @brief 캐릭터 칸 하나의 최소 크기입니다(사용자 값 · 차례 · 속도 둘(실수 셋씩) · 요 속도 · Jolt 바이트 길이). */
-        constexpr size_t kSimulationVelocityBytes       = sizeof( float32 ) + sizeof( float32 ) + sizeof( float32 );
-        constexpr size_t kSimulationCharacterEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + kSimulationVelocityBytes + kSimulationVelocityBytes + sizeof( float32 ) + sizeof( uint32 );
+        constexpr uint32 kSimulationVelocityBytes       = sizeof( float32 ) + sizeof( float32 ) + sizeof( float32 );
+        constexpr uint32 kSimulationCharacterEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + kSimulationVelocityBytes + kSimulationVelocityBytes + sizeof( float32 ) + sizeof( uint32 );
         /** @brief 소프트 바디 칸 하나의 최소 크기입니다(사용자 값 · 차례 · 깨어 있음 · Jolt 바이트 길이). */
-        constexpr size_t kSimulationSoftBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 );
+        constexpr uint32 kSimulationSoftBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 );
+        /** @brief 접촉 쌍 칸 하나의 최소 크기입니다(바디 둘의 자리 · 트리거 · 겹침 전용 · 빈 표면 글 길이, 점 · 법선, 셰이프 쌍 수 둘). */
+        constexpr uint32 kSimulationContactBodyBytes = sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint8 ) + sizeof( uint32 );
+        constexpr uint32 kSimulationPairEntryBytes   = kSimulationContactBodyBytes + kSimulationContactBodyBytes + kSimulationVelocityBytes + kSimulationVelocityBytes + sizeof( int32 ) + sizeof( int32 );
         /**
          * @brief Jolt `SaveState` 로 싣는 상태입니다. 관절 구속은 여기서 뺀다 — Jolt 는 구속 상태를 시스템 안 구속 차례로 짝짓는데 관절은 컴포넌트가 다른 차례로 다시 지을 수 있다.
          *        구속은 바디 짝 표 자리로 하나씩 따로 뜬다(`collectSimulationConstraints`).
@@ -1857,25 +1854,97 @@ namespace sw
         constexpr JPH::EStateRecorderState kSimulationStateParts = JPH::EStateRecorderState::Global | JPH::EStateRecorderState::Bodies | JPH::EStateRecorderState::Contacts;
     } // namespace
 
+    /**
+     * @brief 시뮬레이션 상태 바이트입니다. 엔진 칸(바디 짝 표 · 접촉 쌍 · 구속 · 캐릭터 · 소프트 바디) 뒤에 Jolt 시스템 바이트를 길이 없이 붙인다.
+     * @details 시스템 바이트의 잘림 · 깨짐은 Jolt 가 되돌려 보아야 안다(`PhysicsScene.SimulationStateNotRestored` 뒤 되돌림). 바깥 리플레이 키 칸이 이 바이트 전체를 길이로 감싼다.
+     */
+    struct JoltPhysicsScene::SavedSimulationState
+    {
+        using ContactTracker = PhysicsContactTracker<PhysicsDimension3D>;
+
+        vector<SavedSimulationBody>       _listBody;
+        vector<ContactTracker::SavedPair> _listPair;
+        vector<SavedSimulationConstraint> _listConstraint;
+        vector<SavedSimulationCharacter>  _listCharacter;
+        vector<SavedSimulationSoftBody>   _listSoftBody;
+        vector<uint8>                     _systemBytes; ///< Jolt `PhysicsSystem::SaveState`(`kSimulationStateParts`)
+
+        SW_DECLARE_STATE_IO();
+    };
+
+    void JoltPhysicsScene::SavedSimulationState::serializeState( StateIO& io )
+    {
+        // 접촉 쌍의 칸 배치도 여기 둔다. 추적기 헤더는 물리 씬 헤더가 모두 끌어 StateIO.h 를 include 하지 않는다.
+        const auto contactBody = [&io]( ContactTracker::SavedBody& body )
+        {
+            io.value( body._index );
+            io.flag( body._bTrigger );
+            io.flag( body._bOverlapOnly );
+            io.value( body._surface );
+        };
+        io.list( _listBody, kSimulationBodyEntryBytes, [&io]( SavedSimulationBody& body )
+        {
+            io.value( body._userData );
+            io.value( body._ordinal );
+            uint32 bodyID = body._bodyID.GetIndexAndSequenceNumber();
+            io.value( bodyID );
+            if ( io.isReading() )
+                body._bodyID = JPH::BodyID{ bodyID };
+        } );
+        io.list( _listPair, kSimulationPairEntryBytes, [&io, &contactBody]( ContactTracker::SavedPair& pair )
+        {
+            contactBody( pair._first );
+            contactBody( pair._second );
+            io.value( pair._point );
+            io.value( pair._normal );
+            io.value( pair._subContactCount );
+            io.value( pair._suspendedCount );
+        } );
+        io.list( _listConstraint, kSimulationConstraintEntryBytes, [&io]( SavedSimulationConstraint& constraint )
+        {
+            io.value( constraint._bodyIndexA );
+            io.value( constraint._bodyIndexB );
+            io.value( constraint._ordinal );
+            io.value( constraint._solveOrder );
+            io.value( constraint._bytes );
+        } );
+        io.list( _listCharacter, kSimulationCharacterEntryBytes, [&io]( SavedSimulationCharacter& character )
+        {
+            io.value( character._userData );
+            io.value( character._ordinal );
+            io.value( character._velocity );
+            io.value( character._carriedVelocity );
+            io.value( character._groundYawRate );
+            io.value( character._bytes );
+        } );
+        io.list( _listSoftBody, kSimulationSoftBodyEntryBytes, [&io]( SavedSimulationSoftBody& softBody )
+        {
+            io.value( softBody._userData );
+            io.value( softBody._ordinal );
+            io.flag( softBody._bActive );
+            io.value( softBody._bytes );
+        } );
+        io.remainingBytes( _systemBytes );
+    }
+
     bool JoltPhysicsScene::saveValidSimulationState( vector<uint8>& outBytes ) const
     {
+        using Internal = JoltPhysicsSceneInternal;
         outBytes.clear();
+        SavedSimulationState   state;
         vector<SimulationBody> listBody;
         collectSimulationBodies( listBody );
-        ByteWriter                    writer{ outBytes };
-        unordered_map<uint64, uint32> mapBodyIndex; // 핸들 → 짝 표 자리(접촉 쌍이 자리로 바디를 적는다)
+        unordered_map<uint64, uint32> mapBodyIndex; // 핸들 → 짝 표 자리(접촉 쌍 · 구속이 자리로 바디를 적는다)
         mapBodyIndex.reserve( listBody.size() );
-        writer.writeUint32( static_cast<uint32>( listBody.size() ) );
+        state._listBody.reserve( listBody.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listBody.size() ); ++index )
         {
             const SimulationBody& body = listBody[index];
-            writer.writeUint64( body._userData );
-            writer.writeUint32( body._ordinal );
-            writer.writeUint32( body._bodyID.GetIndexAndSequenceNumber() );
+            state._listBody.push_back( SavedSimulationBody{ body._userData, body._ordinal, index, body._bodyID } );
             mapBodyIndex[body._body.packed()] = index;
         }
         // 접촉 추적기의 닿은 쌍. 빠지면 되돌린 뒤 Jolt 캐시의 접촉은 유지로만 와서 추적기가 모르는 쌍이 되고, 떨어져도 끝이 나오지 않는다.
-        _contactTracker.writePairs( writer, [&mapBodyIndex]( PhysicsBodyHandle body )
+        _contactTracker.collectSavedPairs( state._listPair, [&mapBodyIndex]( PhysicsBodyHandle body )
         {
             const unordered_map<uint64, uint32>::const_iterator iter = mapBodyIndex.find( body.packed() );
             return iter != mapBodyIndex.end() ? iter->second : PhysicsContactTracker<PhysicsDimension3D>::kNoBodyIndex;
@@ -1884,50 +1953,36 @@ namespace sw
         vector<SimulationConstraint> listConstraint;
         collectSimulationConstraints( mapBodyIndex, listConstraint );
         const vector<uint32> listSolveOrder = computeConstraintSolveOrder( listConstraint );
-        writer.writeUint32( static_cast<uint32>( listConstraint.size() ) );
+        state._listConstraint.reserve( listConstraint.size() );
         for ( size_t index = 0; index < listConstraint.size(); ++index )
         {
             const SimulationConstraint& constraint = listConstraint[index];
-            writer.writeUint32( constraint._bodyIndexA );
-            writer.writeUint32( constraint._bodyIndexB );
-            writer.writeUint32( constraint._ordinal );
-            writer.writeUint32( listSolveOrder[index] );
-            JPH::StateRecorderImpl constraintRecorder;
+            JPH::StateRecorderImpl      constraintRecorder;
             constraint._pConstraint->SaveState( constraintRecorder );
-            JoltPhysicsSceneInternal::writeRecorded( writer, constraintRecorder );
+            state._listConstraint.push_back(
+                SavedSimulationConstraint{ constraint._bodyIndexA, constraint._bodyIndexB, constraint._ordinal, listSolveOrder[index], Internal::copyRecorded( constraintRecorder ) } );
         }
         vector<SimulationCharacter> listCharacter;
         collectSimulationCharacters( listCharacter );
-        writer.writeUint32( static_cast<uint32>( listCharacter.size() ) );
+        state._listCharacter.reserve( listCharacter.size() );
         for ( const SimulationCharacter& character : listCharacter )
         {
             const CharacterRecord& record = *_characters.get( character._character.getSlot() );
-            writer.writeUint64( character._userData );
-            writer.writeUint32( character._ordinal );
-            // 엔진 상태 가운데 Jolt 캐릭터에서 다시 셀 수 없는 몫(옮겨진 거리로 센 속도, 바닥이 실어 준 속도 · 요 속도)이다.
-            for ( const float3& value : { record._state._velocity, record._state._carriedVelocity } )
-            {
-                writer.writeFloat32( value._x );
-                writer.writeFloat32( value._y );
-                writer.writeFloat32( value._z );
-            }
-            writer.writeFloat32( record._state._groundYawRate );
             JPH::StateRecorderImpl characterRecorder;
             record._pCharacter->SaveState( characterRecorder );
-            JoltPhysicsSceneInternal::writeRecorded( writer, characterRecorder );
+            // 엔진 상태 가운데 Jolt 캐릭터에서 다시 셀 수 없는 몫(옮겨진 거리로 센 속도, 바닥이 실어 준 속도 · 요 속도)이다.
+            state._listCharacter.push_back( SavedSimulationCharacter{ character._userData, character._ordinal, record._state._velocity, record._state._carriedVelocity,
+                                                                      record._state._groundYawRate, Internal::copyRecorded( characterRecorder ) } );
         }
         vector<SimulationSoftBody> listSoftBody;
         collectSimulationSoftBodies( listSoftBody );
-        writer.writeUint32( static_cast<uint32>( listSoftBody.size() ) );
+        state._listSoftBody.reserve( listSoftBody.size() );
         for ( const SimulationSoftBody& softBody : listSoftBody )
         {
-            writer.writeUint64( softBody._userData );
-            writer.writeUint32( softBody._ordinal );
             const JPH::BodyLockRead lock( _system.GetBodyLockInterfaceNoLock(), softBody._bodyID );
-            writer.writeUint8( lock.GetBody().IsActive() ? uint8{ 1 } : uint8{ 0 } );
-            JPH::StateRecorderImpl softBodyRecorder;
+            JPH::StateRecorderImpl  softBodyRecorder;
             lock.GetBody().SaveState( softBodyRecorder );
-            JoltPhysicsSceneInternal::writeRecorded( writer, softBodyRecorder );
+            state._listSoftBody.push_back( SavedSimulationSoftBody{ softBody._userData, softBody._ordinal, lock.GetBody().IsActive(), Internal::copyRecorded( softBodyRecorder ) } );
         }
         // 짝 표에 든 바디(와 그 바디끼리의 접촉)만 싣는다. 속 바디는 캐릭터가 다시 짓고, 소프트 바디는 위에서 몸마다 따로 떴다.
         class Filter final : public JPH::StateRecorderFilter
@@ -1951,21 +2006,30 @@ namespace sw
         const Filter           filter{ *this };
         JPH::StateRecorderImpl recorder;
         _system.SaveState( recorder, kSimulationStateParts, &filter );
-        const std::string joltBytes = recorder.GetData();
-        outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( joltBytes.data() ), reinterpret_cast<const uint8*>( joltBytes.data() ) + joltBytes.size() );
+        state._systemBytes = Internal::copyRecorded( recorder );
+        Archive archive;
+        state.writeState( archive );
+        if ( archive.isError() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotSaved", "saveSimulationState: 상태 목록이 상태 바이트에 담기지 않습니다" );
+            return false;
+        }
+        outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
         return true;
     }
 
     bool JoltPhysicsScene::restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
     {
-        ByteReader   reader{ bytes.data(), bytes.size() };
-        const uint32 savedCount = reader.readCount( kSimulationBodyEntryBytes );
-        if ( reader.hasFailed() )
+        SavedSimulationState state;
+        Archive              archive( bytes.data(), bytes.size() );
+        if ( state.readState( archive ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
         }
-        vector<SimulationBody> listLive;
+        vector<SavedSimulationBody>& listSaved  = state._listBody;
+        const uint32                 savedCount = static_cast<uint32>( listSaved.size() );
+        vector<SimulationBody>       listLive;
         collectSimulationBodies( listLive );
         // 뜬 뒤에 선 바디(키를 찍은 프레임에 아직 짓지 않은 래그돌 · 몸)는 짝 없이 그대로 둔다. 뜬 실행도 그 바디를 다음 물리 프레임에 새로 지었다.
         // 뜬 바디가 빠진 씬만 거절한다.
@@ -1976,28 +2040,10 @@ namespace sw
             return false;
         }
         // 짝 표의 사용자 값은 뜰 때의 오브젝트 id 다. 지금 id 로 옮기면 크기 차례가 바뀔 수 있어, 옮긴 값으로 다시 정렬한 뒤 자리마다 산 바디와 견준다.
-        struct SavedBody
-        {
-            uint64      _userData{ 0 };
-            uint32      _ordinal{ 0 };
-            uint32      _savedIndex{ 0 }; ///< 짝 표에 쓴 자리(접촉 쌍이 이 자리로 바디를 적는다)
-            JPH::BodyID _bodyID{};
-        };
-        vector<SavedBody> listSaved( savedCount );
         for ( uint32 index = 0; index < savedCount; ++index )
         {
-            listSaved[index]._userData   = reader.readUint64();
-            listSaved[index]._ordinal    = reader.readUint32();
-            listSaved[index]._savedIndex = index;
-            listSaved[index]._bodyID     = JPH::BodyID{ reader.readUint32() };
-        }
-        if ( reader.hasFailed() )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
-            return false;
-        }
-        for ( SavedBody& saved : listSaved )
-        {
+            SavedSimulationBody& saved                               = listSaved[index];
+            saved._savedIndex                                        = index;
             const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
             if ( iter == mapUserData.end() )
             {
@@ -2006,7 +2052,7 @@ namespace sw
             }
             saved._userData = iter->second;
         }
-        std::sort( listSaved.begin(), listSaved.end(), []( const SavedBody& lhs, const SavedBody& rhs )
+        std::sort( listSaved.begin(), listSaved.end(), []( const SavedSimulationBody& lhs, const SavedSimulationBody& rhs )
         { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
         vector<uint32> listMatchedLive; // 정렬한 짝 표 자리 → 산 바디 자리
         const size_t   missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listLive, listSaved, listMatchedLive );
@@ -2022,8 +2068,8 @@ namespace sw
         vector<uint32> listRebuildTarget; // 다시 지을 바디가 받을 Jolt 번호의 자리
         for ( uint32 index = 0; index < savedCount; ++index )
         {
-            const SavedBody&      saved             = listSaved[index];
-            const SimulationBody& live              = listLive[listMatchedLive[index]];
+            const SavedSimulationBody& saved        = listSaved[index];
+            const SimulationBody&      live         = listLive[listMatchedLive[index]];
             listLiveIndex[saved._savedIndex]        = listMatchedLive[index];
             listLiveMatched[listMatchedLive[index]] = 1;
             if ( live._bodyID == saved._bodyID )
@@ -2052,9 +2098,9 @@ namespace sw
             }
             listMove.push_back( index );
         }
-        // 접촉 쌍은 바디를 다시 짓기 전에 사본으로 읽고, 모두 되돌린 뒤에만 바꿔 넣는다(`readPairs` 는 지면 쌍을 비운다). 핸들은 다시 지어도 그대로라 지금 핸들로 채워도 된다.
+        // 접촉 쌍은 바디를 다시 짓기 전에 사본으로 채우고, 모두 되돌린 뒤에만 바꿔 넣는다(`restoreSavedPairs` 는 지면 쌍을 비운다). 핸들은 다시 지어도 그대로라 지금 핸들로 채워도 된다.
         PhysicsContactTracker<PhysicsDimension3D> restoredTracker = _contactTracker;
-        const bool                                bPairsRead      = restoredTracker.readPairs( reader, [&listLive, &listLiveIndex]( uint32 savedIndex, PhysicsContactBody& inoutBody )
+        const bool                                bPairsRead      = restoredTracker.restoreSavedPairs( state._listPair, [&listLive, &listLiveIndex]( uint32 savedIndex, PhysicsContactBody& inoutBody )
                                             {
             if ( savedIndex >= listLiveIndex.size() )
                 return false;
@@ -2068,7 +2114,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateContactsUnread", "restoreSimulationState: the contact pairs of the state could not be read" );
             return false;
         }
-        // 구속 · 캐릭터 칸도 바디를 다시 짓기 전에 모두 읽고 짝짓는다. 짝이 틀리면 바디를 건드리지 않고 진다.
+        // 구속 · 캐릭터 칸도 바디를 다시 짓기 전에 모두 짝짓는다. 짝이 틀리면 바디를 건드리지 않고 진다.
         unordered_map<uint64, uint32> mapBodyIndex; // 산 바디 핸들 → 짝 표 자리(뜰 때 구속 열쇠가 쓴 자리)
         mapBodyIndex.reserve( savedCount );
         for ( uint32 savedIndex = 0; savedIndex < savedCount; ++savedIndex )
@@ -2077,21 +2123,20 @@ namespace sw
         }
         vector<SimulationConstraint> listConstraint;
         collectSimulationConstraints( mapBodyIndex, listConstraint );
-        vector<span<const uint8>> listConstraintBytes;
-        vector<uint32>            listSolveOrder;
-        if ( readSimulationConstraints( reader, listConstraint, listConstraintBytes, listSolveOrder ) == false )
+        const vector<SavedSimulationConstraint>& listSavedConstraint = state._listConstraint;
+        if ( readSimulationConstraints( listSavedConstraint, listConstraint ) == false )
             return false;
         vector<SimulationCharacter> listCharacter;
         collectSimulationCharacters( listCharacter );
-        vector<SavedSimulationCharacter> listSavedCharacter;
-        vector<uint32>                   listCharacterLive; // 캐릭터 칸 자리 → 산 캐릭터 자리
-        if ( readSimulationCharacters( reader, mapUserData, listCharacter, listSavedCharacter, listCharacterLive ) == false )
+        vector<SavedSimulationCharacter>& listSavedCharacter = state._listCharacter;
+        vector<uint32>                    listCharacterLive; // 캐릭터 칸 자리 → 산 캐릭터 자리
+        if ( readSimulationCharacters( mapUserData, listCharacter, listSavedCharacter, listCharacterLive ) == false )
             return false;
         vector<SimulationSoftBody> listSoftBody;
         collectSimulationSoftBodies( listSoftBody );
-        vector<SavedSimulationSoftBody> listSavedSoftBody;
-        vector<uint32>                  listSoftBodyLive; // 소프트 바디 칸 자리 → 산 소프트 바디 자리
-        if ( readSimulationSoftBodies( reader, mapUserData, listSoftBody, listSavedSoftBody, listSoftBodyLive ) == false )
+        vector<SavedSimulationSoftBody>& listSavedSoftBody = state._listSoftBody;
+        vector<uint32>                   listSoftBodyLive; // 소프트 바디 칸 자리 → 산 소프트 바디 자리
+        if ( readSimulationSoftBodies( mapUserData, listSoftBody, listSavedSoftBody, listSoftBodyLive ) == false )
             return false;
         // 다시 지을 번호를 지우지 않을 바디(캐릭터 속 바디 · 소프트 바디)가 쥐고 있으면 다시 짓기가 진다. 바디를 지우기 전에 거절한다.
         {
@@ -2336,7 +2381,7 @@ namespace sw
             return false;
         };
         JPH::StateRecorderImpl recorder;
-        recorder.WriteBytes( bytes.data() + reader.getOffset(), reader.getRemainingByteCount() );
+        recorder.WriteBytes( state._systemBytes.data(), state._systemBytes.size() );
         recorder.Rewind();
         if ( _system.RestoreState( recorder ) == false || recorder.IsFailed() )
         {
@@ -2348,7 +2393,7 @@ namespace sw
         vector<JPH::Constraint*> listBySolveOrder( listConstraint.size(), nullptr );
         for ( size_t index = 0; index < listConstraint.size(); ++index )
         {
-            listBySolveOrder[listSolveOrder[index]] = listConstraint[index]._pConstraint;
+            listBySolveOrder[listSavedConstraint[index]._solveOrder] = listConstraint[index]._pConstraint;
         }
         for ( JPH::Constraint* const pConstraint : listBySolveOrder )
         {
@@ -2360,7 +2405,7 @@ namespace sw
         }
         for ( size_t index = 0; index < listConstraint.size(); ++index )
         {
-            if ( JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, listConstraintBytes[index] ) == false )
+            if ( JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, listSavedConstraint[index]._bytes ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateConstraintNotRestored", "restoreSimulationState: Jolt could not read the state of a joint or vehicle" );
                 return rollBack();
@@ -2409,33 +2454,17 @@ namespace sw
         return true;
     }
 
-    bool JoltPhysicsScene::readSimulationSoftBodies( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody,
-                                                     vector<SavedSimulationSoftBody>& outListSaved, vector<uint32>& outListLiveIndex )
+    bool JoltPhysicsScene::readSimulationSoftBodies( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody,
+                                                     vector<SavedSimulationSoftBody>& inoutListSaved, vector<uint32>& outListLiveIndex )
     {
-        const uint32 savedCount = reader.readCount( kSimulationSoftBodyEntryBytes );
-        if ( reader.hasFailed() )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
-            return false;
-        }
-        if ( savedCount > listSoftBody.size() )
+        if ( inoutListSaved.size() > listSoftBody.size() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateSoftBodyCount", "restoreSimulationState: the scene has %# soft bodies but the state has %# - they were removed since it was saved",
-                             static_cast<uint32>( listSoftBody.size() ), savedCount );
+                             static_cast<uint32>( listSoftBody.size() ), static_cast<uint32>( inoutListSaved.size() ) );
             return false;
         }
-        outListSaved.assign( savedCount, SavedSimulationSoftBody{} );
-        for ( SavedSimulationSoftBody& saved : outListSaved )
+        for ( SavedSimulationSoftBody& saved : inoutListSaved )
         {
-            saved._userData = reader.readUint64();
-            saved._ordinal  = reader.readUint32();
-            saved._bActive  = reader.readUint8() != 0;
-            saved._bytes    = JoltPhysicsSceneInternal::readRecorded( reader );
-            if ( reader.hasFailed() )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
-                return false;
-            }
             const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
             if ( iter == mapUserData.end() )
             {
@@ -2445,13 +2474,13 @@ namespace sw
             saved._userData = iter->second;
         }
         // 바디와 같은 까닭으로 옮긴 사용자 값으로 다시 정렬한 뒤 짝짓는다. 뜬 뒤에 선 소프트 바디는 그대로 둔다.
-        std::sort( outListSaved.begin(), outListSaved.end(), []( const SavedSimulationSoftBody& lhs, const SavedSimulationSoftBody& rhs )
+        std::sort( inoutListSaved.begin(), inoutListSaved.end(), []( const SavedSimulationSoftBody& lhs, const SavedSimulationSoftBody& rhs )
         { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
-        const size_t missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listSoftBody, outListSaved, outListLiveIndex );
-        if ( missingIndex != outListSaved.size() )
+        const size_t missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listSoftBody, inoutListSaved, outListLiveIndex );
+        if ( missingIndex != inoutListSaved.size() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateSoftBodyMissing", "restoreSimulationState: no soft body for user data %# (#%#) - the scene does not match the saved one",
-                             outListSaved[missingIndex]._userData, outListSaved[missingIndex]._ordinal );
+                             inoutListSaved[missingIndex]._userData, inoutListSaved[missingIndex]._ordinal );
             return false;
         }
         return true;
@@ -2485,90 +2514,50 @@ namespace sw
         return listSolveOrder;
     }
 
-    bool JoltPhysicsScene::readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes,
-                                                      vector<uint32>& outListSolveOrder )
+    bool JoltPhysicsScene::readSimulationConstraints( const vector<SavedSimulationConstraint>& listSaved, const vector<SimulationConstraint>& listConstraint )
     {
-        const uint32 savedCount = reader.readCount( kSimulationConstraintEntryBytes );
-        if ( reader.hasFailed() )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
-            return false;
-        }
-        if ( savedCount != listConstraint.size() )
+        const uint32 savedCount = static_cast<uint32>( listSaved.size() );
+        if ( listSaved.size() != listConstraint.size() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateConstraintCount", "restoreSimulationState: the scene has %# joints and vehicles but the state has %# - they were added or removed since it was saved",
                              static_cast<uint32>( listConstraint.size() ), savedCount );
             return false;
         }
         // 뜰 때와 같은 열쇠(짝 표 자리) 순으로 정렬돼 있어 자리마다 견준다.
-        outListBytes.assign( savedCount, span<const uint8>{} );
-        outListSolveOrder.assign( savedCount, 0 );
         vector<uint8> listOrderSeen( savedCount, uint8{ 0 } );
         for ( uint32 index = 0; index < savedCount; ++index )
         {
-            const uint32 bodyIndexA = reader.readUint32();
-            const uint32 bodyIndexB = reader.readUint32();
-            const uint32 ordinal    = reader.readUint32();
-            const uint32 solveOrder = reader.readUint32();
-            outListBytes[index]     = JoltPhysicsSceneInternal::readRecorded( reader );
-            if ( reader.hasFailed() )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
-                return false;
-            }
-            if ( solveOrder >= savedCount || listOrderSeen[solveOrder] != 0 )
+            const SavedSimulationConstraint& saved = listSaved[index];
+            if ( saved._solveOrder >= savedCount || listOrderSeen[saved._solveOrder] != 0 )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateConstraintOrder", "restoreSimulationState: the solve order %# of joint or vehicle #%# is out of range or repeated - the state bytes are broken",
-                                 solveOrder, index );
+                                 saved._solveOrder, index );
                 return false;
             }
-            listOrderSeen[solveOrder]                   = 1;
-            outListSolveOrder[index]                    = solveOrder;
+            listOrderSeen[saved._solveOrder]            = 1;
             const SimulationConstraint& live            = listConstraint[index];
-            const bool                  bSameConstraint = live._bodyIndexA == bodyIndexA && live._bodyIndexB == bodyIndexB && live._ordinal == ordinal;
+            const bool                  bSameConstraint = live._bodyIndexA == saved._bodyIndexA && live._bodyIndexB == saved._bodyIndexB && live._ordinal == saved._ordinal;
             if ( bSameConstraint == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateConstraintMissing", "restoreSimulationState: no joint or vehicle between bodies #%# and #%# (#%#) - the scene does not match the saved one",
-                                 bodyIndexA, bodyIndexB, ordinal );
+                                 saved._bodyIndexA, saved._bodyIndexB, saved._ordinal );
                 return false;
             }
         }
         return true;
     }
 
-    bool JoltPhysicsScene::readSimulationCharacters( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter,
-                                                     vector<SavedSimulationCharacter>& outListSaved, vector<uint32>& outListLiveIndex )
+    bool JoltPhysicsScene::readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter,
+                                                     vector<SavedSimulationCharacter>& inoutListSaved, vector<uint32>& outListLiveIndex )
     {
-        const uint32 savedCount = reader.readCount( kSimulationCharacterEntryBytes );
-        if ( reader.hasFailed() )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
-            return false;
-        }
-        if ( savedCount > listCharacter.size() )
+        if ( inoutListSaved.size() > listCharacter.size() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateCharacterCount", "restoreSimulationState: the scene has %# characters but the state has %# - characters were removed since it was saved",
-                             static_cast<uint32>( listCharacter.size() ), savedCount );
+                             static_cast<uint32>( listCharacter.size() ), static_cast<uint32>( inoutListSaved.size() ) );
             return false;
         }
-        outListSaved.assign( savedCount, SavedSimulationCharacter{} );
-        for ( SavedSimulationCharacter& saved : outListSaved )
+        for ( SavedSimulationCharacter& saved : inoutListSaved )
         {
-            saved._userData = reader.readUint64();
-            saved._ordinal  = reader.readUint32();
-            for ( float3* pValue : { &saved._velocity, &saved._carriedVelocity } )
-            {
-                pValue->_x = reader.readFloat32();
-                pValue->_y = reader.readFloat32();
-                pValue->_z = reader.readFloat32();
-            }
-            saved._groundYawRate = reader.readFloat32();
-            saved._bytes         = JoltPhysicsSceneInternal::readRecorded( reader );
-            if ( reader.hasFailed() )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
-                return false;
-            }
             const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
             if ( iter == mapUserData.end() )
             {
@@ -2578,13 +2567,13 @@ namespace sw
             saved._userData = iter->second;
         }
         // 바디와 같은 까닭으로 옮긴 사용자 값으로 다시 정렬한 뒤 짝짓는다. 뜬 뒤에 선 캐릭터는 그대로 둔다.
-        std::sort( outListSaved.begin(), outListSaved.end(), []( const SavedSimulationCharacter& lhs, const SavedSimulationCharacter& rhs )
+        std::sort( inoutListSaved.begin(), inoutListSaved.end(), []( const SavedSimulationCharacter& lhs, const SavedSimulationCharacter& rhs )
         { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
-        const size_t missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listCharacter, outListSaved, outListLiveIndex );
-        if ( missingIndex != outListSaved.size() )
+        const size_t missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listCharacter, inoutListSaved, outListLiveIndex );
+        if ( missingIndex != inoutListSaved.size() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateCharacterMissing", "restoreSimulationState: no character for user data %# (#%#) - the scene does not match the saved one",
-                             outListSaved[missingIndex]._userData, outListSaved[missingIndex]._ordinal );
+                             inoutListSaved[missingIndex]._userData, inoutListSaved[missingIndex]._ordinal );
             return false;
         }
         return true;
