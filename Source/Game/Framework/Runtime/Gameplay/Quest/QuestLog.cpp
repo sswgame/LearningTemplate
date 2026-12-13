@@ -14,6 +14,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
@@ -382,6 +383,21 @@ namespace sw
     void QuestLog::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 단계 시간 · 완료 횟수의 하한과 상태 열거자는 칸이 지킨다. 정의 대조는 읽은 뒤 처리기(`finishStateRead`)가 한다
+    }
+
+    void QuestLog::validateRead( ValidationContext& context ) const
+    {
+        for ( size_t index = 0; index < _listProgress.size(); ++index )
+        {
+            const hashed_string& questID = _listProgress[index]._questID;
+            if ( questID.empty() )
+                context.addError( "quest log holds a progress without a quest id" );
+            for ( size_t previous = 0; previous < index; ++previous )
+            {
+                if ( _listProgress[previous]._questID == questID )
+                    context.addError( "quest log holds the same quest twice" );
+            }
+        }
     }
 
     void QuestLog::finishStateRead()

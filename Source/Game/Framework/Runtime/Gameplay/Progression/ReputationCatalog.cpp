@@ -214,10 +214,17 @@ namespace sw
 
     void ReputationState::validateRead( ValidationContext& context ) const
     {
-        for ( const Entry& entry : _listEntry )
+        for ( size_t index = 0; index < _listEntry.size(); ++index )
         {
+            const Entry& entry = _listEntry[index];
             if ( entry._factionID.empty() )
                 context.addError( "reputation holds a faction without an id" );
+            // 찾기(`acquireEntry` · `getValue`)는 앞의 것만 돌려준다 — 같은 세력이 둘이면 뒤의 값은 닿지 않는 채 저장에 남는다.
+            for ( size_t previous = 0; previous < index; ++previous )
+            {
+                if ( _listEntry[previous]._factionID == entry._factionID )
+                    context.addError( "reputation holds a faction twice" );
+            }
         }
     }
 
