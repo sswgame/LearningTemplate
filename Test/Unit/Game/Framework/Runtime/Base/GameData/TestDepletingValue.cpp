@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 /** @brief [DepletingValue] 값보다 적게 깎으면 그 양만 줄고 소진이 아니다. */
@@ -33,6 +35,16 @@ SW_TEST_CASE( DepletingValue, NegativeAmountTakesNothing )
     const auto result = DepletingValue::take( hp, -4 );
     SW_EXPECT_EQUAL( 5, hp );
     SW_EXPECT_EQUAL( 0, result._taken );
+    SW_EXPECT_TRUE( result._bDepleted == SW_FALSE );
+}
+
+/** @brief [DepletingValue] NaN 양(0 으로 나눈 피해 식)은 깎지 않는다 — 값을 통째로 깎아 한 번에 죽이지 않는다. */
+SW_TEST_CASE( DepletingValue, NaNAmountTakesNothing )
+{
+    float32    health = 8.0f;
+    const auto result = DepletingValue::take( health, std::numeric_limits<float32>::quiet_NaN() );
+    SW_EXPECT_NEAR( 8.0f, health, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, result._taken, 1.0e-6f );
     SW_EXPECT_TRUE( result._bDepleted == SW_FALSE );
 }
 
