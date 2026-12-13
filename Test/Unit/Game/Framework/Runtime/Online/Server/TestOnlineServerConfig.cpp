@@ -82,6 +82,8 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
         sw::string   text     = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_mapKit": {} })" );
         const size_t position = text.find( fieldText );
         SW_EXPECT_TRUE( position != sw::string::npos );
+        if ( position == sw::string::npos )
+            return true; // 지울 칸이 없으면 뒤 단언이 지게 둔다(npos 를 지우면 케이스가 아니라 실행 전체가 죽는다)
         text.erase( position, fieldText.size() );
         sw::ConfigSubsystem manager;
         return manager.loadConfigFromDetachedText<sw::OnlineServerConfig>( text, "inline" );
@@ -90,7 +92,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
     SW_EXPECT_FALSE( loadsWithout( R"("_topology": "SingleServer", )" ) );
     SW_EXPECT_FALSE( loadsWithout( R"("_serverID": 1, )" ) );
     for ( const utf8* pField : { R"("_serverKind": "game", )", R"("_region": "local", )", R"("_capacity": 100, )", R"("_maxConnections": 4096, )", R"("_ioThreadCount": 2, )",
-                                 R"("_requestBurstPerRemote": 10, )", R"("_requestBurstPerAccount": 30, )", R"("_maxConnectionsPerRemote": 64, )", R"("_handshakeTimeout": 10, )", R"("_storeWorkerCount": 4, )",
+                                 R"("_requestBurstPerRemote": 1000000, )", R"("_requestBurstPerAccount": 1000000,)", R"("_maxConnectionsPerRemote": 64, )", R"("_handshakeTimeout": 10, )", R"("_storeWorkerCount": 4, )",
                                  R"("_maxDecompressRatio": 256, )", R"("_maxPingsPerSecond": 4, )", R"("_maxOutstandingPings": 4, )", R"("_maxRequestTimeout": 300, )",
                                  R"("_maxReadsPerEvent": 16, )", R"("_maxReadBytesPerEvent": 262144, )", R"("_maxHTTP2ControlRepliesPerSecond": 32, )" } )
     {

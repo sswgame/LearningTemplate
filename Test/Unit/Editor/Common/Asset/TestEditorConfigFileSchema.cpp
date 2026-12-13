@@ -138,6 +138,7 @@ namespace
             {        "Config/Dev/EntryIDFieldExemptions.json",                                             "PackEntryIDParamsTest reads it",                  nullptr},
             {                    "Config/Dev/TimeLimits.json",            "Scripts/generators/time_limits_header.py (configure) and Scripts read it",                  nullptr},
             {                        "Config/Dev/Verify.json",                                                    "Scripts/verify reads it",                  nullptr},
+            {                   "Config/Dev/LoadBudgets.json",       "Scripts/verify/load_budget.py reads it (preflight load stage)",                  nullptr},
         };
     };
 } // namespace

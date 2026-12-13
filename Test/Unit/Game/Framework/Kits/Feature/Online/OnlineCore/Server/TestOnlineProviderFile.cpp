@@ -137,5 +137,5 @@ SW_TEST_CASE( OnlineProviderFileTest, MissingProvidersFileIsRejected )
     SW_REQUIRE_TRUE( providersFile.has_value() );
     sw::vector<FakeProviderConfig> listConfig;
     const sw::string               error = describe( readProviders( providersFile, sw::nullopt, listConfig ) );
-    SW_EXPECT_TRUE( error.find( "cannot read the providers file pushProvidersFile" ) != sw::string::npos );
+    SW_EXPECT_TRUE( error.find( "cannot read the providers file: pushProvidersFile" ) != sw::string::npos );
 }

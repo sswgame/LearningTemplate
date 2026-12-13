@@ -829,7 +829,8 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
     SW_EXPECT_TRUE( rig.report( kBob, target, "Bad Reason!" ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::RateLimited );
-    SW_EXPECT_TRUE( rig.report( kBob, mine, "abuse", kNow + settings._reportRefillInterval ).hasError( OnlineError::kInvalidRequest ) );
+    rig._cache._clock.advance( settings.getReportLimit()._window ); // 서버 전체 창은 캐시의 TTL 이 지나야 닫힌다
+    SW_EXPECT_TRUE( rig.report( kBob, mine, "abuse", kNow + settings.getReportLimit()._window ).hasError( OnlineError::kInvalidRequest ) );
 
     vector<ServiceReport> listReport;
     string                nextCursor;

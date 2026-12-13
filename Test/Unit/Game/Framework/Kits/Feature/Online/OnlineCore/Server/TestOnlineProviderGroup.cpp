@@ -152,7 +152,7 @@ SW_TEST_CASE( OnlineProviderGroupTest, NullProviderIsAnError )
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "null.json", R"({ "providers": [ { "name": "a", "mode": "null" } ] })" );
     const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
-    SW_EXPECT_TRUE( error.find( "the online provider has invalid settings a" ) != sw::string::npos );
+    SW_EXPECT_TRUE( error.find( "the online provider has invalid settings: a" ) != sw::string::npos );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
 }
 
