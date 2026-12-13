@@ -69,7 +69,7 @@ namespace sw
          * @details 프레임마다 셀 하나는 예산과 상관없이 짓는다(멈추지 않게). 스트리밍하는 씬은 0 이면 `validate` 가 막는다 — 코드에 기본값이 없다.
          *          엔진 설정이 아니라 월드 설정에 두는 까닭: 셀 크기 · 셀당 오브젝트 수가 월드마다 달라 같은 예산이 맞지 않는다(격자 · 여유 반경과 같은 자리).
          */
-        PROPERTY( Min = 0, Meta = "Units=us", Tooltip = "Game thread time per frame for adding loaded cells to the world; a streaming scene needs a positive value" )
+        PROPERTY( Min = 0, Units = us, Tooltip = "Game thread time per frame for adding loaded cells to the world; a streaming scene needs a positive value" )
         uint32 _addToWorldBudgetMicroseconds{ 0 };
         PROPERTY( SkipIfEmpty, Tooltip = "Data layers objects of this scene can belong to (seasons, events, night)" )
         vector<SceneDataLayerDef> _listDataLayer{};

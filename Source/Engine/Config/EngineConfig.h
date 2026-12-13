@@ -570,7 +570,7 @@ namespace sw
          * @brief 빌더 스레드를 쓰지 않는 백엔드(GL)에서 렌더 스레드가 한 프레임에 머티리얼 PSO 를 만드는 시간 예산(µs)입니다(`FramePSOManager::pollMaterialPSOBuilds`).
          * @details 줄이 있으면 예산과 상관없이 최소 하나는 만든다. 언리얼 `r.ShaderPipelineCache.BatchTime` 자리다.
          */
-        PROPERTY( Min = 1, Meta = "Units=us" )
+        PROPERTY( Min = 1, Units = us )
         uint32 _psoBuildBudgetMicroseconds{};
 
         /**

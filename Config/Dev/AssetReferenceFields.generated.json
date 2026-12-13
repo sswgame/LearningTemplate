@@ -409,6 +409,10 @@
         "userSettingsSchema",
         "wetnessCollection",
         "zoneProfile"
+      ],
+      "listWriteTargetField": [
+        "_retargetedClipFolder",
+        "retargetedClipFolder"
       ]
     },
     {
@@ -444,6 +448,10 @@
         "uiPreviewDocument",
         "uiResolutionPresets",
         "warpMap"
+      ],
+      "listWriteTargetField": [
+        "_inputReplayFile",
+        "inputReplayFile"
       ]
     },
     {
