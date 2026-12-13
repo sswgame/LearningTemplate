@@ -324,7 +324,7 @@ namespace sw
             }
 
             /** @brief 절대 경로 @p absolutePath 가 붙인 디스크 도메인 폴더 아래면 그 도메인의 id(`<도메인>/<폴더 아래 경로>`)를 적고 true 입니다. */
-            [[nodiscard]] static bool findDiskDomainID( State& state, const AbsolutePath& absolutePath, string& outID )
+            [[nodiscard]] static bool findDiskDomainID( State& state, const DiskPath& absolutePath, string& outID )
             {
                 ScopedLock<mutex> lock{ state._diskDomainMutex };
                 for ( const MountedDiskDomain& mounted : state._listDiskDomain )
@@ -546,6 +546,22 @@ namespace sw
                 return SW_COUNT_OF( kArrRow ) == kEnumCount<ContentRootKind>;
             }
 
+            /** @brief 뿌리 폴더가 모두 이름 한 마디면 true 입니다. `findContentRootOf` 가 조상의 끝 이름만 견주는 근거다. */
+            static constexpr bool hasSingleComponentFolders()
+            {
+                for ( const Row& row : kArrRow )
+                {
+                    if ( row._folder.empty() )
+                        return false;
+                    for ( const utf8 ch : row._folder )
+                    {
+                        if ( ch == '/' || ch == '\\' )
+                            return false;
+                    }
+                }
+                return true;
+            }
+
             /** @brief 프로젝트 @p project 아래 @p kind 뿌리의 폴더입니다. */
             [[nodiscard]] static AbsolutePath makeRootFolder( const AbsolutePath& project, ContentRootKind kind ) { return project.join( getRow( kind )._folder ); }
 
@@ -571,6 +587,7 @@ namespace sw
             }
         };
         static_assert( AssetPathsRootInternal::isOrderedByKind(), "SW_CONTENT_ROOT_TABLE needs one row per ContentRootKind in enum order (ContentFolders.json _roots)" );
+        static_assert( AssetPathsRootInternal::hasSingleComponentFolders(), "every root of ContentFolders.json _roots must be one folder name under the project" );
         static_assert( AssetPathsRootInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
         static_assert( AssetPathsRootInternal::kArrRoleRow[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsRootInternal::getRow( ContentRootKind::Source )._domain,
                        "the ImportSource role must name the source root of ContentFolders.json _roots" );
@@ -608,7 +625,7 @@ namespace sw
         }
         if ( _pState->_cookSessionDepth.load( std::memory_order_acquire ) > 0 )
         {
-            if ( PathText::isSameDiskPath( current.str(), folder.str() ) == false )
+            if ( current.isSamePath( folder ) == false )
             {
                 SW_LOG_ERROR_ID( "AssetPaths.CookedFolderConflict", "Cannot open a cook session over '%#' - the open session covers '%#'", folder.str(), current.str() );
                 return false;
@@ -685,7 +702,7 @@ namespace sw
         return PathText::normalizeSeparators( relative );
     }
 
-    optional<AbsolutePath> AssetPaths::findContentRootOf( const DiskPath& diskPath )
+    optional<AbsolutePath> AssetPaths::findContentRootOf( const AbsolutePath& diskPath )
     {
         using Internal                    = AssetPathsRootInternal;
         const AbsolutePath& scratchFolder = getScratchFolderPath();
@@ -693,13 +710,14 @@ namespace sw
             return nullopt;
         if ( scratchFolder.empty() == false && PathText::isPathUnderRoot( scratchFolder.str(), diskPath.str(), RootInclusion::ExcludeRoot ) )
             return scratchFolder.getParent();
-        // 가장 가까운 조상부터 본다. 뿌리 폴더는 프로젝트 바로 아래 한 마디다.
-        for ( AbsolutePath folder = FileUtil::toDiskPath( diskPath.str() ).getParent(); folder.empty() == false; )
+        // 가장 가까운 조상부터 본다. 뿌리 폴더는 프로젝트 바로 아래 한 마디라(`hasSingleComponentFolders`) 조상의 끝 이름만 표의 폴더와 견준다(뿌리마다 경로를 짓지 않는다).
+        for ( AbsolutePath folder = diskPath.getParent(); folder.empty() == false; )
         {
-            const AbsolutePath project = folder.getParent();
+            const AbsolutePath project  = folder.getParent();
+            const string_view  leafName = PathText::getFileNamePart( folder.str() );
             for ( const Internal::Row& row : Internal::kArrRow )
             {
-                if ( project.empty() == false && PathText::isSameDiskPath( Internal::makeRootFolder( project, row._kind ).str(), folder.str() ) )
+                if ( project.empty() == false && PathText::isSameDiskPath( leafName, row._folder ) )
                     return Internal::makeRootFolder( project, ContentRootKind::Authored );
             }
             const AbsolutePath parent = folder.getParent();
@@ -951,10 +969,8 @@ namespace sw
     {
         if ( diskPath.empty() )
             return {};
-        const optional<AbsolutePath> collapsed = AbsolutePath::tryResolve( diskPath.str(), AbsolutePath{} ); // `..` 를 접는다 — 접지 않은 글은 루트 밖을 안으로 본다
-        if ( collapsed.has_value() == false )
-            return {};
-        const AbsolutePath& absolutePath = *collapsed;
+        // `DiskPath` 는 만들 때 `.` · `..` 를 접은 정규형이다 — 글로 되돌려 다시 풀지 않는다(접지 않은 글이면 루트 밖을 안으로 볼 수 있었다).
+        const DiskPath& absolutePath = diskPath;
         // 작업 도메인이 먼저다 — 그 폴더는 실행 산출물 폴더 아래라 시나리오가 붙인 `saved` 도메인(`Saved/`)도 품는다.
         string underScratch;
         if ( PathText::tryMakePathUnderRoot( getScratchFolderPath().str(), absolutePath.str(), underScratch ) )
@@ -1071,7 +1087,7 @@ namespace sw
             {
                 if ( mounted._domain != domain )
                     continue;
-                if ( PathText::isSameDiskPath( mounted._folder.str(), folder.str() ) ) // 디스크 폴더다 — 접은 키로 견주면 리눅스에서 대소문자만 다른 폴더가 같아진다
+                if ( mounted._folder.isSamePath( folder ) ) // 디스크 폴더다 — 접은 키로 견주면 리눅스에서 대소문자만 다른 폴더가 같아진다
                     return true;
                 conflictFolder = mounted._folder;
                 bConflict      = true;

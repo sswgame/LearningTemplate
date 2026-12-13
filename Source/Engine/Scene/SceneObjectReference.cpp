@@ -124,6 +124,6 @@ namespace sw
             return false;
         if ( _targetScene.getGUID().has_value() )
             return AssetIndex::resolveGUID( path ) == _targetScene.getGUID();
-        return PathText::isSameDiskPath( path, _targetScene.path() );
+        return PathText::isSameAssetID( path, _targetScene.path() ); // 씬 경로는 에셋 id 다
     }
 } // namespace sw

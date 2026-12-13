@@ -571,7 +571,7 @@ namespace sw
         {
             // 대소문자만 바뀐 폴더 이름(`GUI` → `GUI`)은 같은 파일이다 — Windows 에서는 옛 철자로도 exists 가 참이다.
             const AbsolutePath& recordedSource = record._manifest._sourcePath;
-            const bool          bOtherOwner    = recordedSource.empty() == false && PathText::isSameDiskPath( recordedSource.str(), inputFile.str() ) == false &&
+            const bool          bOtherOwner    = recordedSource.empty() == false && recordedSource.isSamePath( inputFile ) == false &&
                                      FileUtil::exists( recordedSource );
             if ( bOtherOwner )
             {

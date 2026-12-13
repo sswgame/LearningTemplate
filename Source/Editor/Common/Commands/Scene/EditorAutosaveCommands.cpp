@@ -134,7 +134,7 @@ namespace sw::editor
                 {
                     (void)FileUtil::collectFolders( sessionFolder, listSlot, ScanDepth::TopOnly ); // 붙여 모은다. 없는 폴더(그새 지운 세션)는 사본이 없다
                 }
-                const AbsolutePath projectRoot = ProcessRoots::get()._project;
+                const ComparableDiskPath projectKey = PathText::makeComparableDiskPath( ProcessRoots::get()._project.str() ); // 칸마다 견주는 고정 쪽은 한 번 접는다
                 for ( const AbsolutePath& slotFolder : listSlot )
                 {
                     vector<uint32> listGeneration;
@@ -160,7 +160,7 @@ namespace sw::editor
                     (void)StringUtil::parseUint64( EditorAutosaveCommands::findMetaValue( metaText, "sourceHash" ), entry._sourceContentHash ); // 없으면(옛 메타) 0 — 아래에서 바뀐 원본으로 거절한다
                     // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다 — 사본이 오래된 원본 위에 덮여 남의 일을 지우지 않게.
                     // 바뀜은 내용 해시로 본다 — 쓰기 시각은 체크아웃 · 복사가 내용과 따로 바꾸고, 같은 틱의 다시 쓰기는 시각이 같다.
-                    if ( PathText::isSameDiskPath( entry._projectRoot, projectRoot.str() ) == false )
+                    if ( PathText::isSameDiskPath( projectKey, entry._projectRoot ) == false )
                     {
                         entry._refusal = "it was written for another project";
                     }
@@ -496,7 +496,7 @@ namespace sw::editor
         for ( const string& slotName : arrSlotName )
         {
             const AbsolutePath slotFolder     = state._sessionFolder.join( slotName );
-            const bool         bPendingFolder = state._pendingSnapshotID.empty() == false && PathText::isSameDiskPath( slotFolder.str(), state._pendingSlotFolder.str() );
+            const bool         bPendingFolder = state._pendingSnapshotID.empty() == false && slotFolder.isSamePath( state._pendingSlotFolder );
             if ( bPendingFolder == false && FileUtil::isFolder( slotFolder ) )
                 (void)FileUtil::removeFolder( slotFolder );
         }
@@ -504,9 +504,9 @@ namespace sw::editor
         vector<EditorAutosaveEntry>& listEntry = state._listRecoverable;
         // 단, 복원을 청한 사본은 남긴다 — dirty 원본에서 복원을 누르고 미저장 확인에서 Save 를 고르면 원본 저장이 먼저 와서, 지우면 곧 열 사본이 없어 씬 읽기가 졌다(감사 E-1).
         // 그 사본은 열린 뒤 `finishPendingRestore` 가 지운다 — 사용자가 고른 것은 사본으로 돌아가는 일이다.
-        const string pendingSlotFolder = state._pendingSnapshotID.empty() ? string{} : state._pendingSlotFolder.str();
-        const auto   isPendingCopy     = [&pendingSlotFolder]( const EditorAutosaveEntry& entry )
-        { return pendingSlotFolder.empty() == false && PathText::isSameDiskPath( PathText::getFolderPart( entry._snapshotAbs.str() ), pendingSlotFolder ); };
+        const ComparableDiskPath pendingSlotKey = state._pendingSnapshotID.empty() ? ComparableDiskPath{} : PathText::makeComparableDiskPath( state._pendingSlotFolder.str() );
+        const auto               isPendingCopy  = [&pendingSlotKey]( const EditorAutosaveEntry& entry )
+        { return pendingSlotKey.empty() == false && PathText::isSameDiskPath( pendingSlotKey, PathText::getFolderPart( entry._snapshotAbs.str() ) ); };
         const auto isCopyOfSaved = [&arrSlotName]( const EditorAutosaveEntry& entry ) // 칸 이름이 씬의 정체다 — 훑은 뒤 옮긴 씬도 맞는다
         { return PathText::getFileNamePart( entry._snapshotAbs.getParent().str() ) == arrSlotName[0]; };
         for ( const EditorAutosaveEntry& entry : listEntry )
@@ -594,8 +594,9 @@ namespace sw::editor
     bool EditorAutosaveCommands::discardDocument( string_view copyPath )
     {
         vector<EditorDocumentAutosaveEntry>& listEntry = EditorAutosaveCommandsInternal::getState()._listRecoverableDocument;
-        const auto                           found     = std::find_if( listEntry.begin(), listEntry.end(), [copyPath]( const EditorDocumentAutosaveEntry& entry )
-                                      { return PathText::isSameDiskPath( entry._textAbs.str(), copyPath ); } );
+        const ComparableDiskPath             copyKey   = PathText::makeComparableDiskPath( copyPath ); // 항목마다 견주는 고정 쪽은 한 번 접는다
+        const auto                           found     = std::find_if( listEntry.begin(), listEntry.end(), [&copyKey]( const EditorDocumentAutosaveEntry& entry )
+                                      { return PathText::isSameDiskPath( copyKey, entry._textAbs.str() ); } );
         if ( found == listEntry.end() )
             return false;
         const expected<FileWriteTarget> target = FileWriteTarget::open( found->_textAbs );
@@ -748,7 +749,7 @@ namespace sw::editor
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             string     ownerID;
-            const bool bOwnedOtherFolder = PathText::isSameDiskPath( sessionFolder.str(), ownFolder.str() ) == false && readOwner( sessionFolder, ownerID ) && ownerID == _sessionID;
+            const bool bOwnedOtherFolder = sessionFolder.isSamePath( ownFolder ) == false && readOwner( sessionFolder, ownerID ) && ownerID == _sessionID;
             if ( bOwnedOtherFolder )
             {
                 outListRecoveredFolder.push_back( sessionFolder );
@@ -780,7 +781,7 @@ namespace sw::editor
                 // 그 세션의 기록이 먼저 적혔으니 이 기록에서는 뺀다.
                 // 주인 기록이 없는 폴더도 이 끝난 세션의 것이다(열다 끊긴 자기 폴더 · 지우다 끊긴 폴더). 넘겨받는 쪽은 주인을 끊김 없이 바꿔 쓰므로, 남의 폴더에 주인 기록이 없는 것은 그 주인이 지우는 중일 때뿐이다.
                 string ownerID;
-                if ( readOwner( *folder, ownerID ) && PathText::isSameDiskPath( sessionsRoot.join( ownerID ).str(), endedSessionFolder.str() ) == false )
+                if ( readOwner( *folder, ownerID ) && sessionsRoot.join( ownerID ).isSamePath( endedSessionFolder ) == false )
                     continue;
                 // 이 세션의 기록에 먼저 적고 주인을 고친다 — 그 사이에 이 프로세스가 끝나도 다음 회수가 이 세션의 기록으로 넘겨받는다
                 VectorUtil::addUnique( listOwnedFolder, *folder );

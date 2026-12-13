@@ -640,6 +640,12 @@ namespace sw
         return _packFilePath;
     }
 
+    bool PackReader::isPackPath( const DiskPath& packFilePath ) const
+    {
+        ScopedLock<mutex> lock{ _fileMutex };
+        return _packFilePath.isSamePath( packFilePath );
+    }
+
     string PackReader::getMountDomain() const
     {
         ScopedLock<mutex> lock{ _fileMutex };

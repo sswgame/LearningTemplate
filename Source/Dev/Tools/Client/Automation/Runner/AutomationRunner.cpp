@@ -388,7 +388,7 @@ namespace sw
     {
         for ( const std::pair<AbsolutePath, string>& entry : _listFileRestore )
         {
-            if ( PathText::isSameDiskPath( entry.first.str(), absolutePath.str() ) )
+            if ( entry.first.isSamePath( absolutePath ) )
                 return; // 처음 맡긴 글이 원본이다 — 두 번째 덮어쓰기 전의 글은 이미 바뀐 글이다
         }
         _listFileRestore.emplace_back( absolutePath, std::move( originalText ) );

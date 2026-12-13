@@ -90,10 +90,18 @@ namespace sw
         static string toNativeSeparators( string_view path );
         /**
          * @brief 두 디스크 경로가 같은지 이 OS 의 규칙(`makeComparableDiskPath` — 구분자 · 끝 구분자 무시, 대소문자는 Windows 만 무시)으로 봅니다.
-         * @details 할당하지 않는다(글자마다 접어 견준다). 반복문에서 항목마다 불러도 되고, 한쪽을 `makeComparableDiskPath` 로 미리 접어 둘 까닭이 없다.
-         *          예전 `pathsEqualNormalized` 는 `normalizePath`(늘 소문자)로 견줘 리눅스에서 대소문자만 다른 두 파일을 같다고 봤다. 에셋 id 끼리는 `normalizePath` 결과를 `==` 로 견준다.
+         * @details 글로 받은 경로(설정 · 감시 사건 · 메타 글)의 한 번짜리 판정이다. 할당하지 않는다(글자마다 접어 견준다).
+         *          두 쪽이 다 형식 경로면 `DiskPath::isSamePath`(정규형이라 구분자 · 끝 구분자를 보지 않는다), 반복문에서 한쪽이 고정이면 그쪽을 반복 밖에서
+         *          `makeComparableDiskPath` 로 접어 아래 오버로드를 쓴다. 에셋 id 는 디스크 경로가 아니다(`isSameAssetID`). Linux 에서 대소문자 규칙이 다르다.
          */
         static bool isSameDiskPath( string_view lhs, string_view rhs );
+        /** @brief 반복 밖에서 접어 둔 @p key 와 @p path 가 같은 디스크 경로인지 봅니다. @p path 만 글자마다 접는다(할당 없음). */
+        static bool isSameDiskPath( const ComparableDiskPath& key, string_view path );
+        /**
+         * @brief 두 에셋 id(`game/hub/a.scene.xml`)가 같은 id 인지 봅니다. `normalizePath` 결과의 `==` 와 같고(`\` → `/`, 모든 OS 에서 소문자) 할당하지 않는다.
+         * @details 에셋 id 는 콘텐츠 규칙상 소문자이고 키(`PathKey`)도 늘 소문자로 접는다. 디스크 규칙(`isSameDiskPath`)으로 견주면 Linux 에서만 대소문자가 갈려 OS 마다 답이 달랐다.
+         */
+        static bool isSameAssetID( string_view lhs, string_view rhs );
         /**
          * @brief 경로 끝의 `/` · `\` 를 모두 뗍니다. 루트 `/` 와 드라이브 루트 `C:/` · `C:\` 는 남깁니다(`C:` 는 그 드라이브의 현재 폴더라 다른 경로다).
          * @details 끝 구분자 규칙은 이 하나다 — `getFolderPart` · `joinPath` 도 같은 규칙을 쓴다. 구분자는 바꾸지 않는다(필요하면 `normalizeSeparators` 를 먼저).

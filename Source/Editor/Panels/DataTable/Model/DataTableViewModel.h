@@ -187,7 +187,7 @@ namespace sw::editor
         /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(워크스페이스 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
         static string makeGameDataAssetID( const DiskPath& absolutePath );
         /** @brief 열린 게임 데이터 파일의 디스크 경로입니다. 비면 열린 파일이 없다. */
-        const string& getGameDataPath() const { return _gameDataPath.str(); }
+        const DiskPath& getGameDataPath() const { return _gameDataPath; }
         /**
          * @brief 열린 파일에 원문을 씁니다(Save File 단추 · `saveDocument`). XML 로 읽히지 않는 원문은 쓰지 않습니다 — 게임이 다음에 읽지 못하는 파일을 만들지 않는다. dirty 가 남아 저장 확인이 다시 묻습니다.
          * @return 썼으면 true 입니다. 열린 파일이 없으면 false 입니다.

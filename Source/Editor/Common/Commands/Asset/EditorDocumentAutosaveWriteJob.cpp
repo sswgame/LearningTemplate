@@ -69,6 +69,7 @@ namespace sw::editor
     {
         using Internal = EditorDocumentAutosaveInternal;
         outListEntry.clear();
+        const ComparableDiskPath projectKey = PathText::makeComparableDiskPath( projectRoot ); // 사본마다 견주는 고정 쪽은 한 번 접는다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             vector<AbsolutePath> listFile;
@@ -93,7 +94,7 @@ namespace sw::editor
                 if ( entry._documentPath.empty() || FileUtil::exists( entry._textAbs ) == false )
                     continue; // 짝이 없는 메타 — 복구할 글이 없다
                 // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다(씬 자동 저장과 같은 규칙) — 사본이 남의 일을 덮지 않게.
-                if ( PathText::isSameDiskPath( entry._projectRoot, projectRoot ) == false )
+                if ( PathText::isSameDiskPath( projectKey, entry._projectRoot ) == false )
                     entry._refusal = "it was written for another project";
                 else if ( document.has_value() == false )
                     entry._refusal = "the original document is gone";

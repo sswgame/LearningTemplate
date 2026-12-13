@@ -1,6 +1,8 @@
 #include "pch.h"
 
+#include "Core/File/PathText.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Path/PathRules.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -212,4 +214,41 @@ SW_TEST_CASE( AbsolutePathTest, AppendSuffixNamesASidecarAndRejectsComponentChan
     const AbsolutePath hiddenName = file->getParent().join( ".clang-format" );
     SW_EXPECT_TRUE( hiddenName.removeExtension() == file->getParent() );
     SW_EXPECT_TRUE( file->removeExtension().appendSuffix( ".wav" ) == file->getParent().join( "hit.wav" ) );
+}
+
+/**
+ * @brief 형식 비교 `isSamePath` 는 글 비교(`PathText::isSameDiskPath`)와 같은 답이다 — 대소문자는 OS 규칙, 길이 · 이름이 다르면 다르다, 뿌리.
+ * @details 변이: 대소문자를 늘 접거나 늘 가리면 Windows · POSIX 가운데 한쪽에서 `Work/Out` 짝이 갈려 진다. 길이 검사를 빼면 `Work/Out` · `Work/Out2` 짝이 진다.
+ */
+SW_TEST_CASE( AbsolutePathTest, IsSamePathFollowsTheDiskRule )
+{
+#if defined( SW_PLATFORM_POSIX )
+    const string root = "/";
+#elif defined( SW_PLATFORM_WINDOWS )
+    const string root = "C:/";
+#else
+    #error "Unsupported platform"
+#endif
+    const string_view arrPair[][2] = {
+        { "Work/Out", "work/out" },
+        { "Work/Out", "Work/Out/" },
+        { "Work/Out", "Work\\Out" },
+        { "Work/Out", "Work/Out2" },
+        { "Work/Out", "Work/Ouu" },
+        {         "",        "a/.." },
+    };
+    for ( const auto& pair : arrPair )
+    {
+        const optional<AbsolutePath> left  = AbsolutePath::tryMake( concat( root, pair[0] ) );
+        const optional<AbsolutePath> right = AbsolutePath::tryMake( concat( root, pair[1] ) );
+        SW_REQUIRE_TRUE( left.has_value() && right.has_value() );
+        const bool bByText = PathText::isSameDiskPath( left->str(), right->str() );
+        SW_EXPECT_EQUAL( bByText, left->isSamePath( *right ) );
+        SW_EXPECT_EQUAL( bByText, right->isSamePath( *left ) );
+    }
+    const optional<AbsolutePath> upper = AbsolutePath::tryMake( concat( root, "Work/Out" ) );
+    const optional<AbsolutePath> lower = AbsolutePath::tryMake( concat( root, "work/out" ) );
+    SW_REQUIRE_TRUE( upper.has_value() && lower.has_value() );
+    SW_EXPECT_EQUAL( PathRules::kPathsAreCaseInsensitive, upper->isSamePath( *lower ) );
+    SW_EXPECT_FALSE( *upper == *lower ); // `==` 는 정렬과 같은 바이트 비교로 남는다
 }

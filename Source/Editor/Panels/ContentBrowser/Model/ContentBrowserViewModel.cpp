@@ -457,7 +457,7 @@ namespace sw::editor
     {
         for ( const AssetEntry& entry : _listEntry )
         {
-            if ( entry._subAssetCount == 0 || PathText::isSameDiskPath( entry._absolutePath.str(), sourceAbs.str() ) == false )
+            if ( entry._subAssetCount == 0 || entry._absolutePath.isSamePath( sourceAbs ) == false )
                 continue;
             const string key = PathText::normalizePath( entry._relativePath ).str();
             if ( VectorUtil::removeIf( _listExpandedSourceID, [&key]( const string& expanded )
@@ -536,7 +536,7 @@ namespace sw::editor
     {
         for ( const AssetEntry& entry : _listEntry )
         {
-            if ( PathText::isSameDiskPath( entry._absolutePath.str(), absolutePath.str() ) )
+            if ( entry._absolutePath.isSamePath( absolutePath ) )
             {
                 selectAsset( entry );
                 return;
@@ -561,9 +561,9 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::isSelected( const AssetEntry& entry, bool bFolderToo ) const
     {
-        if ( PathText::isSameDiskPath( entry._absolutePath.str(), _selectedAssetAbs.str() ) )
+        if ( entry._absolutePath.isSamePath( _selectedAssetAbs ) )
             return true;
-        return bFolderToo && entry._bIsFolder && PathText::isSameDiskPath( entry._absolutePath.str(), _selectedFolderAbs.str() );
+        return bFolderToo && entry._bIsFolder && entry._absolutePath.isSamePath( _selectedFolderAbs );
     }
 
     void ContentBrowserViewModel::selectAfterFileChange( const AbsolutePath& absolutePath )
@@ -654,7 +654,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::isRenaming( const AssetEntry& entry ) const
     {
         const AbsolutePath& renamingAbs = _fileActions.getRenamingPath();
-        return renamingAbs.empty() == false && PathText::isSameDiskPath( entry._absolutePath.str(), renamingAbs.str() );
+        return renamingAbs.empty() == false && entry._absolutePath.isSamePath( renamingAbs );
     }
 
     bool ContentBrowserViewModel::moveAssetToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )

@@ -130,9 +130,10 @@ namespace sw
          * @brief 디스크 경로 @p diskPath 가 든 체크아웃의 콘텐츠 루트입니다. 가장 가까운 조상 가운데 뿌리 표의 폴더(`Content` · `Content_Raw`)를 찾아 그 이웃 `Content` 를 돌려준다.
          *        작업 도메인 폴더 아래는 그 부모(실행 뿌리)입니다. 어느 뿌리 아래도 아니면 없음입니다.
          * @details 콘텐츠 루트를 받지 않는 임포터 내부(결과 글의 공유 저장소 참조 · 중첩 원본 자취)가 쓴다. 판정은 뿌리 표 조회이고 폴더 이름을 코드에 적지 않는다.
-         *          루트를 아는 쪽은 그 루트로 `toContentAssetID` 를 부른다.
+         *          루트를 아는 쪽은 그 루트로 `toContentAssetID` 를 부른다. 돌려주는 루트는 쓰기 경로(`AbsolutePath`)라 받는 경로도 그 형식이다.
+         *          읽기 전용 `DiskPath` 를 글로 되돌려 쓰기 경로를 다시 짓지 않는다.
          */
-        [[nodiscard]] static optional<AbsolutePath> findContentRootOf( const DiskPath& diskPath );
+        [[nodiscard]] static optional<AbsolutePath> findContentRootOf( const AbsolutePath& diskPath );
         /**
          * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`AssetDomainRole::Scratch`)은 `getScratchFolderPath` 아래,
          *        뿌리 표의 도메인(`raw`)은 @p contentRoot 의 부모(프로젝트) 아래 그 뿌리 폴더(`Content_Raw`)입니다(도메인 이름만이면 그 폴더 자신).

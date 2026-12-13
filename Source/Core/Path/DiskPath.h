@@ -38,6 +38,13 @@ namespace sw
         /** @brief `FileUtil::toDiskPath` 가 거절한 글(빈 글 · 상대 경로)에서 만든 빈 경로면 true 입니다. */
         [[nodiscard]] bool empty() const { return _path.empty(); }
 
+        /**
+         * @brief 이 OS 에서 같은 파일 · 폴더를 가리키는지 봅니다(대소문자는 Windows 만 무시). 할당하지 않는다.
+         * @details 두 글이 정규형(구분자 `/`, 끝 구분자 · `.` · `..` 없음)이라 길이가 다르면 다르고, POSIX 는 바이트 비교 하나다. `operator==` 는 정렬(`operator<`)과
+         *          같은 바이트 규칙이라 Windows 에서 대소문자만 다른 두 표기를 다르게 본다. 언리얼 `FPaths::IsSamePath` 자리다.
+         */
+        [[nodiscard]] bool isSamePath( const DiskPath& other ) const noexcept;
+
         [[nodiscard]] bool operator==( const DiskPath& other ) const { return _path == other._path; }
         [[nodiscard]] bool operator!=( const DiskPath& other ) const { return _path != other._path; }
         /** @brief 글의 바이트 순입니다(목록 정렬). */

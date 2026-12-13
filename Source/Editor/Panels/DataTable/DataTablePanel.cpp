@@ -502,8 +502,8 @@ namespace sw::editor
                 const vector<GameDataFileEntry>& listGameDataFile = _model.getGameDataFiles();
                 for ( const GameDataFileEntry& entry : listGameDataFile )
                 {
-                    const bool bSelected = PathText::isSameDiskPath( entry._absolutePath.str(), _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
-                    const bool bBlocked  = _model.isGameDataDirty() && bSelected == false;                                  // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
+                    const bool bSelected = entry._absolutePath.isSamePath( _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
+                    const bool bBlocked  = _model.isGameDataDirty() && bSelected == false;             // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBlocked );
                         if ( EditorWidgets::drawSelectable( { entry._label.c_str(), bSelected } ) && bSelected == false )

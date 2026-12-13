@@ -60,7 +60,7 @@ namespace sw::editor
         {
             // 반사 형식 페이지가 있는 파일은 그 페이지가 고친다(형식 검사 · 기본값 차이 쓰기) — 같은 파일을 두 페이지가 들지 않는다.
             const bool bTyped = VectorUtil::containsIf( listTyped, [&absolutePath]( const ProjectSettingsEntry& typed )
-            { return PathText::isSameDiskPath( typed._absolutePath.str(), absolutePath.str() ); } );
+            { return typed._absolutePath.isSamePath( absolutePath ); } );
             if ( bTyped )
                 continue;
             string relativePath;

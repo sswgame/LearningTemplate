@@ -436,11 +436,11 @@ namespace sw
             {
                 vector<string> listProjectPath;
                 LocalizationTools::collectProjectPaths( listProjectPath, true );
-                const DiskPath self = resolveAbsolutePath( projectPath );
-                vector<string> listNested;
+                const ComparableDiskPath selfKey = PathText::makeComparableDiskPath( resolveAbsolutePath( projectPath ).str() ); // 프로젝트마다 견주는 고정 쪽은 한 번 접는다
+                vector<string>           listNested;
                 for ( const string& otherPath : listProjectPath )
                 {
-                    if ( PathText::isSameDiskPath( otherPath, self.str() ) )
+                    if ( PathText::isSameDiskPath( selfKey, otherPath ) )
                         continue;
                     LocalizationProject other;
                     if ( other.loadFromFile( resolveAbsolutePath( otherPath ) ).has_value() == false )
@@ -545,13 +545,13 @@ namespace sw
             const DiskPath engineProject = LocalizationToolsInternal::resolveAbsolutePath( pDefaultAssets->_localizationProject.get() );
             outListProjectPath.push_back( engineProject.str() );
             // 키트 프로젝트(엔진 현지화 폴더 아래 `kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 수집은 엔진 프로젝트와 함께 모은다.
-            vector<AbsolutePath> listNested;
-            if ( editor::EditorContentScan::collectFiles( FileUtil::toDiskPath( PathText::getFolderPart( engineProject.str() ) ), ".xml", listNested, ScanDepth::Recursive ) )
+            vector<DiskPath> listNested;
+            if ( editor::EditorContentScan::collectFiles( engineProject.getParent(), ".xml", listNested, ScanDepth::Recursive ) )
             {
                 VectorUtil::sort( listNested );
-                for ( const AbsolutePath& nestedPath : listNested )
+                for ( const DiskPath& nestedPath : listNested )
                 {
-                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) && PathText::isSameDiskPath( nestedPath.str(), engineProject.str() ) == false ) // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
+                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) && nestedPath.isSamePath( engineProject ) == false ) // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
                         outListProjectPath.push_back( PathText::normalizeSeparators( nestedPath.str() ) );
                 }
             }

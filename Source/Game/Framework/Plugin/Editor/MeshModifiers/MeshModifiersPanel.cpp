@@ -306,7 +306,7 @@ namespace sw::editor
     {
         const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
-        return sidecar.has_value() && PathText::isSameDiskPath( sidecar->str(), absolutePath.str() );
+        return sidecar.has_value() && sidecar->isSamePath( absolutePath );
     }
 
     bool MeshModifiersPanel::applyFileText( const DiskPath& /*absolutePath*/, const string& text )

@@ -972,7 +972,7 @@ namespace sw::editor
             // 에셋 id 는 소문자 규칙이라 파일 이름을 소문자로 담는다.
             const string       fileName  = PathText::normalizePath( PathText::getFileNamePart( sourcePath.str() ) ).str();
             const AbsolutePath plainPath = destinationFolderAbs.join( fileName );
-            if ( PathText::isSameDiskPath( sourcePath.str(), plainPath.str() ) )
+            if ( sourcePath.isSamePath( plainPath ) )
             {
                 SW_LOG_TRACE_ID( "EditorAssetFileCommands.AlreadyFolder", "Already in folder: %#", fileName.c_str() );
                 continue;

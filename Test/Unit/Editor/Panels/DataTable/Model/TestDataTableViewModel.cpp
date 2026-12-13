@@ -25,23 +25,29 @@ namespace
     /** @brief 임시 폴더의 표 파일 둘입니다. 끝나면 지웁니다. */
     struct DataTableTestFiles
     {
-        GameDataFileEntry _first;
-        GameDataFileEntry _second;
+        GameDataFileEntry  _first;
+        GameDataFileEntry  _second;
+        const AbsolutePath _firstFile; ///< 쓰고 지울 자리다. 항목의 경로는 읽기 전용(`DiskPath`)이라 글로 되돌려 쓰기 경로를 다시 짓지 않게 따로 든다
+        const AbsolutePath _secondFile;
 
         DataTableTestFiles()
+            : _first{}
+            , _second{}
+            , _firstFile{ test::makeScratchPath( "SwDataTableFirst.xml" ) }
+            , _secondFile{ test::makeScratchPath( "SwDataTableSecond.xml" ) }
         {
             _first._label         = "SwDataTableFirst.xml";
-            _first._absolutePath  = test::makeScratchPath( _first._label );
+            _first._absolutePath  = _firstFile;
             _second._label        = "SwDataTableSecond.xml";
-            _second._absolutePath = test::makeScratchPath( _second._label );
-            SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _first._absolutePath.str() ), "<First a=\"1\"/>" ).has_value() );
-            SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _second._absolutePath.str() ), "<Second b=\"2\"/>" ).has_value() );
+            _second._absolutePath = _secondFile;
+            SW_REQUIRE_TRUE( FileUtil::writeFile( _firstFile, "<First a=\"1\"/>" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( _secondFile, "<Second b=\"2\"/>" ).has_value() );
         }
 
         ~DataTableTestFiles()
         {
-            (void)FileUtil::removeFile( FileUtil::toDiskPath( _first._absolutePath.str() ) );
-            (void)FileUtil::removeFile( FileUtil::toDiskPath( _second._absolutePath.str() ) );
+            (void)FileUtil::removeFile( _firstFile );
+            (void)FileUtil::removeFile( _secondFile );
         }
 
         static string read( const GameDataFileEntry& entry )
@@ -93,7 +99,7 @@ SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_EXPECT_TRUE( model.getGameDataPath().empty() );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
-    SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath.str() );
+    SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath );
     SW_EXPECT_TRUE( model.getGameDataRawText() == "<Second b=\"2\"/>" );
     SW_EXPECT_TRUE( model.getGameDataDocument().isParsed() );
     SW_EXPECT_FALSE( model.isGameDataDirty() );
@@ -112,7 +118,7 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
     model.replaceGameDataRawText( "<Second b=\"9\"/>" );
 
     model.setGameDataFiles( { files._first } ); // 연 파일이 목록에서 빠졌다
-    SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath.str() );
+    SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( model.saveDocument( writer ) );
     SW_EXPECT_TRUE( DataTableTestFiles::read( files._second ) == "<Second b=\"9\"/>" );
@@ -174,7 +180,7 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<First a=\"4\"/>" );
     SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Malformed );
-    SW_EXPECT_TRUE( model.getGameDataPath() == files._first._absolutePath.str() );
+    SW_EXPECT_TRUE( model.getGameDataPath() == files._first._absolutePath );
     SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"4\"/>" );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( model.saveGameDataFile( writer ) );

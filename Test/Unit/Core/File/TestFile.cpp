@@ -233,8 +233,29 @@ SW_TEST_CASE( FileTest, SameDiskPathMatchesComparableKeys )
         const bool bByKeys = sw::PathText::makeComparableDiskPath( pair[0] ) == sw::PathText::makeComparableDiskPath( pair[1] );
         SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( pair[0], pair[1] ) );
         SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( pair[1], pair[0] ) );
+        // 고정 쪽을 한 번 접어 둔 키 비교(반복문 밖으로 올린 꼴)도 같은 답이다
+        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( sw::PathText::makeComparableDiskPath( pair[0] ), pair[1] ) );
+        SW_EXPECT_EQUAL( bByKeys, sw::PathText::isSameDiskPath( sw::PathText::makeComparableDiskPath( pair[1] ), pair[0] ) );
     }
     SW_EXPECT_EQUAL( sw::PathRules::kPathsAreCaseInsensitive, sw::PathText::isSameDiskPath( "/proj/Data", "/proj/data" ) );
+}
+
+/**
+ * @brief [FileTest] 에셋 id 비교는 OS 와 무관하게 대소문자 · 구분자를 접는다 — 디스크 규칙으로 견주면 Linux 에서만 대소문자가 갈렸다
+ * @details 변이: 디스크 규칙(`foldDiskPathChar`)으로 되돌리면 POSIX 에서 대소문자 짝이 진다. 길이 검사를 빼면 앞이 같은 짝이 진다.
+ */
+SW_TEST_CASE( FileTest, SameAssetIDFoldsCaseOnEveryPlatform )
+{
+    SW_EXPECT_TRUE( sw::PathText::isSameAssetID( "game/hub/Scenes/Title.scene.xml", "game/hub/scenes/title.scene.xml" ) );
+    SW_EXPECT_TRUE( sw::PathText::isSameAssetID( "game\\hub\\a.prefab.xml", "game/hub/a.prefab.xml" ) );
+    SW_EXPECT_TRUE( sw::PathText::isSameAssetID( "", "" ) );
+    SW_EXPECT_FALSE( sw::PathText::isSameAssetID( "game/hub/a.xml", "game/hub/a.xml2" ) );
+    SW_EXPECT_FALSE( sw::PathText::isSameAssetID( "game/hub/a.xml", "game/hub/b.xml" ) );
+    SW_EXPECT_FALSE( sw::PathText::isSameAssetID( "game/hub/a.xml", "" ) );
+    // 에셋 id 의 정본(`normalizePath`)이 같으면 같다고 본다
+    const sw::string_view left  = "Engine/Materials\\Base.mat";
+    const sw::string_view right = "engine/materials/base.MAT";
+    SW_EXPECT_EQUAL( sw::PathText::normalizePath( left ) == sw::PathText::normalizePath( right ), sw::PathText::isSameAssetID( left, right ) );
 }
 
 /**

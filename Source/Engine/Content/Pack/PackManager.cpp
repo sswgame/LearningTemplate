@@ -282,7 +282,7 @@ namespace sw
         for ( const MountedPack& mounted : _listMountedPack )
         {
             // 같은 파일을 다시 붙이는 것은 형제가 아니다(앞 마운트를 바꿔 끼운다).
-            const bool bSibling = mounted._pReader != nullptr && mounted._domainName == mountDomain && PathText::isSameDiskPath( mounted._pReader->getPackPath().str(), packPath.str() ) == false;
+            const bool bSibling = mounted._pReader != nullptr && mounted._domainName == mountDomain && mounted._pReader->isPackPath( packPath ) == false;
             if ( bSibling == false )
                 continue;
             for ( const uint64 pathHash : listPathHash )
@@ -417,7 +417,7 @@ namespace sw
             // 이미 마운트되어 있으면 이전 팩을 뺀다
             for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
-                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath().str(), packFilePath.str() ) )
+                if ( it->_pReader != nullptr && it->_pReader->isPackPath( packFilePath ) )
                 {
                     _listMountedPack.erase( it );
                     break;
@@ -451,7 +451,7 @@ namespace sw
             ScopedLock<mutex> lock{ _vfsMutex };
             for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
-                if ( it->_pReader != nullptr && PathText::isSameDiskPath( it->_pReader->getPackPath().str(), packFilePath.str() ) )
+                if ( it->_pReader != nullptr && it->_pReader->isPackPath( packFilePath ) )
                 {
                     pUnmounted = std::move( it->_pReader );
                     _listMountedPack.erase( it );
