@@ -115,7 +115,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
         Internal::expectStale( record, CookInputKind::Listing );
     }
 
-    // 없던 에셋: 찾지 못한 것도 해시 0 으로 기록되어, 그 파일이 생기면 낡는다.
+    // 없던 에셋: 찾지 못한 것도 해시 없음으로 기록되어, 그 파일이 생기면 낡는다.
     {
         CookRecord record;
         {
@@ -124,8 +124,31 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
             record = Internal::roundTrip( job, recordPath );
         }
         Internal::expectFreshSingleInput( record, CookInputKind::Asset );
-        SW_EXPECT_EQUAL( uint64( 0 ), record._listInput[0]._contentHash );
+        SW_EXPECT_FALSE( record._listInput[0]._contentHash.has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "late.txt" ), "late" ).has_value() );
         Internal::expectStale( record, CookInputKind::Asset );
     }
+}
+
+/**
+ * @brief [CookRecordStalenessTest] 해시 칸이 0 인 옛 기록은 없는 입력에도 있는 입력에도 새것이 아니다 — 0 을 "없음" 으로 읽으면 없던 입력의 옛 기록이 그대로 새것이 된다
+ */
+SW_TEST_CASE( CookRecordStalenessTest, ZeroHashRecordIsNeverFresh )
+{
+    using Internal = CookRecordStalenessTestInternal;
+    const ScopedScratchDomain domain;
+    const AbsolutePath        recordPath = test::makeScratchPath( "zero.cookrec" );
+    const string              inputID{ ScopedScratchDomain::makeID( "zero.txt" ).view() };
+    string                    text       = CookRecord::makeHeader();
+    text.append( "\nkey 0000000000000001\noutput 0000000000001234\nAsset 0000000000000000 " ).append( inputID ).append( "\n" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( recordPath, text ).has_value() );
+
+    CookRecord record;
+    SW_REQUIRE_TRUE( CookRecord::read( recordPath, record ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), record._listInput.size() );
+    SW_EXPECT_TRUE( record._listInput[0]._contentHash == uint64( 0 ) ); // 0 은 값이다
+    SW_EXPECT_NOT_NULL( record.findChangedInput() );                    // 파일이 없다 — 지금 해시는 없음이다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "zero.txt" ), "now" ).has_value() );
+    SW_EXPECT_NOT_NULL( record.findChangedInput() );
+    SW_EXPECT_FALSE( record.isFresh( Internal::makeDesc() ) );
 }

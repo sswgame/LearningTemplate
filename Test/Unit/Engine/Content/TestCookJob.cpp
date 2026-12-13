@@ -33,8 +33,8 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
     {
         SW_EXPECT_TRUE( PathText::isAbsolutePath( input._source ) );
         SW_EXPECT_TRUE( input._kind == CookInputKind::DiskFile || input._kind == CookInputKind::Listing ); // 콘텐츠 루트 밖이라 에셋으로 기록되지 않는다
-        SW_EXPECT_NOT_EQUAL( uint64( 0 ), input._contentHash );
-        SW_EXPECT_EQUAL( input._contentHash, input.computeCurrentHash().value() );
+        SW_EXPECT_TRUE( input._contentHash.has_value() );
+        SW_EXPECT_TRUE( input._contentHash == input.computeCurrentHash().value() );
     }
 }
 
@@ -63,7 +63,7 @@ SW_TEST_CASE( CookJobTest, SameSourceIgnoresTheContentHash )
     }
 }
 
-/** @brief [CookJobTest] 작업 안에서 "없음" 을 물은 것도 입력(해시 0)이다 — 있을 때만 읽는 에셋(층 파일)이 나중에 생기면 다시 굽는다. 있는 것은 뒤따르는 읽기가 기록한다 */
+/** @brief [CookJobTest] 작업 안에서 "없음" 을 물은 것도 입력(해시 없음)이다 — 있을 때만 읽는 에셋(층 파일)이 나중에 생기면 다시 굽는다. 있는 것은 뒤따르는 읽기가 기록한다 */
 SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
 {
     const test::ScopedScratchDomain domain;
@@ -77,9 +77,21 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
     SW_REQUIRE_EQUAL( size_t{ 1 }, job.getInputs().size() );
     const CookInput& input = job.getInputs().front();
     SW_EXPECT_TRUE( input._kind == CookInputKind::Asset );
-    SW_EXPECT_EQUAL( uint64{ 0 }, input._contentHash );
-    SW_EXPECT_EQUAL( uint64{ 0 }, input.computeCurrentHash().value() ); // 없는 입력은 오류가 아니라 0 이다
+    SW_EXPECT_FALSE( input._contentHash.has_value() );
+    SW_EXPECT_FALSE( input.computeCurrentHash().value().has_value() ); // 없는 입력은 오류가 아니라 없음이다
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "layer.xml" ), "<A/>" ).has_value() );
-    SW_EXPECT_TRUE( input.computeCurrentHash().value() != 0 ); // 생겼다 — 기록은 낡았다
+    SW_EXPECT_TRUE( input.computeCurrentHash().value() != input._contentHash ); // 생겼다 — 기록은 낡았다
+}
+
+/** @brief [CookJobTest] 없는 폴더의 목록 입력은 해시 없음이고, 빈 폴더는 값이 있다 — 폴더가 생기면 기록과 달라 다시 굽는다 */
+SW_TEST_CASE( CookJobTest, MissingFolderListingHasNoHash )
+{
+    const AbsolutePath folder = test::makeScratchPath( "ListingFolder" );
+    const CookInput    listing{ CookInputKind::Listing, folder.str(), ".txt", nullopt };
+    SW_EXPECT_FALSE( listing.computeCurrentHash().value().has_value() );
+
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_EXPECT_TRUE( listing.computeCurrentHash().value().has_value() );
+    SW_EXPECT_TRUE( listing.computeCurrentHash().value() != listing._contentHash );
 }

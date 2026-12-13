@@ -50,13 +50,13 @@ namespace sw
         };
 
         /** @brief 입력의 지금 해시입니다(표에 없으면 구해 넣는다). 있는데 읽지 못하면 오류이고 표에 넣지 않는다(`CookInput::computeCurrentHash`). */
-        [[nodiscard]] expected<uint64> computeInputHash( const CookInput& input );
+        [[nodiscard]] expected<optional<uint64>> computeInputHash( const CookInput& input );
 
     private:
         shared_ptr<const ShaderSourceResolver>                                _pResolver;
         mutex                                                                 _mutex;
         unordered_map<string, shared_ptr<const expected<ShaderCompileInput>>> _mapInput;
         unordered_map<string, ShadowedHeaders>                                _mapShadowedHeaders;
-        unordered_map<string, uint64>                                         _mapInputHash; ///< 열쇠는 `CookInput::makeSourceKey`
+        unordered_map<string, optional<uint64>>                               _mapInputHash; ///< 열쇠는 `CookInput::makeSourceKey`. 없음은 찾지 못한 입력이다
     };
 } // namespace sw

@@ -211,7 +211,7 @@ namespace sw
         sw::shared_ptr<File> pFile = sw::make_shared<File>();
         if ( FileUtil::isRegularFile( candidate ) == false )
         {
-            pFile->_input = CookJob::makeDiskInput( candidate, 0 );
+            pFile->_input = CookJob::makeDiskInput( candidate, nullopt );
         }
         else if ( FileUtil::readFile( candidate, pFile->_bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
         {

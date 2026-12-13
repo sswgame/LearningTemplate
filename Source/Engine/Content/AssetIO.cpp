@@ -155,7 +155,7 @@ namespace sw
             [&outText]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
         { return packManager.readTextFile( key, outText, pOutPackOrigin ); } );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
-        // 찾지 못한 것도 입력이다(해시 0) — 그 파일이 생기면 다시 베이크한다.
+        // 찾지 못한 것도 입력이다(해시 없음) — 그 파일이 생기면 다시 베이크한다.
         if ( bRead == false )
         {
             CookJob::recordMissingRead( id );
