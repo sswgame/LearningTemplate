@@ -108,7 +108,7 @@ namespace sw
             static string findPortInterface( const CXType portType, const string& interfaceSpelling )
             {
                 // 생성 코드는 이름공간과 무관하게 이 정규 이름을 쓴다(적은 철자는 생성 단위의 이름공간에서 다르게 풀릴 수 있다).
-                const CXCursor portDecl = clang_getTypeDeclaration( clang_getCanonicalType( portType ) );
+                const CXCursor portDecl = CursorReader::getTypeDefinition( portType );
                 if ( clang_Cursor_isNull( portDecl ) != 0 )
                     return {};
                 PortBaseSearch search{ &interfaceSpelling, {} };

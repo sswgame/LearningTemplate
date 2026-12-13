@@ -24,6 +24,8 @@ from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, r
 from common.project_constants import (
     ENV_SW_LLVM_AUTO_BOOTSTRAP,
     KEY_LIBCLANG_DLL_PATH,
+    KEY_LLDB_ARCHIVE_SHA256,
+    KEY_LLDB_ARCHIVE_URL,
     KEY_LLDB_PYTHON_EMBED_SHA256,
     KEY_LLDB_PYTHON_EMBED_URL,
     KEY_LLDB_PYTHON_VERSION,
@@ -137,11 +139,11 @@ def read_clang_include_major(path: str) -> int:
 
 def required_llvm_major() -> int:
     """
-    Windows 환경의 최신 MSVC STL(VS 2022/18)은 Clang 20 이상 버전을 요구합니다 (STL1000 오류 방지).
+    Windows 환경의 최신 MSVC STL(VS 2022/18)은 Clang 22 이상 버전을 요구합니다 (STL1000 오류 방지).
     다른 플랫폼은 기본 최소 키트만 만족하면 됩니다.
     """
     if is_windows_host():
-        return 20
+        return 22
     return 0
 
 def is_minimal_llvm_root(path: str) -> bool:
@@ -382,7 +384,7 @@ def _prune_lib_include(root: Path) -> None:
         if drop_path.is_dir():
             shutil.rmtree(drop_path, ignore_errors=True)
 
-def _ensure_bin_from_archive(root: Path, search: dict, file_name: str) -> None:
+def _ensure_bin_from_archive(root: Path, search: dict, file_name: str, debugger: bool = False) -> None:
     """
     키트의 bin 에 `file_name` 이 없으면 키트를 만든 같은 압축본(캐시)에서 그 한 파일만 꺼낸다 — 이미 설치된 트리도 복구된다.
     최소 키트 검사에 넣지 않는 까닭: 그 검사가 지면 키트를 통째로 다시 풀고 build/ 의 PCH 를 모두 버린다(빠진 도구 하나로 치르기엔 비싸다).
@@ -391,7 +393,7 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str) -> None:
     if target.is_file():
         return
     print(f"[Llvm] Adding {file_name} from the cached LLVM archive...")
-    with _extract_from_kit_archive(root, search, lambda name: name.endswith(f"/bin/{file_name}")) as staging:
+    with _extract_from_kit_archive(root, search, lambda name: name.endswith(f"/bin/{file_name}"), debugger) as staging:
         source = next((path for path in staging.glob(f"*/bin/{file_name}") if path.is_file() and not path.is_symlink()), None)
         if source is None:
             raise RuntimeError(f"[Llvm] the LLVM archive has no regular file bin/{file_name}")
@@ -400,10 +402,11 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str) -> None:
 
 
 @contextlib.contextmanager
-def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], bool]) -> Iterator[Path]:
-    """키트를 만든 같은 압축본(캐시)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
-    url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
-    archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLVM_SHA256][platform_key()], label="Llvm")
+def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], bool], debugger: bool = False) -> Iterator[Path]:
+    """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
+    url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
+    sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][platform_key()]
+    archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], sha256, label="Llvm")
     staging = root.parent / f".{root.name}_add_{os.getpid()}"
     shutil.rmtree(staging, ignore_errors=True)
     try:
@@ -420,17 +423,18 @@ def clang_tidy_file_name() -> str:
 def _ensure_debugger(root: Path, search: dict) -> None:
     """
     Windows 키트(`Tools/LLVM`)에 lldb.exe 와 Python 런타임을 둔다. 없는 것만 더한다 — 키트를 다시 풀면 PCH 를 모두 버리므로 그 길로 가지 않는다.
-    lldb.exe 는 키트를 만든 같은 압축본(캐시)에서 한 파일만 꺼낸다. liblldb.dll 이 python3XX.dll 을 import 해 python.org 임베드 패키지를 bin 에 푼다
+    lldb.exe · liblldb.dll 은 `lldb_archive_url` 압축본에서 꺼낸다. liblldb.dll 이 python3XX.dll 을 import 해 python.org 임베드 패키지를 bin 에 푼다
     (python.exe · pythonw.exe 는 빼고 DLL · 표준 라이브러리 zip · ._pth · .pyd 만). 마지막에 `lldb --version` 이 돌아야 끝난다.
     """
     bin_dir = root / "bin"
-    _ensure_bin_from_archive(root, search, "lldb.exe")
+    _ensure_bin_from_archive(root, search, "liblldb.dll", debugger=True)
+    _ensure_bin_from_archive(root, search, "lldb.exe", debugger=True)
 
     # lldb 의 파이썬 바인딩(`lib/site-packages/lldb` — `import lldb` 와 `command script import` 가 쓴다). liblldb.dll 이 bin 옆 `../lib/site-packages` 에서 찾는다.
     site_packages = root / "lib" / "site-packages"
     if not (site_packages / "lldb" / "__init__.py").is_file():
         print("[Llvm] Adding the lldb Python package from the cached LLVM archive...")
-        with _extract_from_kit_archive(root, search, lambda name: "/lib/site-packages/" in name) as staging:
+        with _extract_from_kit_archive(root, search, lambda name: "/lib/site-packages/" in name, debugger=True) as staging:
             for extracted in staging.glob("*/lib/site-packages"):
                 shutil.copytree(extracted, site_packages, dirs_exist_ok=True)   # 링크는 따라가 보통 파일로 옮긴다
         if not (site_packages / "lldb" / "__init__.py").is_file():
@@ -520,13 +524,13 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     if not is_minimal_llvm_root(str(tools)):
         raise RuntimeError(f"[Llvm] Minimal kit check failed under {tools}")
     print(f"[Llvm] Minimal kit ready: {tools}")
-    if is_windows_host():
-        _ensure_debugger(tools, search)
-
     # 헤더가 바뀌었으니 이 툴체인으로 만든 PCH 는 전부 못 쓴다 (헬퍼 독스트링 참고).
     stale_count = _invalidate_precompiled_headers(get_project_root())
     if stale_count > 0:
         print(f"[Llvm] Invalidated {stale_count} stale precompiled-header file(s) under build/")
+
+    if is_windows_host():
+        _ensure_debugger(tools, search)
 
     return _record(tools)
 

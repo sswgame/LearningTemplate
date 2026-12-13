@@ -69,6 +69,12 @@ namespace sw
          */
         static CXCursor getBaseClassDeclaration( CXCursor baseSpecifier );
 
+        /**
+         * @brief @p type 을 선언한 형식의 정의 커서입니다. 정의가 없으면 선언, 선언도 없으면 null 커서입니다.
+         * @details 자식(기반 · 열거자 · 애노테이션)을 도는 쪽은 이것을 쓴다. `clang_getTypeDeclaration` 은 첫 선언을 줄 수 있어(libclang 22), 전방 선언이 앞선 형식은 자식이 없다.
+         */
+        static CXCursor getTypeDefinition( CXType type );
+
         /** @brief 열거형 선언의 열거자 이름 · 값을 @p outListEnumerator 에 더합니다. 더한 열거자의 커서를 같은 순서로 돌려줍니다(ENUMERATOR 애노테이션을 읽는 쪽이 쓴다). */
         static vector<CXCursor> collectEnumerators( CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outListEnumerator );
 

@@ -161,6 +161,8 @@ KEY_CLANG_FORMAT_VERSION = "clang_format_version"
 KEY_CLANG_FORMAT_WHEEL_SHA256 = "clang_format_wheel_sha256"
 KEY_LLVM_AUTO_BOOTSTRAP = "llvm_auto_bootstrap"
 # Windows lldb 의 liblldb.dll 이 import 하는 python3XX.dll 과 같은 판(임베드 패키지)이어야 한다 — `llvm.py` 의 `_ensure_debugger`.
+KEY_LLDB_ARCHIVE_URL = "lldb_archive_url"
+KEY_LLDB_ARCHIVE_SHA256 = "lldb_archive_sha256"
 KEY_LLDB_PYTHON_VERSION = "lldb_python_version"
 KEY_LLDB_PYTHON_EMBED_URL = "lldb_python_embed_url"
 KEY_LLDB_PYTHON_EMBED_SHA256 = "lldb_python_embed_sha256"

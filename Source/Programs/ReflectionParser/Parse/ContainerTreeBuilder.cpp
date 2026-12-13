@@ -23,7 +23,7 @@ namespace sw
             static CXCursor findContainerDeclaration( const CXType type )
             {
                 const CXType canonical = clang_getCanonicalType( type );
-                CXCursor     result    = clang_getTypeDeclaration( canonical );
+                CXCursor     result    = CursorReader::getTypeDefinition( canonical );
                 if ( clang_Cursor_isNull( result ) )
                     return result;
 

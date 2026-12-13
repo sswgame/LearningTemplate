@@ -560,7 +560,14 @@ namespace sw
 
     CXCursor CursorReader::getBaseClassDeclaration( const CXCursor baseSpecifier )
     {
-        return clang_getTypeDeclaration( clang_getCanonicalType( clang_getCursorType( baseSpecifier ) ) );
+        return getTypeDefinition( clang_getCursorType( baseSpecifier ) );
+    }
+
+    CXCursor CursorReader::getTypeDefinition( const CXType type )
+    {
+        const CXCursor declaration = clang_getTypeDeclaration( clang_getCanonicalType( type ) );
+        const CXCursor definition  = clang_getCursorDefinition( declaration );
+        return clang_Cursor_isNull( definition ) != 0 ? declaration : definition;
     }
 
     vector<CXCursor> CursorReader::collectEnumerators( const CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outListEnumerator )

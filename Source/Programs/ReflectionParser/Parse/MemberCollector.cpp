@@ -119,7 +119,7 @@ namespace sw
         if ( kind == CXType_Enum )
         {
             result->_kind = LayoutValueKind::Enum;
-            result->_enum = collectLayoutEnum( clang_getTypeDeclaration( canonical ), session );
+            result->_enum = collectLayoutEnum( CursorReader::getTypeDefinition( canonical ), session );
             return result;
         }
         if ( kind == CXType_ConstantArray )
