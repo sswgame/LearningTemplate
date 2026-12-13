@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <cmath>
+#include <cstring>
 #include <limits>
 
 // 결함: 상태 바이트의 값이 최대를 넘어도 받아 체력 · 자원이 그릇보다 많은 채로 복원됐다 - 키트마다 손으로 막던 것을 읽기 입구에서 막는다.
@@ -95,4 +97,44 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesValueAboveItsMaximum )
     sw::Archive   readingLowered( archive.getData(), archive.getSize() );
     SW_EXPECT_FALSE( lowered.readState( readingLowered ) );
     SW_EXPECT_EQUAL( lowered.getValue(), before );
+}
+
+// 결함: 상태 바이트의 음수 재생 배율을 받아 재생이 게이지를 깎았다(`setRegenScale` 은 0 아래를 막는데 읽기 입구는 열려 있었다).
+SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
+{
+    sw::RegenGaugeRules settings;
+    settings._max = 100.0f;
+    sw::RegenGauge gauge;
+    SW_REQUIRE_TRUE( gauge.initialize( settings ) );
+    // 배율만 다른 두 상태를 써서 배율 칸의 자리를 찾는다(바이트 배치를 테스트가 손으로 적지 않는다).
+    const float32 kOne     = 1.0f;
+    const float32 kNextOne = std::nextafter( kOne, 2.0f );
+    gauge.setRegenScale( kOne );
+    sw::Archive one;
+    gauge.writeState( one );
+    gauge.setRegenScale( kNextOne );
+    sw::Archive next;
+    gauge.writeState( next );
+    SW_REQUIRE_EQUAL( one.getSize(), next.getSize() );
+
+    sw::vector<uint8> listByte( one.getData(), one.getData() + one.getSize() );
+    size_t            scaleOffset = listByte.size();
+    for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
+    {
+        const bool bOne  = std::memcmp( one.getData() + offset, &kOne, sizeof( float32 ) ) == 0;
+        const bool bNext = std::memcmp( next.getData() + offset, &kNextOne, sizeof( float32 ) ) == 0;
+        if ( bOne && bNext )
+        {
+            scaleOffset = offset;
+            break;
+        }
+    }
+    SW_REQUIRE_TRUE( scaleOffset < listByte.size() );
+    const float32 kNegative = -1.0f;
+    std::memcpy( listByte.data() + scaleOffset, &kNegative, sizeof( float32 ) );
+
+    gauge.setRegenScale( kOne );
+    sw::Archive reading( listByte.data(), listByte.size() );
+    SW_EXPECT_FALSE( gauge.readState( reading ) );
+    SW_EXPECT_EQUAL( gauge.getRegenScale(), kOne );
 }

@@ -9,6 +9,7 @@
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -546,6 +547,12 @@ namespace sw
     void PlatformerMotor2D::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 깃발의 0 · 1 은 칸의 `PROPERTY( Min · Max )` 가 지킨다. `Countdown` 칸은 값 형식의 상태 코덱으로 늦음까지 실린다
+    }
+
+    void PlatformerMotor2D::validateRead( ValidationContext& context ) const
+    {
+        if ( _facing == 0 ) // 범위(-1..1)는 칸이 보고, 칸 하나로 못 막는 0 만 여기서 거절한다
+            context.addError( "platformer facing must be -1 or 1" );
     }
 
     SW_SERIALIZE_POST_READ( sw::PlatformerMotor2D, PlatformerMotor2D, &PlatformerMotor2DInternal::finishRead );

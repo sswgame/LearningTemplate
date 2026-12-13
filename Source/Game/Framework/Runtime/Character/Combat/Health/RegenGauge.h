@@ -145,8 +145,8 @@ namespace sw
         float32 _value{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _maxBonus{ 0.0f };
-        PROPERTY( RuntimeState )
-        float32 _regenScale{ 1.0f };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _regenScale{ 1.0f }; ///< 음수면 재생이 게이지를 깎는다(`setRegenScale` 과 같이 0 이상)
         PROPERTY( RuntimeState )
         float32 _timeSinceUse{ 0.0f }; ///< 마지막으로 쓴 뒤 지난 시간
         PROPERTY( RuntimeState )

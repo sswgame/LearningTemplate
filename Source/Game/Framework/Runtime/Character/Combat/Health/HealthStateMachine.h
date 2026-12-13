@@ -263,10 +263,10 @@ namespace sw
         Countdown _poiseBreak{};
         PROPERTY( RuntimeState )
         Countdown _invulnerable{};
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _reviveElapsed{ 0.0f }; ///< 배율을 곱해 쌓인 부활 시간
-        PROPERTY( RuntimeState )
-        float32 _reviveSpeedScale{ 1.0f };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _reviveSpeedScale{ 1.0f }; ///< 음수면 부활이 거꾸로 가 끝나지 않는다(setter 와 같이 0 이상)
         PROPERTY( RuntimeState )
         int32 _reviverID{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
