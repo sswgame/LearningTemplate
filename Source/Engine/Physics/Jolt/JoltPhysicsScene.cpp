@@ -2011,7 +2011,7 @@ namespace sw
         state.writeState( archive );
         if ( archive.isError() )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotSaved", "saveSimulationState: a list of the state does not fit the state bytes" );
+            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotSaved", "saveSimulationState: 상태 목록이 상태 바이트에 담기지 않습니다" );
             return false;
         }
         outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
@@ -2024,7 +2024,7 @@ namespace sw
         Archive              archive( bytes.data(), bytes.size() );
         if ( state.readState( archive ) == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated or broken" );
+            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
         }
         vector<SavedSimulationBody>& listSaved  = state._listBody;
