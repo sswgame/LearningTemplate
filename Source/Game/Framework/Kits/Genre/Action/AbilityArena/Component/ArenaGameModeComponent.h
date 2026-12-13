@@ -136,7 +136,7 @@ namespace sw
         float32 getArenaHalfSize() const { return _arenaHalfSize; }
         uint32  getWave() const { return _wave; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
-        Duration getDeathLifeSpan() const { return _deathLifeSpanSeconds; }
+        Duration getDeathLifeSpan() const { return _deathLifeSpan; }
         /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
         FUNCTION( Watch = "Arena.PlayerControllerKind", Tooltip = "PawnControllerKind name of who holds the player (AI is the auto battle AI)" )
         optional<PawnControllerKind> findPlayerControllerKind() const;
@@ -277,11 +277,11 @@ namespace sw
         PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m )
         float32 _hostileSearchRadius{ 0.0f };
         PROPERTY( Category = "Arena", DisplayName = "Death Linger", Tooltip = "Seconds a fallen unit stays (squashing) before it is removed", Min = 0.01, Units = s )
-        Duration _deathLifeSpanSeconds{ Duration::fromSeconds( 0.8 ) };
+        Duration _deathLifeSpan{ Duration::fromSeconds( 0.8 ) };
         PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0, Units = s )
-        Duration _playerRespawnDelaySeconds{ Duration::fromSeconds( 2.5 ) };
+        Duration _playerRespawnDelay{ Duration::fromSeconds( 2.5 ) };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
-        Duration _statusLogIntervalSeconds{ Duration::fromSeconds( 5.0 ) };
+        Duration _statusLogInterval{ Duration::fromSeconds( 5.0 ) };
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
         float32 _unitRadius{ 0.5f };
         PROPERTY( Required, Category = "Sound", DisplayName = "Wave Sound" )

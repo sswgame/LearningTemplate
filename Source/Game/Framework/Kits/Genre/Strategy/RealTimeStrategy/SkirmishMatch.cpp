@@ -49,8 +49,8 @@ namespace sw
             return false;
         _listEvent.clear();
         _listFrameEvent.clear();
-        _statusTimer.start( _settings._statusIntervalSeconds ); // 첫 로그 · 첫 사냥도 한 간격 뒤다
-        _huntTimer.start( _settings._huntIntervalSeconds );
+        _statusTimer.start( _settings._statusInterval ); // 첫 로그 · 첫 사냥도 한 간격 뒤다
+        _huntTimer.start( _settings._huntInterval );
         _bReportedOver = SW_FALSE;
 
         const int32 cliffLayer = static_cast<int32>( *tileMap.findDataLayer( SkirmishMap::kCliffLayer ) ); // 있음은 validateMap 이 봤다
@@ -252,7 +252,7 @@ namespace sw
             }
             return;
         }
-        if ( _huntTimer.updateRepeat( worldDelta, _settings._huntIntervalSeconds, true ) )
+        if ( _huntTimer.updateRepeat( worldDelta, _settings._huntInterval, true ) )
         {
             for ( int32 player = 0; player < getPlayerCount(); ++player )
             {
@@ -265,7 +265,7 @@ namespace sw
                 }
             }
         }
-        if ( _statusTimer.updateRepeat( worldDelta, _settings._statusIntervalSeconds, true ) )
+        if ( _statusTimer.updateRepeat( worldDelta, _settings._statusInterval, true ) )
             logStatus();
     }
 

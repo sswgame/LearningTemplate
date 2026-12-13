@@ -86,11 +86,11 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 {
     AbilityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeSeconds="0.5" shakeRadius="20"/></AbilityCatalog>)", "GimmickSignalTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeDuration="0.5" shakeRadius="20"/></AbilityCatalog>)", "GimmickSignalTest" ) );
     const AbilityPresentationDef* pCue = catalog.findCue( "Explosion"_tag );
     SW_REQUIRE_NOT_NULL( pCue );
     SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
-    SW_EXPECT_TRUE( pCue->_shakeSeconds == Duration::fromSeconds( 0.5 ) );
+    SW_EXPECT_TRUE( pCue->_shakeDuration == Duration::fromSeconds( 0.5 ) );
     SW_EXPECT_NEAR( 20.0f, pCue->_shakeRadius, 1e-5f );
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );

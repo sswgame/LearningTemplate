@@ -127,7 +127,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 박과 초를 변환하는 테이블의 한 점입니다. 이 박부터 다음 점까지 박마다 `_secondsPerBeat` 초이고, 이 박에서 먼저 `_stopSeconds` 만큼 멈춥니다.
+     * @brief 박과 초를 변환하는 테이블의 한 점입니다. 이 박부터 다음 점까지 박마다 `_secondsPerBeat` 초이고, 이 박에서 먼저 `_stop` 만큼 멈춥니다.
      * @details 이 박 위에 놓인 노트는 정지가 시작될 때(`_time`) 친다(스텝매니아와 BMS 도 같다).
      */
     struct RhythmTimingPoint
@@ -135,7 +135,7 @@ namespace sw
         float32  _beat{ 0.0f };
         float32  _time{ 0.0f };
         float32  _secondsPerBeat{ 0.5f };
-        Duration _stopSeconds{};
+        Duration _stop{};
     };
 } // namespace sw
 

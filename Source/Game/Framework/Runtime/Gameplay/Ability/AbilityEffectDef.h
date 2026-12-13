@@ -120,8 +120,8 @@ namespace sw
     {
         hashed_string                                      _id{}; ///< 카탈로그 id("GE_Fireball_Damage")
         EffectDurationPolicy                               _durationPolicy{ EffectDurationPolicy::Instant };
-        ScalableFloat                                      _durationSeconds{};                        ///< `HasDuration` 의 길이(턴제는 턴 수). 레벨 직선이라 float 크기다(GAS `DurationMagnitude` 도 float 크기)
-        Duration                                           _periodSeconds{ Duration::zero() };        ///< 0 보다 크면 그 주기마다 모디파이어를 즉시 이펙트처럼 실행한다(도트 대미지, 리젠)
+        ScalableFloat                                      _duration{};                               ///< `HasDuration` 의 길이(턴제는 턴 수). 레벨 직선이라 float 크기다(GAS `DurationMagnitude` 도 float 크기)
+        Duration                                           _period{ Duration::zero() };               ///< 0 보다 크면 그 주기마다 모디파이어를 즉시 이펙트처럼 실행한다(도트 대미지, 리젠)
         uint8                                              _bExecutePeriodicOnApplication{ SW_TRUE }; ///< 주기 이펙트가 걸리는 순간 한 번 실행할지 여부
         EffectStackingPolicy                               _stackingPolicy{ EffectStackingPolicy::None };
         EffectStackExpirationPolicy                        _stackExpirationPolicy{ EffectStackExpirationPolicy::ClearEntireStack };
@@ -139,7 +139,7 @@ namespace sw
         vector<hashed_string>                              _listGrantedAbility{}; ///< 걸린 동안 주는 어빌리티 id(지속 · 무한 이펙트만)
 
         /** @brief 주기 이펙트이면 true 입니다. 즉시 이펙트는 주기를 갖지 않습니다. */
-        bool isPeriodic() const { return _periodSeconds > Duration::zero() && _durationPolicy != EffectDurationPolicy::Instant; }
+        bool isPeriodic() const { return _period > Duration::zero() && _durationPolicy != EffectDurationPolicy::Instant; }
     };
 } // namespace sw
 
@@ -319,7 +319,7 @@ namespace sw
         AbilityEffectSpec         _spec{};
         vector<EvaluatedModifier> _listEvaluatedModifier{};
         TagContainer              _grantedTags{};       ///< 실제로 대상에 붙인 태그(정의의 태그와 스펙의 동적 태그)
-        Duration                  _durationSeconds{};   ///< 걸려 있을 시간(무한이면 0). `_remaining` 을 이 길이로 건다
+        Duration                  _duration{};          ///< 걸려 있을 시간(무한이면 0). `_remaining` 을 이 길이로 건다
         Countdown                 _remaining{};         ///< 남은 시간(무한이면 의미 없음)
         float32                   _periodTimer{ 0.0f }; ///< 다음 주기 실행까지 남은 시간
         float32                   _startTime{ 0.0f };   ///< 적용된 순간의 컴포넌트 시각

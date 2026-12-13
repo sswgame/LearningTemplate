@@ -41,7 +41,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "Encounter chance of one step on an encounter tile; 0 means no encounters" )
         float32 _encounterRate{ 0.0f }; ///< 조우 칸 걸음의 조우율이다. 결정적 주기(`StepEncounterMode::Period`, `1/rate` 걸음마다)로 읽는다. 0 은 끈다
         PROPERTY( Required, Min = 0.0, Max = 2.0, Tooltip = "Time to walk one tile", Units = s )
-        Duration _stepSeconds{}; ///< 한 칸을 밟는 시간이다. 걷는 연출과 다음 입력 잠금이 같은 값을 쓴다
+        Duration _step{}; ///< 한 칸을 밟는 시간이다. 걷는 연출과 다음 입력 잠금이 같은 값을 쓴다
     };
 } // namespace sw
 

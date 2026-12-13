@@ -147,7 +147,7 @@ namespace sw
         {
             const float3 acceleration = ( velocity - _lastSeatVelocity ) * ( 1.0f / context.getDeltaTime().count() );
             rawLocal                  = float3{ acceleration.dot( Internal::makeAxis( world, 0 ) ), acceleration.dot( Internal::makeAxis( world, 1 ) ), acceleration.dot( Internal::makeAxis( world, 2 ) ) };
-            const float32 blend       = _rideFeel._smoothingTimeSeconds > Duration::zero() ? context.getDeltaTime().count() / ( _rideFeel._smoothingTimeSeconds.toSecondsFloat32() + context.getDeltaTime().count() ) : 1.0f;
+            const float32 blend       = _rideFeel._smoothingTime > Duration::zero() ? context.getDeltaTime().count() / ( _rideFeel._smoothingTime.toSecondsFloat32() + context.getDeltaTime().count() ) : 1.0f;
             _rideAcceleration         = _rideAcceleration + ( rawLocal - _rideAcceleration ) * blend;
         }
         _lastSeatPosition = position;
@@ -229,20 +229,20 @@ namespace sw
             if ( _pendingFieldOfViewKick != 0.0f )
             {
                 CameraFieldOfViewKickDef kick;
-                kick._amount         = _pendingFieldOfViewKick;
-                kick._attackSeconds  = Internal::kKickAttackSeconds;
-                kick._holdSeconds    = Internal::kKickHoldSeconds;
-                kick._releaseSeconds = Internal::kKickReleaseSeconds;
+                kick._amount   = _pendingFieldOfViewKick;
+                kick._attack   = Internal::kKickAttackSeconds;
+                kick._holdTime = Internal::kKickHoldSeconds;
+                kick._release  = Internal::kKickReleaseSeconds;
                 pDirector->addFieldOfViewKick( kick );
             }
             if ( _pendingBumpShake > 0.0f )
             {
                 CameraImpulseDef impulse;
-                impulse._amplitude       = _pendingBumpShake;
-                impulse._durationSeconds = Internal::kBumpSeconds;
-                impulse._frequency       = Internal::kBumpFrequency;
-                impulse._decaySeconds    = Internal::kBumpDecaySeconds;
-                impulse._rotationScale   = Internal::kBumpRotationScale;
+                impulse._amplitude     = _pendingBumpShake;
+                impulse._duration      = Internal::kBumpSeconds;
+                impulse._frequency     = Internal::kBumpFrequency;
+                impulse._decay         = Internal::kBumpDecaySeconds;
+                impulse._rotationScale = Internal::kBumpRotationScale;
                 pDirector->addImpulse( impulse, _lastSeatPosition );
             }
         }

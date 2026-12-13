@@ -113,7 +113,7 @@ namespace sw
 
     Duration NetRenderClock::computeInterpolationDelay() const
     {
-        return MathUtil::max( _settings._interpolationDelaySeconds, _settings._sampleIntervalSeconds.scaledBy( kSampleIntervalsBehind ) );
+        return MathUtil::max( _settings._interpolationDelay, _settings._sampleInterval.scaledBy( kSampleIntervalsBehind ) );
     }
 
     void NetRenderClock::follow( const NetClock& clock )

@@ -50,7 +50,7 @@ namespace sw
                 serverSettings._listenAddress       = settings._bindAddress;
                 serverSettings._maxRequestHeadBytes = settings._maxRequestBytes;
                 serverSettings._maxRequestBodyBytes = 0;
-                serverSettings._requestTimeoutMs    = settings._requestTimeoutMs;
+                serverSettings._requestTimeout      = settings._requestTimeout;
                 serverSettings._dispatch            = HTTPServerDispatch::OnReceive;
                 return serverSettings;
             }

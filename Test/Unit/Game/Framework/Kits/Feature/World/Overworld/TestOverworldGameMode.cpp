@@ -120,7 +120,7 @@ namespace
                 *pButton               = hashed_string( "Interact" );
                 pRules->_moveDeadZone  = 0.3f;
                 pRules->_encounterRate = 0.0f;
-                pRules->_stepSeconds   = Duration::fromMilliseconds( 200 );
+                pRules->_step   = Duration::fromMilliseconds( 200 );
                 return true;
             }
         };

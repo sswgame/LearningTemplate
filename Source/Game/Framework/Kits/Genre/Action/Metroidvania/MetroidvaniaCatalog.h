@@ -160,11 +160,11 @@ namespace sw
         PROPERTY( Name = "poise", Min = 0.0 )
         float32 _poiseMax{ 0.0f }; ///< 0 이면 경직 없음
         PROPERTY( Min = 0.0, Units = s )
-        Duration _poiseRegenDelaySeconds{ Duration::fromSeconds( 2 ) };
+        Duration _poiseRegenDelay{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
         float32 _poiseRegenRate{ 0.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _poiseBreakDurationSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _poiseBreakDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Name = "regenRate", Min = 0.0 )
         float32 _healthRegenRate{ 0.0f };
     };
@@ -183,7 +183,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _regenRate{ 20.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _regenDelaySeconds{ Duration::fromSeconds( 1 ) };
+        Duration _regenDelay{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0, Max = "_max" )
         float32 _exhaustThreshold{ 0.0f }; ///< 스태미나 최대 이하(기반 `RegenGauge` 가 같은 범위로 거절한다)
     };
@@ -208,7 +208,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _riposteMultiplier{ 3.0f }; ///< 패리에 성공했거나 강인도가 무너진 상대에게 주는 피해 배율
         PROPERTY( Min = 0.0, Units = s )
-        Duration _riposteTimeSeconds{ Duration::fromSeconds( 1 ) }; ///< 패리에 성공한 뒤 반격 배율이 유지되는 시간
+        Duration _riposteTime{ Duration::fromSeconds( 1 ) }; ///< 패리에 성공한 뒤 반격 배율이 유지되는 시간
         PROPERTY( Name = "attackStamina", Min = 0.0 )
         float32 _attackStaminaCost{ 15.0f }; ///< 공격 한 번의 스태미나 비용
         PROPERTY( Name = "dodgeStamina", Min = 0.0 )
@@ -250,7 +250,7 @@ namespace sw
     /**
      * @class MetroidvaniaCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<Metroidvania currency="geo"><Rules flaskCharges="2" .../><Health max="100" poise="30"/><Stamina max="100" regenRate="40"/>
-     *        <Parry><Window grade="Perfect" earlySeconds="0.06" lateSeconds="0.02"/></Parry><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
+     *        <Parry><Window grade="Perfect" early="0.06" late="0.02"/></Parry><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
      *        <Map region="crossroads" price="30"/><Site id="bench1" area="dirtmouth" rest="true"/>
      *        <Pickup id="mask1" area="hall"/><Pickup id="strength" area="hall" charm="strength"/><Enemy id="husk" currency="5" loot="husk"/><Enemy id="hornet" boss="true" flag="boss.hornet" currency="300"/></Metroidvania>`
      * @details 규칙(루트 · Rules · Health · Stamina · Parry · BaseMotor)에 오류가 있거나 패리 창 · 기본 몸 규칙(`<BaseMotor runSpeed="7" .../>`, 모든 칸 필수)이 없으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.

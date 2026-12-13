@@ -15,8 +15,8 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/shaderreload/shaderreload.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<Expect watch="Shader.HotReload" equals="1"/>
 

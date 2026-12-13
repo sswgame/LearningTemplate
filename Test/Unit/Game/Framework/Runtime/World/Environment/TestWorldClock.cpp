@@ -19,10 +19,10 @@ namespace
         static WorldClockRules makeSettings()
         {
             WorldClockRules settings;
-            settings._listSeason       = { hashed_string( "Spring" ), hashed_string( "Summer" ) };
-            settings._dayLengthSeconds = Duration::fromSeconds( 24 );
-            settings._startHour        = 0.0f;
-            settings._daysPerSeason    = 2;
+            settings._listSeason    = { hashed_string( "Spring" ), hashed_string( "Summer" ) };
+            settings._dayLength     = Duration::fromSeconds( 24 );
+            settings._startHour     = 0.0f;
+            settings._daysPerSeason = 2;
             return settings;
         }
 
@@ -42,8 +42,8 @@ namespace
 SW_TEST_CASE( WorldClockTest, RefusesSettingsOutOfRange )
 {
     SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
-    WorldClockRules settings   = WorldClockTestUtil::makeSettings();
-    settings._dayLengthSeconds = Duration::zero();
+    WorldClockRules settings = WorldClockTestUtil::makeSettings();
+    settings._dayLength      = Duration::zero();
     WorldClock clock;
     SW_EXPECT_FALSE( clock.initialize( settings ) );
 }
@@ -212,8 +212,8 @@ SW_TEST_CASE( WorldClockTest, AdvancesAcrossEveryHourForAnyDayLength )
 {
     for ( const float32 secondsPerDay : { 1440.0f, 3500.0f, 5000.0f, 7000.0f, 10000.0f, 20000.0f, 86400.0f } )
     {
-        WorldClockRules settings   = WorldClockTestUtil::makeSettings();
-        settings._dayLengthSeconds = Duration::fromSeconds( secondsPerDay );
+        WorldClockRules settings = WorldClockTestUtil::makeSettings();
+        settings._dayLength      = Duration::fromSeconds( secondsPerDay );
         WorldClock clock;
         SW_REQUIRE_TRUE( clock.initialize( settings ) );
         for ( int32 minute = 0; minute < 24 * 60; ++minute )

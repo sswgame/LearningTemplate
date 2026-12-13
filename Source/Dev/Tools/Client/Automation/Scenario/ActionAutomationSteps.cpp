@@ -76,14 +76,14 @@ namespace sw
             static expected<void> validateAction( const AutomationStep& step )
             {
                 return step.readProperties<AutomationActionParams>().and_then( []( const AutomationActionParams& params )
-                { return validateDurationChoice( params._hold, params._holdSeconds, "hold", "holdSeconds" ).and_then( [&]()
-                  { return validateDurationChoice( params._interval, params._intervalSeconds, "interval", "intervalSeconds" ); } ); } );
+                { return validateDurationChoice( params._hold, params._holdTime, "hold", "holdTime" ).and_then( [&]()
+                  { return validateDurationChoice( params._interval, params._intervalTime, "interval", "intervalTime" ); } ); } );
             }
 
             static expected<void> validateAxis( const AutomationStep& step )
             {
                 return step.readProperties<AutomationActionAxisParams>().and_then( []( const AutomationActionAxisParams& params )
-                { return validateDurationChoice( params._frames, params._holdSeconds, "frames", "holdSeconds" ); } );
+                { return validateDurationChoice( params._frames, params._holdTime, "frames", "holdTime" ); } );
             }
 
             /**
@@ -133,8 +133,8 @@ namespace sw
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding       = *binding;
-                const uint32         holdFrames     = resolveDuration( runner, params._hold, params._holdSeconds, kDefaultHoldFrames );
-                const uint32         intervalFrames = resolveDuration( runner, params._interval, params._intervalSeconds, holdFrames + 1 ); // 적지 않으면 떼고 한 프레임 뒤 다시 누른다
+                const uint32         holdFrames     = resolveDuration( runner, params._hold, params._holdTime, kDefaultHoldFrames );
+                const uint32         intervalFrames = resolveDuration( runner, params._interval, params._intervalTime, holdFrames + 1 ); // 적지 않으면 떼고 한 프레임 뒤 다시 누른다
                 if ( params._count > 1 && intervalFrames <= holdFrames )
                 {
                     StringBuilder<constant::buffer::kMax64> framesBuilder;
@@ -189,7 +189,7 @@ namespace sw
                 const ActionBinding* pBinding = *binding;
                 const float32        valueX   = params._x;
                 const float32        valueY   = params._y;
-                const uint32         frames   = resolveDuration( runner, params._frames, params._holdSeconds, kDefaultHoldFrames );
+                const uint32         frames   = resolveDuration( runner, params._frames, params._holdTime, kDefaultHoldFrames );
                 VirtualInputScript&  script   = runner.getInputScript();
                 const uint32         first    = step._frameIndex;
                 bool                 bOk      = true;

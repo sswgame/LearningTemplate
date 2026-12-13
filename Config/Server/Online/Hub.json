@@ -16,15 +16,15 @@
     },
     "_ops": {
         "_maxConnections": 64,
-        "_idleTimeoutSeconds": 10,
-        "_requestTimeoutMs": 5000,
-        "_processSampleIntervalMs": 1000,
-        "_minFrameDumpIntervalMs": 10000,
-        "_loadWarningIntervalMs": 60000,
+        "_idleTimeout": 10,
+        "_requestTimeout": 5000,
+        "_processSampleInterval": 1000,
+        "_minFrameDumpInterval": 10000,
+        "_loadWarningInterval": 60000,
         "_crashTailTicks": 40,
-        "_livenessTimeoutMs": 10000
+        "_livenessTimeout": 10000
     },
     "_admin": {
-        "_idleTimeoutSeconds": 300
+        "_idleTimeout": 300
     }
 }

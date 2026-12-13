@@ -9,19 +9,19 @@
 -->
 <Scenario name="game.testbed.navlinks" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/navlinks.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atLeast="6" timeoutSeconds="5"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atLeast="6" timeout="5"/>
 
 	<DevCommand line="object.place Barrier 20 0.5 -2"/>
-	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atMost="5.3" timeoutSeconds="5"/>
+	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atMost="5.3" timeout="5"/>
 
-	<WaitUntil watch="Nav.PathLinkCount" target="Goal" key="PlatformGoal" equals="1" timeoutSeconds="5"/>
+	<WaitUntil watch="Nav.PathLinkCount" target="Goal" key="PlatformGoal" equals="1" timeout="5"/>
 
 	<DevCommand line="world.origin 100 40"/>
 	<Expect watch="Scene.WorldOriginX" equals="100"/>
 	<Expect watch="Nav.PathLength" target="Start" key="Goal" atMost="5.3"/>
 	<Expect watch="Nav.PathLinkCount" target="Goal" key="PlatformGoal" equals="1"/>
 	<DevCommand line="object.place Barrier -100 0.5 -42"/>
-	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atLeast="6" timeoutSeconds="5"/>
+	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atLeast="6" timeout="5"/>
 	<Pass/>
 </Scenario>

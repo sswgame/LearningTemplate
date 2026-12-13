@@ -345,12 +345,12 @@ namespace sw
          */
         void openStateLocked( const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings )
         {
-            const bool bHandshakeTimed = phase == StreamConnectionPhase::Open && settings._handshakeTimeoutSeconds > Duration::zero();
+            const bool bHandshakeTimed = phase == StreamConnectionPhase::Open && settings._handshakeTimeout > Duration::zero();
             _sendQueue.clear();
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
             _remote             = remote;
             _lastReceive        = MonotonicClock::now();
-            _deadline           = _lastReceive + ( bHandshakeTimed ? settings._handshakeTimeoutSeconds : settings._connectTimeoutSeconds );
+            _deadline           = _lastReceive + ( bHandshakeTimed ? settings._handshakeTimeout : settings._connectTimeout );
             _limitKey           = 0;
             _closeReason        = StreamCloseReason::None;
             _phase              = phase;

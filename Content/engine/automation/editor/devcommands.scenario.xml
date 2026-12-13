@@ -7,7 +7,7 @@
 <Scenario name="editor.devcommands" fixedDelta="0.0166667" timeoutFrames="200" startAfter="Immediately" input="exclusive">
 	<EditorWaitStable/>
 	<!-- 쉬는 에디터에는 임포트가 없다 -->
-	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="30"/>
 	<DevCommand line="debugdraw.demo 1"/>
 	<EditorWaitStable/>
 	<DevCommand line="select.tag Automation.NoSuchTag"/>

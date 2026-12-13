@@ -644,7 +644,7 @@ namespace sw
             return;
         }
         pProfileSession->setExitOnCompletion( false );
-        const int32 seconds = static_cast<int32>( MathUtil::ceil( load._durationSeconds.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
+        const int32 seconds = static_cast<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
         if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( "gv_profileSeconds", to_string( seconds ) ) == false )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileSeconds (a build without the frame profiler?)", {} ) );
@@ -762,19 +762,19 @@ namespace sw
     {
         // 단계 하나가 몇 초씩 드는 종류(백엔드 교체 — 디바이스 · 모듈 · 씬을 다시 세운다)는 그 수만큼 상한을 늘린다. 고정 상한이면 교체가 많은 시나리오만
         // 부하가 걸린 기계에서 넘었고, 숫자를 올리면 교체가 없는 시나리오의 행 감지까지 늦어진다(언리얼 Gauntlet 도 테스트마다 MaxDuration 을 따로 둔다).
-        // 조건 대기(`timeoutFrames` · `timeoutSeconds`)는 제 시한이 판정한다 — 그 시한만큼(시뮬레이션 초, 실시간 이상으로 도는 기준)을 더해 바깥 그물이 먼저 끝내지 않게 한다.
+        // 조건 대기(`timeoutFrames` · `timeout`)는 제 시한이 판정한다 — 그 시한만큼(시뮬레이션 초, 실시간 이상으로 도는 기준)을 더해 바깥 그물이 먼저 끝내지 않게 한다.
         // 더하지 않으면 정당하게 긴 대기(게임 상태를 기다리는 시나리오)가 부하 걸린 기계에서 "wall-clock limit" 으로만 졌다(프레임 시한의 "바깥 < 안쪽 대기 합" 과 같은 모양).
         Duration limit = scenario.getWallTimeout();
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
         const AutomationLoad& load = scenario.getTestParams()._load;
         if ( load._bDeclared )
-            limit += Duration::fromSeconds( MathUtil::ceil( load._durationSeconds.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
+            limit += Duration::fromSeconds( MathUtil::ceil( load._duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration != nullptr )
                 limit += pRegistration->_wallBudget;
-            // 사진 앞 렌더 정착(`stability="Render"`, 기본)은 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWallSeconds="30">`)가 더하던 몫이다.
+            // 사진 앞 렌더 정착(`stability="Render"`, 기본)은 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWall="30">`)가 더하던 몫이다.
             // 종류 이름을 보는 자리는 여기 하나다(등록의 고정 몫 `withWallBudget` 이면 정착을 기다리지 않는 사진 수십 장이 프로세스 시한을 넘겼다).
             // 속성 글은 열거로 읽어 견준다(글로 견주면 철자가 `Render` 와 다른 비교 하나가 정착 몫을 빠뜨렸다). 기본값은 인자 구조체의 것 하나다.
             // 읽지 못한 값은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 로그 없이 넘긴다(`tryParseEnum`).
@@ -783,8 +783,8 @@ namespace sw
                 pStability != nullptr ? tryParseEnum<AutomationScreenshotStability>( *pStability ) : optional<AutomationScreenshotStability>{ AutomationScreenshotParams{}._stability };
             if ( string_view{ step._kind } == "Screenshot" && stability == AutomationScreenshotStability::Render )
                 limit += AutomationTimeLimits::kMaxRenderStableWall;
-            const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeoutSeconds" ) != nullptr ||
-                                       step.findAttribute( "timeoutWallSeconds" ) != nullptr;
+            const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeout" ) != nullptr ||
+                                       step.findAttribute( "timeoutWall" ) != nullptr;
             const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout =
                 bDeclaresWait ? AutomationStepArgsUtil::parseWaitTimeout( step ) : expected<AutomationStepArgsUtil::WaitTimeoutArgs>( unexpected( Error{ ErrorKind::NotFound, "declares no wait" } ) );
             if ( timeout.has_value() ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
@@ -1232,7 +1232,7 @@ namespace sw
             return false;
         const uint64   activity  = pRegistration->_pActivityFunction( findActiveObjectManager() );
         const Duration unchanged = _run._wallStallClock.advance( pRegistration->_pName, activity, readNowWithoutCompile() ); // 시한(`holdUntilReadyWithin`)과 같은 시계
-        if ( unchanged < scaleWall( pPolicy->_stallWallSeconds ) )
+        if ( unchanged < scaleWall( pPolicy->_stallWall ) )
             return true;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchanged.toSeconds() ) );

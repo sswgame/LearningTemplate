@@ -235,7 +235,7 @@ namespace sw
          *          "에셋 일 0" 이 오지 않는다. 언리얼이 카메라 컷에서 거리 페이드 전환을 끄는(`bDisableDistanceBasedFadeTransitions`) 자리다.
          */
         void finishTimedAssetWaits() { updateAssetWaiters( GameSeconds{ kFinishTimedWaitSeconds } ); }
-        /** @brief `finishTimedAssetWaits` 가 넘기는 경과(초)입니다. 어느 등장 시간(`MeshComponent::_appearSeconds`)보다 길다. */
+        /** @brief `finishTimedAssetWaits` 가 넘기는 경과(초)입니다. 어느 등장 시간(`MeshComponent::_appear`)보다 길다. */
         static constexpr float32 kFinishTimedWaitSeconds = 1.0e6f;
         /** @brief 에셋을 기다리는 컴포넌트 수입니다(테스트 · 진단 · 자동화의 캡처 대기). */
         size_t countAssetWaiters() const { return _listAssetWaiter.size(); }

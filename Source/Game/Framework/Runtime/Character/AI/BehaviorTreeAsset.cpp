@@ -178,15 +178,15 @@ namespace sw
                 }
                 case BehaviorNodeKind::Cooldown:
                 {
-                    return _tree.addCooldown( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
+                    return _tree.addCooldown( parent, data._params.find<BehaviorTimedParams>()->_duration );
                 }
                 case BehaviorNodeKind::TimeLimit:
                 {
-                    return _tree.addTimeLimit( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
+                    return _tree.addTimeLimit( parent, data._params.find<BehaviorTimedParams>()->_duration );
                 }
                 case BehaviorNodeKind::Wait:
                 {
-                    return _tree.addWait( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
+                    return _tree.addWait( parent, data._params.find<BehaviorTimedParams>()->_duration );
                 }
                 case BehaviorNodeKind::MoveTo:
                 {

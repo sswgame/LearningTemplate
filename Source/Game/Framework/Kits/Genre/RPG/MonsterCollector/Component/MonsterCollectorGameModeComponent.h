@@ -5,7 +5,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
  *          (`Game_Client_MonsterCollector` 의 `MonsterCollectorAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          전투는 명령 하나가 라운드 하나다(야생 쪽은 기대 피해가 가장 큰 기술을 쓴다). 쓰러진 개체를 바꾸는 동안은 교체 명령만 받는다. 쉼터에서는 파티를 회복하고 볼을 채운다.
- *          정한 수를 잡으면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHoldSeconds` 뒤 미니게임을 끝내고(디렉터 계약 ③) 잡은 수만큼의 보상을 결과 값으로 낸다.
+ *          정한 수를 잡으면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 잡은 수만큼의 보상을 결과 값으로 낸다.
  *          장르 완결 루프 시나리오: `game/monstercollector/automation/monstercollector_slice.scenario.xml`.
  */
 #pragma once

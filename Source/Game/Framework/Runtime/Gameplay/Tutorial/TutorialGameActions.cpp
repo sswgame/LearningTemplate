@@ -32,7 +32,7 @@ namespace sw
         PROPERTY( Meta = "Localizable", Tooltip = "Hint text or localization key; [action=Name] shows the current input glyph" )
         string _text{};
         PROPERTY( Min = 0.5, Tooltip = "Seconds the hint stays on screen", Units = s )
-        Duration _durationSeconds{ Duration::fromSeconds( 6 ) };
+        Duration _duration{ Duration::fromSeconds( 6 ) };
     };
 
     namespace
@@ -67,7 +67,7 @@ namespace sw
                 IPlayerNotificationSink* pNotifications = game::findSubsystem<IPlayerNotificationSink>();
                 if ( pNotifications == nullptr )
                     return ActionResult::Failed; // 서버처럼 알림 화면이 없다
-                pNotifications->postNotification( params._text, params._durationSeconds, PlayerNotificationKind::Hint );
+                pNotifications->postNotification( params._text, params._duration, PlayerNotificationKind::Hint );
                 return ActionResult::Succeeded;
             }
         };

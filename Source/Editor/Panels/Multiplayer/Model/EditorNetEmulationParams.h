@@ -48,7 +48,7 @@ namespace sw::editor
         /** @brief 패널 값을 조건으로 바꿉니다. 패널에 없는 칸은 기본값입니다. */
         static NetEmulationConditions makeConditions( const EditorNetEmulationParams& emulationParams );
 
-        /** @brief `net.emulation <up|down|both> latencyMs=… …` — 그 방향을 이 값으로 둡니다(앞 상태와 상관없이). */
+        /** @brief `net.emulation <up|down|both> latency=… …` — 그 방향을 이 값으로 둡니다(앞 상태와 상관없이). */
         static string makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams );
         /** @brief `net.emulation both <프리셋>` — 두 방향을 프리셋으로 둡니다(양쪽이 같은 값이면 왕복이 그 회선이다). */
         static string makePresetCommand( string_view presetName );

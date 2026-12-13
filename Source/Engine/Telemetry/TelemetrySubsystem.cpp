@@ -200,7 +200,7 @@ namespace sw
         _sequence       = 0;
         _breadcrumbHead = 0;
         _sessionSeconds = 0.0;
-        _flushTimer.start( _schema.getSettings()._flushSeconds ); // 첫 flush 도 한 간격 뒤다
+        _flushTimer.start( _schema.getSettings()._flush ); // 첫 flush 도 한 간격 뒤다
         _bConsent     = SW_FALSE;
         _bInitialized = SW_TRUE;
         _listEventOccurrence.assign( _schema.getEvents().size(), 0u );
@@ -520,7 +520,7 @@ namespace sw
         _sessionSeconds += static_cast<float64>( deltaTime.count() );
         if ( _bConsent == SW_FALSE )
             return;
-        if ( _flushTimer.updateRepeat( deltaTime, _schema.getSettings()._flushSeconds, true ) == false )
+        if ( _flushTimer.updateRepeat( deltaTime, _schema.getSettings()._flush, true ) == false )
             return;
         (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다
     }

@@ -14,12 +14,12 @@
 <Scenario name="game.shooter3d.customizehair" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="exec Twin setPreset TownsfolkFemale 0"/>
 	<WaitUntil watch="Appearance.Preset" target="Twin" is="TownsfolkFemale" timeoutFrames="10"/>
 	<DevCommand line="exec Twin applyOptionValue Hair Long"/>
 	<WaitUntil watch="Appearance.Value" target="Twin" key="Hair" is="Long" timeoutFrames="2"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.PartRigOutput" target="Twin" key="Hair.Hair.speed" atMost="0.05" timeoutFrames="300"/> <!-- 리그가 묶여 사슬이 쉰다 -->
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
@@ -29,7 +29,7 @@
 	<!-- ⑴ 묶은 머리(리그 없음)로 바꿨다가 긴 머리로 돌아온다 -->
 	<DevCommand line="exec Twin applyOptionValue Hair Buns"/>
 	<WaitUntil watch="Appearance.Value" target="Twin" key="Hair" is="Buns" timeoutFrames="2"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="hair_buns.ppm"/>
@@ -53,7 +53,7 @@
 	<!-- ⑵ 투구를 썼다 벗는다 — 규칙이 머리카락을 거뒀다가 새로 세운다 -->
 	<DevCommand line="exec Twin setSlotItem Head helmet_knight"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Twin" key="Hair.Hair" is="HelmetHidesHair" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<DevCommand line="exec Twin setSlotItem Head"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Twin" key="Hair.Hair" is="(visible)" timeoutFrames="10"/>

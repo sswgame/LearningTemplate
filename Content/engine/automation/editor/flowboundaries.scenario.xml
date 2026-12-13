@@ -11,7 +11,7 @@
 <Scenario name="editor.flowboundaries" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -66,7 +66,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="module.reload SWGame"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="300"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="300"/>
 	<EditorWaitStable/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
 	<Expect watch="Editor.SceneHash" sameAs="editedScene"/>
@@ -95,7 +95,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="module.reload EditorModule"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="300"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="300"/>
 	<EditorWaitStable/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
 	<Expect watch="Editor.SceneHash" sameAs="editedScene"/>

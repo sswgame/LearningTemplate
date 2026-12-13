@@ -9,7 +9,7 @@
 	스냅샷: Underwater(물속) · PauseMenu(일시정지 메뉴) · Cave · Hall(리버브 존이 세기로 건다).
 	감쇠 프리셋은 소리(이벤트 · 클립)가 이름으로 고른다. 가림(0..1)은 최대에서 -12 dB · 900 Hz 로우패스다.
 -->
-<AudioMixerDef _maxVoiceCount="256" _maxRealVoiceCount="64" _inaudibleDb="-60" _voiceStealFadeSeconds="0.01" _maxStealFadeVoiceCount="16">
+<AudioMixerDef _maxVoiceCount="256" _maxRealVoiceCount="64" _inaudibleDb="-60" _voiceStealFade="0.01" _maxStealFadeVoiceCount="16">
 	<_listBus>
 		<AudioBusDef _name="master">
 			<_listEffect>
@@ -70,9 +70,9 @@
 		<AudioAttenuationDef _name="Vehicle" _curve="Inverse" _minDistance="3" _maxDistance="80" _dopplerFactor="1" />
 		<AudioAttenuationDef _name="Ambient" _curve="Linear" _minDistance="2" _maxDistance="25" _bOcclusion="false" />
 	</_listAttenuation>
-	<_occlusion _volumeDb="-12" _lowPassHz="900" _smoothingSeconds="0.15" />
+	<_occlusion _volumeDb="-12" _lowPassHz="900" _smoothing="0.15" />
 	<_listSnapshot>
-		<AudioSnapshotDef _name="Underwater" _fadeInSeconds="0.3" _fadeOutSeconds="0.6">
+		<AudioSnapshotDef _name="Underwater" _fadeIn="0.3" _fadeOut="0.6">
 			<_listBusVolume>
 				<AudioSnapshotBusDef _bus="sfx" _volumeDb="-4" />
 				<AudioSnapshotBusDef _bus="ambient" _volumeDb="-8" />
@@ -81,7 +81,7 @@
 				<AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="600" />
 			</_listEffectParameter>
 		</AudioSnapshotDef>
-		<AudioSnapshotDef _name="PauseMenu" _fadeInSeconds="0.2" _fadeOutSeconds="0.3">
+		<AudioSnapshotDef _name="PauseMenu" _fadeIn="0.2" _fadeOut="0.3">
 			<_listBusVolume>
 				<AudioSnapshotBusDef _bus="sfx" _volumeDb="-18" />
 				<AudioSnapshotBusDef _bus="ambient" _volumeDb="-12" />
@@ -92,7 +92,7 @@
 				<AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="3000" />
 			</_listEffectParameter>
 		</AudioSnapshotDef>
-		<AudioSnapshotDef _name="Cave" _fadeInSeconds="0" _fadeOutSeconds="0">
+		<AudioSnapshotDef _name="Cave" _fadeIn="0" _fadeOut="0">
 			<_listSend>
 				<AudioSnapshotSendDef _bus="sfx" _target="reverb" _levelDb="-4" />
 				<AudioSnapshotSendDef _bus="voice" _target="reverb" _levelDb="-8" />
@@ -103,7 +103,7 @@
 				<AudioSnapshotEffectDef _bus="reverb" _effect="Reverb" _parameter="damping" _value="0.3" />
 			</_listEffectParameter>
 		</AudioSnapshotDef>
-		<AudioSnapshotDef _name="Hall" _fadeInSeconds="0" _fadeOutSeconds="0">
+		<AudioSnapshotDef _name="Hall" _fadeIn="0" _fadeOut="0">
 			<_listSend>
 				<AudioSnapshotSendDef _bus="sfx" _target="reverb" _levelDb="-8" />
 				<AudioSnapshotSendDef _bus="voice" _target="reverb" _levelDb="-10" />

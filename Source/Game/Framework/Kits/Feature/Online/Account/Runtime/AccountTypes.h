@@ -118,7 +118,7 @@ namespace sw
 
     /**
      * @brief 계정 요청의 결과입니다. 업무 결과(`LoginResult`) 또는 공통 범주(`OnlineError`)입니다.
-     * @details 저장소 장애 · 깨진 레코드는 `kUnavailable`, 연결(주소)의 시도가 너무 많으면 `kRateLimited`(기다릴 ms 는 `LoginGrant::_retryAfterMs`),
+     * @details 저장소 장애 · 깨진 레코드는 `kUnavailable`, 연결(주소)의 시도가 너무 많으면 `kRateLimited`(기다릴 ms 는 `LoginGrant::_retryAfter`),
      *          빌드가 최소 판보다 낮으면 `kUpdateRequired`(상점 주소는 `LoginGrant::_storeURL`), 깨진 본문 · 상한 초과는 `kInvalidRequest` 이다.
      *          서버 로직 · 바인딩 · 클라이언트 응답(`AccountClientReply`)이 같은 형식을 쓴다.
      */
@@ -197,7 +197,7 @@ namespace sw
         PROPERTY( Name = "_expiresAtMs" )
         UnixMilliseconds _expiresAt{}; ///< 세션의 절대 시한이다
         PROPERTY( Units = ms )
-        Duration _retryAfterMs{}; ///< RateLimited 일 때 이만큼 뒤에 다시 시도한다
+        Duration _retryAfter{}; ///< RateLimited 일 때 이만큼 뒤에 다시 시도한다
         PROPERTY( Name = "_sanctionUntilMs" )
         UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanent` 이다
         PROPERTY( Name = "_deletionDueMs" )

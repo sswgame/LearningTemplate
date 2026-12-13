@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.camerashake" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/camerashake.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Fighter" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Object.X" target="GameCamera" equals="0" timeoutFrames="30"/>
 	<!-- ① 충격 -->
@@ -34,6 +34,6 @@
 	<!-- ⑤ 알림 -->
 	<Expect watch="Object.X" target="GameCamera" equals="0"/>
 	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
-	<WaitUntil watch="Object.X" target="GameCamera" atLeast="0.02" timeoutSeconds="3"/>
+	<WaitUntil watch="Object.X" target="GameCamera" atLeast="0.02" timeout="3"/>
 	<Pass/>
 </Scenario>

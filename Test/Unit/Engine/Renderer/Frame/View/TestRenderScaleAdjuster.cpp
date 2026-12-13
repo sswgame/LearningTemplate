@@ -26,7 +26,7 @@ namespace
     RenderScaleAdjusterSettings makeConfig()
     {
         RenderScaleAdjusterSettings config;
-        config._budgetMs         = Duration::fromMilliseconds( 16.7 );
+        config._budget           = Duration::fromMilliseconds( 16.7 );
         config._minScale         = 0.5f;
         config._stepDown         = 0.1f;
         config._stepUp           = 0.05f;
@@ -250,8 +250,8 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalBudgetRatioStepsDownEarlier )
     adjuster.setThermalStatus( ThermalStatus::Light );    // 예산은 그대로(1.0), 상한 1
     samples.feed( adjuster, 15.0f, 10 );
     SW_EXPECT_NEAR( 0.85f, adjuster.getScale(), kTolerance ); // 깸도 여유도 아니다
-    adjuster.setThermalStatus( ThermalStatus::Severe );     // 상한 0.7, 예산 16.7 x 0.8 = 13.4 ms
-    samples.feed( adjuster, 15.0f, 3 );                     // 15 > 13.4 x 1.05 — 깸
+    adjuster.setThermalStatus( ThermalStatus::Severe );       // 상한 0.7, 예산 16.7 x 0.8 = 13.4 ms
+    samples.feed( adjuster, 15.0f, 3 );                       // 15 > 13.4 x 1.05 — 깸
     SW_EXPECT_NEAR( 0.6f, adjuster.getScale(), kTolerance );
 }
 
@@ -284,5 +284,5 @@ SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidConfig )
     config._downFrames = 0;
     SW_EXPECT_TRUE( adjuster.configure( config ) == false );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( RenderScaleAdjusterSettings{}, {} ).has_value() == false ); // 파일이 빈 칸을 남기면 거절한다(기본값이 없다)
-    SW_EXPECT_NEAR( 1.0f, adjuster.update( GPUFrameSample{ 1, 100.0f } ), kTolerance );                                  // 설정 전에는 건드리지 않는다
+    SW_EXPECT_NEAR( 1.0f, adjuster.update( GPUFrameSample{ 1, 100.0f } ), kTolerance );                                // 설정 전에는 건드리지 않는다
 }

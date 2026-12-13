@@ -19,7 +19,7 @@ from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_uni
 
 class ServerImageTest(unittest.TestCase):
     def test_unit_and_archive(self) -> None:
-        unit = make_unit_text("Arena", read_stop_seconds({"_drainWaitSeconds": 60, "_shutdownGraceSeconds": 15}))
+        unit = make_unit_text("Arena", read_stop_seconds({"_drainWait": 60, "_shutdownGrace": 15}))
         assert "TimeoutStopSec=105" in unit, "시한 = 드레인 + 저장 + 여유"
         assert "ExecStart=/opt/swserver/Arena/Server -server-config=/etc/swserver/Arena.json" in unit
         assert "EnvironmentFile=/etc/swserver/Arena.env" in unit and "User=swserver" in unit
@@ -40,7 +40,7 @@ class ServerImageTest(unittest.TestCase):
                 fragment = archive.extractfile("etc/tmpfiles.d/swserver-Arena.conf")
                 assert fragment is not None and fragment.read() == b"d /opt/swserver/Arena/arena 0750 swserver swserver -\n"
         try:
-            read_stop_seconds({"_drainWaitSeconds": 60})
+            read_stop_seconds({"_drainWait": 60})
             raise AssertionError("빠진 칸은 멈춘다")
         except ServerImageError:
             pass

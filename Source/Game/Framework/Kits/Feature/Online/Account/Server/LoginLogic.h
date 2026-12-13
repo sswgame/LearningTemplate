@@ -110,7 +110,7 @@ namespace sw
          * @brief @p pStore · @p pCrypto · @p pHasher · @p pTaskManager 는 빌려 씁니다. @p pCrypto 와 @p pHasher 는 스레드 안전해야 합니다(저장소 워커 · 작업 풀 워커에서 부른다).
          *        @p arrTicketMasterKey 는 게임 서버와 나눠 가진 티켓 마스터 키입니다.
          * @details 비밀번호 해시는 저장소 워커가 아니라 @p pTaskManager 위의 상한 있는 줄(`PasswordHashQueue`, `_maxConcurrentPasswordHashes` · `_maxQueuedPasswordHashes`)에서 돈다.
-         *          작업 풀이 없거나 상한이 1 미만이면 오류입니다(기동 실패 — 저장소 워커로 대신하지 않는다). 시도 한도(`_attemptBurst` 2 이상 · `_attemptRefillMs`,
+         *          작업 풀이 없거나 상한이 1 미만이면 오류입니다(기동 실패 — 저장소 워커로 대신하지 않는다). 시도 한도(`_attemptBurst` 2 이상 · `_attemptRefill`,
          *          `_sharedAttemptLimit` · `_sharedAttemptWindow`)가 창으로 셀 수 없는 값이어도 오류입니다.
          */
         [[nodiscard]] expected<void> initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicDesc& settings,
@@ -141,7 +141,7 @@ namespace sw
         /**
          * @brief 서버 사이에 나누는 휘발 저장소를 받습니다(빌려 쓴다, 서비스보다 오래 산다). 키트 조립이 `start` 에서 부릅니다.
          * @details 쓰는 곳: 주소 단위 시도 한도(`login/rate/<주소 다이제스트>` 짧은 창 · `login/attempt/<주소 다이제스트>` 긴 창, INCR + TTL — 서버 여럿 · 워커 여럿이 한 셈을 나눈다, 감사 O-14),
-         *          비밀번호 로그인의 (이름, 주소) 쌍 시도 창(`login/pair/<다이제스트>`, INCR + TTL `_lockoutMs`, 로그인이 되면 지운다),
+         *          비밀번호 로그인의 (이름, 주소) 쌍 시도 창(`login/pair/<다이제스트>`, INCR + TTL `_lockout`, 로그인이 되면 지운다),
          *          외부 로그인 nonce(`login/nonce/<nonce>`, 없을 때만 쓰고 로그인에서 지운다 — 한 번만 쓴다, 감사 O-13).
          *          다이제스트는 비밀 소금(`_limitSalt`)을 쓴 키 해시라 캐시 키에 원격 주소 · 이름이 남지 않는다. 붙이기 전의 시도는 모두 `kUnavailable` 이다(fail-closed).
          */
@@ -246,7 +246,7 @@ namespace sw
         };
 
         /**
-         * @brief 주소 @p clientKey 의 짧은 시도 창(`login/rate/`, `_attemptBurst` · `_attemptRefillMs` 를 옮긴 서버 전체 창)을 하나 세고, 허용이면 @p onAllowed 를 부릅니다.
+         * @brief 주소 @p clientKey 의 짧은 시도 창(`login/rate/`, `_attemptBurst` · `_attemptRefill` 를 옮긴 서버 전체 창)을 하나 세고, 허용이면 @p onAllowed 를 부릅니다.
          * @details 넘으면 `kRateLimited` 와 기다릴 시간, 캐시가 없거나 세지 못하면 `kUnavailable` 완료를 쌓는다(fail-closed).
          */
         template <typename TContinue>
@@ -326,7 +326,7 @@ namespace sw
         const RemoteConfig*                                                _pRemoteConfig;
         const LoginSecretVault*                                            _pSecretVault;
         size_t                                                             _refreshCursor;
-        ServicePeriodicJob                                                 _revocationScanJob;          ///< 철회 대기열 읽기이다(`_revocationScanMs` 주기)
+        ServicePeriodicJob                                                 _revocationScanJob;          ///< 철회 대기열 읽기이다(`_revocationScan` 주기)
         string                                                             _revocationScanCursor;       ///< 다음 철회 대기열 읽기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
         ServiceBackfillJob                                                 _afterDeleteReplay;          ///< 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAfterDeleteAccount`)
         Duration                                                           _afterDeleteReplayRollout{}; ///< 다시 돌기의 순차 배포 창(`setAfterDeleteAccount`)

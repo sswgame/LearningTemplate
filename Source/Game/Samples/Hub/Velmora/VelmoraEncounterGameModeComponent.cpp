@@ -124,7 +124,7 @@ namespace sw
     void VelmoraEncounterGameModeComponent::beginBossWait( AdventureGameModeComponent& director )
     {
         _phase = VelmoraPhase::BossWait;
-        _bossDelay.start( _bossDelaySeconds );
+        _bossDelay.start( _bossDelayDuration );
         director.announceBoss();
     }
 
@@ -195,7 +195,7 @@ namespace sw
         if ( _phase == VelmoraPhase::Hall && pArena->_listBossSpawn.empty() == false )
         {
             beginBossWait( *pDirector );
-            SW_LOG_INFO_ID( "Velmora.HallCleared", "[Velmora] '%#': hall cleared, the boss comes in %# s", pArena->_name, _bossDelaySeconds.toSeconds() );
+            SW_LOG_INFO_ID( "Velmora.HallCleared", "[Velmora] '%#': hall cleared, the boss comes in %# s", pArena->_name, _bossDelayDuration.toSeconds() );
             return;
         }
         pDirector->finishEncounter();

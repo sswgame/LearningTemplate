@@ -9,7 +9,7 @@
 <Scenario name="game.testbed.shooter3d_spatialaudio" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Audio.InstanceCount" atLeast="2" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Audio.InstanceCount" atLeast="2" timeoutWall="10"/>
 	<Expect watch="Audio.ClipCacheBytes" atLeast="1"/><!-- 재생 중인 환경음 클립은 캐시가 들고 센다(예산 퇴출은 재생 중인 것을 빼지 않는다) -->
 	<Expect watch="Audio.ReverbIntensity" key="Cave" equals="0"/>
 	<Expect watch="Audio.EmitterDistance" target="ArenaAmbience" atLeast="10"/>

@@ -12,14 +12,14 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus materialgraph"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.PanelOpen" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Editor.PanelOpen" equals="1" timeout="10"/>
 	<!-- 눈 확인용(GPU 검증): 열린 머티리얼 그래프 패널 -->
 	<EditorWaitStable/>
 	<CaptureEditorUI file="materialgraphpanel/open.png" everyBackend="true"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close materialgraph"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.PanelOpen" equals="0" timeoutSeconds="10"/>
+	<WaitUntil watch="Editor.PanelOpen" equals="0" timeout="10"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

@@ -114,7 +114,7 @@ namespace sw
         const bool  bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
         XMLDocument document;
         XMLNode     root = document.appendRoot( PairedAnimationDefInternal::kRootName );
-        root.appendAttribute( "durationSeconds", CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ).c_str() );
+        root.appendAttribute( "duration", CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ).c_str() );
         for ( const PairedAnimationRoleDef& role : content._listRole )
         {
             XMLNode node = root.appendChild( "Role" );
@@ -139,9 +139,9 @@ namespace sw
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
                 node.appendAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
-            node.appendAttribute( "enterBlendSeconds", CharacterDataReader::formatFloat( role._enterBlendSeconds.toSecondsFloat32() ).c_str() );
+            node.appendAttribute( "enterBlend", CharacterDataReader::formatFloat( role._enterBlend.toSecondsFloat32() ).c_str() );
             node.appendAttribute( "exitState", role._exitState.view() );
-            node.appendAttribute( "exitBlendSeconds", CharacterDataReader::formatFloat( role._exitBlendSeconds.toSecondsFloat32() ).c_str() );
+            node.appendAttribute( "exitBlend", CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ).c_str() );
         }
         for ( const PairedAnimationNotifyDef& notify : content._listNotify )
         {
@@ -209,9 +209,9 @@ namespace sw
     void PairedAnimationDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         PairedAnimationRootParams rootParams = reader.readProperties<PairedAnimationRootParams>( root )._value; // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
-        _content._duration                   = rootParams._durationSeconds;
-        if ( rootParams._durationSeconds <= Duration::zero() )
-            reader.addError( "Character.PairedDurationInvalid", root, "attribute 'durationSeconds' must be positive" );
+        _content._duration                   = rootParams._duration;
+        if ( rootParams._duration <= Duration::zero() )
+            reader.addError( "Character.PairedDurationInvalid", root, "attribute 'duration' must be positive" );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Role" ) )
@@ -230,18 +230,18 @@ namespace sw
     {
         PairedAnimationRoleParams params = reader.readProperties<PairedAnimationRoleParams>( node )._value;
         PairedAnimationRoleDef    role;
-        role._name              = params._name;
-        role._clip              = params._clip;
-        role._exitState         = params._exitState;
-        role._skeletonPath      = params._skeleton;
-        role._bRequired         = params._bRequired;
-        role._bAnchor           = params._bAnchor;
-        role._startSeconds      = params._start;
-        role._enterBlendSeconds = params._enterBlendSeconds;
-        role._exitBlendSeconds  = params._exitBlendSeconds;
+        role._name         = params._name;
+        role._clip         = params._clip;
+        role._exitState    = params._exitState;
+        role._skeletonPath = params._skeleton;
+        role._bRequired    = params._bRequired;
+        role._bAnchor      = params._bAnchor;
+        role._startSeconds = params._start;
+        role._enterBlend   = params._enterBlend;
+        role._exitBlend    = params._exitBlend;
         PairedAnimationDefInternal::requireNonNegative( reader, node, "start", role._startSeconds );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlendSeconds", role._enterBlendSeconds );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlendSeconds", role._exitBlendSeconds );
+        PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlend", role._enterBlend );
+        PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlend", role._exitBlend );
 
         // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다).
         const bool bHasAlign = node.hasAttribute( "align" );
@@ -292,8 +292,8 @@ namespace sw
             role._warpEndSeconds = params._warpEnd;
             PairedAnimationDefInternal::requireFinite( reader, node, "warpEnd", role._warpEndSeconds );
             // 크로스페이드가 끝나야 루트 모션 프레임의 클립이 이 역할의 클립이 된다 — 그 전에 창이 끝나면 한 번도 휘지 않는다.
-            if ( role._warpEndSeconds <= role._enterBlendSeconds.toSecondsFloat32() ) // warpEnd 는 클립 타임라인 시각(float)이다
-                reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlendSeconds'" );
+            if ( role._warpEndSeconds <= role._enterBlend.toSecondsFloat32() ) // warpEnd 는 클립 타임라인 시각(float)이다
+                reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlend'" );
         }
         else if ( node.hasAttribute( "warpEnd" ) )
         {

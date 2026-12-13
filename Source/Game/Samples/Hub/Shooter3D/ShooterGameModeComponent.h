@@ -297,7 +297,7 @@ namespace sw
             float4   _color{};
             float3   _position{};
             float32  _size{ 0.1f };
-            Duration _lifetimeSeconds{ Duration::fromMilliseconds( 100 ) };
+            Duration _lifetime{ Duration::fromMilliseconds( 100 ) };
         };
 
     private:
@@ -373,7 +373,7 @@ namespace sw
         PROPERTY( Category = "Arena", DisplayName = "Tracer Pool Size", Tooltip = "Tracer boxes kept hidden and reused", Min = 1 )
         int32 _tracerPoolSize{ 24 };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
-        Duration _statusLogIntervalSeconds;
+        Duration _statusLogInterval;
         PROPERTY( Category = "Pacing", DisplayName = "Near Enemy Distance", Tooltip = "Enemies inside this distance count as close to the player (pacing signal)", Min = 0.0, Units = m )
         float32 _nearEnemyDistance{ 7.0f };
         PROPERTY( Category = "Pacing", DisplayName = "Repair Health Per Scale", Tooltip = "Health one unit of a repair reward restores", Min = 0.0 )

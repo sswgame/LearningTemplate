@@ -35,10 +35,10 @@ namespace sw
         magicSettings._max       = settings._magicMax;
         magicSettings._regenRate = 0.0f; // 마법은 저절로 차지 않는다(항아리나 물약으로 채운다)
         RegenGaugeRules staminaSettings;
-        staminaSettings._max               = settings._staminaMax;
-        staminaSettings._regenRate         = settings._staminaRegenRate;
-        staminaSettings._regenDelaySeconds = settings._staminaRegenDelaySeconds;
-        staminaSettings._exhaustThreshold  = settings._staminaRecoverLevel;
+        staminaSettings._max              = settings._staminaMax;
+        staminaSettings._regenRate        = settings._staminaRegenRate;
+        staminaSettings._regenDelay       = settings._staminaRegenDelay;
+        staminaSettings._exhaustThreshold = settings._staminaRecoverLevel;
         HealthStateMachine health;
         RegenGauge         magic;
         RegenGauge         stamina;

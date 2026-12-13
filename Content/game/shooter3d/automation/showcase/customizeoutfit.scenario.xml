@@ -11,7 +11,7 @@
 <Scenario name="game.shooter3d.customizeoutfit" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.Value" target="Hero" key="Hair" is="SimpleParted"/>
@@ -27,7 +27,7 @@
 	<Store watch="Appearance.AssembleCount" target="Hero" as="heroAssembles"/>
 	<DevCommand line="exec Hero applyOptionValue Hair Bearded"/>
 	<WaitUntil watch="Appearance.AssembleCount" target="Hero" increaseFrom="heroAssembles" increaseBy="1" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.Value" target="Hero" key="Hair" is="Bearded"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Hair" equals="3"/> <!-- 머리카락 · 눈썹 · 수염 -->
@@ -39,7 +39,7 @@
 	<!-- ⑵ 투구가 머리카락만 감춘다 -->
 	<DevCommand line="exec Hero setSlotItem Head helmet_knight"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Hero" key="Head" is="helmet_knight" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Hair" equals="2"/> <!-- 눈썹 · 수염 — 머리카락은 투구 안 -->
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
@@ -50,7 +50,7 @@
 	<!-- ⑶ 옷 교체 — 덮는 몸을 피팅이 다시 뺀다 -->
 	<DevCommand line="exec Hero applyOptionValue Outfit Peasant"/>
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Outfit" is="Peasant" timeoutFrames="2"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Outfit" equals="4"/> <!-- 농부: 팔 · 몸 · 다리 · 발 -->
 	<Expect watch="Appearance.SlotItem" target="Hero" key="Head" is="helmet_knight"/> <!-- 옷을 바꿔도 칸은 그대로 -->
@@ -63,7 +63,7 @@
 	<DevCommand line="exec Hero setSlotItem MainHand scifi_rifle"/>
 	<DevCommand line="exec Hero setSlotItem Head"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Hero" key="Head" is="(empty)" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.SlotItem" target="Hero" key="MainHand" is="scifi_rifle"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Hair" equals="3"/>

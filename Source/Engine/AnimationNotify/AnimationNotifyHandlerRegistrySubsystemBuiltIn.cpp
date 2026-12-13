@@ -304,12 +304,12 @@ namespace sw
                     static const hashed_string s_radius( "radius" );
                     static const hashed_string s_socket( "socket" );
                     CameraShakeRequest         request;
-                    request._origin          = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
-                    request._sourceObjectID  = context._owner.getObjectID();
-                    request._amplitude       = context._entry.getFloatParam( s_amplitude );
-                    request._durationSeconds = Duration::fromSeconds( context._entry.getFloatParam( s_duration ) );
-                    request._frequency       = context._entry.getFloatParam( s_frequency );
-                    request._falloffRadius   = context._entry.getFloatParam( s_radius );
+                    request._origin         = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
+                    request._sourceObjectID = context._owner.getObjectID();
+                    request._amplitude      = context._entry.getFloatParam( s_amplitude );
+                    request._duration       = Duration::fromSeconds( context._entry.getFloatParam( s_duration ) );
+                    request._frequency      = context._entry.getFloatParam( s_frequency );
+                    request._falloffRadius  = context._entry.getFloatParam( s_radius );
                     // 같은 씬의 카메라만 받는다. 매니저가 없는 오브젝트(씬 밖)는 들을 카메라도 없다.
                     GameObjectManager* pManager = context._owner.getMutableManager();
                     if ( pManager != nullptr )

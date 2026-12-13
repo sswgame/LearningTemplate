@@ -7,16 +7,16 @@
 -->
 <Scenario name="game.testbed.lipsync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/facial.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="0"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0"/>
 	<!-- ② -->
 	<DevCommand line="face.speak Head game/testbed/voice/testline.wav"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="1"/>
-	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" atLeast="0.2" timeoutSeconds="2"/>
-	<WaitUntil watch="Animation.MorphWeight" target="Head" key="mouthWide" atLeast="0.05" timeoutSeconds="3"/> <!-- 다른 비즘(EE)도 온다 — 한 비즘만 여닫는 진폭 립싱크가 아니다 -->
+	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" atLeast="0.2" timeout="2"/>
+	<WaitUntil watch="Animation.MorphWeight" target="Head" key="mouthWide" atLeast="0.05" timeout="3"/> <!-- 다른 비즘(EE)도 온다 — 한 비즘만 여닫는 진폭 립싱크가 아니다 -->
 	<!-- ③ -->
-	<WaitUntil watch="Facial.Speaking" target="Head" equals="0" timeoutSeconds="20"/>
+	<WaitUntil watch="Facial.Speaking" target="Head" equals="0" timeout="20"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0" timeoutFrames="10"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="mouthWide" equals="0"/>
 	<Pass/>

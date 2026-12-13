@@ -90,12 +90,12 @@ namespace
     AccountServiceDesc makeAccountServiceSettings()
     {
         AccountServiceDesc settings;
-        settings._deleteIntervalMs            = Duration::fromMilliseconds( 60000 );
-        settings._refreshIntervalMs           = Duration::fromMilliseconds( 10000 );
-        settings._refreshCount                = 64;
-        settings._deleteCount                 = 32;
-        settings._presence._ttlMs             = Duration::fromMilliseconds( 60000 );
-        settings._presence._refreshIntervalMs = Duration::fromMilliseconds( 30000 );
+        settings._deleteInterval            = Duration::fromMilliseconds( 60000 );
+        settings._refreshInterval           = Duration::fromMilliseconds( 10000 );
+        settings._refreshCount              = 64;
+        settings._deleteCount               = 32;
+        settings._presence._ttl             = Duration::fromMilliseconds( 60000 );
+        settings._presence._refreshInterval = Duration::fromMilliseconds( 30000 );
         return settings;
     }
 
@@ -103,14 +103,14 @@ namespace
     LoginLogicDesc makeAccountServiceLoginSettings()
     {
         LoginLogicDesc settings;
-        settings._sessionLifetimeMs           = Duration::fromMilliseconds( 43200000 );
-        settings._reconnectGraceMs            = Duration::fromMilliseconds( 120000 );
-        settings._tombstoneLifetimeMs         = Duration::fromMilliseconds( 600000 );
-        settings._ticketLifetimeMs            = Duration::fromMilliseconds( 60000 );
-        settings._lockoutMs                   = Duration::fromMilliseconds( 300000 );
-        settings._attemptRefillMs             = Duration::fromMilliseconds( 2000 );
-        settings._deletionGraceMs             = Duration::fromMilliseconds( 2592000000ll );
-        settings._revocationScanMs            = Duration::fromMilliseconds( 60000 );
+        settings._sessionLifetime             = Duration::fromMilliseconds( 43200000 );
+        settings._reconnectGrace              = Duration::fromMilliseconds( 120000 );
+        settings._tombstoneLifetime           = Duration::fromMilliseconds( 600000 );
+        settings._ticketLifetime              = Duration::fromMilliseconds( 60000 );
+        settings._lockout                     = Duration::fromMilliseconds( 300000 );
+        settings._attemptRefill               = Duration::fromMilliseconds( 2000 );
+        settings._deletionGrace               = Duration::fromMilliseconds( 2592000000ll );
+        settings._revocationScan              = Duration::fromMilliseconds( 60000 );
         settings._revocationBatchSize         = 16;
         settings._maxFailedCount              = 5;
         settings._maxConcurrentPasswordHashes = 2;
@@ -127,7 +127,7 @@ namespace
      */
     struct AccountServiceFixture
     {
-        test::FakeLoginCrypto                   _crypto{};
+        test::FakeLoginCrypto               _crypto{};
         FakeWorkerHasher                    _hasher{};
         LoginLogic                          _loginLogic{};
         vector<unique_ptr<AccountClient>>   _listAccount{};
@@ -606,9 +606,9 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
 /** @brief [AccountServiceTest] 시도 제한은 공통 오류 kRateLimited 와 기다릴 시간으로 간다 */
 SW_TEST_CASE( AccountServiceTest, RateLimitReachesTheClient )
 {
-    LoginLogicDesc settings   = makeAccountServiceLoginSettings();
-    settings._attemptBurst    = 2; // 서버 전체 창은 1 번 · 60 초다
-    settings._attemptRefillMs = Duration::fromSeconds( 60 );
+    LoginLogicDesc settings = makeAccountServiceLoginSettings();
+    settings._attemptBurst  = 2; // 서버 전체 창은 1 번 · 60 초다
+    settings._attemptRefill = Duration::fromSeconds( 60 );
     AccountServiceFixture rig( settings );
     const int32           client = rig.addClient();
     (void)rig.registerAccount( client, "alice_01" );
@@ -617,7 +617,7 @@ SW_TEST_CASE( AccountServiceTest, RateLimitReachesTheClient )
     const AccountClientReply reply = rig.take( client );
     SW_EXPECT_EQUAL( OnlineError::kRateLimited, reply._errorCode );
     SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( reply._grant._retryAfterMs > sw::Duration::zero() );
+    SW_EXPECT_TRUE( reply._grant._retryAfter > sw::Duration::zero() );
     SW_EXPECT_FALSE( rig.getAccount( client ).isLoggedIn() );
 }
 

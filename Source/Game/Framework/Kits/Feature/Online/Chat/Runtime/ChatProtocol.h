@@ -163,7 +163,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Units = ms )
-        Duration _retryAfterMs{}; ///< 신고가 `RateLimited` 일 때 기다릴 시간이다
+        Duration _retryAfter{}; ///< 신고가 `RateLimited` 일 때 기다릴 시간이다
         PROPERTY()
         ChatResult _result{ ChatResult::Ok };
     };
@@ -176,7 +176,7 @@ namespace sw
         PROPERTY()
         ChatMessage _message{}; ///< 필터를 거친 메시지(되울림)이다. `Ok` 일 때만 값이 있다
         PROPERTY( Units = ms )
-        Duration _retryAfterMs{}; ///< Muted, RateLimited, Repeated 일 때 기다릴 시간이다
+        Duration _retryAfter{}; ///< Muted, RateLimited, Repeated 일 때 기다릴 시간이다
         PROPERTY()
         ChatResult _result{ ChatResult::Ok };
     };

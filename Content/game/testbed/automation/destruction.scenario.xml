@@ -7,20 +7,20 @@
 -->
 <Scenario name="game.testbed.destruction" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/> <!-- 무대는 아래에서 연다 — 도화선이 흐르기 전 상태를 보려고 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<LoadScene path="guid:f42e9a703e73a46622781523326ae007" timeoutFrames="600"/>
 	<!-- ① 온전 -->
 	<Expect watch="Fracture.Fractured" target="BrickWall" equals="0"/>
 	<Expect watch="Fracture.Fractured" target="CrateRight" equals="0"/>
 	<Expect watch="Object.Property" target="BarrelFuse" key="ExplosiveBarrelComponent._bExploded" equals="0"/>
 	<!-- ② 폭발 → 벽 -->
-	<WaitUntil watch="Object.Property" target="BarrelFuse" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutSeconds="4"/>
+	<WaitUntil watch="Object.Property" target="BarrelFuse" key="ExplosiveBarrelComponent._bExploded" equals="1" timeout="4"/>
 	<WaitUntil watch="Fracture.Fractured" target="BrickWall" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="Fracture.DynamicBodies" target="BrickWall" atLeast="1" timeoutFrames="30"/>
 	<Expect watch="Fracture.StaticBodies" target="BrickWall" atLeast="1"/> <!-- 바닥에 붙은 조각은 서 있다 -->
 	<!-- ③ 연쇄 -->
-	<WaitUntil watch="Object.Property" target="BarrelChain" key="ExplosiveBarrelComponent._bExploded" equals="1" timeoutSeconds="1"/>
-	<WaitUntil watch="Fracture.Fractured" target="CrateRight" equals="1" timeoutSeconds="1"/>
+	<WaitUntil watch="Object.Property" target="BarrelChain" key="ExplosiveBarrelComponent._bExploded" equals="1" timeout="1"/>
+	<WaitUntil watch="Fracture.Fractured" target="CrateRight" equals="1" timeout="1"/>
 	<WaitUntil watch="Fracture.Fractured" target="BarrelFuse" equals="1" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

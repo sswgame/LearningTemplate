@@ -19,11 +19,11 @@ namespace
         {
             shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
             pDef->_name                    = "Torch";
-            pDef->_durationSeconds         = Duration::fromSeconds( 1.0 );
+            pDef->_duration                = Duration::fromSeconds( 1.0 );
             pDef->_loopMode                = LoopMode::Loop;
             pDef->_spawnRate               = 30.0f;
-            pDef->_lifetimeMinSeconds      = Duration::fromSeconds( 1.0 );
-            pDef->_lifetimeMaxSeconds      = Duration::fromSeconds( 2.0 );
+            pDef->_lifetimeMin             = Duration::fromSeconds( 1.0 );
+            pDef->_lifetimeMax             = Duration::fromSeconds( 2.0 );
             VFXBurstDef burst;
             burst._time  = 0.25f;
             burst._count = 5;
@@ -80,11 +80,11 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopRemainderCarriesIntoTheNextLoop )
 {
     shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
     pDef->_name                    = "Sparks";
-    pDef->_durationSeconds         = Duration::fromSeconds( 0.025 );
+    pDef->_duration                = Duration::fromSeconds( 0.025 );
     pDef->_loopMode                = LoopMode::Loop;
     pDef->_spawnRate               = 400.0f;
-    pDef->_lifetimeMinSeconds      = Duration::fromSeconds( 0.5 );
-    pDef->_lifetimeMaxSeconds      = Duration::fromSeconds( 0.5 );
+    pDef->_lifetimeMin             = Duration::fromSeconds( 0.5 );
+    pDef->_lifetimeMax             = Duration::fromSeconds( 0.5 );
     VFXBurstDef burst;
     burst._time  = 0.0f;
     burst._count = 1;
@@ -115,7 +115,7 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopShorterThanTheStepCountsEveryLap )
 {
     shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
     pDef->_name                    = "Sparks";
-    pDef->_durationSeconds         = Duration::fromSeconds( 0.25 );
+    pDef->_duration                = Duration::fromSeconds( 0.25 );
     pDef->_loopMode                = LoopMode::Loop;
     VFXBurstDef burst;
     burst._time  = 0.0f;

@@ -159,7 +159,7 @@ SW_TEST_CASE( DestructionProfileTest, ReadsEveryElementAndKeepsDefaultsForTheRes
         <Strain thresholds="1 2 3"/>
         <Links strength="4" supportStrength="5"/>
         <Impact impulseToStrain="6" minImpulse="7" radius="8"/>
-        <Debris lifetimeSeconds="9" maxBodies="10" smallVolume="11" fadeTimeSeconds="12" sleepRemoveTimeSeconds="13" keepCollisionVolume="14" hullShrink="15"/>
+        <Debris lifetime="9" maxBodies="10" smallVolume="11" fadeTime="12" sleepRemoveTime="13" keepCollisionVolume="14" hullShrink="15"/>
         <Network poseRate="16"/>
     </DestructionProfile>)",
                                                    "test" ) );

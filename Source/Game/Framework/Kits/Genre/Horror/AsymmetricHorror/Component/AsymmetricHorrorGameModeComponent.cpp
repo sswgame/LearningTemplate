@@ -60,7 +60,7 @@ namespace sw
         _match.start();
         _bot.initialize( _botSettings );
         _listCommand.assign( _stage._listSurvivorStart.size(), AsymmetricHorrorCommand{} );
-        _killerRelease.start( _killerReleaseSeconds );
+        _killerRelease.start( _killerReleaseDuration );
         return true;
     }
 

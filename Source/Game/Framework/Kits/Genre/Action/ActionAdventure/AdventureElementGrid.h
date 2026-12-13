@@ -49,7 +49,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001, Units = s )
-        Duration _stepTimeSeconds{ Duration::fromMilliseconds( 250 ) };
+        Duration _stepTime{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Min = 1, Max = 255 )
         int32 _grassBurnSteps{ 4 };
         PROPERTY( Min = 1, Max = 255 )

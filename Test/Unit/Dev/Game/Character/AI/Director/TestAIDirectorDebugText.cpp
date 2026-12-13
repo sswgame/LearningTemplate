@@ -20,7 +20,7 @@ namespace
         static string makePoolProfile( string_view poolXML )
         {
             StringBuilder<constant::buffer::kMax1024> text;
-            text.appendFormat( "<AIDirector startPhase=\"A\"><Phase id=\"A\"><Exit to=\"B\" minTimeSeconds=\"1000\"/></Phase><Phase id=\"B\"/>%#</AIDirector>", poolXML );
+            text.appendFormat( "<AIDirector startPhase=\"A\"><Phase id=\"A\"><Exit to=\"B\" minTime=\"1000\"/></Phase><Phase id=\"B\"/>%#</AIDirector>", poolXML );
             return string( text.view() );
         }
     };

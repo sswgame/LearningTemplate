@@ -62,11 +62,11 @@ namespace sw
         PROPERTY( DefaultName )
         string _serverKind{ "game" }; ///< 전용 서버 종류이다. 기반 계층의 서버 선택에 쓴다
         PROPERTY( Min = 0, Max = 3600000, Units = ms )
-        Duration _regionRelaxMs{ Duration::fromMilliseconds( 30000 ) }; ///< 앵커나 후보가 이만큼 기다렸으면 지역을 따지지 않는다
+        Duration _regionRelax{ Duration::fromMilliseconds( 30000 ) }; ///< 앵커나 후보가 이만큼 기다렸으면 지역을 따지지 않는다
         PROPERTY( Min = 1000, Max = 3600000, Units = ms )
-        Duration _maxWaitMs{ Duration::fromMilliseconds( 120000 ) }; ///< 넘으면 티켓을 뺀다. 매칭에 실패한 것이며 다시 줄을 서야 한다. 0 이면 줄을 서자마자 시간 초과다
+        Duration _maxWait{ Duration::fromMilliseconds( 120000 ) }; ///< 넘으면 티켓을 뺀다. 매칭에 실패한 것이며 다시 줄을 서야 한다. 0 이면 줄을 서자마자 시간 초과다
         PROPERTY( Min = 1, Units = ms )
-        Duration _matchTimeLimitMs{}; ///< 경기 한 판의 시한이다. 게임 서버가 읽는 명단 기록(`mm/match/<서버>/<경기>`)의 수명이며 이 동안 경기 중 재접속을 받는다. 기본값이 없어 모드마다 적어야 한다(빠지면 범위 오류로 모드를 거절한다)
+        Duration _matchTimeLimit{}; ///< 경기 한 판의 시한이다. 게임 서버가 읽는 명단 기록(`mm/match/<서버>/<경기>`)의 수명이며 이 동안 경기 중 재접속을 받는다. 기본값이 없어 모드마다 적어야 한다(빠지면 범위 오류로 모드를 거절한다)
         PROPERTY( Min = 1, Max = MatchmakingLimit::kMaxTeamCount )
         int32 _teamCount{ 2 }; ///< 1 ~ `MatchmakingLimit::kMaxTeamCount`
         PROPERTY( Min = 1, Max = MatchmakingLimit::kMaxTeamSize )
@@ -169,7 +169,7 @@ namespace sw
     /**
      * @brief 경기 중 빈 슬롯(백필) 요청입니다. 전용 게임 서버가 권한 매처에 보내는 서버 버스(`mm.backfill.<모드>`)의 본문입니다.
      * @details 팀마다 빈 슬롯 수를 싣습니다. 매처는 대기 티켓을 실력 허용 범위와 지역 규칙으로 골라 채우고, 채운 사람을 같은 경기 id 의 배정으로 게임 서버에 알립니다.
-     *          빈 슬롯이 모두 차거나 모드의 `_maxWaitMs` 가 지나면 요청이 끝납니다. 같은 경기 id 로 다시 보내면 빈 슬롯 수를 바꿉니다.
+     *          빈 슬롯이 모두 차거나 모드의 `_maxWait` 가 지나면 요청이 끝납니다. 같은 경기 id 로 다시 보내면 빈 슬롯 수를 바꿉니다.
      */
     REFLECT()
     struct SW_KIT_API MatchBackfillRequest

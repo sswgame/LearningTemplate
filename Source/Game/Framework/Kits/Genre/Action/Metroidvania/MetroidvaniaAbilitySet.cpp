@@ -52,8 +52,8 @@ namespace sw
             };
 
             static constexpr DurationField kArrDurationField[] = {
-                {"dashDurationSeconds", &PlatformerSettings::_dashDurationSeconds},
-                {"dashCooldownSeconds", &PlatformerSettings::_dashCooldownSeconds},
+                {"dashDuration", &PlatformerSettings::_dashDuration},
+                {"dashCooldown", &PlatformerSettings::_dashCooldown},
             };
 
             static constexpr IntField kArrIntField[] = {

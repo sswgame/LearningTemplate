@@ -34,7 +34,7 @@ namespace
 {
     constexpr const utf8* kMonsterHuntXML = R"(<MonsterHuntCatalog>
   <Alchemy maxToxicity="100" toxicityDecay="2" alcohol="spirit,gull"/>
-  <Combat stamina="100" regen="10" delaySeconds="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
+  <Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
   <Monster id="ghoul" category="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="2" killCap="2" investigateLevel="1">
     <Weakness kind="Oil" id="necro_oil" knowledge="1"/>
     <Weakness kind="Sign" id="igni" knowledge="2"/>
@@ -70,9 +70,9 @@ namespace
   <Item id="herb" maxStack="50"/>
   <Item id="spirit" maxStack="50"/>
   <Item id="gull" maxStack="50"/>
-  <Item id="swallow" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="20" durationSeconds="10" charges="2"/></Item>
-  <Item id="thunder" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="80" durationSeconds="10" charges="1"/></Item>
-  <Item id="decoct" maxStack="10"><MonsterHuntAlchemy kind="Decoction" toxicity="70" durationSeconds="30" charges="2"/></Item>
+  <Item id="swallow" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="10" charges="2"/></Item>
+  <Item id="thunder" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="80" duration="10" charges="1"/></Item>
+  <Item id="decoct" maxStack="10"><MonsterHuntAlchemy kind="Decoction" toxicity="70" duration="30" charges="2"/></Item>
   <Item id="necro_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Silver" hits="2" charges="1"/></Item>
   <Item id="beast_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Beast" hits="3" charges="1"/></Item>
   <Item id="grapeshot" maxStack="10"><MonsterHuntAlchemy kind="Bomb" element="Fire" charges="2"/></Item>

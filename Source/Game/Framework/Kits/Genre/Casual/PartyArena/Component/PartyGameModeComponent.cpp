@@ -57,7 +57,7 @@ namespace sw
         if ( _pItems != nullptr )
             outArena.getItemSpawner() = *_pItems;
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
-        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimitSeconds, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get() );
+        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get() );
     }
 
     bool PartyGameModeComponent::startGame()
@@ -208,7 +208,7 @@ namespace sw
             return;
         }
         _phase = PartyGamePhase::Intermission;
-        _phaseTimer.start( _intermissionSeconds );
+        _phaseTimer.start( _intermission );
     }
 
     void PartyGameModeComponent::updateMatch( GameSeconds frameTime )

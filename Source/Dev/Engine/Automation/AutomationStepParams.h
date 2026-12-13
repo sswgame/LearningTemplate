@@ -245,13 +245,13 @@ namespace sw
         PROPERTY()
         optional<uint32> _hold{};
         PROPERTY( Min = 0, Units = s )
-        optional<Duration> _holdSeconds{};
+        optional<Duration> _holdTime{};
         PROPERTY()
         uint32 _count{ 1 };
         PROPERTY()
         optional<uint32> _interval{};
         PROPERTY( Min = 0, Units = s )
-        optional<Duration> _intervalSeconds{};
+        optional<Duration> _intervalTime{};
         PROPERTY()
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };
@@ -271,7 +271,7 @@ namespace sw
         PROPERTY()
         optional<uint32> _frames{};
         PROPERTY( Min = 0, Units = s )
-        optional<Duration> _holdSeconds{};
+        optional<Duration> _holdTime{};
         PROPERTY()
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };

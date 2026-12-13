@@ -52,7 +52,7 @@ namespace sw
         float32 getOverlayAlpha() const { return _alpha; }
 
     private:
-        Duration               _durationSeconds; ///< 현재 구간 길이
+        Duration               _duration; ///< 현재 구간 길이
         float32                _elapsed;
         float32                _alpha; ///< 0=투명, 1=검정
         FadePhase              _phase;

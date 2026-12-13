@@ -10,9 +10,9 @@
 <Scenario name="game.rhythm.rhythm" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="rhythm"/>
 	<Launch variable="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Rhythm.MusicTime" atLeast="0.1" timeoutWallSeconds="60"/> <!-- 음악이 흐르기 시작했다 -->
+	<WaitUntil watch="Rhythm.MusicTime" atLeast="0.1" timeoutWall="60"/> <!-- 음악이 흐르기 시작했다 -->
 	<Expect watch="Rhythm.State" is="Ongoing"/>
-	<WaitUntil watch="Rhythm.Judged" atLeast="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Rhythm.Judged" atLeast="1" timeoutWall="60"/>
 	<Expect watch="Rhythm.Missed" equals="0"/>
 
 	<!-- 정지 → 잇기: 정지 명령이 오디오 스레드에 닿을 만큼 렌더한 뒤의 곡 시각이, 오디오 엔진이 1 초를 더 렌더해도 그대로다 -->
@@ -21,16 +21,16 @@
 	<WaitUntil watch="Time.Paused" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="30"/>
 	<Store watch="Audio.RenderedSeconds" as="renderedAtPause"/>
-	<WaitUntil watch="Audio.RenderedSeconds" increaseFrom="renderedAtPause" increaseBy="0.25" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Audio.RenderedSeconds" increaseFrom="renderedAtPause" increaseBy="0.25" timeoutWall="30"/>
 	<Store watch="Rhythm.MusicTime" as="pausedMusicTime"/>
-	<WaitUntil watch="Audio.RenderedSeconds" increaseFrom="renderedAtPause" increaseBy="1.25" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Audio.RenderedSeconds" increaseFrom="renderedAtPause" increaseBy="1.25" timeoutWall="30"/>
 	<Expect watch="Rhythm.MusicTime" sameAs="pausedMusicTime" tolerance="0.0001"/>
 	<Expect watch="Rhythm.State" is="Ongoing"/>
 	<Tap slot="Key.Enter" hold="1"/>
 	<WaitUntil watch="Time.Paused" equals="0" timeoutFrames="60"/>
-	<WaitUntil watch="Rhythm.MusicTime" increaseFrom="pausedMusicTime" increaseBy="0.1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Rhythm.MusicTime" increaseFrom="pausedMusicTime" increaseBy="0.1" timeoutWall="60"/>
 
-	<WaitUntil watch="Rhythm.State" is="Win" timeoutWallSeconds="120"/>
+	<WaitUntil watch="Rhythm.State" is="Win" timeoutWall="120"/>
 	<Expect watch="Rhythm.Judged" equals="34"/>
 	<Expect watch="Rhythm.Missed" equals="0"/>
 	<Expect watch="Rhythm.MaxCombo" equals="34"/>
@@ -38,8 +38,8 @@
 	<ExpectLog id="Rhythm.Cleared" count="1"/>
 	<!-- 결과를 보인 뒤 스스로 끝난다 — 돌아올 자리가 없으면 입구 씬(마을)으로 간다 -->
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>

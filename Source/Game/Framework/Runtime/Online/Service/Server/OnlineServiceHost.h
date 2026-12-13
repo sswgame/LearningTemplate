@@ -173,7 +173,7 @@ namespace sw
     struct OnlineServiceHostDesc
     {
         /**
-         * @brief `_ioThreadCount == 0` 이면 호스트 `tick` 이 전송을 돈다(루프백 테스트). `_maxConnectionsPerRemote`(1 이상) · `_handshakeTimeoutSeconds`(0 보다 큼)는 필수다(온라인 서버 설정).
+         * @brief `_ioThreadCount == 0` 이면 호스트 `tick` 이 전송을 돈다(루프백 테스트). `_maxConnectionsPerRemote`(1 이상) · `_handshakeTimeout`(0 보다 큼)는 필수다(온라인 서버 설정).
          * @details 핸드셰이크 기한은 Hello 까지 잰다 — 호스트가 Hello 를 받으면 `markHandshakeComplete` 를 부른다. 한 주소에서 많이 붙이는 부하 봇은 주소당 상한을 올린다.
          */
         StreamTransportDesc  _transportSettings{};

@@ -436,7 +436,7 @@ namespace sw
         SkeletalAnimatorComponent*    pAnimator = resolveAnimator( manager, role );
         if ( pAnimator == nullptr )
             ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        startRolePlayback( *pAnimator, roleIndex, roleDef._enterBlendSeconds );
+        startRolePlayback( *pAnimator, roleIndex, roleDef._enterBlend );
         role._entryAnchorTime = anchorTime;
 
         float3  target{};
@@ -521,7 +521,7 @@ namespace sw
         if ( tryGetClipTime( *pAnimator, role, clipTime ) == false )
             return;
         const PairedAnimationRoleDef& roleDef = _def->getRoles()[roleIndex];
-        (void)pAnimator->crossfade( roleDef._exitState, LoopMode::Loop, roleDef._exitBlendSeconds ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
+        (void)pAnimator->crossfade( roleDef._exitState, LoopMode::Loop, roleDef._exitBlend ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
     }
 
     void PairedAnimationSession::end( GameObjectManager& manager, PairedAnimationSessionState state, PairedAnimationAbortReason abortReason )

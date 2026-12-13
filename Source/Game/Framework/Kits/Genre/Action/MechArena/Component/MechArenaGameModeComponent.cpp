@@ -226,7 +226,7 @@ namespace sw
     {
         using Internal                    = MechArenaGameModeComponentInternal;
         MechArenaBotHand&     hand        = _listBotHand[static_cast<size_t>( pilot )];
-        const bool            bDecision   = hand._think.updateRepeat( step, _botThinkSeconds, true );
+        const bool            bDecision   = hand._think.updateRepeat( step, _botThink, true );
         const optional<int32> target      = findNearestEnemy( pilot );
         const MechPilot&      self        = *_world.findPilot( pilot );
         const bool            bCannotPlay = self._state != MechPilotState::Active || target.has_value() == false;

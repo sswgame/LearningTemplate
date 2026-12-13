@@ -19,7 +19,7 @@
 	<WaitUntil watch="Editor.UIPreviewWidgetCount" equals="1" timeoutFrames="900"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.saveDocument ui_preview"/>
-	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Editor.UIPreviewWidgetCount" equals="1" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<DevCommand line="asset.snapshotScratch scratch/saveroundtripuipreview/save_probe.ui.xml"/>
@@ -29,7 +29,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.saveDocument ui_preview"/>
 	<DevCommand line="asset.expectScratchUnchanged scratch/saveroundtripuipreview/save_probe.ui.xml"/>
-	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWall="60"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close ui_preview"/>

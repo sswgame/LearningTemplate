@@ -5,7 +5,6 @@
 #include "Editor/Panels/AudioGraph/Model/AudioGraphViewModel.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -56,12 +55,12 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f } ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 0, 2 ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 1, 2 ) );
-    model.editGraph()._output          = model.getGraph()._listNode[2]._name;
-    model.editGraph()._durationSeconds = Duration::fromSeconds( 1 );
-    const string firstText = model.captureText();
-    const uint32 firstID   = model.makeNodeID( 0 );
-    const uint32 secondID  = model.makeNodeID( 1 );
-    const uint32 gainID    = model.makeNodeID( 2 );
+    model.editGraph()._output   = model.getGraph()._listNode[2]._name;
+    model.editGraph()._duration = Duration::fromSeconds( 1 );
+    const string firstText      = model.captureText();
+    const uint32 firstID        = model.makeNodeID( 0 );
+    const uint32 secondID       = model.makeNodeID( 1 );
+    const uint32 gainID         = model.makeNodeID( 2 );
 
     vector<uint32> listLinkID;
     vector<uint32> listNodeID{ firstID };
@@ -139,8 +138,8 @@ SW_TEST_CASE( AudioGraphViewModelTest, CountIsNotANodeType )
     AudioGraphDef def;
     uint32        sineIndex = 0;
     SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
-    def._output          = def._listNode[sineIndex]._name;
-    def._durationSeconds = Duration::fromSeconds( 1 );
+    def._output   = def._listNode[sineIndex]._name;
+    def._duration = Duration::fromSeconds( 1 );
     ValidationContext validContext;
     def.validate( validContext );
     SW_EXPECT_FALSE( validContext.hasError() );

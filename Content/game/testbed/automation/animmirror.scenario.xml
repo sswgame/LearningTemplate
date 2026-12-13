@@ -10,7 +10,7 @@
 <Scenario name="game.testbed.animmirror" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/animmirror.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="30"/> <!-- 멈추기 전 애니메이션 시각(결정적 자세) -->
 	<Variable name="gv_timeScale" value="0"/>
 	<AdvanceSimulation frames="1"/> <!-- 시간 배율 0 이 먹은 뒤에 뼈를 읽는다(프레임 경계) -->

@@ -72,7 +72,7 @@ namespace sw
      * @brief 스풀 파일 `telemetry_<세션>_<번호>.jsonl` 을 쓰고 올리는 전용 스레드 `TelemetrySpool`(`DedicatedWorker`)와 그 상태입니다.
      * @details 일은 받은 순서대로 한다. 상태는 스풀 잠금(`_mutex`) 하나가 지킨다. 디스크 쓰기는 그 잠금 아래이고, 파일 읽기와 네트워크 올리기는
      *          잠금을 놓고 한다(끝점이 느려도 조회 · 일 넘기기가 기다리지 않는다, 감사 N-6). 올리기가 `Failed` 면 지수 물러서기
-     *          (`uploadRetrySeconds` ~ `uploadRetryMaxSeconds`, 지터)만큼 세션 시계가 흐를 때까지 다시 보내지 않는다.
+     *          (`uploadRetry` ~ `uploadRetryMax`, 지터)만큼 세션 시계가 흐를 때까지 다시 보내지 않는다.
      *          올릴 파일은 `maxTotalBytes` 를 상한으로 읽는다. 지난 실행이 남긴 파일 · 다른 프로세스가 바꾼 파일이 상한보다 크면 읽지 않고 목록에서 뺀다
      *          (상한 정리 `enforceLimitsLocked` 가 그보다 큰 파일을 먼저 지우므로 정상 파일은 늘 상한 안이다).
      */

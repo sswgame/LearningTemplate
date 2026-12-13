@@ -1167,7 +1167,7 @@
 					                           _animationSetPath="guid:081f0aee05c6f64e9b4f3c5a56cb3fc1"
 					                           _initialState="Locomotion"
 					                           _playRate="1"
-					                           _blendSeconds="0.2"
+					                           _blend="0.2"
 					                           _syncGroup=""
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"

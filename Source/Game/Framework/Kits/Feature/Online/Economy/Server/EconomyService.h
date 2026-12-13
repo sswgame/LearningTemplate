@@ -8,9 +8,9 @@
  *          - 환불 알림은 `update` 가 레지스트리에서 거두어 회수 작업(`EconomyStoreLogic::revokeRefund`)을 맡긴다. 응답이 없고 결과는 지표 `economy_refund_total{result}` 이다.
  *          - 환불 조회의 기준 시각은 저장소(`econ_refund_cursor`)에 남는다. 기동 때 읽어 제공자에 넘기고(`restoreRefundCursor`, 그 전에 제공자는 조회하지 않는다), 끝까지 읽은 조회마다 쓴다. 못 읽으면 조회를 시작하지 않고 다시 읽는다.
  *          - 지급 뒤 스토어에 알려야 하는 영수증(구글의 구매 확인)은 지급 분개와 한 트랜잭션으로 `econ_delivery` 레코드를 쓰고, 커밋된 뒤에 제공자에 맡긴다. 끝나면 레코드를 지우고,
- *            닿지 못했거나 서버가 죽었으면 `_deliveryScanIntervalMs` 마다(기동 직후 포함) 남은 레코드를 읽어 다시 보낸다. 기한이 `_deliveryAlarmMarginMs` 안으로 오면 오류 로그를 한 번 남긴다.
+ *            닿지 못했거나 서버가 죽었으면 `_deliveryScanInterval` 마다(기동 직후 포함) 남은 레코드를 읽어 다시 보낸다. 기한이 `_deliveryAlarmMargin` 안으로 오면 오류 로그를 한 번 남긴다.
  *          - 영수증 구매자를 외부 로그인으로 묶는 제공자가 있는데 계정 연동 포트(`IAccountExternalLinks`)가 없으면 `initialize` 가 실패한다 — 묶지 않은 채로 뜨지 않는다.
- *          - 청약철회(`WithdrawPurchase`)는 설정의 기한(`_withdrawalWindowMs`, 기본 7일) 안에 쓰지 않은 만큼 회수한다.
+ *          - 청약철회(`WithdrawPurchase`)는 설정의 기한(`_withdrawalWindow`, 기본 7일) 안에 쓰지 않은 만큼 회수한다.
  *          - 원장 보존 검사(`LedgerAuditReport`)는 예약 작업 `ledger.audit`(매일 `_auditMinuteOfDay`)으로 서버 하나가 돌린다. 자산마다 발행, 소각, 보유 총량을
  *            지표 `economy_issued_total{asset}` · `economy_burned_total{asset}` · `economy_held_total{asset}` 로 내고, 맞지 않으면 오류 로그와 `economy_ledger_imbalance{asset}` 이다.
  *          - `shutdown` 은 영수증 레지스트리를 먼저 내려 날아가던 검증을 Retry 로 끝내고, 맡긴 작업이 모두 끝날 때까지 저장소를 회수한다(상한 5초). 저장소를 종료하기 전에 부른다.
@@ -306,8 +306,8 @@ namespace sw
         OnlineServiceHost*                        _pHost;                     ///< `onServiceTick` 이 붙잡는다. 알림을 이 서버에 붙은 계정에 바로 보낸다
         MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
-        ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetryMs` 뒤에 다시 읽는다
-        ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanIntervalMs` 마다
+        ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
+        ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
         uint8                                     _bLastAuditBalanced;
         uint8                                     _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
         UnixMilliseconds                          _now;

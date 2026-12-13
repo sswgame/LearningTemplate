@@ -9,6 +9,6 @@
 <Scenario name="game.testbed.meadowvillage_autoplayclock" fixedDelta="0.0166667" timeoutFrames="2600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Clock.Day" atLeast="1" timeoutSeconds="40"/>
+	<WaitUntil watch="Clock.Day" atLeast="1" timeout="40"/>
 	<Pass/>
 </Scenario>

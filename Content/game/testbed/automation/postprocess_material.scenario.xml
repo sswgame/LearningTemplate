@@ -17,7 +17,7 @@
 	<Screenshot file="ppmat_off.ppm"/>
 
 	<DevCommand line="scene.layer PostMaterialBefore on"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="ppmat_before.ppm"/>
 	<DevCommand line="scene.layer PostMaterialBefore off"/>

@@ -87,10 +87,10 @@ namespace sw
                 {            "amplitude",  1.0f,   0.0f,    4.0f},
             };
             static constexpr AudioGraphParameterInfo kArrEnvelopeParameter[] = {
-                { "attackSeconds", 0.01f, 0.0f, 30.0f},
-                {  "decaySeconds",  0.1f, 0.0f, 30.0f},
-                {  "sustainLevel",  1.0f, 0.0f,  1.0f},
-                {"releaseSeconds",  0.1f, 0.0f, 30.0f},
+                {      "attack", 0.01f, 0.0f, 30.0f},
+                {       "decay",  0.1f, 0.0f, 30.0f},
+                {"sustainLevel",  1.0f, 0.0f,  1.0f},
+                {     "release",  0.1f, 0.0f, 30.0f},
             };
             static constexpr AudioGraphParameterInfo kArrFilterParameter[] = {
                 {"frequencyHz", 1000.0f, 20.0f, 20000.0f},
@@ -233,7 +233,7 @@ namespace sw
         }
 
         shared_ptr<AudioGraph> pGraph = make_shared<AudioGraph>();
-        pGraph->_frameCount           = static_cast<uint32>( def._durationSeconds.toSeconds() * static_cast<float64>( AudioBlockView::kSampleRate ) );
+        pGraph->_frameCount           = static_cast<uint32>( def._duration.toSeconds() * static_cast<float64>( AudioBlockView::kSampleRate ) );
         pGraph->_outputIndex          = listDataToOrder[def.findNodeIndex( def._output ).value()]; // validate 가 출력 노드를 확인했다
         pGraph->_listNode.resize( listOrder.size() );
         for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )

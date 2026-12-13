@@ -780,17 +780,17 @@ namespace sw
         if ( pCut != nullptr && pPreviousCut == nullptr )
         {
             SequenceCameraSignal signal;
-            signal._item         = *pCut;
-            signal._blendSeconds = asset._cameraBlendInSeconds;
-            signal._kind         = SequenceCameraSignalKind::CinematicBegin;
+            signal._item  = *pCut;
+            signal._blend = asset._cameraBlendIn;
+            signal._kind  = SequenceCameraSignalKind::CinematicBegin;
             outListSignal.push_back( signal );
         }
         if ( pCut == nullptr && pPreviousCut != nullptr )
         {
             SequenceCameraSignal signal;
-            signal._item         = *pPreviousCut;
-            signal._blendSeconds = asset._cameraBlendOutSeconds;
-            signal._kind         = SequenceCameraSignalKind::CinematicEnd;
+            signal._item  = *pPreviousCut;
+            signal._blend = asset._cameraBlendOut;
+            signal._kind  = SequenceCameraSignalKind::CinematicEnd;
             outListSignal.push_back( signal );
         }
     }

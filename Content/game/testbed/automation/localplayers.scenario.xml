@@ -9,8 +9,8 @@
 -->
 <Scenario name="game.testbed.localplayers" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="localplayers"/>
-	<WaitUntil watch="Minigame.Active" is="localplayers" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="localplayers" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Pawn.Controller" target="Player0" is="PlayerController" timeoutFrames="60"/> <!-- 빙의는 두 폰이 같은 프레임이다 -->
 	<ExpectLog id="InputSubsystem.LocalUsersOpened" contains="2 local users" count="1"/>
 	<ExpectLog id="Control.NoLocalUser" count="0"/>
@@ -31,7 +31,7 @@
 
 	<!-- ③ 나가기 -->
 	<DevCommand line="minigame.leave"/>
-	<WaitUntil watch="Minigame.Depth" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Depth" equals="0" timeoutWall="60"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

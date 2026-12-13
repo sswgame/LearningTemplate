@@ -6,8 +6,8 @@
                _note="cutscene trigger scenario: one long cut over the gate, entered from a trigger volume"
                _nextBindingID="2"
                _whenFinished="RestoreState"
-               _cameraBlendInSeconds="0"
-               _cameraBlendOutSeconds="0"
+               _cameraBlendIn="0"
+               _cameraBlendOut="0"
                _cameraPrerollFrames="10">
 	<_listBinding>
 		<SequenceBinding _id="1" _name="GateCut" />

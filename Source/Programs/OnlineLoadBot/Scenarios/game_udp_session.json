@@ -5,7 +5,7 @@
     "_listStep": [
         { "_action": "login", "_mode": "guest" },
         { "_action": "game_connect" },
-        { "_action": "wait", "_minMs": 20000, "_maxMs": 30000 },
+        { "_action": "wait", "_minWait": 20000, "_maxWait": 30000 },
         { "_action": "game_disconnect" },
         { "_action": "logout" }
     ]

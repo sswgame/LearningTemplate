@@ -165,7 +165,7 @@ namespace sw
         if ( _bStartTried == SW_TRUE || bHubReady == false )
             return; // 티켓 없는 서버 세션에는 허브 서버가 없다 — 폰도 세우지 않는다
         _bStartTried                  = SW_TRUE;
-        const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
+        const optional<uint32> stride = NetClock::computeStride( _netTickInterval );
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickDeltaTime(), NetClock::kTickStep );
@@ -173,26 +173,26 @@ namespace sw
         }
         _stride = *stride;
         PredictionSmootherDesc smoothing;
-        smoothing._halfLifeSeconds = _smoothingHalfLifeSeconds;
-        smoothing._snapDistance    = _smoothingSnapDistance;
-        const bool bListsFit       = _listMount.size() <= kMaxMount && _listFloor.size() <= kMaxFloor;
-        if ( bListsFit == false || _predictedPawn.initialize( _tickIntervalSeconds, smoothing ) == false )
+        smoothing._halfLife     = _smoothingHalfLife;
+        smoothing._snapDistance = _smoothingSnapDistance;
+        const bool bListsFit    = _listMount.size() <= kMaxMount && _listFloor.size() <= kMaxFloor;
+        if ( bListsFit == false || _predictedPawn.initialize( _netTickInterval, smoothing ) == false )
         {
             SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, smoothing half life %# s, snap %# m) - pawns stay local",
-                             static_cast<uint32>( _listMount.size() ), kMaxMount, _smoothingHalfLifeSeconds.toSecondsFloat32(), _smoothingSnapDistance );
+                             static_cast<uint32>( _listMount.size() ), kMaxMount, _smoothingHalfLife.toSecondsFloat32(), _smoothingSnapDistance );
             return;
         }
         if ( bServer )
         {
             ReplicationServerDesc settings;
-            settings._tickIntervalSeconds = _tickIntervalSeconds;
+            settings._netTickInterval = _netTickInterval;
             if ( _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) && _server.initialize( link._pPeers, settings, &_interest ) )
                 _routerSubscription = link._pRouter->registerHandler( &_server );
         }
         else
         {
             ReplicationClientDesc settings;
-            settings._tickIntervalSeconds = _tickIntervalSeconds;
+            settings._netTickInterval = _netTickInterval;
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );
         }

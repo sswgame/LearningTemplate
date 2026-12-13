@@ -13,8 +13,8 @@
 	<WaitUntil watch="Pawn.Controller" target="Farmer" is="FarmAutoFarmer" timeoutFrames="60"/>
 	<Expect watch="AI.Blackboard" target="FarmAutoFarmer" key="Stamina" equals="100"/>
 	<!-- 목표 도달: 20 초 안에 첫 작물이 서고, 그때까지 갈기 → 심기 → 물주기를 이 순서로 거친다. -->
-	<WaitUntil watch="Farm.CropCount" atLeast="1" timeoutSeconds="20"/>
-	<WaitUntil watch="AI.State" target="FarmAutoFarmer" is="Water" timeoutSeconds="10"/>
+	<WaitUntil watch="Farm.CropCount" atLeast="1" timeout="20"/>
+	<WaitUntil watch="AI.State" target="FarmAutoFarmer" is="Water" timeout="10"/>
 	<ExpectVisited watch="AI.State" target="FarmAutoFarmer" sequence="Till, Sow, Water"/>
 	<ExpectVisited watch="AI.MoveStatus" target="FarmAutoFarmer" sequence="Moving, Idle"/>
 	<Expect watch="Farm.TilledCount" atLeast="1"/>

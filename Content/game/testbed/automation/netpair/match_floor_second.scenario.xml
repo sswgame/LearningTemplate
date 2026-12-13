@@ -8,34 +8,34 @@
 <Scenario name="game.testbed.netpair.match_floor_second" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
 	<DevCommand line="minigame.enter shooter3d_floormatch"/>
-	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWallSeconds="120"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWall="120"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="60"/>
 	<!-- 바닥이 지나는 길로 걸어 들어가 서 있으면 바닥이 실어 간다(윗면이 올라설 높이 안이다) -->
 	<Press slot="Key.W"/>
-	<WaitUntil watch="Object.Z" target="Player" atLeast="-0.5" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="-0.5" timeoutWall="20"/>
 	<Release slot="Key.W"/>
-	<WaitUntil watch="Shooter.FloorNumber" equals="1" timeoutWallSeconds="20"/>
-	<WaitUntil watch="Shooter.RemoteFloorNumber" equals="1" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Object.X" target="Floor" atLeast="5" timeoutWallSeconds="20"/>
-	<WaitUntil watch="Object.X" target="Floor" atMost="1" timeoutWallSeconds="20"/>
-	<WaitUntil watch="Object.X" target="Floor" atLeast="5" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Shooter.FloorNumber" equals="1" timeoutWall="20"/>
+	<WaitUntil watch="Shooter.RemoteFloorNumber" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Object.X" target="Floor" atLeast="5" timeoutWall="20"/>
+	<WaitUntil watch="Object.X" target="Floor" atMost="1" timeoutWall="20"/>
+	<WaitUntil watch="Object.X" target="Floor" atLeast="5" timeoutWall="20"/>
 	<Expect watch="Shooter.RemoteFloorNumber" equals="1"/>
 	<Record watch="Shooter.RemoteFloorX"/>
 	<Record watch="Shooter.RemoteFloorZ"/>
 	<DevCommand line="cheat.shooter.face"/>
 	<Press slot="Mouse.Left"/>
-	<WaitUntil watch="Shooter.ServerKillCount" atLeast="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Shooter.ServerKillCount" atLeast="1" timeoutWall="30"/>
 	<Release slot="Mouse.Left"/>
 	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Hub.MatchState" is="None" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

@@ -13,7 +13,7 @@
 -->
 <Scenario name="game.testbed.outdoors" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/outdoors.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
 
 	<!-- ⑦ 미니맵 — 움직이기 전에 -->
@@ -41,7 +41,7 @@
 	<AdvanceSimulation frames="10"/>
 	<Tap slot="Key.H" hold="2"/>
 	<WaitUntil watch="Animation.State" target="Player" is="Interact" timeoutFrames="30"/>
-	<WaitUntil watch="Animation.State" target="Player" is="Idle" timeoutSeconds="5"/> <!-- 한 번짜리 동작이 끝나 돌아왔다 -->
+	<WaitUntil watch="Animation.State" target="Player" is="Idle" timeout="5"/> <!-- 한 번짜리 동작이 끝나 돌아왔다 -->
 
 	<!-- ① 사다리 -->
 	<DevCommand line="object.place Player 0 0.05 4"/>

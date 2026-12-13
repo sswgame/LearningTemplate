@@ -8,14 +8,14 @@
   실행: App -scenario=engine/automation/devfeaturereload.scenario.xml -unattended
 -->
 <Scenario name="engine.devfeaturereload" needsModule="DevFeature_RHIValidation" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="RHI.BindlessValidatorLayers" equals="1" timeoutFrames="60"/> <!-- 붙인 데코레이터는 프레임 시작에 사슬에 든다 -->
 	<Expect watch="DevFeature.Attached" atLeast="1"/>
 	<Expect watch="DevFeature.HeldTokens" atLeast="2"/> <!-- 데코레이터 구독 · 렌더 스레드 비우기 -->
 	<Expect watch="Module.ReloadCount" equals="0"/>
 	<DevCommand line="rhi.validation"/>
 	<DevCommand line="module.reload DevFeature_RHIValidation"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="60"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Module.ReloadCount" atLeast="1"/>
 	<Expect watch="DevFeature.AttachTotal" atLeast="2"/>

@@ -1,4 +1,4 @@
-// AutomationReadinessTest: 붙잡는 조건의 세 값(준비됨 · 해당 없음 · 진행 중)과 정지 시계(진척이 그대로인 횟수, `_stallFrames`, 벽시계 감시 값의 활동 수가 그대로인 초 — `_stallWallSeconds`).
+// AutomationReadinessTest: 붙잡는 조건의 세 값(준비됨 · 해당 없음 · 진행 중)과 정지 시계(진척이 그대로인 횟수, `_stallFrames`, 벽시계 감시 값의 활동 수가 그대로인 초 — `_stallWall`).
 #include "pch.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -53,7 +53,7 @@ namespace
 
 /**
  * @brief [AutomationReadinessTest] 벽시계 감시 값의 활동 수가 그대로면 정지 초가 쌓여 정지 시한에 닿고, 수가 늘면 0 부터 다시 센다
- * @details 실행기(`AutomationRunner::holdWhileWallWatchActive`)는 이 초가 `_stallWallSeconds` 에 닿으면 `<WaitUntil timeoutWallSeconds>` 를 `WaitStalled` 로 끝낸다.
+ * @details 실행기(`AutomationRunner::holdWhileWallWatchActive`)는 이 초가 `_stallWall` 에 닿으면 `<WaitUntil timeoutWall>` 를 `WaitStalled` 로 끝낸다.
  *          변이: 활동 수를 보지 않으면 늘어난 뒤의 단언이, 감시 값 이름을 보지 않으면 다른 감시 값으로 바꾼 뒤의 단언이 진다.
  */
 SW_TEST_CASE( AutomationReadinessTest, WallStallClockFollowsWatchActivity )

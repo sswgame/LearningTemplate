@@ -72,7 +72,7 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
         SW_REQUIRE_NOT_NULL( pMachine->addComponent<AIStimulusSourceComponent>() );
         NoiseEmitterComponent* pEmitter = pMachine->addComponent<NoiseEmitterComponent>();
         SW_REQUIRE_NOT_NULL( pEmitter );
-        SW_REQUIRE_TRUE( Internal::setDuration( *pEmitter, hashed_string( "_intervalSeconds" ), Duration::fromMilliseconds( 500 ) ) );
+        SW_REQUIRE_TRUE( Internal::setDuration( *pEmitter, hashed_string( "_interval" ), Duration::fromMilliseconds( 500 ) ) );
         manager.beginPlay();
 
         Internal::runFixedSteps( manager, frameRate, 190 ); // 위상 · float 누적으로 189~191 걸음이어도 30 걸음마다 여섯 번이다
@@ -98,7 +98,7 @@ SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
         (void)pBarrel->addComponent<SceneComponent>();
         ExplosiveBarrelComponent* pBlast = pBarrel->addComponent<ExplosiveBarrelComponent>();
         SW_REQUIRE_NOT_NULL( pBlast );
-        SW_REQUIRE_TRUE( Internal::setDuration( *pBlast, hashed_string( "_fuseTimeSeconds" ), Duration::fromSeconds( 1.0 ) ) );
+        SW_REQUIRE_TRUE( Internal::setDuration( *pBlast, hashed_string( "_fuseTime" ), Duration::fromSeconds( 1.0 ) ) );
         manager.beginPlay();
 
         Internal::runFixedSteps( manager, frameRate, 50 );

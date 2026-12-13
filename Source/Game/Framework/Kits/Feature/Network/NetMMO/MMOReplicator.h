@@ -438,7 +438,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001, Units = s )
-        Duration _cellHoldTimeoutSeconds{}; ///< 셀이 오르기를 기다리며 복제 객체를 보류하는 최대 시간. 넘으면 경고하고 동적 복제 객체는 보이고 정적 복제 객체는 사라짐이 올 때까지 계속 보류한다
+        Duration _cellHoldTimeout{}; ///< 셀이 오르기를 기다리며 복제 객체를 보류하는 최대 시간. 넘으면 경고하고 동적 복제 객체는 보이고 정적 복제 객체는 사라짐이 올 때까지 계속 보류한다
     };
 } // namespace sw
 
@@ -475,7 +475,7 @@ namespace sw
         void detachWorld();
         /**
          * @brief 보류한 복제 객체 가운데 셀이 오른 것을 놓습니다(복제 객체 id 순). 월드를 건 게임이 프레임마다 부릅니다.
-         * @details 보류 시간(`MMOClientViewDesc::_cellHoldTimeoutSeconds`)을 넘긴 동적 복제 객체는 경고한 뒤 보이고, 정적 복제 객체는 경고만 하고 사라짐이 올 때까지 보류한다(중복 스폰보다 안 보임).
+         * @details 보류 시간(`MMOClientViewDesc::_cellHoldTimeout`)을 넘긴 동적 복제 객체는 경고한 뒤 보이고, 정적 복제 객체는 경고만 하고 사라짐이 올 때까지 보류한다(중복 스폰보다 안 보임).
          */
         void update( float32 deltaSeconds );
         /** @brief 셀을 기다리며 보류 중인 복제 객체 수입니다. */

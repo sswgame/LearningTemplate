@@ -37,8 +37,8 @@ namespace sw
             context.addError( "InputSettings.StickReleaseNotBelowNavigate", "_input stick release %# must be below navigate %#", _uiStickReleaseMagnitude, _uiStickNavigateMagnitude );
         if ( _triggerPressThreshold <= _triggerDeadzone )
             context.addError( "InputSettings.TriggerPressNotAboveDeadzone", "_input._triggerPressThreshold %# must be above _triggerDeadzone %#", _triggerPressThreshold, _triggerDeadzone );
-        if ( _navRepeatDelaySeconds < _navRepeatRateSeconds )
-            context.addError( "InputSettings.NavRepeatRateAboveDelay", "_input repeat rate %# s must not exceed delay %# s", _navRepeatRateSeconds.toSeconds(), _navRepeatDelaySeconds.toSeconds() );
+        if ( _navRepeatDelay < _navRepeatRate )
+            context.addError( "InputSettings.NavRepeatRateAboveDelay", "_input repeat rate %# s must not exceed delay %# s", _navRepeatRate.toSeconds(), _navRepeatDelay.toSeconds() );
     }
 
     void EngineConfig::validate( ValidationContext& context ) const

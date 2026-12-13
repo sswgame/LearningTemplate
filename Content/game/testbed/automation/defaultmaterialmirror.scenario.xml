@@ -11,15 +11,15 @@
 <Scenario name="game.testbed.defaultmaterialmirror" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/defaultmaterialcube.scene.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="cube_plain.ppm"/>
 	<!-- ① 음성 대조: 큐브를 끄면 그림이 바뀐다 -->
 	<DevCommand line="object.active Cube 0"/>
 	<Screenshot file="cube_absent.ppm"/>
 	<!-- ② 뒤집은 판: 컬 반전 변형으로 그려 같은 그림 -->
 	<LoadScene path="guid:184f4df8297e9eaf34084564481be7c9" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="cube_mirrored.ppm"/>
 	<ExpectImagesDiffer first="cube_plain.ppm" second="cube_absent.ppm" region="0.25,0.2,0.75,0.9" minDiffering="0.02"/>

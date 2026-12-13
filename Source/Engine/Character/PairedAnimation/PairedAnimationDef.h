@@ -5,11 +5,11 @@
  * @details 캐릭터 데이터 XML 관례(`CharacterDataReader`)로 읽는다. 모르는 속성 · 원소, 숫자가 아닌 값, 유한하지 않은 수(`nan` · `inf`),
  *          빠진 필수 값, 규칙 위반(앵커가 하나가 아님, 정렬 방식에 맞지 않는 속성, 타임라인 밖 알림)은 모두 읽기 오류다 — 조용히 기본값이 되지 않는다.
  *          @code
- *          <PairedAnimation durationSeconds="1.6">
- *            <Role name="Archer" anchor="true" required="true" clip="Bow_Shoot_Archer" enterBlendSeconds="0.15" exitState="Idle" exitBlendSeconds="0.2"/>
- *            <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlendSeconds="0" exitState="Bow_Idle" exitBlendSeconds="0.1"/>
+ *          <PairedAnimation duration="1.6">
+ *            <Role name="Archer" anchor="true" required="true" clip="Bow_Shoot_Archer" enterBlend="0.15" exitState="Idle" exitBlend="0.2"/>
+ *            <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlend="0" exitState="Bow_Idle" exitBlend="0.1"/>
  *            <Role name="Victim" required="true" clip="Grab_Victim" align="Warp" offset="0 0 1" yaw="180" warpEnd="0.3" maxAlignDistance="1.5"
- *                  enterBlendSeconds="0.1" exitState="Idle" exitBlendSeconds="0.2"/>
+ *                  enterBlend="0.1" exitState="Idle" exitBlend="0.2"/>
  *            <Notify name="ReleaseArrow" time="0.9" role="Bow"/>
  *            <Select role="Victim" minAngle="-45" maxAngle="45" maxDistance="2"/>
  *          </PairedAnimation>
@@ -68,8 +68,8 @@ namespace sw
         float3               _offset{};             ///< 앵커 요로 돌릴 앵커 기준 자리(m)
         Radians              _yaw{};                ///< 앵커 요에 더할 요
         float32              _startSeconds{ 0.0f }; ///< 공유 타임라인에서 들어오는 시각
-        Duration             _enterBlendSeconds{};
-        Duration             _exitBlendSeconds{};
+        Duration             _enterBlend{};
+        Duration             _exitBlend{};
         float32              _warpEndSeconds{ 0.0f };   ///< `Warp` 창 끝(역할 클립 시각)
         float32              _maxAlignDistance{ 0.0f }; ///< 진입 조건 — 시작 때 루트와 목표의 거리 상한(m)
         PairedAnimationAlign _align{ PairedAnimationAlign::None };
@@ -107,14 +107,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파일 루트(`<PairedAnimation durationSeconds>`)의 칸입니다. */
+    /** @brief 파일 루트(`<PairedAnimation duration>`)의 칸입니다. */
     REFLECT()
     struct SW_API PairedAnimationRootParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required, Units = s )
-        Duration _durationSeconds{};
+        Duration _duration{};
     };
 
     /**
@@ -142,9 +142,9 @@ namespace sw
         PROPERTY( Units = s )
         float32 _start{ 0.0f };
         PROPERTY( Required, Units = s )
-        Duration _enterBlendSeconds{};
+        Duration _enterBlend{};
         PROPERTY( Required, Units = s )
-        Duration _exitBlendSeconds{};
+        Duration _exitBlend{};
         PROPERTY()
         string _align{};
         PROPERTY( Units = m )

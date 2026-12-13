@@ -128,8 +128,8 @@ namespace sw
         if ( _phase == ActionCombatPhase::Hall )
         {
             _phase = ActionCombatPhase::BossWait;
-            _bossDelay.start( _bossDelaySeconds );
-            SW_LOG_INFO_ID( "ActionCombat.HallCleared", "[ActionCombat] hall cleared, boss in %# s", _bossDelaySeconds.toSeconds() );
+            _bossDelay.start( _bossDelayDuration );
+            SW_LOG_INFO_ID( "ActionCombat.HallCleared", "[ActionCombat] hall cleared, boss in %# s", _bossDelayDuration.toSeconds() );
             return;
         }
         finishMatch( MatchResult::Win );

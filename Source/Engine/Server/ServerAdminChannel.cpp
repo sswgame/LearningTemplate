@@ -53,10 +53,10 @@ namespace sw
         _channel              = make_unique<DebugChannel>();
         settings._bindAddress = NetAddress::makeLoopback( static_cast<uint16>( config._adminChannelPort ) );
         StreamTransportDesc transportSettings;
-        transportSettings._idleTimeoutSeconds = config._admin._idleTimeoutSeconds; // 열어 두고 잊은 연결을 닫는다
-        const bool bStarted                   = _channel->initialize( _transport.get(), transportSettings, settings,
-                                                                      SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line )
-                          { return executeCommand( line ); } ) );
+        transportSettings._idleTimeout = config._admin._idleTimeout; // 열어 두고 잊은 연결을 닫는다
+        const bool bStarted            = _channel->initialize( _transport.get(), transportSettings, settings,
+                                                               SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line )
+                   { return executeCommand( line ); } ) );
         if ( bStarted == false )
         {
             SW_LOG_ERROR_ID( "Server.AdminChannelAdminChannelPortCould", "The admin channel (_adminChannelPort=%#) could not start", config._adminChannelPort );

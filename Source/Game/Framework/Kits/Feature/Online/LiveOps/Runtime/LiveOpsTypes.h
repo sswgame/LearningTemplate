@@ -85,7 +85,7 @@ namespace sw
         PROPERTY( Name = "_endMs" )
         UnixMilliseconds _end{}; ///< 구간은 반열림 [시작, 끝)이다
         PROPERTY( Units = ms )
-        Duration _activeDurationMs{}; ///< 반복 회차 하나의 길이이다. Once 는 쓰지 않는다
+        Duration _activeDuration{}; ///< 반복 회차 하나의 길이이다. Once 는 쓰지 않는다
         PROPERTY()
         int32 _activeMinuteOfDay{ 0 }; ///< 반복 회차의 시작 시각이다. UTC 기준 0~1439분이다
         PROPERTY()

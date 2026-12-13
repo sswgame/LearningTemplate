@@ -77,13 +77,13 @@ namespace sw
             return false;
         }
         _day         = day;
-        _secondOfDay = static_cast<float64>( hour ) / 24.0 * _settings._dayLengthSeconds.toSeconds();
+        _secondOfDay = static_cast<float64>( hour ) / 24.0 * _settings._dayLength.toSeconds();
         return true;
     }
 
     float32 WorldClock::getHour() const
     {
-        return static_cast<float32>( _secondOfDay / _settings._dayLengthSeconds.toSeconds() * 24.0 );
+        return static_cast<float32>( _secondOfDay / _settings._dayLength.toSeconds() * 24.0 );
     }
 
     int32 WorldClock::getMinute() const
@@ -154,7 +154,7 @@ namespace sw
 
     void WorldClock::advanceToHour( float32 hour )
     {
-        const float32 dayLength = _settings._dayLengthSeconds.toSecondsFloat32(); // 시계 걸음(float)과 같은 자리에서 한 번 바꾼다
+        const float32 dayLength = _settings._dayLength.toSecondsFloat32(); // 시계 걸음(float)과 같은 자리에서 한 번 바꾼다
         const float32 target    = MathUtil::clamp( hour, 0.0f, 23.9999f ) / 24.0f * dayLength;
         float32       gap       = static_cast<float32>( target - _secondOfDay );
         if ( gap <= 0.0f )
@@ -166,7 +166,7 @@ namespace sw
     {
         constexpr float32 kGameMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay ) / static_cast<float32>( constant::time::kSecondsPerMinute );
         if ( gameMinutes > 0.0f )
-            advanceGameSeconds( gameMinutes / kGameMinutesPerDay * _settings._dayLengthSeconds.toSecondsFloat32() );
+            advanceGameSeconds( gameMinutes / kGameMinutesPerDay * _settings._dayLength.toSecondsFloat32() );
     }
 
     void WorldClock::advanceGameSeconds( float32 gameSeconds )
@@ -182,8 +182,8 @@ namespace sw
         constexpr int32   kHoursPerDay   = 24;
         constexpr float64 kHourEpsilon   = 1.0e-9; // 경계에 올려놓은 시각을 나눈 몫이 N 바로 아래로 반올림되지 않게
         constexpr float64 kMaxStepDays   = 3650.0; // 아래 반복은 시마다 한 번 돈다. 큰 유한 배율(1e30 등)의 한 걸음이 프레임을 멈추고 날 수를 넘치게 하지 않게(유니티 maximumDeltaTime 자리)
-        const float64     secondsPerHour = _settings._dayLengthSeconds.toSeconds() / kHoursPerDay;
-        if ( gameSeconds > kMaxStepDays * _settings._dayLengthSeconds.toSeconds() )
+        const float64     secondsPerHour = _settings._dayLength.toSeconds() / kHoursPerDay;
+        if ( gameSeconds > kMaxStepDays * _settings._dayLength.toSeconds() )
         {
             SW_LOG_ERROR_ID( "WorldClock.StepTooLong", "WorldClock: refused to advance by %# game seconds - one step may cover at most %# days", gameSeconds, kMaxStepDays );
             return;
@@ -242,7 +242,7 @@ namespace sw
 
     void WorldClock::validateRead( ValidationContext& context ) const
     {
-        if ( ( _secondOfDay < _settings._dayLengthSeconds.toSeconds() ) == false ) // 칸 사이 검사 — 하루 길이는 설정이다
+        if ( ( _secondOfDay < _settings._dayLength.toSeconds() ) == false ) // 칸 사이 검사 — 하루 길이는 설정이다
             context.addError( "world clock time is outside the day length of its rules" );
     }
 

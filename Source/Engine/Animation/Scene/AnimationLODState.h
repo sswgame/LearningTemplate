@@ -56,7 +56,7 @@ namespace sw
     {
         float32  _screenSize{ 1.0f };           ///< 보이는 뷰들 중 가장 큰 화면 크기(경계 구 지름 / 화면 높이). 안 보이면 0
         float32  _significance{ 1.0f };         ///< 예산 배분의 우선순위(지금은 화면 크기)
-        Duration _nodeFadeSeconds{};            ///< 등급으로 꺼지고 켜지는 노드 · 레이어가 가중치를 옮기는 시간(`AnimationLODSettings::_nodeFadeSeconds`, 0 이면 즉시)
+        Duration _nodeFade{};                   ///< 등급으로 꺼지고 켜지는 노드 · 레이어가 가중치를 옮기는 시간(`AnimationLODSettings::_nodeFade`, 0 이면 즉시)
         uint32   _updateRateDivisor{ 1 };       ///< 포즈를 만드는 주기(프레임). 예산이 늘렸을 수 있다
         uint8    _rateLevel{ 0 };               ///< 고른 주기 단계(`AnimationLODSettings::_listRateLevel`)
         uint8    _lodGrade{ 0 };                ///< LOD 등급 — 주기 단계에 예산이 주기를 두 배로 늘린 횟수를 더한 것. 그래프 · 리그 노드의 `max_lod` 와 견준다(0 = 가장 가깝다)
@@ -97,7 +97,7 @@ namespace sw
     /**
      * @struct AnimationLODFade
      * @brief 등급으로 꺼지고 켜지는 노드 하나의 LOD 가중치입니다(그래프 레이어 · 블렌드 스페이스 가지 · 리그 노드가 하나씩 든다).
-     * @details 등급이 바뀌는 순간 노드를 끊지 않고 `_nodeFadeSeconds` 동안 가중치를 옮긴다 — 꺼질 때는 끝까지 줄어든 뒤 비용이 사라지고, 켜질 때는 0 에서 다시 오른다.
+     * @details 등급이 바뀌는 순간 노드를 끊지 않고 `_nodeFade` 동안 가중치를 옮긴다 — 꺼질 때는 끝까지 줄어든 뒤 비용이 사라지고, 켜질 때는 0 에서 다시 오른다.
      *          가는 중에 방향이 바뀌면 지금 값에서 이어 간다(튀지 않는다). 언리얼 애님 그래프의 LOD Threshold 는 끊어 끄고(블렌드 없음), 유니티 Animator 컬링은
      *          통째로 멈춘다 — 둘 다 경계에서 튀므로 여기서는 가중치로 잇는다.
      */
@@ -138,7 +138,7 @@ namespace sw
      * @struct AnimationLODSettings
      * @brief LOD 표(데이터)입니다(`engine/animation/animationlod.xml`). 단계는 `_minScreenSize` 가 줄어드는 순이고 마지막 단계는 0 이어야 합니다(`validate`).
      * @details 화면 밖 유닛은 시간 · 알림 · 루트 모션만 흐르고 포즈를 만들지 않는다. 화면 밖에서도 본을 갱신하는 유닛(`VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones`,
-     *          판정 캐릭터)만 `_offscreenUpdateRateDivisor` 주기로 만들고 예산에 들지 않는다(판정이 예산에 밀리지 않게). `_budgetMilliseconds` 가 0 이면 예산을 보지 않습니다.
+     *          판정 캐릭터)만 `_offscreenUpdateRateDivisor` 주기로 만들고 예산에 들지 않는다(판정이 예산에 밀리지 않게). `_budget` 가 0 이면 예산을 보지 않습니다.
      *          예산 배분의 입력은 결정적 비용 모형(유닛 수 × `_meshCostMicroseconds`)이다 — 벽시계 측정값으로 배분하면 같은 입력이 기계 · 부하마다 다른 갱신 주기
      *          (그래서 다른 포즈 프레임)가 된다. 예산을 켜면 단가가 필수다(`validate`).
      *          `_vertexAnimationScreenSize` 보다 작은 군중 유닛은 정점 애니메이션(VAT)으로 그립니다(0 이면 쓰지 않음).
@@ -156,13 +156,13 @@ namespace sw
         PROPERTY( Min = 1, Tooltip = "Upper bound the budget allocator may raise a divisor to" )
         uint32 _maxUpdateRateDivisor{ 16 };
         PROPERTY( Min = 0.0, Tooltip = "Animation budget per frame (0: unlimited)", Units = ms )
-        Duration _budgetMilliseconds{};
+        Duration _budget{};
         PROPERTY( Min = 0.0, Tooltip = "Modelled cost of one pose evaluation in microseconds - the budget divides by this, never by measured time (required when the budget is on)" )
         float32 _meshCostMicroseconds{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Crowd skeletalMeshes smaller than this on screen are drawn with vertex animation (0: never)" )
         float32 _vertexAnimationScreenSize{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time a graph layer, blend branch or rig node takes to fade out or back in when the LOD grade crosses its max_lod (0: switch at once)", Units = s )
-        Duration _nodeFadeSeconds{};
+        Duration _nodeFade{};
 
         /** @brief XML 을 읽고 검사합니다. 모르는 속성 · 자식 · 순서가 틀린 단계는 오류이고 false 입니다(내용은 기본값으로 돌아갑니다). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );

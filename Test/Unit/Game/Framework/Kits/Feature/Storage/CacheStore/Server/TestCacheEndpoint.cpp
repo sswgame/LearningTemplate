@@ -22,7 +22,7 @@ SW_TEST_CASE( CacheEndpointTest, AddressOnlyUsesDefaults )
 SW_TEST_CASE( CacheEndpointTest, ReadsEveryArgumentAndStartsClean )
 {
     CacheEndpoint endpoint;
-    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix=game1:&timeoutMs=500&tls=1&ca=Certificates/cache.pem&user=game", endpoint ).has_value() );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix=game1:&timeout=500&tls=1&ca=Certificates/cache.pem&user=game", endpoint ).has_value() );
     SW_EXPECT_TRUE( endpoint._address == NetAddress::make( 10, 0, 0, 7, 7000 ) );
     SW_EXPECT_EQUAL( string( "game1:" ), endpoint._keyPrefix );
     SW_EXPECT_TRUE( endpoint._timeout == Duration::fromMilliseconds( 500 ) );
@@ -43,9 +43,9 @@ SW_TEST_CASE( CacheEndpointTest, RejectsBrokenEndpoints )
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:70000", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?tls=maybe", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?TLS=1", endpoint ).has_value() );
-    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeoutMs=0", endpoint ).has_value() );
-    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeoutMs=-1", endpoint ).has_value() );
-    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeoutMs=soon", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeout=0", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeout=-1", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeout=soon", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?password=admin", endpoint ).has_value() );
 }

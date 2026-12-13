@@ -94,7 +94,7 @@
 					               _meshID="Cube"
 					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
 					               _boundsRadius="1.8"
-					               _appearSeconds="4"
+					               _appear="4"
 					               _bAppearOnTeleport="true" />
 				</_listComponent>
 			</GameObject>

@@ -389,12 +389,12 @@ namespace
             settings._config._requestBurstPerRemote           = 1000000; // 테스트 클라이언트는 모두 127.0.0.1 이고, 창은 벽시계로 도는 메모리 캐시에 센다
             settings._config._requestBurstPerAccount          = 1000000;
             settings._config._maxConnectionsPerRemote         = 64;
-            settings._config._handshakeTimeoutSeconds         = Duration::fromSeconds( 10 );
+            settings._config._handshakeTimeout                = Duration::fromSeconds( 10 );
             settings._config._maxPendingCallsPerService       = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
             settings._config._maxDecompressRatio              = 256;
             settings._config._maxPingsPerSecond               = 4;
             settings._config._maxOutstandingPings             = 4;
-            settings._config._maxRequestTimeoutSeconds        = Duration::fromSeconds( 300 );
+            settings._config._maxRequestTimeout               = Duration::fromSeconds( 300 );
             settings._config._maxReadsPerEvent                = 16;
             settings._config._maxReadBytesPerEvent            = 256 * 1024;
             settings._config._maxHTTP2ControlRepliesPerSecond = 32;
@@ -472,7 +472,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MemoryCacheLinkDelayStopsStartup )
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> errorBuilder;
     errorBuilder.appendFormat( "%#", failed.error() );
-    SW_EXPECT_TRUE( sw::string( errorBuilder.view() ).find( "_linkDelayMs" ) != string::npos );
+    SW_EXPECT_TRUE( sw::string( errorBuilder.view() ).find( "_linkDelay" ) != string::npos );
     runtime.shutdown();
 }
 
@@ -796,12 +796,12 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
     SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._store._driver );
     SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._cache._driver );
 
-    serverConfig._mapCache["local"]._linkDelayMs = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
-    const auto failed4                           = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
+    serverConfig._mapCache["local"]._linkDelay = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
+    const auto failed4                         = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
     SW_REQUIRE_FALSE( failed4.has_value() );
     StringBuilder<constant::buffer::kMax512> error4Builder;
     error4Builder.appendFormat( "%#", failed4.error() );
-    SW_EXPECT_TRUE( sw::string( error4Builder.view() ).find( "_linkDelayMs" ) != string::npos );
+    SW_EXPECT_TRUE( sw::string( error4Builder.view() ).find( "_linkDelay" ) != string::npos );
 }
 
 /** @brief [OnlineServerRuntimeTest] 게임 서버(공개 주소가 있다)는 기동 안에서 디렉터리에 자기 기록을 쓴다 — 첫 틱에 서버 목록을 읽는 키트(매칭)가 이 서버를 본다.

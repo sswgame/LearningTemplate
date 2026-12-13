@@ -228,7 +228,7 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
 
 /**
  * @brief [DestructionReplicationTest] 한 연결이 같은 오브젝트의 스냅숏을 간격 안에 다시 요청하면 줄에서 기다렸다가 간격이 지난 틱에 한 번만 간다
- * @details 작은 요청 하나가 큰 스냅숏(최대 64 KB)을 부르므로 간격(`_snapshotIntervalSeconds`)이 증폭을 막는다. 사건이 없는 오브젝트는 스냅숏을 보내지 않으므로
+ * @details 작은 요청 하나가 큰 스냅숏(최대 64 KB)을 부르므로 간격(`_snapshotInterval`)이 증폭을 막는다. 사건이 없는 오브젝트는 스냅숏을 보내지 않으므로
  *          자산 파일 없이 쪼개지는 2D 파괴물에 실제 사건 하나를 낸다(헤더가 없는 형식이라 이름으로 붙인다).
  */
 SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInterval )
@@ -258,7 +258,7 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
     test::FakeNetPeers    peers{ NetPeerRole::Server };
     peers.connectInWorld( kConnectionID );
     DestructionReplicationDesc settings;
-    settings._snapshotIntervalSeconds = Duration::fromSeconds( 1.0 );
+    settings._snapshotInterval = Duration::fromSeconds( 1.0 );
     DestructionReplicationServer server;
     server.initialize( &peers, &manager, settings );
     server.registerObject( kNetID, *pFracture );
@@ -268,7 +268,7 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
         server.update( serverTick );
         (void)peers.takeSent();
     };
-    const uint32 intervalTicks = static_cast<uint32>( settings._snapshotIntervalSeconds.toSecondsFloat32() / NetClock::kTickStep + 0.5f );
+    const uint32 intervalTicks = static_cast<uint32>( settings._snapshotInterval.toSecondsFloat32() / NetClock::kTickStep + 0.5f );
     const uint32 firstTick     = 100;
     server.onPeerEnteredWorld( kConnectionID );
     step( firstTick );

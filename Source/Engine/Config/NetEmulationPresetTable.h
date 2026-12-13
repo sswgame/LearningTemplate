@@ -32,10 +32,10 @@ namespace sw
         string _label; ///< 에디터 단추에 보이는 이름(예: `LTE`) — 개발자 도구라 번역하지 않는다
 
         PROPERTY( Min = 0, Max = 10000, Units = ms )
-        Duration _latencyMs{}; ///< 한쪽 지연(XML 값은 ms). 10 초 넘는 지연은 연결 시한에 걸려 흉내가 아니라 끊김이다
+        Duration _latency{}; ///< 한쪽 지연(XML 값은 ms). 10 초 넘는 지연은 연결 시한에 걸려 흉내가 아니라 끊김이다
 
         PROPERTY( Min = 0, Max = 10000, Units = ms )
-        Duration _jitterMs{}; ///< ± 흔들림(XML 값은 ms)
+        Duration _jitter{}; ///< ± 흔들림(XML 값은 ms)
 
         PROPERTY( Min = 0, Max = 100 )
         float32 _lossPercent{ 0.0f };

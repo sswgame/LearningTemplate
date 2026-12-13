@@ -856,7 +856,7 @@ namespace sw
     {
         const Duration triggerSeconds = ( time > Duration{} ) ? time : Duration{};
         return editBinding( action, bindIndex, [triggerSeconds]( ActionBinding& binding )
-        { binding._triggerSeconds = triggerSeconds; } );
+        { binding._triggerTime = triggerSeconds; } );
     }
 
     bool InputMap::setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate )

@@ -12,8 +12,8 @@
 	<!-- 파일에서 읽은 J 가 점프한다. -->
 	<AdvanceSimulation frames="12"/> <!-- 자동 플레이를 끈 뒤 간격(볼 상태가 없다) -->
 	<Tap slot="Key.J" hold="1"/>
-	<WaitUntil watch="Object.Y" target="Player" atLeast="1.9" timeoutSeconds="0.1"/>
-	<WaitUntil watch="Object.Y" target="Player" atMost="1.70" timeoutSeconds="1.2"/> <!-- 내려앉았다 -->
+	<WaitUntil watch="Object.Y" target="Player" atLeast="1.9" timeout="0.1"/>
+	<WaitUntil watch="Object.Y" target="Player" atMost="1.70" timeout="1.2"/> <!-- 내려앉았다 -->
 	<!-- 기본 키 Space 는 점프하지 않는다. -->
 	<WaitUntil watch="Shooter.OnGround" equals="1" timeoutFrames="30"/> <!-- 서 있다 -->
 	<Tap slot="Key.Space" hold="1"/>
@@ -22,8 +22,8 @@
 	<!-- 같은 액션의 패드 바인딩(A)은 그대로다. -->
 	<WaitUntil watch="Shooter.OnGround" equals="1" timeoutFrames="30"/> <!-- 서 있다 -->
 	<Action name="Jump" device="Gamepad"/>
-	<WaitUntil watch="Object.Y" target="Player" atLeast="1.9" timeoutSeconds="0.1"/>
-	<WaitUntil watch="Object.Y" target="Player" atMost="1.70" timeoutSeconds="1.2"/> <!-- 내려앉았다 -->
+	<WaitUntil watch="Object.Y" target="Player" atLeast="1.9" timeout="0.1"/>
+	<WaitUntil watch="Object.Y" target="Player" atMost="1.70" timeout="1.2"/> <!-- 내려앉았다 -->
 	<WaitUntil watch="Shooter.OnGround" equals="1" timeoutFrames="30"/> <!-- 서 있다 -->
 	<DevCommand line="settings.apply controls.shooterJump=Key.Space"/>
 	<Pass/>

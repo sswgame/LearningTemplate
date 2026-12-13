@@ -74,21 +74,21 @@ namespace
     struct Fixture
     {
         MemoryServiceDatabase database;
-        test::FakeLoginCrypto       crypto;
+        test::FakeLoginCrypto crypto;
         FakeLoginHasher       hasher;
         LoginLogicDesc        settings;
         LoginTicketAuthority  ticketAuthority;
 
         Fixture()
         {
-            settings._sessionLifetimeMs   = Duration::fromMilliseconds( 43200000 );
-            settings._reconnectGraceMs    = Duration::fromMilliseconds( 120000 );
-            settings._tombstoneLifetimeMs = Duration::fromMilliseconds( 600000 );
-            settings._ticketLifetimeMs    = Duration::fromMilliseconds( 60000 );
-            settings._lockoutMs           = Duration::fromMilliseconds( 300000 );
-            settings._attemptRefillMs     = Duration::fromMilliseconds( 2000 );
-            settings._deletionGraceMs     = Duration::fromMilliseconds( 2592000000ll );
-            settings._revocationScanMs    = Duration::fromMilliseconds( 60000 );
+            settings._sessionLifetime     = Duration::fromMilliseconds( 43200000 );
+            settings._reconnectGrace      = Duration::fromMilliseconds( 120000 );
+            settings._tombstoneLifetime   = Duration::fromMilliseconds( 600000 );
+            settings._ticketLifetime      = Duration::fromMilliseconds( 60000 );
+            settings._lockout             = Duration::fromMilliseconds( 300000 );
+            settings._attemptRefill       = Duration::fromMilliseconds( 2000 );
+            settings._deletionGrace       = Duration::fromMilliseconds( 2592000000ll );
+            settings._revocationScan      = Duration::fromMilliseconds( 60000 );
             settings._revocationBatchSize = 16;
             settings._maxFailedCount      = 5;
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
@@ -306,7 +306,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Ivan_11", "correct horse" ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( fixture.registerAccount( "Judy_12", "correct horse" ) == LoginResult::Ok );
-    const UnixMilliseconds due = kNow + fixture.settings._deletionGraceMs;
+    const UnixMilliseconds due = kNow + fixture.settings._deletionGrace;
     vector<uint64>         listAccountID;
     for ( const string_view name : { string_view( "Ivan_11" ), string_view( "Judy_12" ) } )
     {
@@ -331,8 +331,10 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     }
 
     FakeAfterDeleteAccount                hook;
-    const vector<AfterDeleteAccountEntry> listHook{ AfterDeleteAccountEntry{ &hook, "fake" } };
-    LoginGrant                            ivanGrant;
+    const vector<AfterDeleteAccountEntry> listHook{
+        AfterDeleteAccountEntry{ &hook, "fake" }
+    };
+    LoginGrant ivanGrant;
     SW_REQUIRE_TRUE( fixture.login( "Ivan_11", "correct horse", ivanGrant, kNow + Duration::fromMilliseconds( 1000 ) ) == LoginResult::Ok ); // 유예 안이면 들어온다
     SW_EXPECT_EQUAL( due.count(), ivanGrant._deletionDue.count() );
     {
@@ -374,7 +376,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
     SW_REQUIRE_TRUE( fixture.registerAccount( "Kim_13", "correct horse" ) == LoginResult::Ok );
     LoginGrant grant;
     SW_REQUIRE_TRUE( fixture.login( "Kim_13", "correct horse", grant ) == LoginResult::Ok );
-    const UnixMilliseconds due = kNow + fixture.settings._deletionGraceMs;
+    const UnixMilliseconds due = kNow + fixture.settings._deletionGrace;
     {
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
@@ -389,9 +391,11 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
 
     FakeAfterDeleteAccount hook;
     hook._conflictCount = 0;
-    const vector<AfterDeleteAccountEntry> listHook{ AfterDeleteAccountEntry{ &hook, "fake" } };
-    LoginStoreResult                      result;
-    LoginStoreLogic                       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    const vector<AfterDeleteAccountEntry> listHook{
+        AfterDeleteAccountEntry{ &hook, "fake" }
+    };
+    LoginStoreResult result;
+    LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 1, listHook ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, hook._listAccountID.size() );
     SW_EXPECT_EQUAL( grant._identity._accountID, hook._listAccountID[0] );
@@ -428,7 +432,10 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedAfterDeleteHookRunsAgainForDeletedAccou
     raised._version = IAfterDeleteAccount::kFirstVersion + 1;
     FakeAfterDeleteAccount unchanged;
     unchanged._conflictCount = 0;
-    const vector<AfterDeleteAccountEntry> listEntry{ AfterDeleteAccountEntry{ &unchanged, "unchanged" }, AfterDeleteAccountEntry{ &raised, "raised" } };
+    const vector<AfterDeleteAccountEntry> listEntry{
+        AfterDeleteAccountEntry{&unchanged, "unchanged"},
+        AfterDeleteAccountEntry{   &raised,    "raised"}
+    };
 
     bool bDone = true;
     SW_EXPECT_TRUE( LoginStoreLogic::replayAfterDeleteAccount( fixture.database, listEntry, 1, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Conflict );
@@ -568,7 +575,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DisconnectGraceSurvivesConflictsOrIsReported 
     unreliable._conflictCount = 1000;
     logic.markDisconnected( grant._token._sessionID, kNow );
     SW_EXPECT_EQUAL( size_t{ 1 }, storeResult._listDisconnected.size() ); // 거듭 시도해도 한 번만 알린다
-    const UnixMilliseconds afterGrace = kNow + fixture.settings._reconnectGraceMs;
+    const UnixMilliseconds afterGrace = kNow + fixture.settings._reconnectGrace;
     AccountIdentity        identity;
     unreliable._conflictCount = 0;
     SW_EXPECT_TRUE( logic.validateSession( grant._token, afterGrace, identity ) == LoginResult::Ok ); // 유예가 시작되지 않았다

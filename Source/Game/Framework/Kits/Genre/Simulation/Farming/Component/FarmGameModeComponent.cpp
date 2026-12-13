@@ -222,12 +222,12 @@ namespace sw
         }
         applyCropCatalog();
         GameStateDesc settings;
-        settings._clock._listSeason       = FarmGameModeComponentInternal::makeSeasons();
-        settings._clock._dayLengthSeconds = _dayLengthSeconds;
-        settings._clock._startHour        = _wakeHour;
-        settings._clock._daysPerSeason    = _daysPerSeason;
-        settings._pWeatherCatalog         = std::move( pWeatherCatalog ); // 비는 판 상태 날씨다(계절 가중치 · 하루 길이 — 카탈로그 데이터)
-        GameStateComponent* pState        = GameStateComponent::openOnOwner( *this, settings );
+        settings._clock._listSeason    = FarmGameModeComponentInternal::makeSeasons();
+        settings._clock._dayLength     = _dayLength;
+        settings._clock._startHour     = _wakeHour;
+        settings._clock._daysPerSeason = _daysPerSeason;
+        settings._pWeatherCatalog      = std::move( pWeatherCatalog ); // 비는 판 상태 날씨다(계절 가중치 · 하루 길이 — 카탈로그 데이터)
+        GameStateComponent* pState     = GameStateComponent::openOnOwner( *this, settings );
         if ( pState == nullptr )
             return false; // 범위 밖(하루 길이 · 계절 날 수 등)은 판 상태가 오류를 남겼다
         InventoryDesc bagSettings;

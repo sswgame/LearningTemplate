@@ -14,13 +14,13 @@
 	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus render_targets"/>
-	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWall="10"/>
 	<!-- 2) 깊이 -->
 	<EditorWaitStable/>
 	<EditorClick mark="renderTargets.row.SceneDepth"/>
 	<WaitUntil watch="Editor.RenderTargetSelectedDepth" equals="1" timeoutFrames="105"/>
 	<!-- 고른 타깃의 스냅샷은 고른 뒤에 다시 읽는다 - 고름이 먼저 서고 스냅샷이 뒤에 선다 -->
-	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWall="10"/>
 	<Expect watch="Editor.RenderTargetLinearized" equals="1"/>
 	<!-- 생산자 · 소비자: 깊이는 깊이를 쓰는 패스(프리패스 · G 버퍼)와 읽는 패스(조명 · 안개 …)가 있다 — 둘 이상 -->
 	<Expect watch="Editor.RenderTargetPassUses" atLeast="2"/>
@@ -33,12 +33,12 @@
 	<EditorClick mark="renderTargets.linearize"/>
 	<WaitUntil watch="Editor.RenderTargetLinearized" equals="0" timeoutFrames="60"/>
 	<EditorClick mark="renderTargets.refresh"/>
-	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWall="10"/>
 	<!-- 3) 채널 -->
 	<EditorWaitStable/>
 	<EditorClick mark="renderTargets.row.SceneColor"/>
 	<WaitUntil watch="Editor.RenderTargetSelectedDepth" equals="0" timeoutFrames="90"/>
-	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWall="10"/>
 	<EditorWaitStable/>
 	<EditorClick mark="renderTargets.channel.G"/>
 	<WaitUntil watch="Editor.RenderTargetChannel" is="Green" timeoutFrames="60"/>

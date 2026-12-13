@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.testbed.load.streamingcells" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/streaming_bulk.scene.xml"/>
-	<Load durationSeconds="20"/>
+	<Load duration="20"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<DevCommand line="move GameCamera 5 30 5"/>
 	<AdvanceSimulation frames="15" render="true"/>

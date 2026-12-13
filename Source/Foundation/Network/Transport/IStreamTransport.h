@@ -79,7 +79,7 @@ namespace sw
         virtual void setReceivePaused( StreamConnectionHandle handle, bool bPaused ) = 0;
 
         /**
-         * @brief 위 층이 받은 연결의 핸드셰이크를 끝냈음을 알립니다. 이 뒤로는 `_handshakeTimeoutSeconds` 로 닫지 않는다. 아무 스레드에서나.
+         * @brief 위 층이 받은 연결의 핸드셰이크를 끝냈음을 알립니다. 이 뒤로는 `_handshakeTimeout` 로 닫지 않는다. 아무 스레드에서나.
          * @details 핸드셰이크를 모두 끝낸 맨 위 층(앱 Hello 를 받은 서버)이 부른다. 장식자는 넘기기만 한다 — 기한은 수락부터 이 호출까지 한 번 잰다.
          */
         virtual void markHandshakeComplete( StreamConnectionHandle handle ) = 0;

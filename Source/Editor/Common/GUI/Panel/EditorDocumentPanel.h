@@ -63,7 +63,7 @@ namespace sw::editor
         [[nodiscard]] expected<void> validateUndoRoundTrip() final;
         /**
          * @brief 연 문서가 dirty 이고 지난 사본과 글이 다르면 그 id 와 글을 꺼냅니다. 상호작용 구간 중이면 미룹니다. 읽지 못한 문서 · 문서 글이 없는 패널은 사본이 없다.
-         * @details 글은 주기(`EditorToolDefaults::_documentAutosaveSeconds`)마다 한 번만 만든다 — 편집 알림마다 직렬화하지 않는다(감사 E-9).
+         * @details 글은 주기(`EditorToolDefaults::_documentAutosave`)마다 한 번만 만든다 — 편집 알림마다 직렬화하지 않는다(감사 E-9).
          */
         [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) final;
 

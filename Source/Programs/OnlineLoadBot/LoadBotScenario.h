@@ -5,7 +5,7 @@
  *          글 칸의 `{bot}` 은 봇 번호, `{seq}` 는 그 봇이 이 동작을 낸 순번(0 부터)으로 바뀐다 — 같은 글을 되풀이하면 도배 막이에 걸린다.
  *          - 행동 비율은 `pick` 단계의 자식마다 적은 `_weight`(필수, 1 이상)로 정한다 — 코드에 숨은 비율이 없다(k6 · Gatling 의 `randomSwitch` 와 같은 모양).
  *          - 실행기(`_executor`, 필수)는 봇마다 한 바퀴씩 고르게 띄우는 `per_vu_iterations`(닫힌 모델)와, 정해진 속도로 봇을 띄우는 `constant_arrival_rate`(열린 모델 —
- *            k6 의 같은 이름 실행기 · Gatling `constantUsersPerSec`)를 고른다. 도착률이면 `_arrivalRatePerSecond` · `_gracefulStopMs` 가 필수다.
+ *            k6 의 같은 이름 실행기 · Gatling `constantUsersPerSec`)를 고른다. 도착률이면 `_arrivalRatePerSecond` · `_gracefulStop` 가 필수다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -70,8 +70,8 @@ namespace sw
         string              _text{};        ///< 채널 · 표 · 모드 · 종류 · 상태 · 로그인 방식 — 동작마다 한 칸
         string              _secondText{};  ///< 채팅 글 · 활동 글
         int64               _amount{ 0 };   ///< 거래 · 길드 창고 양, 점수(`_amount`)
-        Duration            _minDuration{}; ///< Wait 는 아래(`_minMs`), WaitMatch · Trade 는 시한(`_timeoutMs`)
-        Duration            _maxDuration{}; ///< Wait 의 위(`_maxMs`)
+        Duration            _minDuration{}; ///< Wait 는 아래(`_minWait`), WaitMatch · Trade 는 시한(`_timeout`)
+        Duration            _maxDuration{}; ///< Wait 의 위(`_maxWait`)
         int32               _count{ 1 };    ///< Repeat 는 횟수, 순위 · 기록은 줄 수
         int32               _weight{ 0 };   ///< `pick` 의 자식만 — 고를 비율(1 이상)
         LoadBotAction       _action{ LoadBotAction::Wait };
@@ -94,17 +94,17 @@ namespace sw
         string              _name{};
         string              _region{ "kr" };
         /**
-         * @brief 부하 값 셋은 JSON 이 아니라 부하 선언(Automation `<Load clients rampUpSeconds durationSeconds>`) 한 곳에서 온다(봇 `--load`).
+         * @brief 부하 값 셋은 JSON 이 아니라 부하 선언(Automation `<Load clients rampUp duration>`) 한 곳에서 온다(봇 `--load`).
          * @details 예전에는 JSON 칸과 명령줄(`--bots` · `--ramp-up-seconds` · `--duration-seconds`)이 같은 값을 덮어써 칸 하나가 여러 뜻이었다.
          */
         Duration        _rampUp{};
-        Duration        _durationSeconds{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
         int32           _botCount{ 0 };
         uint32          _seed{ 1 };
         LoadBotPacing   _pacing{ LoadBotPacing::Closed };                ///< `_pacing` 칸(필수) — 열린 루프면 지연을 보내려던 시각부터 잰다(`LoadBotSchedule`)
         LoadBotExecutor _executor{ LoadBotExecutor::PerUserIterations }; ///< `_executor` 칸(필수)
         int32           _arrivalRatePerSecond{ 0 };                      ///< 도착률 실행기 — 초당 띄울 봇 수(`_arrivalRatePerSecond`, 1 이상)
-        Duration        _gracefulStop{};                                 ///< 도착률 실행기 — 도착이 끝난 뒤 돌던 봇을 기다리는 시간(`_gracefulStopMs`, k6 `gracefulStop`)
+        Duration        _gracefulStop{};                                 ///< 도착률 실행기 — 도착이 끝난 뒤 돌던 봇을 기다리는 시간(`_gracefulStop`, k6 `gracefulStop`)
 
         /** @brief 파일을 읽습니다. 실패하면 그 이유(대상은 경로 · 칸 이름)입니다. */
         [[nodiscard]] static expected<LoadBotScenario> loadFromFile( const AbsolutePath& path );

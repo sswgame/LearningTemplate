@@ -162,7 +162,7 @@ namespace sw
 
     Duration OnlineSessionSubsystem::getHubReconnectTimeout() const
     {
-        return _settings._onlineHubReconnectSeconds;
+        return _settings._onlineHubReconnect;
     }
 
     void OnlineSessionSubsystem::disconnect()

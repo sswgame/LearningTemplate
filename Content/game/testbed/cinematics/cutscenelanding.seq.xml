@@ -6,8 +6,8 @@
                _note="cutscene trigger scenario: an empty short sequence for the spawn-inside volume"
                _nextBindingID="1"
                _whenFinished="RestoreState"
-               _cameraBlendInSeconds="0"
-               _cameraBlendOutSeconds="0"
+               _cameraBlendIn="0"
+               _cameraBlendOut="0"
                _cameraPrerollFrames="0">
 	<_listBinding />
 	<_listItem />

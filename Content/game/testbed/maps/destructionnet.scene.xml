@@ -473,7 +473,7 @@
 					                          _health="30"
 					                          _radius="3"
 					                          _damage="80"
-					                          _fuseTimeSeconds="1.5"
+					                          _fuseTime="1.5"
 					                          _fractureStrain="200"
 					                          _blastImpulse="400" />
 				</_listComponent>
@@ -561,7 +561,7 @@
 					                          _health="30"
 					                          _radius="3"
 					                          _damage="80"
-					                          _fuseTimeSeconds="0"
+					                          _fuseTime="0"
 					                          _fractureStrain="200"
 					                          _blastImpulse="400" />
 				</_listComponent>
@@ -585,8 +585,8 @@
 				<_listComponent>
 					<DestructionNetSessionComponent _localID="15984163241990109434" _componentName="DestructionNetSessionComponent"
 					                                _bActive="true"
-					                                _hashIntervalSeconds="1"
-					                                _interpolationDelaySeconds="0.1" />
+					                                _hashInterval="1"
+					                                _interpolationDelay="0.1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

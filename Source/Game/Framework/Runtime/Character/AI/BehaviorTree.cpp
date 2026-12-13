@@ -237,7 +237,7 @@ namespace sw
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Cooldown, "Cooldown" );
         if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._durationSeconds = duration > Duration::zero() ? duration : Duration::zero();
+            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
     }
 
@@ -245,7 +245,7 @@ namespace sw
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::TimeLimit, "TimeLimit" );
         if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._durationSeconds = duration > Duration::zero() ? duration : Duration::zero();
+            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
     }
 
@@ -324,7 +324,7 @@ namespace sw
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Wait, "Wait" );
         if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._durationSeconds = duration > Duration::zero() ? duration : Duration::zero();
+            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
     }
 
@@ -753,13 +753,13 @@ namespace sw
                 }
                 status = tickNode( node._firstChild.value() );
                 if ( status != ActionResult::Running )
-                    cooldownUntil = _elapsedTime + node._durationSeconds.toSecondsFloat32();
+                    cooldownUntil = _elapsedTime + node._duration.toSecondsFloat32();
                 break;
             }
             case BehaviorNodeKind::TimeLimit:
             {
                 timer += _context._deltaTime;
-                if ( timer > node._durationSeconds.toSecondsFloat32() )
+                if ( timer > node._duration.toSecondsFloat32() )
                 {
                     abortNode( node._firstChild.value() );
                     status = ActionResult::Failed;
@@ -801,7 +801,7 @@ namespace sw
             case BehaviorNodeKind::Wait:
             {
                 timer += _context._deltaTime;
-                status = timer >= node._durationSeconds.toSecondsFloat32() ? ActionResult::Succeeded : ActionResult::Running;
+                status = timer >= node._duration.toSecondsFloat32() ? ActionResult::Succeeded : ActionResult::Running;
                 if ( status == ActionResult::Running )
                     _activeLeaf = index;
                 break;

@@ -100,7 +100,7 @@ namespace sw
         , _reopenSecondsLeft{ 0.0 }
         , _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // `initialize` 가 설정의 첫 간격으로 바꾼다 — 그 전에는 `update` 가 돌지 않는다
         , _reopenMaxDelay{}
-        , _musicCrossfadeSeconds{}
+        , _musicCrossfade{}
         , _bOutputLost{ false }
         , _device{}
         , _bMixerToolEdited{ *this, false }
@@ -136,8 +136,8 @@ namespace sw
         // 다시 열기 간격은 설정 파일이 정한다(엔진 설정 바탕 층 — 코드 기본값으로 대신하지 않는다). 판정은 설정 읽기와 같은 `isReopenDelayValid` 다.
         if ( config.isReopenDelayValid() == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.InvalidReopenDelay", "EngineConfig _audio: reopen delays must be first > 0 and max >= first (first %# ms, max %# ms)", config._reopenFirstDelayMs.toMilliseconds(),
-                             config._reopenMaxDelayMs.toMilliseconds() );
+            SW_LOG_ERROR_ID( "AudioSubsystem.InvalidReopenDelay", "EngineConfig _audio: reopen delays must be first > 0 and max >= first (first %# ms, max %# ms)", config._reopenFirstDelay.toMilliseconds(),
+                             config._reopenMaxDelay.toMilliseconds() );
             return false;
         }
         // 클립 캐시 예산도 설정 파일이 정한다 — 없으면 캐시가 끝없이 자라므로 기동을 멈춘다.
@@ -147,10 +147,10 @@ namespace sw
             return false;
         }
         _pEngine->getClipStore().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
-        _reopenBackoff         = ExponentialBackoff::createWithRandomSeed( config._reopenFirstDelayMs );
-        _reopenMaxDelay        = config._reopenMaxDelayMs;
-        _musicCrossfadeSeconds = config._musicCrossfadeSeconds;
-        _reopenSecondsLeft     = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
+        _reopenBackoff     = ExponentialBackoff::createWithRandomSeed( config._reopenFirstDelay );
+        _reopenMaxDelay    = config._reopenMaxDelay;
+        _musicCrossfade    = config._musicCrossfade;
+        _reopenSecondsLeft = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
 
         // 믹서 그래프는 엔진 데이터가 기준이다. 없거나 틀리면 코드 그래프로 대신하지 않고 기동이 실패한다.
         AudioMixerDef mixerDesc;
@@ -483,15 +483,15 @@ namespace sw
         const bool bCrossfade = _musicPlayingID.isValid();
         if ( bCrossfade )
         {
-            _pEngine->stop( _musicPlayingID, _musicCrossfadeSeconds );
-            _pEngine->stopMusic( _musicCrossfadeSeconds );
+            _pEngine->stop( _musicPlayingID, _musicCrossfade );
+            _pEngine->stopMusic( _musicCrossfade );
         }
 
         AudioClipPlayParams params;
-        params._loopMode      = LoopMode::Loop;
-        params._fadeInSeconds = bCrossfade ? _musicCrossfadeSeconds : Duration::zero();
-        _musicPath            = string( path );
-        _musicPlayingID       = _pEngine->playClip( hashed_string( path ), hashed_string( AudioMixerDef::kBusMusic ), params );
+        params._loopMode = LoopMode::Loop;
+        params._fadeIn   = bCrossfade ? _musicCrossfade : Duration::zero();
+        _musicPath       = string( path );
+        _musicPlayingID  = _pEngine->playClip( hashed_string( path ), hashed_string( AudioMixerDef::kBusMusic ), params );
         return _musicPlayingID.isValid();
     }
 
@@ -506,9 +506,9 @@ namespace sw
         if ( pMusic->loadFromAsset( assetID ) == false )
             return false;
         if ( _musicPlayingID.isValid() )
-            _pEngine->stop( _musicPlayingID, _musicCrossfadeSeconds );
+            _pEngine->stop( _musicPlayingID, _musicCrossfade );
         _musicPath      = string( path );
-        _musicPlayingID = _pEngine->startMusic( std::move( pMusic ), _musicCrossfadeSeconds );
+        _musicPlayingID = _pEngine->startMusic( std::move( pMusic ), _musicCrossfade );
         return _musicPlayingID.isValid();
     }
 

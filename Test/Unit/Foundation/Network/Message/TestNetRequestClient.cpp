@@ -198,7 +198,7 @@ SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
 SW_TEST_CASE( NetRequestTest, RequestTimeoutAboveServerLimitIsRefused )
 {
     NetRequestServerDesc serverSettings;
-    serverSettings._maxRequestTimeoutSeconds = Duration::fromSeconds( 10 );
+    serverSettings._maxRequestTimeout = Duration::fromSeconds( 10 );
     RequestFixture   rig( serverSettings );
     ResponseLog&     atLimitLog = rig.makeLog();
     ResponseLog&     overLog    = rig.makeLog();

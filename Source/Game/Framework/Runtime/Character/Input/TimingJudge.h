@@ -25,10 +25,10 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _grade{};
-        PROPERTY( Name = "earlySeconds", Min = 0, Units = s )
-        Duration _earlyWidthSeconds{ Duration::fromMilliseconds( 50 ) }; ///< 목표보다 이만큼 이르게까지
-        PROPERTY( Name = "lateSeconds", Min = 0, Units = s )
-        Duration _lateWidthSeconds{ Duration::fromMilliseconds( 50 ) }; ///< 늦게까지
+        PROPERTY( Name = "early", Min = 0, Units = s )
+        Duration _earlyWidth{ Duration::fromMilliseconds( 50 ) }; ///< 목표보다 이만큼 이르게까지
+        PROPERTY( Name = "late", Min = 0, Units = s )
+        Duration _lateWidth{ Duration::fromMilliseconds( 50 ) }; ///< 늦게까지
         PROPERTY()
         int32 _score{ 0 };
         PROPERTY()
@@ -54,7 +54,7 @@ namespace sw
     /**
      * @class TimingJudge
      * @brief 창은 좁은 것부터 봅니다. 이른 쪽과 늦은 쪽 폭을 따로 둘 수 있습니다. 입력 지연을 보정하려고 늦게 누르는 쪽을 너그럽게 둘 때 씁니다.
-     *        XML: `<TimingWindows><Window grade="Cool" earlySeconds="0.025" lateSeconds="0.03" score="300"/>...</TimingWindows>`
+     *        XML: `<TimingWindows><Window grade="Cool" early="0.025" late="0.03" score="300"/>...</TimingWindows>`
      */
     class SW_GAME_API TimingJudge
     {

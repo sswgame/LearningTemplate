@@ -28,7 +28,7 @@
 	<WaitUntil watch="Object.X" target="Player" atMost="0.2" timeoutFrames="300"/>
 	<Release slot="Key.A"/>
 	<!-- 멈춘 뒤 몸 · 카메라 · 렌더가 자리 잡을 때까지 -->
-	<WaitUntil watch="Shooter.BodySpeed" target="Player" atMost="0.01" timeoutSeconds="2"/>
+	<WaitUntil watch="Shooter.BodySpeed" target="Player" atMost="0.01" timeout="2"/>
 	<Screenshot file="cctvmonitor.ppm"/>
 	<ExpectImage file="cctvmonitor.ppm" golden="cctvmonitor"/>
 	<Pass/>

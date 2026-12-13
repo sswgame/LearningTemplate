@@ -50,10 +50,10 @@ namespace sw
         ServiceTTLConfig _closedSessionTTL{};
         /** @brief 신청이 답을 기다리는 시간입니다. 지나면 거래가 닫힌다. */
         PROPERTY( Required, Min = 1000, Max = 600000, Units = ms )
-        Duration _inviteTimeoutMs{};
+        Duration _inviteTimeout{};
         /** @brief 수락한 거래가 움직임 없이 열려 있을 수 있는 시간입니다. 지나면 거래가 닫힌다. */
         PROPERTY( Required, Min = 1000, Max = 3600000, Units = ms )
-        Duration _idleTimeoutMs{};
+        Duration _idleTimeout{};
     };
 
     namespace
@@ -112,8 +112,8 @@ namespace sw
                 }
                 _policy._listTradableKind                  = std::move( kitConfig._listTradableKind );
                 _policy._maxLegsPerSide                    = kitConfig._maxLegsPerSide;
-                _serviceSettings._inviteTimeout            = kitConfig._inviteTimeoutMs;
-                _serviceSettings._idleTimeout              = kitConfig._idleTimeoutMs;
+                _serviceSettings._inviteTimeout            = kitConfig._inviteTimeout;
+                _serviceSettings._idleTimeout              = kitConfig._idleTimeout;
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;

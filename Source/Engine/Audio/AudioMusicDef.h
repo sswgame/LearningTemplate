@@ -97,9 +97,9 @@ namespace sw
         PROPERTY( Tooltip = "Clip played on the switch point (one shot)" )
         AssetRef<AudioPlayableAsset> _stinger;
         PROPERTY( Min = 0.0, Tooltip = "Fade out of the old segment from the switch point", Units = s )
-        Duration _fadeOutSeconds{};
+        Duration _fadeOut{};
         PROPERTY( Min = 0.0, Tooltip = "Fade in of the new segment from the switch point", Units = s )
-        Duration _fadeInSeconds{};
+        Duration _fadeIn{};
         PROPERTY( Tooltip = "Switch point" )
         AudioMusicSync _sync{ AudioMusicSync::NextBar };
     };
@@ -110,7 +110,7 @@ namespace sw
     /**
      * @brief 적응형 음악 하나입니다.
      * @code
-     *     <AudioMusicDef _bus="music" _tempo="120" _beatsPerBar="4" _startSegment="Explore" _layerFadeSeconds="1.5">
+     *     <AudioMusicDef _bus="music" _tempo="120" _beatsPerBar="4" _startSegment="Explore" _layerFade="1.5">
      *         <_listSegment>
      *             <AudioMusicSegmentDef _name="Explore" _bars="8">
      *                 <_listLayer>
@@ -141,7 +141,7 @@ namespace sw
         PROPERTY( Min = 1.0, Tooltip = "Tempo", Meta = "Units=BPM" )
         float32 _tempo{ 120.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time a parameter-driven layer takes to move between its old and new volume", Units = s )
-        Duration _layerFadeSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _layerFade{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 1, Tooltip = "Beats per bar" )
         uint32 _beatsPerBar{ 4 };
         PROPERTY( Tooltip = "Switch point when no rule matches" )

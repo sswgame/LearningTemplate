@@ -207,7 +207,7 @@ namespace sw
         _token     = SecretText( token ); // 상태 깃발은 위 disconnect 가 잠금 아래에서 내렸다
         _transport = StreamTransportFactory::createPlatformTransport();
         StreamTransportDesc settings;
-        settings._idleTimeoutSeconds = Duration::zero();
+        settings._idleTimeout = Duration::zero();
         if ( _transport == nullptr || _transport->initialize( this, settings ) == false )
         {
             _transport.reset();

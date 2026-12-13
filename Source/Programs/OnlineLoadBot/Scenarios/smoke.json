@@ -23,7 +23,7 @@
             { "_action": "economy_wallet", "_weight": 1 },
             { "_action": "chat_history", "_channel": "world.smoke", "_count": 5, "_weight": 1 }
         ] },
-        { "_action": "trade", "_asset": "cur.gold", "_amount": 1, "_timeoutMs": 15000 },
+        { "_action": "trade", "_asset": "cur.gold", "_amount": 1, "_timeout": 15000 },
         { "_action": "logout" }
     ]
 }

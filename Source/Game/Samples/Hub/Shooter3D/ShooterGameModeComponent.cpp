@@ -124,7 +124,7 @@ namespace sw
 
     ShooterGameModeComponent::ShooterGameModeComponent()
         : MatchGameModeComponent( Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
-        , _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) }
+        , _statusLogInterval{ Duration::fromSeconds( 5 ) }
         , _listBox{}
         , _listFloor{}
         , _floorStepStartSeconds{ 0.0 }
@@ -170,7 +170,7 @@ namespace sw
         if ( _bReplica == SW_FALSE )
         {
             startPacing();
-            startStatusLog( _statusLogIntervalSeconds ); // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
+            startStatusLog( _statusLogInterval ); // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
         }
         _killCount = 0;
         _listPlayerView.clear(); // 앞 판의 보기다 — 복원한 상태가 채우거나 `onGameStarted` 가 지금 자리로 채운다
@@ -690,7 +690,7 @@ namespace sw
         _listPendingReplica.clear();
         for ( const EffectRequest& effect : _listPendingEffect )
         {
-            spawnEffect( effect._position, effect._size, effect._color, effect._lifetimeSeconds );
+            spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
         }
         _listPendingEffect.clear();
         // 어긋났으면 폰은 자동 플레이가 맡는 플레이어 폰이다(`findAutoPlayPawn` 이 네트 서버의 폰을 뺐다).

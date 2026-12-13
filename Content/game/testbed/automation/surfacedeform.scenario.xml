@@ -10,7 +10,7 @@
 -->
 <Scenario name="game.testbed.surfacedeform" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/surfaceinteraction.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08" timeoutFrames="60"/> <!-- 붙잡은 도장이 깔때기를 팠다 -->
 	<Expect watch="Surface.DeformHeld" equals="1"/>
 	<Expect watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08"/>

@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.perception" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/guarddemo.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 등 뒤 · 같은 팀 -->
 	<AdvanceSimulation frames="10"/> <!-- 감각이 여러 번 돌아도 보지 못한다(일어나지 않음 — 시간이 내용) -->
@@ -27,7 +27,7 @@
 	<Expect watch="Object.Property" target="Guard" key="GuardDemoComponent._rememberedCount" equals="1"/>
 	<AdvanceSimulation frames="60"/> <!-- 1 초 — 기억 시간(2 초) 안이라 아직 남는다 -->
 	<Expect watch="Object.Property" target="Guard" key="GuardDemoComponent._rememberedCount" equals="1"/>
-	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._rememberedCount" equals="0" timeoutSeconds="3"/>
+	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._rememberedCount" equals="0" timeout="3"/>
 
 	<!-- ④ 소리는 벽을 넘는다 -->
 	<DevCommand line="noise.report Runner 15"/>
@@ -43,6 +43,6 @@
 	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._seenTarget" is="Runner" timeoutFrames="10"/>
 	<DevCommand line="object.destroy Runner"/>
 	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._seenTarget" is="" timeoutFrames="10"/>
-	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._rememberedCount" equals="0" timeoutSeconds="4"/>
+	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._rememberedCount" equals="0" timeout="4"/>
 	<Pass/>
 </Scenario>

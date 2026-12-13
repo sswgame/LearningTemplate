@@ -14,7 +14,7 @@
 	<Variable name="gv_debugHUDWatchSection" value="physics"/>
 	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>
 	<!-- 사진 분리 — 시간을 멈춰 두 장이 같은 그림이게 하고 HUD 를 켠 장과 끈 장을 찍는다(판정은 끝의 ExpectImagesDiffer) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="hud on"/>
 	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="1" timeoutFrames="60"/>

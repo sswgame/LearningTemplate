@@ -15,7 +15,7 @@
 	<Expect watch="Pawn.Controller" target="ArenaGrunt[0]" is="ArenaGruntAI"/>
 	<Expect watch="Pawn.Controller" target="ArenaPlayer" is="PlayerController"/>
 	<!-- 첫 근접 적이 15 초 안에 닿아 때리고, 그때까지 쫓기 → 때리기를 이 순서로 거친다. -->
-	<WaitUntil watch="AI.State" target="ArenaGruntAI[0]" is="Strike" timeoutSeconds="15"/>
+	<WaitUntil watch="AI.State" target="ArenaGruntAI[0]" is="Strike" timeout="15"/>
 	<ExpectVisited watch="AI.State" target="ArenaGruntAI[0]" sequence="Chase, Strike"/>
 	<ExpectVisited watch="AI.State" target="ArenaGruntAI[1]" sequence="Chase"/>
 	<Record watch="AI.State" target="ArenaGruntAI[0]"/>

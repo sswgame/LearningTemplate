@@ -16,10 +16,10 @@
 	<AdvanceSimulation frames="24"/>
 	<Screenshot file="draw.ppm"/>
 	<!-- 놓은 뒤 — 투사체가 스폰됐다. -->
-	<WaitUntil watch="Object.Exists" target="ArrowProjectile" equals="1" timeoutSeconds="1"/>
+	<WaitUntil watch="Object.Exists" target="ArrowProjectile" equals="1" timeout="1"/>
 	<Screenshot file="release.ppm"/>
 	<!-- 앵커 클립(1.07 초)이 끝나면 세션이 끝나고 시스템이 거둔다 — 감시 값은 세션이 없을 때의 Idle(0)이다. -->
-	<WaitUntil watch="PairedAnimation.SessionState" target="Archer" is="Idle" timeoutSeconds="0.5"/>
+	<WaitUntil watch="PairedAnimation.SessionState" target="Archer" is="Idle" timeout="0.5"/>
 	<ExpectImage file="draw.ppm" golden="draw"/>
 	<ExpectImage file="release.ppm" golden="release"/>
 	<Pass/>

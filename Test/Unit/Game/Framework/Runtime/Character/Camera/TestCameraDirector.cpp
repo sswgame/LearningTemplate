@@ -57,16 +57,16 @@ namespace CameraDirectorTestUtil
 {
     /** @brief 블렌드로 넘어가는 프리셋 둘(기본 블렌드 0.5 초) — 엔진 예시 카탈로그(`engine/cameras/default.cameras.xml`)에서 옮겼다. */
     constexpr const utf8* kCatalogXML = R"(<CameraPresetCatalog>
-    <DefaultBlend curve="SmoothStep" durationSeconds="0.5"/>
+    <DefaultBlend curve="SmoothStep" duration="0.5"/>
     <Preset id="orbit">
         <View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/>
         <Lens fieldOfViewY="45.000104" nearPlane="0.1" farPlane="500"/>
-        <Damping positionTimeSeconds="0.2" orientationTimeSeconds="0.1"/>
+        <Damping positionTime="0.2" orientationTime="0.1"/>
     </Preset>
     <Preset id="follow">
         <View mode="Follow" pitch="15.000035" yaw="0" distance="6" offset="0,1.6,0"/>
         <Lens fieldOfViewY="60.00014" nearPlane="0.1" farPlane="500"/>
-        <Damping positionTimeSeconds="0.25" orientationTimeSeconds="0.15"/>
+        <Damping positionTime="0.25" orientationTime="0.15"/>
     </Preset>
 </CameraPresetCatalog>)";
     constexpr float32     kStep       = 1.0f / 60.0f;
@@ -128,11 +128,11 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="bare">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
-        <Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.3"/>
+        <Collision radius="0.25" minDistance="0.4" recoverTime="0.3"/>
     </Preset>
     <Preset id="layered">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
-        <Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.3" layers="Default,Static"/>
+        <Collision radius="0.25" minDistance="0.4" recoverTime="0.3" layers="Default,Static"/>
     </Preset>
 </CameraPresetCatalog>)",
                                                    "test.cameras.xml" ) );
@@ -141,7 +141,7 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="layered">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
-        <Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.3" layers="Default,Static"/>
+        <Collision radius="0.25" minDistance="0.4" recoverTime="0.3" layers="Default,Static"/>
     </Preset>
 </CameraPresetCatalog>)",
                                                    "test.cameras.xml" ) );
@@ -183,7 +183,7 @@ namespace CameraDirectorTestUtil
 {
     /** @brief 선택 프리셋 둘과 조준 · 실내 상황(실내가 우선순위가 높고 `*` 줄을 가진다)입니다. */
     constexpr const utf8* kContextCatalogXML = R"(<CameraPresetCatalog>
-    <DefaultBlend curve="SmoothStep" durationSeconds="0.5"/>
+    <DefaultBlend curve="SmoothStep" duration="0.5"/>
     <Context name="Aim" priority="10" action="Aim">
         <Map from="orbit" to="orbit_aim"/>
     </Context>
@@ -271,9 +271,9 @@ SW_TEST_CASE( CameraDirectorTest, TeleportedTargetIsNotMotion )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::kCatalogXML, "test.cameras.xml" ) );
     const CameraPresetDef* pFollow = catalog.find( hashed_string( "follow" ) );
     SW_REQUIRE_NOT_NULL( pFollow );
-    CameraPresetDef def                     = *pFollow;
-    def._framing._lookAheadTimeSeconds      = Duration::fromSeconds( 0.5 );
-    def._framing._lookAheadSmoothingSeconds = Duration::zero();
+    CameraPresetDef def              = *pFollow;
+    def._framing._lookAheadTime      = Duration::fromSeconds( 0.5 );
+    def._framing._lookAheadSmoothing = Duration::zero();
     BlendCurveDef cut;
     cut._curve = BlendCurve::Cut;
     const CameraTarget start{};

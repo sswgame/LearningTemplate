@@ -72,12 +72,12 @@ namespace sw
                     outEndpoint._bTLS = bOn ? SW_TRUE : SW_FALSE;
                     return {};
                 }
-                if ( name == "timeoutMs" )
+                if ( name == "timeout" )
                 {
                     int64      timeoutMs = 0;
                     const bool bRead     = StringUtil::parseInt64( value, timeoutMs ) && timeoutMs > 0 && Duration::fromKeyUnit( timeoutMs, constant::time::kNanosecondsPerMillisecond, outEndpoint._timeout );
                     if ( bRead == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: timeoutMs must be a positive integer that fits int64 nanoseconds" } );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: timeout must be a positive integer that fits int64 nanoseconds" } );
                     return {};
                 }
                 return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: unknown argument", name } );
@@ -149,7 +149,7 @@ namespace sw
     {
         const bool bDelayLink = linkDelay > Duration::zero();
         if ( bDelayLink && build::kShipping )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelayMs is a development setting; shipping builds need 0", driverName } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelay is a development setting; shipping builds need 0", driverName } );
         if ( driverName == OnlineServerStoreDesc::kMemoryDriverName )
             return unique_ptr<ICacheStore>( make_unique<MemoryCacheStore>( &_memoryDatabase ) );
         if ( driverName != CacheEndpoint::kRESPDriverName )
@@ -180,7 +180,7 @@ namespace sw
         StreamTransportDesc transportSettings;
         transportSettings._ioThreadCount       = 1;
         transportSettings._maxConnections      = 4;
-        transportSettings._idleTimeoutSeconds  = Duration::zero(); // 캐시 연결은 조용해도 유지한다. 구독 연결이 그렇다
+        transportSettings._idleTimeout         = Duration::zero(); // 캐시 연결은 조용해도 유지한다. 구독 연결이 그렇다
         unique_ptr<RESPCacheStore> store       = make_unique<RESPCacheStore>( CacheStoreFactoryInternal::getRESPClock() );
         const expected<void>       initialized = store->initialize( std::move( transport ), transportSettings, settings, std::move( tlsContext ) );
         settings._password.secureZero(); // 다시 이을 때 쓰는 사본은 저장소가 지닌다

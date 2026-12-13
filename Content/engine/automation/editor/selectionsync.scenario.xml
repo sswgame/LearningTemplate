@@ -16,7 +16,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close prefab_editor"/>
 	<Variable name="gv_editorWatchPanel" value="prefab_window"/>

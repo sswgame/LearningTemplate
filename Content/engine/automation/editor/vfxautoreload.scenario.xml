@@ -20,7 +20,7 @@
 	<ExpectLog id="VFXPreview.Playing" contains="'scratch/vfxautoreload/autoreload.vfx.xml' (2 emitters)" count="1"/>
 	<Expect watch="Editor.VFXPreviewAutoReloadCount" equals="0"/>
 	<DevCommand line="asset.overwriteScratch scratch/vfxautoreload/autoreload_edited.vfx.xml scratch/vfxautoreload/autoreload.vfx.xml"/>
-	<WaitUntil watch="Editor.VFXPreviewAutoReloadCount" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Editor.VFXPreviewAutoReloadCount" equals="1" timeoutWall="30"/>
 	<EditorWaitStable/>
 	<ExpectLog id="VFXPreview.Playing" contains="'scratch/vfxautoreload/autoreload.vfx.xml' (1 emitters)" count="1"/>
 	<CaptureEditorUI file="vfxautoreload/panel.png"/>

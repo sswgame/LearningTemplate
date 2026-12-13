@@ -85,7 +85,7 @@ namespace sw
         else
             (void)unregisterSubTick( kDistanceSubTickID );
         // 대기는 늘 두고 0 이면 바로 돌아간다 — 발동(겹침 콜백 · 틱 뒤 일)마다 틱을 붙이고 떼지 않는다.
-        if ( _cooldownSeconds > Duration::zero() )
+        if ( _cooldown > Duration::zero() )
             (void)registerSubTick( TickGroup::DuringPhysics, kCooldownSubTickID, TickPhase::Normal );
         else
             (void)unregisterSubTick( kCooldownSubTickID );
@@ -162,7 +162,7 @@ namespace sw
 
     void TriggerComponent::setCooldown( Duration seconds )
     {
-        _cooldownSeconds = seconds > Duration::zero() ? seconds : Duration::zero();
+        _cooldown = seconds > Duration::zero() ? seconds : Duration::zero();
         if ( hasBegunPlay() )
             refreshSubTicks(); // 시작 전이면 `onBeginPlay` 가 둔다
     }
@@ -240,7 +240,7 @@ namespace sw
             _bActivatorInside = false; // 컴포넌트를 끄고 켜도 위와 같다
             markAppeared();
         }
-        const bool bSubTickProperty = propertyName == hashed_string( "_radius" ) || propertyName == hashed_string( "_cooldownSeconds" );
+        const bool bSubTickProperty = propertyName == hashed_string( "_radius" ) || propertyName == hashed_string( "_cooldown" );
         if ( bSubTickProperty && hasBegunPlay() )
             refreshSubTicks();
         if ( propertyName == hashed_string( "_onEnter" ) )
@@ -275,7 +275,7 @@ namespace sw
         if ( onVolumeActivated( *pActivator ) == false || runEnterActions( *pActivator ) == false )
             return false;
         ++_fireCount;
-        _cooldownLeft = _cooldownSeconds.toSecondsFloat32();
+        _cooldownLeft = _cooldown.toSecondsFloat32();
         if ( pFlags != nullptr )
             (void)pFlags->addFlag( _progressFlag, 1 );
         return true;

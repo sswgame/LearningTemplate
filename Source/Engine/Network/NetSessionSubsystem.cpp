@@ -112,7 +112,7 @@ namespace sw
                 settings._sendLowWatermarkBytes  = settings._maxQueuedSendBytes / 2;
                 // 서버만 쓴다(받은 연결에만 잰다). 클라이언트 인자는 0 이다.
                 settings._maxConnectionsPerRemote = params._maxStreamConnectionsPerRemote;
-                settings._handshakeTimeoutSeconds = params._streamHandshakeTimeout;
+                settings._handshakeTimeout        = params._streamHandshakeTimeout;
                 return settings;
             }
             /** @brief 서버가 @p port 에 여는 스트림 전송입니다 — 브라우저(WebSocket)와 원시 TCP 를 함께 받고, 프록시 뒤면 PROXY v2 머리를 먼저 읽는다(서비스 리슨과 같은 겹). 열지 못하면 nullptr 입니다. */
@@ -324,7 +324,7 @@ namespace sw
         }
         outParams._streamListenPort                     = static_cast<uint16>( config._gameStreamPort );
         outParams._maxStreamConnectionsPerRemote        = config._maxGameStreamConnectionsPerRemote;
-        outParams._streamHandshakeTimeout               = config._gameStreamHandshakeTimeoutSeconds;
+        outParams._streamHandshakeTimeout               = config._gameStreamHandshakeTimeout;
         const expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( config._listGameStreamTrustedProxy );
         if ( listTrustedProxy.has_value() == false )
         {

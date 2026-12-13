@@ -125,7 +125,7 @@ namespace sw
             return first._time + ( beat - first._beat ) * first._secondsPerBeat;
         }
         const RhythmTimingPoint& point = _listTimingPoint[pointCount - 1];
-        return point._time + point._stopSeconds.toSecondsFloat32() + ( beat - point._beat ) * point._secondsPerBeat; // 박 축 시각이 float 초다
+        return point._time + point._stop.toSecondsFloat32() + ( beat - point._beat ) * point._secondsPerBeat; // 박 축 시각이 float 초다
     }
 
     float32 RhythmChart::convertSecondsToBeat( float32 seconds ) const
@@ -138,9 +138,9 @@ namespace sw
         }
         const RhythmTimingPoint& point        = _listTimingPoint[pointCount - 1];
         const float32            localSeconds = seconds - point._time;
-        if ( localSeconds <= point._stopSeconds.toSecondsFloat32() )
+        if ( localSeconds <= point._stop.toSecondsFloat32() )
             return point._beat;
-        return point._beat + ( localSeconds - point._stopSeconds.toSecondsFloat32() ) / point._secondsPerBeat;
+        return point._beat + ( localSeconds - point._stop.toSecondsFloat32() ) / point._secondsPerBeat;
     }
 
     float32 RhythmChart::findBpmAt( float32 beat ) const
@@ -291,7 +291,7 @@ namespace sw
             }
             while ( stopIndex < listSortedStop.size() && listSortedStop[stopIndex]._beat <= point._beat )
             {
-                point._stopSeconds += Duration::fromSeconds( listSortedStop[stopIndex]._seconds );
+                point._stop += Duration::fromSeconds( listSortedStop[stopIndex]._seconds );
                 ++stopIndex;
             }
             point._secondsPerBeat = 60.0f / bpm;
@@ -306,7 +306,7 @@ namespace sw
 
             RhythmTimingPoint next;
             next._beat = nextBeat;
-            next._time = point._time + point._stopSeconds.toSecondsFloat32() + ( nextBeat - point._beat ) * point._secondsPerBeat;
+            next._time = point._time + point._stop.toSecondsFloat32() + ( nextBeat - point._beat ) * point._secondsPerBeat;
             _listTimingPoint.push_back( next );
         }
     }

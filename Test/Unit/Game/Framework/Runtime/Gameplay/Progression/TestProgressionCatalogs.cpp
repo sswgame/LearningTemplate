@@ -89,21 +89,21 @@ SW_TEST_CASE( ProgressionCatalogsTest, WeatherReadsDurationsAndRejectsOrder )
     WeatherCatalog catalog;
     SW_EXPECT_LOG( "WeatherState.WeatherDurationOrder" );
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="5">
-        <Weather id="Rain" weight="2" minDurationSeconds="60" maxDurationSeconds="120" seasons="Spring:3,Summer"/>
-        <Weather id="Bad" minDurationSeconds="300" maxDurationSeconds="100"/>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="5">
+        <Weather id="Rain" weight="2" minDuration="60" maxDuration="120" seasons="Spring:3,Summer"/>
+        <Weather id="Bad" minDuration="300" maxDuration="100"/>
     </WeatherCatalog>)",
                                                    "weather" ) );
     SW_EXPECT_TRUE( catalog.find( hashed_string( "Rain" ) ) == nullptr );
 
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="5">
-        <Weather id="Rain" weight="2" minDurationSeconds="60" maxDurationSeconds="120" seasons="Spring:3,Summer"/>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="5">
+        <Weather id="Rain" weight="2" minDuration="60" maxDuration="120" seasons="Spring:3,Summer"/>
     </WeatherCatalog>)",
                                                    "weather" ) );
     SW_EXPECT_TRUE( catalog.getTransitionSeconds() == Duration::fromSeconds( 5 ) );
     const WeatherDef* pRain = catalog.find( hashed_string( "Rain" ) );
     SW_REQUIRE_NOT_NULL( pRain );
-    SW_EXPECT_TRUE( pRain->_minDurationSeconds == Duration::fromSeconds( 60 ) );
+    SW_EXPECT_TRUE( pRain->_minDuration == Duration::fromSeconds( 60 ) );
     SW_EXPECT_EQUAL( size_t( 2 ), pRain->_listSeasonWeight.size() );
 }
 

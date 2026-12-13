@@ -10,33 +10,33 @@
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Mods.ActiveCount" equals="0"/>
-	<ActionAxis name="Move" x="1" holdSeconds="3.3333"/>
-	<WaitUntil watch="Adventure.PlayerX" near="20" tolerance="0.05" timeoutSeconds="4.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
-	<ActionAxis name="Move" y="1" holdSeconds="0.6667"/>
-	<WaitUntil watch="Adventure.PlayerZ" near="4" tolerance="0.05" timeoutSeconds="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" x="1" holdTime="3.3333"/>
+	<WaitUntil watch="Adventure.PlayerX" near="20" tolerance="0.05" timeout="4.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" y="1" holdTime="0.6667"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="4" tolerance="0.05" timeout="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Action name="Velmora.Use"/>
 	<WaitUntil watch="Session.Flag" key="velmora.beacon.fernwood" atLeast="1" timeoutFrames="10"/> <!-- 봉화가 켜졌다 -->
 	<ExpectLog id="Adventure.BeaconLit" count="1"/>
-	<ActionAxis name="Move" y="-1" holdSeconds="0.6667"/>
-	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeoutSeconds="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
-	<ActionAxis name="Move" x="1" holdSeconds="1.75"/>
-	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeoutSeconds="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" y="-1" holdTime="0.6667"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeout="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" x="1" holdTime="1.75"/>
+	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeout="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Velmora.Phase" is="Hall"/>
 	<Expect watch="Adventure.PlayerX" near="30.5" tolerance="0.2"/>
 	<Action name="Velmora.Attack"/>
-	<WaitUntil watch="Velmora.AttackReady" equals="1" timeoutSeconds="1"/> <!-- 공격 쿨다운이 끝났다 -->
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Velmora.Phase" is="Boss" timeoutFrames="180"/>
 	<Action name="Velmora.Attack"/>
-	<WaitUntil watch="Velmora.AttackReady" equals="1" timeoutSeconds="1"/> <!-- 공격 쿨다운이 끝났다 -->
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
 	<Action name="Velmora.Attack"/>
-	<WaitUntil watch="Velmora.AttackReady" equals="1" timeoutSeconds="1"/> <!-- 공격 쿨다운이 끝났다 -->
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
 	<Action name="Velmora.Attack"/>
-	<WaitUntil watch="Velmora.AttackReady" equals="1" timeoutSeconds="1"/> <!-- 공격 쿨다운이 끝났다 -->
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Quest.Status" target="ember_oath" is="Completed" timeoutFrames="60"/>
 	<Expect watch="Session.Money" equals="50"/>
 	<DevCommand line="game.save velmora/carry"/>
-	<WaitUntil watch="Save.Written" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<Pass/>
 </Scenario>

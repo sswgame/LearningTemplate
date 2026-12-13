@@ -43,19 +43,19 @@ namespace sw
     {
         const WesternSurvivalDef& survival = catalog.getSurvival();
         RegenGaugeRules           healthSettings;
-        healthSettings._max               = survival._health;
-        healthSettings._regenRate         = survival._healthRegen;
-        healthSettings._regenDelaySeconds = survival._healthRegenDelaySeconds;
+        healthSettings._max        = survival._health;
+        healthSettings._regenRate  = survival._healthRegen;
+        healthSettings._regenDelay = survival._healthRegenDelay;
         RegenGaugeRules staminaSettings;
-        staminaSettings._max               = survival._stamina;
-        staminaSettings._regenRate         = survival._staminaRegen;
-        staminaSettings._regenDelaySeconds = survival._staminaRegenDelaySeconds;
-        staminaSettings._exhaustThreshold  = survival._stamina * survival._exhaustRatio;
+        staminaSettings._max              = survival._stamina;
+        staminaSettings._regenRate        = survival._staminaRegen;
+        staminaSettings._regenDelay       = survival._staminaRegenDelay;
+        staminaSettings._exhaustThreshold = survival._stamina * survival._exhaustRatio;
         RegenGaugeRules deadEyeSettings;
-        deadEyeSettings._max               = survival._deadEye;
-        deadEyeSettings._regenRate         = survival._deadEyeRegen;
-        deadEyeSettings._regenDelaySeconds = survival._deadEyeRegenDelaySeconds;
-        deadEyeSettings._drainPerSecond    = survival._deadEyeDrain;
+        deadEyeSettings._max            = survival._deadEye;
+        deadEyeSettings._regenRate      = survival._deadEyeRegen;
+        deadEyeSettings._regenDelay     = survival._deadEyeRegenDelay;
+        deadEyeSettings._drainPerSecond = survival._deadEyeDrain;
         // 따로 만들어 셋 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
         RegenGauge health;
         RegenGauge stamina;

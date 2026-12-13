@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.packedlevel" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/datalayer.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="scene.sublevel add Props game/testbed/maps/packedlevel_props.scene.xml 0 0 4"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Object.Exists" target="Props/Lamp" equals="1"/>

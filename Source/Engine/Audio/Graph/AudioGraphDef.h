@@ -9,11 +9,11 @@
  *            목록(`_listParameter`)이며 종류마다 받는 이름 · 범위 · 기본값은 코드의 종류 표(`AudioGraphRegistry`)에 있다. 모르는 이름 · 고리 · 없는 노드는 읽기 오류다.
  *          - 파라미터 갱신 경로. 값 하나에 게임 파라미터(`_parameter`)와 곡선(`_listPoint`)을 달면 엔진이 블록(5.3 ms)마다 그 에미터에서 본 파라미터 값을 곡선으로 바꿔
  *            넣는다(`AudioEngine::updateVoiceTargets`). 이벤트의 RTPC 곡선과 같은 모양이고, 늦음은 한 블록 안이다. 엔진이 모르는 파라미터를 읽는 그래프는 시작할 때 오류로 멈춘다.
- *          - 길이. `_durationSeconds` 가 소리 하나의 길이(필수)이고 엔벨로프의 릴리스가 그 끝에 맞춰진다. 반복 이벤트는 끝에서 그래프를 처음부터 다시 시작한다.
+ *          - 길이. `_duration` 가 소리 하나의 길이(필수)이고 엔벨로프의 릴리스가 그 끝에 맞춰진다. 반복 이벤트는 끝에서 그래프를 처음부터 다시 시작한다.
  *          - 에디터 편집. 소리 그래프 창(`AudioGraphPanel`)이 이 형식 위에서 캔버스(노드 · 연결)와 속성 그리드를 함께 고친다. 캔버스 위치는
  *            `_editorPosition` 에 실리고 소리는 읽지 않는다(MetaSounds 도 편집기 좌표를 에셋에 둔다).
  * @code
- *     <AudioGraphDef _output="Amp" _durationSeconds="3">
+ *     <AudioGraphDef _output="Amp" _duration="3">
  *         <_listNode>
  *             <AudioGraphNodeDef _name="Grains" _type="Granular" _clip="game/x/sounds/rain_loop.ogg">
  *                 <_listParameter>
@@ -141,7 +141,7 @@ namespace sw
         PROPERTY( Tooltip = "Node whose signal is the sound (mono)" )
         hashed_string _output{};
         PROPERTY( Min = 0.0, Tooltip = "Length of one sound; envelopes release at its end and looping events restart the graph", Units = s )
-        Duration _durationSeconds{};
+        Duration _duration{};
         /** @brief 그래프 에디터의 주석 상자입니다(소리는 읽지 않는 배치 데이터 — `_editorPosition` 과 같다). */
         PROPERTY( Tooltip = "Comment boxes of the graph editor; the sound does not read them" )
         vector<GraphCommentBox> _listComment{};

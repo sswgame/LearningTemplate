@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.worldorigin" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/datalayer.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.WorldOriginX" equals="0"/>
 	<Expect watch="Object.X" target="HouseLeft" equals="-3"/>
 
@@ -33,13 +33,13 @@
 	<!-- ③ 저장 → 원점을 되돌림 → 불러오기 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save empty/worldorigin"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<DevCommand line="world.origin 0 0"/>
 	<Expect watch="Object.X" target="HouseLeft" equals="-3"/>
 	<Expect watch="Object.X" target="Shop/Box" equals="0"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load empty/worldorigin"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Scene.WorldOriginX" equals="100"/>
 	<Expect watch="Scene.WorldOriginZ" equals="40"/>

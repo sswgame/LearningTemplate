@@ -23,7 +23,7 @@ namespace
                                         "    <Cue tag=\"AbilityPresentation.Hit.Fire\"/>\n"
                                         "  </AbilityEffect>\n"
                                         "  <AbilityEffect id=\"GE_Cost\" durationPolicy=\"Instant\"/>\n"
-                                        "  <AbilityEffect id=\"GE_Cooldown\" durationPolicy=\"HasDuration\" durationSeconds=\"1\"/>\n"
+                                        "  <AbilityEffect id=\"GE_Cooldown\" durationPolicy=\"HasDuration\" duration=\"1\"/>\n"
                                         "  <Ability id=\"GA_Bolt\" class=\"Projectile\" cost=\"GE_Cost\" cooldown=\"GE_Cooldown\">\n"
                                         "    <Param name=\"damageEffect\" text=\"GE_Damage\"/>\n"
                                         "    <Param name=\"projectile\" text=\"arena_bolt\"/>\n"

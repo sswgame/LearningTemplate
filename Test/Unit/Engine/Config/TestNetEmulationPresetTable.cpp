@@ -26,7 +26,7 @@ SW_TEST_CASE( NetEmulationPresetTableTest, ShippedTableMakesConditionsByName )
     SW_REQUIRE_NOT_NULL( pLTE );
     NetEmulationConditions conditions;
     SW_REQUIRE_TRUE( table.tryGetConditions( "lte", conditions ) );
-    SW_EXPECT_NEAR( pLTE->_latencyMs.toSeconds(), conditions._latency.toSeconds(), 1.0e-9 );
+    SW_EXPECT_NEAR( pLTE->_latency.toSeconds(), conditions._latency.toSeconds(), 1.0e-9 );
     SW_EXPECT_NEAR( pLTE->_lossPercent / 100.0f, conditions._lossRate, 1.0e-6 );
     SW_EXPECT_EQUAL( pLTE->_bandwidthKilobytesPerSecond * static_cast<int32>( constant::memory::kBytesPerKilobyte ), conditions._bandwidthBytesPerSecond );
 
@@ -55,16 +55,16 @@ namespace
 
     const BrokenPresetTable kArrBrokenPresetTable[] = {
         {                                   "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _pingMs=\"5\"/></_listPreset></NetEmulationPresetTable>",
-         "Serialization.OrphanValue"                                                                                                                                                                               },
+         "Serialization.OrphanValue"                                                                                                                                                                                        },
         {                            "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _lossPercent=\"150\"/></_listPreset></NetEmulationPresetTable>",
-         "Serialization.ValueOutOfRange"                                                                                                                                                                           },
+         "Serialization.ValueOutOfRange"                                                                                                                                                                                    },
         {"<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\"/><NetEmulationPresetDef _name=\"A\" _label=\"B\"/></_listPreset></NetEmulationPresetTable>",
-         "Net.PresetDuplicate"                                                                                                                                                                                     },
-        {                                                                                                  "<NetEmulationPresetTable><_listPreset></_listPreset></NetEmulationPresetTable>", "Net.PresetTableEmpty"},
+         "Net.PresetDuplicate"                                                                                                                                                                                              },
+        {                                                                                                  "<NetEmulationPresetTable><_listPreset></_listPreset></NetEmulationPresetTable>",          "Net.PresetTableEmpty"},
         // 대역폭 × 1024 가 int32 를 넘는 값(2,097,152 KB/s 부터) · 연결 시한을 넘는 지연은 범위 밖이다
-        {"<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _bandwidthKilobytesPerSecond=\"2097152\"/></_listPreset></NetEmulationPresetTable>",
-         "Serialization.ValueOutOfRange"},
-        {"<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _latencyMs=\"60000\"/></_listPreset></NetEmulationPresetTable>", "Serialization.ValueOutOfRange"},
+        {        "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _bandwidthKilobytesPerSecond=\"2097152\"/></_listPreset></NetEmulationPresetTable>",
+         "Serialization.ValueOutOfRange"                                                                                                                                                                                    },
+        {                              "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _latency=\"60000\"/></_listPreset></NetEmulationPresetTable>", "Serialization.ValueOutOfRange"},
     };
 } // namespace
 

@@ -9,7 +9,7 @@
 	<Launch variable="gv_firstScene" value="game/testbed/maps/reflectionprobe.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/> <!-- 비교할 두 사진을 같은 누적 출발점(지터 위상)에서 찍는다 -->
 	<Screenshot file="probe_off.ppm"/>
 	<DevCommand line="scene.layer Probe on"/>

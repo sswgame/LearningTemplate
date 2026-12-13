@@ -10,28 +10,28 @@
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>
 	<Store watch="Scene.ObjectCount" as="savedCount"/>
 	<DevCommand line="game.save savetravel/a"/>
-	<WaitUntil watch="Save.Written" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 
 	<!-- 다른 씬에서 불러온다 — 그 씬 위에 섞지 않고 A 로 옮긴 뒤 적용한다 -->
 	<LoadScene path="guid:18182025ed2be61069d33dff8765efc9" timeoutFrames="600"/>
 	<DevCommand line="game.load savetravel/a"/>
-	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<Expect watch="Scene.ObjectCount" sameAs="savedCount"/>
-	<WaitUntil watch="Save.Blocked" equals="0" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Save.Blocked" equals="0" timeoutWall="30"/>
 
 	<!-- 교체에서 진 복원: 일부만 선 씬을 쓰지 않는다(막기) → 씬을 다시 열면 풀린다 -->
 	<Store watch="Save.Written" as="writtenBeforeBroken"/>
 	<Variable name="gv_saveRestoreBreakReplace" value="true"/>
 	<DevCommand line="game.load savetravel/a"/>
 	<!-- 막힘은 깨진 씬을 다시 열 때까지만이라 그 창 안에 저장을 넣는 단계는 다시 열기 속도와 경쟁한다(Release vk · gl 에서 졌다) — 막힘이 걸린 것은 이 대기가, 막힌 저장 거절은 captureSnapshot 의 한 갈래가 본다. -->
-	<WaitUntil watch="Save.Blocked" equals="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Blocked" equals="1" timeoutWall="10"/>
 	<Variable name="gv_saveRestoreBreakReplace" value="false"/>
 	<ExpectLog id="SaveGameSubsystem.RestoreBrokeScene" count="1"/>
-	<WaitUntil watch="Save.Blocked" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Blocked" equals="0" timeoutWall="60"/>
 	<ExpectLog id="SaveGameSubsystem.BrokenSceneReopened" contains="game/testbed/maps/rendertest3d.scene.xml" count="1"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<DevCommand line="game.save savetravel/b"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBeforeBroken" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBeforeBroken" timeoutWall="10"/>
 	<Pass/>
 </Scenario>

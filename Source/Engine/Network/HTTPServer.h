@@ -5,8 +5,8 @@
  * @details 게임 서비스 통신은 이것을 쓰지 않는다(`Online/Service`). 요청 문법 · 상한은 `HTTPMessageParser` 하나가 보고, 실패는 그 상태 코드(400 · 405 · 413 · 431)로 답한 뒤 닫는다.
  *          처리기를 부르는 스레드는 `HTTPServerDispatch` 로 고른다. 언리얼 `HTTPServer` 모듈(`FHttpServerModule` · `FHttpListener`)도 OAuth 리다이렉트와
  *          원격 제어를 한 서버 모듈로 받고 처리기는 `Tick` 에서 부른다. 운영 탐침만 I/O 스레드에서 답하는 것이 다르다(아래 열거).
- *          연결이 놀면 전송의 `_idleTimeoutSeconds` 가 닫고, 동시 연결은 전송의 `_maxConnections` 가 막는다. 바이트를 조금씩 흘려 idle 시한을 피하는 요청(slowloris)은
- *          요청 마감(`_requestTimeoutMs`, 연결을 받은 때부터 몸 끝까지)을 넘으면 408 로 답하고 닫는다. 언리얼 `FHttpConnection` 이 `ConnectionTimeout` 을 넘은 연결을 Tick 에서 닫고,
+ *          연결이 놀면 전송의 `_idleTimeout` 가 닫고, 동시 연결은 전송의 `_maxConnections` 가 막는다. 바이트를 조금씩 흘려 idle 시한을 피하는 요청(slowloris)은
+ *          요청 마감(`_requestTimeout`, 연결을 받은 때부터 몸 끝까지)을 넘으면 408 로 답하고 닫는다. 언리얼 `FHttpConnection` 이 `ConnectionTimeout` 을 넘은 연결을 Tick 에서 닫고,
  *          nginx 가 `client_header_timeout` · `client_body_timeout` 을 넘으면 408 로 끊는 자리다. 마감은 받을 때와 `update` 에서 주입한 시계로 잰다.
  */
 #pragma once
@@ -49,7 +49,7 @@ namespace sw
         ITLSContext*       _pTLSContext{ nullptr };                         ///< 있으면 HTTPS(빌려 쓴다)
         int32              _maxRequestHeadBytes{ 8 * 1024 };                ///< 요청 줄 + 머리 상한(넘으면 431)
         int32              _maxRequestBodyBytes{ 64 * 1024 };               ///< 몸 상한(넘으면 413). 0 이면 몸을 받지 않는다
-        Duration           _requestTimeoutMs{};                             ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
+        Duration           _requestTimeout{};                               ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
         HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
     };
 } // namespace sw

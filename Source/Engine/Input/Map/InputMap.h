@@ -497,7 +497,7 @@ namespace sw
         /** @brief 바인딩 @p bindIndex 의 발화 규칙을 바꿉니다(에디터용). 액션이나 바인딩이 없으면 false 입니다. */
         [[nodiscard]] bool setBindingTrigger( const hashed_string& action, uint32 bindIndex, ActionTrigger trigger );
         /**
-         * @brief 바인딩 @p bindIndex 의 발화 시간(`ActionBinding::_triggerSeconds`)을 바꿉니다. 0 이하면 맵 전체 값으로 돌아갑니다.
+         * @brief 바인딩 @p bindIndex 의 발화 시간(`ActionBinding::_triggerTime`)을 바꿉니다. 0 이하면 맵 전체 값으로 돌아갑니다.
          * @details 맵 정의의 일부라서 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)에도 같이 적는다. 액션이나 바인딩이 없으면 false 입니다.
          */
         [[nodiscard]] bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time );

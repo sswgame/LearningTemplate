@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Loads Per Frame", Tooltip = "Missing chunks loaded (generated or read back) each frame, nearest to the body first", Min = 1 )
         int32 _chunkLoadsPerFrame{ 0 };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
-        Duration _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) };
+        Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 
         BoundAssetRef<VoxelBlockCatalog> _pCatalog; ///< 게임 기능 Voxel 이 건 블록 카탈로그 — 월드가 빌린다
         PROPERTY( CustomState )

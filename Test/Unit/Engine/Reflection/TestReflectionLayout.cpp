@@ -828,7 +828,7 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSeque
 {
     const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delaySeconds" );
+    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delay" );
     SW_REQUIRE_NOT_NULL( pDelay );
     SW_REQUIRE_NOT_NULL( pDelay->_containerWrapper );
     const sw::ISequenceContainerWrapper* pSequence = pDelay->_containerWrapper->asSequence();
@@ -841,17 +841,17 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSeque
 
     // 래퍼는 둘째 원소를 받지 않는다 — 마지막 값으로 덮어쓰면 "적은 값 둘" 이 조용히 하나가 된다.
     sw::OptionalFieldSubject subject;
-    SW_EXPECT_EQUAL( size_t( 0 ), pSequence->getSize( &subject._delaySeconds ) );
-    SW_EXPECT_TRUE( pSequence->appendElement( &subject._delaySeconds, 0, [&]( void* pElement ) -> bool
+    SW_EXPECT_EQUAL( size_t( 0 ), pSequence->getSize( &subject._delay ) );
+    SW_EXPECT_TRUE( pSequence->appendElement( &subject._delay, 0, [&]( void* pElement ) -> bool
     {
         *static_cast<sw::Duration*>( pElement ) = sw::Duration::fromSeconds( 2 );
         return true;
     } ) );
-    SW_EXPECT_FALSE( pSequence->appendElement( &subject._delaySeconds, 1, [&]( void* ) -> bool
+    SW_EXPECT_FALSE( pSequence->appendElement( &subject._delay, 1, [&]( void* ) -> bool
     { return true; } ) );
-    SW_EXPECT_TRUE( subject._delaySeconds == sw::Duration::fromSeconds( 2 ) );
-    SW_EXPECT_TRUE( pSequence->eraseAt( &subject._delaySeconds, 0 ) );
-    SW_EXPECT_FALSE( subject._delaySeconds.has_value() );
+    SW_EXPECT_TRUE( subject._delay == sw::Duration::fromSeconds( 2 ) );
+    SW_EXPECT_TRUE( pSequence->eraseAt( &subject._delay, 0 ) );
+    SW_EXPECT_FALSE( subject._delay.has_value() );
 }
 
 /**
@@ -864,9 +864,9 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::OptionalFieldSubject listCase[3];
-    listCase[1]._delaySeconds = sw::Duration::zero();
-    listCase[2]._delaySeconds = sw::Duration::fromMilliseconds( 250 );
-    listCase[2]._pick         = sw::TestTrailingCountEnum::Gamma;
+    listCase[1]._delay = sw::Duration::zero();
+    listCase[2]._delay = sw::Duration::fromMilliseconds( 250 );
+    listCase[2]._pick  = sw::TestTrailingCountEnum::Gamma;
     for ( sw::OptionalFieldSubject& subject : listCase )
     {
         subject._after = 42;
@@ -875,24 +875,24 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
     for ( const sw::OptionalFieldSubject& source : listCase )
     {
         const auto isSame = [&source]( const sw::OptionalFieldSubject& subject )
-        { return subject._delaySeconds == source._delaySeconds && subject._pick == source._pick && subject._after == 42; };
+        { return subject._delay == source._delay && subject._pick == source._pick && subject._after == 42; };
         // 읽기 전 값을 채워 둔다 — 없는 칸이 빈 값으로 읽히지 않으면 이 값이 남는다.
         const auto makeDirty = []()
         {
             sw::OptionalFieldSubject dirty;
-            dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
-            dirty._pick         = sw::TestTrailingCountEnum::Alpha;
+            dirty._delay = sw::Duration::fromSeconds( 9 );
+            dirty._pick  = sw::TestTrailingCountEnum::Alpha;
             return dirty;
         };
 
         const sw::string xml = sw::XMLSerializer::serialize( &source, *pType );
-        SW_EXPECT_TRUE_MSG( source._delaySeconds.has_value() == ( xml.find( "_delaySeconds" ) != sw::string::npos ), xml.c_str() ); // 빈 값은 속성을 쓰지 않는다
+        SW_EXPECT_TRUE_MSG( source._delay.has_value() == ( xml.find( "_delay" ) != sw::string::npos ), xml.c_str() ); // 빈 값은 속성을 쓰지 않는다
         sw::OptionalFieldSubject fromXML = makeDirty();
         SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
         SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
 
         const sw::string json = sw::JSONSerializer::serialize( &source, *pType ).value();
-        SW_EXPECT_TRUE_MSG( source._delaySeconds.has_value() == ( json.find( "_delaySeconds" ) != sw::string::npos ), json.c_str() );
+        SW_EXPECT_TRUE_MSG( source._delay.has_value() == ( json.find( "_delay" ) != sw::string::npos ), json.c_str() );
         sw::OptionalFieldSubject fromJSON = makeDirty();
         SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
         SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
@@ -907,9 +907,9 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
         sw::XMLDocument   document;
         const sw::XMLNode root = document.appendRoot( "Row" );
         sw::XMLFields::writeProperties( root, source );
-        const utf8* const pDelayText = root.findAttribute( "delaySeconds" );
-        SW_EXPECT_TRUE( source._delaySeconds.has_value() == ( pDelayText != nullptr ) );
-        if ( source._delaySeconds == sw::Duration::zero() && pDelayText != nullptr )
+        const utf8* const pDelayText = root.findAttribute( "delay" );
+        SW_EXPECT_TRUE( source._delay.has_value() == ( pDelayText != nullptr ) );
+        if ( source._delay == sw::Duration::zero() && pDelayText != nullptr )
             SW_EXPECT_EQUAL( sw::string( "0" ), sw::string( pDelayText ) );
         sw::ValidationContext context( "OptionalFieldSubject" );
         const auto [fromParams, bParamsRead] = sw::XMLFields::readProperties<sw::OptionalFieldSubject>( root, context );
@@ -920,7 +920,7 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
     // 범위(Min = 0)는 적은 원소에 걸린다.
     sw::XMLDocument   negative;
     const sw::XMLNode negativeRoot = negative.appendRoot( "Row" );
-    negativeRoot.appendAttribute( "delaySeconds", "-1" );
+    negativeRoot.appendAttribute( "delay", "-1" );
     sw::ValidationContext negativeContext( "OptionalFieldSubject" );
     SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::OptionalFieldSubject>( negativeRoot, negativeContext )._bValid );
 }
@@ -939,9 +939,9 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
     const auto makeDirty = []()
     {
         sw::OptionalFieldSubject dirty;
-        dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
-        dirty._pick         = sw::TestTrailingCountEnum::Alpha;
-        dirty._after        = 7;
+        dirty._delay = sw::Duration::fromSeconds( 9 );
+        dirty._pick  = sw::TestTrailingCountEnum::Alpha;
+        dirty._after = 7;
         return dirty;
     };
 
@@ -952,19 +952,19 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
     sw::OptionalFieldSubject reread = makeDirty();
     SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &reread, &defaults, typeInfo, context ) );
     SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
-    SW_EXPECT_FALSE( reread._delaySeconds.has_value() );
+    SW_EXPECT_FALSE( reread._delay.has_value() );
     SW_EXPECT_EQUAL( 0, reread._after );
 
     auto [fresh, bFreshRead] = sw::XMLFields::readProperties<sw::OptionalFieldSubject>( root, context );
     SW_REQUIRE_TRUE( bFreshRead );
     SW_EXPECT_TRUE( fresh._pick == sw::TestTrailingCountEnum::Beta );
-    SW_EXPECT_FALSE( fresh._delaySeconds.has_value() );
+    SW_EXPECT_FALSE( fresh._delay.has_value() );
     SW_EXPECT_EQUAL( 0, fresh._after );
 
     sw::OptionalFieldSubject overlay = makeDirty();
     SW_REQUIRE_TRUE( sw::XMLFields::overlayProperties( root, overlay, context ) );
     SW_EXPECT_TRUE( overlay._pick == sw::TestTrailingCountEnum::Beta );
-    SW_EXPECT_TRUE( overlay._delaySeconds == sw::Duration::fromSeconds( 9 ) );
+    SW_EXPECT_TRUE( overlay._delay == sw::Duration::fromSeconds( 9 ) );
     SW_EXPECT_EQUAL( 7, overlay._after );
 
     sw::OptionalFieldSubject handRead = makeDirty();
@@ -984,9 +984,9 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     const auto makeDirty = []()
     {
         sw::OptionalFieldSubject dirty;
-        dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
-        dirty._pick         = sw::TestTrailingCountEnum::Alpha;
-        dirty._after        = 7;
+        dirty._delay = sw::Duration::fromSeconds( 9 );
+        dirty._pick  = sw::TestTrailingCountEnum::Alpha;
+        dirty._after = 7;
         return dirty;
     };
 
@@ -995,7 +995,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     sw::OptionalFieldSubject       reread   = makeDirty();
     SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, &reread, &defaults, typeInfo, "Row" ) );
     SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
-    SW_EXPECT_FALSE( reread._delaySeconds.has_value() );
+    SW_EXPECT_FALSE( reread._delay.has_value() );
     SW_EXPECT_EQUAL( 0, reread._after );
 
     auto [fresh, bFreshRead] = sw::JSONFields::readProperties<sw::OptionalFieldSubject>( root, "Row" );
@@ -1006,7 +1006,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     sw::OptionalFieldSubject overlay = makeDirty();
     SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( root, overlay, "Row" ) );
     SW_EXPECT_TRUE( overlay._pick == sw::TestTrailingCountEnum::Beta );
-    SW_EXPECT_TRUE( overlay._delaySeconds == sw::Duration::fromSeconds( 9 ) );
+    SW_EXPECT_TRUE( overlay._delay == sw::Duration::fromSeconds( 9 ) );
     SW_EXPECT_EQUAL( 7, overlay._after );
 
     sw::OptionalFieldSubject handRead = makeDirty();
@@ -1200,18 +1200,18 @@ SW_TEST_CASE( ReflectionContainersTest, JSONVectorShapesAndSecretContainer )
 
 /**
  * @brief [ReflectionContainersTest] `ExternalKey` 칸은 앞 밑줄째 키로 읽고, 밑줄을 뗀 철자는 모르는 키다. 다른 칸은 C++ 이름 규칙 그대로다
- * @details 유니티 셰이더 프로퍼티(`_Color`)와 부하 시나리오(`_minMs`) 키는 앞 밑줄이 키의 일부다. `Name` 은 C++ 이름 꼴로 읽혀 밑줄이 떨어진다.
+ * @details 유니티 셰이더 프로퍼티(`_Color`)와 부하 시나리오(`_minWait`) 키는 앞 밑줄이 키의 일부다. `Name` 은 C++ 이름 꼴로 읽혀 밑줄이 떨어진다.
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
 {
     const sw::TypeInfo& typeInfo = *sw::ExternalKeySubject::StaticType();
     SW_REQUIRE_EQUAL( size_t{ 3 }, typeInfo._listProperty.size() );
     SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[0] ) == "_Color" );
-    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[1] ) == "_minMs" );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[1] ) == "_minWait" );
     SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[2] ) == "plain" );
 
     sw::JSONDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"({ "_Color": [1, 0.5, 0, 1], "_minMs": 20, "plain": 2 })" ) );
+    SW_REQUIRE_TRUE( document.parse( R"({ "_Color": [1, 0.5, 0, 1], "_minWait": 20, "plain": 2 })" ) );
     auto [subject, bRead] = sw::JSONFields::readProperties<sw::ExternalKeySubject>( document.getRoot(), "Material" );
     SW_REQUIRE_TRUE( bRead );
     SW_EXPECT_TRUE( subject._color == sw::float4( 1.0f, 0.5f, 0.0f, 1.0f ) );
@@ -1232,17 +1232,17 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDiffe
 {
     const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delaySeconds" );
+    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delay" );
     SW_REQUIRE_NOT_NULL( pDelay );
     const sw::SerializeContext& context = sw::SerializeContext::getDefault( sw::SerializePurpose::Authoring );
 
     sw::OptionalFieldSubject empty;
     sw::OptionalFieldSubject zero;
-    zero._delaySeconds = sw::Duration::zero();
+    zero._delay = sw::Duration::zero();
     sw::OptionalFieldSubject zeroAgain;
-    zeroAgain._delaySeconds = sw::Duration::zero();
+    zeroAgain._delay = sw::Duration::zero();
     sw::OptionalFieldSubject quarter;
-    quarter._delaySeconds = sw::Duration::fromMilliseconds( 250 );
+    quarter._delay = sw::Duration::fromMilliseconds( 250 );
 
     SW_EXPECT_FALSE( sw::PropertySerializer::isPropertyValueEqual( *pDelay, sw::ObjectAddress{ &empty }, sw::ObjectAddress{ &zero }, context ) );
     SW_EXPECT_TRUE( sw::PropertySerializer::isPropertyValueEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &zeroAgain }, context ) );
@@ -1251,5 +1251,5 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDiffe
     // 값 옮기기도 빈 값을 옮긴다(덮어쓰기를 지우는 길).
     sw::OptionalFieldSubject target = quarter;
     SW_EXPECT_TRUE( sw::PropertySerializer::copyPropertyValue( *pDelay, sw::ObjectAddress{ &empty }, sw::MutableObjectAddress{ &target }, context ) );
-    SW_EXPECT_FALSE( target._delaySeconds.has_value() );
+    SW_EXPECT_FALSE( target._delay.has_value() );
 }

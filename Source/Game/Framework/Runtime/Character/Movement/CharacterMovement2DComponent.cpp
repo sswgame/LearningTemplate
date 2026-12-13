@@ -81,7 +81,7 @@ namespace sw
         if ( bClimbJump && constraint._bJumpBlocked == SW_FALSE )
         {
             controller.jump( _jumpSpeed );
-            _climbReleaseLeft = _climbReleaseSeconds.toSecondsFloat32();
+            _climbReleaseLeft = _climbRelease.toSecondsFloat32();
             return true;
         }
         const float3  axis    = pZone->computeAxis();

@@ -83,8 +83,8 @@ namespace sw
     void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const PlayerNotificationKind kind )
     {
         UINotificationDef notification{};
-        notification._text            = text;
-        notification._durationSeconds = duration;
+        notification._text     = text;
+        notification._duration = duration;
         if ( kind == PlayerNotificationKind::Hint )
         {
             notification._kind     = UINotificationKind::Hint;
@@ -103,7 +103,7 @@ namespace sw
             if ( pSame != nullptr )
             {
                 ++pSame->_count;
-                pSame->_remaining.start( pSame->_desc._durationSeconds );
+                pSame->_remaining.start( pSame->_desc._duration );
                 pSame->_desc._priority = desc._priority > pSame->_desc._priority ? desc._priority : pSame->_desc._priority;
                 refreshEntry( *pSame );
                 return;
@@ -164,7 +164,7 @@ namespace sw
             }
             Entry entry = _listQueued[best];
             _listQueued.erase( _listQueued.begin() + static_cast<ptrdiff_t>( best ) );
-            entry._remaining.start( entry._desc._durationSeconds );
+            entry._remaining.start( entry._desc._duration );
             _listVisible.push_back( entry );
             showEntry( _listVisible.back() );
         }

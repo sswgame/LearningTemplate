@@ -125,7 +125,7 @@ namespace sw
         _mover.setTileMap( &_tileMap );
         _mover.setPosition( _tileMap.getSpawnX(), _tileMap.getSpawnY() );
         _stepFromTile  = int2{ _tileMap.getSpawnX(), _tileMap.getSpawnY() };
-        _stepElapsed   = _moverSettings._stepSeconds.toSecondsFloat32();
+        _stepElapsed   = _moverSettings._step.toSecondsFloat32();
         _talkTarget    = GameObjectHandle{};
         _pendingTarget = GameObjectHandle{};
         _pendingTalk   = TalkRequest::None;
@@ -214,7 +214,7 @@ namespace sw
             return;
         // 이동기, 걷는 중인 걸음(출발 칸 · 지난 시간)과 대화 수는 상태 칸이다(`GameModeComponent::serializeState`, 아래 끝 0 은 칸의 `Min`).
         if ( io.isReading() )
-            _stepElapsed = MathUtil::min( _stepElapsed, _moverSettings._stepSeconds.toSecondsFloat32() ); // 걸음 시간을 줄인 씬에서 읽어도 걸음이 끝난 자리를 넘지 않는다
+            _stepElapsed = MathUtil::min( _stepElapsed, _moverSettings._step.toSecondsFloat32() ); // 걸음 시간을 줄인 씬에서 읽어도 걸음이 끝난 자리를 넘지 않는다
         io.end();
         if ( io.isReading() && io.isOk() )
         {
@@ -255,7 +255,7 @@ namespace sw
         }
         _mover.setPosition( tile._x, tile._y );
         _stepFromTile = tile;
-        _stepElapsed  = _moverSettings._stepSeconds.toSecondsFloat32();
+        _stepElapsed  = _moverSettings._step.toSecondsFloat32();
         updateHeroPosition();
         return true;
     }
@@ -301,7 +301,7 @@ namespace sw
         }
         else
         {
-            _stepElapsed = MathUtil::min( _stepElapsed + deltaTime, _moverSettings._stepSeconds.toSecondsFloat32() );
+            _stepElapsed = MathUtil::min( _stepElapsed + deltaTime, _moverSettings._step.toSecondsFloat32() );
         }
         if ( _mover.consumeInteractRequest() )
         {
@@ -358,7 +358,7 @@ namespace sw
     {
         const float3  to          = computeTileCenter( _mover.getTileX(), _mover.getTileY() );
         const float3  from        = computeTileCenter( _stepFromTile._x, _stepFromTile._y );
-        const float32 stepSeconds = _moverSettings._stepSeconds.toSecondsFloat32();
+        const float32 stepSeconds = _moverSettings._step.toSecondsFloat32();
         const float32 progress    = stepSeconds > 0.0f ? MathUtil::clamp( _stepElapsed / stepSeconds, 0.0f, 1.0f ) : 1.0f;
         _heroPosition             = from + ( to - from ) * progress;
     }

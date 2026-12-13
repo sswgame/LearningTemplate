@@ -46,10 +46,10 @@ namespace
             for ( int32 phaseIndex = 0; phaseIndex < phaseCount; ++phaseIndex )
             {
                 sw::BattleRoyaleZonePhaseDef phase;
-                phase._waitTimeSeconds   = sw::Duration::fromSeconds( wait );
-                phase._shrinkTimeSeconds = sw::Duration::fromSeconds( shrink );
-                phase._radiusRatio       = 0.5f;
-                phase._damagePerSecond   = 3.0f + static_cast<float32>( phaseIndex );
+                phase._waitTime        = sw::Duration::fromSeconds( wait );
+                phase._shrinkTime      = sw::Duration::fromSeconds( shrink );
+                phase._radiusRatio     = 0.5f;
+                phase._damagePerSecond = 3.0f + static_cast<float32>( phaseIndex );
                 settings._listPhase.push_back( phase );
             }
             return settings;

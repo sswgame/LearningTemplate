@@ -240,10 +240,10 @@ namespace sw
                 const expected<AutomationWaitUntilParams> read = step.readProperties<AutomationWaitUntilParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                const uint32 timeoutCount = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( step.findAttribute( "timeoutSeconds" ) != nullptr ? 1u : 0u ) +
-                                            ( step.findAttribute( "timeoutWallSeconds" ) != nullptr ? 1u : 0u );
+                const uint32 timeoutCount = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( step.findAttribute( "timeout" ) != nullptr ? 1u : 0u ) +
+                                            ( step.findAttribute( "timeoutWall" ) != nullptr ? 1u : 0u );
                 if ( timeoutCount > 1 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "give one of timeoutFrames, timeoutSeconds or timeoutWallSeconds" } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
                 const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout = AutomationStepArgsUtil::parseWaitTimeout( step );
                 if ( timeout.has_value() == false )
                     return unexpected( timeout.error() );
@@ -253,7 +253,7 @@ namespace sw
                 // 바깥 일을 따르는 값(`SW_AUTOMATION_WALL_WATCH`)은 벽시계로만 기다린다 — 프레임은 실시간보다 빨리 돌아 시한이 몇 초인지 정하지 못한다.
                 const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( *step.findAttribute( "watch" ) );
                 if ( pRegistration->_bWallClock && timeout->_bWallSeconds == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "this watch follows work outside the engine frame - wait for it with timeoutWallSeconds", pRegistration->_pName } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "this watch follows work outside the engine frame - wait for it with timeoutWall", pRegistration->_pName } );
                 return {};
             }
 
@@ -548,7 +548,7 @@ namespace sw
         [[nodiscard]] static bool startExitDeadline( AutomationRunner& runner, const AutomationStep& step, bool bClose )
         {
             string         error;
-            const Duration within = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._withinSeconds : step.readValidatedProperties<AutomationExpectExitWithinParams>()._withinSeconds;
+            const Duration within = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._within : step.readValidatedProperties<AutomationExpectExitWithinParams>()._within;
             // 종료 시한도 멈춘 루프를 잡는 그물이다(통과는 창이 닫힌 사건) — 다른 벽시계 시한처럼 기계 배율로 늘린다.
             runner._run._exitDeadline = SystemMonotonicClock::get().now() + AutomationRunner::scaleWall( within );
             if ( bClose == false )

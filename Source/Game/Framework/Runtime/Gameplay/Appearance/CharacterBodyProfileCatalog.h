@@ -12,7 +12,7 @@
  *              <Jiggle group="Bust" stiffness="0.25" damping="0.2" gravityScale="0.3" maxSwingDegrees="18" impulseScale="1"/>
  *              <ActionScale tag="State.Locomotion.Run" scale="1.4"/>
  *              <Wrinkle region="Forehead" mask="0"><Source expression="BrowUp" weight="1"/></Wrinkle>
- *              <Pupil parameter="_pupilDilation" minSize="0.2" maxSize="0.8" constrictSeconds="0.3" dilateSeconds="4" darkLuminance="0.02" brightLuminance="20" emotionCurve="Pupil.Emotion"/>
+ *              <Pupil parameter="_pupilDilation" minSize="0.2" maxSize="0.8" constrict="0.3" dilate="4" darkLuminance="0.02" brightLuminance="20" emotionCurve="Pupil.Emotion"/>
  *              <Fluid name="TearL" channel="Tear" residueChannel="TearResidue" trigger="Cry" path="0.42 0.40; 0.41 0.47; 0.40 0.55" ratePerSecond="0.5" speed="0.08" radius="0.006"/>
  *            </BodyProfile>
  *            <BodyProfile id="Heroine" _base="HumanFemaleBase"><Jiggle group="Bust" stiffness="0.35"/></BodyProfile>
@@ -61,7 +61,7 @@ namespace sw
 {
     /**
      * @brief 눈동자 반응입니다(`<Pupil …/>`). 눈에 닿는 실제 빛(장면 노출의 휘도 — 날씨 · 시간대 · 실내 · 국소 조명이 이미 반영된 값)으로 동공 크기를 정하고,
-     *        좁힐 때는 빠르게(`constrictSeconds`), 넓힐 때는 느리게(`dilateSeconds`) 따라가며, 감정 커브를 더합니다.
+     *        좁힐 때는 빠르게(`constrict`), 넓힐 때는 느리게(`dilate`) 따라가며, 감정 커브를 더합니다.
      * @details 크기 = lerp( maxSize, minSize, t ), t = log 휘도의 [darkLuminance, brightLuminance] 안 비율. 사람 동공의 빛 반사(밝으면 좁아짐)와 순응 시간(좁힘 ~0.3 s, 넓힘 수 초)이다.
      *          머티리얼 매개변수 `parameter` 에 0..1 로 쓴다(눈 셰이딩 기능이 같은 이름을 읽는다).
      */
@@ -79,9 +79,9 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _maxSize{ 0.8f };
         PROPERTY( Min = 0.001, Units = s )
-        Duration _constrictSeconds{ Duration::fromMilliseconds( 300 ) };
+        Duration _constrict{ Duration::fromMilliseconds( 300 ) };
         PROPERTY( Min = 0.001, Units = s )
-        Duration _dilateSeconds{ Duration::fromSeconds( 4 ) };
+        Duration _dilate{ Duration::fromSeconds( 4 ) };
         PROPERTY( Min = 0.000001 )
         float32 _darkLuminance{ 0.02f };
         PROPERTY( Min = 0.000001 )
@@ -103,7 +103,7 @@ namespace sw
      * @details 흐름은 얼굴마다 그려 둔 UV 경로(`path`)다 — 월드 중력을 UV 로 사영하려면 텍셀마다 탄젠트 틀이 필요하고 얼굴 UV 이음새에서 흐름이 끊기는데, 얼굴 하나에 경로 몇 개면
      *          같은 자리에 같은 자국이 나서 결정적이다(검은사막 · 언리얼 게임들이 그린 마스크로 하는 길). 마르기는 표면 채널의 초당 감쇠(`surfacechannels.xml`)가 한다 — 같은 기반을 쓴다.
      *          방아쇠(`trigger`)는 표정 이름 또는 애니메이터 커브다(울음 · 웃음 눈물 · 침 · 먹기). 비는 표면 노출(`CharacterWetnessComponent`)이 얼굴 전체를 적신다.
-     *          효과(`effect` · `socket`)는 표면 밖으로 떨어지는 것이다 — 눈물은 줄기가 경로 끝(턱)에 닿으면 `dripSeconds` 동안 방울이, 침(`strand="true"`)은 방아쇠가 켜진 동안 가닥이 소켓에서 난다.
+     *          효과(`effect` · `socket`)는 표면 밖으로 떨어지는 것이다 — 눈물은 줄기가 경로 끝(턱)에 닿으면 `drip` 동안 방울이, 침(`strand="true"`)은 방아쇠가 켜진 동안 가닥이 소켓에서 난다.
      *          언리얼에서는 나이아가라 시스템을 소켓에 붙여 애님 노티파이로 켜는 자리다 — 여기서는 표면 흐름과 같은 상태(줄기 · 방아쇠 세기)가 켜고 끈다.
      */
     REFLECT()
@@ -137,7 +137,7 @@ namespace sw
         PROPERTY( Tooltip = "Body socket of the effect (chin, mouth corner); required with an effect" )
         hashed_string _socket{};
         PROPERTY( Min = 0.0, Tooltip = "Seconds a stream drips after it reaches the end of the path; unused by a strand", Units = s )
-        Duration _dripSeconds{ Duration::fromMilliseconds( 600 ) };
+        Duration _drip{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Name = "strand", Tooltip = "A strand (saliva) that hangs from the socket while the trigger is on" )
         uint8 _bStrand : 1;
 

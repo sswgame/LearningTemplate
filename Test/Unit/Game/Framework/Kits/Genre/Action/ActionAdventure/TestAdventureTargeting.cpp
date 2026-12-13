@@ -29,10 +29,10 @@ namespace
         static void setUp( sw::AdventureTargeting& targeting )
         {
             sw::AdventureTargetingRules settings;
-            settings._deadZone                 = 0.3f;
-            settings._backflipDurationSeconds  = sw::Duration::fromMilliseconds( 500 );
-            settings._sideHopDurationSeconds   = sw::Duration::fromMilliseconds( 250 );
-            settings._evadeInvulnerableSeconds = sw::Duration::fromMilliseconds( 250 );
+            settings._deadZone          = 0.3f;
+            settings._backflipDuration  = sw::Duration::fromMilliseconds( 500 );
+            settings._sideHopDuration   = sw::Duration::fromMilliseconds( 250 );
+            settings._evadeInvulnerable = sw::Duration::fromMilliseconds( 250 );
             targeting.initialize( settings );
         }
 

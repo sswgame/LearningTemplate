@@ -23,12 +23,12 @@ namespace
     SubtitleSettings makeSubtitleTestConfig()
     {
         SubtitleSettings config;
-        config._maxVisibleLineCount        = 2;
-        config._minDisplaySeconds          = Duration::fromSeconds( 2.0 );
-        config._readingPerCharacterSeconds = Duration::fromSeconds( 0.06 );
-        config._arrSizeScale[0]            = 0.85f;
-        config._arrSizeScale[1]            = 1.0f;
-        config._arrSizeScale[2]            = 1.3f;
+        config._maxVisibleLineCount = 2;
+        config._minDisplay          = Duration::fromSeconds( 2.0 );
+        config._readingPerCharacter = Duration::fromSeconds( 0.06 );
+        config._arrSizeScale[0]     = 0.85f;
+        config._arrSizeScale[1]     = 1.0f;
+        config._arrSizeScale[2]     = 1.3f;
         return config;
     }
 
@@ -124,16 +124,16 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleReadingTimeAndSize )
     const SubtitleSettings config = makeSubtitleTestConfig();
     UISubtitleSubsystem    service;
     SW_REQUIRE_TRUE( service.configure( config ) );
-    SW_EXPECT_NEAR( config._minDisplaySeconds.toSecondsFloat32(), service.computeReadingSeconds( "" ).toSecondsFloat32(), 1.0e-5f );
+    SW_EXPECT_NEAR( config._minDisplay.toSecondsFloat32(), service.computeReadingSeconds( "" ).toSecondsFloat32(), 1.0e-5f );
     const string longLatin( 100, 'a' );
-    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longLatin ).toSecondsFloat32(), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacter.toSecondsFloat32(), service.computeReadingSeconds( longLatin ).toSecondsFloat32(), 1.0e-4f );
 
     string longKorean;
     for ( int32 index = 0; index < 100; ++index )
     {
         longKorean += "가";
     }
-    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longKorean ).toSecondsFloat32(), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacter.toSecondsFloat32(), service.computeReadingSeconds( longKorean ).toSecondsFloat32(), 1.0e-4f );
 
     SW_EXPECT_NEAR( service.computeSizeScale( 0 ), service.computeSizeScale( -5 ), 1.0e-5f );
     SW_EXPECT_NEAR( service.computeSizeScale( 2 ), service.computeSizeScale( 99 ), 1.0e-5f );
@@ -217,7 +217,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleQueueOrder )
 
         const uint32 nextID = service.post( "", "again", Duration::zero() ); // 0 이면 읽는 시간으로 정한다
         SW_EXPECT_FALSE( nextID == firstID );
-        service.update( RealSeconds{ config._minDisplaySeconds.toSecondsFloat32() - 0.5f } );
+        service.update( RealSeconds{ config._minDisplay.toSecondsFloat32() - 0.5f } );
         SW_EXPECT_EQUAL( uint32( 1 ), service.getActiveLineCount() );
 
         service.clear();

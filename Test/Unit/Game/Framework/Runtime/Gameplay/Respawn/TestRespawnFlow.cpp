@@ -147,8 +147,8 @@ SW_TEST_CASE( CheckpointStateTest, StateRoundTripAndRejectsInconsistentBytes )
 SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
 {
     sw::XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delaySeconds="2" invulnerableTimeSeconds="1.5" penaltyCurrency="gold" penaltyCurrencyRatio="0.1" penaltyExperienceRatio="0.05">
-  <Policy kind="PlayerChoice" choiceTimeoutSeconds="10"/>
+    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="2" invulnerableTime="1.5" penaltyCurrency="gold" penaltyCurrencyRatio="0.1" penaltyExperienceRatio="0.05">
+  <Policy kind="PlayerChoice" choiceTimeout="10"/>
   <Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6" requestOnly="true"/>
   <Policy kind="LastCheckpoint"/>
 </Respawn>)" ) );
@@ -156,8 +156,8 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
     auto [rules, bRead] = sw::RespawnRules::readXML( document.getRoot(), context );
     SW_REQUIRE_TRUE( bRead );
     (void)context.report();
-    SW_EXPECT_NEAR( 2.0f, rules._delaySeconds.toSecondsFloat32(), kRespawnTolerance );
-    SW_EXPECT_NEAR( 1.5f, rules._invulnerableTimeSeconds.toSecondsFloat32(), kRespawnTolerance );
+    SW_EXPECT_NEAR( 2.0f, rules._delay.toSecondsFloat32(), kRespawnTolerance );
+    SW_EXPECT_NEAR( 1.5f, rules._invulnerableTime.toSecondsFloat32(), kRespawnTolerance );
     SW_EXPECT_EQUAL( kGold, rules._penaltyCurrency );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listPolicy.size() );
     SW_EXPECT_TRUE( rules._listPolicy[0]._kind == sw::RespawnPolicyKind::PlayerChoice );
@@ -182,7 +182,7 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
     SW_EXPECT_LOG( "RespawnFlow.RefusedRules" );
 
     sw::XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delaySeconds="1"/>)" ) );
+    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="1"/>)" ) );
     sw::ValidationContext context( "noPolicy" );
     SW_EXPECT_FALSE( sw::RespawnRules::readXML( document.getRoot(), context )._bValid );
     // 틀린 자식 이름은 말없이 빠지지 않는다(정책 하나가 사라진 채 읽히지 않는다).
@@ -212,7 +212,7 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
 
     sw::RespawnRules negativeDelay;
     negativeDelay._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
-    negativeDelay._delaySeconds = sw::Duration::fromSeconds( -1 );
+    negativeDelay._delay = sw::Duration::fromSeconds( -1 );
     SW_EXPECT_FALSE( flow.initialize( negativeDelay ) );
     SW_EXPECT_FALSE( flow.notifyDied( sw::float3{}, 0.0f ) ); // 규칙 없는 흐름은 죽음을 받지 않는다
 }
@@ -223,7 +223,7 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
 SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
 {
     sw::RespawnRules rules;
-    rules._delaySeconds = sw::Duration::fromSeconds( 1 );
+    rules._delay = sw::Duration::fromSeconds( 1 );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
@@ -376,12 +376,12 @@ SW_TEST_CASE( RespawnFlowTest, WaitsForALocationAndForItToBeReady )
 SW_TEST_CASE( RespawnFlowTest, SpawnRestoresHealthGrantsInvulnerabilityAndPenalizes )
 {
     sw::RespawnRules rules;
-    rules._invulnerableTimeSeconds = sw::Duration::fromSeconds( 2 );
-    rules._penaltyCurrency         = kGold;
-    rules._penaltyCurrencyRatio    = 0.1f;
-    rules._penaltyCurrencyAmount   = 5;
-    rules._penaltyExperienceRatio  = 0.25f;
-    rules._penaltyDurabilityRatio  = 0.1f;
+    rules._invulnerableTime       = sw::Duration::fromSeconds( 2 );
+    rules._penaltyCurrency        = kGold;
+    rules._penaltyCurrencyRatio   = 0.1f;
+    rules._penaltyCurrencyAmount  = 5;
+    rules._penaltyExperienceRatio = 0.25f;
+    rules._penaltyDurabilityRatio = 0.1f;
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
@@ -468,7 +468,7 @@ SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
 {
     sw::RespawnRules rules;
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::PlayerChoice ) );
-    rules._listPolicy[0]._choiceTimeoutSeconds = sw::Duration::fromSeconds( 5 );
+    rules._listPolicy[0]._choiceTimeout = sw::Duration::fromSeconds( 5 );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
     rules._listPolicy[1]._bRequestOnly = true;
     rules._listPolicy[1]._safeRadius   = 1.0f;
@@ -506,8 +506,8 @@ SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
 SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
 {
     sw::HealthRules settings;
-    settings._bDownedEnabled    = SW_TRUE;
-    settings._reviveTimeSeconds = sw::Duration::fromSeconds( 1 );
+    settings._bDownedEnabled = SW_TRUE;
+    settings._reviveTime     = sw::Duration::fromSeconds( 1 );
     sw::HealthStateMachine health;
     SW_REQUIRE_TRUE( health.initialize( settings ) );
     sw::RespawnRules rules;
@@ -536,7 +536,7 @@ SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
     notifyOnDeath();
     SW_EXPECT_FALSE( flow.isDead() );
 
-    health.update( sw::GameSeconds{ settings._invulnerableAfterReviveSeconds.toSecondsFloat32() + 0.1f } ); // 부활 직후 무적이 풀린 뒤에 맞는다
+    health.update( sw::GameSeconds{ settings._invulnerableAfterRevive.toSecondsFloat32() + 0.1f } ); // 부활 직후 무적이 풀린 뒤에 맞는다
     (void)health.applyDamage( 1000.0f );
     SW_REQUIRE_TRUE( health.isDowned() );
     health.update( sw::GameSeconds{ 1000.0f } ); // 출혈사
@@ -551,7 +551,7 @@ SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
 SW_TEST_CASE( RespawnFlowTest, StateRoundTripContinuesTheFlow )
 {
     sw::RespawnRules rules;
-    rules._delaySeconds = sw::Duration::fromSeconds( 3 );
+    rules._delay = sw::Duration::fromSeconds( 3 );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
     rules._listPolicy[0]._maxUses = 5;
     sw::RespawnFlow original;

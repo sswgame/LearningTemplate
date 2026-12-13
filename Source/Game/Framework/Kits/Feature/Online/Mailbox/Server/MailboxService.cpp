@@ -121,8 +121,8 @@ namespace sw
         _settings      = settings;
         _pLedgerPolicy = &ledgerPolicy;
         _sweepJob.setPeriod( settings._pScheduler == nullptr ? settings._sweepInterval : Duration::zero() ); // 예약 테이블이 있으면 회차가 부른다
-        _campaignJob.setPeriod( settings._campaignRefreshMs );
-        _notificationJob.setPeriod( settings._notificationIntervalMs ); // 0 이면 알림을 보내지 않는다
+        _campaignJob.setPeriod( settings._campaignRefresh );
+        _notificationJob.setPeriod( settings._notificationInterval ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.link( settings._pPresence );
         initializeCalls( metricRegistry, "mailbox" );
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
@@ -140,7 +140,7 @@ namespace sw
             schedule._interval = settings._sweepInterval;
             if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &MailboxService::onScheduledRun, this ) ) == false )
             {
-                SW_LOG_ERROR_ID( "MailboxService.MailboxServiceSweepJobCould", "MailboxService: the sweep job could not be scheduled (sweepIntervalMs %# must be at least a minute)", schedule._interval.toMilliseconds() );
+                SW_LOG_ERROR_ID( "MailboxService.MailboxServiceSweepJobCould", "MailboxService: the sweep job could not be scheduled (sweepInterval %# must be at least a minute)", schedule._interval.toMilliseconds() );
                 return false;
             }
         }

@@ -62,7 +62,7 @@ namespace sw
         void reset();
 
     private:
-        Duration            _minHoldSeconds;
+        Duration            _minHold;
         float32             _pendingSeconds; ///< 후보가 지금과 다르게 이어진 시간
         LocomotionDirection _direction;
         LocomotionDirection _pending;

@@ -355,10 +355,10 @@ namespace sw
         const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginPolicy&>( settings ) );
         if ( rangeError.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
-        const bool bAttemptLimitsOk = SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefillMs ).isValid() &&
+        const bool bAttemptLimitsOk = SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefill ).isValid() &&
                                       SharedWindowLimit::fromWindow( settings._sharedAttemptLimit, settings._sharedAttemptWindow ).isValid();
         if ( bAttemptLimitsOk == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefillMs, and a positive _sharedAttemptLimit and _sharedAttemptWindow (account kit)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefill, and a positive _sharedAttemptLimit and _sharedAttemptWindow (account kit)" } );
         PasswordHashQueueDesc hashSettings;
         hashSettings._maxConcurrentPasswordHashes = settings._maxConcurrentPasswordHashes;
         hashSettings._maxQueuedPasswordHashes     = settings._maxQueuedPasswordHashes;
@@ -368,7 +368,7 @@ namespace sw
         _store.linkStore( &store );
         _pCrypto  = &crypto;
         _settings = settings;
-        _revocationScanJob.setPeriod( settings._revocationScanMs );
+        _revocationScanJob.setPeriod( settings._revocationScan );
         _ticketAuthority.initialize( &crypto, arrTicketMasterKey );
         // 시도 키의 주소 소금은 티켓 주 키에서 뽑는다. 서버 모두 같은 주 키를 가지므로 같은 주소가 같은 캐시 키로 모인다.
         if ( crypto.computeKeyedHash( arrTicketMasterKey, LoginTicketAuthority::kMasterKeySize, reinterpret_cast<const uint8*>( LoginLogicInternal::kLimitSaltLabel ),
@@ -582,8 +582,8 @@ namespace sw
                 onAllowed();
                 return;
             }
-            LoginGrant limited    = grant;
-            limited._retryAfterMs = windowReply._retryAfter; // 넘었으면 창이 끝날 때까지(위 끝), 세지 못했으면 0
+            LoginGrant limited  = grant;
+            limited._retryAfter = windowReply._retryAfter; // 넘었으면 창이 끝날 때까지(위 끝), 세지 못했으면 0
             pushImmediate( operation, requestTag, LoginServiceResult::fail( windowReply.getError() ), limited );
         } );
     }
@@ -597,7 +597,7 @@ namespace sw
             pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), grant );
             return;
         }
-        recordSharedAttempt( key, SharedWindowLimit::fromBucket( _settings._attemptBurst, _settings._attemptRefillMs ), operation, requestTag, grant, std::forward<TContinue>( onAllowed ) );
+        recordSharedAttempt( key, SharedWindowLimit::fromBucket( _settings._attemptBurst, _settings._attemptRefill ), operation, requestTag, grant, std::forward<TContinue>( onAllowed ) );
     }
 
     template <typename TContinue>
@@ -694,7 +694,7 @@ namespace sw
         input._credential         = credential;
         input._bUpdateRecommended = buildGrant._bUpdateRecommended;
         input._storeURL           = buildGrant._storeURL;
-        // (이름, 주소) 쌍마다 `_lockoutMs` 창에 `_maxFailedCount` 번까지 해시한다. 계정을 잠그지 않으므로 다른 주소의 본인은 막히지 않고,
+        // (이름, 주소) 쌍마다 `_lockout` 창에 `_maxFailedCount` 번까지 해시한다. 계정을 잠그지 않으므로 다른 주소의 본인은 막히지 않고,
         // 없는 이름도 같은 셈 · 같은 답(kRateLimited)이라 계정 열거가 안 된다. 한 주소가 이름을 바꿔 가며 훑는 것은 주소의 짧은 창 · 긴 창이 막는다.
         string nameKey;
         if ( LoginStoreLogic::normalizeLoginName( credential._loginName, nameKey ) == false )
@@ -708,7 +708,7 @@ namespace sw
         acceptPasswordAttempt( clientKey, LoginOperation::Login, requestTag, buildGrant, [this, buildGrant, requestTag, input = std::move( input )]( const PasswordHashAdmission& admission ) mutable
         {
             const string pairKey = input._attemptPairKey;
-            recordSharedAttempt( pairKey, SharedWindowLimit::fromWindow( _settings._maxFailedCount, _settings._lockoutMs ), LoginOperation::Login, requestTag, buildGrant,
+            recordSharedAttempt( pairKey, SharedWindowLimit::fromWindow( _settings._maxFailedCount, _settings._lockout ), LoginOperation::Login, requestTag, buildGrant,
                                  [this, admission, input = std::move( input )]() mutable
             { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
         } );

@@ -37,7 +37,7 @@ namespace sw
 
         /**
          * @brief 서버 — @p bindAddress 에서 받습니다(포트 0 = 아무 포트).
-         * @details 주소당 연결 상한(`_maxConnectionsPerRemote`, 1 이상)과 핸드셰이크 기한(`_handshakeTimeoutSeconds`, 0 보다 큼)이 비면 열지 않고 false 다.
+         * @details 주소당 연결 상한(`_maxConnectionsPerRemote`, 1 이상)과 핸드셰이크 기한(`_handshakeTimeout`, 0 보다 큼)이 비면 열지 않고 false 다.
          *          둘 다 스트림 전송이 잰다. 기한은 엔드포인트가 접속을 받아 `markHandshakeComplete` 를 부를 때 풀린다.
          */
         [[nodiscard]] bool listen( const NetAddress& bindAddress, const StreamTransportDesc& settings );

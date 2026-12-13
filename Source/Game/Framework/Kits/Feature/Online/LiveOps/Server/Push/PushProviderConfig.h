@@ -39,7 +39,7 @@ namespace sw
         string   _keyID{};                     ///< `apns`: 인증 키 id
         string   _teamID{};                    ///< `apns`: 팀 id
         string   _topic{};                     ///< `apns`: 번들 id(`apns-topic`)
-        Duration _tokenRefreshMin{};           ///< `apns`: 필수 — 403 뒤 제공자 토큰을 다시 서명하기까지 지켜야 할 최소 간격(키 `tokenRefreshMinSeconds`)
+        Duration _tokenRefreshMin{};           ///< `apns`: 필수 — 403 뒤 제공자 토큰을 다시 서명하기까지 지켜야 할 최소 간격(키 `tokenRefreshMin`)
 
         /** @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나를 읽습니다. 모르는 키, 모르는 종류, 빠진 필수 키는 오류입니다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 한다. */
         [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, PushProviderConfig& outConfig );

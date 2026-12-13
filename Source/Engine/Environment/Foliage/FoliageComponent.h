@@ -197,7 +197,7 @@ namespace sw
 
         /**
          * @brief 구 @p center · @p radius 에 닿는 인스턴스를 벱니다(벨 수 있는 레이어만 — `FoliageLayer::_bAllowCut`). 게임 스레드, 틱 밖에서 부릅니다.
-         * @details 벤 인스턴스는 숨긴다(인스턴스 배치의 항목 하나씩 — 배치를 다시 만들지 않는다). `_regrowSeconds` 뒤에 다시 자라고, 배치를 다시 계산해도(지형 편집) 벤 자리는 벤 채다.
+         * @details 벤 인스턴스는 숨긴다(인스턴스 배치의 항목 하나씩 — 배치를 다시 만들지 않는다). `_regrow` 뒤에 다시 자라고, 배치를 다시 계산해도(지형 편집) 벤 자리는 벤 채다.
          *          벤 자리는 상태 칸이라 상태 스냅샷(세이브 · 핫 리로드 · 스트리밍 셀)이 싣는다(`serializeState`). 언리얼 폴리지의 인스턴스 제거, 유니티 지형 디테일 맵 지우기 자리다.
          * @return 이번에 새로 벤 인스턴스 수입니다.
          */
@@ -256,7 +256,7 @@ namespace sw
             PROPERTY()
             float32 _radius{ 0.0f };
             PROPERTY()
-            float32 _remaining{ 0.0f }; ///< 다시 자라기까지 남은 시간(초, `_regrowSeconds` 가 0 이면 쓰지 않는다)
+            float32 _remaining{ 0.0f }; ///< 다시 자라기까지 남은 시간(초, `_regrow` 가 0 이면 쓰지 않는다)
         };
 
     private:
@@ -361,7 +361,7 @@ namespace sw
         PROPERTY( Category = "Foliage", DisplayName = "Cell Size", Min = 4.0, Units = m, Tooltip = "Culling cell (one instance batch per mesh and cell)" )
         float32 _cellSize{ 32.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut", Units = s )
-        Duration _regrowSeconds{};
+        Duration _regrow{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags;
 

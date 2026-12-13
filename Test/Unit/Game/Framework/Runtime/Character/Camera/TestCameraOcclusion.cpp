@@ -44,9 +44,9 @@ namespace CameraOcclusionTestUtil
     CameraOcclusionDef makeFadeDef( CameraOcclusionMode mode )
     {
         CameraOcclusionDef def;
-        def._mode        = mode;
-        def._opacity     = 0.25f;
-        def._fadeSeconds = Duration::fromSeconds( 0.5 );
+        def._mode    = mode;
+        def._opacity = 0.25f;
+        def._fade    = Duration::fromSeconds( 0.5 );
         return def;
     }
 } // namespace CameraOcclusionTestUtil
@@ -69,7 +69,7 @@ SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="fade">
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
-        <Occlusion layers="Static" opacity="0.3" fadeSeconds="0.2"/>
+        <Occlusion layers="Static" opacity="0.3" fade="0.2"/>
     </Preset>
     <Preset id="hole">
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
@@ -88,14 +88,14 @@ SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
     const CameraPresetDef* pFade = catalog.find( hashed_string( "fade" ) );
     SW_REQUIRE_NOT_NULL( pFade );
     SW_EXPECT_TRUE( pFade->_occlusion._mode == CameraOcclusionMode::Fade );
-    SW_EXPECT_NEAR( 0.2f, pFade->_occlusion._fadeSeconds.toSecondsFloat32(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.2f, pFade->_occlusion._fade.toSecondsFloat32(), 1.0e-6f );
     // id 는 "none" 으로 쓰지 않는다 — 이름 형식에서 None 은 빈 이름이라 필수 id 가 빠진 것으로 읽힌다.
     const CameraPresetDef* pPlain = catalog.find( hashed_string( "plain" ) );
     SW_REQUIRE_NOT_NULL( pPlain );
     SW_EXPECT_TRUE( pPlain->_occlusion._mode == CameraOcclusionMode::None );
 }
 
-/** @brief [CameraOcclusionTest] 가리면 fadeSeconds 동안 opacity 까지 곧게 내려가고, 비키면 같은 시간에 1 로 돌아온 뒤 한 걸음 더 남았다가 빠진다 */
+/** @brief [CameraOcclusionTest] 가리면 fade 동안 opacity 까지 곧게 내려가고, 비키면 같은 시간에 1 로 돌아온 뒤 한 걸음 더 남았다가 빠진다 */
 SW_TEST_CASE( CameraOcclusionTest, FaderFadesInAndOutOverItsDuration )
 {
     const CameraOcclusionDef def = CameraOcclusionTestUtil::makeFadeDef( CameraOcclusionMode::Fade );
@@ -125,7 +125,7 @@ SW_TEST_CASE( CameraOcclusionTest, FaderFadesInAndOutOverItsDuration )
 SW_TEST_CASE( CameraOcclusionTest, FaderDrainsWhenThePresetTurnsOff )
 {
     CameraOcclusionDef hole = CameraOcclusionTestUtil::makeFadeDef( CameraOcclusionMode::Hole );
-    hole._fadeSeconds       = Duration::zero();
+    hole._fade              = Duration::zero();
     CameraOcclusionFader fader;
     fader.step( hole, vector<uint64>{ 3u, 3u, 4u }, 0.0f ); // 같은 id 는 한 번
     SW_EXPECT_EQUAL( size_t( 2 ), fader.getOccluders().size() );
@@ -171,7 +171,7 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "occlusion.cameras.xml" ), R"(<CameraPresetCatalog>
     <Preset id="shoulder">
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
-        <Occlusion mode="Hole" layers="Static" opacity="0" fadeSeconds="0.5" holeRadius="0.2" holeSoftness="0.05"/>
+        <Occlusion mode="Hole" layers="Static" opacity="0" fade="0.5" holeRadius="0.2" holeSoftness="0.05"/>
     </Preset>
 </CameraPresetCatalog>)" )
                          .has_value() );

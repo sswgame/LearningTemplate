@@ -24,12 +24,12 @@ namespace
         static WeaponDef makeRifle()
         {
             WeaponDef weapon;
-            weapon._id                  = hashed_string( "rifle" );
-            weapon._projectileID        = CatalogKey<ProjectileDef>( hashed_string( "round" ) );
-            weapon._fireIntervalSeconds = sw::Duration::fromSeconds( 0.1 );
-            weapon._reloadTimeSeconds   = sw::Duration::fromSeconds( 1 );
-            weapon._magazineSize        = 5;
-            weapon._maxReserveAmmo      = 7;
+            weapon._id             = hashed_string( "rifle" );
+            weapon._projectileID   = CatalogKey<ProjectileDef>( hashed_string( "round" ) );
+            weapon._fireInterval   = sw::Duration::fromSeconds( 0.1 );
+            weapon._reloadTime     = sw::Duration::fromSeconds( 1 );
+            weapon._magazineSize   = 5;
+            weapon._maxReserveAmmo = 7;
             return weapon;
         }
 

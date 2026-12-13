@@ -69,7 +69,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _rotateYaw{ 0.0f }; ///< 회전 키가 정한 요(rad)
         PROPERTY( RuntimeState )
-        float32 _rotateYawShown{ 0.0f }; ///< 화면에 보이는 회전 요. `_rotateYaw` 를 `rotateTimeSeconds` 동안 따라간다
+        float32 _rotateYawShown{ 0.0f }; ///< 화면에 보이는 회전 요. `_rotateYaw` 를 `rotateTime` 동안 따라간다
         PROPERTY( RuntimeState )
         float32 _zoom{ 0.0f }; ///< 거리(원근) · 직교 높이. 0 이면 프리셋 값
         PROPERTY( RuntimeState )

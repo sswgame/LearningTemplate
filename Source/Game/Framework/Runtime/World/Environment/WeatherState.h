@@ -52,10 +52,10 @@ namespace sw
         StatBlock                   _values{};           ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
-        PROPERTY( Min = 1.0, Units = s )                              ///< 0 이면 한 프레임마다 날씨가 바뀐다
-        Duration _minDurationSeconds{ Duration::fromSeconds( 600 ) }; ///< 게임 초
-        PROPERTY( Min = 1.0, Units = s )                              ///< `minDurationSeconds` 이상이어야 한다(읽기가 본다)
-        Duration _maxDurationSeconds{ Duration::fromSeconds( 1800 ) };
+        PROPERTY( Min = 1.0, Units = s )                       ///< 0 이면 한 프레임마다 날씨가 바뀐다
+        Duration _minDuration{ Duration::fromSeconds( 600 ) }; ///< 게임 초
+        PROPERTY( Min = 1.0, Units = s )                       ///< `minDuration` 이상이어야 한다(읽기가 본다)
+        Duration _maxDuration{ Duration::fromSeconds( 1800 ) };
 
         float32 computeWeight( const hashed_string& season ) const;
     };
@@ -147,20 +147,20 @@ namespace sw
      * @details `materialCollection` 과 `<MaterialBinding>` 은 날씨 값을 지면 머티리얼이 읽는 파라미터 묶음 칸에 잇는다 — 날씨를 연 판 상태가 늘 쓴다(`WeatherMaterialWriter`).
      *          바인딩이 있는데 묶음이 없으면 읽기 오류다. `<SceneBinding>` 은 해 · 하늘 · 안개 · 바람을, `<SoundBinding>` 은 빗소리 · 바람 소리를 날씨에 잇는다(`WeatherSceneWriter`).
      * @code
-     *     <WeatherCatalog transitionSeconds="60" materialCollection="guid:…">
+     *     <WeatherCatalog transition="60" materialCollection="guid:…">
      *         <MaterialBinding parameter="Weather" valueX="wetness"/>
-     *         <Weather id="rain" weight="1" seasons="Spring:3,Summer:1" minDurationSeconds="600" maxDurationSeconds="1800">
+     *         <Weather id="rain" weight="1" seasons="Spring:3,Summer:1" minDuration="600" maxDuration="1800">
      *         <Values wetness="1" wind="0.4"/></Weather></WeatherCatalog>
      * @endcode
      */
-    /** @brief 날씨 표 루트(`<WeatherCatalog transitionSeconds>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`WeatherCatalog` 초기값과 같게 둔다). */
+    /** @brief 날씨 표 루트(`<WeatherCatalog transition>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`WeatherCatalog` 초기값과 같게 둔다). */
     REFLECT()
     struct SW_GAME_API WeatherCatalogRootParams
     {
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0, Units = s )
-        Duration _transitionSeconds{ Duration::fromSeconds( 60 ) };
+        Duration _transition{ Duration::fromSeconds( 60 ) };
         PROPERTY( Tooltip = "Material parameter collection (*.matparams.xml) the <MaterialBinding> rows write (empty: the weather drives no materials)" )
         AssetRef<MaterialParameterCollectionDef> _materialCollection;
 
@@ -180,7 +180,7 @@ namespace sw
         static constexpr AssetTypeDef kAssetType{ "WeatherCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 날씨가 바뀔 때 섞는 길이(게임 시간)입니다. */
-        Duration getTransitionSeconds() const { return _transitionSeconds; }
+        Duration getTransitionSeconds() const { return _transition; }
         /** @brief 바인딩이 쓰는 머티리얼 파라미터 묶음 경로입니다(없으면 비어 있다). */
         const string& getMaterialCollection() const { return _materialCollection; }
         /** @brief 날씨 값 → 묶음 칸 바인딩입니다(`<MaterialBinding>`). */
@@ -199,7 +199,7 @@ namespace sw
         [[nodiscard]] bool           loadSoundBinding( const XMLNode& node, ValidationContext& context );
 
     private:
-        Duration                       _transitionSeconds{ Duration::fromSeconds( 60 ) };
+        Duration                       _transition{ Duration::fromSeconds( 60 ) };
         string                         _materialCollection{};
         vector<WeatherMaterialBinding> _listMaterialBinding{};
         vector<WeatherSceneBinding>    _listSceneBinding{};

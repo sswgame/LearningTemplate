@@ -31,7 +31,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.0, Tooltip = "Time between two decisions", Units = s )
-        Duration _thinkIntervalSeconds{};
+        Duration _thinkInterval{};
         PROPERTY( Min = 0.0, Units = m, Tooltip = "The army answers attacks only within this distance of the main base" )
         float32 _defendRadius{ 0.0f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Workers are sent to minerals within this distance of the main base" )
@@ -52,7 +52,7 @@ namespace sw
         bool isSet() const
         {
             const bool bTargets = _workerTarget >= 1 && _productionTarget >= 1 && _attackArmySize >= 1;
-            const bool bRanges  = _thinkIntervalSeconds > Duration::zero() && _defendRadius > 0.0f && _resourceSearchRadius > 0.0f;
+            const bool bRanges  = _thinkInterval > Duration::zero() && _defendRadius > 0.0f && _resourceSearchRadius > 0.0f;
             return bTargets && bRanges && _buildSiteMinRadius >= 1 && _buildSiteMaxRadius >= _buildSiteMinRadius;
         }
     };
@@ -110,7 +110,7 @@ namespace sw
          * @param tree 지휘관 트리입니다. 잎의 `task` 는 이 클래스가 등록한 `rts.*` 이름이어야 한다.
          */
         void initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAIRules& settings, const RTSCommanderUnits& units, const BehaviorTree& tree );
-        /** @brief `_thinkIntervalSeconds` 마다 행동 트리를 한 번 실행합니다. */
+        /** @brief `_thinkInterval` 마다 행동 트리를 한 번 실행합니다. */
         void update( GameSeconds frameTime );
         /** @brief 월드의 알림(공격받음)을 받습니다. */
         void notify( const RTSEvent& event );

@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트 — `BattleRoyaleMatch` · `BattleRoyaleFlightPath` · `BattleRoyaleSkydiver` · `BattleRoyaleGroundItem`)을 들고 씬과 잇는다.
  *          입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_BattleRoyale` 의 `BattleRoyaleViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          0 번이 플레이어이고 나머지는 컴퓨터다(같은 분대의 동료 포함). 몸 · 사격은 여기서 최소로 둔다 — 평면을 걷고 사거리 안의 가장 가까운 보이는 적을 쏜다(명중 확률). 건물(씬의 정적 바디)은 걷기 · 시야를 막고 컴퓨터는 씬 내비메시의 길로 돌아간다(`BattleRoyaleSceneTerrain`). 구역 피해 · 기절 · 부활 · 전멸 · 순위는 키트 규칙이다.
- *          총은 기반 무기 표(`WeaponCatalog` · `ProjectileCatalog`)의 것이고 이 판이 쓰는 것은 `_listWeaponID`(나쁜 것부터)다. 모두 첫 총으로 시작해 바닥 · 보급 상자에서 더 나은 총과 탄(무기 표의 `ammo` 아이템)을 줍는다. 수치는 카탈로그(`BattleRoyaleCatalog`)와 씬 데이터다. 판이 끝나거나 플레이어 분대가 전멸하면 `_resultHoldSeconds` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_victoryMoney`).
+ *          총은 기반 무기 표(`WeaponCatalog` · `ProjectileCatalog`)의 것이고 이 판이 쓰는 것은 `_listWeaponID`(나쁜 것부터)다. 모두 첫 총으로 시작해 바닥 · 보급 상자에서 더 나은 총과 탄(무기 표의 `ammo` 아이템)을 줍는다. 수치는 카탈로그(`BattleRoyaleCatalog`)와 씬 데이터다. 판이 끝나거나 플레이어 분대가 전멸하면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_victoryMoney`).
  *          장르 완결 루프 시나리오: `game/battleroyale/automation/battleroyale_slice.scenario.xml`.
  */
 #pragma once
@@ -155,7 +155,7 @@ namespace sw
         void stepPlayer( float32 deltaTime );
         /** @brief 컴퓨터 하나의 걸음 — 구역 안으로, 기절한 동료에게, 가까운 적에게 순으로 움직이고 닿으면 쏜다. */
         void stepBot( int32 person, StepSeconds step );
-        /** @brief 컴퓨터 @p person 을 @p goal 로 가는 내비메시 길을 따라 한 걸음 옮깁니다. 길은 `_botRouteIntervalSeconds` 마다 다시 구한다. */
+        /** @brief 컴퓨터 @p person 을 @p goal 로 가는 내비메시 길을 따라 한 걸음 옮깁니다. 길은 `_botRouteInterval` 마다 다시 구한다. */
         void walkRoute( int32 person, const float2& goal, StepSeconds step );
         /** @brief @p person 을 @p direction 으로 한 걸음 옮깁니다. 건물에 막히면 미끄러지고 맵 밖으로 나가지 않는다. */
         void movePerson( int32 person, const float2& direction, float32 speed, float32 deltaTime );
@@ -214,7 +214,7 @@ namespace sw
         PROPERTY( Category = "People", DisplayName = "Eye Height", Tooltip = "Height of sight and fire lines - lower cover does not block them", Min = 0.1, Units = m )
         float32 _eyeHeight{ 1.2f };
         PROPERTY( Category = "People", DisplayName = "Bot Route Interval", Tooltip = "Seconds between two navmesh routes of one computer person", Min = 0.05, Units = s )
-        Duration _botRouteIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _botRouteInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Weapon", DisplayName = "Weapons", Tooltip = "Weapons of this match, worst first - everyone starts with the first and picks up better ones (weapon table ids, each with an item and an ammo item)" )
         vector<CatalogKey<WeaponDef>> _listWeaponID{};
         PROPERTY( Category = "Weapon", DisplayName = "Start Reserve Ammo", Min = 0 )

@@ -207,7 +207,7 @@ namespace sw
         };
 
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32 getTickDeltaTime() const { return _tickIntervalSeconds.toSecondsFloat32(); }
+        float32 getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }
         /** @brief 바닥 위에 보이는 첫 남의 폰입니다. 없으면 nullptr 입니다. */
         const RemotePawn* findRemoteRider() const;
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */
@@ -276,9 +276,9 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
         vector<GameObjectHandle> _listFloor;
         PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; the server simulation and the client prediction use the same step", Units = s )
-        Duration _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) };
+        Duration _netTickInterval{ Duration::fromSeconds( 1.0 / 30.0 ) };
         PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen", Units = s )
-        Duration _smoothingHalfLifeSeconds{ Duration::fromMilliseconds( 50 ) };
+        Duration _smoothingHalfLife{ Duration::fromMilliseconds( 50 ) };
         PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
         float32 _smoothingSnapDistance{ 2.0f };
         PROPERTY( Category = "Network", DisplayName = "Reconcile Tolerance", Min = 0.0, Units = m, Tooltip = "Predicted and server positions closer than this count as the same" )

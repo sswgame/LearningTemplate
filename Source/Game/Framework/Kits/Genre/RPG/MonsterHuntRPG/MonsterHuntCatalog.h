@@ -105,7 +105,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _toxicity{ 0.0f }; ///< 마시면 오르는 독성
         PROPERTY( Min = 0.0, Units = s )
-        Duration _durationSeconds{ Duration::fromSeconds( 30 ) }; ///< 효과 지속 시간
+        Duration _duration{ Duration::fromSeconds( 30 ) }; ///< 효과 지속 시간
         PROPERTY( Min = 1 )
         int32 _charges{ 1 }; ///< 명상으로 다시 차는 사용 횟수
         PROPERTY( Min = 0 )
@@ -159,8 +159,8 @@ namespace sw
         float32 _stamina{ 100.0f };
         PROPERTY( Name = "regen", Min = 0.0 )
         float32 _staminaRegen{ 10.0f };
-        PROPERTY( Name = "delaySeconds", Min = 0.0, Units = s )
-        Duration _staminaDelaySeconds{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Name = "delay", Min = 0.0, Units = s )
+        Duration _staminaDelay{ Duration::fromSeconds( 1 ) };
         PROPERTY( Name = "fast", Min = 0.0 )
         float32 _fastCost{ 0.0f };
         PROPERTY( Name = "strong", Min = 0.0 )
@@ -315,7 +315,7 @@ namespace sw
      * @code
      *     <MonsterHuntCatalog>
      *       <Alchemy maxToxicity="100" toxicityDecay="2" alcohol="dwarven_spirit,white_gull"/>
-     *       <Combat stamina="100" regen="10" delaySeconds="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1"
+     *       <Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1"
      *               adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
      *       <Monster id="drowner" category="Necrophage" elements="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1">
      *         <Weakness kind="Oil" id="necrophage_oil" knowledge="1"/><Weakness kind="Sign" id="igni" knowledge="2"/>
@@ -329,7 +329,7 @@ namespace sw
      *       </Contract>
      *     </MonsterHuntCatalog>
      * @endcode
-     *       연금술 물건은 아이템 카탈로그에 적는다: `<Item id="swallow"><MonsterHuntAlchemy kind="Potion" toxicity="20" durationSeconds="20" charges="3"/></Item>`,
+     *       연금술 물건은 아이템 카탈로그에 적는다: `<Item id="swallow"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="20" charges="3"/></Item>`,
      *       `<Item id="necrophage_oil"><MonsterHuntAlchemy kind="Oil" element="NecrophageOil" hits="20"/></Item>`(오일은 hits 를 1 이상 적어야 한다).
      *       오일 · 폭탄 약점이 그 조각을 든 아이템인지는 다른 파일이라 판을 열 때 `validateItems` 가 본다.
      */

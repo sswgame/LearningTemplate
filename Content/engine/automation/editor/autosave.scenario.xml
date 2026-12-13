@@ -25,7 +25,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.AutosaveRecoverableCount" equals="0"/>
 	<!-- ① 고치고 사본 하나 -->
@@ -54,7 +54,7 @@
 	<!-- ③ 원본은 그대로, 복원은 사본을 dirty 로 연다 -->
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="AutosaveProbe" count="0"/>
 	<DevCommand line="panel.focus recovered_work"/>
@@ -63,7 +63,7 @@
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="recoveredWork.restore.0" state="Up"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Editor.AutosaveRestoredCount" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="AutosaveProbe"/>
@@ -119,7 +119,7 @@
 	<!-- ⑥ 저장한 적 없는 새 씬도 사본을 둔다 -->
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
@@ -191,7 +191,7 @@
 	<!-- 고친 씬을 열어 둔 채 끝내지 않는다 -->
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<!-- ⑨ 상태 문서(연 에셋이 없는 창 — 프로젝트 설정)도 고친 파일마다 사본을 쓰고 복원한다. 옛 코드는 상태 문서의 사본을 두지 않아 사본 수가 늘지 않는다. 저장하지 않는다 -->
 	<DevCommand line="panel.focus projectsettings"/>
 	<WaitUntil watch="Editor.ProjectSettingsPageCount" atLeast="3" timeoutFrames="60"/>
@@ -229,7 +229,7 @@
 	     옛 코드는 원본 저장(onSceneSaved)이 그 씬의 사본을 지워 곧 열 사본이 없어 씬 읽기가 졌다(Editor.AutosaveRestoredCount 가 늘지 않는다). 원본은 실행마다 새 사본 씬이다. -->
 	<DevCommand line="scene.open scratch/autosavesave/bake_cancel.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<!-- 이 씬의 볼륨은 일부러 굽지 않았다 — 열 때 검증 경고를 낸다(lightprobebakecancel 과 같다) -->
 	<ExpectLog id="ObjectValidation.Issue" atLeast="1"/>
@@ -250,7 +250,7 @@
 	<EditorWaitStable/>
 	<EditorClick mark="unsaved.save"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.AutosaveRestoredCount" differsFrom="restoredBeforeSave"/>
 	<Expect watch="Editor.AutosaveRecoverableCount" equals="0"/>

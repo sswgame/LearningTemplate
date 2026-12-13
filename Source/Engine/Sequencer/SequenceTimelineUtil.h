@@ -36,8 +36,8 @@ namespace sw
     enum class SequenceCameraSignalKind : uint8
     {
         CutBegin       ENUMERATOR( DisplayName = "cut" ) = 0,      ///< 덮는 카메라 컷이 바뀌었다 — 대상 카메라의 디렉터가 `_preset` 을 켠다
-        CinematicBegin ENUMERATOR( DisplayName = "blend in" ),     ///< 컷이 없던 때 첫 컷이 시작했다 — 게임 카메라 화면에서 `_blendSeconds` 동안 섞어 들어간다
-        CinematicEnd   ENUMERATOR( DisplayName = "blend out" ),    ///< 덮던 컷이 모두 끝났다(재생을 멈춘 때 포함) — 마지막 컷 화면에서 게임 카메라로 `_blendSeconds` 동안 섞어 나온다
+        CinematicBegin ENUMERATOR( DisplayName = "blend in" ),     ///< 컷이 없던 때 첫 컷이 시작했다 — 게임 카메라 화면에서 `_blend` 동안 섞어 들어간다
+        CinematicEnd   ENUMERATOR( DisplayName = "blend out" ),    ///< 덮던 컷이 모두 끝났다(재생을 멈춘 때 포함) — 마지막 컷 화면에서 게임 카메라로 `_blend` 동안 섞어 나온다
         CutPrewarm     ENUMERATOR( DisplayName = "standby view" ), ///< 컷이 `_framesUntil` 프레임 뒤에 시작한다 — 그 카메라를 "곧 볼 시점(대기 뷰)" 으로 등록할 때(언리얼 preroll)
         PlaybackEnd    ENUMERATOR( DisplayName = "playback end" ), ///< 재생이 끝났다(끝 · 멈춤 — 컷이 덮고 있었으면 `CinematicEnd` 다음). 항목 · 대상이 없다
         Shake          ENUMERATOR( DisplayName = "shake" ),        ///< 카메라 흔들림 항목이 시작했다 — 대상 카메라를 구간 길이만큼 흔든다
@@ -48,7 +48,7 @@ namespace sw
 {
     /**
      * @brief 시퀀스 카메라 신호 하나입니다. 항목은 신호를 낸 순간의 사본이라 에셋이 바뀌어도 유효합니다.
-     * @details 프레임 단위 값만 타임라인이 채우고, 초 단위 값(`_secondsUntil`, `_durationSeconds`, 컷 바뀜의 `_blendSeconds`)과 대상(`_target`)은 재생 빠르기와 바인딩을 아는
+     * @details 프레임 단위 값만 타임라인이 채우고, 초 단위 값(`_secondsUntil`, `_duration`, 컷 바뀜의 `_blend`)과 대상(`_target`)은 재생 빠르기와 바인딩을 아는
      *          `SequencePlayerComponent` 가 채운다. 프레임에서 바꾼 초 칸은 모두 벽시계 초다(`SequenceTimelineUtil::toWallSeconds` — 2 배속이면 반).
      */
     struct SequenceCameraSignal
@@ -57,8 +57,8 @@ namespace sw
         GameObjectHandle         _target{};                             ///< 항목의 바인딩이 묶인 오브젝트(컷 카메라 · 흔들 카메라). 묶이지 않았으면 무효다
         int32                    _framesUntil{ 0 };                     ///< 대기 뷰: 컷 시작까지 남은 프레임
         float32                  _secondsUntil{ 0.0f };                 ///< 대기 뷰: 컷 시작까지 남은 벽시계 초
-        Duration                 _durationSeconds{};                    ///< 흔들림: 구간 길이(벽시계 초)
-        Duration                 _blendSeconds{};                       ///< 시네마틱 시작 · 끝 · 컷 바뀜: 섞는 시간(초). 0 이면 끊어 바꾼다(컷 바뀜은 `_blendFrames` 를 플레이어가 벽시계 초로 바꾼다)
+        Duration                 _duration{};                           ///< 흔들림: 구간 길이(벽시계 초)
+        Duration                 _blend{};                              ///< 시네마틱 시작 · 끝 · 컷 바뀜: 섞는 시간(초). 0 이면 끊어 바꾼다(컷 바뀜은 `_blendFrames` 를 플레이어가 벽시계 초로 바꾼다)
         int32                    _blendFrames{ 0 };                     ///< 컷 바뀜: 앞 컷에서 섞는 프레임(그 컷의 Ease In, 역방향이면 Ease Out). 0 이면 끊는다
         BlendCurve               _blendCurve{ BlendCurve::SmoothStep }; ///< 컷 바뀜: 섞는 곡선(그 컷의 이징 곡선)
         SequenceCameraSignalKind _kind{ SequenceCameraSignalKind::CutBegin };

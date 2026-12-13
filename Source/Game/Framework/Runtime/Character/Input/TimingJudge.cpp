@@ -22,7 +22,7 @@ namespace sw
         _listWindow = listWindow;
         VectorUtil::sort<SortStability::Stable>( _listWindow, []( const TimingWindow& lhs, const TimingWindow& rhs )
         {
-            return lhs._earlyWidthSeconds + lhs._lateWidthSeconds < rhs._earlyWidthSeconds + rhs._lateWidthSeconds;
+            return lhs._earlyWidth + lhs._lateWidth < rhs._earlyWidth + rhs._lateWidth;
         } );
     }
 
@@ -56,7 +56,7 @@ namespace sw
         result._offset = pressTime - _offset - targetTime;
         for ( const TimingWindow& window : _listWindow )
         {
-            const bool bInside = result._offset < 0.0f ? -result._offset <= window._earlyWidthSeconds.toSecondsFloat32() * _scale : result._offset <= window._lateWidthSeconds.toSecondsFloat32() * _scale;
+            const bool bInside = result._offset < 0.0f ? -result._offset <= window._earlyWidth.toSecondsFloat32() * _scale : result._offset <= window._lateWidth.toSecondsFloat32() * _scale;
             if ( bInside )
             {
                 result._pWindow = &window;
@@ -72,7 +72,7 @@ namespace sw
         Duration widestLate = Duration::zero();
         for ( const TimingWindow& window : _listWindow )
         {
-            widestLate = MathUtil::max( widestLate, window._lateWidthSeconds );
+            widestLate = MathUtil::max( widestLate, window._lateWidth );
         }
         return now - _offset - targetTime > widestLate.toSecondsFloat32() * _scale;
     }
@@ -82,7 +82,7 @@ namespace sw
         Duration widestEarly = Duration::zero();
         for ( const TimingWindow& window : _listWindow )
         {
-            widestEarly = MathUtil::max( widestEarly, window._earlyWidthSeconds );
+            widestEarly = MathUtil::max( widestEarly, window._earlyWidth );
         }
         return widestEarly.toSecondsFloat32() * _scale;
     }

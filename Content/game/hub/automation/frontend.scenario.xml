@@ -76,7 +76,7 @@
 	<Tap slot="Gamepad.DPadUp" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="StartGame" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="60"/>
 	<ExpectLog id="App.QuitRequested" count="0"/>

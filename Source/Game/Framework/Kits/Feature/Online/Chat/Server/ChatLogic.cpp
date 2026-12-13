@@ -462,14 +462,14 @@ namespace sw
             return false;
         }
         const bool bReportContextOk = 0 < settings._reportContextCount && settings._reportContextCount <= ServiceReportConstant::kMaxLineCount;
-        const bool bReportRateOk    = settings.getReportLimit().isValid() && settings._sanctionCacheMs > Duration::zero();
-        const bool bQueueOk         = settings._maxQueuedHistory > 0 && settings._maxPendingSendPerMember > 0 && settings._pendingSendRetryAfterMs > Duration::zero();
+        const bool bReportRateOk    = settings.getReportLimit().isValid() && settings._sanctionCache > Duration::zero();
+        const bool bQueueOk         = settings._maxQueuedHistory > 0 && settings._maxPendingSendPerMember > 0 && settings._pendingSendRetryAfter > Duration::zero();
         const bool bLimitsOk        = settings._maxChannelPerMember > 0 && bReportContextOk && bReportRateOk && bQueueOk;
         if ( bLimitsOk == false )
         {
-            SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNoLimits", "ChatLogic needs _maxChannelPerMember above zero (%#), _reportContextCount in 1..%# (%#), _reportBurst of at least 2 (%#), and _reportRefillIntervalMs (%#), _sanctionCacheMs (%#) above zero from the chat kit settings",
-                             settings._maxChannelPerMember, static_cast<int32>( ServiceReportConstant::kMaxLineCount ), settings._reportContextCount, settings._reportBurst, settings._reportRefillIntervalMs.toMilliseconds(),
-                             settings._sanctionCacheMs.toMilliseconds() );
+            SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNoLimits", "ChatLogic needs _maxChannelPerMember above zero (%#), _reportContextCount in 1..%# (%#), _reportBurst of at least 2 (%#), and _reportRefillInterval (%#), _sanctionCache (%#) above zero from the chat kit settings",
+                             settings._maxChannelPerMember, static_cast<int32>( ServiceReportConstant::kMaxLineCount ), settings._reportContextCount, settings._reportBurst, settings._reportRefillInterval.toMilliseconds(),
+                             settings._sanctionCache.toMilliseconds() );
             return false;
         }
         _dependencies = dependencies;
@@ -539,7 +539,7 @@ namespace sw
 
     bool ChatLogic::isSanctionFresh( const Member& member, UnixMilliseconds now ) const
     {
-        return member._sanctionRead.has_value() && now - *member._sanctionRead < _settings._sanctionCacheMs;
+        return member._sanctionRead.has_value() && now - *member._sanctionRead < _settings._sanctionCache;
     }
 
     void ChatLogic::startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds now )
@@ -745,7 +745,7 @@ namespace sw
         {
             if ( static_cast<int32>( pMember->_listPendingSend.size() ) >= _settings._maxPendingSendPerMember )
             {
-                completeSimple( method, send._requestTag, ChatResult::RateLimited, _settings._pendingSendRetryAfterMs );
+                completeSimple( method, send._requestTag, ChatResult::RateLimited, _settings._pendingSendRetryAfter );
                 return;
             }
             const UnixMilliseconds now = send._now;
@@ -770,7 +770,7 @@ namespace sw
         }
         if ( _spamGuard.acceptRepeat( accountID, text, now ) == false )
         {
-            outRetryAfter = _settings._spam._repeatWindowMs;
+            outRetryAfter = _settings._spam._repeatWindow;
             return ChatResult::Repeated;
         }
         return ChatResult::Ok;

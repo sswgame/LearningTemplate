@@ -337,10 +337,10 @@ namespace sw
             if ( progress._status != QuestStatus::Active )
                 continue;
             const QuestStage* pStage = findCurrentStage( progress._questID );
-            if ( pStage == nullptr || pStage->_timeLimitSeconds <= Duration::zero() )
+            if ( pStage == nullptr || pStage->_timeLimit <= Duration::zero() )
                 continue;
             progress._stageTime += deltaTime;
-            if ( progress._stageTime >= pStage->_timeLimitSeconds.toSeconds() )
+            if ( progress._stageTime >= pStage->_timeLimit.toSeconds() )
             {
                 progress._status = QuestStatus::Failed;
                 pushEvent( QuestEvent::Kind::Failed, progress );

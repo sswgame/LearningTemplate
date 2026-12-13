@@ -13,7 +13,7 @@
 	<!-- 자동 저장: dirty 씬의 사본 하나 -->
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<EditorClick mark="hierarchy.create"/>
 	<EditorWaitStable/>
@@ -22,7 +22,7 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.AutosaveSnapshotCount" equals="1"/>
 	<DevCommand line="module.reload EditorModule"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="60"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
 	<Expect watch="Module.ReloadCount" atLeast="1"/>
@@ -33,7 +33,7 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.AutosaveRecoverableCount" equals="1"/>
 	<DevCommand line="module.reload EditorModule"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="60"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
 	<Expect watch="Module.ReloadCount" atLeast="2"/>
@@ -43,6 +43,6 @@
 	<!-- 고친 씬을 열어 둔 채 끝내지 않는다 -->
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Pass/>
 </Scenario>

@@ -531,11 +531,11 @@ namespace sw
         {
             _bStickHeld     = SW_TRUE;
             _stickDirection = direction;
-            _stickRepeat.start( settings._navRepeatDelaySeconds );
+            _stickRepeat.start( settings._navRepeatDelay );
         }
         else
         {
-            bStep = _stickRepeat.updateRepeat( RealSeconds{ deltaSeconds }, settings._navRepeatRateSeconds, true );
+            bStep = _stickRepeat.updateRepeat( RealSeconds{ deltaSeconds }, settings._navRepeatRate, true );
         }
         if ( bStep )
             (void)handleNavigation( screen, stickAction, direction );

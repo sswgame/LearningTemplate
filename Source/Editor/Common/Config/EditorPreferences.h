@@ -105,7 +105,7 @@ namespace sw::editor
         bool _bEnabled{ true };
 
         PROPERTY( Min = 30.0, Max = 3600.0, Tooltip = "Seconds between autosave copies", Units = s )
-        Duration _intervalSeconds{ Duration::fromSeconds( 300 ) };
+        Duration _interval{ Duration::fromSeconds( 300 ) };
 
         PROPERTY( Min = 1, Max = 20, Tooltip = "Copies kept per scene - the oldest is removed when a new one is written" )
         uint32 _keepGenerations{ 3 };
@@ -141,6 +141,6 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Min = 1.0, Tooltip = "Seconds the Sync tab waits for a client's answer before it shows a timeout error (a client answers an invalid question with an error line, which is never counted as an answer)", Units = s )
-        Duration _clientReplyTimeoutSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _clientReplyTimeout{ Duration::fromSeconds( 10 ) };
     };
 } // namespace sw::editor

@@ -52,17 +52,17 @@ namespace sw
         PROPERTY( Name = "sendUrl" )
         string _sendBaseURL{};
         PROPERTY( Required, Min = 1200, Max = 2400, Units = s )
-        Duration _tokenRefreshMinSeconds{};
+        Duration _tokenRefreshMin{};
     };
 
     namespace
     {
         struct PushProviderConfigInternal
         {
-            /** @brief `APNSPushEntry::_tokenRefreshMinSeconds` 의 `Max` 입니다. PROPERTY 인자는 글자 그대로라 정기 재서명 간격과 같은지 여기서 묶는다. */
+            /** @brief `APNSPushEntry::_tokenRefreshMin` 의 `Max` 입니다. PROPERTY 인자는 글자 그대로라 정기 재서명 간격과 같은지 여기서 묶는다. */
             static constexpr int64 kTokenRefreshMaxSeconds = 2400;
             static_assert( APNSPushProvider::kTokenRefresh.toNanoseconds() / constant::time::kNanosecondsPerSecond == kTokenRefreshMaxSeconds,
-                           "APNSPushEntry::_tokenRefreshMinSeconds Max follows APNSPushProvider::kTokenRefresh" );
+                           "APNSPushEntry::_tokenRefreshMin Max follows APNSPushProvider::kTokenRefresh" );
 
             static constexpr const utf8* kKindFCM  = "fcm";
             static constexpr const utf8* kKindAPNS = "apns";
@@ -144,7 +144,7 @@ namespace sw
         outConfig._teamID          = apns._teamID;
         outConfig._topic           = apns._topic;
         outConfig._sendBaseURL     = apns._sendBaseURL;
-        outConfig._tokenRefreshMin = apns._tokenRefreshMinSeconds;
+        outConfig._tokenRefreshMin = apns._tokenRefreshMin;
         return {};
     }
 

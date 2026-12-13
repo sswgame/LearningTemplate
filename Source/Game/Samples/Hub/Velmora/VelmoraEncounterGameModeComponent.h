@@ -90,7 +90,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Combat", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall (or entering a boss region) and the boss fight", Min = 0.1, Units = s )
-        Duration _bossDelaySeconds{ Duration::fromSeconds( 1 ) };
+        Duration _bossDelayDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
 

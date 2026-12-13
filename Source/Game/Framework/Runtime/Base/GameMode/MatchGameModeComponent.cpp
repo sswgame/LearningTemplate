@@ -28,7 +28,7 @@ namespace sw
     }
 
     MatchGameModeComponent::MatchGameModeComponent( Duration resultHoldSeconds )
-        : _resultHoldSeconds{ resultHoldSeconds }
+        : _resultHold{ resultHoldSeconds }
     {
     }
 
@@ -74,8 +74,8 @@ namespace sw
     {
         SW_ASSERT( result != MatchResult::Ongoing && isMatchEnded() == false );
         _matchResult    = result;
-        _resultHoldLeft = _resultHoldSeconds.toSecondsFloat32();
-        if ( _resultHoldSeconds <= Duration::zero() )
+        _resultHoldLeft = _resultHold.toSecondsFloat32();
+        if ( _resultHold <= Duration::zero() )
             finishMinigame();
     }
 

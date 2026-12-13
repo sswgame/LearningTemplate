@@ -503,7 +503,7 @@ namespace sw
          *        인스턴스 시간 오프셋(같은 주기로 접은 시계 기준 — `AnimationCrowd::getShaderClock`)과 더하면 CPU 가 본 클립 시각과 같습니다. 패스마다 PassCB `g_SwVertexAnimationTime` 으로 전달됩니다.
          */
         float32 _vertexAnimationTime{ 0.0f };
-        /** @brief 셰이더로 보내는 시간을 접는 주기(초, `EngineConfig::_shaderTimeRolloverSeconds`)입니다. 렌더러 시계(`FrameRenderState::getAnimationTime`)도 이 값으로 접는다. */
+        /** @brief 셰이더로 보내는 시간을 접는 주기(초, `EngineConfig::_shaderTimeRollover`)입니다. 렌더러 시계(`FrameRenderState::getAnimationTime`)도 이 값으로 접는다. */
         float64 _shaderTimeRolloverSeconds{ 0.0 };
         /**
          * @brief 정적 그림자 세대입니다. 정적 메시가 움직이거나 바뀌거나 더해지거나 빠질 때(`GPUSceneBuilder::updateStaticShadowGeneration`),
@@ -515,7 +515,7 @@ namespace sw
          * @brief LOD 단계 전환의 크로스페이드 시간(초)입니다. 0 이면 전환 없이 바로 바꾼다(`GPUSceneBuilder::setGPUInstanceLODCrossfadeSeconds`).
          * @details 빌더가 정하고 스냅샷이 싣는다 — 같은 값이 후보의 디더 변형 여부(GT)와 컬링의 전환 진행량(RT)을 가른다. 어긋나면 디더 변형이 없는 배치가 상보 값을 받는다.
          */
-        Duration _lodCrossfadeSeconds{};
+        Duration _lodCrossfade{};
         /// @brief 마지막 populateFromScene 이 내용을 바꿨는지 나타냅니다. RT 는 0이면 인스턴스 재업로드를 생략합니다.
         uint8 _bCPUDirty{ SW_TRUE };
         /**

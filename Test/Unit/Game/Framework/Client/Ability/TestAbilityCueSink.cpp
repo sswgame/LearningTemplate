@@ -49,13 +49,13 @@ SW_TEST_CASE( AbilityCueSinkTest, ShakeCueRequestsCameraShake )
     cue._cueTag = "AbilityCueSinkTest.Shake"_tag;
     pSink->presentCue( manager, cue, float3{} );
     SW_EXPECT_EQUAL( 0, shakeCount );
-    cue._shake        = 0.2f;
-    cue._shakeSeconds = Duration::fromSeconds( 0.4 );
-    cue._shakeRadius  = 15.0f;
+    cue._shake         = 0.2f;
+    cue._shakeDuration = Duration::fromSeconds( 0.4 );
+    cue._shakeRadius   = 15.0f;
     pSink->presentCue( manager, cue, float3{ 1.0f, 2.0f, 3.0f } );
     SW_REQUIRE_EQUAL( 1, shakeCount );
     SW_EXPECT_NEAR( 2.0f, last._origin._y, 1e-5f );
     SW_EXPECT_NEAR( 0.2f, last._amplitude, 1e-5f );
-    SW_EXPECT_NEAR( 0.4, last._durationSeconds.toSeconds(), 1e-5 );
+    SW_EXPECT_NEAR( 0.4, last._duration.toSeconds(), 1e-5 );
     SW_EXPECT_NEAR( 15.0f, last._falloffRadius, 1e-5f );
 }

@@ -81,7 +81,7 @@ SW_TEST_CASE( HTTPClientTest, WaitForProgressWakesOnResponseAndDeadline )
     StreamTransportDesc   transportSettings;
     transportSettings._ioThreadCount = 0;
     HTTPServerDesc serverSettings;
-    serverSettings._requestTimeoutMs = Duration::fromSeconds( 60 );
+    serverSettings._requestTimeout = Duration::fromSeconds( 60 );
     SW_REQUIRE_TRUE( server.initialize( network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_FUNCTION( HTTPRequestFunction, &answerOk ) ) );
     SW_REQUIRE_TRUE( client.initialize( network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
 

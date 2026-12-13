@@ -48,9 +48,9 @@ namespace sw
             context.addError( "AnimationLOD.AnimationLODSettingsLast", "the last rate level must have _minScreenSize 0" );
             return;
         }
-        if ( _budgetMilliseconds > Duration::zero() && _meshCostMicroseconds <= 0.0f )
+        if ( _budget > Duration::zero() && _meshCostMicroseconds <= 0.0f )
         {
-            context.addError( "AnimationLOD.AnimationLODSettingsBudgetMilliseconds", "_budgetMilliseconds is set but _meshCostMicroseconds is not - the budget needs a modelled skeletalMesh cost" );
+            context.addError( "AnimationLOD.AnimationLODSettingsBudgetMilliseconds", "_budget is set but _meshCostMicroseconds is not - the budget needs a modelled skeletalMesh cost" );
             return;
         }
         return;
@@ -107,10 +107,10 @@ namespace sw
     AnimationLODState AnimationLODState::makeState( const AnimationLODSettings& settings, float32 screenSize, bool bVisible, const SkeletonBoneLOD* pBoneLOD )
     {
         AnimationLODState state{};
-        state._bVisible        = bVisible ? SW_TRUE : SW_FALSE;
-        state._screenSize      = bVisible ? screenSize : 0.0f;
-        state._significance    = state._screenSize;
-        state._nodeFadeSeconds = settings._nodeFadeSeconds;
+        state._bVisible     = bVisible ? SW_TRUE : SW_FALSE;
+        state._screenSize   = bVisible ? screenSize : 0.0f;
+        state._significance = state._screenSize;
+        state._nodeFade     = settings._nodeFade;
         if ( settings._listRateLevel.empty() == false )
         {
             const uint32                 levelIndex = settings.selectRateLevel( state._screenSize );

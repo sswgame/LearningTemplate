@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.load.housingbulk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/housing_bulk.scene.xml"/>
-	<Load durationSeconds="15"/>
+	<Load duration="15"/>
 	<Expect watch="Housing.LandBound" target="HousingPlot" equals="0"/>
 	<DevCommand line="housing.fill HousingPlot floor 0"/>
 	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="576" timeoutFrames="10"/>

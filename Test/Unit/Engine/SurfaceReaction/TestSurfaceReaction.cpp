@@ -23,16 +23,16 @@ namespace
         static RigidBodyReactionSettings makeConfig( uint32 maxLoopVoices )
         {
             RigidBodyReactionSettings config;
-            config._impactMinImpulse      = 2.0f;
-            config._slideMinSpeed         = 0.3f;
-            config._rollMinSpeed          = 0.3f;
-            config._rollMaxSlipRatio      = 0.2f;
-            config._repeatIntervalSeconds = Duration::fromSeconds( 0.1 );
-            config._maxLoopVoices         = maxLoopVoices;
-            config._loopFadeSeconds       = Duration::fromSeconds( 0.1 );
-            config._speedParameter        = hashed_string( "Speed" );
-            config._maxDecals             = 4;
-            config._decalDepth            = 0.2f;
+            config._impactMinImpulse = 2.0f;
+            config._slideMinSpeed    = 0.3f;
+            config._rollMinSpeed     = 0.3f;
+            config._rollMaxSlipRatio = 0.2f;
+            config._repeatInterval   = Duration::fromSeconds( 0.1 );
+            config._maxLoopVoices    = maxLoopVoices;
+            config._loopFade         = Duration::fromSeconds( 0.1 );
+            config._speedParameter   = hashed_string( "Speed" );
+            config._maxDecals        = 4;
+            config._decalDepth       = 0.2f;
             return config;
         }
 

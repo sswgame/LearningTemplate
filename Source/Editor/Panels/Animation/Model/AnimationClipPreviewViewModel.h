@@ -28,7 +28,7 @@ namespace sw::editor
     /** @brief 몸이 읽은 클립의 요약입니다(값만 — 창은 이 값만 그린다, MVVM 계약). */
     struct AnimationClipPreviewInfo
     {
-        Duration _durationSeconds{};
+        Duration _duration{};
         uint32   _trackCount{ 0 };
         uint32   _curveCount{ 0 };
         LoopMode _defaultLoopMode{ LoopMode::Once };

@@ -21,9 +21,9 @@ namespace
         definition._baseRatingWindow      = 100;
         definition._ratingWindowPerSecond = 25;
         definition._maxRatingWindow       = 300;
-        definition._regionRelaxMs         = Duration::fromMilliseconds( 10000 );
-        definition._maxWaitMs             = Duration::fromMilliseconds( 60000 );
-        definition._matchTimeLimitMs      = Duration::fromMilliseconds( 600000 );
+        definition._regionRelax           = Duration::fromMilliseconds( 10000 );
+        definition._maxWait               = Duration::fromMilliseconds( 60000 );
+        definition._matchTimeLimit        = Duration::fromMilliseconds( 600000 );
         return definition;
     }
 
@@ -64,11 +64,11 @@ SW_TEST_CASE( MatchMakerTest, OutOfRangeModeIsRefused )
 {
     SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     MatchMaker   maker;
-    MatchModeDef shrinking            = makeMode( 2, 1 );
-    shrinking._ratingWindowPerSecond  = -25;
+    MatchModeDef shrinking           = makeMode( 2, 1 );
+    shrinking._ratingWindowPerSecond = -25;
     SW_EXPECT_FALSE( maker.initialize( shrinking ) );
     MatchModeDef instant = makeMode( 2, 1 );
-    instant._maxWaitMs   = Duration::zero();
+    instant._maxWait     = Duration::zero();
     SW_EXPECT_FALSE( maker.initialize( instant ) );
     SW_EXPECT_TRUE( maker.initialize( makeMode( 2, 1 ) ) );
 }

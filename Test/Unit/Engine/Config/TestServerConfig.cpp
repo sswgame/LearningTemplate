@@ -12,8 +12,8 @@
 
 namespace
 {
-    constexpr const utf8* kPolicyJSON = R"("_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_requestTimeoutMs": 5000, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000, "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
-                                               "_admin": { "_idleTimeoutSeconds": 300 })";
+    constexpr const utf8* kPolicyJSON = R"("_ops": { "_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000, "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000 },
+                                               "_admin": { "_idleTimeout": 300 })";
 } // namespace
 
 /**
@@ -82,7 +82,7 @@ SW_TEST_CASE( ServerConfigTest, StopTimeoutCoversDrainAndGrace )
 {
     sw::string json = "{ ";
     json += kPolicyJSON;
-    json += R"(, "_drainWaitSeconds": 60, "_shutdownGraceSeconds": 15 })";
+    json += R"(, "_drainWait": 60, "_shutdownGrace": 15 })";
     sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();

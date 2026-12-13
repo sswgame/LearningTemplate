@@ -16,7 +16,7 @@
 -->
 <Scenario name="game.hub.hub" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 마을 — 미니게임 없음 -->
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
@@ -53,11 +53,11 @@
 
 	<!-- ③ 씬 전환 미니게임 — 마을을 찍고 바꾸며, 돌아와 복원한다 -->
 	<DevCommand line="teleport Player 6 0.05 0"/>
-	<WaitUntil watch="Minigame.Active" is="kitdemo_actioncombat" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="kitdemo_actioncombat" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:82019e554e14d0606d7f73c46418d3cb"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.leave win heal=30 haste=1 money=15 honor=10 round=1"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Object.X" target="Marker" sameAs="markerX" tolerance="0.001"/>

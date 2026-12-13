@@ -52,12 +52,12 @@ namespace sw
      */
     struct CameraImpulseDef
     {
-        float32  _amplitude{ 1.0f };                               ///< 최대 흔들림(위치는 m, 회전은 그 `_rotationScale` 배 rad)
-        Duration _durationSeconds{ Duration::fromSeconds( 0.5 ) }; ///< 길이
-        float32  _frequency{ 30.0f };                              ///< 위상 속도(rad/s)
-        Duration _decaySeconds{ Duration::zero() };                ///< 지수 감쇠 시간 상수. 0 이면 남은 비율로만 준다
-        float32  _falloffRadius{ 0.0f };                           ///< 거리 감쇠 반지름(m). 0 이면 거리와 상관없다
-        float32  _rotationScale{ 0.0f };                           ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다
+        float32  _amplitude{ 1.0f };                        ///< 최대 흔들림(위치는 m, 회전은 그 `_rotationScale` 배 rad)
+        Duration _duration{ Duration::fromSeconds( 0.5 ) }; ///< 길이
+        float32  _frequency{ 30.0f };                       ///< 위상 속도(rad/s)
+        Duration _decay{ Duration::zero() };                ///< 지수 감쇠 시간 상수. 0 이면 남은 비율로만 준다
+        float32  _falloffRadius{ 0.0f };                    ///< 거리 감쇠 반지름(m). 0 이면 거리와 상관없다
+        float32  _rotationScale{ 0.0f };                    ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다
     };
 } // namespace sw
 
@@ -70,7 +70,7 @@ namespace sw
         float3           _origin{};
         float32          _elapsed{ 0.0f };
 
-        bool isFinished() const { return _elapsed >= _def._durationSeconds.toSecondsFloat32(); }
+        bool isFinished() const { return _elapsed >= _def._duration.toSecondsFloat32(); }
         /** @brief 지금 시간에 충격을 받는 위치(@p listenerPosition)에서의 흔들림입니다. 다 끝났으면 0 입니다. */
         CameraShakeOffset computeOffset( const float3& listenerPosition ) const;
         /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */
@@ -112,15 +112,15 @@ namespace sw
     /**
      * @brief 시야각 킥 · 줌 펀치 하나의 모양입니다. 언리얼 Camera Modifier 의 FOV 효과, Cinemachine Impulse 의 렌즈 채널에 해당합니다.
      * @details 시야각(직교는 화면 높이)에 `1 + amount × 포락선` 을 곱한다. + 는 넓어지고(달리기나 부스트 킥), - 는 좁아진다(사격이나 착탄 줌 펀치).
-     *          포락선은 오르기(`_attackSeconds`), 버티기(`_holdSeconds`), 내리기(`_releaseSeconds`)이고, 오르내림은 블렌드 곡선과 같은 보간 함수
+     *          포락선은 오르기(`_attack`), 버티기(`_holdTime`), 내리기(`_release`)이고, 오르내림은 블렌드 곡선과 같은 보간 함수
      *          (`BlendCurveDef::evaluateWeight`, SmoothStep)를 쓴다. 그래서 끝에서 정확히 0 이고 툭 끊기지 않는다.
      */
     struct CameraFieldOfViewKickDef
     {
-        float32  _amount{ 0.1f };                                 ///< 최대 배율 변화(비율). + 는 넓게, - 는 좁게
-        Duration _attackSeconds{ Duration::fromSeconds( 0.05 ) }; ///< 0 에서 최대까지
-        Duration _holdSeconds{ Duration::zero() };                ///< 최대를 버티는 시간
-        Duration _releaseSeconds{ Duration::fromSeconds( 0.3 ) }; ///< 최대에서 0 까지
+        float32  _amount{ 0.1f };                          ///< 최대 배율 변화(비율). + 는 넓게, - 는 좁게
+        Duration _attack{ Duration::fromSeconds( 0.05 ) }; ///< 0 에서 최대까지
+        Duration _holdTime{ Duration::zero() };            ///< 최대를 버티는 시간
+        Duration _release{ Duration::fromSeconds( 0.3 ) }; ///< 최대에서 0 까지
     };
 } // namespace sw
 
@@ -132,7 +132,7 @@ namespace sw
         CameraFieldOfViewKickDef _def{};
         float32                  _elapsed{ 0.0f };
 
-        bool isFinished() const { return _elapsed >= ( _def._attackSeconds + _def._holdSeconds + _def._releaseSeconds ).toSecondsFloat32(); }
+        bool isFinished() const { return _elapsed >= ( _def._attack + _def._holdTime + _def._release ).toSecondsFloat32(); }
         /** @brief 지금의 포락선(0..1)입니다. 끝났으면 0 입니다. */
         float32 computeEnvelope() const;
     };

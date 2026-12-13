@@ -938,11 +938,11 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Blend" ) );
         ImGui::SameLine();
         // 체크를 끄면 링크가 길이를 적지 않는다(플레이어 기본값). 체크는 누르는 즉시, 끌기는 놓을 때 한 번 커밋한다.
-        const bool bBlendSetBefore = pLink->_blendSeconds.has_value();
-        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blendSeconds, Duration::zero(), Duration::fromSeconds( 10.0 ), "(player default)" );
+        const bool bBlendSetBefore = pLink->_blend.has_value();
+        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blend, Duration::zero(), Duration::fromSeconds( 10.0 ), "(player default)" );
         EditorAutomationMarks::record( "animationGraph.condition.blend" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendTip" ) );
-        bEdited = pLink->_blendSeconds.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;
+        bEdited = pLink->_blend.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;
         if ( bEdited )
             AnimationGraphEditModel::commitTransitionEdit( getDocumentEditRecorder() );
     }

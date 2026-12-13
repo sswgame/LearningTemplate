@@ -36,7 +36,7 @@ namespace sw
         PROPERTY()
         vector<hashed_string> _listSeason{}; ///< 비면 계절 하나("Default")다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
         PROPERTY( Min = 1, Units = s )
-        Duration _dayLengthSeconds{ Duration::fromSeconds( 1440 ) }; ///< 하루의 실제 길이. 기본은 24 분이다
+        Duration _dayLength{ Duration::fromSeconds( 1440 ) }; ///< 하루의 실제 길이. 기본은 24 분이다
         PROPERTY( Min = 0, Max = 23.99 )
         float32 _startHour{ 6.0f };
         PROPERTY( Min = 0, Max = 24 )
@@ -157,7 +157,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _day{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        float64 _secondOfDay{ 0.0 }; ///< 0.._dayLengthSeconds. float64 다 — 작은 걸음(1 분 · 프레임)을 하루 내내 더해도 자정에 닿는다(float32 는 하루 5000 초에서 0.1 초 남짓 모자라 날이 넘어가지 않았다, 언리얼 FTimespan 의 정수 틱 자리)
+        float64 _secondOfDay{ 0.0 }; ///< 0.._dayLength. float64 다 — 작은 걸음(1 분 · 프레임)을 하루 내내 더해도 자정에 닿는다(float32 는 하루 5000 초에서 0.1 초 남짓 모자라 날이 넘어가지 않았다, 언리얼 FTimespan 의 정수 틱 자리)
         PROPERTY( RuntimeState, Min = 0 )
         float32 _timeScale{ 1.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

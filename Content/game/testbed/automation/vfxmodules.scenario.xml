@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.testbed.vfxmodules" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxmodules.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<AdvanceSimulation frames="120"/>
 	<Variable name="gv_timeScale" value="0"/>

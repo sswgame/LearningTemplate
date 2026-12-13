@@ -59,7 +59,7 @@ namespace sw
         /** @brief 경로를 정합니다 — 코드로 바닥을 세우는 쪽(테스트 · 키트)이 플레이 시작 전에 부릅니다. 데이터로 세우는 씬은 속성을 씁니다. */
         void setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode );
         /** @brief 틱 @p tick 의 자세로 트랜스폼을 옮깁니다. */
-        void applyTick( uint32 tick ) { applySeconds( static_cast<float64>( tick ) * _tickSeconds.toSeconds() ); }
+        void applyTick( uint32 tick ) { applySeconds( static_cast<float64>( tick ) * _tick.toSeconds() ); }
         /** @brief 바닥 시각 @p seconds(틱 × 틱 길이, 두 틱 사이면 그리기)의 자세로 트랜스폼을 옮깁니다. 네트 걸음의 간격이 이 바닥의 틱 길이와 달라도 같은 시각이면 같은 자세다. */
         void applySeconds( float64 seconds );
         /** @brief 바닥 시각 @p seconds 의 자세입니다(씬 자리) — 시각의 순수 함수라 서버 · 예측 · 다시 돌리기 · 원격 표시가 같은 값을 얻습니다. 시작하지 않았으면 false 입니다. */
@@ -74,9 +74,9 @@ namespace sw
         PROPERTY( Category = "Path", DisplayName = "Waypoints", Tooltip = "Offsets from the start position, visited in order", Units = m, Meta = "Shape=Points,ShapeAxes=World" )
         vector<float3> _listWaypoint{};
         PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints", Units = s )
-        Duration _segmentSeconds{ Duration::fromSeconds( 2 ) };
+        Duration _segment{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Path", DisplayName = "Tick Length", Min = 0.001, Tooltip = "Seconds per network tick (the fixed step)", Units = s )
-        Duration _tickSeconds{ Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds ) };
+        Duration _tick{ Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds ) };
         PROPERTY( Category = "Path", DisplayName = "Loop Mode", Tooltip = "Once stops at the last waypoint, Loop returns to the start, PingPong goes back along the path" )
         LoopMode _loopMode{ LoopMode::PingPong };
         PROPERTY( Category = "Path", DisplayName = "Turn Rate", Tooltip = "Yaw speed of a turntable (per second), a function of the tick like the path" )
@@ -92,7 +92,7 @@ namespace sw
          * @details 상태라 리플레이 키 복원 뒤에도 기록과 같은 쪽(이동)을 고른다. "이번 플레이에서 섰나" 깃발은 키에 담기지 않아 복원 뒤 순간이동해 키네마틱 바디 속도가 기록과 갈렸다.
          */
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Last Applied Seconds", Tooltip = "Runtime: time the platform was last placed at (negative before the first placement)", Units = s )
-        Duration _lastAppliedSeconds{ Duration::fromSeconds( -1.0 ) };
+        Duration _lastApplied{ Duration::fromSeconds( -1.0 ) };
 
         PROPERTY( Transient )
         SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)

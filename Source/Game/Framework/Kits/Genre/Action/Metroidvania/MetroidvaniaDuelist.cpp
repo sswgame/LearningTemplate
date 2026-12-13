@@ -98,7 +98,7 @@ namespace sw
         if ( parry.isHit() )
         {
             _sinceParryPress.reset();
-            _riposteWindow.start( rules._riposteTimeSeconds );
+            _riposteWindow.start( rules._riposteTime );
             result._result     = MetroidvaniaDefenseResult::Parried;
             result._parryGrade = parry._pWindow->_grade;
             return result;

@@ -140,7 +140,7 @@ namespace sw
         float3                 _worldGravity{ 0.0f, -constant::physics::kDefaultGravity, 0.0f }; ///< 월드 중력이다. 호스트가 설정된 물리 중력을 넣는다(애니메이션 계층은 물리를 모른다).
         float32                _deltaSeconds{ 0.0f };
         /**
-         * @brief 유닛의 LOD 판정입니다. 등급(`_lodGrade`)을 노드의 `max_lod` 와 견주고, 꺼지고 켜지는 노드는 `_nodeFadeSeconds` 동안 가중치를 옮깁니다.
+         * @brief 유닛의 LOD 판정입니다. 등급(`_lodGrade`)을 노드의 `max_lod` 와 견주고, 꺼지고 켜지는 노드는 `_nodeFade` 동안 가중치를 옮깁니다.
          * @details LOD 판정을 하지 않는 호스트(테스트, 서버)는 기본값(등급 0)을 두어 모든 노드를 켭니다.
          */
         AnimationLODState _lodState{};

@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.dismemberment" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/dismemberment.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="Skeleton" equals="0"/>
 	<Expect watch="Object.Exists" target="Skeleton_Arm_L" equals="0"/>
 
@@ -21,7 +21,7 @@
 	<Expect watch="Object.Exists" target="Skeleton_Arm_L" equals="1"/>
 	<Expect watch="SkeletalDismemberment.RegionSurfaceValue" target="Skeleton" key="Arm_L" atLeast="0.99"/>
 	<Expect watch="SkeletalDismemberment.RegionSurfaceValue" target="Skeleton" key="Arm_R" atMost="0.01"/>
-	<WaitUntil watch="Object.Y" target="Skeleton_Arm_L" atMost="0.5" timeoutSeconds="5"/>
+	<WaitUntil watch="Object.Y" target="Skeleton_Arm_L" atMost="0.5" timeout="5"/>
 
 	<DevCommand line="combat.fatalhit Skeleton lowerarm.l"/>
 	<AdvanceSimulation frames="2"/> <!-- 이미 잘린 팔은 두 프레임 안에 다시 잘리지 않는다(일어나지 않음 — 시간이 내용) -->

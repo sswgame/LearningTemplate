@@ -65,11 +65,11 @@ namespace sw
                 failure.emplace( ErrorKind::InvalidArgument, "expected <key>=<non-negative number>", token );
                 return false;
             }
-            if ( key == "latencyMs" )
+            if ( key == "latency" )
             {
                 parsed._latency = Duration::fromMilliseconds( static_cast<float64>( value ) );
             }
-            else if ( key == "jitterMs" )
+            else if ( key == "jitter" )
             {
                 parsed._jitter = Duration::fromMilliseconds( static_cast<float64>( value ) );
             }
@@ -91,7 +91,7 @@ namespace sw
             }
             else
             {
-                failure.emplace( ErrorKind::InvalidArgument, "unknown key (latencyMs, jitterMs, lossPercent, duplicatePercent, reorderPercent, bandwidthKBps)", key );
+                failure.emplace( ErrorKind::InvalidArgument, "unknown key (latency, jitter, lossPercent, duplicatePercent, reorderPercent, bandwidthKBps)", key );
                 return false;
             }
             return true;
@@ -105,8 +105,8 @@ namespace sw
     {
         using Internal = NetEmulationInternal;
         string text;
-        Internal::appendValue( text, "latencyMs", _latency.toSeconds() * constant::time::kMillisecondsPerSecond );
-        Internal::appendValue( text, "jitterMs", _jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
+        Internal::appendValue( text, "latency", _latency.toSeconds() * constant::time::kMillisecondsPerSecond );
+        Internal::appendValue( text, "jitter", _jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
         Internal::appendValue( text, "lossPercent", static_cast<float64>( _lossRate / Internal::kPercent ) );
         Internal::appendValue( text, "duplicatePercent", static_cast<float64>( _duplicateRate / Internal::kPercent ) );
         Internal::appendValue( text, "reorderPercent", static_cast<float64>( _reorderRate / Internal::kPercent ) );

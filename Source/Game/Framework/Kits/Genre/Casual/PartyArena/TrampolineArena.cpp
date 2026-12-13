@@ -149,9 +149,9 @@ namespace sw
             return false;
         }
         // 넓은 창이 좁은 창보다 좁으면 Good 이 나올 자리가 없다 — 맞추지 않고 거절한다.
-        if ( settings._goodWindowSeconds < settings._perfectWindowSeconds )
+        if ( settings._goodWindow < settings._perfectWindow )
         {
-            SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedWindows", "TrampolineArena: refused - goodWindow %# is narrower than perfectWindow %#", settings._goodWindowSeconds.toSeconds(), settings._perfectWindowSeconds.toSeconds() );
+            SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedWindows", "TrampolineArena: refused - goodWindow %# is narrower than perfectWindow %#", settings._goodWindow.toSeconds(), settings._perfectWindow.toSeconds() );
             return false;
         }
         // 나오는 아이템 표와 아이템은 다른 파일이라 여기서 대조한다. 주워도 아무 일이 없는 아이템을 놓지 않는다.
@@ -170,20 +170,20 @@ namespace sw
         _pItemCatalog = pItemCatalog;
         // 튕김 판정 창은 설정(디렉터의 PROPERTY)이 정한다 — 좁은 것부터.
         vector<TimingWindow> listWindow( 2 );
-        listWindow[0]._grade             = hashed_string( "Perfect" );
-        listWindow[0]._earlyWidthSeconds = settings._perfectWindowSeconds;
-        listWindow[0]._lateWidthSeconds  = settings._perfectWindowSeconds;
-        listWindow[1]._grade             = hashed_string( "Good" );
-        listWindow[1]._earlyWidthSeconds = settings._goodWindowSeconds;
-        listWindow[1]._lateWidthSeconds  = settings._goodWindowSeconds;
+        listWindow[0]._grade      = hashed_string( "Perfect" );
+        listWindow[0]._earlyWidth = settings._perfectWindow;
+        listWindow[0]._lateWidth  = settings._perfectWindow;
+        listWindow[1]._grade      = hashed_string( "Good" );
+        listWindow[1]._earlyWidth = settings._goodWindow;
+        listWindow[1]._lateWidth  = settings._goodWindow;
         _judge.setWindows( listWindow );
 
         MatchRules match;
-        match._timeLimitSeconds    = roundTime;
-        match._scoreLimit          = scoreLimit;
-        match._respawnDelaySeconds = _settings._respawnDelaySeconds;
-        match._assistWindowSeconds = _settings._creditWindowSeconds;
-        match._scorePerKill        = _settings._ringOutScore;
+        match._timeLimit    = roundTime;
+        match._scoreLimit   = scoreLimit;
+        match._respawnDelay = _settings._respawnDelay;
+        match._assistWindow = _settings._creditWindow;
+        match._scorePerKill = _settings._ringOutScore;
         _match.initialize( match, StepSeconds{ _settings._step } );
         _listPlayer.clear();
         _listPlayer.resize( static_cast<size_t>( playerCount ) );
@@ -436,8 +436,8 @@ namespace sw
             const float32 length = Internal::computeFlatLength( direction );
             direction            = length > Internal::kTiny ? direction / length : body._facing;
             body._facing         = direction;
-            body._attackTimer.start( _settings._attackDurationSeconds );
-            body._attackCooldown.start( _settings._attackCooldownSeconds );
+            body._attackTimer.start( _settings._attackDuration );
+            body._attackCooldown.start( _settings._attackCooldown );
             body._bHitThisDash = SW_FALSE;
             body._velocity._x  = direction._x * _settings._attackDashSpeed;
             body._velocity._z  = direction._z * _settings._attackDashSpeed;
@@ -512,7 +512,7 @@ namespace sw
         body._state            = TrampolinePlayerState::Contact;
         body._attackTimer.clear(); // 남겨 두면 튀어 오른 뒤 돌진이 이어져 중력 없이 떠올랐다
         body._landStep = _stepCount;
-        body._contactTimer.start( _settings._contactTimeSeconds );
+        body._contactTimer.start( _settings._contactTime );
         if ( body._bPounding == SW_FALSE )
             return;
 
@@ -616,7 +616,7 @@ namespace sw
         target._velocity._x = direction._x * power;
         target._velocity._z = direction._z * power;
         target._velocity._y = MathUtil::max( target._velocity._y, power * 0.3f );
-        target._stunTimer.start( _settings._stunTimeSeconds );
+        target._stunTimer.start( _settings._stunTime );
         target._attackTimer.clear();
         target._bPounding   = SW_FALSE;
         target._lastHitter  = attacker;
@@ -631,7 +631,7 @@ namespace sw
     {
         TrampolinePlayer& body    = _listPlayer[static_cast<size_t>( player )];
         const bool        bCredit = body._lastHitter >= 0 && body._lastHitStep.has_value() &&
-                             _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditWindowSeconds.toSecondsFloat32();
+                             _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditWindow.toSecondsFloat32();
         const optional<int32> credit = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
         _match.reportKill( player, credit );
         if ( credit.has_value() == false && _settings._selfOutPenalty > 0 )
@@ -649,7 +649,7 @@ namespace sw
         body                        = TrampolinePlayer{};
         body._input                 = input;
         body._position              = makeSpawnPosition( player );
-        body._invulnerableTimer.start( _settings._spawnInvulnerableSeconds );
+        body._invulnerableTimer.start( _settings._spawnInvulnerable );
         body._state = TrampolinePlayerState::Air;
         pushEvent( TrampolineEvent::Kind::Respawned, player, nullopt, 0 );
     }
@@ -741,7 +741,7 @@ namespace sw
         const TrampolineRules& settings = getSettings();
 
         // 점프: 닿는 순간을 겨눈다. 닿기 전에 눌러 둔 입력도 판정 창 안이면 인정된다.
-        const bool bLandingSoon = pBody->_velocity._y < 0.0f && pBody->_position._y <= -pBody->_velocity._y * settings._botJumpLeadSeconds.toSecondsFloat32();
+        const bool bLandingSoon = pBody->_velocity._y < 0.0f && pBody->_position._y <= -pBody->_velocity._y * settings._botJumpLead.toSecondsFloat32();
         input._bJumpPressed     = pBody->_state == TrampolinePlayerState::Contact || bLandingSoon ? SW_TRUE : SW_FALSE;
 
         // 가장자리면 먼저 가운데로 — 떠밀리지 않고 스스로 떨어지지 않는다.
@@ -776,7 +776,7 @@ namespace sw
             input._moveX = toTarget._x / flatDistance;
             input._moveZ = toTarget._z / flatDistance;
         }
-        const float32 attackRange = settings._attackDashSpeed * settings._attackDurationSeconds.toSecondsFloat32() * settings._botAttackRangeRatio + settings._bodyRadius * 2.0f + settings._attackRadius;
+        const float32 attackRange = settings._attackDashSpeed * settings._attackDuration.toSecondsFloat32() * settings._botAttackRangeRatio + settings._bodyRadius * 2.0f + settings._attackRadius;
         const bool    bAttack     = pTarget->_invulnerableTimer.isActive() == false && distance <= attackRange && pBody->_attackCooldown.isActive() == false;
         input._bAttackPressed     = bAttack ? SW_TRUE : SW_FALSE;
         return input;

@@ -8,39 +8,39 @@
 -->
 <Scenario name="game.testbed.netpair.people_first" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<DevCommand line="online.connect"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
 	<!-- ① -->
 	<DevCommand line="hub.online.friend list"/>
-	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.friend request hub_dev2"/>
-	<WaitUntil watch="Log.Count" key="Hub.FriendRequested" atLeast="1" timeoutWallSeconds="30"/>
-	<WaitUntil watch="Hub.FriendCount" equals="1" timeoutWallSeconds="90"/>
+	<WaitUntil watch="Log.Count" key="Hub.FriendRequested" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeoutWall="90"/>
 	<!-- ② -->
-	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeoutWall="60"/>
 	<DevCommand line="hub.online.claimall"/>
-	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
 	<!-- ③ -->
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
-	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade offer 40"/>
-	<WaitUntil watch="Hub.TradeOwnOffer" equals="40" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.TradeOwnOffer" equals="40" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade lock"/>
-	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade confirm"/>
-	<WaitUntil watch="Hub.TradeSettledCount" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.TradeSettledCount" equals="1" timeoutWall="30"/>
 	<Expect watch="Hub.PeopleRefusedCount" equals="0"/>
 	<!-- ④ -->
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
-	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade offer 100"/>
-	<WaitUntil watch="Hub.TradeOwnOffer" equals="100" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.TradeOwnOffer" equals="100" timeoutWall="30"/>
 	<DevCommand line="hub.online.trade lock"/>
-	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeoutWall="30"/>
 	<Expect watch="Hub.TradeRefusal" is="InsufficientFunds"/>
 	<DevCommand line="hub.online.trade cancel"/>
-	<WaitUntil watch="Hub.TradeState" is="Cancelled" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Cancelled" timeoutWall="30"/>
 	<Expect watch="Hub.TradeSettledCount" equals="1"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

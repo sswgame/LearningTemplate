@@ -505,9 +505,9 @@ namespace sw
         if ( pCoveringCut != nullptr )
         {
             SequenceCameraSignal signal;
-            signal._item         = *pCoveringCut;
-            signal._blendSeconds = asset._cameraBlendOutSeconds;
-            signal._kind         = SequenceCameraSignalKind::CinematicEnd;
+            signal._item  = *pCoveringCut;
+            signal._blend = asset._cameraBlendOut;
+            signal._kind  = SequenceCameraSignalKind::CinematicEnd;
             listSignal.push_back( signal );
         }
         broadcastCameraSignals( listSignal ); // 컷 카메라가 아직 살아 있을 때 알린다(듣는 쪽이 그 화면에서 섞는다)
@@ -625,10 +625,10 @@ namespace sw
         { return SequenceTimelineUtil::toWallSeconds( frames, _player.getFramesPerSecond(), _player.getPlayRate() ); };
         for ( SequenceCameraSignal& signal : inoutListSignal )
         {
-            signal._secondsUntil    = static_cast<float32>( toWallSeconds( signal._framesUntil ).toSeconds() );
-            signal._durationSeconds = toWallSeconds( signal._item.getFrameCount() );
+            signal._secondsUntil = static_cast<float32>( toWallSeconds( signal._framesUntil ).toSeconds() );
+            signal._duration     = toWallSeconds( signal._item.getFrameCount() );
             if ( signal._kind == SequenceCameraSignalKind::CutBegin )
-                signal._blendSeconds = toWallSeconds( signal._blendFrames );
+                signal._blend = toWallSeconds( signal._blendFrames );
             signal._target = view.findHandle( signal._item._binding );
             _history.record( SequenceHistoryKind::CameraSignal, frame, signal._item._binding, signal._item._name, static_cast<uint8>( signal._kind ) );
         }

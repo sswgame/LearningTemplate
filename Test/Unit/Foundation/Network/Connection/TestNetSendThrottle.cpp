@@ -32,8 +32,8 @@ namespace
             config._increaseBytesPerSecond = 5000;
             config._decreaseFactor         = 0.5;
             config._lossThreshold          = 0.1;
-            config._maxQueueDelaySeconds   = Duration::fromMilliseconds( 100 );
-            config._adjustIntervalSeconds  = Duration::fromMilliseconds( 250 );
+            config._maxQueueDelay          = Duration::fromMilliseconds( 100 );
+            config._adjustInterval         = Duration::fromMilliseconds( 250 );
             return config;
         }
 
@@ -122,11 +122,11 @@ SW_TEST_CASE( NetSendThrottleTest, ValidateRejectsUnusableSettings )
     NetSendThrottleDesc noThreshold = config;
     noThreshold._lossThreshold      = 0.0;
     SW_EXPECT_FALSE( NetSendThrottle::validate( noThreshold, Internal::kMaxBytesPerSecond ).has_value() );
-    NetSendThrottleDesc noQueueDelay   = config;
-    noQueueDelay._maxQueueDelaySeconds = Duration::zero();
+    NetSendThrottleDesc noQueueDelay = config;
+    noQueueDelay._maxQueueDelay      = Duration::zero();
     SW_EXPECT_FALSE( NetSendThrottle::validate( noQueueDelay, Internal::kMaxBytesPerSecond ).has_value() );
-    NetSendThrottleDesc noInterval    = config;
-    noInterval._adjustIntervalSeconds = Duration::zero();
+    NetSendThrottleDesc noInterval = config;
+    noInterval._adjustInterval     = Duration::zero();
     SW_EXPECT_FALSE( NetSendThrottle::validate( noInterval, Internal::kMaxBytesPerSecond ).has_value() );
 }
 

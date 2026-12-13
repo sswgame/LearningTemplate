@@ -127,24 +127,24 @@
 					<HubSimulationComponent _localID="18207458685461171959" _componentName="HubSimulationComponent"
 					                   _bActive="true">
 						<_rules _attackRange="3"
-						        _attackCooldownSeconds="0.5"
+						        _attackCooldown="0.5"
 						        _attackPower="10"
 						        _creatureHealth="30"
 						        _creatureExperience="60"
 						        _creatureCoins="5"
-						        _creatureRespawnSeconds="3"
+						        _creatureRespawn="3"
 						        _gatherRange="2"
 						        _herbExperience="15"
-						        _herbRespawnSeconds="5"
+						        _herbRespawn="5"
 						        _maxMoveStep="12"
 						        _moveSpeed="6"
 						        _rideSpeed="12"
 						        _remoteCallBurstCount="20"
-						        _remoteCallRefillMs="50"
+						        _remoteCallRefill="50"
 						        _worldHalfExtent="76"
 						        _partyMaxSize="4"
 						        _partyShareRange="30"
-						        _autosaveSeconds="30"
+						        _autosave="30"
 						        _startClearance="1">
 							<!-- 시작 자리 — 앞 자리부터 빈 곳에 선다. 모두 나는 자리 곁이라 첫 짐승 둘 · 버섯에 걸어가지 않고 닿는 것은 첫 자리뿐이다. -->
 							<_listAvatarStart>
@@ -175,8 +175,8 @@
 					                             _bActive="true"
 					                             _pawnPrefab="guid:827ff06a965e4f129ef50af195085978"
 					                             _localPawn="4"
-					                             _tickIntervalSeconds="0.0333333"
-					                             _smoothingHalfLifeSeconds="0.05"
+					                             _netTickInterval="0.0333333"
+					                             _smoothingHalfLife="0.05"
 					                             _smoothingSnapDistance="2"
 					                             _reconcileTolerance="0.01"
 					                             _spawnSearchRadius="3"
@@ -212,7 +212,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="4" _tickSeconds="0.0166667" _loopMode="PingPong" _turnRate="0">
+					<InterpToMovementComponent _localID="1626856420196830213" _segment="4" _tick="0.0166667" _loopMode="PingPong" _turnRate="0">
 						<_listWaypoint>
 							<item>4,0,0</item>
 						</_listWaypoint>
@@ -232,7 +232,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="4" _tickSeconds="0.0166667" _loopMode="PingPong" _turnRate="0">
+					<InterpToMovementComponent _localID="1626856420196830213" _segment="4" _tick="0.0166667" _loopMode="PingPong" _turnRate="0">
 						<_listWaypoint>
 							<item>0,3,0</item>
 						</_listWaypoint>
@@ -252,7 +252,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="2" _tickSeconds="0.0166667" _loopMode="PingPong" _turnRate="30">
+					<InterpToMovementComponent _localID="1626856420196830213" _segment="2" _tick="0.0166667" _loopMode="PingPong" _turnRate="30">
 						<_listWaypoint />
 					</InterpToMovementComponent>
 				</_listComponent>

@@ -28,9 +28,9 @@ namespace
         {
             InteractionStepDef step;
             step._mode                      = InteractionInputMode::Reaction;
-            step._delayMinSeconds           = Duration::fromMilliseconds( 500 );
-            step._delayMaxSeconds           = Duration::fromMilliseconds( 1500 );
-            step._windowSeconds             = Duration::fromMilliseconds( 250 );
+            step._delayMin                  = Duration::fromMilliseconds( 500 );
+            step._delayMax                  = Duration::fromMilliseconds( 1500 );
+            step._window                    = Duration::fromMilliseconds( 250 );
             shared_ptr<InteractionDef> pDef = sw::make_shared<InteractionDef>();
             pDef->_listStep.push_back( step );
             return pDef;

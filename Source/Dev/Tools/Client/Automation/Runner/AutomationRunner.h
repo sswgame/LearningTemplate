@@ -77,8 +77,8 @@ namespace sw
         unique_ptr<IAutomationStepState> _pHeldStepState;       ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
         const AutomationStep*            _pHeldStateStep;       ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
         uint32                           _holdFrameCount;       ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
-        MonotonicNanoseconds             _holdStart;            ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWallSeconds>` 의 시한 기준)
-        AutomationWallStallClock         _wallStallClock;       ///< `<WaitUntil timeoutWallSeconds>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 와 견준다)
+        MonotonicNanoseconds             _holdStart;            ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWall>` 의 시한 기준)
+        AutomationWallStallClock         _wallStallClock;       ///< `<WaitUntil timeoutWall>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다)
         uint32                           _clockHoldFrameCount;  ///< 시계 잡기 조건이 이어서 붙잡은 프레임
         uint32                           _seenFrameCount;       ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
         optional<MonotonicNanoseconds>   _waitReported;         ///< 지금 대기를 마지막으로 로그에 찍은 시각(아직 찍지 않았으면 비어 있다, `reportOngoingWait`)
@@ -233,15 +233,15 @@ namespace sw
          */
         AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) override;
         /**
-         * @brief `holdUntilReady` 의 벽시계판입니다. 붙잡기를 시작한 뒤 @p wallTimeout(`scaleWall` 배)이 지나면 놓습니다(`<WaitUntil timeoutWallSeconds>`).
-         * @details 바깥 일(자식 프로세스 종료 · 파일 · GPU)은 게임 시간과 무관하다. 게임 초(`timeoutSeconds`)로 기다리면 고정 델타로 프레임 수가 되어, 무인 실행처럼 프레임이
+         * @brief `holdUntilReady` 의 벽시계판입니다. 붙잡기를 시작한 뒤 @p wallTimeout(`scaleWall` 배)이 지나면 놓습니다(`<WaitUntil timeoutWall>`).
+         * @details 바깥 일(자식 프로세스 종료 · 파일 · GPU)은 게임 시간과 무관하다. 게임 초(`timeout`)로 기다리면 고정 델타로 프레임 수가 되어, 무인 실행처럼 프레임이
          *          빨리 돌면 20 초가 0.8 초가 되어 넷플레이 종료 대기가 졌다(editor.netsyncobjects).
          */
         AutomationStepHold holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor );
         /** @brief @p scenario 의 `wallTimeoutSeconds` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallBudget`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
         [[nodiscard]] static Duration computeWallLimit( const AutomationScenario& scenario );
         /**
-         * @brief 시나리오에 적은 벽시계 시간 @p wallTime 을 이 기계의 배율(`gv_scenarioWallScale`)로 늘린 값입니다. 벽시계 시한(전체 그물 · `WaitUntil timeoutWallSeconds` · 종료 시한)은 모두 이 값을 쓴다.
+         * @brief 시나리오에 적은 벽시계 시간 @p wallTime 을 이 기계의 배율(`gv_scenarioWallScale`)로 늘린 값입니다. 벽시계 시한(전체 그물 · `WaitUntil timeoutWall` · 종료 시한)은 모두 이 값을 쓴다.
          * @details 벽시계 시한은 멈춘 실행을 잡는 안전 그물이고 통과는 조건이 정한다. 전체 그물만 늘리고 단계 시한을 그대로 두면 느린 기계(소프트웨어 렌더러)에서 옳게 늦은 실행이
          *          단계 시한에서 졌다 — 시간이 정답을 가른 자리다.
          */
@@ -272,7 +272,7 @@ namespace sw
         AbsolutePath resolveOutputPath( string_view file ) const override;
         /** @brief 지금 시나리오 프레임(시작 전이면 0)입니다. */
         uint32 getFrameIndex() const override { return _run._frameIndex; }
-        /** @brief 게임 시간 길이를 시나리오 프레임 수로 바꿉니다(고정 프레임 시간으로 반올림). 단계의 `seconds` · `timeoutSeconds` 속성이 씁니다. */
+        /** @brief 게임 시간 길이를 시나리오 프레임 수로 바꿉니다(고정 프레임 시간으로 반올림). 단계의 `seconds` · `timeout` 속성이 씁니다. */
         uint32 convertToFrames( Duration gameTime ) const override;
         /** @brief 활성 씬의 오브젝트 매니저입니다(없으면 nullptr). `setObjectManager` 로 정했으면 그것입니다. */
         GameObjectManager*    findActiveObjectManager() const override;
@@ -347,7 +347,7 @@ namespace sw
          */
         [[nodiscard]] const AutomationRunPolicy* loadRunPolicy( const AutomationStep& step );
         /**
-         * @brief 붙잡은 `WaitUntil` 이 벽시계 감시 값을 기다리면 그 활동 수(`AutomationWatchRegistration::_pActivityFunction`)로 정지 시한(`_stallWallSeconds`)을 겁니다.
+         * @brief 붙잡은 `WaitUntil` 이 벽시계 감시 값을 기다리면 그 활동 수(`AutomationWatchRegistration::_pActivityFunction`)로 정지 시한(`_stallWall`)을 겁니다.
          * @return 계속 붙잡으면 true, 활동 수가 정지 시한 동안 그대로여서 `WaitStalled` 로 끝냈으면(또는 정책을 읽지 못했으면) false 입니다. 활동 수가 없는 감시 값은 늘 true(시한만 본다).
          */
         [[nodiscard]] bool holdWhileWallWatchActive( const AutomationStep& step );
@@ -400,7 +400,7 @@ namespace sw
         void finishIfWallClockExceeded();
         /** @brief 시작부터 지난 벽시계 시간에서 셰이더 컴파일로 바빴던 시간을 뺀 값입니다. 벽시계 감시가 재는 시간이다(행 감시 스레드도 같은 규칙). */
         [[nodiscard]] Duration readElapsedWithoutCompile() const;
-        /** @brief 단조 시각에서 프로세스 동안 컴파일로 바빴던 시간을 뺀 시각입니다. 붙잡기 시한(`WaitUntil timeoutWallSeconds` · 시계 잡기)과 대기 보고가 읽는다(차이만 쓴다). */
+        /** @brief 단조 시각에서 프로세스 동안 컴파일로 바빴던 시간을 뺀 시각입니다. 붙잡기 시한(`WaitUntil timeoutWall` · 시계 잡기)과 대기 보고가 읽는다(차이만 쓴다). */
         [[nodiscard]] MonotonicNanoseconds readNowWithoutCompile() const;
         /** @brief 지금 자리 한 줄(`시나리오 · 백엔드 · step N 단계 · f프레임` — 창 제목과 같은 글)입니다. */
         string describeRunPosition() const;

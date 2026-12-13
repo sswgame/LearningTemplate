@@ -9,7 +9,7 @@
 <Scenario name="game.testbed.modsupport" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
 	<Launch variable="gv_modList" value="demo_lantern"/>
-	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWallSeconds="10"/> <!-- 모드가 적용됐다 -->
+	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWall="10"/> <!-- 모드가 적용됐다 -->
 	<ExpectLog id="ModSession.Applied" contains="Mods applied: 1 [demo_lantern@1.0.0#" atLeast="1"/>
 	<DevCommand line="mod.status"/>
 	<DevCommand line="mod.read game/testbed/data/mods/welcome.xml &quot;Lantern mod welcome&quot;"/>

@@ -109,7 +109,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetErrors )
 /** @brief [AudioDataVariantTest] 믹서 변형은 버스 · 센드를 이름으로 합치고 검사는 합친 결과에 걸린다 */
 SW_TEST_CASE( AudioDataVariantTest, MixerVariantMergesBusesByName )
 {
-    AudioParentSource source{ R"(<AudioMixerDef _maxVoiceCount="32" _voiceStealFadeSeconds="0.01" _maxStealFadeVoiceCount="4"><_listBus>
+    AudioParentSource source{ R"(<AudioMixerDef _maxVoiceCount="32" _voiceStealFade="0.01" _maxStealFadeVoiceCount="4"><_listBus>
         <AudioBusDef _name="master" />
         <AudioBusDef _name="reverb" _parent="master" />
         <AudioBusDef _name="sfx" _parent="master" _volumeDb="-3"><_listSend><AudioSendDef _bus="reverb" _levelDb="-14" /></_listSend></AudioBusDef>
@@ -257,16 +257,16 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     }
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.audiograph.xml" ),
-                                          R"(<AudioGraphDef _output="Osc" _durationSeconds="1"><_listNode><AudioGraphNodeDef _name="Osc" _type="Sine" /></_listNode></AudioGraphDef>)" )
+                                          R"(<AudioGraphDef _output="Osc" _duration="1"><_listNode><AudioGraphNodeDef _name="Osc" _type="Sine" /></_listNode></AudioGraphDef>)" )
                          .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.audiograph.xml" ).str();
     AudioGraphDef                            graph;
     StringBuilder<constant::buffer::kMax256> childXML;
-    childXML.appendFormat( "<AudioGraphDef _base=\"%#\" _durationSeconds=\"2\" />", baseID );
+    childXML.appendFormat( "<AudioGraphDef _base=\"%#\" _duration=\"2\" />", baseID );
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( childXML.view(), "child.audiograph.xml" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( graph._listNode.size() ) );
     SW_EXPECT_EQUAL( baseID, graph._baseID );
-    graph._durationSeconds = Duration::fromSeconds( 3 );
+    graph._duration = Duration::fromSeconds( 3 );
 
     const optional<AbsolutePath> childPath = AbsolutePath::tryMake( domain.makeDiskPath( "child.audiograph.xml" ).str() );
     SW_REQUIRE_TRUE( childPath.has_value() );
@@ -278,7 +278,7 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
 
     AudioGraphDef reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromAsset( test::ScopedScratchDomain::makeID( "child.audiograph.xml" ) ) );
-    SW_EXPECT_NEAR( 3.0f, reloaded._durationSeconds.toSecondsFloat32(), 0.0f );
+    SW_EXPECT_NEAR( 3.0f, reloaded._duration.toSecondsFloat32(), 0.0f );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._listNode.size() ) );
     SW_EXPECT_EQUAL( graph.saveToString(), reloaded.saveToString() );
 }

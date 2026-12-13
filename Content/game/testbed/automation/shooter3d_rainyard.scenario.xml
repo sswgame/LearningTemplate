@@ -23,12 +23,12 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d_rainyard"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.x" equals="0" timeoutFrames="60"/>
 
 	<!-- ① Walker 흙(마름) -->
 	<DevCommand line="object.place Walker 0 0.05 -12.6"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Dirt" atLeast="4" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Dirt" atLeast="4" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt"/>
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Dirt" isAsset="guid:d9b3a550d2c0414db84de09b6269700d"/>
@@ -38,16 +38,16 @@
 	<Expect watch="Surface.DeformDeepestNear" key="0 -12.6 0.6" atLeast="0.008"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 다음 자리 옮기기를 다른 프레임에 둔다(프레임 경계) -->
 	<DevCommand line="object.place Walker 0 0.05 -11.4"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Dirt" atLeast="8" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Dirt" atLeast="8" timeout="5"/>
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker 16 0.05 -18"/> <!-- 사진에서 발자국을 가리지 않는 자리(무대 밖 돌 바닥) -->
-	<WaitUntil watch="Surface.ObjectLastFootstep" target="Walker" is="Stone" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectLastFootstep" target="Walker" is="Stone" timeout="5"/>
 	<Screenshot file="dirt_footprints.ppm"/>
 
 	<!-- ② 돌(마름) -->
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker -3.5 0.05 -12"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Stone" atLeast="2" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Stone" atLeast="2" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Stone"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Stone" is="none"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Stone" is="Footstep.Stone"/>
@@ -56,7 +56,7 @@
 	<!-- ③ 웅덩이 -->
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker 0 0.05 -8"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Water" atLeast="2" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Water" atLeast="2" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Water"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Water" is="Footstep.Water"/>
@@ -66,7 +66,7 @@
 	<!-- ④ 웅덩이 → 돌: 젖은 발자국 -->
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker -3.5 0.05 -12.6"/>
-	<WaitUntil watch="Surface.WetPrintPlaced" atLeast="2" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.WetPrintPlaced" atLeast="2" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Stone"/>
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
 	<Expect watch="Surface.DeformWetTexels" atLeast="1"/>
@@ -74,7 +74,7 @@
 	<!-- ⑤ 진흙 -->
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker 0 0.05 -4"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Mud" atLeast="2" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Mud" atLeast="2" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Mud"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Mud" isAsset="guid:01c952e334a142fe80665048ef4bf090"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Mud" is="Footstep.Mud"/>
@@ -83,22 +83,22 @@
 
 	<!-- ⑥ 플레이어 1인칭: 흙 → 웅덩이 → 진흙(발 닿음 감지가 낸 발걸음). 표면마다 첫 걸음의 반응을 그 프레임에 본다. -->
 	<Press slot="Key.W"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" atLeast="1" timeoutSeconds="4"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" atLeast="1" timeout="4"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Dirt" isAsset="guid:d9b3a550d2c0414db84de09b6269700d"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="PlayerBody" key="Dirt" is="Footstep.Dirt"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" atLeast="1" timeoutSeconds="4"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" atLeast="1" timeout="4"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="PlayerBody" key="Water" is="Footstep.Water"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Mud" atLeast="1" timeoutSeconds="4"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Mud" atLeast="1" timeout="4"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Mud" isAsset="guid:01c952e334a142fe80665048ef4bf090"/>
 	<Release slot="Key.W"/>
 
 	<!-- ⑦ 플레이어 3인칭: 시점만 바꿔 뒤로 걸어 진흙 → 웅덩이 → 흙을 되밟는다 -->
 	<DevCommand line="camera.preset thirdperson"/>
 	<Press slot="Key.S"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" atLeast="2" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" atLeast="2" timeout="5"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" atLeast="2" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" atLeast="2" timeout="5"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="PlayerBody" key="Dirt" is="Footstep.Dirt"/>
 	<Release slot="Key.S"/>
 	<DevCommand line="camera.preset firstperson"/>
@@ -106,12 +106,12 @@
 	<!-- ⑧ 비: 같은 흙이 젖은 반응을 낸다. 흙 위로 먼저 옮긴 뒤 비를 내린다(진흙은 젖은 반응이 있어 진흙 위에서 비를 내리면 진흙 걸음이 먼저 wet 이 된다). -->
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker 1 0.05 -13.5"/>
-	<WaitUntil watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
 	<DevCommand line="cheat.weather rain"/>
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.x" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="1" timeoutFrames="60"/>
-	<WaitUntil watch="Surface.ObjectLastFootstepState" target="Walker" is="wet" timeoutSeconds="5"/>
+	<WaitUntil watch="Surface.ObjectLastFootstepState" target="Walker" is="wet" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt"/>
 	<Expect watch="Surface.ObjectLastFootstepEffect" target="Walker" isAsset="guid:01c952e334a142fe80665048ef4bf090"/>
 	<Expect watch="Surface.ObjectLastFootstepSound" target="Walker" is="Footstep.DirtWet"/>

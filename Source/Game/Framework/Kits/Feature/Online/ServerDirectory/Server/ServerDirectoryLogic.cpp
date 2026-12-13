@@ -237,10 +237,10 @@ namespace sw
         for ( const string& kind : settings._listServerKind )
         {
             unique_ptr<ServerDirectoryReader>& reader = _listReader.emplace_back( make_unique<ServerDirectoryReader>() );
-            reader->initialize( dependencies._pRouter, kind, settings._registryRefreshPeriodMs, settings._seatReservationTTL );
+            reader->initialize( dependencies._pRouter, kind, settings._registryRefreshPeriod, settings._seatReservationTTL );
         }
         _store.linkStore( dependencies._pStore );
-        _reloadJob.setPeriod( settings._reloadPeriodMs );               // 첫 틱에 한 번 읽는다
+        _reloadJob.setPeriod( settings._reloadPeriod );                 // 첫 틱에 한 번 읽는다
         _lastVisibleHash = computeVisibleHash( UnixMilliseconds{ 0 } ); // 빈 상태는 알리지 않는다. 처음 읽은 내용이 있을 때부터 알린다
     }
 
@@ -413,7 +413,7 @@ namespace sw
         query._region              = request._region;
         query._buildVersion        = request._buildVersion;
         query._seatCount           = request._seatCount;
-        query._stale               = _settings._staleMs;
+        query._stale               = _settings._stale;
         query._bIncludeMaintenance = bAllowedDuringMaintenance ? SW_TRUE : SW_FALSE;
         ServerStatus picked;
         if ( pReader->pickServer( query, now, picked ) == false )
@@ -435,7 +435,7 @@ namespace sw
             return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownKind );
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
-            const bool bStale      = now - status._heartbeat > _settings._staleMs;
+            const bool bStale      = now - status._heartbeat > _settings._stale;
             const bool bSkipServer = bStale || status._state == ServerState::Starting || static_cast<int32>( outListEntry.size() ) >= ServerDirectoryLimit::kMaxServerListCount;
             if ( bSkipServer )
                 continue;

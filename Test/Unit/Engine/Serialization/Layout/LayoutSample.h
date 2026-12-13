@@ -190,7 +190,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.5, Max = 1500, Units = ms )
-        Duration _timeoutMs{};
+        Duration _timeout{};
     };
 
     /** @brief 앞선 시간 길이 칸이 범위인 시간 길이 칸입니다. 단위가 다른 두 칸(ms · 초)을 같은 길이로 견준다(`LayoutSerializerTest.DurationFieldBoundComparesLengths`). */
@@ -200,10 +200,10 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0, Max = 60000, Units = ms )
-        Duration _minIntervalMs{};
+        Duration _minInterval{};
 
-        PROPERTY( Min = _minIntervalMs, Max = 60, Units = s )
-        Duration _maxIntervalSeconds{};
+        PROPERTY( Min = _minInterval, Max = 60, Units = s )
+        Duration _maxInterval{};
     };
 
     /** @brief `array<int32, 3>` 칸 하나입니다 — `LayoutEnumArraySample` 와 바이트를 견준다(`LayoutSerializerTest.EnumArrayMatchesStaticArrayBytes`). */

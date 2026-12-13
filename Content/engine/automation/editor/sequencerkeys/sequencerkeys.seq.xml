@@ -4,8 +4,8 @@
                _note="sequencerkeys scenario: key the Mover binding location X at two frames"
                _nextBindingID="2"
                _whenFinished="RestoreState"
-               _cameraBlendInSeconds="0"
-               _cameraBlendOutSeconds="0"
+               _cameraBlendIn="0"
+               _cameraBlendOut="0"
                _cameraPrerollFrames="0">
 	<_listBinding>
 		<SequenceBinding _id="1" _name="Mover" />

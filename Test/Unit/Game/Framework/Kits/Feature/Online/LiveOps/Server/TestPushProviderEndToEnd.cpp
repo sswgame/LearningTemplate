@@ -251,7 +251,7 @@ namespace
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerDesc serverSettings;
-            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
+            serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeFCMEndpoint::onRequest, this ) ) );
         }
 
@@ -321,7 +321,7 @@ namespace
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( R"({"providers":[
                 {"kind":"fcm","serviceAccountEnvironment":"%#","tokenUrl":"%#/token","sendUrl":"%#"},
-                {"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMinSeconds":1200,"sendUrl":"https://localhost:%#"}
+                {"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}
             ]})",
                                       kFCMEnv, fcmURL, fcmURL, kAPNSEnv, kTopic, _apns.getPort() );
             const string text{ textBuilder.view() };
@@ -339,11 +339,11 @@ namespace
             if ( providers.has_value() == false )
                 return providers;
             LiveOpsKitConfig dispatcherConfig;
-            dispatcherConfig._pushMaxDevicePerAccount     = 10;
-            dispatcherConfig._pushMaxRetry                = 5;
-            dispatcherConfig._pushFirstBackoffMs          = Duration::fromMilliseconds( 1000 );
-            dispatcherConfig._pushAccountBurst            = 6;
-            dispatcherConfig._pushAccountRefillIntervalMs = Duration::fromMilliseconds( 600000 );
+            dispatcherConfig._pushMaxDevicePerAccount   = 10;
+            dispatcherConfig._pushMaxRetry              = 5;
+            dispatcherConfig._pushFirstBackoff          = Duration::fromMilliseconds( 1000 );
+            dispatcherConfig._pushAccountBurst          = 6;
+            dispatcherConfig._pushAccountRefillInterval = Duration::fromMilliseconds( 600000 );
             SW_EXPECT_TRUE( _dispatcher.initialize( &_store, dispatcherConfig ) );
             _router.initialize( _cacheStore );
             _dispatcher.attachCache( _router );
@@ -470,7 +470,7 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSGoneRemovesTheDevice )
 }
 
 /**
- * @brief [PushEndToEndTest] APNs 403 뒤에는 최소 간격(`tokenRefreshMinSeconds`)이 지나기 전에 다시 서명하지 않는다 — 다음 배달은 보내지 않고 기다림(RateLimited)으로 남는다.
+ * @brief [PushEndToEndTest] APNs 403 뒤에는 최소 간격(`tokenRefreshMin`)이 지나기 전에 다시 서명하지 않는다 — 다음 배달은 보내지 않고 기다림(RateLimited)으로 남는다.
  *        예전에는 403 마다 곧바로 다시 서명해 APNs 가 잦은 갱신을 429 로 막았다(감사 O-18)
  */
 SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
@@ -552,14 +552,14 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     SW_REQUIRE_TRUE( game::getSubsystem<INetSecurityProvider>().tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
     const test::ScopedEnvironmentVariable    apnsEnv{ kAPNSEnv, apnsKey };
     StringBuilder<constant::buffer::kMax256> textBuilder2;
-    textBuilder2.appendFormat( R"({"providers":[{"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMinSeconds":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
+    textBuilder2.appendFormat( R"({"providers":[{"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
     const string providersFile = test::writeScratchText( "kit-push.json", string( textBuilder2.view() ) );
 
     constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
         StringBuilder<constant::buffer::kMax1024> resultBuilder;
-        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoffMs": 1000, "_pushAccountBurst": 6, "_pushAccountRefillIntervalMs": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
+        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoff": 1000, "_pushAccountBurst": 6, "_pushAccountRefillInterval": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );
     };
     const UnixMilliseconds now = WallClock::nowUnixMilliseconds();

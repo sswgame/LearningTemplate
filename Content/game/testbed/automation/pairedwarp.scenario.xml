@@ -16,7 +16,7 @@
 	<Expect watch="MotionWarping.OpenWindows" equals="0"/>
 	<Expect watch="Object.DistanceTo" target="Partner" key="LeadFront" atMost="0.1"/>
 	<WaitUntil watch="PoseRetarget.Retargeting" equals="1" timeoutFrames="60"/>
-	<WaitUntil watch="PairedAnimation.SessionState" target="Lead" is="Finished" timeoutSeconds="3"/>
+	<WaitUntil watch="PairedAnimation.SessionState" target="Lead" is="Finished" timeout="3"/>
 	<Expect watch="LocomotionWarping.PlayRateHeld" equals="0"/>
 	<Pass/>
 </Scenario>

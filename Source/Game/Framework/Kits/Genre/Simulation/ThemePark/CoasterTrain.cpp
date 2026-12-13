@@ -28,7 +28,7 @@ namespace sw
                 const bool bStepValid   = kMinFixedStep <= params._fixedStep && params._fixedStep <= kMaxFixedStep;
                 const bool bNonNegative = 0.0f < params._gravity && 0.0f <= params._rollingResistance && 0.0f <= params._dragCoefficient && 0.0f <= params._liftSpeed &&
                                           0.0f <= params._stationSpeed && 0.0f <= params._boosterSpeed && 0.0f <= params._boosterAcceleration && 0.0f <= params._brakeSpeed &&
-                                          0.0f <= params._brakeDeceleration && 0.0f <= params._stallSpeed && Duration::zero() <= params._stallSeconds && Duration::zero() <= params._gForceWarmupSeconds;
+                                          0.0f <= params._brakeDeceleration && 0.0f <= params._stallSpeed && Duration::zero() <= params._stall && Duration::zero() <= params._gForceWarmup;
                 if ( bStepValid && bNonNegative )
                     return true;
                 SW_LOG_ERROR_ID( "CoasterTrain.CoasterPhysicsParamsRefusedFixedStepNeeds", "CoasterPhysicsParams: refused - fixedStep %# (needs %#..%#), gravity needs more than 0, the other constants need 0 or more", params._fixedStep, kMinFixedStep, kMaxFixedStep );
@@ -234,8 +234,8 @@ namespace sw
         bool    bInverted  = false;
         float32 time       = 0.0f;
         // time · stillTime 이 float 누적기라 길이 칸은 루프 앞에서 한 번만 되돌린다
-        const float32 warmupSeconds = params._gForceWarmupSeconds.toSecondsFloat32();
-        const float32 stallSeconds  = params._stallSeconds.toSecondsFloat32();
+        const float32 warmupSeconds = params._gForceWarmup.toSecondsFloat32();
+        const float32 stallSeconds  = params._stall.toSecondsFloat32();
         while ( time < maxTime )
         {
             train.step( GameSeconds{ deltaTime } ); // 분석은 고정 길이로 흘린다

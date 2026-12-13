@@ -40,13 +40,13 @@ namespace sw
         LocalClose,        ///< 이쪽이 닫았다(우아한 종료가 끝났거나 끊었다)
         RemoteClose,       ///< 저쪽이 닫았다(FIN)
         Reset,             ///< 저쪽이 끊었다(RST) · 소켓 오류
-        IdleTimeout,       ///< `_idleTimeoutSeconds` 동안 받은 바이트가 없다
+        IdleTimeout,       ///< `_idleTimeout` 동안 받은 바이트가 없다
         ConnectFailed,     ///< 연결하지 못했다(거절 · 시한 · 주소)
         ProtocolError,     ///< 프레임이 상한을 넘거나 깨졌다(위 층이 닫았다)
         SendQueueOverflow, ///< 보낼 줄이 `_maxQueuedSendBytes` 를 넘었다(느린 상대)
         SecurityFailure,   ///< TLS 핸드셰이크 · 레코드 검증 실패
         Shutdown,          ///< 전송을 내렸다
-        HandshakeTimeout   ///< 받은 연결이 `_handshakeTimeoutSeconds` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)
+        HandshakeTimeout   ///< 받은 연결이 `_handshakeTimeout` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)
     };
 
     /** @brief 연결을 누가 열었는지입니다(`IStreamHandler::onStreamOpened`). */
@@ -59,7 +59,7 @@ namespace sw
     /** @brief 닫는 방식입니다. */
     enum class StreamCloseMode : uint8
     {
-        Graceful = 0, ///< 쌓인 것을 다 보내고 FIN, 저쪽 FIN(또는 `_closeLingerSeconds`)을 기다린다
+        Graceful = 0, ///< 쌓인 것을 다 보내고 FIN, 저쪽 FIN(또는 `_closeLinger`)을 기다린다
         Abort         ///< 바로 RST — 쌓인 것은 버린다
     };
 
@@ -83,18 +83,18 @@ namespace sw
         int32    _maxQueuedSendBytes{ StreamLimit::kDefaultMaxQueuedSendBytes };      ///< 넘으면 `QueueFull`
         int32    _maxHeldReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 읽기를 멈출 수 없는 전송(웹)이 멈춘 동안 들고 있는 바이트 상한 — 넘으면 닫는다
         int32    _listenBacklog{ 512 };
-        int32    _maxReadsPerEvent{ 16 };                            ///< 읽기 차례 한 번에 한 연결을 읽는 횟수 상한. 남은 바이트는 다음 루프 차례로 미룬다(Netty `maxMessagesPerRead` 16)
-        int32    _maxReadBytesPerEvent{ 256 * 1024 };                ///< 읽기 차례 한 번의 바이트 상한. `_receiveChunkBytes` 이상이어야 한다
-        Duration _idleTimeoutSeconds{ Duration::fromSeconds( 60 ) }; ///< 0 = 끈다. 위 층의 핑 간격보다 길게
-        Duration _connectTimeoutSeconds{ Duration::fromSeconds( 10 ) };
-        Duration _closeLingerSeconds{ Duration::fromSeconds( 5 ) }; ///< 우아한 종료가 저쪽 FIN 을 기다리는 상한
+        int32    _maxReadsPerEvent{ 16 };                     ///< 읽기 차례 한 번에 한 연결을 읽는 횟수 상한. 남은 바이트는 다음 루프 차례로 미룬다(Netty `maxMessagesPerRead` 16)
+        int32    _maxReadBytesPerEvent{ 256 * 1024 };         ///< 읽기 차례 한 번의 바이트 상한. `_receiveChunkBytes` 이상이어야 한다
+        Duration _idleTimeout{ Duration::fromSeconds( 60 ) }; ///< 0 = 끈다. 위 층의 핑 간격보다 길게
+        Duration _connectTimeout{ Duration::fromSeconds( 10 ) };
+        Duration _closeLinger{ Duration::fromSeconds( 5 ) }; ///< 우아한 종료가 저쪽 FIN 을 기다리는 상한
         /**
          * @brief 받은 연결이 위 층의 핸드셰이크(PROXY 머리 · WebSocket 업그레이드 · TLS · 앱 Hello)를 끝낼 때까지 쓸 수 있는 시간입니다. 0 = 끈다.
          * @details 위 층은 끝나면 `IStreamTransport::markHandshakeComplete` 를 부른다. 그 전에 기한을 넘기면 `HandshakeTimeout` 으로 끊는다. 쉼 시한은 바이트마다 다시 차서
          *          머리를 한 바이트씩 보내는 연결(slowloris)을 막지 못한다. 장식자마다 타이머를 두지 않고 슬롯 시한 점검 한 곳에서 잰다
          *          (언리얼 `UNetDriver::InitialConnectTimeout` · Nginx `client_header_timeout` 자리).
          */
-        Duration _handshakeTimeoutSeconds{ Duration::zero() };
+        Duration _handshakeTimeout{ Duration::zero() };
         /**
          * @brief 받은 연결의 주소(IPv4 하나 · IPv6 /64, `NetAddress::makeLimitKey`)마다 동시 연결 상한입니다. 0 = 끈다. 넘는 수락은 위로 알리지 않고 닫는다.
          * @details `_maxConnections` 는 전체 상한이라 한 주소가 슬롯을 다 잡을 수 있다(Nginx `limit_conn` 자리). 프록시 뒤에서는 아래 `_bBehindProxy` 로 원래 주소를 센다.

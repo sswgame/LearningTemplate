@@ -37,9 +37,9 @@ namespace sw
                 pFound->_bHit = 1;
             }
         }
-        // 1 과 바닥 사이 전체를 `fadeSeconds` 에 간다. 시간이 0 이면 바로 끝 값이다.
+        // 1 과 바닥 사이 전체를 `fade` 에 간다. 시간이 0 이면 바로 끝 값이다.
         const float32 minOpacity = MathUtil::saturate( def._opacity );
-        const float32 seconds    = def._fadeSeconds.toSecondsFloat32();
+        const float32 seconds    = def._fade.toSecondsFloat32();
         const float32 move       = seconds > 0.0f && minOpacity < 1.0f ? ( 1.0f - minOpacity ) * MathUtil::max( 0.0f, deltaTime ) / seconds : 1.0f;
         for ( CameraOccluder& occluder : _listOccluder )
         {

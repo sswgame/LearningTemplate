@@ -371,8 +371,8 @@ namespace sw
                 {
                     // 실패가 이어지는 동안 두 배씩 물러선다(지터) — 끝점이 죽었을 때 flush 마다 시한만큼 매달리지 않고, 복구 직후 클라이언트가 한꺼번에 몰리지 않는다.
                     if ( _uploadBackoff.getNextDelay() == Duration::zero() )
-                        _uploadBackoff = ExponentialBackoff::createWithRandomSeed( job._settings._uploadRetrySeconds );
-                    _uploadRetryAtSeconds = job._nowSeconds + _uploadBackoff.takeDelay( job._settings._uploadRetryMaxSeconds ).toSeconds();
+                        _uploadBackoff = ExponentialBackoff::createWithRandomSeed( job._settings._uploadRetry );
+                    _uploadRetryAtSeconds = job._nowSeconds + _uploadBackoff.takeDelay( job._settings._uploadRetryMax ).toSeconds();
                 }
                 // Kept(기본 업로더) — 보내지 않고 둔다. 순서를 지켜 다음 일에 이 파일부터.
             }

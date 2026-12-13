@@ -26,7 +26,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open engine/automation/editor/screenrectview/screenrectview_nopip.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.GameViewRequested" equals="1"/>
 	<Screenshot file="screenrectview_nopip.ppm"/>

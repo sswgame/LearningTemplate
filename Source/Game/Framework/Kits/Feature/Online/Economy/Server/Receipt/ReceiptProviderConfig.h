@@ -1,9 +1,9 @@
 /**
  * @file ReceiptProviderConfig.h
  * @brief 실제 영수증 검증 제공자 하나의 설정과, 그 설정으로 제공자를 만드는 그룹 계약(`OnlineProviderGroup<ReceiptProviderConfig>`)입니다(OnlineKits H3).
- * @details - 설정 파일은 `{"providers":[{"kind":"steam","appId":"480","keySecretEnvironment":"<변수>","sandbox":false,"reportPollSeconds":3600,"buyerBinding":"linkedLogin","buyerLoginProvider":"steam"},
- *            {"kind":"google","packageName":"com.example.game","serviceAccountEnvironment":"<변수>","voidedPollSeconds":3600,"buyerBinding":"accountToken"},
- *            {"kind":"apple","issuerId":"<발급자 id>","keyId":"<키 id>","bundleId":"com.example.game","signingKeySecretEnvironment":"<변수>","rootCertificateFile":"Config/AppleRootCA-G3.pem","historyPollSeconds":3600,"buyerBinding":"accountToken"}]}` 이다. 자격(퍼블리셔 키, 서비스 계정 키)은
+ * @details - 설정 파일은 `{"providers":[{"kind":"steam","appId":"480","keySecretEnvironment":"<변수>","sandbox":false,"reportPoll":3600,"buyerBinding":"linkedLogin","buyerLoginProvider":"steam"},
+ *            {"kind":"google","packageName":"com.example.game","serviceAccountEnvironment":"<변수>","voidedPoll":3600,"buyerBinding":"accountToken"},
+ *            {"kind":"apple","issuerId":"<발급자 id>","keyId":"<키 id>","bundleId":"com.example.game","signingKeySecretEnvironment":"<변수>","rootCertificateFile":"Config/AppleRootCA-G3.pem","historyPoll":3600,"buyerBinding":"accountToken"}]}` 이다. 자격(퍼블리셔 키, 서비스 계정 키)은
  *            파일에 쓰지 않고 환경 변수에서 읽는다. 변수가 없거나 자격이 틀리면 서버 기동이 실패한다(가짜로 대신 뜨지 않는다). 설정 파일이 없으면 실제 제공자를 만들지 않는다.
  *          - `buyerBinding` 은 필수다(`ReceiptBuyerBinding`): 스팀은 `linkedLogin`(그때 `buyerLoginProvider` 도 필수), 구글 · 애플은 `accountToken`, 어느 스토어든 구매자를 묶지 않으려면 `none` 을 적는다. `none` 은 기동 때 경고한다.
  *          - `baseUrl` · `tokenURL` 은 비우면 제공자의 공식 주소이고, 가짜 서버(테스트)를 가리킬 때만 쓴다. `https://` 주소가 있는데 신뢰 파일(CA 번들 PEM)이 없으면 오류다.

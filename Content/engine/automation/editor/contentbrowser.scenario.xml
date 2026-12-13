@@ -15,7 +15,7 @@
 	<Expect watch="Editor.ContentGameRootCount" atLeast="2"/>
 	<!-- 역색인은 워커가 Resource/ 를 훑어 만든다 -->
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<!-- 원본 폴더에서는 임포트 산출물이 원본 아래 하위 에셋이다(유니티 모델 하위 에셋). 접힌 원본의 하위 에셋은 보이지 않고, 검색하면 맞는 하위 에셋이 보인다.
 	     검색 글은 남는다 - 아래 단계가 "zzz" 를 덧붙여도 결과가 없는 것은 같다 -->
 	<EditorWaitStable/>

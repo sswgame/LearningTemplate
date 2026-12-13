@@ -58,7 +58,7 @@ namespace
         rules._rideSpeed           = 12.0f;
         rules._listAvatarStart.push_back( RespawnSpawnPoint{} );
         rules._remoteCallBurstCount = 20;
-        rules._remoteCallRefillMs   = Duration::fromMilliseconds( 50 );
+        rules._remoteCallRefill     = Duration::fromMilliseconds( 50 );
         rules._listPlacement.push_back( HubPlacement{} );
 
         SubsystemCollection scope;

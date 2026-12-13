@@ -11,7 +11,7 @@
 -->
 <Scenario name="game.testbed.waterplay" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/waterplay.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="TerrainCollider.BodyCount" atLeast="1" timeoutFrames="60"/>
 	<Expect watch="Foliage.InfluencerCount" equals="1"/>
 	<WaitUntil watch="Water.RiverPointCount" target="River" atLeast="10" timeoutFrames="30"/>

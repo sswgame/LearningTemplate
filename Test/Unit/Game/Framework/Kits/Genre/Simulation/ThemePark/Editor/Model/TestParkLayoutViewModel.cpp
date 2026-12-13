@@ -16,7 +16,7 @@ namespace
     {
         /** @brief 실제 데이터(`coasters.xml` 의 family)와 같은 회로입니다 — 끝이 스테이션 뒤에 와서 닫는 곡선이 접히지 않는다(접히면 빌더가 경고한다). */
         static constexpr const utf8* kCoasters = R"(<CoasterLayoutCatalog>
-  <Physics gravity="9.81" rollingResistance="0.012" dragCoefficient="0.0004" liftSpeed="4" stationSpeed="3" boosterSpeed="22" boosterAcceleration="9" brakeSpeed="5" brakeDeceleration="10" fixedStep="0.00416667" stallSpeed="0.3" stallSeconds="3" gForceWarmupSeconds="0.5"/>
+  <Physics gravity="9.81" rollingResistance="0.012" dragCoefficient="0.0004" liftSpeed="4" stationSpeed="3" boosterSpeed="22" boosterAcceleration="9" brakeSpeed="5" brakeDeceleration="10" fixedStep="0.00416667" stallSpeed="0.3" stall="3" gForceWarmup="0.5"/>
   <Rating maxRating="10" intensityPerPositiveG="0.9" intensityPerNegativeG="1.5" intensityPerLateralG="1.2" intensitySpeedScale="15" nauseaPerLateralG="1.5" nauseaPerInversion="1" nauseaPerAirtime="0.3" nauseaPerIntensity="0.25" excitementSpeedScale="10" excitementPerAirtime="0.6" excitementPerInversion="0.8" excitementPerDrop="0.3" excitementDropHeightScale="15" excitementLengthScale="400" excitementIntensityLimit="8"/>
   <Layout id="family" name="Little Dipper" startHeight="1">
     <Piece type="Station" length="10"/>
@@ -29,12 +29,12 @@ namespace
   </Layout>
 </CoasterLayoutCatalog>)";
 
-        static constexpr const utf8* kCoaster = R"(<Coaster layout="family" x="90" z="0" heading="0" color="0.3,0.75,0.4,1" capacity="16" loadTimeSeconds="15" cost="4000"/>)";
+        static constexpr const utf8* kCoaster = R"(<Coaster layout="family" x="90" z="0" heading="0" color="0.3,0.75,0.4,1" capacity="16" loadTime="15" cost="4000"/>)";
 
         static string makeFlatRide( const utf8* pID, const utf8* pName, const utf8* pX, const utf8* pEntranceZ, const utf8* pCost )
         {
             StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "<FlatRide id=\"%#\" name=\"%#\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTimeSeconds=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"%#\" "
+            text.appendFormat( "<FlatRide id=\"%#\" name=\"%#\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"%#\" "
                                "x=\"%#\" z=\"0\" entranceX=\"%#\" entranceZ=\"%#\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/>",
                                pID, pName, pCost, pX, pX, pEntranceZ );
             return string( text.view() );
@@ -87,10 +87,10 @@ SW_TEST_CASE( ParkLayoutViewModelTest, TimeIsTheCycleForFlatRidesAndTheLoadForCo
     ParkLayoutViewModel model;
     (void)Util::apply( model, Util::makeCleanLayout() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
-    SW_EXPECT_TRUE( sw::Duration::fromSeconds( 40 ) == model.getRides()[0]._timeSeconds );
+    SW_EXPECT_TRUE( sw::Duration::fromSeconds( 40 ) == model.getRides()[0]._time );
     SW_EXPECT_EQUAL( 3, model.getRides()[0]._price );
     SW_EXPECT_FALSE( model.getRides()[0]._bCoaster );
-    SW_EXPECT_TRUE( sw::Duration::fromSeconds( 15 ) == model.getRides()[2]._timeSeconds );
+    SW_EXPECT_TRUE( sw::Duration::fromSeconds( 15 ) == model.getRides()[2]._time );
     SW_EXPECT_TRUE( model.getRides()[2]._bCoaster );
 }
 
@@ -123,7 +123,7 @@ SW_TEST_CASE( ParkLayoutViewModelTest, BrokenFileIsReadOnceAndRecoversWhenFixed 
     SW_EXPECT_LOG( "ParkLayout.CoasterLayoutNotCoaster" );
     SW_EXPECT_LOG( "ParkLayoutViewModel.DidNotLoadThrough" );
     ParkLayoutViewModel model;
-    const string        broken = Util::makeLayout( { R"(<Coaster layout="nope" x="0" z="0" color="1,1,1,1" capacity="16" loadTimeSeconds="15" cost="4000"/>)" } );
+    const string        broken = Util::makeLayout( { R"(<Coaster layout="nope" x="0" z="0" color="1,1,1,1" capacity="16" loadTime="15" cost="4000"/>)" } );
     SW_EXPECT_TRUE( Util::apply( model, broken ) );
     SW_EXPECT_TRUE( model.getState() == ParkLayoutState::Failed );
     SW_EXPECT_TRUE( model.getRides().empty() );

@@ -263,13 +263,13 @@ namespace
     };
 
     const CrossFieldEngineConfigCase kArrCrossFieldEngineConfigCase[] = {
-        { "_audio",            "_reopenMaxDelayMs", 500.0,          "AudioSettings.ReopenMaxBelowFirst"}, // 첫 간격 1000 ms
+        { "_audio",              "_reopenMaxDelay", 500.0,          "AudioSettings.ReopenMaxBelowFirst"}, // 첫 간격 1000 ms
         {"_render",         "_taaMinHistoryWeight",  0.95,       "RenderSettings.TAAMinHistoryAboveMax"}, // 기록 비율 0.9
         {"_render",     "_autoExposureHighPercent",   5.0,    "RenderSettings.AutoExposurePercentOrder"}, // 하한 10 %
         {"_render", "_autoExposureHistogramLogMax", -12.0,  "RenderSettings.AutoExposureHistogramOrder"}, // 아래 끝 -10
         { "_input",     "_uiStickReleaseMagnitude",   0.5, "InputSettings.StickReleaseNotBelowNavigate"}, // 누름 0.5
         { "_input",       "_triggerPressThreshold",  0.05, "InputSettings.TriggerPressNotAboveDeadzone"}, // 데드존 0.05
-        { "_input",        "_navRepeatRateSeconds",   0.5,      "InputSettings.NavRepeatRateAboveDelay"}, // 지연 0.4 s
+        { "_input",               "_navRepeatRate",   0.5,      "InputSettings.NavRepeatRateAboveDelay"}, // 지연 0.4 s
     };
 } // namespace
 

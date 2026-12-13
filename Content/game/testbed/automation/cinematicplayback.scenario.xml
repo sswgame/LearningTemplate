@@ -11,7 +11,7 @@
 -->
 <Scenario name="game.testbed.cinematicplayback" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Camera.FrameObject" is="GameCamera" timeoutFrames="10"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 재생 시작을 다른 프레임에 둔다(프레임 경계) -->
 
@@ -53,7 +53,7 @@
 	<WaitUntil watch="Camera.FrameObject" is="GameCamera" timeoutFrames="4"/>
 	<Expect watch="Cinematic.CutCamera" target="Director" is="none"/>
 	<Expect watch="CameraManager.Blending" target="GameCamera" equals="1"/>
-	<WaitUntil watch="CameraManager.Blending" target="GameCamera" equals="0" timeoutSeconds="1"/>
+	<WaitUntil watch="CameraManager.Blending" target="GameCamera" equals="0" timeout="1"/>
 	<Expect watch="Object.DistanceTo" target="GameCamera" key="GameplayView" atMost="0.01"/>
 
 	<!-- ④ 재생 범위 25..35 -->

@@ -10,7 +10,7 @@
 <Scenario name="game.testbed.shooter3d_bodyshapehands" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="600"/>
 	<Tap slot="Key.Digit1" hold="1"/>
 	<WaitUntil watch="Shooter.WeaponIndex" equals="0" timeoutFrames="30"/>

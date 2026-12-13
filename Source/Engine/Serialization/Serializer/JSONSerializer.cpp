@@ -501,7 +501,7 @@ namespace sw
                 }
                 if ( PropertySerializer::isKeyUnitDuration( prop ) )
                 {
-                    // 시간 길이는 칸의 `Units` 로 센 수다(`requestTimeoutMs: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다.
+                    // 시간 길이는 칸의 `Units` 로 센 수다(`requestTimeout: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다.
                     const string numberText = PropertySerializer::formatKeyUnitDuration( prop, instance );
                     JSONDocument parsed;
                     if ( numberText.empty() == false && parsed.tryParse( numberText ) )

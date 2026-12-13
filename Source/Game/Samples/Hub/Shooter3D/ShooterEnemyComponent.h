@@ -117,7 +117,7 @@ namespace sw
         /** @brief 체력 원천의 읽기입니다 — 쓰러짐은 `isDead()`. */
         HealthReading getHealthReading() const;
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
-        bool              isRemovable() const { return isDead() && _phaseTime >= _corpseSeconds.toSecondsFloat32(); }
+        bool              isRemovable() const { return isDead() && _phaseTime >= _corpse.toSecondsFloat32(); }
         ShooterEnemyPhase getPhase() const { return _phase; }
         float32           getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
@@ -175,17 +175,17 @@ namespace sw
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Tooltip = "Damage per swing that lands", Min = 0.0 )
         float32 _damage{ 9.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Attack Interval", Tooltip = "Seconds between swings", Min = 0.0, Units = s )
-        Duration _attackIntervalSeconds{ Duration::fromMilliseconds( 1500 ) };
+        Duration _attackInterval{ Duration::fromMilliseconds( 1500 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Attack Hit Event", Tooltip = "Gameplay event (notify table) the swing clip sends when the blade lands" )
         hashed_string _attackHitEvent{};
         PROPERTY( Category = "Enemy", DisplayName = "Attack Length", Tooltip = "Seconds the swing locks movement", Min = 0.0, Units = s )
-        Duration _attackLengthSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _attackLength{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Rise Time", Tooltip = "Seconds spent rising from the ground before chasing", Min = 0.0, Units = s )
-        Duration _riseSeconds{ Duration::fromMilliseconds( 1600 ) };
+        Duration _rise{ Duration::fromMilliseconds( 1600 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Stagger Time", Tooltip = "Seconds a hit stops the enemy", Min = 0.0, Units = s )
-        Duration _staggerSeconds{ Duration::fromMilliseconds( 400 ) };
+        Duration _stagger{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Corpse Time", Tooltip = "Seconds the body stays after collapsing", Min = 0.0, Units = s )
-        Duration _corpseSeconds{ Duration::fromSeconds( 3 ) };
+        Duration _corpse{ Duration::fromSeconds( 3 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Run Speed", Tooltip = "At or above this chase speed the run clip plays instead of the walk", Min = 0.0, Units = "m/s" )
         float32 _runSpeed{ 3.2f };
         PROPERTY( Category = "Enemy", DisplayName = "Turn Rate", Tooltip = "How fast the body turns to the control yaw", Min = 0.0, Units = "rad/s" )

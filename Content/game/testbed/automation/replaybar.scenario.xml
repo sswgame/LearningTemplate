@@ -10,7 +10,7 @@
 -->
 <Scenario name="game.testbed.replaybar" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/photomode.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 기록 → 저장 → 틀기 → 막대 -->
 	<ReplayStartRecording keyIntervalTicks="30"/>

@@ -39,8 +39,8 @@ namespace sw
         , _budgetPerMinute{ 1.0f }
         , _maxBudget{ 10.0f }
         , _startBudget{ 0.0f }
-        , _minIntervalSeconds{ Duration::fromSeconds( 1 ) }
-        , _maxIntervalSeconds{ Duration::fromSeconds( 1 ) }
+        , _minInterval{ Duration::fromSeconds( 1 ) }
+        , _maxInterval{ Duration::fromSeconds( 1 ) }
         , _maxAlive{ SpawnEntryDef::kUnlimitedAlive }
         , _pacing{ SpawnPacing::Budget }
         , _bRefundOnDespawn{ SW_FALSE }
@@ -56,9 +56,9 @@ namespace sw
 
     void SpawnTable::setIntervalPacing( Duration minInterval, Duration maxInterval )
     {
-        _pacing             = SpawnPacing::Interval;
-        _minIntervalSeconds = minInterval;
-        _maxIntervalSeconds = maxInterval;
+        _pacing      = SpawnPacing::Interval;
+        _minInterval = minInterval;
+        _maxInterval = maxInterval;
     }
 
     XMLElementReadResult SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -72,8 +72,8 @@ namespace sw
         _maxBudget                = rootParams._maxBudget;
         _startBudget              = rootParams._startBudget;
         _bRefundOnDespawn         = rootParams._bRefund ? SW_TRUE : SW_FALSE;
-        _minIntervalSeconds       = rootParams._minIntervalSeconds;
-        _maxIntervalSeconds       = rootParams._maxIntervalSeconds;
+        _minInterval              = rootParams._minInterval;
+        _maxInterval              = rootParams._maxInterval;
         _maxAlive                 = rootParams._maxAlive;
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
@@ -143,7 +143,7 @@ namespace sw
     bool SpawnDirector::isEligible( int32 entryIndex ) const
     {
         const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
-        const bool           bTimeOk     = entry._minTimeSeconds.toSecondsFloat32() <= _time;
+        const bool           bTimeOk     = entry._minTime.toSecondsFloat32() <= _time;
         const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
         const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
         const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();

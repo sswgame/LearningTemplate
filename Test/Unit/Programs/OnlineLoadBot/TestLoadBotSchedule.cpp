@@ -77,7 +77,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresExecutor )
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "constant_arrival_rate", )" ).append( kSteps ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "per_vu_iterations", "_arrivalRatePerSecond": 5, )" ).append( kSteps ) ).has_value() );
     const expected<LoadBotScenario> arrival =
-        LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 5, "_gracefulStopMs": 100, )" ).append( kSteps ) );
+        LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"("_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 5, "_gracefulStop": 100, )" ).append( kSteps ) );
     SW_REQUIRE_TRUE( arrival.has_value() );
     SW_EXPECT_TRUE( arrival->_executor == LoadBotExecutor::ConstantArrivalRate );
     SW_EXPECT_EQUAL( 5, arrival->_arrivalRatePerSecond );
@@ -118,12 +118,12 @@ namespace
     expected<LoadBotScenario> makeArrivalScenario( Duration rampUp )
     {
         expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-            R"({ "_name": "arrival", "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStopMs": 0, "_listStep": [ { "_action": "logout" } ] })" );
+            R"({ "_name": "arrival", "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStop": 0, "_listStep": [ { "_action": "logout" } ] })" );
         if ( scenario.has_value() )
         {
-            scenario->_botCount        = 4; // 봇 풀
-            scenario->_rampUp          = rampUp;
-            scenario->_durationSeconds = Duration::fromSeconds( 1 );
+            scenario->_botCount = 4; // 봇 풀
+            scenario->_rampUp   = rampUp;
+            scenario->_duration = Duration::fromSeconds( 1 );
         }
         return scenario;
     }

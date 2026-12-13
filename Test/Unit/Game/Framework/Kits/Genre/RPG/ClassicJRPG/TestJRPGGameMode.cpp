@@ -67,7 +67,7 @@ namespace
 
     // 타이밍 · 장비 · 전직을 쓰는 판 — 쉼터는 시작 자리다.
     constexpr const utf8* kJRPGFullSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _restPosition="0,0.5" _trailMin="0,-1" _trailMax="10,1" _moveSpeed="4" _stepLength="1" _startGold="5"
-  _timingTargetSeconds="0.25" _timingDurationSeconds="0.5" _restClass="sage" _classChangeLevel="1" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+  _timingTarget="0.25" _timingDuration="0.5" _restClass="sage" _classChangeLevel="1" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
   <_arrEventSound>
     <entry key="Attack"></entry>
     <entry key="TimedHit">JRPGTimed</entry>
@@ -93,7 +93,7 @@ namespace
   </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
-  <_listTimingWindow><TimingWindow _grade="Hit" earlySeconds="0.1" lateSeconds="0.1"/></_listTimingWindow>
+  <_listTimingWindow><TimingWindow _grade="Hit" early="0.1" late="0.1"/></_listTimingWindow>
   <_listStartItem><item>blade</item><item>tome</item></_listStartItem>
 </JRPGGameModeComponent>)";
 
@@ -220,7 +220,7 @@ SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards 
     SW_EXPECT_EQUAL( 11, fixture._pGameMode->getGold() );      // 시작 5 + 3 × 2
     SW_EXPECT_EQUAL( 12, fixture._pGameMode->getLeaderXP() );  // 24 를 둘이 나눈다
     SW_EXPECT_EQUAL( 100, fixture._pGameMode->getLeaderHP() ); // 적은 움직이기 전에 쓰러졌다
-    fixture._manager.update( GameSeconds{ kJRPGFrame } );                     // 명령이 쌓은 소리를 낸다
+    fixture._manager.update( GameSeconds{ kJRPGFrame } );      // 명령이 쌓은 소리를 낸다
     SW_EXPECT_EQUAL( 2, fixture._soundPlayer.countPosted( "JRPGDefeated" ) );
     fixture._manager.endPlay();
 }

@@ -32,7 +32,7 @@
 	<Scratch from="engine/automation/editor/vfxautoreload" as="scratch/undocoveragevfx"/>
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -113,7 +113,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/undocoveragedatatable/default.surfacekinds.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="panel.expectUndoRoundTrip data_table"/>
 	<DevCommand line="panel.focus collision_responses"/>
 	<EditorWaitStable/>

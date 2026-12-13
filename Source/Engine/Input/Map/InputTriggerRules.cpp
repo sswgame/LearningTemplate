@@ -12,12 +12,12 @@ namespace sw
     void InputTriggerRules::advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const InputBindingSample& sample ) const
     {
         const int2& mousePosition = sample._mousePosition;
-        // 바인딩마다 시간(`_triggerSeconds`)이 있으면 홀드 판정과 더블 판정 창도 그 시간을 쓴다. 다른 트리거는 맵 값 그대로다.
+        // 바인딩마다 시간(`_triggerTime`)이 있으면 홀드 판정과 더블 판정 창도 그 시간을 쓴다. 다른 트리거는 맵 값 그대로다.
         const bool    bHoldTrigger   = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
         const uint32  requiredTaps   = getRequiredTapCount( binding );
         const bool    bDoubleTrigger = requiredTaps > 0;
-        const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : _settings._holdThresholdSeconds.toSecondsFloat32();
-        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : _settings._doubleClickSeconds.toSecondsFloat32();
+        const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : _settings._holdThreshold.toSecondsFloat32();
+        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : _settings._doubleClick.toSecondsFloat32();
 
         state._bWasDown = state._bDown;
         state._bDown    = sample._bDown ? SW_TRUE : SW_FALSE;
@@ -60,7 +60,7 @@ namespace sw
     float32 InputTriggerRules::getHoldTime( const ActionBinding& binding ) const
     {
         const bool bHoldTrigger = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
-        return bHoldTrigger ? getEffectiveTriggerTime( binding ) : _settings._holdThresholdSeconds.toSecondsFloat32();
+        return bHoldTrigger ? getEffectiveTriggerTime( binding ) : _settings._holdThreshold.toSecondsFloat32();
     }
 
     void InputTriggerRules::endFrame( InputBindingState& state )
@@ -89,30 +89,30 @@ namespace sw
             case ActionTrigger::HoldThreshold:
             case ActionTrigger::HoldAndRelease:
             {
-                mapTime = _settings._holdThresholdSeconds;
+                mapTime = _settings._holdThreshold;
                 break;
             }
             case ActionTrigger::Tap:
             {
-                mapTime = _settings._tapMaxSeconds;
+                mapTime = _settings._tapMax;
                 break;
             }
             case ActionTrigger::Pulse:
             {
-                mapTime = _settings._pulseIntervalSeconds;
+                mapTime = _settings._pulseInterval;
                 break;
             }
             case ActionTrigger::DoubleClicked:
             case ActionTrigger::DoubleTap:
             case ActionTrigger::MultiTap:
             {
-                mapTime = _settings._doubleClickSeconds;
+                mapTime = _settings._doubleClick;
                 break;
             }
             case ActionTrigger::Pressed:
             case ActionTrigger::Released:
             case ActionTrigger::Down:
-            case ActionTrigger::Repeat: // 지연 · 간격 두 값이라 설정 값(`InputSettings::_navRepeatDelaySeconds` · `_navRepeatRateSeconds`)만 쓴다
+            case ActionTrigger::Repeat: // 지연 · 간격 두 값이라 설정 값(`InputSettings::_navRepeatDelay` · `_navRepeatRate`)만 쓴다
             case ActionTrigger::Click:  // 시간이 아니라 거리(`_dragThreshold`)를 본다
             case ActionTrigger::Drag:
             case ActionTrigger::Count:
@@ -120,7 +120,7 @@ namespace sw
                 return 0.0f;
             }
         }
-        const Duration effective = ( binding._triggerSeconds > Duration{} ) ? binding._triggerSeconds : mapTime;
+        const Duration effective = ( binding._triggerTime > Duration{} ) ? binding._triggerTime : mapTime;
         return effective.toSecondsFloat32(); // 누적기(`_heldSeconds`)와 견주는 자리라 float 로 돌린다
     }
 
@@ -231,8 +231,8 @@ namespace sw
             {
                 if ( state._bPressed == SW_TRUE )
                     return true;
-                const float32 navDelay = _settings._navRepeatDelaySeconds.toSecondsFloat32();
-                const float32 navRate  = _settings._navRepeatRateSeconds.toSecondsFloat32();
+                const float32 navDelay = _settings._navRepeatDelay.toSecondsFloat32();
+                const float32 navRate  = _settings._navRepeatRate.toSecondsFloat32();
                 if ( state._bDown == SW_TRUE && state._heldSeconds >= navDelay )
                 {
                     const float32 repeatTime         = state._heldSeconds - navDelay;

@@ -1,10 +1,10 @@
 <?asset guid="5e0a2958a12f1d285a48d34fd0971d7d"?>
 <AnimationLODSettings _offscreenUpdateRateDivisor="1"
-                      _budgetMilliseconds="2.0"
+                      _budget="2.0"
                       _meshCostMicroseconds="20.0"
                       _maxUpdateRateDivisor="16"
                       _vertexAnimationScreenSize="0.05"
-                      _nodeFadeSeconds="0.25">
+                      _nodeFade="0.25">
 	<_listRateLevel>
 		<AnimationLODRateLevel _minScreenSize="0.25" _updateRateDivisor="1" _bInterpolate="false" />
 		<AnimationLODRateLevel _minScreenSize="0.10" _updateRateDivisor="2" _bInterpolate="true" />

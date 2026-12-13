@@ -63,7 +63,7 @@ namespace
         rules._rideSpeed           = 12.0f;
         rules._listAvatarStart.push_back( RespawnSpawnPoint{} );
         rules._remoteCallBurstCount = 20; // 씬과 같다
-        rules._remoteCallRefillMs   = Duration::fromMilliseconds( 50 );
+        rules._remoteCallRefill     = Duration::fromMilliseconds( 50 );
         HubPlacement spawn;
         spawn._kind     = HubPlacementKind::Creature;
         spawn._position = float3{ 2.0f, 0.0f, 0.0f };
@@ -357,8 +357,8 @@ SW_TEST_CASE( HubNetSessionTest, ReleasedAccountDropsItsWaitingLoad )
     HubProfile profile;
     profile._coins = 5;
     SW_REQUIRE_TRUE( profiles.requestSave( 7, profile ) );
-    profiles.requestLoad( 7 ); // 재접속 — 쓰기 뒤에 읽는다
-    profiles.releaseAccount( 7 ); // 그 재접속도 떠났다
+    profiles.requestLoad( 7 );                                       // 재접속 — 쓰기 뒤에 읽는다
+    profiles.releaseAccount( 7 );                                    // 그 재접속도 떠났다
     SW_EXPECT_EQUAL( size_t{ 1 }, profiles.getKnownAccountCount() ); // 쓰기가 아직 거두어지지 않았다
 
     (void)store.pollCompletions();

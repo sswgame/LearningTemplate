@@ -102,28 +102,28 @@ namespace sw
         if ( pRoot == nullptr || _damageShake <= 0.0f )
             return;
         CameraShakeRequest shake;
-        shake._origin          = pRoot->getWorldPosition();
-        shake._sourceObjectID  = pTarget->getObjectID();
-        shake._amplitude       = _damageShake;
-        shake._durationSeconds = _shakeSeconds;
-        shake._falloffRadius   = _damageShakeRadius;
+        shake._origin         = pRoot->getWorldPosition();
+        shake._sourceObjectID = pTarget->getObjectID();
+        shake._amplitude      = _damageShake;
+        shake._duration       = _shakeDuration;
+        shake._falloffRadius  = _damageShakeRadius;
         pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
     }
 
     void ActionCombatRoomHUDComponent::showNotification( Notification notification, float32 shakeAmplitude )
     {
         _notification = notification;
-        _notificationLeft.start( _notificationSeconds );
+        _notificationLeft.start( _notificationDuration );
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr || shakeAmplitude <= 0.0f )
             return;
         const SceneComponent* const pRoot = pOwner->getPrimarySceneComponent();
         CameraShakeRequest          shake; // 거리 감쇠는 없다 — 룸의 일은 어디서 보든 같다
-        shake._origin          = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
-        shake._sourceObjectID  = pOwner->getObjectID();
-        shake._amplitude       = shakeAmplitude;
-        shake._durationSeconds = _shakeSeconds;
+        shake._origin         = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
+        shake._sourceObjectID = pOwner->getObjectID();
+        shake._amplitude      = shakeAmplitude;
+        shake._duration       = _shakeDuration;
         pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
     }
 

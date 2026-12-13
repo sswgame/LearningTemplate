@@ -409,7 +409,7 @@ namespace sw
             admission._action = RequestAdmission::Action::Closed; // 설정은 `shutdown` 이 같은 잠금 아래에서 놓는다 — 이 뒤로 설정을 짚지 않는다
             return admission;
         }
-        if ( header._timeout > _settings->_maxRequestTimeoutSeconds )
+        if ( header._timeout > _settings->_maxRequestTimeout )
         {
             admission._action      = RequestAdmission::Action::Reply;
             admission._replyStatus = NetRequestStatus::Malformed;
@@ -542,7 +542,7 @@ namespace sw
                 _idempotencyBodyBytes += static_cast<int64>( entry._body.size() );
                 entry._bInProgress = SW_FALSE;
                 entry._bDone       = SW_TRUE;
-                entry._expireTime  = MonotonicClock::now() + _settings->_idempotencyTTLSeconds;
+                entry._expireTime  = MonotonicClock::now() + _settings->_idempotencyTTL;
                 listWaiter.swap( entry._listWaiter );
                 _listExpiry.emplace_back( inFlight._scope, entry._expireTime );
                 evictIdempotencyLocked( MonotonicClock::now() );

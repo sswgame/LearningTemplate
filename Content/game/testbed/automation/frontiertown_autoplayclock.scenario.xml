@@ -10,7 +10,7 @@
 <Scenario name="game.testbed.frontiertown_autoplayclock" fixedDelta="0.0166667" timeoutFrames="2000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="frontiertown"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Clock.Day" atLeast="2" timeoutSeconds="30"/>
+	<WaitUntil watch="Clock.Day" atLeast="2" timeout="30"/>
 	<ExpectLog id="City.LandmarkRefused" count="0"/>
 	<Pass/>
 </Scenario>

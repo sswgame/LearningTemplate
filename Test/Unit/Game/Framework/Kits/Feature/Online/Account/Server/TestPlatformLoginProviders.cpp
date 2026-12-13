@@ -57,7 +57,7 @@ namespace
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerDesc serverSettings;
-            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
+            serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &ProviderHTTPFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             SW_EXPECT_TRUE( _appleClient.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
@@ -598,7 +598,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ReportsTheServerNonceForOneTimeUse )
 /** @brief [AppleLoginProviderTest] client secret 은 ES256 JWT(kid = 서명 키 id, iss = 팀 id, sub = 첫 client id, aud = appleid, 수명 24 시간)이고 만료 1 시간 전까지 다시 쓴다 */
 SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
 {
-    AppleFixture rig;
+    AppleFixture     rig;
     const SecretText secret = rig._pProvider->makeClientSecret( kNow );
     SW_REQUIRE_FALSE( secret.empty() );
     JWTUnverified token;

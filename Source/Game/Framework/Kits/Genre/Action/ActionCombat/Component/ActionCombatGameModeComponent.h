@@ -5,7 +5,7 @@
  *          (`Game_Client_ActionCombat` 의 `ActionCombatAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          룸은 전투만 안다. 플레이어 자리 · HP · 판의 단계(홀, 보스 대기, 보스, 승리, 패배)는 이 디렉터가 가진다(언리얼 GameMode 가 폰의 죽음을 받는 자리).
  *          적 배치는 씬 데이터(PROPERTY), 적 수치는 게임 서비스 `MonsterCatalog`(Hub 의 `data/monsters.xml`)이다.
- *          판이 끝나면(승리 · 패배) `_resultHoldSeconds` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 승리는 결과 값 `heal`(`_victoryHeal`)만 내보내고 허브 캐릭터를 직접 고치지 않는다
+ *          판이 끝나면(승리 · 패배) `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 승리는 결과 값 `heal`(`_victoryHeal`)만 내보내고 허브 캐릭터를 직접 고치지 않는다
  *          (허브의 `MinigameRewardComponent` 가 표대로 이펙트로 건다).
  *          장르 완결 루프 시나리오: `game/testbed/automation/kitdemo_actioncombat.scenario.xml`.
  */
@@ -110,7 +110,7 @@ namespace sw
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _playerSpeed{ 4.0f };
         PROPERTY( Category = "Room", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall and the boss fight", Min = 0.1, Units = s )
-        Duration _bossDelaySeconds{ Duration::fromSeconds( 1 ) };
+        Duration _bossDelayDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Victory Heal", Tooltip = "Result value 'heal' reported on victory (the hub turns it into an effect)", Min = 0 )
         int32 _victoryHeal{ 25 };
 

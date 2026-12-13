@@ -755,12 +755,12 @@ namespace sw
             return false;
         }
 
-        if ( rhiConfig._gpuWaitTimeoutSeconds <= Duration::zero() )
+        if ( rhiConfig._gpuWaitTimeout <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "RHI.GPUWaitTimeoutMissing", "EngineConfig _rhi._gpuWaitTimeoutSeconds must be > 0 - the device does not start" );
+            SW_LOG_ERROR_ID( "RHI.GPUWaitTimeoutMissing", "EngineConfig _rhi._gpuWaitTimeout must be > 0 - the device does not start" );
             return false;
         }
-        _gpuWaitTimeout = rhiConfig._gpuWaitTimeoutSeconds;
+        _gpuWaitTimeout = rhiConfig._gpuWaitTimeout;
 
         RHIDeviceDesc     deviceDesc{};
         RHISwapChainDesc& swapChainDesc = deviceDesc._swapChain;
@@ -772,15 +772,15 @@ namespace sw
         swapChainDesc._sdrFormat        = requestedFormat;
         swapChainDesc._bVSync           = _bVSync;
         // 0 은 그대로 넘긴다 — 쓰는 백엔드가 오류로 거절한다(기본값으로 바꿔 주지 않는다).
-        deviceDesc._stagingRingBytes                 = static_cast<uint64>( rhiConfig._stagingRingMegabytes ) * constant::memory::kBytesPerMegabyte;
-        deviceDesc._readbackRingBytes                = static_cast<uint64>( rhiConfig._readbackRingMegabytes ) * constant::memory::kBytesPerMegabyte;
-        deviceDesc._directUploadMaxBytes             = static_cast<uint64>( rhiConfig._directUploadMaxKilobytes ) * constant::memory::kBytesPerKilobyte;
-        deviceDesc._stagingSoloMaxBytes              = static_cast<uint64>( rhiConfig._stagingSingleMaxMegabytes ) * constant::memory::kBytesPerMegabyte;
-        deviceDesc._uploadStagingBytes               = static_cast<uint64>( rhiConfig._uploadStagingMegabytes ) * constant::memory::kBytesPerMegabyte;
-        deviceDesc._uploadStagingIdleFrames          = rhiConfig._uploadStagingIdleFrames;
-        deviceDesc._pipelineCacheSaveIntervalSeconds = rhiConfig._pipelineCacheSaveIntervalSeconds;
-        deviceDesc._bGPUBasedValidation              = rhiConfig._bGPUBasedValidation;
-        deviceDesc._bSynchronizationValidation       = rhiConfig._bSynchronizationValidation;
+        deviceDesc._stagingRingBytes           = static_cast<uint64>( rhiConfig._stagingRingMegabytes ) * constant::memory::kBytesPerMegabyte;
+        deviceDesc._readbackRingBytes          = static_cast<uint64>( rhiConfig._readbackRingMegabytes ) * constant::memory::kBytesPerMegabyte;
+        deviceDesc._directUploadMaxBytes       = static_cast<uint64>( rhiConfig._directUploadMaxKilobytes ) * constant::memory::kBytesPerKilobyte;
+        deviceDesc._stagingSoloMaxBytes        = static_cast<uint64>( rhiConfig._stagingSingleMaxMegabytes ) * constant::memory::kBytesPerMegabyte;
+        deviceDesc._uploadStagingBytes         = static_cast<uint64>( rhiConfig._uploadStagingMegabytes ) * constant::memory::kBytesPerMegabyte;
+        deviceDesc._uploadStagingIdleFrames    = rhiConfig._uploadStagingIdleFrames;
+        deviceDesc._pipelineCacheSaveInterval  = rhiConfig._pipelineCacheSaveInterval;
+        deviceDesc._bGPUBasedValidation        = rhiConfig._bGPUBasedValidation;
+        deviceDesc._bSynchronizationValidation = rhiConfig._bSynchronizationValidation;
         {
             // 검증 층 · DRED · GPU 브레드크럼은 장치를 만들기 전에만 걸 수 있어 여기서 한 번 정한다(설정 기본값, 시작 인자가 이긴다 — `resolveRHIDiagnosticSwitches`).
             const CommandLine*                    pCommandLine = engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<CommandLine>() : nullptr;

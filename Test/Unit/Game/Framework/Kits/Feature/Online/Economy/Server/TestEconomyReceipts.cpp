@@ -18,15 +18,15 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 using namespace sw;
 
@@ -36,12 +36,12 @@ namespace
     EconomyPolicy makeEconomyPolicy()
     {
         EconomyPolicy policy;
-        policy._withdrawalWindowMs     = Duration::fromMilliseconds( 604800000 );
-        policy._refundCursorRetryMs    = Duration::fromMilliseconds( 30000 );
-        policy._deliveryScanIntervalMs = Duration::fromMilliseconds( 300000 );
-        policy._deliveryAlarmMarginMs  = Duration::fromMilliseconds( 86400000 );
-        policy._deliveryScanMaxCount   = 200;
-        policy._auditMinuteOfDay       = 270;
+        policy._withdrawalWindow     = Duration::fromMilliseconds( 604800000 );
+        policy._refundCursorRetry    = Duration::fromMilliseconds( 30000 );
+        policy._deliveryScanInterval = Duration::fromMilliseconds( 300000 );
+        policy._deliveryAlarmMargin  = Duration::fromMilliseconds( 86400000 );
+        policy._deliveryScanMaxCount = 200;
+        policy._auditMinuteOfDay     = 270;
         return policy;
     }
 
@@ -465,8 +465,8 @@ namespace
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
             settings._pReceiptRegistry              = &_registry;
-            settings._deliveryScanIntervalMs        = Duration::fromMilliseconds( 1000 );
-            settings._deliveryAlarmMarginMs         = Duration::fromMilliseconds( 100 );
+            settings._deliveryScanInterval          = Duration::fromMilliseconds( 1000 );
+            settings._deliveryAlarmMargin           = Duration::fromMilliseconds( 100 );
             settings._deliveryScanMaxCount          = scanMaxCount;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             SW_EXPECT_TRUE( _service.initialize( store, settings ) );
@@ -1398,7 +1398,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pReceiptRegistry              = &registry;
-    settings._refundCursorRetryMs           = Duration::fromMilliseconds( 1000 );
+    settings._refundCursorRetry             = Duration::fromMilliseconds( 1000 );
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
     EconomyService service{ metricRegistry };

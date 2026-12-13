@@ -465,7 +465,7 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
                 handle   = connection.makeHandle( index );
-                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, _settings->_closeLingerSeconds, _completionPort.get() );
+                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, _settings->_closeLinger, _completionPort.get() );
             }
             if ( bDeliver )
             {
@@ -630,7 +630,7 @@ namespace sw
             if ( now.count() < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, ( now + StreamConnectionState::kSweepInterval ).count() ) == false )
                 return;
             retryFailedAccepts();
-            const Duration idleTimeout = _settings->_idleTimeoutSeconds;
+            const Duration idleTimeout = _settings->_idleTimeout;
             _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
@@ -971,7 +971,7 @@ namespace sw
         if ( pConnection == nullptr )
             return;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
-        pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLingerSeconds, _state->_completionPort.get() );
+        pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLinger, _state->_completionPort.get() );
     }
 
     void IocpStreamTransport::setReceivePaused( StreamConnectionHandle handle, bool bPaused )

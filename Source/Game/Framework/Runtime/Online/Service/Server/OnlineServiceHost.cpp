@@ -256,8 +256,8 @@ namespace sw
         if ( settings._pCacheStore == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs a cache store to count request limits across servers (a single server uses the local memory cache)" } );
         // 열기만 하고 Hello 를 끝내지 않는 연결 · 한 주소가 슬롯을 다 잡는 연결은 전송이 끊는다(이 호스트가 Hello 뒤에 `markHandshakeComplete` 를 부른다).
-        if ( settings._transportSettings._maxConnectionsPerRemote < 1 || settings._transportSettings._handshakeTimeoutSeconds <= Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeoutSeconds (the online server config sets them)" } );
+        if ( settings._transportSettings._maxConnectionsPerRemote < 1 || settings._transportSettings._handshakeTimeout <= Duration::zero() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeout (the online server config sets them)" } );
         if ( settings._pServerBusTransport != nullptr && settings._pServerBusReadLog == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _pServerBusReadLog with a server bus transport (the assembly owns the bus read metric)" } );
         _settings          = settings;

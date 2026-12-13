@@ -8,9 +8,9 @@
 -->
 <Scenario name="game.testbed.load.benchmark" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>
-	<Load durationSeconds="10"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Load duration="10"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="120" render="true"/>
 	<EndFrameStats file="bench.json"/>

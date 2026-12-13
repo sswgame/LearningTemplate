@@ -59,7 +59,7 @@ namespace sw::editor
 
     void EditorNotificationSubsystem::push( const EditorNotificationDesc& desc )
     {
-        SW_ASSERT( desc._durationSeconds > Duration::zero() );       // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
+        SW_ASSERT( desc._duration > Duration::zero() );              // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
         SW_ASSERT( TaskSubsystem::isOnPoolWorkerThread() == false ); // 목록에 잠금이 없다(헤더의 `push` 설명)
         if ( desc._key.empty() == false )
         {
@@ -103,6 +103,6 @@ namespace sw::editor
         }
 
         VectorUtil::removeIf( _listNotification, []( const NotificationItem& item )
-        { return item._elapsed >= item._durationSeconds; } );
+        { return item._elapsed >= item._duration; } );
     }
 } // namespace sw::editor

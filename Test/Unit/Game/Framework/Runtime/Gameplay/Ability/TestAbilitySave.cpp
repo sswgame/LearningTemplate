@@ -101,8 +101,8 @@ namespace
             AbilityEffectDef def;
             def._id                            = hashed_string( pID );
             def._durationPolicy                = policy;
-            def._durationSeconds._baseValue    = duration.toSecondsFloat32();
-            def._periodSeconds                 = period;
+            def._duration._baseValue           = duration.toSecondsFloat32();
+            def._period                        = period;
             def._bExecutePeriodicOnApplication = SW_FALSE;
             if ( attribute.empty() == false )
             {
@@ -366,7 +366,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsEffectTimersOutsideTheDefinition )
     // 받는 쪽 정의의 주기가 0.1 초면 0.75 초 타이머는 그 정의로 만들 수 없는 값이다.
     AbilityCatalog   shortPeriodCatalog;
     AbilityEffectDef def = *rig._catalog.findEffect( hashed_string( "GE_Burn" ) );
-    def._periodSeconds   = Duration::fromSeconds( 0.1f );
+    def._period          = Duration::fromSeconds( 0.1f );
     (void)shortPeriodCatalog.addEffect( def );
     rig._pTarget->setCatalog( &shortPeriodCatalog );
     Archive reading( written.getData(), written.getSize() );

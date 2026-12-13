@@ -12,38 +12,38 @@
 	<Expect watch="Minigame.Active" is="none"/>
 	<!-- 1 회차(캐시 · 풀이 차는 몫) -->
 	<DevCommand line="minigame.enter smoketest"/>
-	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.leave"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Record watch="Minigame.LeaveAssetCacheBytes"/>
 	<Record watch="Minigame.LeaveHeapBytes"/>
 	<!-- 2 회차 -->
 	<DevCommand line="minigame.enter smoketest"/>
-	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.leave"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="2" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="2" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Record watch="Minigame.LeaveAssetCacheBytes"/>
 	<Record watch="Minigame.LeaveHeapBytes"/>
 	<!-- 3 회차 -->
 	<DevCommand line="minigame.enter smoketest"/>
-	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.leave"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="3" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="3" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Record watch="Minigame.LeaveAssetCacheBytes"/>
 	<Record watch="Minigame.LeaveHeapBytes"/>
 	<!-- 4 회차 -->
 	<DevCommand line="minigame.enter smoketest"/>
-	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.leave"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="4" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="4" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Record watch="Minigame.LeaveAssetCacheBytes"/>
 	<Record watch="Minigame.LeaveHeapBytes"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:18182025ed2be61069d33dff8765efc9"/>

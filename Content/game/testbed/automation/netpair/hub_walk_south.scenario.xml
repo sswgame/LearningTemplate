@@ -7,73 +7,73 @@
      상대가 보는 문턱(2.5 m)은 자기가 멈추는 자리(5 m)보다 안쪽이다 — 먼저 끝난 쪽이 나가기 전에 상대가 본다.
   ② 어긋난 예측: 개발 명령 teleport 로 클라이언트의 자리만 20 m 옮긴다(속도 치트와 같은 모양) — 서버의 자리는 그대로이고, 되감아 맞춰 걷던 자리로 돌아온다(Hub.PawnCorrections).
   ③ 카드 탁자 뒤 ④ 움직이는 바닥: 왕복 발판에 올라 실려 간다(Hub.PawnFloor · Hub.PawnFloorSlip).
-  넷 걸음은 실제 시간으로 돌아 기다림은 실제 시간 시한(timeoutWallSeconds)이다. 회선 흉내 아래라 보정 횟수는 하한만 본다.
+  넷 걸음은 실제 시간으로 돌아 기다림은 실제 시간 시한(timeoutWall)이다. 회선 흉내 아래라 보정 횟수는 하한만 본다.
   realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
 <Scenario name="game.testbed.netpair.hub_walk_south" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Expect watch="Hub.NetRole" is="Alone"/>
 	<Expect watch="Hub.PawnPredicted" equals="0"/>
 	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_south hub_south_pw_1 hub_server {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWallSeconds="30"/>
-	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeoutWall="20"/>
 	<!-- ① 상대의 폰(HubRemotePawn)이 선 뒤 걷는다 — 자리 값이 있으면 보인다 -->
-	<WaitUntil watch="Object.Y" target="HubRemotePawn" atLeast="-1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Object.Y" target="HubRemotePawn" atLeast="-1" timeoutWall="60"/>
 	<Press slot="Key.S"/>
-	<WaitUntil watch="Object.Z" target="HubRemotePawn" atLeast="2.5" timeoutWallSeconds="30"/>
-	<WaitUntil watch="Object.Z" target="Player" atMost="-5" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Object.Z" target="HubRemotePawn" atLeast="2.5" timeoutWall="30"/>
+	<WaitUntil watch="Object.Z" target="Player" atMost="-5" timeoutWall="20"/>
 	<Release slot="Key.S"/>
 	<!-- ② 클라이언트만 옮긴 자리는 서버에 닿지 않는다 — 걷던 자리로 되돌아온다 -->
 	<DevCommand line="teleport Player 20 0.05 20"/>
-	<WaitUntil watch="Hub.PawnCorrections" atLeast="1" timeoutWallSeconds="20"/>
-	<WaitUntil watch="Object.X" target="Player" near="0" tolerance="2" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Hub.PawnCorrections" atLeast="1" timeoutWall="20"/>
+	<WaitUntil watch="Object.X" target="Player" near="0" tolerance="2" timeoutWall="20"/>
 	<Expect watch="Object.Z" target="Player" atMost="-4"/>
 	<Expect watch="Hub.PawnPredicted" equals="1"/>
 	<!-- ③ 카드 탁자(턴 중계): 두 자리가 차면 시작하고, 규칙에 맞는 행동만 서버가 번호를 붙인다. 둘이 번갈아 두 번씩 뽑는다(뽑으면 차례가 넘어간다 — 낸 패는 차례를 건너뛸 수 있다) -->
 	<DevCommand line="hub.cards join"/>
-	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWall="60"/>
 	<Expect watch="Hub.CardsSeat" atLeast="0"/>
 	<!-- 서버가 나눈 패 — 내 손패는 일곱 장이 다 오고 상대는 장수만 온다. HUD 가 그 패를 보인다 -->
-	<WaitUntil watch="Hub.CardsHand" atLeast="7" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="7" timeoutWall="20"/>
 	<Expect watch="Hub.CardsOpponentHand" atLeast="7"/>
-	<WaitUntil watch="Hub.CardsHUDShown" equals="1" timeoutWallSeconds="10"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.CardsHUDShown" equals="1" timeoutWall="10"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.cards draw"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="0" timeoutWallSeconds="20"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="0" timeoutWall="20"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.cards draw"/>
-	<WaitUntil watch="Hub.CardsActions" atLeast="4" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.CardsActions" atLeast="4" timeoutWall="30"/>
 	<Expect watch="Hub.CardsRejected" equals="0"/>
 	<!-- ④ 움직이는 바닥: 왕복 발판(FloorShuttle, 번호 1)에 걸어 올라 서 있는다 — 예측한 폰이 바닥과 함께 실려 가고(밀린 거리가 작다), 서버가 되돌리지 않아 계속 그 위다(회선 흉내 아래) -->
 	<Press slot="Key.D"/>
-	<WaitUntil watch="Object.X" target="Player" atLeast="6.5" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="6.5" timeoutWall="20"/>
 	<Release slot="Key.D"/>
 	<!-- 발판(X 5~9, 반 폭 2 m)이 서쪽 끝에 있을 때 북쪽 변으로 오른다. 아무 때나 내려가면 오르는 자리가 발판의 위상에 달린다:
 	     발판이 동쪽 끝이면 그 옆에 섰다가 다가오는 서쪽 변에 밀려 오르고, 통과한 실행도 변에서 7 cm 안쪽(바닥 기준 X -1.93, 캡슐 반지름 0.3 m)에 실려 갔다.
 	     변에 선 폰은 반환점의 밀림 한 번에 바닥을 잃어, 상대가 보는 바닥 번호(Hub.RemotePawnFloor)가 실행마다 달라진다 -->
-	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWall="20"/>
 	<Press slot="Key.S"/>
-	<WaitUntil watch="Object.Z" target="Player" atMost="-12" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Object.Z" target="Player" atMost="-12" timeoutWall="20"/>
 	<Release slot="Key.S"/>
-	<WaitUntil watch="Hub.PawnFloor" equals="1" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Hub.PawnFloor" equals="1" timeoutWall="20"/>
 	<!-- 바닥 기준 X 를 보고 가운데로 옮긴다(위에서 오르면 0 ~ 1.5 m 동쪽이다). 변에서 1 m 넘게 떨어져야 반환점의 밀림에도 바닥 위다 -->
 	<Press slot="Key.A"/>
-	<WaitUntil watch="Hub.PawnFloorX" atMost="0" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Hub.PawnFloorX" atMost="0" timeoutWall="20"/>
 	<Release slot="Key.A"/>
 	<Expect watch="Hub.PawnFloor" equals="1"/>
 	<Expect watch="Hub.PawnFloorX" near="0" tolerance="1"/>
-	<WaitUntil watch="Object.X" target="FloorShuttle" atLeast="8.5" timeoutWallSeconds="20"/>
-	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Object.X" target="FloorShuttle" atLeast="8.5" timeoutWall="20"/>
+	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWall="20"/>
 	<Expect watch="Hub.PawnFloor" equals="1"/>
 	<Expect watch="Hub.PawnFloorSlip" atMost="0.5"/>
 	<!-- 상대가 본 자리와 견줄 값(보고의 records — `Scripts login-connect-session mmo`) — 상대가 남길 틈으로 바닥이 한 번 더 오간다 -->
 	<Record watch="Hub.PawnFloorX"/>
 	<Record watch="Hub.PawnFloorZ"/>
-	<WaitUntil watch="Object.X" target="FloorShuttle" atLeast="8.5" timeoutWallSeconds="20"/>
-	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Object.X" target="FloorShuttle" atLeast="8.5" timeoutWall="20"/>
+	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.5" timeoutWall="20"/>
 	<Expect watch="Hub.PawnFloor" equals="1"/>
 	<Expect watch="Object.Y" target="Player" near="0.2" tolerance="0.2"/>
 	<!-- 상대(북쪽)가 바닥 위의 이 폰을 다 보고 나갈 때까지 남는다. 먼저 끝내면 상대 화면에서 폰이 사라져, 두 프로세스의 빠르기에 따라 상대가 진다 -->
-	<WaitUntil watch="Object.Exists" target="HubRemotePawn" equals="0" timeoutWallSeconds="120"/>
+	<WaitUntil watch="Object.Exists" target="HubRemotePawn" equals="0" timeoutWall="120"/>
 	<DevCommand line="hub.status"/>
 	<Pass/>
 </Scenario>

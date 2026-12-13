@@ -14,7 +14,7 @@ namespace sw
     Duration ServerConfig::getStopTimeout() const
     {
         constexpr Duration kStopMargin = Duration::fromSeconds( 30 ); // server_image.py 의 STOP_MARGIN_SECONDS 와 같은 값
-        return _drainWaitSeconds + _shutdownGraceSeconds + kStopMargin;
+        return _drainWait + _shutdownGrace + kStopMargin;
     }
 
     void ServerConfig::validate( ValidationContext& context ) const
@@ -43,8 +43,8 @@ namespace sw
 
         if ( _gameStreamPort != 0 )
         {
-            if ( _maxGameStreamConnectionsPerRemote < 1 || _gameStreamHandshakeTimeoutSeconds <= Duration::zero() )
-                context.addError( "ServerConfig.StreamLimitsMissing", "_gameStreamPort is open - _maxGameStreamConnectionsPerRemote and _gameStreamHandshakeTimeoutSeconds must be above 0" );
+            if ( _maxGameStreamConnectionsPerRemote < 1 || _gameStreamHandshakeTimeout <= Duration::zero() )
+                context.addError( "ServerConfig.StreamLimitsMissing", "_gameStreamPort is open - _maxGameStreamConnectionsPerRemote and _gameStreamHandshakeTimeout must be above 0" );
             if ( constant::network::kMaxPort < _gameStreamPort + shardPortCount - 1 )
                 context.addError( "ServerConfig.StreamPastPortRange", "stream shard ports from %# (%# port(s)) run past the TCP port range", _gameStreamPort, shardPortCount );
         }

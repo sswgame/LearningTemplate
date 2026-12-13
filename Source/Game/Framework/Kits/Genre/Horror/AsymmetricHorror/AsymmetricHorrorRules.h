@@ -36,9 +36,9 @@ namespace sw
         PROPERTY( Name = "scales", Min = 0 )
         vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 고칠 때의 속도 배율이다(사람이 늘수록 한 명의 몫은 줄어든다)
         PROPERTY( Min = 0.1, Units = s )
-        Duration _timeSeconds{ Duration::fromSeconds( 80 ) };
+        Duration _time{ Duration::fromSeconds( 80 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _skillCheckIntervalSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _skillCheckInterval{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0 )
         float32 _noiseRadius{ 60.0f }; ///< 스킬 체크를 놓치면 나는 소음 반경
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -61,9 +61,9 @@ namespace sw
         PROPERTY( Name = "scales", Min = 0 )
         vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 치료할 때의 속도 배율이다
         PROPERTY( Min = 0.1, Units = s )
-        Duration _timeSeconds{ Duration::fromSeconds( 16 ) };
+        Duration _time{ Duration::fromSeconds( 16 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _skillCheckIntervalSeconds{ Duration::fromSeconds( 8 ) };
+        Duration _skillCheckInterval{ Duration::fromSeconds( 8 ) };
         PROPERTY( Min = 1 )
         int32 _maxHealers{ 3 };
     };
@@ -79,7 +79,7 @@ namespace sw
 
         StatBlock _bonus{}; ///< 창의 `bonus` — 스킬 체크 등급에 따라 더하는 진행량이다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _leadTimeSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _leadTime{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _failPenalty{ 0.1f }; ///< 놓쳤을 때 깎는 진행량이다(폭발과 퇴행)
     };
@@ -94,13 +94,13 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.1, Units = s )
-        Duration _stageTimeSeconds{ Duration::fromSeconds( 60 ) };
+        Duration _stageTime{ Duration::fromSeconds( 60 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _struggleGraceSeconds{ Duration::fromSeconds( 1 ) }; ///< 2단계(몸부림)에서 몸부림을 이만큼 넘게 멈추면 희생된다
+        Duration _struggleGrace{ Duration::fromSeconds( 1 ) }; ///< 2단계(몸부림)에서 몸부림을 이만큼 넘게 멈추면 희생된다
         PROPERTY( Min = 0.1, Units = s )
-        Duration _wiggleTimeSeconds{ Duration::fromSeconds( 16 ) }; ///< 들린 채 몸부림으로 빠져나오기까지의 시간
+        Duration _wiggleTime{ Duration::fromSeconds( 16 ) }; ///< 들린 채 몸부림으로 빠져나오기까지의 시간
         PROPERTY( Min = 0.0, Units = s )
-        Duration _wiggleStunTimeSeconds{ Duration::fromSeconds( 3 ) };
+        Duration _wiggleStunTime{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 1 )
         int32 _stages{ 3 }; ///< 이 횟수만큼 걸리면 바로 희생된다
     };
@@ -115,11 +115,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0, Units = s )
-        Duration _stunTimeSeconds{ Duration::fromSeconds( 2 ) };
+        Duration _stunTime{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
         float32 _stunRange{ 1.5f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _breakTimeSeconds{ Duration::fromSeconds( 2.6 ) };
+        Duration _breakTime{ Duration::fromSeconds( 2.6 ) };
     };
 } // namespace sw
 
@@ -132,17 +132,17 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0, Units = s )
-        Duration _fastTimeSeconds{ Duration::fromSeconds( 0.5 ) };
-        PROPERTY( Min = "_fastTimeSeconds", Units = s )
-        Duration _mediumTimeSeconds{ Duration::fromSeconds( 1.2 ) };
+        Duration _fastTime{ Duration::fromSeconds( 0.5 ) };
+        PROPERTY( Min = "_fastTime", Units = s )
+        Duration _mediumTime{ Duration::fromSeconds( 1.2 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _killerTimeSeconds{ Duration::fromSeconds( 1.7 ) };
+        Duration _killerTime{ Duration::fromSeconds( 1.7 ) };
         PROPERTY( Min = 0.0 )
         float32 _fastSpeedRatio{ 0.9f }; ///< 생존자 속도의 이 비율 이상으로 달려 들어가면 빠른 넘기이다
         PROPERTY( Min = 0.0 )
         float32 _noiseRadius{ 40.0f }; ///< 빠른 넘기가 내는 소음 반경
         PROPERTY( Min = 0.0, Units = s )
-        Duration _blockTimeSeconds{ Duration::fromSeconds( 15 ) };
+        Duration _blockTime{ Duration::fromSeconds( 15 ) };
         PROPERTY( Min = 1 )
         int32 _blockCount{ 3 }; ///< 추격 중 같은 창을 이만큼 넘으면 막힌다
     };
@@ -157,7 +157,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0, Units = s )
-        Duration _searchTimeSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _searchTime{ Duration::fromSeconds( 1 ) };
     };
 } // namespace sw
 
@@ -170,9 +170,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.1, Units = s )
-        Duration _gateTimeSeconds{ Duration::fromSeconds( 20 ) };
+        Duration _gateTime{ Duration::fromSeconds( 20 ) };
         PROPERTY( Min = 0.1, Units = s )
-        Duration _collapseTimeSeconds{ Duration::fromSeconds( 120 ) };
+        Duration _collapseTime{ Duration::fromSeconds( 120 ) };
         PROPERTY( Min = 0.0 )
         float32 _slowScale{ 0.5f }; ///< 누가 빈사나 갈고리 상태이면 붕괴가 이 배율로 흐른다
         PROPERTY( Min = 0 )
@@ -207,9 +207,9 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _hitHasteScale{ 1.5f }; ///< 맞은 직후 달아나는 속도 배율
         PROPERTY( Min = 0.0, Units = s )
-        Duration _hitHasteTimeSeconds{ Duration::fromSeconds( 1.8 ) };
+        Duration _hitHasteTime{ Duration::fromSeconds( 1.8 ) };
         PROPERTY( Min = 0.1, Units = s )
-        Duration _bleedoutTimeSeconds{ Duration::fromSeconds( 240 ) }; ///< 빈사 상태에서 혼자 죽기까지의 시간
+        Duration _bleedoutTime{ Duration::fromSeconds( 240 ) }; ///< 빈사 상태에서 혼자 죽기까지의 시간
         PROPERTY( Min = 0.1 )
         float32 _interactRange{ 1.5f };
         PROPERTY( Min = 1 )
@@ -236,17 +236,17 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 180.0 )
         Radians _lungeAngle{ Radians::fromDegrees( 60.0f ) }; ///< 앞에서 이 각 안의 대상만 맞는다(데이터 · 범위는 도)
         PROPERTY( Min = 0.0, Units = s )
-        Duration _hitCooldownSeconds{ Duration::fromSeconds( 2.7 ) }; ///< 맞힌 뒤 칼을 닦는 시간이다
+        Duration _hitCooldown{ Duration::fromSeconds( 2.7 ) }; ///< 맞힌 뒤 칼을 닦는 시간이다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _missCooldownSeconds{ Duration::fromSeconds( 1.5 ) }; ///< 헛방 뒤의 쿨다운이다
+        Duration _missCooldown{ Duration::fromSeconds( 1.5 ) }; ///< 헛방 뒤의 쿨다운이다
         PROPERTY( Min = 0.0 )
         float32 _cooldownSpeedScale{ 0.3f }; ///< 쿨다운 동안의 속도 배율이다
         PROPERTY( Min = 0.0 )
         float32 _terrorRadius{ 32.0f }; ///< 심장 소리가 들리는 거리이다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _abilityCooldownSeconds{ Duration::fromSeconds( 10 ) }; ///< 능력을 쓴 때부터 다시 쓸 수 있을 때까지이다
+        Duration _abilityCooldown{ Duration::fromSeconds( 10 ) }; ///< 능력을 쓴 때부터 다시 쓸 수 있을 때까지이다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _abilityDurationSeconds{}; ///< 능력이 이어지는 시간이다. 0 이면 능력이 없는 살인마이다
+        Duration _abilityDuration{}; ///< 능력이 이어지는 시간이다. 0 이면 능력이 없는 살인마이다
         PROPERTY( Min = 0.0 )
         float32 _abilitySpeedScale{ 1.0f }; ///< 능력을 쓰는 동안의 속도 배율이다
         PROPERTY( Min = 0.0 )
@@ -292,8 +292,8 @@ namespace sw
 {
     /**
      * @class AsymmetricHorrorRulesCatalog
-     * @brief `<AsymmetricHorrorRules survivorSpeed="4" generatorsRequired="5"><Generator timeSeconds="80" scales="1,1.7,2.1,2.4" .../><Heal .../>
-     *        <SkillCheck leadTimeSeconds="1"><Window grade="Great" earlySeconds="0.04" lateSeconds="0.04" score="300" bonus="0.01"/></SkillCheck><Hook .../><Pallet .../>
+     * @brief `<AsymmetricHorrorRules survivorSpeed="4" generatorsRequired="5"><Generator time="80" scales="1,1.7,2.1,2.4" .../><Heal .../>
+     *        <SkillCheck leadTime="1"><Window grade="Great" early="0.04" late="0.04" score="300" bonus="0.01"/></SkillCheck><Hook .../><Pallet .../>
      *        <Window .../><Endgame .../><Killer id="trapper" speedRatio="1.15" .../><Category id="Objectives" cap="8000"/>
      *        <Score action="Repair" category="Objectives" points="1250"/></AsymmetricHorrorRules>` 를 읽습니다.
      * @details 스킬 체크 창은 기반 `TimingJudge` 가 판정한다(이 카탈로그가 가지고 있고, 판은 빌려 쓴다).

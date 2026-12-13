@@ -59,7 +59,7 @@ namespace sw
                 return bValid;
             }
 
-            /** @brief 단계 속성(mode, prompt, montage, durationSeconds, presses, decay, maxParticipants, pairedAnimation, interactorRole, interactableRole)을 읽습니다. 빠진 속성은 @p inoutStep 의 값을 그대로 둡니다. */
+            /** @brief 단계 속성(mode, prompt, montage, duration, presses, decay, maxParticipants, pairedAnimation, interactorRole, interactableRole)을 읽습니다. 빠진 속성은 @p inoutStep 의 값을 그대로 둡니다. */
             [[nodiscard]] static bool readStep( const XMLNode& node, InteractionStepDef& inoutStep, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherField )
             {
                 // 칸은 InteractionStepDef 의 PROPERTY(적지 않은 칸은 @p inoutStep 의 값 그대로). 페어드 애니메이션 경로 목록만 손으로 푼다.
@@ -77,10 +77,10 @@ namespace sw
             /** @brief 반응 단계의 때 범위는 뒤집히지 않아야 하고, 페어드 애니메이션을 쓰는 단계는 두 역할이 있어야 하고, 몽타주와 함께 쓰지 않습니다(둘 다 하는 쪽의 애니메이터를 재생한다). */
             [[nodiscard]] static bool validateStep( const InteractionStepDef& step, const hashed_string& interactionID, ValidationContext& context )
             {
-                if ( step._mode == InteractionInputMode::Reaction && step._delayMaxSeconds < step._delayMinSeconds )
+                if ( step._mode == InteractionInputMode::Reaction && step._delayMax < step._delayMin )
                 {
-                    context.addError( "InteractionCatalog.ReactionDelayReversed", "<Interaction id=\"%#\"> delayMax %# is below delayMin %#", interactionID.c_str(), step._delayMaxSeconds.toSeconds(),
-                                      step._delayMinSeconds.toSeconds() );
+                    context.addError( "InteractionCatalog.ReactionDelayReversed", "<Interaction id=\"%#\"> delayMax %# is below delayMin %#", interactionID.c_str(), step._delayMax.toSeconds(),
+                                      step._delayMin.toSeconds() );
                     return false;
                 }
                 if ( step._listPairedAnimationPath.empty() )

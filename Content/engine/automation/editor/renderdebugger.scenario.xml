@@ -17,7 +17,7 @@
 	<!-- 메시가 여럿인 씬 — 기록할 씬 드로우가 패스마다 있다 -->
 	<DevCommand line="scene.open game/testbed/maps/fogshowcase.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<!-- 프레임 디버거는 주 시점(게임 뷰)을 기록한다 — 게임 뷰를 앞에 두고 창을 연다(도구 창은 떠 있는 창으로 열린다) -->
 	<DevCommand line="panel.focus game_view"/>
@@ -28,35 +28,35 @@
 	<Expect watch="Editor.RenderDebuggerTab" is="FrameDebugger"/>
 	<!-- 1) 프레임 디버거 -->
 	<EditorClick mark="renderDebugger.enable"/>
-	<WaitUntil watch="Editor.RenderDebuggerEvents" atLeast="3" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerEvents" atLeast="3" timeoutWall="10"/>
 	<Expect watch="Editor.RenderDebuggerStopEvent" equals="-1"/>
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.next"/>
-	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="0" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="0" timeoutWall="10"/>
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.next"/>
-	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="1" timeoutWall="10"/>
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.next"/>
-	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="2" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="2" timeoutWall="10"/>
 	<!-- 멈춤 뒤 드로우도 기록에 남는다(건너뜀) — 기록 수는 줄지 않는다 -->
 	<Expect watch="Editor.RenderDebuggerEvents" atLeast="3"/>
 	<DevCommand line="framedebug prev"/>
-	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="1" timeoutWall="10"/>
 	<DevCommand line="framedebug off"/>
-	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="-1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerStopEvent" equals="-1" timeoutWall="10"/>
 	<!-- 2) 렌더 그래프 -->
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.tab.graph"/>
 	<WaitUntil watch="Editor.RenderDebuggerTab" is="RenderGraph" timeoutFrames="60"/>
-	<WaitUntil watch="Editor.RenderDebuggerGraphPasses" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerGraphPasses" atLeast="1" timeoutWall="10"/>
 	<Store watch="Editor.RenderDebuggerGraphPasses" as="passes"/>
-	<WaitUntil watch="Editor.RenderDebuggerGraphNodes" sameAs="passes" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerGraphNodes" sameAs="passes" timeoutWall="10"/>
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.graph.frame"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.RenderDebuggerGraphPasses" as="framePasses"/>
-	<WaitUntil watch="Editor.RenderDebuggerGraphNodes" sameAs="framePasses" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerGraphNodes" sameAs="framePasses" timeoutWall="10"/>
 	<!-- 3) 가림 · 스트리밍, 보기 모드 전환 -->
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.tab.occlusion"/>

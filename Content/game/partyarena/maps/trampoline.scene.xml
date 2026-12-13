@@ -54,8 +54,8 @@
 					                        _items="guid:2348b0e431d001a7e61414692c11bf80"
 					                        _botCount="2"
 					                        _roundLimit="3"
-					                        _intermissionSeconds="2"
-					                        _resultHoldSeconds="3"
+					                        _intermission="2"
+					                        _resultHold="3"
 					                        _seed="7"
 					                        _winReward="50" _roundSound="PartyArenaRound" _itemSpawnedSound="PartyArenaItemSpawned" _itemExpiredSound="PartyArenaItemExpired" _wonSound="PartyArenaWon" _lostSound="PartyArenaLost">
 						<_arrEventSound>

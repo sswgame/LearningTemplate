@@ -19,9 +19,9 @@ namespace
     InteractionDesc makeSkillCheckDesc()
     {
         InteractionDesc desc;
-        desc._durationSeconds           = Duration::fromSeconds( 100 );
-        desc._skillCheckIntervalSeconds = Duration::fromMilliseconds( 100 );
-        desc._maxParticipants           = 2;
+        desc._duration           = Duration::fromSeconds( 100 );
+        desc._skillCheckInterval = Duration::fromMilliseconds( 100 );
+        desc._maxParticipants    = 2;
         return desc;
     }
 } // namespace
@@ -33,7 +33,7 @@ namespace
  */
 SW_TEST_CASE( InteractionProgressTest, RestoreRefusesASkillCheckForSomeoneNotInteracting )
 {
-    TimingJudge judge;
+    TimingJudge  judge;
     TimingWindow window;
     window._grade = hashed_string( "Good" );
     judge.setWindows( { window } );

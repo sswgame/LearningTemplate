@@ -11,11 +11,11 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/matparamreload/matparamreload.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.z" equals="0.1" timeoutFrames="120"/>
 	<DevCommand line="asset.overwriteScratch scratch/matparamreload/world_edited.matparams.xml scratch/matparamreload/world.matparams.xml"/>
-	<WaitUntil watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.z" equals="0.8" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.z" equals="0.8" timeoutWall="30"/>
 	<Expect watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.x" equals="0.1"/>
 	<ExpectLog id="MaterialParameterCollection.Reloaded" contains="scratch/matparamreload/world.matparams.xml" count="1"/>
 	<Pass/>

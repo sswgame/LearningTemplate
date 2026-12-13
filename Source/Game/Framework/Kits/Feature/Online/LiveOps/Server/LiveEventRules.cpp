@@ -43,7 +43,7 @@ namespace sw
         if ( latest.has_value() == false )
             return false;
         const UnixMilliseconds occurrence    = *latest;
-        const UnixMilliseconds occurrenceEnd = occurrence + definition._activeDurationMs;
+        const UnixMilliseconds occurrenceEnd = occurrence + definition._activeDuration;
         if ( now >= occurrenceEnd )
             return false;
         outWindowStart = occurrence < definition._start ? definition._start : occurrence;
@@ -67,7 +67,7 @@ namespace sw
         const bool bIDOk     = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._kind.size() <= static_cast<size_t>( LiveOpsLimit::kMaxKindSize );
         const bool bTimeOk   = definition._end > definition._start;
         const bool bRepeatOk = definition._recurrence == LiveEventRecurrence::Once ||
-                               ( definition._activeDurationMs > Duration::zero() && ServiceScheduler::isValidDefinition( makeSchedule( definition ) ) );
+                               ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeSchedule( definition ) ) );
         const bool bRolloutOk = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
         const bool bCountOk   = static_cast<int32>( definition._listParameter.size() ) <= LiveOpsLimit::kMaxParameterCount &&
                               static_cast<int32>( definition._listRegion.size() ) <= LiveOpsLimit::kMaxRegionCount;

@@ -10,7 +10,7 @@
             "keyId": "PLAYGRDKEY",
             "teamId": "PLAYGRDTEAM",
             "topic": "com.example.hub",
-            "tokenRefreshMinSeconds": 1200
+            "tokenRefreshMin": 1200
         }
     ]
 }

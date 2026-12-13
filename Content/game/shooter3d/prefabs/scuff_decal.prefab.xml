@@ -16,8 +16,8 @@
 			                _fadeStartCosine="0.3"
 			                _sortOrder="5"
 			                _channels="Albedo|Material"
-			                _lifetimeSeconds="20"
-			                _fadeOutSeconds="4"
+			                _lifetime="20"
+			                _fadeOut="4"
 			                _rainWashPerSecond="0" />
 		</_listComponent>
 	</GameObject>

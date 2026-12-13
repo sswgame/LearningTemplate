@@ -168,7 +168,7 @@ namespace sw
         /** @brief 지난 기간 점수를 남기는 기간입니다. 키트 조립이 보존 규칙과 같은 값을 넣습니다(탈퇴 정리가 지울 기간을 정한다). */
         void setPastScoreRetention( Duration retention ) { _pastScoreRetention = retention; }
         /**
-         * @brief 읽기 운영 값을 정합니다(키트 설정 `_maxAroundRadius` · `_nameCacheTTLMs` — 설정 읽기가 범위를 봤다). 정하지 않은 서비스는 반지름 0(자기 줄)만 읽습니다.
+         * @brief 읽기 운영 값을 정합니다(키트 설정 `_maxAroundRadius` · `_nameCacheTTL` — 설정 읽기가 범위를 봤다). 정하지 않은 서비스는 반지름 0(자기 줄)만 읽습니다.
          * @param maxAroundRadius 둘레 읽기(`around`)의 반지름 상한. 와이어 상한(`LeaderboardLimit::kMaxPage`) 안이다
          * @param nameCacheTTL 표시 이름 캐시의 시한
          */

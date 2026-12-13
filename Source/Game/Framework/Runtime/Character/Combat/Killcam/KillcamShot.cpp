@@ -140,12 +140,12 @@ namespace sw
         float32  travelled = 0.0f;
         for ( const KillcamHit& hit : shot.getHits() )
         {
-            length += Internal::computeFollowSeconds( travelled, hit._distance, settings ) + settings._hitHoldSeconds;
+            length += Internal::computeFollowSeconds( travelled, hit._distance, settings ) + settings._hitHold;
             travelled = MathUtil::max( travelled, hit._distance );
         }
         if ( shot.getHits().empty() )
             length = Internal::computeFollowSeconds( 0.0f, Internal::computeEndDistance( shot ), settings );
-        return length < settings._maxSeconds ? length : settings._maxSeconds;
+        return length < settings._max ? length : settings._max;
     }
 
     KillcamPose KillcamShot::sample( const KillcamShot& shot, const KillcamSettings& settings, float32 seconds )
@@ -174,9 +174,9 @@ namespace sw
                 return Internal::makeFollowPose( shot, settings, travelled + left * settings._bulletSpeed, hitIndex );
             left -= followSeconds;
             const bool bLastHit = hitIndex + 1 == static_cast<int32>( listHit.size() );
-            if ( left < settings._hitHoldSeconds.toSecondsFloat32() || bLastHit )
+            if ( left < settings._hitHold.toSecondsFloat32() || bLastHit )
                 return Internal::makeHoldPose( shot, settings, hitIndex );
-            left -= settings._hitHoldSeconds.toSecondsFloat32();
+            left -= settings._hitHold.toSecondsFloat32();
             travelled = MathUtil::max( travelled, hit._distance );
         }
         return Internal::makeHoldPose( shot, settings, static_cast<int32>( listHit.size() ) - 1 );

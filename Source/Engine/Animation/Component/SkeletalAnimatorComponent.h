@@ -67,7 +67,7 @@ namespace sw
         LoopMode _loopMode{ LoopMode::Loop }; ///< `PingPong` 은 `addLayer` 가 거절한다
         /** @brief 다시 시작(`restartLayer`)할 때 끊긴 레이어 포즈에서 이어 갈 inertialization 반감기입니다. 0 이면 즉시 새 포즈입니다(뒤에 두어 기존 집합 초기화가 그대로 맞습니다). */
         PROPERTY( RuntimeState, Units = s )
-        Duration _halfLifeSeconds{};
+        Duration _halfLife{};
     };
 
     /**
@@ -115,7 +115,7 @@ namespace sw
         /** @brief 축 파라미터로 표본 가중치와 한 바퀴 길이를 다시 구합니다. LOD 가중치가 1 보다 작으면 가장 무거운 표본 쪽으로 접습니다(`BlendSpace::foldToHeaviest`). */
         void updateWeights( const AnimationParameterSet& parameters );
         /** @brief 유닛의 LOD 판정으로 섞는 가지의 LOD 가중치를 @p deltaSeconds 만큼 옮깁니다(시간 단계마다 한 번, `updateWeights` 앞). */
-        void updateLODFade( const AnimationLODState& lodState, float32 deltaSeconds ) { _lodFade.update( lodState.isNodeOn( _maxLODGrade ), deltaSeconds, lodState._nodeFadeSeconds ); }
+        void updateLODFade( const AnimationLODState& lodState, float32 deltaSeconds ) { _lodFade.update( lodState.isNodeOn( _maxLODGrade ), deltaSeconds, lodState._nodeFade ); }
         /** @brief 이 상태의 이름(그래프 노드 이름)입니다. */
         const hashed_string& getStateName() const { return _stateName; }
         uint32               getSampleCount() const { return static_cast<uint32>( _listClip.size() ); }
@@ -232,7 +232,7 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
         /**
-         * @brief 상태(또는 그래프 밖 클립)를 기본 섞기 길이(`_blendSeconds`)로 재생합니다. 클립을 찾았으면 true 입니다(`crossfade` 와 같다).
+         * @brief 상태(또는 그래프 밖 클립)를 기본 섞기 길이(`_blend`)로 재생합니다. 클립을 찾았으면 true 입니다(`crossfade` 와 같다).
          */
         FUNCTION( Category = "Playback", Exec )
         bool play( const hashed_string& stateName, LoopMode loopMode = LoopMode::Loop );
@@ -497,7 +497,7 @@ namespace sw
             const AnimationGraphLayerDef* _pGraphLayer{ nullptr };      ///< 그래프 레이어면 그 데이터다(`_graph` 안). 코드 레이어면 nullptr 이다
             const AnimationBoneMaskDef*   _pBoneMask{ nullptr };        ///< 그래프 레이어의 본 마스크다(`_graph` 안). nullptr 이면 `_desc._maskRootBone` 을 쓴다
             Pose                          _additiveReference;           ///< 가산 기준(클립 시각 0, 본 포즈)
-            PoseInertializer              _inertializer;                ///< 다시 시작할 때 끊긴 레이어 포즈에서 이어 간다(`_desc._halfLifeSeconds` 가 0 보다 클 때)
+            PoseInertializer              _inertializer;                ///< 다시 시작할 때 끊긴 레이어 포즈에서 이어 간다(`_desc._halfLife` 가 0 보다 클 때)
             PoseHistory                   _history;                     ///< 화면에 얹힌 지난 레이어 포즈다(inertialization 의 출발 · 속도)
             AnimationLODFade              _lodFade;                     ///< 그래프 레이어의 LOD 가중치다(`max_lod`). 코드 레이어는 1 그대로다
             uint8                         _bRestartPending{ SW_FALSE }; ///< 다음 평가에서 inertialization 을 시작한다
@@ -648,7 +648,7 @@ namespace sw
         PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed multiplier", Min = 0.0, Max = 10.0 )
         float32 _playRate{ 1.0f };
         PROPERTY( Category = "Playback", DisplayName = "Blend Seconds", Tooltip = "Default crossfade length for transitions", Min = 0.0, Max = 5.0, Units = s )
-        Duration _blendSeconds{ Duration::fromMilliseconds( 200 ) };
+        Duration _blend{ Duration::fromMilliseconds( 200 ) };
         PROPERTY( Category = "Sync", DisplayName = "Sync Group", Tooltip = "Units in the same sync group follow the heaviest one's phase" )
         hashed_string _syncGroup{};
         PROPERTY( Category = "Sync", DisplayName = "Sync Weight", Tooltip = "Leader is the member with the largest weight", Min = 0.0 )
@@ -680,7 +680,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _deferredPlayState; ///< 클립을 기다리는 동안 미룬 `play` 의 상태
         PROPERTY( Transient )
-        Duration _deferredPlayBlendSeconds; ///< 미룬 `play` 의 섞기 길이
+        Duration _deferredPlayBlend; ///< 미룬 `play` 의 섞기 길이
         PROPERTY( Transient )
         LoopMode _deferredPlayLoopMode; ///< 미룬 `play` 의 반복 방식
         PROPERTY( Transient )

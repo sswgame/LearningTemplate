@@ -120,7 +120,7 @@ namespace sw
                 const int32              racer         = static_cast<int32>( racerIndex );
                 const ProjectileTargetID racerID       = ProjectileTargetID::fromIndex( racer );
                 const KartRacer&         kart          = _race._listRacer[racerIndex];
-                const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < _race._settings._ownerGraceSeconds.toSecondsFloat32();
+                const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < _race._settings._ownerGrace.toSecondsFloat32();
                 const bool               bNotTarget    = pItem->_kind == KartItemKind::LeaderShell && racerID != projectile._target;
                 const bool               bSkipHitCheck = kart._bFinished == SW_TRUE || bOwnerGrace || bNotTarget || projectile.hasHit( racerID );
                 if ( bSkipHitCheck )
@@ -274,7 +274,7 @@ namespace sw
         if ( _pGhost != nullptr )
             startGhostRecording( _ghostRacer, *_pGhost );
         _phase = MatchPhase::Warmup;
-        _countdown.start( _settings._countdownSeconds );
+        _countdown.start( _settings._countdown );
         _raceStep = KartStep{};
         updatePlaces();
         if ( _countdown.isActive() == false )
@@ -513,7 +513,7 @@ namespace sw
             if ( kart._wrongWaySince.has_value() == false )
                 kart._wrongWaySince = _raceStep;
             const GameSeconds wrongWayTime = _raceStep.getElapsedSince( *kart._wrongWaySince, StepSeconds{ _settings._step } );
-            if ( kart._bWrongWay == SW_FALSE && wrongWayTime.count() >= _settings._wrongWayDelaySeconds.toSecondsFloat32() )
+            if ( kart._bWrongWay == SW_FALSE && wrongWayTime.count() >= _settings._wrongWayDelay.toSecondsFloat32() )
             {
                 kart._bWrongWay = SW_TRUE;
                 pushEvent( KartRaceEvent::Kind::WrongWay, racer, nullopt, 1, getRaceTime() );
@@ -606,7 +606,7 @@ namespace sw
                 if ( kart._bFinished == SW_TRUE || float3::getHorizontalDistanceSquared( kart._motor.getPosition(), listBox[boxIndex] ) > reach * reach )
                     continue;
                 // 상자는 들고 있어도 깨진다. 빈 손이면 순위 테이블로 뽑는다.
-                _listItemBoxTimer[boxIndex].start( _settings._itemBoxRespawnSeconds );
+                _listItemBoxTimer[boxIndex].start( _settings._itemBoxRespawn );
                 hashed_string itemID;
                 if ( kart._itemID.empty() )
                 {
@@ -897,7 +897,7 @@ namespace sw
         if ( _phase != MatchPhase::InProgress )
             return;
         const bool bAllFinished = _finishedCount >= static_cast<int32>( _listRacer.size() );
-        const bool bTimedOut    = _firstFinishStep.has_value() && _raceStep.getElapsedSince( *_firstFinishStep, StepSeconds{ _settings._step } ).count() >= _settings._finishTimeoutSeconds.toSecondsFloat32();
+        const bool bTimedOut    = _firstFinishStep.has_value() && _raceStep.getElapsedSince( *_firstFinishStep, StepSeconds{ _settings._step } ).count() >= _settings._finishTimeout.toSecondsFloat32();
         if ( bAllFinished == false && bTimedOut == false )
             return;
         // 남은 차는 지금 순위대로 확정한다(기록 없음).

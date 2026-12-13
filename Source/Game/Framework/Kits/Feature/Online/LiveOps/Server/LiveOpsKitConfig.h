@@ -41,15 +41,15 @@ namespace sw
         int32 _pushMaxRetry{ 0 };
         /** @brief 첫 재시도까지의 대기입니다. 시도마다 두 배가 됩니다. */
         PROPERTY( Required, Min = 1, Max = 60000, Units = ms )
-        Duration _pushFirstBackoffMs{};
+        Duration _pushFirstBackoff{};
         /** @brief 계정마다 한꺼번에 보낼 수 있는 알림 수(도배 제한의 버킷 크기)입니다. 서버 전체 창 한도가 그 절반이라 2 이상이어야 한다(`getPushAccountLimit`). */
         PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _pushAccountBurst{ 0 };
         /** @brief 계정마다 알림 하나가 다시 차는 간격입니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
-        Duration _pushAccountRefillIntervalMs{};
+        Duration _pushAccountRefillInterval{};
 
-        /** @brief 계정 도배 제한의 서버 전체 창입니다. 버킷 (`_pushAccountBurst`, `_pushAccountRefillIntervalMs`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
-        SharedWindowLimit getPushAccountLimit() const { return SharedWindowLimit::fromBucket( _pushAccountBurst, _pushAccountRefillIntervalMs ); }
+        /** @brief 계정 도배 제한의 서버 전체 창입니다. 버킷 (`_pushAccountBurst`, `_pushAccountRefillInterval`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
+        SharedWindowLimit getPushAccountLimit() const { return SharedWindowLimit::fromBucket( _pushAccountBurst, _pushAccountRefillInterval ); }
     };
 } // namespace sw

@@ -21,7 +21,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/testbed/maps/envshowcase.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus scene_view"/>
 	<EditorWaitStable/>
@@ -46,7 +46,7 @@
 	<Expect watch="Editor.SceneViewCameraY" near="70" tolerance="0.5"/>
 	<Expect watch="Editor.GameViewRequested" equals="0"/>
 	<Expect watch="Editor.TerrainBrushStrokeCount" equals="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="terrain_before.ppm"/>
 	<!-- ② 레이어 칠하기 -->
 	<EditorDrag mark="sceneView.canvas" dx="160" dy="0"/>
@@ -54,7 +54,7 @@
 	<Expect watch="Editor.TerrainBrushHit" equals="1"/>
 	<WaitUntil watch="Editor.TerrainBrushStrokeCount" equals="1" timeoutFrames="144"/>
 	<Expect watch="Editor.UndoCount" atLeast="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="terrain_painted.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="terrain_painted.ppm" golden="terrain_painted"/>
@@ -62,7 +62,7 @@
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Z"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="terrain_undone.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="terrain_undone.ppm" golden="terrain_undone"/>
@@ -72,7 +72,7 @@
 	<EditorWaitStable/>
 	<EditorDrag mark="sceneView.canvas" dx="0" dy="60"/>
 	<WaitUntil watch="Editor.TerrainBrushStrokeCount" equals="2" timeoutFrames="150"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="terrain_raised.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="terrain_raised.ppm" golden="terrain_raised"/>
@@ -82,7 +82,7 @@
 	<EditorWaitStable/>
 	<EditorDrag mark="sceneView.canvas" dx="20" dy="0"/>
 	<WaitUntil watch="Editor.TerrainBrushStrokeCount" equals="3" timeoutFrames="150"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="terrain_smoothed.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="terrain_smoothed.ppm" golden="terrain_smoothed"/>
@@ -92,7 +92,7 @@
 	<EditorWaitStable/>
 	<EditorDrag mark="sceneView.canvas" dx="40" dy="0"/>
 	<WaitUntil watch="Editor.TerrainBrushStrokeCount" equals="4" timeoutFrames="150"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="terrain_holes.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="terrain_holes.ppm" golden="terrain_holes"/>
@@ -103,7 +103,7 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.TerrainResolution" equals="129"/>
 	<Expect watch="Editor.TerrainBrushStrokeCount" equals="4"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="terrain_resized.ppm"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Z"/>

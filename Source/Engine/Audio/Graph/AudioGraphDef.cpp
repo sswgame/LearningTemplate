@@ -108,9 +108,9 @@ namespace sw
         }
         if ( findNodeIndex( _output ).has_value() == false )
             context.addError( "AudioGraphDef.GraphOutputNotNode", "graph output '%#' is not a node of the graph", _output.c_str() );
-        const bool bDurationInRange = Duration::zero() < _durationSeconds && _durationSeconds <= kMaxDurationSeconds;
+        const bool bDurationInRange = Duration::zero() < _duration && _duration <= kMaxDurationSeconds;
         if ( bDurationInRange == false )
-            context.addError( "AudioGraphDef.GraphLengthDurationSecondsMust", "graph length (_durationSeconds) must be above 0 and at most %# s", kMaxDurationSeconds.toSeconds() );
+            context.addError( "AudioGraphDef.GraphLengthDurationSecondsMust", "graph length (_duration) must be above 0 and at most %# s", kMaxDurationSeconds.toSeconds() );
         if ( context.hasError() == false )
         {
             const DependencyOrder order = makeDependencyGraph().sortInDataOrder();

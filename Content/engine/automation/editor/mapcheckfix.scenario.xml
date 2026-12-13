@@ -15,7 +15,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open engine/automation/editor/mapcheck/mapcheck_expect_error.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus map_check"/>
 	<WaitUntil watch="Editor.PanelOpen" equals="1" timeoutFrames="66"/>

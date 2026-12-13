@@ -170,13 +170,13 @@ namespace sw
 
     float32 PlatformerMotor2D::getGravity() const
     {
-        const float32 apex = MathUtil::max( 1.0e-3f, _settings._timeToApexSeconds.toSecondsFloat32() );
+        const float32 apex = MathUtil::max( 1.0e-3f, _settings._timeToApex.toSecondsFloat32() );
         return 2.0f * _settings._jumpHeight / ( apex * apex );
     }
 
     float32 PlatformerMotor2D::getJumpSpeed() const
     {
-        return getGravity() * MathUtil::max( 1.0e-3f, _settings._timeToApexSeconds.toSecondsFloat32() );
+        return getGravity() * MathUtil::max( 1.0e-3f, _settings._timeToApex.toSecondsFloat32() );
     }
 
     bool PlatformerMotor2D::isBlocked( const PlatformTileMap& map, const float2& center, bool bFromAbove, float32 previousBottom ) const
@@ -348,8 +348,8 @@ namespace sw
             direction = float2{ static_cast<float32>( _facing ), 0.0f };
         direction = direction * ( 1.0f / direction.getLength() );
         _velocity = direction * _settings._dashSpeed;
-        _dash.start( _settings._dashDurationSeconds );
-        _dashCooldown.start( _settings._dashDurationSeconds + _settings._dashCooldownSeconds );
+        _dash.start( _settings._dashDuration );
+        _dashCooldown.start( _settings._dashDuration + _settings._dashCooldown );
         _bClimbing = SW_FALSE;
         _bRising   = SW_FALSE;
         if ( bWasGrounded == false )
@@ -370,7 +370,7 @@ namespace sw
             startJump( _settings._wallJumpSpeedY, PlatformerEvent::kWallJumped );
             _velocity._x = static_cast<float32>( -side ) * _settings._wallJumpSpeedX;
             _facing      = -side;
-            _wallLock.start( _settings._wallJumpLockTimeSeconds );
+            _wallLock.start( _settings._wallJumpLockTime );
             _airDashesLeft = _settings._airDashCount;
             _wallSide      = 0;
         }
@@ -432,11 +432,11 @@ namespace sw
             return;
         const bool bWasGrounded = _bGrounded != SW_FALSE;
         if ( bWasGrounded )
-            _coyote.start( _settings._coyoteTimeSeconds );
+            _coyote.start( _settings._coyoteTime );
         else
             _coyote.update( frameTime );
         if ( input._bJumpPressed )
-            _jumpBuffer.start( _settings._jumpBufferTimeSeconds );
+            _jumpBuffer.start( _settings._jumpBufferTime );
         else
             _jumpBuffer.update( frameTime );
         _wallLock.update( frameTime );
@@ -472,7 +472,7 @@ namespace sw
         const bool bDropThrough = bWasGrounded && moveY < -0.5f && input._bJumpPressed;
         if ( bDropThrough )
         {
-            _dropThrough.start( _settings._dropThroughTimeSeconds );
+            _dropThrough.start( _settings._dropThroughTime );
             _jumpBuffer.clear();
         }
 

@@ -22,7 +22,7 @@ namespace sw
     /**
      * @class MoveAnimationComponent
      * @brief 같은 오브젝트의 주 메시(`MeshComponent`)가 움직인 수평 속도를 `SkeletalAnimatorComponent` 의 매개변수(`_speedParameter`)로 넣습니다.
-     * @details `TickGroup::PostUpdate` 에서 돈다(몸을 옮기는 쪽이 이번 프레임에 쓴 자리를 읽는다). 속도는 `_smoothingSeconds` 로 고르게 하고(한 프레임 튐이 걸음을 끊지 않게),
+     * @details `TickGroup::PostUpdate` 에서 돈다(몸을 옮기는 쪽이 이번 프레임에 쓴 자리를 읽는다). 속도는 `_smoothing` 로 고르게 하고(한 프레임 튐이 걸음을 끊지 않게),
      *          `_faceMinSpeed` 보다 빠르면 주 메시의 요를 움직이는 쪽으로 `_turnRate` 만큼씩 돌린다. 처음 프레임과 순간이동(`_teleportDistance` 보다 큰 걸음)은 속도로 치지 않는다.
      */
     REFLECT( Category = "Character", DisplayName = "Move Animation", Tooltip = "Feeds the body's horizontal speed to the animator and faces where it moves" )
@@ -45,7 +45,7 @@ namespace sw
         float32 getSpeed() const { return _speed; }
 
         /**
-         * @brief 한 걸음을 반영한 속도(m/s)를 돌려줍니다. 고르기는 지수 감쇠(`_smoothingSeconds` 가 0 이면 그 걸음의 속도 그대로)다.
+         * @brief 한 걸음을 반영한 속도(m/s)를 돌려줍니다. 고르기는 지수 감쇠(`_smoothing` 가 0 이면 그 걸음의 속도 그대로)다.
          * @details 걸음 시간이 0 이하면 이전 속도 그대로다(멈춘 프레임이 속도를 0 으로 만들지 않게).
          */
         [[nodiscard]] static float32 smoothSpeed( float32 previousSpeed, float32 stepDistance, float32 deltaTime, Duration smoothingSeconds );
@@ -56,7 +56,7 @@ namespace sw
         PROPERTY( Required, Category = "Animation", DisplayName = "Speed Parameter", Tooltip = "Animator float parameter that receives the horizontal speed (m/s)" )
         hashed_string _speedParameter{};
         PROPERTY( Category = "Animation", DisplayName = "Smoothing", Tooltip = "Time constant of the speed smoothing; 0 uses each frame's speed", Min = 0.0, Units = s )
-        Duration _smoothingSeconds{ Duration::fromSeconds( 0.15 ) };
+        Duration _smoothing{ Duration::fromSeconds( 0.15 ) };
         PROPERTY( Category = "Facing", DisplayName = "Face Min Speed", Tooltip = "Turns toward the motion above this speed; slower keeps the facing", Min = 0.0, Units = m )
         float32 _faceMinSpeed{ 0.2f };
         PROPERTY( Category = "Facing", DisplayName = "Turn Rate", Tooltip = "Largest yaw change per second while turning toward the motion", Min = 0.0 )

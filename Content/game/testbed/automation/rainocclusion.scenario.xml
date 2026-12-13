@@ -10,7 +10,7 @@
 <Scenario name="game.testbed.rainocclusion" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rainocclusion.scene.xml"/>
 	<Launch variable="gv_renderQuality" value="high"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.active Rain 0"/>
 	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 0 0 0 0"/>
 	<AdvanceSimulation frames="1"/> <!-- 개발 명령은 다음 프레임 시작에 든다 -->

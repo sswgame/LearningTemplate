@@ -8,11 +8,11 @@
 -->
 <Scenario name="game.testbed.sectionmaterial" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/sectionmaterial.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="sectionmaterial_base.ppm"/>
 	<LoadScene path="guid:2beae6d2b83d1b4e8a72ed6c378651e1" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="sectionmaterial_gilded.ppm"/>
 	<ExpectImagesDiffer first="sectionmaterial_base.ppm" second="sectionmaterial_gilded.ppm" region="0,0,0.5,1" minDiffering="0.005"/>

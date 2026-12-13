@@ -65,9 +65,9 @@ namespace sw
                     case ShotField::Lifetime:
                     {
                         // 합은 초를 더하고 곱은 배율이다(나노초로 반올림). 0 아래는 "없음" 으로 멈춘다.
-                        const Duration applied     = modifier._op == ShotModifierOp::Add ? inoutShot._lifetimeSeconds + Duration::fromSeconds( modifier._value )
-                                                                                         : inoutShot._lifetimeSeconds.scaledBy( modifier._value );
-                        inoutShot._lifetimeSeconds = applied < Duration::zero() ? Duration::zero() : applied;
+                        const Duration applied = modifier._op == ShotModifierOp::Add ? inoutShot._lifetime + Duration::fromSeconds( modifier._value )
+                                                                                     : inoutShot._lifetime.scaledBy( modifier._value );
+                        inoutShot._lifetime    = applied < Duration::zero() ? Duration::zero() : applied;
                         break;
                     }
                     case ShotField::Radius:
@@ -139,7 +139,7 @@ namespace sw
         shot._gravityScale       = projectile._gravityScale;
         shot._drag               = projectile._drag;
         shot._range              = projectile._range;
-        shot._lifetimeSeconds    = projectile._lifetimeSeconds;
+        shot._lifetime           = projectile._lifetime;
         shot._radius             = projectile._radius;
         shot._homingRate         = projectile._homingRate;
         shot._restitution        = projectile._restitution;

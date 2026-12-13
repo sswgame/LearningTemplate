@@ -44,7 +44,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return result;
                 static_cast<MailboxDeliveryPolicy&>( _settings ) = kitConfig._delivery;
-                _settings._sweepInterval                         = kitConfig._sweepIntervalMs;
+                _settings._sweepInterval                         = kitConfig._sweepInterval;
                 _settings._maxClaimAllCount                      = kitConfig._maxClaimAllCount;
                 _settings._maxClaimAllScanCount                  = kitConfig._maxClaimAllScanCount;
                 _settings._claimedRetention                      = Duration::fromSeconds( static_cast<int64>( kitConfig._claimedRetentionDays ) * constant::time::kSecondsPerDay );

@@ -65,11 +65,11 @@ namespace sw
         PROPERTY( Tooltip = "Eyelid morph targets (empty: no blinking)" )
         vector<hashed_string> _listTarget;
         PROPERTY( Min = 0.0, Tooltip = "Shortest time between blinks (greater than 0)", Units = s )
-        Duration _minIntervalSeconds{ Duration::fromSeconds( 2 ) };
+        Duration _minInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0, Tooltip = "Longest time between blinks (not below the shortest)", Units = s )
-        Duration _maxIntervalSeconds{ Duration::fromSeconds( 5 ) };
+        Duration _maxInterval{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0, Tooltip = "Length of one blink (greater than 0)", Units = s )
-        Duration _durationSeconds{ Duration::fromMilliseconds( 150 ) };
+        Duration _duration{ Duration::fromMilliseconds( 150 ) };
     };
 } // namespace sw
 
@@ -88,9 +88,9 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Largest angle the eyes turn from the forward axis" )
         Radians _maxAngle{ Radians::fromDegrees( 30.0f ) };
         PROPERTY( Min = 0.0, Tooltip = "Shortest time between saccades (greater than 0)", Units = s )
-        Duration _saccadeMinIntervalSeconds{ Duration::fromMilliseconds( 400 ) };
+        Duration _saccadeMinInterval{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Min = 0.0, Tooltip = "Longest time between saccades (not below the shortest)", Units = s )
-        Duration _saccadeMaxIntervalSeconds{ Duration::fromMilliseconds( 1600 ) };
+        Duration _saccadeMaxInterval{ Duration::fromMilliseconds( 1600 ) };
         PROPERTY( Min = 0.0, Tooltip = "Size of one saccade" )
         Radians _saccadeAmplitude{ Radians::fromDegrees( 3.0f ) };
     };

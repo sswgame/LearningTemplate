@@ -12,7 +12,7 @@
 	<!-- 역색인이 사본 복사를 따라와야 부모의 참조자를 안다. 콘텐츠 브라우저를 앞에 두면 따라오기 전에는 시계가 멈춘다(ContentBrowserReferenceIndex) -->
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<DevCommand line="scene.open scratch/catalogcascade/catalogcascade.scene.xml"/>
 	<EditorWaitStable/>
 	<DevCommand line="play"/>
@@ -24,7 +24,7 @@
 	<Expect watch="Interaction.HeldMaxDistance" target="FileBase" equals="3"/>
 	<Store watch="Editor.AssetCascadeReloadCount" as="beforeEdit"/>
 	<DevCommand line="asset.overwriteScratch scratch/catalogcascade/parent_edited.interactions.xml scratch/catalogcascade/parent.interactions.xml"/>
-	<WaitUntil watch="Editor.AssetCascadeReloadCount" differsFrom="beforeEdit" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Editor.AssetCascadeReloadCount" differsFrom="beforeEdit" timeoutWall="30"/>
 	<EditorWaitStable/>
 	<!-- 대상은 다음 틱에 다시 읽은 횟수를 보고 다시 받는다 -->
 	<WaitUntil watch="Interaction.HeldMaxDistance" target="EntryChild" equals="7" timeoutFrames="120"/>

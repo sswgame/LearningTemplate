@@ -12,7 +12,7 @@
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxsort_unsorted.scene.xml"/>
 	<!-- 정렬하지 않은 무대 -->
 	<LoadScene path="guid:925e951f50604dd6883fc540e35813ac" timeoutFrames="600"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<AdvanceSimulation frames="150"/>
 	<Variable name="gv_timeScale" value="0"/>
@@ -20,7 +20,7 @@
 	<!-- 정렬한 무대 — 같은 입자(시드 · 진행 프레임 수가 같다) -->
 	<Variable name="gv_timeScale" value="1"/>
 	<LoadScene path="guid:b4a983bd16f84bac8920ba7dc1ec565b" timeoutFrames="600"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="150"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<Screenshot file="vfxsort_sorted.ppm"/>

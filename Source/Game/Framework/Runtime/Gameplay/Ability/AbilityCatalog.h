@@ -64,11 +64,11 @@ namespace sw
         PROPERTY()
         EffectDurationPolicy _durationPolicy{ AbilityEffectDef{}._durationPolicy };
         PROPERTY( Units = s )
-        Duration _durationSeconds{ Duration::fromSeconds( AbilityEffectDef{}._durationSeconds._baseValue ) };
+        Duration _duration{ Duration::fromSeconds( AbilityEffectDef{}._duration._baseValue ) };
         PROPERTY()
-        float32 _secondsPerLevel{ AbilityEffectDef{}._durationSeconds._perLevel };
+        float32 _secondsPerLevel{ AbilityEffectDef{}._duration._perLevel };
         PROPERTY( Min = 0.0, Units = s )
-        optional<Duration> _periodSeconds{}; ///< 비면 주기 없음이다
+        optional<Duration> _period{}; ///< 비면 주기 없음이다
         PROPERTY()
         bool _bExecuteOnApplication{ AbilityEffectDef{}._bExecutePeriodicOnApplication != SW_FALSE };
         PROPERTY()
@@ -166,11 +166,11 @@ namespace sw
         bool _bOnRemoved{ false };
         PROPERTY()
         bool _bPositional{ true };
-        /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeSeconds` 도 적는다. */
+        /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeDuration` 도 적는다. */
         PROPERTY( Min = 0, Units = m )
         float32 _shake{ 0.0f };
         PROPERTY( Min = 0, Units = s )
-        Duration _shakeSeconds{};
+        Duration _shakeDuration{};
         /** @brief 흔들림이 거리로 약해져 사라지는 반경(m)입니다. 0 이면 거리와 무관하다. */
         PROPERTY( Min = 0, Units = m )
         float32 _shakeRadius{ 0.0f };
@@ -310,7 +310,7 @@ namespace sw
         float3        _offset{};               ///< 대상 자리에서 더할 월드 오프셋
         uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
         float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
-        Duration      _shakeSeconds{};         ///< 흔들림의 길이
+        Duration      _shakeDuration{};        ///< 흔들림의 길이
         float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
         uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
     };

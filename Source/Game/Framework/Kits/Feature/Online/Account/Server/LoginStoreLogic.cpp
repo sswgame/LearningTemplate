@@ -855,7 +855,7 @@ namespace sw
             bReported = true;
             if ( session._revokeReason != LoginRevokeReason::None || session._resumeDeadline != UnixMilliseconds{} )
                 return ServiceStoreResult::Ok;
-            session._resumeDeadline = now + _settings._reconnectGraceMs;
+            session._resumeDeadline = now + _settings._reconnectGrace;
             ServiceTransaction transaction;
             Internal::stageSession( transaction, sessionKey, session, sessionRaw._version );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -895,7 +895,7 @@ namespace sw
         const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
-        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, now + _settings._ticketLifetimeMs, outTicket );
+        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, now + _settings._ticketLifetime, outTicket );
         return bIssued ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 
@@ -1111,7 +1111,7 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             const uint64 profileVersion = profile._version;
             if ( profile._deletionDue == UnixMilliseconds{} )
-                profile._deletionDue = now + _settings._deletionGraceMs;
+                profile._deletionDue = now + _settings._deletionGrace;
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             transaction.put( Internal::getDeletionTable(), LoginDeletionKey{ profile._deletionDue, identity._accountID }.view() );
@@ -1460,7 +1460,7 @@ namespace sw
             if ( bOldLive )
             {
                 oldSession._revokeReason = LoginRevokeReason::DuplicateLogin;
-                oldSession._expiresAt    = MathUtil::min( oldSession._expiresAt, now + _settings._tombstoneLifetimeMs );
+                oldSession._expiresAt    = MathUtil::min( oldSession._expiresAt, now + _settings._tombstoneLifetime );
                 Internal::stageSession( inoutTransaction, oldSessionKey, oldSession, oldSessionRaw._version );
                 outReplacedSessionID = oldSessionID;
             }
@@ -1472,7 +1472,7 @@ namespace sw
         Internal::SessionRecord session;
         session._accountID = accountID;
         session._issuedAt  = now;
-        session._expiresAt = now + _settings._sessionLifetimeMs;
+        session._expiresAt = now + _settings._sessionLifetime;
         if ( Internal::computeTokenDigest( _crypto, outToken._secret.reveal(), session._tokenDigest.reveal() ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::stageSession( inoutTransaction, LoginSessionKey{ outToken._sessionID }.view(), session, ServiceRecord::kAbsentVersion );
@@ -1517,7 +1517,7 @@ namespace sw
         if ( Internal::decodeSession( sessionRaw, session ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         session._revokeReason = reason;
-        session._expiresAt    = MathUtil::min( session._expiresAt, now + _settings._tombstoneLifetimeMs );
+        session._expiresAt    = MathUtil::min( session._expiresAt, now + _settings._tombstoneLifetime );
         Internal::stageSession( inoutTransaction, sessionKey, session, sessionRaw._version );
         inoutTransaction.erase( Internal::getAccountSessionTable(), accountKey, linkRaw._version );
         outSessionID = sessionID;

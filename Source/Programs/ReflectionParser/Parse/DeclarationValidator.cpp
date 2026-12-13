@@ -384,6 +384,28 @@ namespace sw
         return false;
     }
 
+    bool DeclarationValidator::isDurationNameWithoutUnit( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    {
+        const string_view leafTypeName = prop._bIsContainer == SW_TRUE ? string_view( prop._elementTypeName ) : string_view( prop._typeName );
+        if ( leafTypeName != "Duration" )
+            return true;
+        // 낱말 첫 글자가 대문자라 꼬리 비교만으로 낱말 경계가 맞는다(`_bonus` 는 걸리지 않고 `_waitUs` 는 걸린다).
+        constexpr string_view kArrUnitWord[] = { "Seconds", "Second", "Secs", "Sec", "Milliseconds", "Millis", "Ms", "Minutes", "Hours", "Microseconds", "Us", "Nanoseconds", "Ns" };
+        for ( const string_view name : { string_view( prop._memberName ), string_view( prop._name ) } )
+        {
+            for ( const string_view unitWord : kArrUnitWord )
+            {
+                if ( name.size() <= unitWord.size() + 1 || StringUtil::endsWith( name, unitWord ) == false )
+                    continue;
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDurationNameUnit", site,
+                                        "시간 길이 칸 이름 '%#'(%#)이 단위 낱말 '%#' 로 끝난다 - 단위는 PROPERTY( Units = %# ) 가 정하니 이름에서 떼고 데이터 키도 같이 옮긴다.", name, owner,
+                                        unitWord, prop._units );
+                return false;
+            }
+        }
+        return true;
+    }
+
     bool DeclarationValidator::isWriteTargetAllowed( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
     {
         const bool bDataPath = prop._bAssetPath == SW_TRUE && prop._assetType.empty();

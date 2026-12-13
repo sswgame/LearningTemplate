@@ -69,7 +69,7 @@ def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str =
         "_requestBurstPerRemote": 10,
         "_requestBurstPerAccount": 30,
         "_maxConnectionsPerRemote": 64,
-        "_handshakeTimeoutSeconds": 10,
+        "_handshakeTimeout": 10,
         # 기반 표 TTL 은 필수다(코드에 기본값이 없다). 짧은 짝 실행이라 지우지 않는다(기간 0).
         **{name: {"_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1}
            for name in ("_auditRetention", "_ledgerRetention", "_closedReportTTL", "_mailSentTTL", "_scheduleRunTTL")},
@@ -79,12 +79,12 @@ def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str =
         "_maxDecompressRatio": 256,
         "_maxPingsPerSecond": 4,
         "_maxOutstandingPings": 4,
-        "_maxRequestTimeoutSeconds": 300,
+        "_maxRequestTimeout": 300,
         "_maxReadsPerEvent": 16,
         "_maxReadBytesPerEvent": 262144,
         "_maxHTTP2ControlRepliesPerSecond": 32,
         "_listTrustedProxy": [],
-        "_seatReservationSeconds": 30,
+        "_seatReservation": 30,
         "_mapKit": {kit["_name"]: kit["_settings"] for kit in list_kit},  # 키트 이름 -> 설정 객체
     }
 
@@ -92,15 +92,15 @@ def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str =
 def make_account_kit(accounts: tuple[tuple[str, str], ...]) -> dict:
     """계정 키트 설정(@p accounts 는 시드 계정의 이름 · 비밀번호)."""
     return {"_name": "account", "_settings": {
-        "_login": {"_sessionLifetimeMs": 43200000, "_reconnectGraceMs": 120000, "_tombstoneLifetimeMs": 600000, "_ticketLifetimeMs": 60000, "_lockoutMs": 300000, "_attemptRefillMs": 2000, "_deletionGraceMs": 2592000000, "_revocationScanMs": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5},
-        "_server": {"_deleteIntervalMs": 60000, "_refreshIntervalMs": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": {"_ttlMs": 60000, "_refreshIntervalMs": 30000}},
+        "_login": {"_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5},
+        "_server": {"_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": {"_ttl": 60000, "_refreshInterval": 30000}},
         "_expiredSessionTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
         "_attemptBurst": 10,
         "_maxConcurrentPasswordHashes": 2,
         "_maxQueuedPasswordHashes": 64,
         "_sharedAttemptLimit": 1000,
-        "_sharedAttemptWindowSeconds": 60,
-        "_loginNonceLifetimeSeconds": 300,
+        "_sharedAttemptWindow": 60,
+        "_loginNonceLifetime": 300,
         "_ticketKeySecretEnvironment": _TICKET_KEY_ENVIRONMENT,
         "_bLightPasswordHash": True,
         "_listSeedTestAccount": [{"_loginName": account, "_password": password} for account, password in accounts],
@@ -123,9 +123,9 @@ def write_server(out_dir: Path, name: str, game_port: int, service_port: int, on
         "_mapStore": {"local": store},  # 드라이버는 필수다 - 메모리도 적는다
         "_mapCache": {"local": cache},
         # 운영 정책 칸은 필수다(ServerConfig 의 _ops · _admin) - 저장소의 서버 설정과 같은 값
-        "_ops": {"_maxConnections": 64, "_idleTimeoutSeconds": 10, "_requestTimeoutMs": 5000, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000,
-                 "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000},
-        "_admin": {"_idleTimeoutSeconds": 300},
+        "_ops": {"_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000,
+                 "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000},
+        "_admin": {"_idleTimeout": 300},
     }
     server_path = out_dir / f"{name}.json"
     server_path.write_text(json.dumps(server_config, indent=4), encoding="utf-8")
@@ -430,17 +430,17 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
     store = {"_driver": "sqlite", "_connection": (group.out_dir / "match.sqlite").as_posix()}
     cache = {"_driver": "resp", "_endpoint": f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
     content = "game/hub/data/hub"
-    directory = {"_name": "directory", "_settings": {"_refresh": {"_reloadPeriodMs": 30000, "_registryRefreshPeriodMs": 2000, "_staleMs": 15000}, "_endedAnnouncementTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500}}}
+    directory = {"_name": "directory", "_settings": {"_refresh": {"_reloadPeriod": 30000, "_registryRefreshPeriod": 2000, "_stale": 15000}, "_endedAnnouncementTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500}}}
     leaderboard = {"_name": "leaderboard", "_settings": {
         "_pastScoreTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
         "_seasonResultTTL": {"_expireAfterDays": 365, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
-        "_catalog": f"{content}.leaderboards.xml", "_maxAroundRadius": 25, "_nameCacheTTLMs": 2592000000}}
+        "_catalog": f"{content}.leaderboards.xml", "_maxAroundRadius": 25, "_nameCacheTTL": 2592000000}}
 
     def matchmaking(game_server: bool) -> dict:
-        return {"_name": "matchmaking", "_settings": {"_catalog": f"{content}.matchmodes.xml", "_maxPartySize": 4, "_reconnectGraceMs": 60000, "_cancelConfirmWaitMs": 3000, "_bGameServer": game_server,
-                                                       "_partyLobby": {"_partyTTLMs": 1800000, "_lobbyTTLMs": 7200000, "_inviteTTLMs": 300000},
-                                                       "_queue": {"_leaseTTLMs": 10000, "_leaseRenewMs": 3000, "_noServerGiveUpMs": 30000, "_resultGraceMs": 10000, "_ratingWaitMs": 3000},
-                                                       "_agent": {"_expectTTLMs": 120000, "_recordRefreshMs": 1000, "_maxRecordCount": 256}}}
+        return {"_name": "matchmaking", "_settings": {"_catalog": f"{content}.matchmodes.xml", "_maxPartySize": 4, "_reconnectGrace": 60000, "_cancelConfirmWait": 3000, "_bGameServer": game_server,
+                                                       "_partyLobby": {"_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000},
+                                                       "_queue": {"_leaseTTL": 10000, "_leaseRenew": 3000, "_noServerGiveUp": 30000, "_resultGrace": 10000, "_ratingWait": 3000},
+                                                       "_agent": {"_expectTTL": 120000, "_recordRefresh": 1000, "_maxRecordCount": 256}}}
 
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     # 허브는 배정받는 서버가 아니다(`_publicAddress` 없음) - 매치 서버만 디렉터리에 선다.

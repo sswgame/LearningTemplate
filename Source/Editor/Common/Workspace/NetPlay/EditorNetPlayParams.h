@@ -49,7 +49,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _traceFolder{}; ///< 비어 있으면 `Saved/Traces/netplay_<유닉스 밀리초>`
         PROPERTY( Required, Min = 1.0, Units = s )
-        Duration _stopTimeoutSeconds{ Duration::fromSeconds( 15 ) };
+        Duration _stopTimeout{ Duration::fromSeconds( 15 ) };
         PROPERTY( Required, Min = 1 )
         int32 _clientCount{ 2 }; ///< 플레이어 수. 전용 서버이면 클라이언트 수이고, 리슨 호스트이면 호스트를 포함한 수이다
         PROPERTY( Required, Min = 64 )

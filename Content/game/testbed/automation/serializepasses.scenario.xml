@@ -14,7 +14,7 @@
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_environmentAnimate" value="0"/>
 	<Launch variable="gv_asyncCompute" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/> <!-- 두 사진이 같은 누적 출발점에서 찍힌다 -->
 	<Screenshot file="serializepasses_off.ppm"/>
 

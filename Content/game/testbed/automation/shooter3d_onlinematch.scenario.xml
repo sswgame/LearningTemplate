@@ -17,20 +17,20 @@
 	<Expect watch="Online.SessionClientCount" atLeast="6"/>
 	<Expect watch="Hub.OnlineMatchFound" equals="0"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutSeconds="20"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<Expect watch="Online.SessionState" is="Ready"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutSeconds="20"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
 	<!-- ① 줄 → 배정 → 붙지 못함 → 허브 -->
 	<DevCommand line="minigame.enter shooter3d_match"/>
-	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeoutSeconds="20"/>
-	<WaitUntil watch="Hub.MatchState" is="None" timeoutWallSeconds="60"/> <!-- 접속 시한은 벽시계다 -->
+	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="20"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/> <!-- 접속 시한은 벽시계다 -->
 	<ExpectLog id="Hub.MatchNotConnected" count="1"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Minigame.RestoreCount" equals="0"/>
 	<!-- ② 클라이언트 점수는 거절된다 -->
 	<DevCommand line="hub.online.submitkills 7"/>
-	<WaitUntil watch="Hub.OnlineRefusedScoreCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineRefusedScoreCount" equals="1" timeout="10"/>
 	<Expect watch="Hub.OnlineSubmittedScoreCount" equals="0"/>
 	<DevCommand line="online.disconnect"/>
 	<Expect watch="Online.SessionState" is="Disconnected"/>

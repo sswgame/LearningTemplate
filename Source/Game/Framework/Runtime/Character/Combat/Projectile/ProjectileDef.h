@@ -123,7 +123,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _range{ 80.0f }; ///< 날아간 거리 상한(0 = 없음)
         PROPERTY( Min = 0.0, Units = s )
-        Duration _lifetimeSeconds{}; ///< 수명(0 = 없음)
+        Duration _lifetime{}; ///< 수명(0 = 없음)
         PROPERTY( Min = 0.0, Units = m )
         float32 _radius{ 0.0f }; ///< 맞음 반지름(0 은 선분)
         PROPERTY( Min = 0.0 )

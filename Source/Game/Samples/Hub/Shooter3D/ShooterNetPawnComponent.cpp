@@ -136,8 +136,8 @@ namespace sw
 namespace sw
 {
     ShooterNetPawnComponent::ShooterNetPawnComponent()
-        : _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) }
-        , _smoothingHalfLifeSeconds{ Duration::fromMilliseconds( 50 ) }
+        : _netTickInterval{ Duration::fromSeconds( 1.0 / 30.0 ) }
+        , _smoothingHalfLife{ Duration::fromMilliseconds( 50 ) }
         , _server{}
         , _client{ kSnapshotTypes }
         , _interest{}
@@ -188,7 +188,7 @@ namespace sw
         if ( bNoSession )
             return; // 혼자 하는 게임 — 몸 이동은 프레임마다 예전 길로 돈다
         const NetLinkValue&    link   = *pLink;
-        const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
+        const optional<uint32> stride = NetClock::computeStride( _netTickInterval );
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", getTickDeltaTime(), NetClock::kTickStep );
@@ -197,11 +197,11 @@ namespace sw
         _stride = *stride;
 
         PredictionSmootherDesc smoothing;
-        smoothing._halfLifeSeconds = _smoothingHalfLifeSeconds;
-        smoothing._snapDistance    = _smoothingSnapDistance;
-        if ( _predictedPawn.initialize( _tickIntervalSeconds, smoothing ) == false )
+        smoothing._halfLife     = _smoothingHalfLife;
+        smoothing._snapDistance = _smoothingSnapDistance;
+        if ( _predictedPawn.initialize( _netTickInterval, smoothing ) == false )
         {
-            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _smoothingHalfLifeSeconds.toSecondsFloat32() );
+            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _smoothingHalfLife.toSecondsFloat32() );
             return;
         }
         if ( link._role == NetPeerRole::Server )
@@ -212,8 +212,8 @@ namespace sw
                 return;
             }
             ReplicationServerDesc settings;
-            settings._tickIntervalSeconds = _tickIntervalSeconds;
-            const bool bInitialized       = _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) &&
+            settings._netTickInterval = _netTickInterval;
+            const bool bInitialized   = _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) &&
                                       _server.initialize( link._pPeers, settings, &_interest );
             if ( bInitialized )
                 _routerSubscription = link._pRouter->registerHandler( &_server );
@@ -235,7 +235,7 @@ namespace sw
         else
         {
             ReplicationClientDesc settings;
-            settings._tickIntervalSeconds = _tickIntervalSeconds;
+            settings._netTickInterval = _netTickInterval;
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );
             if ( _routerSubscription.isActive() == false )
@@ -1059,7 +1059,7 @@ namespace sw
             ShooterReplicatedEnemy&     enemy = outListEnemy.emplace_back();
             enemy._netObjectID                = netObjectID;
             enemy._position                   = AbsolutePosition{ sample->_ratio.interpolate( from._position, to._position ) };
-            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, _tickIntervalSeconds );
+            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, _netTickInterval );
             enemy._yaw                        = sample->_ratio.interpolateAngle( from._yaw, to._yaw );
             enemy._phase                      = static_cast<ShooterEnemyPhase>( sample->_ratio.choose( from._phase, to._phase ) );
             enemy._kindIndex                  = sample->_ratio.choose( from._kindIndex, to._kindIndex );
@@ -1093,7 +1093,7 @@ namespace sw
             pose._bAlive          = ratio.choose( from._bAlive, to._bAlive );
             pose._bOnGround       = ratio.choose( from._bOnGround, to._bOnGround );
             pose._bTwoHanded      = pSelf->getWeapon( weaponIndex ).getDef()._bTwoHanded;
-            const float3 velocity = ratio.computeVelocity( from._position, to._position, _tickIntervalSeconds );
+            const float3 velocity = ratio.computeVelocity( from._position, to._position, _netTickInterval );
             // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
             const uint8                     floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
             const optional<int64>           floorTick   = findDisplayFloorTick();

@@ -12,15 +12,15 @@
 
 namespace
 {
-    constexpr const utf8* kCookXML = R"(<AdventureCooking maxIngredients="3" heartScale="2" durationPerIngredientSeconds="30">
-  <Effect id="Chilly" tier2="2" tier3="3" maxDurationSeconds="200"/>
+    constexpr const utf8* kCookXML = R"(<AdventureCooking maxIngredients="3" heartScale="2" durationPerIngredient="30">
+  <Effect id="Chilly" tier2="2" tier3="3" maxDuration="200"/>
   <Effect id="Spicy"/>
 </AdventureCooking>)";
 
     // 재료 수치는 아이템 조각이다. ghostly 의 효과 Ghost 는 요리 카탈로그에 없다.
     constexpr const utf8* kCookItemXML = R"(<ItemCatalog>
-  <Item id="melon" maxStack="5"><AdventureIngredient effect="Chilly" potency="1" durationSeconds="50" hearts="1"/></Item>
-  <Item id="pepper" maxStack="5"><AdventureIngredient effect="Spicy" potency="1" durationSeconds="50" hearts="1"/></Item>
+  <Item id="melon" maxStack="5"><AdventureIngredient effect="Chilly" potency="1" duration="50" hearts="1"/></Item>
+  <Item id="pepper" maxStack="5"><AdventureIngredient effect="Spicy" potency="1" duration="50" hearts="1"/></Item>
   <Item id="apple" maxStack="5"><AdventureIngredient hearts="2"/></Item>
   <Item id="ghostly" maxStack="5"><AdventureIngredient effect="Ghost"/></Item>
   <Item id="rock" maxStack="5"/>
@@ -110,7 +110,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
     SW_EXPECT_EQUAL( 4, dish._heartQuarters );
     SW_EXPECT_EQUAL( 0, dish._effectTier );
     SW_EXPECT_TRUE( dish._effect.empty() );
-    SW_EXPECT_NEAR( 0.0f, dish._durationSeconds.toSecondsFloat32(), kCookTolerance );
+    SW_EXPECT_NEAR( 0.0f, dish._duration.toSecondsFloat32(), kCookTolerance );
 
     const sw::vector<sw::hashed_string> arrOrder[] = {
         {kMelon, kApple},
@@ -122,7 +122,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
         SW_EXPECT_EQUAL( kChilly, dish._effect );
         SW_EXPECT_EQUAL( 1, dish._effectTier );
         SW_EXPECT_EQUAL( 6, dish._heartQuarters );
-        SW_EXPECT_NEAR( 110.0f, dish._durationSeconds.toSecondsFloat32(), kCookTolerance ); // 50 + 30 × 2
+        SW_EXPECT_NEAR( 110.0f, dish._duration.toSecondsFloat32(), kCookTolerance ); // 50 + 30 × 2
         SW_EXPECT_TRUE( dish._bDubious == SW_FALSE );
     }
 }
@@ -140,10 +140,10 @@ SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCappe
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 2, dish._effectTier );
     SW_EXPECT_NEAR( 2.0f, dish._potency, kCookTolerance );
-    SW_EXPECT_NEAR( 160.0f, dish._durationSeconds.toSecondsFloat32(), kCookTolerance );
+    SW_EXPECT_NEAR( 160.0f, dish._duration.toSecondsFloat32(), kCookTolerance );
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 3, dish._effectTier );
-    SW_EXPECT_NEAR( 200.0f, dish._durationSeconds.toSecondsFloat32(), kCookTolerance ); // 240 은 상한 200 에서 잘린다
+    SW_EXPECT_NEAR( 200.0f, dish._duration.toSecondsFloat32(), kCookTolerance ); // 240 은 상한 200 에서 잘린다
 }
 
 /**

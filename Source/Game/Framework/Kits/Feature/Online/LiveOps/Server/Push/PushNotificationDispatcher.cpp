@@ -240,13 +240,13 @@ namespace sw
         // 운영 값은 서버 설정에서 온다 — 없는 값으로 서면 기기를 하나도 못 올리거나 재시도 없이 버린다.
         const bool bDeviceOk = 0 < settings._pushMaxDevicePerAccount && settings._pushMaxDevicePerAccount <= PushLimit::kMaxDevicePerAccount;
         const bool bRateOk   = settings.getPushAccountLimit().isValid();
-        const bool bRetryOk  = settings._pushMaxRetry > 0 && settings._pushFirstBackoffMs > Duration::zero();
+        const bool bRetryOk  = settings._pushMaxRetry > 0 && settings._pushFirstBackoff > Duration::zero();
         const bool bLimitsOk = bDeviceOk && bRateOk && bRetryOk;
         if ( bLimitsOk == false )
         {
-            SW_LOG_ERROR_ID( "PushNotificationDispatcher.PushDispatcherNoLimits", "PushDispatcher needs _pushMaxDevicePerAccount in 1..%# (%#), _pushMaxRetry (%#) and _pushFirstBackoffMs (%#) above zero, _pushAccountBurst of at least 2 (%#), and _pushAccountRefillIntervalMs (%#) above zero",
-                             static_cast<int32>( PushLimit::kMaxDevicePerAccount ), settings._pushMaxDevicePerAccount, settings._pushMaxRetry, settings._pushFirstBackoffMs.toMilliseconds(), settings._pushAccountBurst,
-                             settings._pushAccountRefillIntervalMs.toMilliseconds() );
+            SW_LOG_ERROR_ID( "PushNotificationDispatcher.PushDispatcherNoLimits", "PushDispatcher needs _pushMaxDevicePerAccount in 1..%# (%#), _pushMaxRetry (%#) and _pushFirstBackoff (%#) above zero, _pushAccountBurst of at least 2 (%#), and _pushAccountRefillInterval (%#) above zero",
+                             static_cast<int32>( PushLimit::kMaxDevicePerAccount ), settings._pushMaxDevicePerAccount, settings._pushMaxRetry, settings._pushFirstBackoff.toMilliseconds(), settings._pushAccountBurst,
+                             settings._pushAccountRefillInterval.toMilliseconds() );
             return false;
         }
         _settings = settings;
@@ -474,8 +474,8 @@ namespace sw
                             break;
                         }
                         if ( delivery._attempt == 1 )
-                            delivery._retryBackoff = ExponentialBackoff::createWithRandomSeed( _settings._pushFirstBackoffMs );      // 배달마다 지터가 달라 한 장애의 배달이 한꺼번에 다시 가지 않는다
-                        const Duration maxDelay = _settings._pushFirstBackoffMs * ( int64{ 1 } << ( _settings._pushMaxRetry - 1 ) ); // 상한은 마지막 시도의 대기다
+                            delivery._retryBackoff = ExponentialBackoff::createWithRandomSeed( _settings._pushFirstBackoff );      // 배달마다 지터가 달라 한 장애의 배달이 한꺼번에 다시 가지 않는다
+                        const Duration maxDelay = _settings._pushFirstBackoff * ( int64{ 1 } << ( _settings._pushMaxRetry - 1 ) ); // 상한은 마지막 시도의 대기다
                         const Duration backoff  = delivery._retryBackoff.takeDelay( maxDelay );
                         delivery._nextAttemptMs = ( now + ( result._retryAfter > backoff ? result._retryAfter : backoff ) ).count();
                         break;

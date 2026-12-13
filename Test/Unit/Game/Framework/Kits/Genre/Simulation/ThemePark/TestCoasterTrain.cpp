@@ -54,8 +54,8 @@ namespace
             params._brakeDeceleration   = 10.0f;
             params._fixedStep           = 1.0f / 240.0f;
             params._stallSpeed          = 0.3f;
-            params._stallSeconds        = Duration::fromSeconds( 3 );
-            params._gForceWarmupSeconds = Duration::fromMilliseconds( 500 );
+            params._stall               = Duration::fromSeconds( 3 );
+            params._gForceWarmup        = Duration::fromMilliseconds( 500 );
             params._ratingWeights       = makeDefaultWeights();
             return params;
         }
@@ -390,7 +390,7 @@ SW_TEST_CASE( CoasterTrainTest, AnalyzeReportsStallOnUndrivenTrack )
     const CoasterRideStats     stats  = CoasterRideStats::analyze( track, params );
     SW_EXPECT_TRUE( stats._bStalled == SW_TRUE );
     SW_EXPECT_TRUE( stats._bCompleted == SW_FALSE );
-    SW_EXPECT_NEAR( params._stallSeconds.toSecondsFloat32(), stats._lapTime, 0.05f );
+    SW_EXPECT_NEAR( params._stall.toSecondsFloat32(), stats._lapTime, 0.05f );
     SW_EXPECT_EQUAL( 0.0f, stats._excitement );
 }
 
@@ -531,7 +531,7 @@ SW_TEST_CASE( CoasterTrainTest, CatalogWithoutPhysicsIsRefused )
     CoasterLayoutCatalog partial;
     SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<CoasterLayoutCatalog><Physics gravity="9.81"/><Rating maxRating="10" intensityPerPositiveG="0.9" intensityPerNegativeG="1.5" intensityPerLateralG="1.2" intensitySpeedScale="15" nauseaPerLateralG="1.5" nauseaPerInversion="1" nauseaPerAirtime="0.3" nauseaPerIntensity="0.25" excitementSpeedScale="10" excitementPerAirtime="0.6" excitementPerInversion="0.8" excitementPerDrop="0.3" excitementDropHeightScale="15" excitementLengthScale="400" excitementIntensityLimit="8"/></CoasterLayoutCatalog>)", "CoasterTrainTest" ) );
     CoasterLayoutCatalog full;
-    SW_REQUIRE_TRUE( full.loadFromDetachedText( R"(<CoasterLayoutCatalog><Physics gravity="9.81" rollingResistance="0.012" dragCoefficient="0.0004" liftSpeed="4" stationSpeed="3" boosterSpeed="22" boosterAcceleration="9" brakeSpeed="5" brakeDeceleration="10" fixedStep="0.00416667" stallSpeed="0.3" stallSeconds="3" gForceWarmupSeconds="0.5"/><Rating maxRating="10" intensityPerPositiveG="0.9" intensityPerNegativeG="1.5" intensityPerLateralG="1.2" intensitySpeedScale="15" nauseaPerLateralG="1.5" nauseaPerInversion="1" nauseaPerAirtime="0.3" nauseaPerIntensity="0.25" excitementSpeedScale="10" excitementPerAirtime="0.6" excitementPerInversion="0.8" excitementPerDrop="0.3" excitementDropHeightScale="15" excitementLengthScale="400" excitementIntensityLimit="8"/></CoasterLayoutCatalog>)", "CoasterTrainTest" ) );
+    SW_REQUIRE_TRUE( full.loadFromDetachedText( R"(<CoasterLayoutCatalog><Physics gravity="9.81" rollingResistance="0.012" dragCoefficient="0.0004" liftSpeed="4" stationSpeed="3" boosterSpeed="22" boosterAcceleration="9" brakeSpeed="5" brakeDeceleration="10" fixedStep="0.00416667" stallSpeed="0.3" stall="3" gForceWarmup="0.5"/><Rating maxRating="10" intensityPerPositiveG="0.9" intensityPerNegativeG="1.5" intensityPerLateralG="1.2" intensitySpeedScale="15" nauseaPerLateralG="1.5" nauseaPerInversion="1" nauseaPerAirtime="0.3" nauseaPerIntensity="0.25" excitementSpeedScale="10" excitementPerAirtime="0.6" excitementPerInversion="0.8" excitementPerDrop="0.3" excitementDropHeightScale="15" excitementLengthScale="400" excitementIntensityLimit="8"/></CoasterLayoutCatalog>)", "CoasterTrainTest" ) );
     SW_EXPECT_NEAR( 9.81f, full.getPhysics()._gravity, 1.0e-5f );
     SW_EXPECT_NEAR( 8.0f, full.getPhysics()._ratingWeights._excitementIntensityLimit, 1.0e-5f );
 

@@ -10,13 +10,13 @@
 -->
 <Scenario name="game.testbed.load.navpathbudget" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/load/navcrowd/navcrowd_load.scene.xml"/>
-	<Load durationSeconds="15"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Load duration="15"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Nav.AgentCount" atLeast="1000" timeoutFrames="120"/>
 	<DevCommand line="gpu.timings on"/> <!-- 프로파일 카운터 · 구간은 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Profile.ScopeCalls" key="Task.Navigation.pathQueue" atLeast="1" timeoutFrames="60"/>
 	<!-- 목적지를 한 바퀴 다 바꿀 때까지 기다린다. 에이전트마다 새 경로를 한 번씩 찾았다. -->
-	<WaitUntil watch="TestbedNav.WanderArrivals" atLeast="1000" timeoutSeconds="12"/>
+	<WaitUntil watch="TestbedNav.WanderArrivals" atLeast="1000" timeout="12"/>
 	<Store watch="Profile.ScopeMicros" key="Task.Navigation.pathQueue" as="pathQueueMicros"/>
 	<Store watch="Profile.ScopeCalls" key="Task.Navigation.pathQueue" as="pathQueueCalls"/>
 	<Store watch="Profile.Count" key="Task.Navigation.pathSearchesCarried" as="pathSearchesCarried"/>

@@ -178,7 +178,7 @@ namespace sw
     float32 BodyPupilDef::advance( float32 current, float32 target, float32 deltaSeconds ) const
     {
         // 좁힘(목표가 더 작음)은 빠르게, 넓힘은 느리게 — 시간 상수 τ 의 지수 접근: 1 − e^(−Δt/τ).
-        const float32 timeConstant = target < current ? _constrictSeconds.toSecondsFloat32() : _dilateSeconds.toSecondsFloat32();
+        const float32 timeConstant = target < current ? _constrict.toSecondsFloat32() : _dilate.toSecondsFloat32();
         const float32 follow       = 1.0f - MathUtil::exp( -MathUtil::max( deltaSeconds, 0.0f ) / timeConstant );
         return current + ( target - current ) * follow;
     }

@@ -38,7 +38,7 @@ namespace
     };
 
     /**
-     * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `LoadingScreenSettings::_fadeInSeconds`)이 걷히기까지 돈 프레임 수입니다.
+     * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `LoadingScreenSettings::_fadeIn`)이 걷히기까지 돈 프레임 수입니다.
      * @details App 처럼 프레임 시계의 실제 경과(`_unscaledDeltaTime`)로 페이드를 민다(`GameSceneSubsystem::update`). 벽시계는 프레임마다 다르게 흐르게 둔다.
      */
     uint32 countFadeInFrames( float32 fixedFrameDelta, float32 timeScale, int64 wallStepMilliseconds )

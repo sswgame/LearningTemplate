@@ -495,15 +495,15 @@ namespace sw
                 continue;
             }
             AnimationGraphLink link{};
-            link._id              = params._id;
-            link._fromNode        = params._from;
-            link._toNode          = params._to;
-            link._blendSeconds    = params._blendSeconds;
-            link._blendMode       = params._blendMode;
-            link._halfLifeSeconds = params._halfLifeSeconds;
-            if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLifeSeconds <= Duration::zero() )
+            link._id        = params._id;
+            link._fromNode  = params._from;
+            link._toNode    = params._to;
+            link._blend     = params._blend;
+            link._blendMode = params._blendMode;
+            link._halfLife  = params._halfLife;
+            if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLife <= Duration::zero() )
             {
-                context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'halfLifeSeconds'", link._id );
+                context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'halfLife'", link._id );
                 bValid = false;
             }
             const XMLNode conditionXML = Internal::findFilledChild( linkXML, "condition" );
@@ -668,7 +668,7 @@ namespace sw
             layer._maskName        = params._mask;
             layer._weightParameter = params._weightParam;
             layer._weight          = params._weight;
-            layer._halfLifeSeconds = params._halfLifeSeconds;
+            layer._halfLife        = params._halfLife;
             layer._maxLODGrade     = params._maxLod;
             layer._blend           = params._blend;
             layer._loopMode        = params._loopMode;
@@ -699,16 +699,16 @@ namespace sw
         for ( const AnimationGraphLayerDef& layer : _listLayer )
         {
             AnimationGraphLayerParams params;
-            params._name            = layer._name;
-            params._clip            = layer._clipName;
-            params._slot            = layer._slotName;
-            params._mask            = layer._maskName;
-            params._weightParam     = layer._weightParameter;
-            params._weight          = layer._weight;
-            params._halfLifeSeconds = layer._halfLifeSeconds;
-            params._maxLod          = layer._maxLODGrade;
-            params._blend           = layer._blend;
-            params._loopMode        = layer._loopMode;
+            params._name        = layer._name;
+            params._clip        = layer._clipName;
+            params._slot        = layer._slotName;
+            params._mask        = layer._maskName;
+            params._weightParam = layer._weightParameter;
+            params._weight      = layer._weight;
+            params._halfLife    = layer._halfLife;
+            params._maxLod      = layer._maxLODGrade;
+            params._blend       = layer._blend;
+            params._loopMode    = layer._loopMode;
             XMLFields::writeProperties( layersXML.appendChild( "layer" ), params );
         }
     }
@@ -807,13 +807,13 @@ namespace sw
     void AnimationGraphAsset::writeLink( const XMLNode& linksXML, const AnimationGraphLink& link )
     {
         AnimationGraphLinkParams params;
-        params._id              = link._id;
-        params._from            = link._fromNode;
-        params._to              = link._toNode;
-        params._blendSeconds    = link._blendSeconds;
-        params._blendMode       = link._blendMode;
-        params._halfLifeSeconds = link._halfLifeSeconds;
-        const XMLNode linkXML   = linksXML.appendChild( "link" );
+        params._id            = link._id;
+        params._from          = link._fromNode;
+        params._to            = link._toNode;
+        params._blend         = link._blend;
+        params._blendMode     = link._blendMode;
+        params._halfLife      = link._halfLife;
+        const XMLNode linkXML = linksXML.appendChild( "link" );
         XMLFields::writeProperties( linkXML, params );
         if ( link._condition == AnimationConditionKind::Trigger )
         {

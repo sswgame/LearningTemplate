@@ -29,7 +29,7 @@
 	<!-- 비교 표를 CSV 로 -->
 	<Store watch="Editor.MemoryExportCount" as="exportsBeforeTable"/>
 	<EditorClick mark="memory.exportTable"/>
-	<WaitUntil watch="Editor.MemoryExportCount" increaseFrom="exportsBeforeTable" increaseBy="1" timeoutWallSeconds="30"/> <!-- CSV 쓰기는 워커에서 끝난다 -->
+	<WaitUntil watch="Editor.MemoryExportCount" increaseFrom="exportsBeforeTable" increaseBy="1" timeoutWall="30"/> <!-- CSV 쓰기는 워커에서 끝난다 -->
 	<ExpectLog id="MemoryPanel.Exported" contains="1 file(s)" count="1"/>
 	<ExpectLog id="MemoryExport.SheetWritten" contains="Tags-Compare.csv" count="1"/>
 	<!-- 에셋 시트 — 이름 거르기가 줄을 줄인다(없는 이름이면 0 줄) -->
@@ -42,7 +42,7 @@
 	<!-- 스냅숏 전체를 시트별 CSV 로 — Summary + 시트 여섯 -->
 	<Store watch="Editor.MemoryExportCount" as="exportsBeforeSnapshot"/>
 	<EditorClick mark="memory.exportSnapshot"/>
-	<WaitUntil watch="Editor.MemoryExportCount" increaseFrom="exportsBeforeSnapshot" increaseBy="1" timeoutWallSeconds="30"/> <!-- CSV 쓰기는 워커에서 끝난다 -->
+	<WaitUntil watch="Editor.MemoryExportCount" increaseFrom="exportsBeforeSnapshot" increaseBy="1" timeoutWall="30"/> <!-- CSV 쓰기는 워커에서 끝난다 -->
 	<ExpectLog id="MemoryPanel.Exported" contains="7 file(s)" count="1"/>
 	<DevCommand line="memory.exportinfo Tags"/>
 	<DevCommand line="memory.exportinfo Summary"/>

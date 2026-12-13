@@ -9,7 +9,7 @@
 <Scenario name="game.wildwest.wildwest_autoplaymount" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Pawn.Seat" target="Player" is="Bessie" timeoutSeconds="10"/>
+	<WaitUntil watch="Pawn.Seat" target="Player" is="Bessie" timeout="10"/>
 	<Expect watch="Pawn.Controller" target="Bessie" is="PlayerController"/>
 	<Pass/>
 </Scenario>

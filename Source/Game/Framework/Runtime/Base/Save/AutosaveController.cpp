@@ -132,7 +132,7 @@ namespace sw
         if ( bNamesValid == false )
         {
             SW_LOG_ERROR_ID( "Autosave.AutosaveControllerRefusedSettingsSlots", "AutosaveController: refused settings - slots %#, interval %# and minimumGap %# (PROPERTY ranges of AutosaveRules), slot names '%#' (local store slot name rule)",
-                             settings._slotCount, settings._intervalSeconds.toSeconds(), settings._minimumGapSeconds.toSeconds(), settings.makeInfoSlotName( 0 ).c_str() );
+                             settings._slotCount, settings._interval.toSeconds(), settings._minimumGap.toSeconds(), settings.makeInfoSlotName( 0 ).c_str() );
             return false;
         }
         _settings              = settings;
@@ -146,7 +146,7 @@ namespace sw
         _restoringSlot.clear();
         _clock        = 0.0;
         _lastSaveTime = -1.0;
-        _intervalTimer.start( _settings._intervalSeconds );
+        _intervalTimer.start( _settings._interval );
         _saveCount = 0;
         _bPending  = SW_FALSE;
         _bSaving   = SW_FALSE;
@@ -167,7 +167,7 @@ namespace sw
         if ( deltaTime > GameSeconds{} )
         {
             _clock += static_cast<float64>( deltaTime.count() );
-            if ( _settings._intervalSeconds > Duration::zero() && _intervalTimer.updateRepeat( deltaTime, _settings._intervalSeconds, true ) )
+            if ( _settings._interval > Duration::zero() && _intervalTimer.updateRepeat( deltaTime, _settings._interval, true ) )
                 requestSave( AutosaveTrigger::Interval );
         }
         // 슬롯 기록을 읽는 중이면 다음 슬롯을 모르고, 맡긴 저장이 끝나기 전이면 가장 새 슬롯이 아직 바뀌지 않았다 - 기다린다.
@@ -176,7 +176,7 @@ namespace sw
         if ( bNothingToSaveNow )
             return;
         // 최소 간격 — 지역을 빠르게 오가도 저장이 줄지어 서지 않는다. 체크포인트 · 보스 앞은 간격을 지키되 기다렸다 저장한다(버리지 않는다).
-        const bool bTooSoon = _lastSaveTime >= 0.0 && _clock - _lastSaveTime < _settings._minimumGapSeconds.toSeconds();
+        const bool bTooSoon = _lastSaveTime >= 0.0 && _clock - _lastSaveTime < _settings._minimumGap.toSeconds();
         if ( bTooSoon )
             return;
         const AutosaveTrigger trigger = _pendingTrigger;
@@ -286,7 +286,7 @@ namespace sw
         _lastCheckpointID = hashed_string{};
         _pendingLabel     = hashed_string{};
         _bPending         = SW_FALSE;
-        _intervalTimer.start( _settings._intervalSeconds );
+        _intervalTimer.start( _settings._interval );
         _lastSaveTime = -1.0; // 최소 간격은 이 진행의 저장끼리 잰다
     }
 
@@ -337,7 +337,7 @@ namespace sw
         switch ( trigger )
         {
             case AutosaveTrigger::Interval:
-                return _settings._intervalSeconds > Duration::zero();
+                return _settings._interval > Duration::zero();
             case AutosaveTrigger::AreaChanged:
                 return _settings._bOnAreaChange == SW_TRUE;
             case AutosaveTrigger::Checkpoint:
@@ -423,7 +423,7 @@ namespace sw
         _nextSequence                                = MathUtil::max( _nextSequence, info._sequence + 1 );
         ++_saveCount;
         _lastSaveTime = _clock;
-        _intervalTimer.start( _settings._intervalSeconds ); // 간격은 마지막 저장부터 다시 잰다
+        _intervalTimer.start( _settings._interval ); // 간격은 마지막 저장부터 다시 잰다
         SW_LOG_INFO_ID( "Autosave.Autosaved", "Autosaved (%#%#%#) to %#", getEnumName( info._trigger ), info._label.empty() ? "" : " ", info._label.c_str(), info._slotName.c_str() );
         // 플레이어에게 알린다(UI 가 없는 서버 · 테스트는 건너뛴다) — 같은 알림이 떠 있으면 센다.
         if ( IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>() )

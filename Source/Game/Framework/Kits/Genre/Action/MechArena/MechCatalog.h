@@ -89,9 +89,9 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _homing{ 0.0f }; ///< 록온 대상 쪽으로 꺾는 최대 각속도(0이면 곧게 간다). Shot · Special 모두 이 값을 탄의 유도(`ProjectileDef::_homingRate`)에 더한다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _cooldownSeconds{}; ///< Special 의 재사용 대기 시간
-        PROPERTY( Name = "staggerSeconds", Min = 0.0, Units = s )
-        Duration _staggerTimeSeconds{ Duration::fromSeconds( 0.2 ) }; ///< Shot 과 Special 이 거는 경직(Melee 는 기술의 hitstun 을 쓴다)
+        Duration _cooldown{}; ///< Special 의 재사용 대기 시간
+        PROPERTY( Name = "stagger", Min = 0.0, Units = s )
+        Duration _staggerTime{ Duration::fromSeconds( 0.2 ) }; ///< Shot 과 Special 이 거는 경직(Melee 는 기술의 hitstun 을 쓴다)
         PROPERTY()
         hashed_string _fireSound{}; ///< Special 이 쏠 때의 사운드 이벤트(Shot 은 무기 표의 것). 비면 소리가 없다
         PROPERTY()
@@ -139,7 +139,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _dashSpeed{ 22.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _dashTimeSeconds{ Duration::fromSeconds( 0.3 ) };
+        Duration _dashTime{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Min = 0.0 )
         float32 _jumpSpeed{ 12.0f };
         PROPERTY( Name = "boost", Min = 1.0 )
@@ -147,9 +147,9 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _boostRegen{ 40.0f }; ///< 초당 식는(회복하는) 양
         PROPERTY( Min = 0.0, Units = s )
-        Duration _boostRegenDelaySeconds{ Duration::fromSeconds( 0.5 ) }; ///< 마지막으로 쓴 뒤 이 시간이 지나야 회복한다
+        Duration _boostRegenDelay{ Duration::fromSeconds( 0.5 ) }; ///< 마지막으로 쓴 뒤 이 시간이 지나야 회복한다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _overheatPenaltySeconds{ Duration::fromSeconds( 1 ) }; ///< 다 쓰면(오버히트) 이 시간만큼 더 기다린 뒤 식기 시작한다
+        Duration _overheatPenalty{ Duration::fromSeconds( 1 ) }; ///< 다 쓰면(오버히트) 이 시간만큼 더 기다린 뒤 식기 시작한다
         PROPERTY( Min = 0.0, Max = "_boostMax" )
         float32 _overheatRecover{ 0.0f }; ///< 열이 이 값까지 내려가야 다시 쓸 수 있다(0이면 다 식어야 한다)
         PROPERTY( Min = 0.0 )
@@ -163,11 +163,11 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _downRecovery{ 25.0f }; ///< 초당 빠지는 다운치
         PROPERTY( Min = 0.0, Units = s )
-        Duration _downRecoveryDelaySeconds{ Duration::fromSeconds( 1.5 ) }; ///< 마지막으로 맞은 뒤 이 시간이 지나야 다운치가 빠진다
+        Duration _downRecoveryDelay{ Duration::fromSeconds( 1.5 ) }; ///< 마지막으로 맞은 뒤 이 시간이 지나야 다운치가 빠진다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _downTimeSeconds{ Duration::fromSeconds( 1.5 ) }; ///< 다운(누움) 시간
+        Duration _downTime{ Duration::fromSeconds( 1.5 ) }; ///< 다운(누움) 시간
         PROPERTY( Min = 0.0, Units = s )
-        Duration _wakeInvulnerableSeconds{ Duration::fromSeconds( 1.5 ) }; ///< 일어난 뒤의 무적 시간
+        Duration _wakeInvulnerable{ Duration::fromSeconds( 1.5 ) }; ///< 일어난 뒤의 무적 시간
         PROPERTY( Name = "lockOn", Min = 0.0 )
         float32 _lockOnRange{ 60.0f };
         PROPERTY( Name = "lockOnBreak", Required, Min = 1.0 )
@@ -175,7 +175,7 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 180.0 )
         Radians _lockOnAngle{ Radians::fromDegrees( 60.0f ) }; ///< 락온 원뿔의 각(데이터 · 범위는 도)
         PROPERTY( Min = 0.0, Units = s )
-        Duration _transformTimeSeconds{ Duration::fromSeconds( 1 ) }; ///< 변형한 뒤 다시 변형할 수 있을 때까지의 시간
+        Duration _transformTime{ Duration::fromSeconds( 1 ) }; ///< 변형한 뒤 다시 변형할 수 있을 때까지의 시간
         PROPERTY( Min = 0 )
         int32 _cost{ 300 };
         PROPERTY( Min = 0 )
@@ -206,9 +206,9 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _threshold{ 0.3f }; ///< HealthBelow 의 체력 비율
         PROPERTY( Min = 0.0, Units = s )
-        Duration _durationSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _duration{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _cooldownSeconds{};
+        Duration _cooldown{};
         PROPERTY()
         MechSkillTrigger _trigger{ MechSkillTrigger::Manual };
     };

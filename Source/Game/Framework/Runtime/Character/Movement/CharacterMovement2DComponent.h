@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Category = "Movement", DisplayName = "Jump Speed", Min = 0.0, Units = "m/s" )
         float32 _jumpSpeed{ 7.0f };
         PROPERTY( Category = "Movement", DisplayName = "Climb Release Time", Min = 0.0, Tooltip = "Time after a jump off before it can grab a climb zone again", Units = s )
-        Duration _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) };
+        Duration _climbRelease{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Velocity", Tooltip = "Runtime: horizontal velocity" )
         float32 _velocity{ 0.0f }; ///< 지금 수평 속도
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )

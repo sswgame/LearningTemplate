@@ -7,7 +7,7 @@
 -->
 <Scenario name="game.testbed.modsupport_off" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
-	<WaitUntil watch="Mods.ActiveCount" equals="0" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Mods.ActiveCount" equals="0" timeoutWall="10"/>
 	<DevCommand line="mod.status"/>
 	<DevCommand line="mod.read game/testbed/data/mods/welcome.xml &quot;Base game welcome&quot;"/>
 	<DevCommand line="mod.read mods/demo_lantern/data/lantern.xml" expect="Failed"/>

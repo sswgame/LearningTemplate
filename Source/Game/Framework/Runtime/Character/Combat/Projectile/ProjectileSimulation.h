@@ -63,7 +63,7 @@ namespace sw
         float32       _age;       ///< 쏜 뒤 지난 초. 걸음마다 deltaTime 을 더하는 누적기라 float 다
         float32       _travelled; ///< 날아간 거리(m)
         /// 0 = 없음. 쏠 때 정해 바뀌지 않는 수명이라 Duration 이다(언리얼 `AActor::InitialLifeSpan` 자리). 남은 수명을 따로 두지 않고 `_age` 와 견준다.
-        Duration           _lifetimeSeconds;
+        Duration           _lifetime;
         float32            _range;       ///< 0 = 없음
         float32            _gravity;     ///< 아래(−Y) 가속(m/s²). 배율을 곱한 값이다
         float32            _drag;        ///< 초당 속도 감소 비율

@@ -74,7 +74,7 @@ namespace sw
         /** @brief 상태 이름 → 재생할 것 풀이를 겁니다(빌립니다). */
         void setPlayableSource( const IAnimationPlayableSource* pSource ) { _pSource = pSource; }
         /** @brief 넘어갈 때 쓰는 기본 크로스페이드 길이입니다. 음수는 0 으로 막습니다. */
-        void setDefaultBlendSeconds( Duration seconds ) { _defaultBlendSeconds = seconds > Duration::zero() ? seconds : Duration::zero(); }
+        void setDefaultBlendSeconds( Duration seconds ) { _defaultBlend = seconds > Duration::zero() ? seconds : Duration::zero(); }
 
         /**
          * @brief 상태로 넘어가 재생합니다. 이름이 비었으면 진입 노드, 그래프에 없는(또는 그래프가 없는) 이름이면 그 이름을 전이 없이 바로 재생합니다.
@@ -119,6 +119,6 @@ namespace sw
         const AnimationGraphAsset*      _pGraph;
         const IAnimationPlayableSource* _pSource;
         uint32                          _currentNodeID;
-        Duration                        _defaultBlendSeconds;
+        Duration                        _defaultBlend;
     };
 } // namespace sw

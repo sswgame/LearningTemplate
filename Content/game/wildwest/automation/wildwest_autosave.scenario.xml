@@ -13,7 +13,7 @@
 	<DevCommand line="teleport Player 36 0.05 0"/>
 	<WaitUntil watch="Object.Property" target="TownGate" key="TriggerComponent._fireCount" equals="1" timeoutFrames="30"/>
 	<Expect watch="Autosave.LastCheckpoint" is="town_gate"/>
-	<WaitUntil watch="Autosave.SaveCount" atLeast="1" timeoutSeconds="5"/>
+	<WaitUntil watch="Autosave.SaveCount" atLeast="1" timeout="5"/>
 	<!-- 스냅숏을 찍어도 판은 그대로 돈다 -->
 	<AdvanceSimulation frames="10"/> <!-- 저장 뒤에도 판이 흐른다(시간이 내용) -->
 	<Expect watch="Pawn.Controller" target="Player" is="PlayerController"/>

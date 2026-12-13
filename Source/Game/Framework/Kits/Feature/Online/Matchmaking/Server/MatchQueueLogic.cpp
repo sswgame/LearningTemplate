@@ -94,7 +94,7 @@ namespace sw
             failPlacement( placement ); // encode 가 오류 로그를 남겼다
             return;
         }
-        const Duration ttl       = pMode->_matchTimeLimitMs;
+        const Duration ttl       = pMode->_matchTimeLimit;
         placement._expires       = placement._match._placed + ttl;
         const CacheRequest write = CacheRequest::makeSet( MatchRecordKey{ placement._serverID, placement._recordName }.view(), std::move( value ), ttl );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply ) mutable
@@ -123,7 +123,7 @@ namespace sw
     {
         const MatchModeDef* pMode = _modeCatalog.find( placement._match._modeID );
         if ( pMode != nullptr )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( MatchListKey{ placement._serverID }.view(), pMode->_matchTimeLimitMs ) );    // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( MatchListKey{ placement._serverID }.view(), pMode->_matchTimeLimit ) );      // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
         if ( _dependencies._pBus != nullptr )                                                                                                      // 빠른 길이다. 잃어도 게임 서버가 기록을 읽는다
             (void)MatchQueueBus::kAssignTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( placement._serverID ), placement._match ); // 실패는 발행이 로그에 남겼다
         for ( const PendingDelivery& delivery : placement._listDelivery )
@@ -164,19 +164,19 @@ namespace sw
         SW_ASSERT( dependencies._pRouter != nullptr );
         if ( dependencies._cancelConfirmWait <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueNoCancelWait", "MatchQueue: the cancel confirmation wait is missing (_cancelConfirmWaitMs in the matchmaking settings)" );
+            SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueNoCancelWait", "MatchQueue: the cancel confirmation wait is missing (_cancelConfirmWait in the matchmaking settings)" );
             return false;
         }
         // 연장 주기가 임대 수명 이상이면 권한 서버가 살아 있어도 임대가 끊겨 권한이 서버 사이를 오간다.
-        if ( dependencies._policy._leaseRenewMs <= Duration::zero() || dependencies._policy._leaseRenewMs >= dependencies._policy._leaseTTLMs )
+        if ( dependencies._policy._leaseRenew <= Duration::zero() || dependencies._policy._leaseRenew >= dependencies._policy._leaseTTL )
         {
             SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueLeaseTimes", "MatchQueue: the lease renew period %# ms must be positive and shorter than the lease lifetime %# ms (_queue in the matchmaking settings)",
-                             dependencies._policy._leaseRenewMs.toMilliseconds(), dependencies._policy._leaseTTLMs.toMilliseconds() );
+                             dependencies._policy._leaseRenew.toMilliseconds(), dependencies._policy._leaseTTL.toMilliseconds() );
             return false;
         }
         if ( dependencies._seatReservationTTL <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueNoSeatReservation", "MatchQueue: the seat reservation window is missing (_seatReservationSeconds in the online config)" );
+            SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueNoSeatReservation", "MatchQueue: the seat reservation window is missing (_seatReservation in the online config)" );
             return false;
         }
         for ( const MatchModeDef& mode : listMode )
@@ -327,9 +327,9 @@ namespace sw
     {
         if ( state._bLeasePending != SW_FALSE )
             return; // 응답을 기다린다
-        if ( state._bLeaseAttempted != SW_FALSE && now - state._leaseAttempt < _dependencies._policy._leaseRenewMs )
+        if ( state._bLeaseAttempted != SW_FALSE && now - state._leaseAttempt < _dependencies._policy._leaseRenew )
             return;
-        const Duration     leaseTTL  = _dependencies._policy._leaseTTLMs;
+        const Duration     leaseTTL  = _dependencies._policy._leaseTTL;
         const CacheValue   selfValue = CacheValue::makeID( _dependencies._serverID );
         const CacheRequest request   = state._bAuthority != SW_FALSE
                                          ? CacheRequest::makeCompareAndSet( LeaseKey{ modeID }.view(), selfValue, selfValue, leaseTTL )
@@ -512,7 +512,7 @@ namespace sw
             {
                 bLoaded = bLoaded && ( pMode == nullptr || isRatingLoaded( *pMode, accountID ) ); // 모르는 모드는 기다리지 않고 `submitTicket` 이 거절한다
             }
-            if ( bLoaded == false && now - wait._join._now < _dependencies._policy._ratingWaitMs )
+            if ( bLoaded == false && now - wait._join._now < _dependencies._policy._ratingWait )
             {
                 ++index;
                 continue;
@@ -595,7 +595,7 @@ namespace sw
         local._modeID      = join._modeID;
         local._ticketID    = ticket._ticketID;
         local._partyID     = ticket._partyID;
-        local._deadline    = join._now + mode._maxWaitMs + _dependencies._policy._noServerGiveUpMs + _dependencies._policy._resultGraceMs;
+        local._deadline    = join._now + mode._maxWait + _dependencies._policy._noServerGiveUp + _dependencies._policy._resultGrace;
         for ( const MatchMember& member : ticket._listMember )
         {
             local._listAccount.push_back( member._accountID );
@@ -641,7 +641,7 @@ namespace sw
         for ( size_t index = 0; index < state._listUnplaced.size(); )
         {
             const UnplacedMatch& unplaced = state._listUnplaced[index];
-            const bool           bGiveUp  = now - unplaced._formed >= _dependencies._policy._noServerGiveUpMs;
+            const bool           bGiveUp  = now - unplaced._formed >= _dependencies._policy._noServerGiveUp;
             // 배정할 서버가 없으면 다음 틱에 다시 시도한다. 서버 목록이 바뀌기를 기다리는 것이며, 오래 기다렸으면 NoServer 로 끝낸다
             if ( placeMatch( state, unplaced._match, bGiveUp ? MatchQueueResult::NoServer : MatchQueueResult::Count, now ) == false && bGiveUp == false )
             {

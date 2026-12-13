@@ -284,8 +284,8 @@ namespace sw
             return cullViewIndex < _cullLayout._slotCount && _cullLayout._lodStatePerSlot > 0 && _cullLODState._uav != kInvalidDescriptorIndex &&
                    _cullLODState._capacityElements >= _cullLayout.getLODStateCount();
         }
-        /** @brief LOD 단계 전환의 크로스페이드 시간(초)입니다. 0 이면 크로스페이드가 없다(`GPUSceneSnapshot::_lodCrossfadeSeconds`). */
-        Duration getLODCrossfadeSeconds() const { return _snapshot._lodCrossfadeSeconds; }
+        /** @brief LOD 단계 전환의 크로스페이드 시간(초)입니다. 0 이면 크로스페이드가 없다(`GPUSceneSnapshot::_lodCrossfade`). */
+        Duration getLODCrossfadeSeconds() const { return _snapshot._lodCrossfade; }
         /** @brief 스냅샷에 LOD 그룹이 하나라도 있으면 true 입니다. */
         bool hasLODGroups() const { return _snapshot.hasLODGroups(); }
         /** @brief 불투명 배치에 있는 강조 방식 비트의 합입니다(`GPUSceneSnapshot::_highlightStyleMask`). 강조 패스가 자기 비트가 없으면 렌더 패스를 열지 않는다. */

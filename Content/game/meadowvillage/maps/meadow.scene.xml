@@ -88,7 +88,7 @@
 					                           _fieldHeight="2">
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_stateSettings _landWidth="40" _landHeight="40" _landCellSize="1" _landOrigin="-20,0,-20">
-							<_clock _dayLengthSeconds="120" _startHour="6" _daysPerSeason="28">
+							<_clock _dayLength="120" _startHour="6" _daysPerSeason="28">
 								<_listSeason>
 									<item>Spring</item>
 									<item>Summer</item>
@@ -160,7 +160,7 @@
 					<MeadowHomeGameModeComponent _localID="10875432985987803690" _componentName="MeadowHomeGameModeComponent"
 					                             _bActive="true"
 					                             _bAutoPlay="false"
-					                             _stepIntervalSeconds="0.25">
+					                             _stepInterval="0.25">
 						<_listStep>
 							<MeadowBuildStep _partID="floor" _position="0.5,0.5" _level="0" _yaw="0" />
 							<MeadowBuildStep _partID="floor" _position="1.5,0.5" _level="0" _yaw="0" />

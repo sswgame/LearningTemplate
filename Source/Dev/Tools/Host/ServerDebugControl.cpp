@@ -158,10 +158,10 @@ namespace sw
         settings._bindAddress = NetAddress::makeLoopback( port );
         settings._token       = SecretText( gv_debugChannelToken.reveal().view() );
         StreamTransportDesc transportSettings;
-        transportSettings._idleTimeoutSeconds = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
-        const bool bStarted                   = _pDev->_channel->initialize( _pDev->_transport.get(), transportSettings, settings,
-                                                                             SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line ) -> DebugChannelReply
-                          {
+        transportSettings._idleTimeout = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
+        const bool bStarted            = _pDev->_channel->initialize( _pDev->_transport.get(), transportSettings, settings,
+                                                                      SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line ) -> DebugChannelReply
+                   {
             // 일시정지 · 한 틱 진행은 개발 명령이 아니라 서버 루프의 명령이다 - 같은 길로 받는다. 답은 서버가 지금 어디인지다.
             const LoopCommandResult loopResult = executePauseCommand( line );
             if ( loopResult == LoopCommandResult::Rejected )

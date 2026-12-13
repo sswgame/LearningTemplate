@@ -37,8 +37,8 @@
 	<Expect watch="Schedule.Activity" target="pierre" is="WorkAt"/>
 	<!-- 16:54 로 감고 시간이 흐르게 둔다(실제 1 초 = 게임 10 분) — 17:00 에 pierre 가 가게를 나서 광장 벤치로 간다. 3 초 안에 벤치에 닿아야 한다. -->
 	<AdvanceGameTime toHour="16.9"/>
-	<WaitUntil watch="Schedule.Activity" target="pierre" is="UseObject" timeoutSeconds="2"/>
-	<WaitUntil watch="Schedule.DistanceToTarget" target="pierre" atMost="0.05" timeoutSeconds="3"/>
+	<WaitUntil watch="Schedule.Activity" target="pierre" is="UseObject" timeout="2"/>
+	<WaitUntil watch="Schedule.DistanceToTarget" target="pierre" atMost="0.05" timeout="3"/>
 	<WaitUntil watch="Schedule.Phase" target="pierre" is="Performing" timeoutFrames="30"/>
 	<Expect watch="Schedule.DistanceToPlace" target="pierre" key="town_square" atMost="4"/>
 	<Expect watch="Object.DistanceTo" target="Villager.pierre" key="Villager.harvey" atLeast="1"/>

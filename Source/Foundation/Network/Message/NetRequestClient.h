@@ -113,8 +113,8 @@ namespace sw
         int32    _maxInFlightPerConnection{ 64 }; ///< 진행 중인 요청이 이 수를 넘으면 Overloaded 로 응답한다.
         int32    _maxIdempotencyEntries{ 100000 };
         int64    _maxIdempotencyBytes{ 64 * static_cast<int64>( constant::memory::kBytesPerMegabyte ) }; ///< 기억한 응답 본문의 합. 넘으면 오래된 것부터 잊는다 — 개수만 세면 1 MiB 응답 10 만 개(100 GiB)를 600 초 들고 있을 수 있었다(감사 N-12)
-        Duration _idempotencyTTLSeconds{ Duration::fromSeconds( 600 ) };                                 ///< 응답을 기억하는 시간. 재접속과 재시도 윈도우보다 길게 잡는다.
-        Duration _maxRequestTimeoutSeconds{ Duration::fromSeconds( 300 ) };                              ///< 클라이언트가 요청 머리에 적을 수 있는 시한 상한. 넘으면 Malformed 로 답한다(gRPC 서버의 deadline 상한 자리)
+        Duration _idempotencyTTL{ Duration::fromSeconds( 600 ) };                                        ///< 응답을 기억하는 시간. 재접속과 재시도 윈도우보다 길게 잡는다.
+        Duration _maxRequestTimeout{ Duration::fromSeconds( 300 ) };                                     ///< 클라이언트가 요청 머리에 적을 수 있는 시한 상한. 넘으면 Malformed 로 답한다(gRPC 서버의 deadline 상한 자리)
     };
 } // namespace sw
 

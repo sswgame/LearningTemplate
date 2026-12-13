@@ -13,9 +13,9 @@
 	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
 	<Launch variable="gv_stressTestCharacterBlend" value="1"/>
 	<Launch variable="gv_stressTestCharacterPrefab" value="common/prefabs/quaternius/townsfolk_locomotion2d.prefab.xml"/>
-	<Load durationSeconds="15"/>
+	<Load duration="15"/>
 	<!-- 측정이 의미 있는지 스스로 본다 — 캐릭터마다 표본 위(하나)가 아니라 삼각형 안(둘 · 셋)을 섞어야 한다: 400 명이면 평균 둘 이상(800) · 많아야 셋(1200). -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Animation.BlendSpaceActiveSamples" atLeast="800" timeoutFrames="300"/>
 	<Expect watch="Animation.BlendSpaceActiveSamples" atLeast="800"/>
 	<Expect watch="Animation.BlendSpaceActiveSamples" atMost="1200"/>

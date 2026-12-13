@@ -123,7 +123,7 @@ namespace sw
         deliverDeferred();
         if ( _pHost == nullptr || now < _nextRefresh )
             return;
-        _nextRefresh = now + _settings._refreshIntervalMs;
+        _nextRefresh = now + _settings._refreshInterval;
         for ( const auto& [accountID, identity] : _mapAccountToIdentity )
         {
             writeAccountEntries( identity, true );
@@ -229,22 +229,22 @@ namespace sw
         {
             // 새로 접속했으므로 다른 서버의 이전 기록을 덮는다. 새 로그인이 이긴다.
             CacheStoreRouter* pRouter = _pHost->getCacheRouter();
-            pRouter->submit( CacheRequest::makeSet( accountKey.view(), serverBytes, _settings._ttlMs ) );
-            pRouter->submit( CacheRequest::makeSet( nameKey.view(), nameBytes, _settings._ttlMs ) );
+            pRouter->submit( CacheRequest::makeSet( accountKey.view(), serverBytes, _settings._ttl ) );
+            pRouter->submit( CacheRequest::makeSet( nameKey.view(), nameBytes, _settings._ttl ) );
             return;
         }
         // 비교가 어긋나면(키가 없거나 다른 서버의 값이다) "없을 때만" 다시 기록해서 다른 서버의 값은 덮지 않는다.
-        submitCache( CacheRequest::makeCompareAndSet( accountKey.view(), serverBytes, serverBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
+        submitCache( CacheRequest::makeCompareAndSet( accountKey.view(), serverBytes, serverBytes, _settings._ttl ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
             const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
             if ( pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceAccountKey{ pIdentity->_accountID }.view(), makeServerValue(), _settings._ttlMs, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceAccountKey{ pIdentity->_accountID }.view(), makeServerValue(), _settings._ttl, CacheCondition::IfAbsent ) );
         } );
-        submitCache( CacheRequest::makeCompareAndSet( nameKey.view(), nameBytes, nameBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
+        submitCache( CacheRequest::makeCompareAndSet( nameKey.view(), nameBytes, nameBytes, _settings._ttl ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
             const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
             if ( pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( pIdentity->_displayName ) }.view(), makeNameValue( *pIdentity ), _settings._ttlMs, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( pIdentity->_displayName ) }.view(), makeNameValue( *pIdentity ), _settings._ttl, CacheCondition::IfAbsent ) );
         } );
     }
 

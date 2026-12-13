@@ -288,7 +288,7 @@ namespace sw
         const uint64   hash         = _normalizer.computeTextHash( text );
         History&       history      = _mapAccountToHistory[accountID];
         int32          repeatCount  = 0;
-        const Duration repeatWindow = _settings._repeatWindowMs;
+        const Duration repeatWindow = _settings._repeatWindow;
         for ( const SentText& sent : history )
         {
             const bool bRecent = now - sent._time < repeatWindow;

@@ -52,17 +52,17 @@ namespace sw
         }
 
         AIPerceptionSettings sense;
-        sense._sightRange            = _sightRange;
-        sense._loseSightRange        = _loseSightRange;
-        sense._sightHalfAngle        = _sightHalfAngle.radians();
-        sense._memoryDurationSeconds = _memoryDurationSeconds;
+        sense._sightRange     = _sightRange;
+        sense._loseSightRange = _loseSightRange;
+        sense._sightHalfAngle = _sightHalfAngle.radians();
+        sense._memoryDuration = _memoryDuration;
         _perception.setSettings( sense );
         _perception.clearAll();
 
         LockOnRules lockOn;
-        lockOn._maxDistance           = _lockMaxDistance;
-        lockOn._breakDistance         = _lockBreakDistance;
-        lockOn._lostSightGraceSeconds = _lockLostSightGraceSeconds;
+        lockOn._maxDistance    = _lockMaxDistance;
+        lockOn._breakDistance  = _lockBreakDistance;
+        lockOn._lostSightGrace = _lockLostSightGrace;
         _lockOn.setSettings( lockOn );
         _lockOn.release();
         return true;

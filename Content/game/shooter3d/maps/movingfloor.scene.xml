@@ -59,7 +59,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="2" _tickSeconds="0.0166667" _loopMode="PingPong">
+					<InterpToMovementComponent _localID="1626856420196830213" _segment="2" _tick="0.0166667" _loopMode="PingPong">
 						<_listWaypoint>
 							<item>6,0,0</item>
 						</_listWaypoint>
@@ -172,8 +172,8 @@
 					                              _radius="0.35" />
 					<ShooterNetPawnComponent _localID="11501936812592707388" _componentName="ShooterNetPawnComponent"
 					                         _bActive="true"
-					                         _tickIntervalSeconds="0.033333335"
-					                         _smoothingHalfLifeSeconds="0.05"
+					                         _netTickInterval="0.033333335"
+					                         _smoothingHalfLife="0.05"
 					                         _smoothingSnapDistance="2"
 					                         _reconcileTolerance="0.01"
 					                         _interestCellSize="16"
@@ -199,7 +199,7 @@
 						          _lateralAmplitude="0.015"
 						          _strideLength="1.8"
 						          _referenceSpeed="4.5"
-						          _blendTimeSeconds="0.15" />
+						          _blendTime="0.15" />
 					</FirstPersonCameraComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
@@ -211,7 +211,7 @@
 					                        _bodyPrefab="guid:89b8fb80a5077f29627a753bb8c9b4ac"
 					                        _eyeHeight="1.6"
 					                        _maxHealth="100"
-					                        _regenDelaySeconds="4"
+					                        _regenDelay="4"
 					                        _regenPerSecond="6"
 					                        _landSound="ShooterLand"
 					                        _hitEnemySound="ShooterHitEnemy"

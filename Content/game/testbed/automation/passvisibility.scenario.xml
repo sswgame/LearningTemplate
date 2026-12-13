@@ -18,7 +18,7 @@
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<Launch variable="gv_environmentAnimate" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Render.VisibilitySkippedPasses" equals="0"/>
 	<DevCommand line="camera.cut"/> <!-- 두 사진이 같은 누적 출발점에서 찍힌다 -->
 	<Screenshot file="passvisibility_before.ppm"/>
@@ -34,7 +34,7 @@
 	<DevCommand line="object.place GameCamera 0 5 -7"/>
 	<DevCommand line="camera.cut"/>
 	<WaitUntil watch="Render.VisibilitySkippedPasses" equals="0" timeoutFrames="30"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="passvisibility_after.ppm"/>
 	<Expect watch="Render.VisibilitySkippedPasses" equals="0"/>
 	<ExpectImagesDiffer first="passvisibility_before.ppm" second="passvisibility_after.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.001"/>

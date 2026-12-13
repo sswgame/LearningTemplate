@@ -45,7 +45,7 @@ namespace sw
                     if ( ++lineCount > GameplayDebugTarget::kMaxLines / 2 )
                         break;
                     StringBuilder<constant::buffer::kMax256> value;
-                    if ( pEffect->_durationSeconds > Duration::zero() )
+                    if ( pEffect->_duration > Duration::zero() )
                         value.appendFormat( "%#s", pEffect->_remaining.getRemaining() );
                     else
                         value.append( "infinite" );

@@ -182,7 +182,7 @@ namespace sw
         PROPERTY( Category = "Fight", DisplayName = "Damage Per Point", Tooltip = "Health or sanity one lost point of the fight costs", Min = 0.0 )
         float32 _damagePerPoint{ 10.0f };
         PROPERTY( Category = "Fight", DisplayName = "Turn Interval", Min = 0.01, Units = s )
-        Duration _turnSeconds{ Duration::fromSeconds( 0.5 ) };
+        Duration _turnDuration{ Duration::fromSeconds( 0.5 ) };
         PROPERTY( Category = "Result", DisplayName = "Win Reward", Tooltip = "Money the base game gets for getting out", Min = 0 )
         int32 _winReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "SurvivalHorrorEventKind Sounds", Tooltip = "Sound event per SurvivalHorrorEventKind; an empty value is silent (every key must be written)" )

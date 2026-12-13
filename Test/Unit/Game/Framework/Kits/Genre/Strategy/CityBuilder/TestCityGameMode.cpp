@@ -16,7 +16,7 @@ using namespace sw;
 SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
 {
     constexpr const utf8* kCatalogXML = R"(<CityCatalog roadCost="1">
-  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDurationSeconds="30" immigrationIntervalSeconds="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelaySeconds="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Service id="Tax" name="Tax" color="0.95,0.55,0.15,1" tax="true"/>
   <Good id="grain" name="Grain"/>

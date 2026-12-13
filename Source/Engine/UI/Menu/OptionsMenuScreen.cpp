@@ -259,9 +259,9 @@ namespace sw
         if ( result._bNeedsRestart && pUI != nullptr )
         {
             UINotificationDef notification{};
-            notification._text            = SW_LOCALIZED_MESSAGE( "Notification", "RestartRequired" ).str();
-            notification._durationSeconds = Duration::fromSeconds( 6 );
-            notification._kind            = UINotificationKind::Warning;
+            notification._text     = SW_LOCALIZED_MESSAGE( "Notification", "RestartRequired" ).str();
+            notification._duration = Duration::fromSeconds( 6 );
+            notification._kind     = UINotificationKind::Warning;
             engine::getSubsystem<UINotificationSubsystem>().post( notification );
         }
         refreshRestartNotification();

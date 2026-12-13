@@ -7,11 +7,11 @@
 -->
 <Scenario name="game.testbed.spritelibrary" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/spritelibrary_base.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="spritelibrary_base.ppm"/>
 	<LoadScene path="guid:d91234cb9db6a037e9ab8607f01e48d1" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="spritelibrary_variant.ppm"/>
 	<ExpectImagesDiffer first="spritelibrary_base.ppm" second="spritelibrary_variant.ppm" region="0.35,0.25,0.65,0.75" minDiffering="0.5"/>

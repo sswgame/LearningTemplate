@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.metroidvania.metroidvania_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="metroidvania"/>
-	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
 	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>
 	<Expect watch="Save.Blocked" equals="0"/>
 	<Expect watch="Metroidvania.Phase" is="Explore"/>
@@ -34,13 +34,13 @@
 	<!-- 저장하고 왼쪽으로 걸은 뒤 불러오면 벽 앞이고 능력 · 통화가 그대로다 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save metroidvania/slice"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<Press slot="Key.A"/>
 	<WaitUntil watch="Metroidvania.PlayerX" atMost="21" timeoutFrames="120"/>
 	<Release slot="Key.A"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load metroidvania/slice"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="10"/>
 	<WaitUntil watch="Metroidvania.PlayerX" atLeast="23.5" timeoutFrames="60"/>
 	<Expect watch="Metroidvania.Abilities" equals="1"/>
 	<Expect watch="Metroidvania.Currency" equals="5"/>
@@ -73,7 +73,7 @@
 	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<AdvanceSimulation frames="2"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ExpectLog id="MinigameSubsystem.Finished" contains="'metroidvania' finished (result 'win')" count="1"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>

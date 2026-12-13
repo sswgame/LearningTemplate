@@ -71,7 +71,7 @@ namespace sw
         _position = position._value;
         _yaw      = yaw;
         _speed    = speed;
-        _attackCooldown.start( _attackIntervalSeconds / 2 );
+        _attackCooldown.start( _attackInterval / 2 );
         enterPhase( ShooterEnemyPhase::Rising );
         GameObject*                   pOwner    = getOwner();
         ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
@@ -343,12 +343,12 @@ namespace sw
         const float32            distance    = toTarget.getLength();
         // 휘두르기 간격 — 쫓는 동안 Attack 이 눌려 있으면 간격마다 한 번, 지나친 몫을 잇는다(`Countdown::updateRepeat`). 쿨다운은 어느 단계에서도 흐른다.
         const bool bWantSwing = _phase == ShooterEnemyPhase::Chasing && bAttackHeld;
-        const bool bSwing     = _attackCooldown.updateRepeat( stepTime, _attackIntervalSeconds, bWantSwing );
+        const bool bSwing     = _attackCooldown.updateRepeat( stepTime, _attackInterval, bWantSwing );
         switch ( _phase )
         {
             case ShooterEnemyPhase::Rising:
             {
-                if ( _phaseTime >= _riseSeconds.toSecondsFloat32() )
+                if ( _phaseTime >= _rise.toSecondsFloat32() )
                     enterPhase( ShooterEnemyPhase::Chasing );
                 break;
             }
@@ -367,7 +367,7 @@ namespace sw
                     if ( pTarget != nullptr && distance < _reach * 1.25f )
                         requestPlayerDamage( pTarget->_object );
                 }
-                if ( _phaseTime >= _attackLengthSeconds.toSecondsFloat32() )
+                if ( _phaseTime >= _attackLength.toSecondsFloat32() )
                 {
                     // 맞는 알림 없이 휘두름이 끝났다 — 클립에 알림이 없거나 알림 표 · 이벤트 이름이 어긋난 데이터 오류다(조용히 시각으로 대신하지 않는다).
                     if ( _bAttackLanded == SW_FALSE && _bHitEventMissingReported == SW_FALSE )
@@ -382,7 +382,7 @@ namespace sw
             }
             case ShooterEnemyPhase::Staggered:
             {
-                if ( _phaseTime >= _staggerSeconds.toSecondsFloat32() )
+                if ( _phaseTime >= _stagger.toSecondsFloat32() )
                     enterPhase( ShooterEnemyPhase::Chasing );
                 break;
             }

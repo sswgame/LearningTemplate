@@ -10,26 +10,26 @@
 <Scenario name="game.testbed.netpair.online_run" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.servicestatus"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.liveevents"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineLiveEvents" atLeast="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineLiveEvents" atLeast="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.listmail"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineMailList" atLeast="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineMailList" atLeast="1" timeoutWall="30"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
-	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Minigame.Active" is="shooter3d_match" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.Active" is="shooter3d_match" timeoutWall="60"/>
 	<!-- 서버가 이 접속의 몸을 조종할 사람으로 정했다 — 그 뒤에 나가야 서버가 점수를 낸다 -->
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeoutWall="60"/>
 	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Hub.OnlineTopKillsCount" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.OnlineTopKillsCount" equals="1" timeoutWall="60"/>
 	<DevCommand line="hub.online.submitkills 999"/>
-	<WaitUntil watch="Hub.OnlineRefusedScoreCount" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.OnlineRefusedScoreCount" equals="1" timeoutWall="30"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

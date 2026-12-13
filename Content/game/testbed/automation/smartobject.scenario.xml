@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.smartobject" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/smartobject.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="SmartObject.FreeSlots" target="Bench" equals="2"/>
 	<!-- ① 플레이어 -->
 	<DevCommand line="smartobject.claim Player Bench Activity.Sit"/>
@@ -46,12 +46,12 @@
 	<!-- ⑦ 세이브 → 새 무대 → 불러오기 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save testbed/smartobject"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<LoadScene path="guid:b4c8f610e90b8bdf47937581e352e433" timeoutFrames="600"/>
 	<WaitUntil watch="SmartObject.FreeSlots" target="Bench" equals="2" timeoutFrames="30"/> <!-- 새 판 — 불러오기가 정말 되돌리는지 가린다 -->
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load testbed/smartobject"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
 	<WaitUntil watch="SmartObject.FreeSlots" target="Bench" equals="0" timeoutFrames="30"/>
 	<Expect watch="SmartObject.SlotOf" target="Bench" key="anna" equals="0"/>
 	<Expect watch="SmartObject.SlotOf" target="Bench" key="ben" equals="1"/>

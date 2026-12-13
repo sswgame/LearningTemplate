@@ -120,22 +120,22 @@ namespace sw
         const int32                  index = static_cast<int32>( _listSurvivor.size() );
 
         HealthRules healthMachine;
-        healthMachine._maxHealth                      = 2.0f;
-        healthMachine._bDownedEnabled                 = SW_TRUE;
-        healthMachine._downedHealth                   = rules._bleedoutTimeSeconds.toSecondsFloat32();
-        healthMachine._bleedoutRate                   = 1.0f;
-        healthMachine._reviveTimeSeconds              = AsymmetricHorrorMatchInternal::kNeverReviveTime;
-        healthMachine._invulnerableAfterReviveSeconds = Duration::zero();
-        healthMachine._bDamageInterruptsRevive        = SW_FALSE;
+        healthMachine._maxHealth               = 2.0f;
+        healthMachine._bDownedEnabled          = SW_TRUE;
+        healthMachine._downedHealth            = rules._bleedoutTime.toSecondsFloat32();
+        healthMachine._bleedoutRate            = 1.0f;
+        healthMachine._reviveTime              = AsymmetricHorrorMatchInternal::kNeverReviveTime;
+        healthMachine._invulnerableAfterRevive = Duration::zero();
+        healthMachine._bDamageInterruptsRevive = SW_FALSE;
 
         InteractionDesc heal;
-        heal._durationSeconds           = rules._heal._timeSeconds;
-        heal._listParticipantScale      = rules._heal._listScale;
-        heal._gradeBonus                = rules._skillCheck._bonus;
-        heal._skillCheckIntervalSeconds = rules._heal._skillCheckIntervalSeconds;
-        heal._skillCheckLeadTimeSeconds = rules._skillCheck._leadTimeSeconds;
-        heal._skillCheckPenalty         = rules._skillCheck._failPenalty;
-        heal._maxParticipants           = rules._heal._maxHealers;
+        heal._duration             = rules._heal._time;
+        heal._listParticipantScale = rules._heal._listScale;
+        heal._gradeBonus           = rules._skillCheck._bonus;
+        heal._skillCheckInterval   = rules._heal._skillCheckInterval;
+        heal._skillCheckLeadTime   = rules._skillCheck._leadTime;
+        heal._skillCheckPenalty    = rules._skillCheck._failPenalty;
+        heal._maxParticipants      = rules._heal._maxHealers;
 
         AsymmetricHorrorSurvivor survivor;
         if ( survivor._healthMachine.initialize( healthMachine ) == false )
@@ -202,7 +202,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog" } );
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         InteractionDesc              config;
-        config._durationSeconds = rules._endgame._gateTimeSeconds;
+        config._duration        = rules._endgame._gateTime;
         config._maxParticipants = 1;
         AsymmetricHorrorGate gate;
         gate._position    = float3{ position._x, 0.0f, position._z };
@@ -521,7 +521,7 @@ namespace sw
             // 판자에 맞은 살인마는 기절하고, 들고 있던 생존자를 떨어뜨린다.
             if ( _killer._carrying >= 0 )
                 dropCarried( false, Duration::zero() );
-            stunKiller( rules._pallet._stunTimeSeconds );
+            stunKiller( rules._pallet._stunTime );
             awardScore( target._score, "PalletStun", 1.0f );
         }
         return true;
@@ -542,7 +542,7 @@ namespace sw
         const bool bFast       = target._lastMoveSpeed >= rules._survivorSpeed * rules._window._fastSpeedRatio;
         target._activity       = SurvivorActivity::Vaulting;
         target._activityTarget = window;
-        target._vaultRemaining.start( bFast ? rules._window._fastTimeSeconds : rules._window._mediumTimeSeconds );
+        target._vaultRemaining.start( bFast ? rules._window._fastTime : rules._window._mediumTime );
         target._vaultExit = AsymmetricHorrorMatchInternal::computeVaultExit( target._position, frame._position );
         pushEvent( AsymmetricHorrorEvent::Kind::Vaulted, survivor, window, bFast ? 1.0f : 0.0f, frame._position );
         awardScore( target._score, "Vault", 1.0f );
@@ -556,8 +556,8 @@ namespace sw
             if ( frame._chaseVaultCount >= rules._window._blockCount )
             {
                 frame._chaseVaultCount  = 0;
-                frame._blockedRemaining = rules._window._blockTimeSeconds.toSecondsFloat32();
-                pushEvent( AsymmetricHorrorEvent::Kind::WindowBlocked, survivor, window, rules._window._blockTimeSeconds.toSecondsFloat32(), frame._position );
+                frame._blockedRemaining = rules._window._blockTime.toSecondsFloat32();
+                pushEvent( AsymmetricHorrorEvent::Kind::WindowBlocked, survivor, window, rules._window._blockTime.toSecondsFloat32(), frame._position );
             }
         }
         return true;
@@ -680,14 +680,14 @@ namespace sw
         }
         if ( victim < 0 )
         {
-            _killer._attackCooldown.start( def._missCooldownSeconds );
+            _killer._attackCooldown.start( def._missCooldown );
             pushEvent( AsymmetricHorrorEvent::Kind::Missed, nullopt, nullopt, 0.0f, _killer._position );
             return KillerAttackResult::Missed;
         }
 
         AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( victim )];
         leaveActivity( victim );
-        _killer._attackCooldown.start( def._hitCooldownSeconds );
+        _killer._attackCooldown.start( def._hitCooldown );
         _match.reportDamage( _killer._participant, target._participant, 1.0f );
         (void)target._healthMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         target._healthMachine.discardEvents();
@@ -700,7 +700,7 @@ namespace sw
             return KillerAttackResult::Downed;
         }
         target._state = SurvivorState::Injured;
-        target._hasteRemaining.start( _pCatalog->getRules()._hitHasteTimeSeconds );
+        target._hasteRemaining.start( _pCatalog->getRules()._hitHasteTime );
         pushEvent( AsymmetricHorrorEvent::Kind::Hit, victim, nullopt, 0.0f, target._position );
         return KillerAttackResult::Hit;
     }
@@ -737,7 +737,7 @@ namespace sw
         _killer._carrying                  = constant::invalid_index::kInt32;
         target._position                   = position;
         target._hookStage += 1;
-        target._hookStageRemaining.start( rules._hook._stageTimeSeconds );
+        target._hookStageRemaining.start( rules._hook._stageTime );
         target._struggleIdle = 0.0f;
         awardScore( _killer._score, "Hook", 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::Hooked, survivor, hook, static_cast<float32>( target._hookStage ), position );
@@ -779,7 +779,7 @@ namespace sw
         if ( _listPalletState[static_cast<size_t>( pallet )] != PalletState::Dropped ||
              isNear( _killer._position, _listPallet[static_cast<size_t>( pallet )], _pCatalog->getRules()._interactRange ) == false )
             return false;
-        _killer._busyRemaining.start( _pCatalog->getRules()._pallet._breakTimeSeconds );
+        _killer._busyRemaining.start( _pCatalog->getRules()._pallet._breakTime );
         _killer._breakingPallet = pallet;
         return true;
     }
@@ -792,7 +792,7 @@ namespace sw
         const AsymmetricHorrorWindow& frame = _listWindow[static_cast<size_t>( window )];
         if ( isNear( _killer._position, frame._position, _pCatalog->getRules()._interactRange ) == false )
             return false;
-        _killer._busyRemaining.start( _pCatalog->getRules()._window._killerTimeSeconds );
+        _killer._busyRemaining.start( _pCatalog->getRules()._window._killerTime );
         _killer._busyExit  = AsymmetricHorrorMatchInternal::computeVaultExit( _killer._position, frame._position );
         _killer._bVaulting = SW_TRUE;
         pushEvent( AsymmetricHorrorEvent::Kind::Vaulted, nullopt, window, 0.0f, frame._position );
@@ -807,7 +807,7 @@ namespace sw
         const float3& position = _listLocker[static_cast<size_t>( locker )];
         if ( isNear( _killer._position, position, _pCatalog->getRules()._interactRange ) == false )
             return false;
-        _killer._busyRemaining.start( _pCatalog->getRules()._locker._searchTimeSeconds );
+        _killer._busyRemaining.start( _pCatalog->getRules()._locker._searchTime );
         const int32 occupant = _listLockerOccupant[static_cast<size_t>( locker )];
         if ( occupant < 0 )
             return false;
@@ -852,12 +852,12 @@ namespace sw
 
     bool AsymmetricHorrorMatch::useKillerAbility()
     {
-        const bool bAbilityUnavailable = _killer._pDef == nullptr || _killer._pDef->_abilityDurationSeconds <= Duration::zero() || _killer.canAct() == false || _killer._abilityCooldown.isActive() || isEnded();
+        const bool bAbilityUnavailable = _killer._pDef == nullptr || _killer._pDef->_abilityDuration <= Duration::zero() || _killer.canAct() == false || _killer._abilityCooldown.isActive() || isEnded();
         if ( bAbilityUnavailable )
             return false;
-        _killer._abilityCooldown.start( _killer._pDef->_abilityCooldownSeconds );
-        _killer._abilityRemaining.start( _killer._pDef->_abilityDurationSeconds );
-        pushEvent( AsymmetricHorrorEvent::Kind::KillerAbilityUsed, nullopt, nullopt, _killer._pDef->_abilityDurationSeconds.toSecondsFloat32(), _killer._position );
+        _killer._abilityCooldown.start( _killer._pDef->_abilityCooldown );
+        _killer._abilityRemaining.start( _killer._pDef->_abilityDuration );
+        pushEvent( AsymmetricHorrorEvent::Kind::KillerAbilityUsed, nullopt, nullopt, _killer._pDef->_abilityDuration.toSecondsFloat32(), _killer._position );
         return true;
     }
 
@@ -1048,7 +1048,7 @@ namespace sw
         if ( _bCollapseStarted == SW_TRUE )
             return;
         _bCollapseStarted = SW_TRUE;
-        _collapseRemaining.start( _pCatalog->getRules()._endgame._collapseTimeSeconds );
+        _collapseRemaining.start( _pCatalog->getRules()._endgame._collapseTime );
         pushEvent( AsymmetricHorrorEvent::Kind::CollapseStarted, nullopt, nullopt, _collapseRemaining.getRemaining(), float3{} );
     }
 
@@ -1100,14 +1100,14 @@ namespace sw
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         InteractionDesc              config;
-        config._durationSeconds           = rules._generator._timeSeconds;
-        config._listParticipantScale      = rules._generator._listScale;
-        config._gradeBonus                = rules._skillCheck._bonus;
-        config._regressionRate            = bRegressing ? rules._generator._kickRegression : 0.0f;
-        config._skillCheckIntervalSeconds = rules._generator._skillCheckIntervalSeconds;
-        config._skillCheckLeadTimeSeconds = rules._skillCheck._leadTimeSeconds;
-        config._skillCheckPenalty         = rules._skillCheck._failPenalty;
-        config._maxParticipants           = rules._generator._maxRepairers;
+        config._duration             = rules._generator._time;
+        config._listParticipantScale = rules._generator._listScale;
+        config._gradeBonus           = rules._skillCheck._bonus;
+        config._regressionRate       = bRegressing ? rules._generator._kickRegression : 0.0f;
+        config._skillCheckInterval   = rules._generator._skillCheckInterval;
+        config._skillCheckLeadTime   = rules._skillCheck._leadTime;
+        config._skillCheckPenalty    = rules._skillCheck._failPenalty;
+        config._maxParticipants      = rules._generator._maxRepairers;
 
         // 다시 설정해도 진행량은 남긴다(걷어차기 퇴행을 켜고 끄는 데 쓴다).
         AsymmetricHorrorGenerator& target   = _listGenerator[static_cast<size_t>( generator )];
@@ -1625,22 +1625,22 @@ namespace sw
             case SurvivorState::Carried:
             {
                 if ( survivor._bWiggling == SW_TRUE )
-                    survivor._wiggleProgress += deltaTime / rules._hook._wiggleTimeSeconds.toSecondsFloat32();
+                    survivor._wiggleProgress += deltaTime / rules._hook._wiggleTime.toSecondsFloat32();
                 if ( survivor._wiggleProgress >= 1.0f )
                 {
                     pushEvent( AsymmetricHorrorEvent::Kind::WiggledFree, survivorIndex, nullopt, 0.0f, survivor._position );
-                    dropCarried( true, rules._hook._wiggleStunTimeSeconds );
+                    dropCarried( true, rules._hook._wiggleStunTime );
                 }
                 break;
             }
             case SurvivorState::Hooked:
             {
-                const bool bStageEnded = survivor._hookStageRemaining.updateRepeat( step, rules._hook._stageTimeSeconds, true ); // 늦음을 다음 단계에서 뺀다
+                const bool bStageEnded = survivor._hookStageRemaining.updateRepeat( step, rules._hook._stageTime, true ); // 늦음을 다음 단계에서 뺀다
                 if ( survivor._hookStage >= 2 )
                 {
                     // 몸부림 단계에서는 멈추면 희생이 앞당겨진다.
                     survivor._struggleIdle = survivor._bStruggling == SW_TRUE ? 0.0f : survivor._struggleIdle + deltaTime;
-                    if ( survivor._struggleIdle > rules._hook._struggleGraceSeconds.toSecondsFloat32() )
+                    if ( survivor._struggleIdle > rules._hook._struggleGrace.toSecondsFloat32() )
                     {
                         sacrifice( survivorIndex, false );
                         return;

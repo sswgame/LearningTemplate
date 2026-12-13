@@ -13,7 +13,7 @@
 	<WaitUntil watch="Replay.RecordedTicks" atLeast="30" timeoutFrames="300"/>
 	<ReplayStopRecording file="seek.swreplay"/>
 	<AdvanceSimulation frames="2"/>
-	<ReplayStartPlayback file="seek.swreplay" seekSeconds="0.25"/>
+	<ReplayStartPlayback file="seek.swreplay" seek="0.25"/>
 	<ExpectReplayFinished/>
 	<ExpectReplayHashes file="seek.swreplay" other="seek.swreplay"/>
 	<AdvanceSimulation frames="2"/>

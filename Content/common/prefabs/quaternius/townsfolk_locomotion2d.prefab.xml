@@ -25,7 +25,7 @@
 			                           _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e"
 			                           _initialState="Locomotion"
 			                           _playRate="1"
-			                           _blendSeconds="0.2"
+			                           _blend="0.2"
 			                           _syncGroup=""
 			                           _syncWeight="1"
 			                           _bExtractRootMotion="false"

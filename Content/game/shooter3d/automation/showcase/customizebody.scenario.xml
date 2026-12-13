@@ -11,7 +11,7 @@
 <Scenario name="game.shooter3d.customizebody" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Brute" equals="1" timeoutFrames="120"/>
 	<!-- 투구가 두건을 감춘다(규칙 HelmetHidesHood) -->
 	<Expect watch="Appearance.SlotItem" target="Brute" key="Head" is="helmet_skeleton"/>
@@ -58,7 +58,7 @@
 	<!-- 장비를 바꿔도 체형이 남는다 — 새 무기도 새 손 자리에 붙는다 -->
 	<DevCommand line="exec Brute setSlotItem MainHand blade_skeleton"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Brute" key="MainHand" is="blade_skeleton" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Brute" equals="1" timeoutFrames="120"/>
 	<Expect watch="Appearance.Value" target="Brute" key="ShoulderWidth" near="-1"/>
 	<Expect watch="Appearance.Value" target="Brute" key="WaistWidth" near="-1"/>
@@ -72,7 +72,7 @@
 	<DevCommand line="exec Brute setPreset CustomizeBrute 0"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Brute" key="MainHand" is="axe_skeleton" timeoutFrames="10"/>
 	<WaitUntil watch="Appearance.Value" target="Brute" key="ShoulderWidth" near="0" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Brute" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Appearance.SocketOffset" target="Brute" key="Blade.x" sameAs="bladeBase" tolerance="0.0001" timeoutFrames="10"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->

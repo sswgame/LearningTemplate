@@ -13,32 +13,32 @@
 	<Expect watch="Hub.NetRole" is="Alone"/>
 	<!-- ① 허브 접속 -->
 	<DevCommand line="online.connect"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutSeconds="20"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutSeconds="20"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
 	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutSeconds="30"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
 	<Expect watch="Hub.MatchState" is="None"/>
 	<!-- ② 줄 → 배정 → 매치 서버 -->
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
-	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeoutSeconds="30"/>
-	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutSeconds="60"/>
-	<WaitUntil watch="Minigame.Active" is="shooter3d_match" timeoutSeconds="30"/>
-	<WaitUntil watch="Shooter.ServerKillCount" atLeast="1" timeoutSeconds="90"/>
+	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="30"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="60"/>
+	<WaitUntil watch="Minigame.Active" is="shooter3d_match" timeout="30"/>
+	<WaitUntil watch="Shooter.ServerKillCount" atLeast="1" timeout="90"/>
 	<!-- ③ 나감 → 허브 -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutSeconds="60"/>
-	<WaitUntil watch="Hub.MatchState" is="None" timeoutSeconds="30"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeout="30"/>
 	<Expect watch="Minigame.Active" is="none"/>
-	<WaitUntil watch="Hub.NetRole" is="Client" timeoutSeconds="30"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutSeconds="30"/>
+	<WaitUntil watch="Hub.NetRole" is="Client" timeout="30"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
 	<!-- ④ 순위표는 서버의 값이다 -->
 	<DevCommand line="hub.online.submitkills 999"/>
-	<WaitUntil watch="Hub.OnlineRefusedScoreCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineRefusedScoreCount" equals="1" timeout="10"/>
 	<DevCommand line="hub.online.topkills"/>
-	<WaitUntil watch="Hub.OnlineTopKillsCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineTopKillsCount" equals="1" timeout="10"/>
 	<Expect watch="Hub.OnlineTopKillsScore" atLeast="1"/>
 	<Expect watch="Hub.OnlineTopKillsScore" atMost="998"/>
 	<DevCommand line="online.disconnect"/>

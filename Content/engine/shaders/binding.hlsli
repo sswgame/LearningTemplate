@@ -481,7 +481,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  g_SwBatchCount;                                // 그 표의 원소 수 — 범위 밖 배치 번호를 막는다
     uint  SW_ENGINE_BUFFER_INDEX_g_SwVertexAnimation;    // 정점 애니메이션(VAT) 표가 걸려 있으면 유효, 아니면 kInvalidIndex
     uint  g_SwVertexAnimationCount;                      // 그 표의 단어(uint32) 수 — 범위 밖 번호를 막는다
-    float g_SwVertexAnimationTime;                       // VAT 시계(초) — 게임 스레드의 군중 시계를 EngineConfig _shaderTimeRolloverSeconds 주기로 접은 값(인스턴스 위상도 같은 접힌 시계로 잰다)
+    float g_SwVertexAnimationTime;                       // VAT 시계(초) — 게임 스레드의 군중 시계를 EngineConfig _shaderTimeRollover 주기로 접은 값(인스턴스 위상도 같은 접힌 시계로 잰다)
     float g_SwMaterialTime;                              // 머티리얼 애니메이션 시계(초, 툰 UV 애니메이션) — VAT 시계와 같은 값이지만 VAT 표가 없어도 늘 걸린다
     // 풀스크린 패스(`_type="Fullscreen"`, C++ FrameRecorder::executeFullscreenPass)의 칸 — 셰이더가 binding.hlsli 를 include 하기 전에 적는다:
     //     #define SW_PASS_CB_USER_PARAMS uint g_<입력>Index; uint g_<출력>HistoryIndex; float g_<값>;
@@ -804,7 +804,7 @@ void InstanceData::computeVertexAnimationElements( uint vertexID, out bool outVa
     const bool  bLoop        = bTable && ( g_SwVertexAnimation[base + 3u] != 0u );
     const uint  frameCount   = max( headerFrames, 1u );
     const float frameTotal   = (float)frameCount;
-    // 시계와 오프셋은 CPU 가 같은 주기로 접어 보낸다(EngineConfig _shaderTimeRolloverSeconds, 감사 C-12). 오프셋을 적은 뒤 시계가 한 번 접히면 합이 음수가 된다 —
+    // 시계와 오프셋은 CPU 가 같은 주기로 접어 보낸다(EngineConfig _shaderTimeRollover, 감사 C-12). 오프셋을 적은 뒤 시계가 한 번 접히면 합이 음수가 된다 —
     // 반복 클립은 floor 로 감아 이어 돌고(주기마다 한 번 위상이 뛴다, Godot TIME 과 같다), 한 번 도는 클립은 접힘이 지난 시간이라 끝 프레임이다.
     const float framePosition = ( g_SwVertexAnimationTime + _vertexAnimationPhase ) * headerRate;
     const float wrapped       = bLoop ? ( framePosition - floor( framePosition / frameTotal ) * frameTotal ) : ( framePosition < 0.0f ? frameTotal - 1.0f : min( framePosition, frameTotal - 1.0f ) );
@@ -1053,7 +1053,7 @@ static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 cur
 //      등장 중인 인스턴스(appearance < 1)만 디더 변형(`SW_APPEARANCE_DITHER`)으로 그린다 — 다 보이는 인스턴스는 그 변형이 아니라서 픽셀 버리기가 없고
 //      조기 깊이 검사를 잃지 않는다(배치 키가 퍼뮤테이션 해시라 등장 중인 것만 따로 배치된다, GPUSceneBuilder). 문턱은 화면 픽셀의 4x4 Bayer 행렬이라
 //      깊이 프리패스 · 그림자 · 기본 패스가 **같은 픽셀**을 버린다 — 프리패스가 쓴 깊이와 기본 패스가 남긴 픽셀이 어긋나 구멍이 나지 않는다.
-//      TAA 가 꺼진 품질 단계에서도 그대로 디더다: 등장 시간이 짧고(MeshComponent `_appearSeconds`), 알파 페이드는 불투명 정렬 · 깊이 쓰기를 깨기 때문이다.
+//      TAA 가 꺼진 품질 단계에서도 그대로 디더다: 등장 시간이 짧고(MeshComponent `_appear`), 알파 페이드는 불투명 정렬 · 깊이 쓰기를 깨기 때문이다.
 //      TAA 가 도는 뷰는 문턱을 프레임마다 옮긴다(g_TemporalJitter.z). 같은 픽셀이 프레임마다 남거나 버려져 누적이 반투명처럼 섞는다(언리얼 DitherTemporalAA).
 //      한 프레임 안의 패스들은 같은 값을 읽으므로 프리패스 · 기본 패스가 같은 픽셀을 버리는 것과 LOD 상보 패턴은 그대로다. 그림자 패스는 옮기지 않는다(뷰 화면의 누적과 무관하다).
 //

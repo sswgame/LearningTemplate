@@ -523,8 +523,8 @@ namespace sw
                 }
                 if ( def._bRefreshDurationOnStack == SW_TRUE )
                 {
-                    pExisting->_durationSeconds = spec.computeDuration();
-                    pExisting->_remaining.start( pExisting->_durationSeconds );
+                    pExisting->_duration = spec.computeDuration();
+                    pExisting->_remaining.start( pExisting->_duration );
                 }
                 dispatchCues( pExisting->_spec, AbilityPresentationPhase::Added, static_cast<float32>( pExisting->_stackCount ) );
                 _effectAppliedMulticast.broadcast( *pExisting );
@@ -535,9 +535,9 @@ namespace sw
         unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
         pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
         pNewEffect->_spec                           = spec;
-        pNewEffect->_durationSeconds                = spec.computeDuration();
-        pNewEffect->_remaining.start( pNewEffect->_durationSeconds );
-        pNewEffect->_periodTimer = def._periodSeconds.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
+        pNewEffect->_duration                       = spec.computeDuration();
+        pNewEffect->_remaining.start( pNewEffect->_duration );
+        pNewEffect->_periodTimer = def._period.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
         pNewEffect->_startTime   = _time;
         pNewEffect->_stackCount  = 1;
         pNewEffect->_grantedTags = def._grantedTags;
@@ -675,7 +675,7 @@ namespace sw
                     pActiveEffect->_periodTimer -= step;
                     if ( pActiveEffect->_periodTimer <= MathUtil::kLooseEpsilon )
                     {
-                        pActiveEffect->_periodTimer += def._periodSeconds.toSecondsFloat32();
+                        pActiveEffect->_periodTimer += def._period.toSecondsFloat32();
                         // 멈춘 이펙트는 주기를 세되 실행하지 않는다(언리얼 Inhibition 과 같다).
                         if ( pActiveEffect->_bInhibited == SW_FALSE )
                             executeSpec( pActiveEffect->_spec, pActiveEffect->_stackCount );
@@ -688,11 +688,11 @@ namespace sw
                         continue;
 
                     const bool bRemoveSingleStack = def._stackExpirationPolicy == EffectStackExpirationPolicy::RemoveSingleStackAndRefreshDuration &&
-                                                    pActiveEffect->_stackCount > 1 && pActiveEffect->_durationSeconds.toSecondsFloat32() > MathUtil::kLooseEpsilon;
+                                                    pActiveEffect->_stackCount > 1 && pActiveEffect->_duration.toSecondsFloat32() > MathUtil::kLooseEpsilon;
                     if ( bRemoveSingleStack )
                     {
                         --pActiveEffect->_stackCount;
-                        pActiveEffect->_remaining.start( pActiveEffect->_durationSeconds );
+                        pActiveEffect->_remaining.start( pActiveEffect->_duration );
                         for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
                         {
                             computeAttribute( modifier._attribute );

@@ -456,7 +456,7 @@ namespace sw
         }
         if ( canReturnToHub( session ) == false )
         {
-            SW_LOG_WARNING_ID( "Hub.RejoinNoAccount", "[Hub] the hub server is not joined again (no login for its ticket, or GameSettings onlineHubServerID / onlineHubReconnectSeconds is not set) - the player leaves the server's hub" );
+            SW_LOG_WARNING_ID( "Hub.RejoinNoAccount", "[Hub] the hub server is not joined again (no login for its ticket, or GameSettings onlineHubServerID / onlineHubReconnect is not set) - the player leaves the server's hub" );
             leaveHub();
             return;
         }

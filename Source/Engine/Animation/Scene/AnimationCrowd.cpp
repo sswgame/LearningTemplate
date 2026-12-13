@@ -256,12 +256,12 @@ namespace sw
         key._playRate          = request._playRate;
         key._bAnchorRootMotion = request._bAnchorRootMotion;
         key._pNextClip         = request._pNextClip;
-        key._fadeSeconds       = request._fadeSeconds;
+        key._fade              = request._fade;
         key._skinningMethod    = request._skinningMethod;
         // 이미 같은 전이의 섞기 묶음이면 그대로 — 시작 프레임은 처음 든 프레임이다.
         const bool bSameBlend = pCurrent != nullptr && pCurrent->isBlend() && pCurrent->_key._pSkeleton == key._pSkeleton && pCurrent->_key._skinDataID == key._skinDataID &&
                                 pCurrent->_key._pClip == key._pClip && pCurrent->_key._pNextClip == key._pNextClip && pCurrent->_key._playRate == key._playRate &&
-                                pCurrent->_key._fadeSeconds == key._fadeSeconds && pCurrent->_key._bAnchorRootMotion == key._bAnchorRootMotion &&
+                                pCurrent->_key._fade == key._fade && pCurrent->_key._bAnchorRootMotion == key._bAnchorRootMotion &&
                                 pCurrent->_key._skinningMethod == key._skinningMethod;
         if ( bSameBlend )
         {
@@ -271,7 +271,7 @@ namespace sw
         // 출발 칸 — 같은 출발 상태의 묶음에서 왔으면 그 칸(보이던 포즈), 아니면 유닛 시각에 가까운 칸.
         AnimationCrowdBucketKey fromKey = key;
         fromKey._pNextClip              = nullptr;
-        fromKey._fadeSeconds            = Duration::zero();
+        fromKey._fade                   = Duration::zero();
         const bool bFromSameState       = pCurrent != nullptr && pCurrent->isBlend() == false && pCurrent->_key.isSameState( fromKey );
         key._variation                  = bFromSameState ? pCurrent->_key._variation : selectVariation( request, clip->getDuration() );
         key._blendStartFrame            = _frameIndex;
@@ -382,7 +382,7 @@ namespace sw
                 ++bucketIndex;
                 continue;
             }
-            if ( _clock - bucket._idleStartTime < _settings._bucketKeepSeconds.toSeconds() )
+            if ( _clock - bucket._idleStartTime < _settings._bucketKeep.toSeconds() )
             {
                 ++bucketIndex;
                 continue;

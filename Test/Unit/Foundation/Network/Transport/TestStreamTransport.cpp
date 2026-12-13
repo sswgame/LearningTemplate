@@ -371,8 +371,8 @@ SW_TEST_CASE( StreamTransportTest, PlatformRejectsAReadBudgetBelowOneChunk )
 SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnection )
 {
     StreamTransportDesc settings;
-    settings._ioThreadCount           = 0;
-    settings._handshakeTimeoutSeconds = Duration::fromMilliseconds( 200 );
+    settings._ioThreadCount    = 0;
+    settings._handshakeTimeout = Duration::fromMilliseconds( 200 );
     StreamFixture rig;
     rig._server = StreamTransportFactory::createPlatformTransport();
     rig._client = StreamTransportFactory::createPlatformTransport();
@@ -560,7 +560,7 @@ SW_TEST_CASE( StreamTransportTest, DelayedSendKeepsOrderAndClosesAfterBytes )
 }
 
 /**
- * @brief [StreamTransportTest] 양쪽에 지연 D 를 건 링크의 왕복(보내기 → 상대가 되돌려 보내기 → 받기)은 2D 다(서버 링크 지연 `ServerCacheEntry::_linkDelayMs` 의 계약).
+ * @brief [StreamTransportTest] 양쪽에 지연 D 를 건 링크의 왕복(보내기 → 상대가 되돌려 보내기 → 받기)은 2D 다(서버 링크 지연 `ServerCacheEntry::_linkDelay` 의 계약).
  * @details 가짜 시계를 틱마다 밀고 그 틱 안에서 두 전송을 몇 번 돌린다. 틱 크기만큼의 오차까지 받는다.
  */
 SW_TEST_CASE( StreamTransportTest, DelayedLinkRoundTripIsTwiceTheDelay )

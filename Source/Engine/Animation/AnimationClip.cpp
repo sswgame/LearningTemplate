@@ -268,7 +268,7 @@ namespace sw
         {
             writer.writeString( event._name.c_str() );
             writer.writeFloat( event._time );
-            writer.writeFloat( event._durationSeconds.toSecondsFloat32() ); // 바이트 꼴은 float 초 그대로다(쿡 판을 올리지 않는다)
+            writer.writeFloat( event._duration.toSecondsFloat32() ); // 바이트 꼴은 float 초 그대로다(쿡 판을 올리지 않는다)
         }
         writer.writeUint( static_cast<uint32>( _listCurve.size() ) );
         for ( const AnimationClipCurve& curve : _listCurve )
@@ -317,7 +317,7 @@ namespace sw
                     event._time                 = reader.readFloat32();
                     const float32 lengthSeconds = reader.readFloat32();
                     bValidNotifyLength          = bValidNotifyLength && lengthSeconds >= 0.0f &&
-                                         Duration::fromKeyUnit( lengthSeconds, constant::time::kNanosecondsPerSecond, event._durationSeconds );
+                                         Duration::fromKeyUnit( lengthSeconds, constant::time::kNanosecondsPerSecond, event._duration );
                     staged._notifyTrack.addEvent( event );
                 }
             }

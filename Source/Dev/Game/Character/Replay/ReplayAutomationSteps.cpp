@@ -4,8 +4,8 @@
  * @details 시작과 끝을 따로 둔 짝이다(언리얼 `UGameInstance::StartRecordingReplay` · `StopRecordingReplay` · `PlayReplay` 자리). 사이에 시나리오가 조작하고 조건으로 기다린다.
  *          - `<ReplayStartRecording keyIntervalTicks="60"/>`: 활성 장면 기록을 시작한다. 틱 수만큼 기록하려면 `<WaitUntil watch="Replay.RecordedTicks" atLeast="30"/>` 로 기다린다.
  *          - `<ReplayStopRecording file="a.swreplay"/>`: 기록을 끝내 파일에 쓴다(`ReplayFile::writeFile`). 상대 경로는 시나리오 산출물 폴더 아래다. 기록이 끊겼으면 실패다.
- *          - `<ReplayStartPlayback file="a.swreplay" seekSeconds="0.25" ticksPerFrame="8"/>`: 파일을 읽어(`ReplayFile::readFile`) 활성 장면에 틀기 시작한다.
- *            `seekSeconds` 를 적으면 틀자마자 기록을 시작한 뒤 그 시각의 틱으로 탐색한다. `ticksPerFrame` 은 배속이다(기본 1).
+ *          - `<ReplayStartPlayback file="a.swreplay" seek="0.25" ticksPerFrame="8"/>`: 파일을 읽어(`ReplayFile::readFile`) 활성 장면에 틀기 시작한다.
+ *            `seek` 를 적으면 틀자마자 기록을 시작한 뒤 그 시각의 틱으로 탐색한다. `ticksPerFrame` 은 배속이다(기본 1).
  *          - `<ExpectReplayFinished timeoutFrames="3600"/>`: 재생이 멈출 때까지 붙잡고, 끝 틱까지 기록과 같았어야 통과다(갈라짐 · 장면 바뀜 · 멈춤은 실패).
  *          - `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>`: 두 기록의 틱 상태 해시를 견주어 갈라진 틱이 있으면 실패다(백엔드끼리 · 프로세스끼리 같은 궤적인지).
  *          기다림은 조건 대기다(`holdUntilReady`). 고정 프레임 수를 기다리지 않는다.
@@ -54,7 +54,7 @@ namespace sw
         string _file{};
     };
 
-    /** @brief `ReplayStartPlayback` 의 인자입니다. `seekSeconds` 를 적지 않으면 탐색하지 않습니다. */
+    /** @brief `ReplayStartPlayback` 의 인자입니다. `seek` 를 적지 않으면 탐색하지 않습니다. */
     REFLECT()
     struct ReplayStartPlaybackStepParams
     {
@@ -63,7 +63,7 @@ namespace sw
         PROPERTY( Required )
         string _file{};
         PROPERTY( Min = 0, Units = s )
-        optional<Duration> _seekSeconds{};
+        optional<Duration> _seek{};
         PROPERTY( Min = 1 )
         uint32 _ticksPerFrame{ 1 }; ///< 렌더 프레임마다 도는 기록 틱 수(배속, `replay.speed`)
     };
@@ -165,8 +165,8 @@ namespace sw
                 expected<void> played = pReplay->startPlayback( std::move( file ) );
                 if ( played.has_value() )
                     played = pReplay->setPlaybackTicksPerFrame( params._ticksPerFrame );
-                if ( played.has_value() && params._seekSeconds.has_value() )
-                    played = pReplay->seekPlayback( pReplay->findPlayer()->findTickAtTime( *params._seekSeconds ) );
+                if ( played.has_value() && params._seek.has_value() )
+                    played = pReplay->seekPlayback( pReplay->findPlayer()->findTickAtTime( *params._seek ) );
                 if ( played.has_value() == false )
                 {
                     pReplay->stopPlayback();

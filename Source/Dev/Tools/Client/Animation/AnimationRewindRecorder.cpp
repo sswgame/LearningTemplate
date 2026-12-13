@@ -321,7 +321,7 @@ namespace sw
         : _listTrack{}
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
-        , _windowSeconds{ AnimationRewindInternal::kDefaultWindow }
+        , _window{ AnimationRewindInternal::kDefaultWindow }
         , _bEnabled{ SW_FALSE }
         , _bScrubbing{ SW_FALSE }
         , _reserved{ 0 }
@@ -354,7 +354,7 @@ namespace sw
         if ( bRequested != isEnabled() )
             setEnabled( bRequested );
         const Duration requestedSeconds = AnimationRewindInternal::clampWindow( Duration::fromSeconds( static_cast<float32>( gv_animationRewindSeconds ) ) );
-        if ( requestedSeconds != _windowSeconds )
+        if ( requestedSeconds != _window )
             setWindowSeconds( requestedSeconds );
     }
 
@@ -375,7 +375,7 @@ namespace sw
 
     void AnimationRewindRecorder::setWindowSeconds( Duration seconds )
     {
-        _windowSeconds = AnimationRewindInternal::clampWindow( seconds );
+        _window = AnimationRewindInternal::clampWindow( seconds );
         trimToWindow();
     }
 
@@ -395,7 +395,7 @@ namespace sw
     AnimationRewindFrame& AnimationRewindRecorder::appendFrame( AnimationRewindTrack& track ) const
     {
         // 가장 오래된 프레임이 창 밖이면 그 자리를 다시 쓴다(용량 · 목록의 할당을 그대로 쓴다). 아니면 고리를 늘린다.
-        if ( track._count > 0 && _clock - track.getFrame( 0 )._time > _windowSeconds.toSeconds() )
+        if ( track._count > 0 && _clock - track.getFrame( 0 )._time > _window.toSeconds() )
         {
             AnimationRewindFrame& reused = track._listFrame[track._head];
             track._head                  = ( track._head + 1 ) % static_cast<uint32>( track._listFrame.size() );
@@ -447,7 +447,7 @@ namespace sw
 
     void AnimationRewindRecorder::trimToWindow()
     {
-        const float64 oldest = _clock - _windowSeconds.toSeconds();
+        const float64 oldest = _clock - _window.toSeconds();
         for ( AnimationRewindTrack& track : _listTrack )
         {
             while ( track._count > 0 && track.getFrame( 0 )._time < oldest )
