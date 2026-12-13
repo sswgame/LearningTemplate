@@ -28,7 +28,7 @@ namespace sw
      * @brief 바인드 시점 bindless 검사의 입구입니다. 데코레이터는 안쪽을 받아 같은 입구를 구현한다(`DecoratorSlot`).
      * @details 병렬 기록 스레드에서 동시에 부른다 — 구현은 스레드 안전해야 한다.
      */
-    class SW_API IBindlessIndexValidator
+    class IBindlessIndexValidator
     {
     public:
         virtual ~IBindlessIndexValidator() = default;

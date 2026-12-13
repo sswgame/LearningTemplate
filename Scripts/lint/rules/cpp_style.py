@@ -78,6 +78,10 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    완전한 형식이 필요한데 판정이 못 보는 자리는 `Config/Rules/Lint/CppStyle.json` 의 `_forwardDeclaration` 에 `헤더|include` → 까닭으로 적는다.
 29. 세 부분 이상인 조건(`docs/agents/CppStyle.md` "C++ style"): `if` · `while` 조건에 `&&` · `||` 가 둘 이상이면 짚는다. 부분에 지역 변수로 이름을 붙여 둘 이하로 줄인다.
    람다 몸통(`{ … }`) 안의 연산자는 그 조건의 부분이 아니라 세지 않는다. 문서에만 있어 08b3585ef6 이 네 부분짜리 조건을 넣고도 통과했다. 예외는 없다.
+30. 순수 인터페이스에 내보내기 매크로를 붙이지 않는다(AGENTS.md "DLL 내보내기 매크로"): 함수가 모두 순수 가상 · `= default` · `= delete` 이고 순수 가상이 있는 클래스에
+   `SW_…API` 가 붙으면 짚는다. 가져오는 쪽은 inline 소멸자 · vtable 을 가져오기 심볼로 찾는데, 내보내는 DLL 의 어느 TU 도 그 헤더를 include 하지 않으면 심볼이 없다.
+   합법 C++ 이고 Release 는 인라인으로 가려 Debug 링크에서야 진다(6dc328a348 — IServerService · IAutomationStepContext). 클래스 안 본문 · 본문 없는 선언 · static 멤버 ·
+   선언을 모르는 매크로 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 매크로가 필요할 수 있어 보지 않는다. 예외는 없다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -1060,6 +1064,39 @@ def find_pass_key_base_problems(info: ClassInfo, relative: str) -> list[Finding]
                         f" 함수는 `const {info.name}&` 로 받는다. 열쇠가 아니면 {HINT.format('_passKey')} 적는다", "_passKey", f"{relative}|{info.name}")]
 
 
+PURE_DECLARATION = re.compile(r"=\s*(?:0|default|delete)\s*$")
+PURE_VIRTUAL = re.compile(r"=\s*0\s*$")
+STATIC_MEMBER = re.compile(r"(?:\[\[[^\]]*\]\]\s*)*(?:template\s*<.*>\s*)?(?:(?:inline|constexpr)\s+)*static\b(?!_assert)", re.S)
+BARE_MACRO = re.compile(r"[A-Z][A-Z0-9_]+\s*\(.*\)$", re.S)
+
+
+def is_pure_interface(info: ClassInfo) -> bool:
+    """
+    @p info 의 함수가 모두 순수 가상 · `= default` · `= delete` 이고 순수 가상이 하나 이상인가. 클래스 안 본문 · 본문 없는 선언 · inline · constexpr 아닌 static 멤버 ·
+    무엇을 선언하는지 모르는 매크로 한 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 아니다.
+    클래스 안 본문은 다른 DLL 에서 inline 으로 지으면 그 본문이 부르는 것도 내보내져 있어야 해, 빌드 없이는 매크로를 떼도 되는지 모른다.
+    """
+    list_function = [(line, statement.strip()) for kind, _, line, statement in info.items if kind in ("ctor", "func")]
+    if any(line in info.body_lines or PURE_DECLARATION.search(statement) is None for line, statement in list_function):
+        return False
+    for line, statement in info.static_statements:
+        text = re.sub(r"\s+", " ", statement).strip()
+        if line in info.body_lines or BARE_MACRO.match(text) or (STATIC_MEMBER.match(text) and re.search(r"\bconstexpr\b", text) is None):
+            return False
+    return any(PURE_VIRTUAL.search(statement) for _, statement in list_function)
+
+
+def find_pure_interface_export_problems(info: ClassInfo) -> list[tuple[int, str]]:
+    """
+    규칙 30: 순수 인터페이스에 내보내기 매크로를 붙이지 않는다. dllimport 쪽은 inline 소멸자 · vtable 을 가져오기 심볼로 찾는데, 내보내는 DLL 의 어느 TU 도
+    그 헤더를 include 하지 않으면 그 심볼이 없어 Debug(인라인 없음)에서 링크가 진다(6dc328a348 의 IServerService · IAutomationStepContext).
+    """
+    if info.export_macro == "" or not is_pure_interface(info):
+        return []
+    return [(info.line, f"`{info.name}` 은 순수 인터페이스다(순수 가상 · `= default` · `= delete` 만) — `{info.export_macro}` 를 뗀다. 내보내면 그 헤더를 include 하지 않는 "
+                        f"DLL 에서 inline 소멸자 · vtable 의 가져오기 심볼이 비어 Debug 링크가 진다(AGENTS.md DLL 내보내기 매크로)")]
+
+
 FIELD_MUTATION = (r"\s*(?:\.|->)\s*(?:{fields})\b\s*(?:\[[^\]]*\]\s*)*(?:[-+*/%|&^]?=(?!=)|\+\+|--|"
                   r"\.\s*(?:push_back|emplace_back|pop_back|clear|erase|insert|emplace|resize|reserve|append|assign|reset|swap)\s*\()")
 
@@ -1128,7 +1165,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include · 순수 인터페이스의 내보내기 매크로"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
     caches_inspect = True   # 델리게이트 별칭처럼 저장소 전체가 정하는 판정은 evaluate 가 내고, inspect 는 파일 글만 본다
@@ -1153,6 +1190,7 @@ class CppStyleRule(LintRule):
         for info in collect_classes(code):
             list_finding += find_multiple_base_problems(info, file.path)
             list_finding += find_pass_key_base_problems(info, file.path)
+            list_plain += find_pure_interface_export_problems(info)
             list_plain += find_declaration_order_problems(info)
             list_plain += find_bool_flag_problems(info, file.lines)
             list_plain += find_bit_field_run_problems(info, file.lines, file.path)
@@ -1242,6 +1280,12 @@ class CppStyleRule(LintRule):
         assert pass_key_problems(proof) == [], "a proof value with fields (copy is its contract) is not a passkey"
         assert pass_key_problems("struct PathKey\n{\n    PathKey() = default;\n    uint64 _hash{ 0 };\n};\n") == [], "a public data key is not a passkey"
         assert pass_key_problems("class PassKey\n{\nprotected:\n    PassKey() = default;\n};\n") == [], "the base itself is not flagged"
+        def pure_interface_problems(source: str) -> list[tuple[int, str]]:
+            return [problem for info in collect_classes(strip_code(source)) for problem in find_pure_interface_export_problems(info)]
+        pure = "class SW_API IFoo\n{\npublic:\n    IFoo() = default;\n    virtual ~IFoo() = default;\n    IFoo( const IFoo& ) = delete;\n    virtual void f() = 0;\n};\n"
+        assert len(pure_interface_problems(pure)) == 1, "an exported pure interface is flagged"
+        for needs in ("REFLECT_BODY();", "static IFoo* find();", "void g();", "void g() {}"):
+            assert pure_interface_problems(pure.replace("    virtual void f() = 0;\n", f"    virtual void f() = 0;\n    {needs}\n")) == [], f"`{needs}` keeps the macro"
         names = frozenset({"Delegate", "DoneDelegate"})
         bare = "void f()\n{\n    auto d = DoneDelegate::create<&Foo::bar>( this );\n    auto e = sw::Delegate<void( int32 )>::template create( []( int32 ) {} );\n}\n"
         assert len(find_bare_delegate_create_problems(strip_code(bare), "Source/Engine/Foo.cpp", names)) == 2, "a bare delegate create is flagged"

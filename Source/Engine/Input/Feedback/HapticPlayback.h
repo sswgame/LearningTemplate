@@ -24,7 +24,7 @@ namespace sw
      * @details 언리얼 `IInputInterface::SetForceFeedbackChannelValues` · 유니티 `IDualMotorRumble::SetMotorSpeeds` · Godot `Input.start_joy_vibration` 의 두 모터 모델이다.
      *          시간에 따른 진동(`*.haptic.xml`)은 장치가 든 `HapticPlayback` 이 매 프레임 이 출력으로 보낸다.
      */
-    class SW_API IInputFeedbackDevice
+    class IInputFeedbackDevice
     {
     public:
         IInputFeedbackDevice()          = default;

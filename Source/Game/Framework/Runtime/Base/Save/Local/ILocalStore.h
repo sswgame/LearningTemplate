@@ -99,7 +99,7 @@ namespace sw
      * @brief 봉인 키(32 B)를 줍니다. 기본은 장치 키(`LocalDeviceKeyProvider`)이며, 계정 단위 키(서버가 준 것)로 바꿀 수 있습니다.
      * @details 저장소 스레드에서 불릴 수 있다.
      */
-    class SW_GAME_API ILocalStoreKeyProvider
+    class ILocalStoreKeyProvider
     {
     public:
         static constexpr int32 kKeySize = 32;

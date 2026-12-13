@@ -1,5 +1,5 @@
 """
-cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) · PROPERTY 칸의 상수 기본값은 선언 자리(규칙 20) · if/else 중괄호(규칙 21) · case 중괄호(규칙 22) · 시설 대신 쓴 표준 함수(규칙 23) · 앞 선언으로 충분한 헤더 include(규칙 28).
+cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) · PROPERTY 칸의 상수 기본값은 선언 자리(규칙 20) · if/else 중괄호(규칙 21) · case 중괄호(규칙 22) · 시설 대신 쓴 표준 함수(규칙 23) · 앞 선언으로 충분한 헤더 include(규칙 28) · 순수 인터페이스의 내보내기 매크로(규칙 30).
 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 걸리고, 인자 값 · 비트필드 · 선언 기본값과 다른 값은 안 걸린다.
 
 실행: python -X utf8 Scripts/lint/tests/test_cpp_style.py (CTest `Scripts.CppStyle`). 저장소 파일을 읽지 않는다(색인 테스트는 임시 저장소를 만든다).
@@ -173,6 +173,57 @@ class LoopBraceTest(unittest.TestCase):
     def test_statement_end_takes_whole_if_else(self) -> None:
         code = "if ( a ) b(); else if ( c ) { d(); } else e( [] { return 1; } ); tail();"
         self.assertEqual(code[:find_statement_end(code, 0)], code[:-len(" tail();")])
+
+
+PURE_INTERFACE = """namespace sw
+{
+    struct SW_API IServerService
+    {
+        IServerService()          = default;
+        virtual ~IServerService() = default;
+
+        IServerService( const IServerService& )            = delete;
+        IServerService& operator=( const IServerService& ) = delete;
+
+        [[nodiscard]] virtual expected<void> startService( const ServerServiceContext& context ) = 0;
+        virtual int32 getConnectionCount() const = 0;
+    };
+}
+"""
+
+
+def pure_interface_lines(source: str) -> list[int]:
+    return [line for info in collect_classes(strip_code(source)) for line, _ in cpp_style.find_pure_interface_export_problems(info)]
+
+
+class PureInterfaceExportTest(unittest.TestCase):
+    """규칙 30: 순수 인터페이스(순수 가상 · `= default` · `= delete` 만)에 내보내기 매크로를 붙이지 않는다(6dc328a348 의 Debug 링크 실패)."""
+
+    def test_exported_pure_interface_is_flagged(self) -> None:
+        self.assertEqual(pure_interface_lines(PURE_INTERFACE), [4])
+        self.assertEqual(len(pure_interface_lines(PURE_INTERFACE.replace("struct SW_API", "struct alignas( 16 ) SW_GAME_API"))), 1)
+        nested = "struct Outer\n{\n    struct SW_KIT_API IInner\n    {\n        virtual ~IInner() = default;\n        virtual void f() = 0;\n    };\n};\n"
+        self.assertEqual(pure_interface_lines(nested), [4])
+
+    def test_interface_with_definitions_keeps_macro(self) -> None:
+        for marker, replacement in (("struct SW_API", "struct"),
+                                    ("virtual int32 getConnectionCount() const = 0;", "virtual int32 getConnectionCount() const = 0;\n        REFLECT_BODY();"),
+                                    ("virtual int32 getConnectionCount() const = 0;", "virtual int32 getConnectionCount() const = 0;\n        SW_SUBSYSTEM_SLOT( IServerService, Optional );"),
+                                    ("virtual ~IServerService() = default;", "virtual ~IServerService();"),
+                                    ("virtual int32 getConnectionCount() const = 0;", "static IServerService* findDefault();"),
+                                    ("virtual int32 getConnectionCount() const = 0;", "static int32 s_count;"),
+                                    ("virtual int32 getConnectionCount() const = 0;", "int32 countTwice() const { return 2; }")):
+            source = PURE_INTERFACE.replace(marker, replacement)
+            self.assertNotEqual(source, PURE_INTERFACE)
+            self.assertEqual(pure_interface_lines(source), [], replacement)
+
+    def test_tag_type_without_pure_virtual_passes(self) -> None:
+        tag = "struct SW_API IConfig\n{\n    IConfig() = default;\n    virtual ~IConfig() = default;\n};\n"
+        self.assertEqual(pure_interface_lines(tag), [])
+
+    def test_static_constant_keeps_interface_pure(self) -> None:
+        source = PURE_INTERFACE.replace("virtual int32 getConnectionCount() const = 0;", "static constexpr uint32 kLimit = 4;")
+        self.assertEqual(pure_interface_lines(source), [4])
 
 
 class RangeCheckTest(unittest.TestCase):

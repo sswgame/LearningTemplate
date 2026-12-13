@@ -38,7 +38,7 @@ namespace sw
      * @class IAudioStreamDecoder
      * @brief 압축된 소리 하나를 앞으로 가며 읽는 디코더입니다. 믹서 스레드 하나만 부릅니다.
      */
-    class SW_API IAudioStreamDecoder
+    class IAudioStreamDecoder
     {
     public:
         IAudioStreamDecoder()          = default;

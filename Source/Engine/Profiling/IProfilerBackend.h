@@ -23,7 +23,7 @@ namespace sw
      * @details 여기 함수는 어느 스레드에서나 부를 수 있습니다(GPU 함수는 렌더 스레드 하나). 구간은 RAII(`ScopedFrameProfile`)가 열고 닫으므로 같은 스레드에서 짝이 맞습니다.
      *          `beginZone` 이 돌려준 값은 `endZone` 에 그대로 돌려줍니다.
      */
-    class SW_API IProfilerBackend : public IProfilerGPUTimeline
+    class IProfilerBackend : public IProfilerGPUTimeline
     {
     public:
         IProfilerBackend()           = default;

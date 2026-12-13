@@ -101,7 +101,7 @@ namespace sw
 namespace sw
 {
     /** @brief 발 디딤이 쓰는 땅 광선 질의입니다(게임 스레드). 물리 씬을 감싼 쪽이 구현합니다. */
-    class SW_API IRigGroundQuery
+    class IRigGroundQuery
     {
     public:
         IRigGroundQuery()                                    = default;
@@ -117,7 +117,7 @@ namespace sw
 namespace sw
 {
     /** @brief 노드 가중치를 움직이는 클립 커브 값입니다(애니메이터가 구현). */
-    class SW_API IRigCurveSource
+    class IRigCurveSource
     {
     public:
         IRigCurveSource()                                    = default;

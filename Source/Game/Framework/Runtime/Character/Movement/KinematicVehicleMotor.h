@@ -51,7 +51,7 @@ namespace sw
      * @class IVehicleGround
      * @brief 차 밑의 땅입니다. 높이와 표면을 게임이 지형, 높이맵, 트랙 메시, 물리 광선으로 답합니다.
      */
-    class SW_GAME_API IVehicleGround
+    class IVehicleGround
     {
     public:
         IVehicleGround()          = default;

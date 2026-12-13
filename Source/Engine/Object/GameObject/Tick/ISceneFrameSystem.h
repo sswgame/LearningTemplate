@@ -61,7 +61,7 @@ namespace sw
      *          (`addFrameSystem`). 접근이 겹치지 않는 병렬 시스템끼리는 워커에서 같이 돌고(`FrameSystemParallelPlan`), 겹치는 것은 붙인 순서의 파도로 차례로 돕니다.
      *          이 바탕을 바로 상속하지 않고 `ISceneMainFrameSystem` · `ISceneParallelFrameSystem` 중 하나를 상속합니다.
      */
-    class SW_API ISceneFrameSystem
+    class ISceneFrameSystem
     {
     public:
         virtual ~ISceneFrameSystem() = default;

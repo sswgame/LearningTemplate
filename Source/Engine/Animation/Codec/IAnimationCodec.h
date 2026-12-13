@@ -85,7 +85,7 @@ namespace sw
      * @brief 코덱 하나입니다. 블롭은 그 코덱만 읽을 수 있는 불투명 바이트이고, 런타임 샘플링은 트랙 순서의 포즈를 냅니다.
      * @details 구현은 상태가 없습니다(여러 스레드가 함께 부릅니다).
      */
-    class SW_API IAnimationCodec
+    class IAnimationCodec
     {
     public:
         IAnimationCodec()                                    = default;

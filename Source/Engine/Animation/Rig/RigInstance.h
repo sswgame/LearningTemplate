@@ -36,7 +36,7 @@ namespace sw
     };
 
     /** @brief 유닛의 소켓 이름을 (부모 본, 로컬 변환)으로 풀어 주는 인터페이스입니다. 소켓 에셋이나 해석된 소켓 테이블을 가진 쪽이 구현합니다. */
-    class SW_API IRigSocketResolver
+    class IRigSocketResolver
     {
     public:
         IRigSocketResolver()                                       = default;

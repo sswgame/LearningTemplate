@@ -27,7 +27,7 @@ namespace sw
      * @brief AEAD 하나(키 고정)입니다. `seal` 은 암호문 뒤에 태그 16 바이트를 붙이고, `open` 은 태그가 틀리면 false 입니다.
      * @details 한 스레드가 씁니다(연결마다 하나). nonce 는 키마다 한 번만 — 부르는 쪽이 패킷 번호로 만든다(`NetSessionKeys::makeNonce`).
      */
-    class SW_API INetAEAD
+    class INetAEAD
     {
     public:
         INetAEAD()          = default;
@@ -50,7 +50,7 @@ namespace sw
      * @brief 메모리 위의 TLS 세션입니다 — 소켓을 모른다. 받은 암호문을 넣고 평문을 꺼내고, 평문을 넣고 보낼 암호문을 꺼냅니다.
      * @details 한 스레드가 씁니다(연결마다 하나). 핸드셰이크 · 레코드 검증이 실패하면 상태가 `Failed` 가 되고 다시 살아나지 않는다.
      */
-    class SW_API ITLSSession
+    class ITLSSession
     {
     public:
         ITLSSession()          = default;
@@ -82,7 +82,7 @@ namespace sw
      * @class ITLSContext
      * @brief TLS 컨텍스트(인증서 · 신뢰 · 판)입니다 — 연결마다 세션을 만듭니다. `createSession` 은 아무 스레드에서나.
      */
-    class SW_API ITLSContext
+    class ITLSContext
     {
     public:
         ITLSContext()          = default;

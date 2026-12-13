@@ -21,7 +21,7 @@ namespace sw
      * @brief 플랫폼 스플래시 창(Win32 · X11 · Wayland)입니다. 창을 띄우고 · 다시 그리고 · 닫는 일만 하고, 상태 글 · 진행률 · 이미지 · 열림은 `SplashWindow` 가 갖는다.
      * @details 창과 이벤트 루프는 백엔드의 스플래시 스레드가 가진다(기동 스레드가 오래 막혀도 창이 답한다). 오디오 출력 장치(`IAudioOutputDevice`)처럼 바뀌는 것만 가상 함수로 둔다.
      */
-    class SW_API ISplashBackend
+    class ISplashBackend
     {
     public:
         virtual ~ISplashBackend() = default;
