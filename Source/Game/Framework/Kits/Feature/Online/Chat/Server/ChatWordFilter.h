@@ -125,10 +125,10 @@ namespace sw
         REFLECT_BODY();
         /** @brief 버킷 토큰 하나가 다시 차는 간격입니다. 서버 전체 창으로 옮겨 센다(`getRateLimit`). */
         PROPERTY( Required, Min = 1, Max = 3600000, Units = ms )
-        Duration _refillIntervalMs{};
+        Duration _refillInterval{};
         /** @brief 같은 글 반복을 세는 창입니다. */
         PROPERTY( Required, Min = 1, Max = 3600000, Units = ms )
-        Duration _repeatWindowMs{};
+        Duration _repeatWindow{};
         /** @brief 한꺼번에 보낼 수 있는 글 수(버킷 크기)입니다. 창 한도가 그 절반이라 2 이상이어야 한다. */
         PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _burstCount{ 0 };
@@ -136,10 +136,10 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _maxRepeatCount{ 0 };
 
-        /** @brief 보내는 속도의 서버 전체 창입니다. 버킷 (`_burstCount`, `_refillIntervalMs`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
-        SharedWindowLimit getRateLimit() const { return SharedWindowLimit::fromBucket( _burstCount, _refillIntervalMs ); }
+        /** @brief 보내는 속도의 서버 전체 창입니다. 버킷 (`_burstCount`, `_refillInterval`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
+        SharedWindowLimit getRateLimit() const { return SharedWindowLimit::fromBucket( _burstCount, _refillInterval ); }
         /** @brief 모든 칸이 채워졌는가(코드로 만든 설정이 빈 채로 서비스를 세우지 않게). */
-        bool isComplete() const { return _repeatWindowMs > Duration::zero() && _maxRepeatCount > 0 && getRateLimit().isValid(); }
+        bool isComplete() const { return _repeatWindow > Duration::zero() && _maxRepeatCount > 0 && getRateLimit().isValid(); }
     };
 } // namespace sw
 
@@ -158,7 +158,7 @@ namespace sw
         void initialize( const ChatSpamConfig& settings, const ChatTextNormalizer& normalizer );
 
         /**
-         * @brief 같은 글 반복을 판정합니다. 반복이 아니면 반복 기록에 넣고 true, 반복이면 false 입니다(기다릴 시간은 반복 창 `_repeatWindowMs`).
+         * @brief 같은 글 반복을 판정합니다. 반복이 아니면 반복 기록에 넣고 true, 반복이면 false 입니다(기다릴 시간은 반복 창 `_repeatWindow`).
          * @details 속도 셈보다 먼저 부른다. 속도로 거절될 글도 기록에 남아 반복을 더 일찍 잡는다.
          */
         [[nodiscard]] bool acceptRepeat( AccountID accountID, string_view text, UnixMilliseconds now );

@@ -200,7 +200,7 @@ namespace sw
         for ( const SentSnapshot& sent : _listSentSnapshot )
         {
             if ( sent._connectionID == request._connectionID && sent._netID == request._netID )
-                return static_cast<float32>( serverTick - sent._tick ) * NetClock::kTickStep < _settings._snapshotIntervalSeconds.toSecondsFloat32();
+                return static_cast<float32>( serverTick - sent._tick ) * NetClock::kTickStep < _settings._snapshotInterval.toSecondsFloat32();
         }
         return false;
     }
@@ -291,7 +291,7 @@ namespace sw
                 sendPoses( entry, *pComponent, serverTick, elapsedSeconds );
         }
         _hashTime += elapsedSeconds;
-        if ( _hashTime + MathUtil::kLooseEpsilon >= _settings._hashIntervalSeconds.toSecondsFloat32() )
+        if ( _hashTime + MathUtil::kLooseEpsilon >= _settings._hashInterval.toSecondsFloat32() )
         {
             _hashTime = 0.0f;
             for ( const Entry& entry : _listEntry )
@@ -528,7 +528,7 @@ namespace sw
         _stats       = DestructionReplicationStats{};
         _pWorldClock = &worldClock;
         NetRenderClockDesc clockSettings;
-        clockSettings._interpolationDelaySeconds = settings._interpolationDelaySeconds; // 표본 간격은 등록하는 오브젝트의 자세 간격으로 키운다(registerObject)
+        clockSettings._interpolationDelay = settings._interpolationDelay; // 표본 간격은 등록하는 오브젝트의 자세 간격으로 키운다(registerObject)
         _renderClock.initialize( clockSettings );
     }
 

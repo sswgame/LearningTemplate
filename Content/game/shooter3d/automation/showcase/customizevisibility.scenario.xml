@@ -13,7 +13,7 @@
 <Scenario name="game.shooter3d.customizevisibility" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="(visible)"/>
@@ -25,7 +25,7 @@
 	<!-- ⑴ 망토 → ⑵ 방패 -->
 	<DevCommand line="exec Hero setSlotItem Back cape_rogue"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="CapeHidesPauldron" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.BakedMeshEntries" increaseFrom="entriesBase" increaseBy="1"/> <!-- ⑹ 다른 숨김 조합은 다른 캐시 항목 -->
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Arms" is="(visible)"/> <!-- 다른 부품은 그대로 -->
@@ -34,7 +34,7 @@
 	<ExpectImagesDiffer first="vis_base.ppm" second="vis_cape.ppm" region="0.18,0.25,0.4,0.75" minDiffering="0.005"/>
 	<DevCommand line="exec Hero setSlotItem OffHand shield_round"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Hero" key="OffHand" is="shield_round" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="CapeHidesPauldron"/> <!-- 우선순위 5 > 1 -->
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
@@ -58,7 +58,7 @@
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<DevCommand line="exec Hero setSlotItem Back cape_rogue"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="CapeHidesPauldron" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_shield_cape.ppm"/>
@@ -67,7 +67,7 @@
 	<!-- ⑷ 투구(머리카락 숨김 규칙) + 1인칭 숨김 칸 -->
 	<DevCommand line="exec Hero setSlotItem Head helmet_knight"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Hair.Hair" is="HelmetHidesHair" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<DevCommand line="exec Hero setSlotHidden Head true"/>
 	<DevCommand line="exec Hero setSlotHidden Back true"/>
@@ -93,15 +93,15 @@
 	<!-- ⑺ 세이브 · 불러오기 — 세이브 뒤 바꿔 두고 불러오면 같은 숨김 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save customize/visibility"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<DevCommand line="exec Hero setSlotItem Back"/>
 	<DevCommand line="exec Hero setSlotItem OffHand"/>
 	<DevCommand line="exec Twin setPreset CustomizeTownsfolk 0"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="(visible)" timeoutFrames="10"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load customize/visibility"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="CapeHidesPauldron"/>

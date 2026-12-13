@@ -51,7 +51,7 @@ namespace sw
         if ( initializeBattle( battle ) == false )
             return false;
         _battle = std::move( battle );
-        _autoPlayTimer.start( _autoPlayIntervalSeconds );
+        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
@@ -152,7 +152,7 @@ namespace sw
         if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
         {
             stepAutoPlay();
-            _autoPlayTimer.start( _autoPlayIntervalSeconds );
+            _autoPlayTimer.start( _autoPlayInterval );
             settle();
         }
     }

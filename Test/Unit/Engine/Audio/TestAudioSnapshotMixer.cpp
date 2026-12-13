@@ -19,9 +19,9 @@ namespace
         static AudioSnapshotDef makeSnapshot( const utf8* pName, float32 musicDb )
         {
             AudioSnapshotDef snapshot{};
-            snapshot._name           = hashed_string( pName );
-            snapshot._fadeInSeconds  = kFadeSeconds;
-            snapshot._fadeOutSeconds = kFadeSeconds;
+            snapshot._name    = hashed_string( pName );
+            snapshot._fadeIn  = kFadeSeconds;
+            snapshot._fadeOut = kFadeSeconds;
             AudioSnapshotBusDef busVolume{};
             busVolume._bus      = hashed_string( "music" );
             busVolume._volumeDb = musicDb;
@@ -81,8 +81,8 @@ SW_TEST_CASE( AudioSnapshotMixerTest, FadesInAndOut )
 /** @brief [AudioSnapshotMixerTest] 페이드 시간이 0 이면 바로 닿는다 — 0 으로 나누지 않는다 */
 SW_TEST_CASE( AudioSnapshotMixerTest, ZeroFadeIsInstant )
 {
-    AudioMixerDef desc                   = Util::makeDesc();
-    desc._listSnapshot[0]._fadeInSeconds = Duration::zero();
+    AudioMixerDef desc            = Util::makeDesc();
+    desc._listSnapshot[0]._fadeIn = Duration::zero();
     AudioMixer mixer;
     SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );
     AudioSnapshotMixer snapshots;

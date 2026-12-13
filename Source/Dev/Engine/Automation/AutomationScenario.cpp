@@ -693,9 +693,9 @@ namespace sw
                     return unexpected( read.error() );
                 _testParams._load._moverCount = *read;
             }
-            else if ( name == "durationSeconds" || name == "rampUpSeconds" )
+            else if ( name == "duration" || name == "rampUp" )
             {
-                Duration& outTime = name == "durationSeconds" ? _testParams._load._durationSeconds : _testParams._load._rampUp;
+                Duration& outTime = name == "duration" ? _testParams._load._duration : _testParams._load._rampUp;
                 float32   number  = 0.0f;
                 if ( DevCommandRegistrySubsystem::readFloatArgument( string_view{ pText }, 0.0f, MathUtil::kMaxFloat, number ) == false ||
                      Duration::fromKeyUnit( number, constant::time::kNanosecondsPerSecond, outTime ) == false )
@@ -716,8 +716,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> has an unknown attribute", name } );
             }
         }
-        if ( _testParams._load._durationSeconds <= Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs durationSeconds > 0 (the measurement window)" } );
+        if ( _testParams._load._duration <= Duration::zero() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs duration > 0 (the measurement window)" } );
         return {};
     }
 } // namespace sw

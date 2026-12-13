@@ -12,15 +12,15 @@
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutSeconds="20"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutSeconds="20"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
 	<DevCommand line="hub.online.sendmail 250"/>
-	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeout="10"/>
 	<DevCommand line="hub.online.listmail"/>
-	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeout="10"/>
 	<DevCommand line="hub.online.claimall"/>
-	<WaitUntil watch="Hub.OnlineGold" equals="250" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="250" timeout="10"/>
 	<Expect watch="Hub.OnlineGem" equals="0"/>
 
 	<DevCommand line="hub.online.shop"/>
@@ -38,7 +38,7 @@
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="Shop.PurchaseCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Shop.PurchaseCount" equals="1" timeout="10"/>
 	<Expect watch="Shop.LastStatus" is="Succeeded"/>
 	<Expect watch="Hub.OnlineGold" equals="150"/>
 	<Expect watch="Hub.OnlineGem" equals="1"/>
@@ -52,7 +52,7 @@
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="Shop.PurchaseCount" equals="2" timeoutSeconds="10"/>
+	<WaitUntil watch="Shop.PurchaseCount" equals="2" timeout="10"/>
 	<Expect watch="Shop.LastStatus" is="Succeeded"/>
 	<Expect watch="Hub.OnlineGold" equals="100"/>
 	<Expect watch="Hub.OnlineGem" equals="3"/>
@@ -60,7 +60,7 @@
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="Shop.PurchaseCount" equals="3" timeoutSeconds="10"/>
+	<WaitUntil watch="Shop.PurchaseCount" equals="3" timeout="10"/>
 	<Expect watch="Shop.LastStatus" is="LimitReached"/>
 	<Expect watch="Hub.OnlineGold" equals="100"/>
 	<Expect watch="Hub.OnlineGem" equals="3"/>
@@ -85,7 +85,7 @@
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="Shop.PurchaseCount" equals="4" timeoutSeconds="20"/>
+	<WaitUntil watch="Shop.PurchaseCount" equals="4" timeout="20"/>
 	<Expect watch="Shop.LastStatus" is="ServerError"/>
 	<Expect watch="Hub.OnlineGold" equals="100"/>
 	<Expect watch="Hub.OnlineGem" equals="3"/>

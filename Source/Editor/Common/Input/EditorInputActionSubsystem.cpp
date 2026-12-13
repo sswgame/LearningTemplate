@@ -93,7 +93,7 @@ namespace sw::editor
         const InputSettings& input = editor::getSubsystem<InputSubsystem>().getTriggerRules().getSettings();
         ImGuiIO&             io    = ImGui::GetIO();
         io.MouseDragThreshold      = input._dragThreshold;
-        io.MouseDoubleClickTime    = input._doubleClickSeconds.toSecondsFloat32();
+        io.MouseDoubleClickTime    = input._doubleClick.toSecondsFloat32();
         io.MouseDoubleClickMaxDist = input._doubleClickMaxDistance;
         // 글을 치는 중에는 Ctrl+S 같은 단축키도 그 글 칸의 것이다(예전 처리와 같다). 재배치 창이 키를 받는 중에도 실행하지 않는다.
         if ( isEveryActionBlocked() )

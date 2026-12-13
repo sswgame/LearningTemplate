@@ -12,8 +12,8 @@
 <Scenario name="game.testbed.shooter3d_dismemberment" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Object.Exists" target="SkeletonMinion" equals="1" timeoutSeconds="30"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Object.Exists" target="SkeletonMinion" equals="1" timeout="30"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="SkeletonMinion" equals="0"/>
 	<Expect watch="SkeletalDismemberment.MeshLODCount" target="SkeletonMinion" atLeast="1"/> <!-- 0 은 몸 메시가 아직 없다는 뜻이다 — 0 끼리 sameAs 로 거짓 통과하지 않게 막는다 -->
 	<Store watch="SkeletalDismemberment.MeshLODCount" target="SkeletonMinion" as="bodyLODs"/>
@@ -30,8 +30,8 @@
 	<Expect watch="SkeletalDismemberment.RegionSurfaceValue" target="SkeletonMinion" key="Head" atMost="0.01"/>
 	<!-- 낮은 상세 단계도 같이 잘린다 — 단계 수가 그대로면 LOD 가 바뀌는 순간 팔이 되살아나지 않는다 -->
 	<Expect watch="SkeletalDismemberment.MeshLODCount" target="SkeletonMinion" sameAs="bodyLODs"/>
-	<WaitUntil watch="Object.Y" target="SkeletonMinion_Arm_L" atMost="0.5" timeoutSeconds="5"/>
+	<WaitUntil watch="Object.Y" target="SkeletonMinion_Arm_L" atMost="0.5" timeout="5"/>
 
-	<WaitUntil watch="Object.Exists" target="SkeletonMinion_Arm_L" equals="0" timeoutSeconds="8"/>
+	<WaitUntil watch="Object.Exists" target="SkeletonMinion_Arm_L" equals="0" timeout="8"/>
 	<Pass/>
 </Scenario>

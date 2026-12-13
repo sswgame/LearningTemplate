@@ -10,7 +10,7 @@
 <Scenario name="game.testbed.presentcapture_onshot" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" presentCapture="false">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/defaultmaterialcube.scene.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Render.ScenarioPresentCapture" equals="0"/>
 	<Screenshot file="onshot_cube.ppm"/>
 	<DevCommand line="object.active Cube 0"/>

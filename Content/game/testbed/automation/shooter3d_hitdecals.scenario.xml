@@ -18,7 +18,7 @@
 	<Variable name="gv_cameraFieldOfView" value="30"/> <!-- 좁혀 당겨 찍는다(머리말 끝 줄) -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Decal.HitSpawned" equals="0"/>
 
 	<!-- ① 정면 벽 -->

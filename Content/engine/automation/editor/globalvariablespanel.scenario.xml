@@ -13,7 +13,7 @@
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus global_variables"/>
-	<WaitUntil watch="Editor.PanelOpen" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Editor.PanelOpen" equals="1" timeout="10"/>
 	<Expect watch="Editor.PanelDirty" equals="0"/>
 	<Expect watch="GlobalVariable.Value" key="gv_debugHUD" is="false"/>
 	<EditorWaitStable/>

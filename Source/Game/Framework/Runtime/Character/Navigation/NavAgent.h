@@ -25,11 +25,11 @@ namespace sw
         float32  _radius{ 0.4f };
         float32  _maxSpeed{ 4.0f };
         float32  _maxAcceleration{ 24.0f };
-        float32  _arriveDistance{ 0.2f };                       ///< 이 안이면 도착
-        float32  _slowDistance{ 1.2f };                         ///< 이 안에서부터 줄여 멈춘다
-        float32  _waypointDistance{ 0.5f };                     ///< 중간 경로점은 이 안이면 다음으로
-        float32  _separationWeight{ 1.6f };                     ///< 이웃과 떨어지려는 힘(0 이면 끔)
-        Duration _stuckSeconds{ Duration::fromSeconds( 1.5 ) }; ///< 이만큼 거의 못 움직이면 끼었다
+        float32  _arriveDistance{ 0.2f };                ///< 이 안이면 도착
+        float32  _slowDistance{ 1.2f };                  ///< 이 안에서부터 줄여 멈춘다
+        float32  _waypointDistance{ 0.5f };              ///< 중간 경로점은 이 안이면 다음으로
+        float32  _separationWeight{ 1.6f };              ///< 이웃과 떨어지려는 힘(0 이면 끔)
+        Duration _stuck{ Duration::fromSeconds( 1.5 ) }; ///< 이만큼 거의 못 움직이면 끼었다
     };
 } // namespace sw
 

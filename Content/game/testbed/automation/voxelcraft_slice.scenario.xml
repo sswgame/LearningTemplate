@@ -29,28 +29,28 @@
 	<MouseDelta x="0" y="400"/>
 	<WaitUntil watch="Voxel.ControlPitch" atMost="-0.5" timeoutFrames="30"/> <!-- 시선이 아래로 돌았다 -->
 	<Press slot="Mouse.Left"/>
-	<WaitUntil watch="Voxel.BrokenCount" atLeast="1" timeoutSeconds="6"/> <!-- 누른 채 블록이 부서질 때까지 -->
+	<WaitUntil watch="Voxel.BrokenCount" atLeast="1" timeout="6"/> <!-- 누른 채 블록이 부서질 때까지 -->
 	<Release slot="Mouse.Left"/>
 	<WaitUntil watch="Voxel.BrokenCount" atLeast="1" timeoutFrames="30"/>
 
 	<!-- 자동 플레이 = AI 조종자의 빙의. 얼마 동안 AI 가 몸을 움직이게 둔 뒤 끄면 플레이어 조종자가 다시 쥐고 키가 먹는다. -->
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Voxel.ControllerKind" is="AI" timeoutFrames="30"/>
-	<WaitUntil watch="AI.State" target="VoxelAutoPlay" is="Break" timeoutSeconds="12"/> <!-- AI 가 몸을 움직여 부수기에 들어갔다 -->
+	<WaitUntil watch="AI.State" target="VoxelAutoPlay" is="Break" timeout="12"/> <!-- AI 가 몸을 움직여 부수기에 들어갔다 -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Voxel.ControllerKind" is="Player" timeoutFrames="30"/>
 	<Tap slot="Key.Digit5" hold="1"/>
 	<WaitUntil watch="Voxel.HotbarSlot" equals="4" timeoutFrames="30"/>
 	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->
 	<DevCommand line="game.save voxelcraft/slice"/>
-	<WaitUntil watch="Save.Written" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load voxelcraft/slice"/>
-	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
 	<Store watch="Scene.StateHash" as="restored"/>
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load voxelcraft/slice"/>
-	<WaitUntil watch="Save.Loaded" atLeast="2" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Loaded" atLeast="2" timeoutWall="10"/>
 	<Expect watch="Scene.StateHash" sameAs="restored"/>
 	<WaitUntil watch="Object.Exists" target="VoxelChunk[0]" equals="1" timeoutFrames="30"/> <!-- 복원한 월드의 청크 뷰가 다시 선다 -->
 	<Pass/>

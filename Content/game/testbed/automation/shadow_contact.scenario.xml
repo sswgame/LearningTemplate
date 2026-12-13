@@ -13,11 +13,11 @@
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<Launch variable="gv_shadowMapResolution" value="2048"/>
 	<Launch variable="gv_shadowFilter" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="contact_off.ppm"/>
 	<LoadScene path="guid:7dc407aa42264d3cd4108cfa3ec6f9f3" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="contact_on.ppm"/>
 	<DevCommand line="gpu.show ContactShadowMask"/>

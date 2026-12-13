@@ -36,7 +36,7 @@ namespace sw::editor
 
         /**
          * @struct EditorDocumentAutosaveScheduler
-         * @brief 주기(`EditorToolDefaults::_documentAutosaveSeconds` — 설정 필수)가 지나면 dirty 문서의 사본을 모아 쓰기 잡(`EditorDocumentAutosaveWriteJob`)에 넘깁니다.
+         * @brief 주기(`EditorToolDefaults::_documentAutosave` — 설정 필수)가 지나면 dirty 문서의 사본을 모아 쓰기 잡(`EditorDocumentAutosaveWriteJob`)에 넘깁니다.
          * @details 상호작용 구간 중인 문서(`DocumentAutosaveResult::Deferred`)는 이 판에서 빼고 주기를 다시 재지 않는다 — 구간이 끝난 첫 프레임에 그 문서만 다시 나온다(다른 문서는 글이 같아 다시 나오지 않는다).
          *          낸 잡이 끝나지 않았으면 내지 않고 다음 프레임에 다시 본다(앞 묶음을 새 세대가 버리지 않게). 사본 폴더는 씬 자동 저장의 세션 폴더다 — 세션이 없으면 쓰지 않는다.
          *          상태(주기 시계 · 잡)는 에디터 상태 저장소가 든다. 패널 관리자가 패널을 다 그린 뒤 프레임마다 부른다.
@@ -542,7 +542,7 @@ namespace sw::editor
         const EditorJobPoll poll = state._writeJob.take( writtenCount ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다
         if ( poll == EditorJobPoll::Ready )
             state._writtenCount += writtenCount;
-        if ( state._bForceNext == false && state._sinceCopy.getElapsed() < getEditorToolDefaults()._documentAutosaveSeconds )
+        if ( state._bForceNext == false && state._sinceCopy.getElapsed() < getEditorToolDefaults()._documentAutosave )
             return;
         if ( poll == EditorJobPoll::Running )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다

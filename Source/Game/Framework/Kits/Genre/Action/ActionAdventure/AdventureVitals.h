@@ -47,7 +47,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _staminaRegenRate{ 40.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _staminaRegenDelaySeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _staminaRegenDelay{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Min = 0.001, Max = "_staminaMax" )
         float32 _staminaRecoverLevel{ 100.0f }; ///< 탈진한 뒤 이만큼 다시 차야 스태미나를 쓸 수 있다
         PROPERTY( Min = 0.0 )

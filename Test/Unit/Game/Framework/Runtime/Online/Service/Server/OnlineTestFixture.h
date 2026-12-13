@@ -166,7 +166,7 @@ namespace sw::test
             OnlineServiceHostDesc settings;
             settings._transportSettings._ioThreadCount           = 0;
             settings._transportSettings._maxConnectionsPerRemote = 64;
-            settings._transportSettings._handshakeTimeoutSeconds = Duration::fromSeconds( 5 );
+            settings._transportSettings._handshakeTimeout        = Duration::fromSeconds( 5 );
             settings._listenAddress                              = NetAddress::makeLoopback( _port );
             settings._pServiceStore                              = &_store;
             settings._pCacheStore                                = &_cache;

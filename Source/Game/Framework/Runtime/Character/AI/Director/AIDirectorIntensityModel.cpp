@@ -105,7 +105,7 @@ namespace sw
             _calmElapsed = 0.0f;
         else if ( _calmElapsed.has_value() )
             *_calmElapsed += deltaTime;
-        const float32 decayDelay = _pDef->_decayDelaySeconds.toSecondsFloat32();
+        const float32 decayDelay = _pDef->_decayDelay.toSecondsFloat32();
         if ( _calmElapsed.has_value() == false || *_calmElapsed > decayDelay )
         {
             // 식기는 지연이 끝난 순간부터 센다 — 이번 프레임에 지연을 넘었으면 넘은 만큼만 식는다. 싸운 적이 없으면 이번 프레임 내내 식는다.

@@ -280,7 +280,7 @@ namespace sw
         if ( findBlockReason( interactor ) != InteractionBlockReason::None || _completedUpdateCount == optional<uint64>{ updateCount } )
             return;
         _completedUpdateCount = updateCount;
-        _cooldownRemaining    = pDef->_cooldownSeconds.toSecondsFloat32();
+        _cooldownRemaining    = pDef->_cooldown.toSecondsFloat32();
         _lastInteractor       = interactor.getHandle(); // 완료 수보다 먼저 — 수가 늘어난 것을 본 장치(채집 · 밀기 · 숨기)이 끝낸 쪽을 읽는다
         _completedCount.fetch_add( 1, std::memory_order_relaxed );
         InteractionCompletedEvent event;

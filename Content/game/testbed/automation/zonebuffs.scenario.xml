@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.testbed.zonebuffs" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/zoneshowcase.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="cheat.attribute Health 40"/>
 	<WaitUntil watch="Ability.Attribute" target="Walker" key="Health" equals="40" timeoutFrames="10"/>
 	<Expect watch="Ability.Attribute" target="Walker" key="Health" equals="40"/>
@@ -32,6 +32,6 @@
 	<WaitUntil watch="Ability.HasTag" target="Victim" key="State.Dead" equals="1" timeoutFrames="30"/>
 	<Expect watch="Ability.Attribute" target="Victim" key="Health" equals="0"/>
 	<Expect watch="Ability.HasTag" target="Victim" key="State.Dead" equals="1"/>
-	<WaitUntil watch="Object.X" target="SwampKey" near="-2" tolerance="0.3" timeoutSeconds="3"/>
+	<WaitUntil watch="Object.X" target="SwampKey" near="-2" tolerance="0.3" timeout="3"/>
 	<Pass/>
 </Scenario>

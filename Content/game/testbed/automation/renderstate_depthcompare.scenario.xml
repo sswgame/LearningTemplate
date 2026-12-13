@@ -11,11 +11,11 @@
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="renderstate_depthcompare_off.ppm"/>
 	<LoadScene path="guid:268b1f1143e49d1d9863b44d02d0dba8" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="renderstate_depthcompare_on.ppm"/>
 	<ExpectImagesDiffer first="renderstate_depthcompare_off.ppm" second="renderstate_depthcompare_on.ppm" region="0.55,0,0.8,1" minDiffering="0.02"/>

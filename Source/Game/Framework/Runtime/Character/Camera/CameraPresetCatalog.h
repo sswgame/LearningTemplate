@@ -195,9 +195,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0, Tooltip = "Time constant of the position lag; 0 snaps", Units = s )
-        Duration _positionTimeSeconds{};
+        Duration _positionTime{};
         PROPERTY( Min = 0.0, Tooltip = "Time constant of the orientation lag; 0 snaps", Units = s )
-        Duration _orientationTimeSeconds{};
+        Duration _orientationTime{};
     };
 } // namespace sw
 
@@ -208,7 +208,7 @@ namespace sw
      * @details 마우스 시점은 요와 피치 오프셋에 더한다(1인칭, 3인칭, 궤도).
      *          휠은 원근 시점에서는 거리를, 직교 시점에서는 직교 높이를 배수로 바꾼다.
      *          이동 키는 초점을 요 기준으로 옮긴다.
-     *          회전 키(Q/E)는 요를 한 단계씩 돌리고, `rotateTimeSeconds` 로 부드럽게 따라간다.
+     *          회전 키(Q/E)는 요를 한 단계씩 돌리고, `rotateTime` 로 부드럽게 따라간다.
      *          값의 범위는 `<Confiner>` 가 자른다.
      */
     REFLECT()
@@ -225,7 +225,7 @@ namespace sw
         PROPERTY( Tooltip = "Yaw change per Q/E press; 0 ignores them" )
         Radians _rotateStep{};
         PROPERTY( Min = 0.0, Tooltip = "Time constant the shown yaw follows a Q/E step with", Units = s )
-        Duration _rotateTimeSeconds{ Duration::fromSeconds( 0.15 ) };
+        Duration _rotateTime{ Duration::fromSeconds( 0.15 ) };
         PROPERTY( Tooltip = "Mouse turns the view only while the right button is held (orbit drag)" )
         bool _bLookWhileHeld{ false };
     };
@@ -280,11 +280,11 @@ namespace sw
         PROPERTY( Tooltip = "Screen fraction the target never leaves; outside the dead zone the camera turns with the damping" )
         float2 _softZone{ 0.8f, 0.8f };
         PROPERTY( Min = 0.0, Tooltip = "Time constant of turning towards the target outside the dead zone", Units = s )
-        Duration _dampingSeconds{};
+        Duration _damping{};
         PROPERTY( Min = 0.0, Tooltip = "Aim at where the target will be after this time", Units = s )
-        Duration _lookAheadTimeSeconds{};
+        Duration _lookAheadTime{};
         PROPERTY( Min = 0.0, Tooltip = "Time constant smoothing the look-ahead", Units = s )
-        Duration _lookAheadSmoothingSeconds{ Duration::fromSeconds( 0.2 ) };
+        Duration _lookAheadSmoothing{ Duration::fromSeconds( 0.2 ) };
         PROPERTY( Min = 0.0, Tooltip = "Back off so the target group radius times this fits on screen; 0 keeps the distance" )
         float32 _groupPadding{ 0.0f };
         PROPERTY( Tooltip = "Turn the camera to keep the target at the screen position" )
@@ -296,7 +296,7 @@ namespace sw
 {
     /**
      * @brief 충돌 섹션(`<Collision>`)입니다. 언리얼의 SpringArm 과 Cinemachine 의 Deoccluder 에 해당합니다.
-     * @details 피벗에서 카메라까지 구를 쓸어 막히면 그 앞으로 당기고, 막힘이 풀리면 `recoverTimeSeconds` 에 걸쳐 천천히 돌아간다.
+     * @details 피벗에서 카메라까지 구를 쓸어 막히면 그 앞으로 당기고, 막힘이 풀리면 `recoverTime` 에 걸쳐 천천히 돌아간다.
      *          당길 때는 바로 당긴다. 벽 안이 한 프레임도 보이지 않게 하려는 것이다.
      */
     REFLECT()
@@ -309,7 +309,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Closest the arm pulls in", Units = m )
         float32 _minDistance{ 0.3f };
         PROPERTY( Min = 0.0, Tooltip = "Time constant of easing back out once the way is clear", Units = s )
-        Duration _recoverTimeSeconds{ Duration::fromSeconds( 0.3 ) };
+        Duration _recoverTime{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Name = "layers", Tooltip = "Physics layers that block the arm (required, like the SpringArm probe channel)" )
         vector<hashed_string> _listLayer{}; ///< 막는 물리 레이어. `<Collision>` 이 있으면 반드시 적는다(비면 프리셋을 넣지 않는 오류, 감사 G-11)
         PROPERTY( Tooltip = "Sweep the arm against the scene" )
@@ -323,7 +323,7 @@ namespace sw
      * @brief 가림 섹션(`<Occlusion>`)입니다. 대상 초점(피벗)에서 카메라까지 가린 물체를 스프링 암처럼 당기지 않고 디더로 흐리거나 구멍을 냅니다.
      * @details 언리얼 게임들이 카메라와 폰 사이의 물체를 찾아 머티리얼 디더로 페이드하는 것, Cinemachine Deoccluder 의 Transparent Layers(암을 막지 않는 레이어)와 같은 자리다.
      *          레이어는 스프링 암과 같은 규칙이다 — 섹션이 있으면 반드시 적고, 대상 자신은 늘 빠진다. 벽을 흐리려면 그 레이어를 `<Collision layers>` 에서 빼고 여기에 적는다.
-     *          들어갈 때와 나올 때 모두 `fadeSeconds` 동안 불투명도가 1 과 `opacity` 사이를 곧게 오간다.
+     *          들어갈 때와 나올 때 모두 `fade` 동안 불투명도가 1 과 `opacity` 사이를 곧게 오간다.
      */
     REFLECT()
     struct SW_GAME_API CameraOcclusionDef
@@ -339,7 +339,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Pixels kept of an occluder once faded (Hole: at the circle centre)" )
         float32 _opacity{ 0.25f };
         PROPERTY( Min = 0.0, Tooltip = "Time to fade in and out", Units = s )
-        Duration _fadeSeconds{ Duration::fromSeconds( 0.25 ) };
+        Duration _fade{ Duration::fromSeconds( 0.25 ) };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Hole radius as a fraction of the screen height" )
         float32 _holeRadius{ 0.2f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Width of the hole's soft edge as a fraction of the screen height" )
@@ -381,10 +381,10 @@ namespace sw
      *        유니티 FPS 템플릿의 head bob 에 해당합니다.
      * @details 위상은 대상이 수평으로 간 거리로 간다(시간이 아니다). 그래서 걸음 빠르기와 흔들림이 어긋나지 않는다.
      *          한 주기(`_strideLength`, 왼발과 오른발 두 걸음)에 위아래는 두 번, 좌우는 한 번 흔든다.
-     *          크기는 수평 빠르기가 `_referenceSpeed` 일 때 최대이고, 멈추면 `_blendTimeSeconds` 시간 상수로 0 이 된다. 한 평가에 한 주기보다 멀리 간 것은 순간 이동으로 보고 넣지 않는다.
+     *          크기는 수평 빠르기가 `_referenceSpeed` 일 때 최대이고, 멈추면 `_blendTime` 시간 상수로 0 이 된다. 한 평가에 한 주기보다 멀리 간 것은 순간 이동으로 보고 넣지 않는다.
      *          사용자 설정 `gameplay.headBob`(`gv_cameraHeadBob`)을 끄면 0 이다. 진폭이 0 이면(기본) 없다.
      * @code
-     *     <HeadBob verticalAmplitude="0.03" lateralAmplitude="0.015" strideLength="1.6" referenceSpeed="4" blendTimeSeconds="0.15"/>
+     *     <HeadBob verticalAmplitude="0.03" lateralAmplitude="0.015" strideLength="1.6" referenceSpeed="4" blendTime="0.15"/>
      * @endcode
      */
     REFLECT()
@@ -401,7 +401,7 @@ namespace sw
         PROPERTY( Min = 0.01, Tooltip = "Horizontal speed at which the bob reaches full amplitude", Units = "m/s" )
         float32 _referenceSpeed{ 4.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time constant the amplitude follows the speed with", Units = s )
-        Duration _blendTimeSeconds{ Duration::fromSeconds( 0.15 ) };
+        Duration _blendTime{ Duration::fromSeconds( 0.15 ) };
     };
 } // namespace sw
 
@@ -416,7 +416,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Half the sweep angle" )
         Radians _yawAmplitude{};
         PROPERTY( Min = 0.01, Tooltip = "Time of one full sweep there and back", Units = s )
-        Duration _periodSeconds{ Duration::fromSeconds( 8 ) };
+        Duration _period{ Duration::fromSeconds( 8 ) };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Start phase as a fraction of the period" )
         float32 _phase{ 0.0f };
     };
@@ -460,10 +460,10 @@ namespace sw
      *     <Preset id="topdown">
      *         <View mode="OrthoTopDown" pitch="30" yaw="45" distance="250" offset="0,0,0"/>
      *         <Lens orthographic="true" orthoHeight="110" nearPlane="0.1" farPlane="625"/>
-     *         <Damping positionTimeSeconds="0.2" orientationTimeSeconds="0.1"/>
+     *         <Damping positionTime="0.2" orientationTime="0.1"/>
      *         <Input zoomStep="0.85" panSpeed="40" rotateStep="90"/>
      *         <Confiner zoomMin="25" zoomMax="220"/>
-     *         <BlendIn curve="EaseInOut" durationSeconds="0.6"/>
+     *         <BlendIn curve="EaseInOut" duration="0.6"/>
      *     </Preset>
      * @endcode
      * @details 섹션의 속성 이름은 섹션 구조체의 칸 이름이다(`XMLFields::readProperties`). 각은 라디안, 벡터는 쉼표로 잇는다.
@@ -569,7 +569,7 @@ namespace sw
      * @brief `<CameraPresetCatalog>` XML 의 프리셋과 블렌드 표입니다.
      * @code
      *     <CameraPresetCatalog>
-     *         <DefaultBlend curve="SmoothStep" durationSeconds="0.5"/>
+     *         <DefaultBlend curve="SmoothStep" duration="0.5"/>
      *         <Preset id="orbit"> ... </Preset>
      *         <Blend from="topdown" to="orbit" curve="Cut"/>
      *         <Context name="Aim" priority="10" action="Aim">

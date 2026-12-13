@@ -12,7 +12,7 @@
 <Scenario name="game.testbed.renderscalestep" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxgpulights.scene.xml"/>
 	<Launch variable="gv_occlusionCulling" value="true"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Render.ViewPoolWidth" atLeast="1" timeoutFrames="120"/>
 	<Expect watch="Render.AutoRenderScale" equals="1"/>
 	<Store watch="Render.ViewPoolWidth" as="pool"/>

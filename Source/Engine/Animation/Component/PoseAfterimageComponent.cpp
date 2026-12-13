@@ -83,8 +83,8 @@ namespace sw
     void PoseAfterimageComponent::advanceGhosts( GameObjectManager& manager )
     {
         const float32 step          = _pendingGhostStep;
-        const float32 lifetime      = _lifetimeSeconds.toSecondsFloat32(); // 나이는 float 누적기라 비교 쪽을 초로 바꾼다
-        const float32 capturePeriod = _capturePeriodSeconds.toSecondsFloat32();
+        const float32 lifetime      = _lifetime.toSecondsFloat32(); // 나이는 float 누적기라 비교 쪽을 초로 바꾼다
+        const float32 capturePeriod = _capturePeriod.toSecondsFloat32();
         _pendingGhostStep           = 0.0f;
         for ( Ghost& ghost : _listGhost )
         {

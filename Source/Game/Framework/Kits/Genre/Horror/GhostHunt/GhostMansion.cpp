@@ -313,7 +313,7 @@ namespace sw
     {
         HidingGhostInstance& boo = _listBoo[booIndex];
         boo._state               = HidingGhostState::Revealed;
-        boo._timer.start( _pCatalog->getBoos()[booIndex]._escapeTimeSeconds );
+        boo._timer.start( _pCatalog->getBoos()[booIndex]._escapeTime );
         pushEvent( GhostMansionEventKind::BooRevealed, _pCatalog->getBoos()[booIndex]._id, boo._room );
     }
 

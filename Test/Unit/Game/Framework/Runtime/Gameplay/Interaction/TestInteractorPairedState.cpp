@@ -105,7 +105,7 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     def._bLineOfSight = SW_FALSE;
     InteractionStepDef step;
     step._mode             = InteractionInputMode::Hold;
-    step._durationSeconds  = Duration::fromSeconds( 10 );
+    step._duration         = Duration::fromSeconds( 10 );
     step._interactorRole   = hashed_string( "Attacker" );
     step._interactableRole = hashed_string( "Victim" );
     step._listPairedAnimationPath.push_back( pairedPath );

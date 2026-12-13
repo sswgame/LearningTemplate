@@ -402,7 +402,7 @@ namespace sw
             RigNode&          node    = *_listNode[nodeIndex];
             AnimationLODFade& fade    = _listNodeLODFade[nodeIndex];
             const bool        bWasOff = fade.isOff();
-            fade.update( context._lodState.isNodeOn( node.getMaxLODGrade() ), context._deltaSeconds, context._lodState._nodeFadeSeconds );
+            fade.update( context._lodState.isNodeOn( node.getMaxLODGrade() ), context._deltaSeconds, context._lodState._nodeFade );
             if ( fade.isOff() )
             {
                 if ( bWasOff == false )

@@ -29,7 +29,7 @@ namespace sw
     /** @brief 끝난 요청 하나입니다. 전송 오류나 공통 범주이면 `_errorCode`(`OnlineError`)가 0이 아니며 `_result` 도 그 범주입니다(`LoginServiceResult`). */
     struct AccountClientReply
     {
-        LoginGrant         _grant{}; ///< 공통 범주면 그 자세한 몸만 담긴다(`kRateLimited` 의 `_retryAfterMs`, `kUpdateRequired` 의 `_storeURL`)
+        LoginGrant         _grant{}; ///< 공통 범주면 그 자세한 몸만 담긴다(`kRateLimited` 의 `_retryAfter`, `kUpdateRequired` 의 `_storeURL`)
         NetGameTicket      _ticket{};
         AccountLinkSummary _linkSummary{};
         string             _loginNonce{}; ///< IssueLoginNonce — 제공자에 넘겨 ID 토큰에 싣고, 티켓 `토큰|nonce` 로 한 번 쓴다

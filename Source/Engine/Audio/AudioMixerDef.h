@@ -116,7 +116,7 @@ namespace sw
      * @brief 사이드체인 덕킹 하나입니다. 다른 버스의 출력이 임계값을 넘으면 이 버스를 눌러 줍니다(대사가 나올 때 음악 낮추기).
      *        Wwise 의 Auto-Ducking, 언리얼 서브믹스의 Ducking 에 해당합니다.
      * @details 눌림은 눌리는 버스(이 버스)에 적고, 신호는 지난 블록의 소스 버스 피크(페이더 뒤)입니다. 한 블록(약 5 ms) 늦지만 처리 순서에 제약이 없습니다.
-     *          눌림 양은 임계값을 넘으면 `_depthDb`, 아니면 0 으로 정하고 `_attackSeconds` · `_releaseSeconds` 로 dB 축에서 따라갑니다.
+     *          눌림 양은 임계값을 넘으면 `_depthDb`, 아니면 0 으로 정하고 `_attack` · `_release` 로 dB 축에서 따라갑니다.
      *          덕이 여럿이면 가장 깊은 것을 씁니다(합치지 않음).
      * @code
      *     <AudioBusDef _name="music" _parent="master">
@@ -136,9 +136,9 @@ namespace sw
         PROPERTY( Max = 0.0, Tooltip = "Fader offset of this bus at full duck", Meta = "Units=dB" )
         float32 _depthDb{ -9.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time to reach the full duck", Units = s )
-        Duration _attackSeconds{ Duration::fromMilliseconds( 50 ) };
+        Duration _attack{ Duration::fromMilliseconds( 50 ) };
         PROPERTY( Min = 0.0, Tooltip = "Time to come back once the source falls quiet", Units = s )
-        Duration _releaseSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _release{ Duration::fromMilliseconds( 500 ) };
     };
 } // namespace sw
 
@@ -240,7 +240,7 @@ namespace sw
      * @details 세기는 시간(`startSnapshot`, `stopSnapshot`)이나 게임 값(`setSnapshotIntensity`, 예: 리버브 존의 경계 블렌드)이 정한다.
      *          버스 오프셋은 세기 × dB 를 더하고, 센드와 이펙트 파라미터는 켠 순서대로 현재 값에서 스냅샷 값으로 세기만큼 보간한다.
      * @code
-     *     <AudioSnapshotDef _name="Underwater" _fadeInSeconds="0.3" _fadeOutSeconds="0.6">
+     *     <AudioSnapshotDef _name="Underwater" _fadeIn="0.3" _fadeOut="0.6">
      *         <_listEffectParameter><AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="600" /></_listEffectParameter>
      *     </AudioSnapshotDef>
      * @endcode
@@ -259,9 +259,9 @@ namespace sw
         PROPERTY( Tooltip = "Effect parameters" )
         vector<AudioSnapshotEffectDef> _listEffectParameter{};
         PROPERTY( Min = 0.0, Tooltip = "Time to reach full intensity", Units = s )
-        Duration _fadeInSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _fadeIn{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Min = 0.0, Tooltip = "Time to fall back to zero", Units = s )
-        Duration _fadeOutSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _fadeOut{ Duration::fromMilliseconds( 500 ) };
     };
 } // namespace sw
 
@@ -312,7 +312,7 @@ namespace sw
         float32 _inaudibleDb{ -60.0f };
         /** @brief 풀이 차서 들리던 보이스를 뺏을 때 그 보이스를 줄이는 시간(초)입니다. 0 이면 바로 끊는다(클릭 가능). 코드 기본값이 없다 — 데이터가 적는다. */
         PROPERTY( Required, Min = 0.0, Tooltip = "Seconds a stolen audible voice fades out before its sound stops (0 cuts it at once)", Units = s )
-        Duration _voiceStealFadeSeconds{};
+        Duration _voiceStealFade{};
         /** @brief 뺏겨 줄어드는 보이스가 쓰는 여분 슬롯 수입니다. 한 페이드 동안 이만큼 더 뺏으면 그다음은 바로 끊긴다. 코드 기본값이 없다. */
         PROPERTY( Required, Tooltip = "Extra slots stolen voices fade out in; steals beyond this within one fade cut at once" )
         uint32 _maxStealFadeVoiceCount{ 0 };

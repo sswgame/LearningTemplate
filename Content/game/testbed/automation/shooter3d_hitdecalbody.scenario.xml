@@ -16,7 +16,7 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
 	<DevCommand line="cheat.shooter.god"/>
-	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="6" timeoutSeconds="30"/>
+	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="6" timeout="30"/>
 	<Expect watch="Shooter.EnemyHitCount" equals="0"/>
 	<Expect watch="Decal.HitSpawned" equals="0"/>
 

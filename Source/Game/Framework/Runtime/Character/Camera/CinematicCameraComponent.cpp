@@ -156,8 +156,8 @@ namespace sw
     {
         BlendCurveDef blend;
         SW_ASSERT( duration > Duration::zero() ); // 호출부가 0 이하(끊어 바꿈)를 먼저 걸러 보낸다. 0 으로 맞춰 컷으로 돌지 않는다
-        blend._curve           = _cinematicBlendCurve;
-        blend._durationSeconds = duration;
+        blend._curve    = _cinematicBlendCurve;
+        blend._duration = duration;
         return blend;
     }
 
@@ -183,16 +183,16 @@ namespace sw
             }
             // 다른 카메라에서 넘어오면 그 화면에서 이 프리셋의 블렌드로 섞는다. 같은 카메라면 디렉터가 이미 지금 화면에서 섞는다. 컷이 블렌드 시간을 정했으면 그쪽이 이긴다(아래).
             const bool bCutFromOther = bActivated && bFromOtherCamera;
-            if ( bCutFromOther && signal._blendSeconds <= Duration::zero() )
+            if ( bCutFromOther && signal._blend <= Duration::zero() )
                 pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pPreviousCamera ), pDirector->getCatalog().getBlend( hashed_string{}, presetID ) );
         }
         // 컷 항목의 섞임(`SequenceTrackItem::_easeInFrames` · 곡선) — 앞 컷 화면에서 섞어 들어온다(언리얼 Camera Cut 섹션의 Ease In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊는다.
         const bool bCanBlend = pDirector != nullptr && bFromOtherCamera;
-        if ( bCanBlend && signal._blendSeconds > Duration::zero() )
+        if ( bCanBlend && signal._blend > Duration::zero() )
         {
             BlendCurveDef blend{};
-            blend._curve           = signal._blendCurve;
-            blend._durationSeconds = signal._blendSeconds;
+            blend._curve    = signal._blendCurve;
+            blend._duration = signal._blend;
             pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pPreviousCamera ), blend );
         }
         _currentCutCamera = pTarget->getHandle();
@@ -212,14 +212,14 @@ namespace sw
         // 연출 동안 세이브를 막는다(언리얼 · 유니티 게임도 컷신 중 세이브를 받지 않는다). 게임 인스턴스가 없는 씬(에디터 미리보기)에는 막을 세이브가 없다.
         if ( SaveLock* const pSaveLock = game::findSubsystem<SaveLock>() )
             _saveBlock = pSaveLock->block( "cinematic" );
-        if ( signal._blendSeconds <= Duration::zero() )
+        if ( signal._blend <= Duration::zero() )
             return;
         // 게임 카메라 화면에서 첫 컷으로 섞어 들어간다(언리얼 시퀀스 Blend In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊어 바꾼다.
         const CameraComponent*   pGameCamera          = findGameCamera();
         CameraDirectorComponent* pDirector            = findDirector( pTarget );
         const bool               bBlendFromGameCamera = pGameCamera != nullptr && pDirector != nullptr && pGameCamera->getOwner() != pTarget;
         if ( bBlendFromGameCamera )
-            pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pGameCamera ), makeCinematicBlend( signal._blendSeconds ) );
+            pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pGameCamera ), makeCinematicBlend( signal._blend ) );
     }
 
     void CinematicCameraComponent::endCinematic( const SequenceCameraSignal& signal )
@@ -230,7 +230,7 @@ namespace sw
         const CameraComponent*   pCutCamera = pLastCut != nullptr ? pLastCut->getComponent<CameraComponent>() : nullptr;
         _currentCutCamera                   = GameObjectHandle{};
         _saveBlock.reset();
-        if ( signal._blendSeconds <= Duration::zero() || pCutCamera == nullptr )
+        if ( signal._blend <= Duration::zero() || pCutCamera == nullptr )
             return;
         // 마지막 컷 화면에서 게임 카메라로 섞어 나온다(언리얼 시퀀스 Blend Out). 게임 카메라를 움직이는 쪽(디렉터 · 카메라 매니저)이 섞는다.
         CameraComponent* pGameCamera = findGameCamera();
@@ -238,7 +238,7 @@ namespace sw
         if ( pGameObject == nullptr || pGameObject == pLastCut )
             return;
         const CameraPose         from      = CameraPose::makePoseFromCamera( *pCutCamera );
-        const BlendCurveDef      blend     = makeCinematicBlend( signal._blendSeconds );
+        const BlendCurveDef      blend     = makeCinematicBlend( signal._blend );
         CameraDirectorComponent* pDirector = findDirector( pGameObject );
         if ( pDirector != nullptr )
         {
@@ -273,7 +273,7 @@ namespace sw
             return;
         CameraImpulseDef impulse;
         impulse._amplitude                 = signal._item._amplitude;
-        impulse._durationSeconds           = signal._durationSeconds;
+        impulse._duration                  = signal._duration;
         impulse._frequency                 = _shakeFrequency;
         const CameraComponent*   pCamera   = pTarget->getComponent<CameraComponent>();
         const float3             origin    = pCamera != nullptr ? pCamera->getWorldPosition() : float3{};

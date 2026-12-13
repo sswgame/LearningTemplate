@@ -41,7 +41,7 @@ namespace sw
     {
         for ( int32 tierIndex = 1; tierIndex < kVehicleMiniTurboTierCount; ++tierIndex )
         {
-            if ( _drift._arrMiniTurboTimeSeconds[tierIndex] < _drift._arrMiniTurboTimeSeconds[tierIndex - 1] )
+            if ( _drift._arrMiniTurboTime[tierIndex] < _drift._arrMiniTurboTime[tierIndex - 1] )
                 context.addError( "KinematicVehicle.TierTimeOrder", "mini-turbo tier times must not go down (tier %# < tier %#)", tierIndex + 1, tierIndex );
         }
         if ( _hover._bEnabled && _rail._bEnabled )
@@ -136,7 +136,7 @@ namespace sw
         if ( bNitroPressed && _settings._boost._bEnabled )
         {
             --_nitroCount;
-            startBoost( _settings._boost._nitroBoostTimeSeconds, 0 );
+            startBoost( _settings._boost._nitroBoostTime, 0 );
             forwardSpeed = getForwardSpeed();
         }
 
@@ -292,7 +292,7 @@ namespace sw
         int32 tier = 0;
         for ( int32 tierIndex = 0; tierIndex < kVehicleMiniTurboTierCount; ++tierIndex )
         {
-            if ( _driftCharge >= _settings._drift._arrMiniTurboTimeSeconds[tierIndex].toSecondsFloat32() )
+            if ( _driftCharge >= _settings._drift._arrMiniTurboTime[tierIndex].toSecondsFloat32() )
                 tier = tierIndex + 1;
         }
         return tier;
@@ -407,7 +407,7 @@ namespace sw
         if ( tier > 0 )
         {
             pushEvent( KinematicVehicleEvent::Kind::MiniTurbo, tier );
-            startBoost( _settings._drift._arrMiniTurboBoostSeconds[tier - 1], tier );
+            startBoost( _settings._drift._arrMiniTurboBoost[tier - 1], tier );
         }
     }
 

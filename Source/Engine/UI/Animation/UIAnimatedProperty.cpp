@@ -242,8 +242,8 @@ namespace sw
     float32 evaluateUICurve( BlendCurve curve, float32 normalizedTime )
     {
         BlendCurveDef curveDef{};
-        curveDef._curve           = curve;
-        curveDef._durationSeconds = Duration::fromSeconds( 1 );
+        curveDef._curve    = curve;
+        curveDef._duration = Duration::fromSeconds( 1 );
         return curveDef.evaluateWeight( normalizedTime );
     }
 } // namespace sw

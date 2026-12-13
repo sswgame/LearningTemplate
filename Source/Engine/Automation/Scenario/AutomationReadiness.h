@@ -102,7 +102,7 @@ namespace sw
 
     /**
      * @class AutomationWallStallClock
-     * @brief `AutomationStallClock` 의 벽시계판입니다 — 벽시계 감시 값(`SW_AUTOMATION_WALL_WATCH`)의 활동 수가 그대로인 초를 셉니다(정지 시한 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 와 견준다).
+     * @brief `AutomationStallClock` 의 벽시계판입니다 — 벽시계 감시 값(`SW_AUTOMATION_WALL_WATCH`)의 활동 수가 그대로인 초를 셉니다(정지 시한 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다).
      * @details 바깥 일은 프레임이 실시간보다 빨리 돌아 횟수로 셀 수 없다(1400 프레임이 1 초였다). 감시 값 이름은 등록의 정적 글이라 포인터로 견준다.
      */
     class AutomationWallStallClock

@@ -21,8 +21,8 @@ namespace
                                        "<node id=\"3\" name=\"Wave\"><pose_node type=\"BlendPoses\" weight=\"WaveWeight\"><inputs><item>Idle</item><item>Hello</item></inputs></pose_node></node>"
                                        "</nodes>"
                                        "<links>"
-                                       "<link id=\"1\" from=\"1\" to=\"2\" blendSeconds=\"0.2\"><condition param=\"Speed\" op=\"GreaterEqual\" value=\"0.5\"/></link>"
-                                       "<link id=\"2\" from=\"2\" to=\"1\" blend_mode=\"Inertialization\" halfLifeSeconds=\"0.1\"><trigger param=\"Hit\"/></link>"
+                                       "<link id=\"1\" from=\"1\" to=\"2\" blend=\"0.2\"><condition param=\"Speed\" op=\"GreaterEqual\" value=\"0.5\"/></link>"
+                                       "<link id=\"2\" from=\"2\" to=\"1\" blend_mode=\"Inertialization\" halfLife=\"0.1\"><trigger param=\"Hit\"/></link>"
                                        "</links>"
                                        "<bone_masks><bone_mask name=\"Upper\"><roots><entry bone=\"spine\" weight=\"1\"/></roots></bone_mask></bone_masks>"
                                        "<layers><layer name=\"Aim\" clip=\"AimPose\" mask=\"Upper\" weight=\"0.5\" blend=\"Additive\" loopMode=\"Once\" weight_param=\"AimWeight\"/></layers>"
@@ -33,7 +33,7 @@ namespace
     constexpr sw::string_view kBaseGraph = "<AnimationGraphAsset entry=\"Idle\">"
                                            "<parameters><parameter name=\"Speed\" kind=\"Float\"/></parameters>"
                                            "<nodes><node id=\"1\" name=\"Idle\" loopMode=\"Loop\"/><node id=\"2\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes>"
-                                           "<links><link id=\"1\" from=\"1\" to=\"2\" blendSeconds=\"0.2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links>"
+                                           "<links><link id=\"1\" from=\"1\" to=\"2\" blend=\"0.2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links>"
                                            "<layers><layer name=\"Breath\" clip=\"Breathe\" weight=\"0.5\" blend=\"Additive\"/><layer name=\"Upper\" slot=\"UpperBody\" weight=\"1\" blend=\"Override\"/></layers>"
                                            "</AnimationGraphAsset>";
 
@@ -70,7 +70,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
     SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::GreaterEqual );
     SW_EXPECT_TRUE( graph._listLink[1]._condition == sw::AnimationConditionKind::Trigger );
     SW_EXPECT_TRUE( graph._listLink[1]._parameter == sw::hashed_string( "Hit" ) );
-    SW_EXPECT_FALSE( graph._listLink[1]._blendSeconds.has_value() ); // 적지 않음 — 플레이어 기본값
+    SW_EXPECT_FALSE( graph._listLink[1]._blend.has_value() ); // 적지 않음 — 플레이어 기본값
     SW_EXPECT_TRUE( graph._listLink[1]._blendMode == sw::AnimationBlendMode::Inertialization );
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
     SW_EXPECT_TRUE( graph._listLayer[0]._blend == sw::AnimationLayerBlend::Additive );
@@ -96,11 +96,11 @@ SW_TEST_CASE( AnimationGraphAssetTest, WriteReadRoundTrips )
     SW_EXPECT_TRUE( written.find( "<AnimationGraphAsset entry=\"Idle\">" ) != sw::string::npos );
 
     // 적은 0(바로 바꾼다)은 칸의 기본값이어도 쓴다. 빼면 다시 읽을 때 플레이어 기본값이 된다.
-    graph._listLink[0]._blendSeconds = sw::Duration::zero();
+    graph._listLink[0]._blend = sw::Duration::zero();
     sw::AnimationGraphAsset instant;
     SW_REQUIRE_TRUE( instant.loadFromDetachedText( graph.toXML() ) );
-    SW_EXPECT_TRUE( instant._listLink[0]._blendSeconds == sw::Duration::zero() );
-    SW_EXPECT_FALSE( instant._listLink[1]._blendSeconds.has_value() );
+    SW_EXPECT_TRUE( instant._listLink[0]._blend == sw::Duration::zero() );
+    SW_EXPECT_FALSE( instant._listLink[1]._blend.has_value() );
 }
 
 /**
@@ -163,17 +163,17 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain,
                                                          "<parameters><parameter name=\"Pace\" kind=\"Float\"/></parameters>"
                                                          "<nodes><node name=\"Move\"><blend_space x=\"Pace\" min_x=\"0\" max_x=\"2\"><samples><sample clip=\"Run\" x=\"2\"/></samples></blend_space></node><node id=\"3\" name=\"Dance\"/></nodes>"
-                                                         "<links><link id=\"1\" blendSeconds=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
+                                                         "<links><link id=\"1\" blend=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
-    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode ); // 루트 entry 도 물려받음
+    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode );                                          // 루트 entry 도 물려받음
     SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
     SW_EXPECT_EQUAL( uint32{ 2 }, graph._listNode[1]._id );                                             // 이름으로 짚었으니 id 는 물려받음
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
     SW_REQUIRE_EQUAL( uint32{ 1 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLink.size() );
-    SW_EXPECT_TRUE( graph._listLink[0]._blendSeconds == sw::Duration::fromMilliseconds( 400 ) );
+    SW_EXPECT_TRUE( graph._listLink[0]._blend == sw::Duration::fromMilliseconds( 400 ) );
     SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::Greater ); // 조건은 물려받음
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
     SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "UpperBody" ) );
@@ -245,7 +245,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
 {
     const sw::test::ScopedScratchDomain domain;
     sw::AnimationGraphAsset             graph;
-    SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\" blendSeconds=\"0.4\"/></links>" ) );
+    SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\" blend=\"0.4\"/></links>" ) );
 
     const sw::AbsolutePath               childPath = domain.makeDiskPath( "child.animgraph.xml" );
     const sw::optional<sw::AbsolutePath> absPath   = sw::AbsolutePath::tryMake( childPath.str() );
@@ -260,7 +260,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     SW_REQUIRE_TRUE( reread.loadFromDiskFile( childPath ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
 
-    graph._listLink[0]._blendSeconds = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
+    graph._listLink[0]._blend = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
     SW_EXPECT_LOG( "AssetSave.DeltaNotSaved" );
     SW_EXPECT_FALSE( graph.saveToFile( *absPath ) ); // 부모 없는 한 벌로 끊지 않는다
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ).has_value() );

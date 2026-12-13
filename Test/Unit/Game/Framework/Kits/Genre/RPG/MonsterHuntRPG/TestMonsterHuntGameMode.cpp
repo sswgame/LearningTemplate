@@ -27,7 +27,7 @@ namespace
     // 괴물 HP 90: 표식 15 → 75, 오일 공격 20 × 1.5 = 30 두 번 → 15, 세 번째에 쓰러진다. 괴물은 제자리(속도 0)에서 2 초마다 친다.
     constexpr const utf8* kHuntCatalogXML = R"(<MonsterHuntCatalog>
   <Alchemy maxToxicity="100" toxicityDecay="0" alcohol="spirit"/>
-  <Combat stamina="100" regen="0" delaySeconds="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1"/>
+  <Combat stamina="100" regen="0" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1"/>
   <Monster id="howler" category="Beast" elements="Beast" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1"><Weakness kind="Oil" id="beast_oil" knowledge="1"/></Monster>
   <Sign id="gust" element="Gust" cost="30" power="15" altSkill="twin" altCost="40" altPowerScale="2"/>
   <SlotGroup level="1" slots="1"/>
@@ -48,7 +48,7 @@ namespace
 
     constexpr const utf8* kHuntItemXML = R"(<ItemCatalog>
   <Item id="beast_oil"><MonsterHuntAlchemy kind="Oil" element="BeastOil" hits="6" charges="1"/></Item>
-  <Item id="tonic"><MonsterHuntAlchemy kind="Potion" toxicity="20" durationSeconds="10" charges="1"/></Item>
+  <Item id="tonic"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="10" charges="1"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kHuntSkillTreeXML = R"(<SkillTreeCatalog><Tree id="hunter">
@@ -92,15 +92,15 @@ namespace
                 return false;
             const bool bCatalogsLoaded = _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) && _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) &&
                                          FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value();
-            const bool bCatalogsBound  = bCatalogsLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
+            const bool bCatalogsBound = bCatalogsLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
             if ( bCatalogsBound == false )
                 return false;
             if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> attributes;
             attributes.appendFormat( "_contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
-                                     "_startPosition=\"0,0\" _spawnPosition=\"1,0\" _playerMaxHP=\"40\" _fastDamage=\"20\" _attackReach=\"2\" _signReach=\"5\" _attackCooldownSeconds=\"0.25\" "
-                                     "_dodgeSeconds=\"0.5\" _monsterMaxHP=\"90\" _monsterDamage=\"15\" _monsterReach=\"1.5\" _monsterSpeed=\"0\" _monsterAttackSeconds=\"2\" "
+                                     "_startPosition=\"0,0\" _spawnPosition=\"1,0\" _playerMaxHP=\"40\" _fastDamage=\"20\" _attackReach=\"2\" _signReach=\"5\" _attackCooldownDuration=\"0.25\" "
+                                     "_dodgeDuration=\"0.5\" _monsterMaxHP=\"90\" _monsterDamage=\"15\" _monsterReach=\"1.5\" _monsterSpeed=\"0\" _monsterAttackInterval=\"2\" "
                                      "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"",
                                      test::ScopedScratchDomain::makeID( "marsh/oils.elementchart.xml" ).str(), test::ScopedScratchDomain::makeID( "marsh/hunter.skilltrees.xml" ).str() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();

@@ -88,7 +88,7 @@ namespace sw
     void RigidBodyReactionResolver::removeExpiredImpacts( float64 now )
     {
         // 사건 차례에 맡기지 않는다. 튀는 공처럼 억제 시간 안에 떨어진 짝은 End 를 지나도 남고, 다시 닿지 않으면 그대로 쌓인다.
-        const float64 interval = _config._repeatIntervalSeconds.toSeconds();
+        const float64 interval = _config._repeatInterval.toSeconds();
         for ( auto it = _mapLastImpact.begin(); it != _mapLastImpact.end(); )
         {
             if ( now - it->second >= interval )
@@ -153,7 +153,7 @@ namespace sw
                 if ( impulse < _config._impactMinImpulse )
                     break;
                 const auto lastFound = _mapLastImpact.find( pair );
-                if ( lastFound != _mapLastImpact.end() && now - lastFound->second < _config._repeatIntervalSeconds.toSeconds() )
+                if ( lastFound != _mapLastImpact.end() && now - lastFound->second < _config._repeatInterval.toSeconds() )
                     break; // 같은 짝이 튀며 다시 닿았다 — 억제 시간 안의 충돌은 내지 않는다
                 bool                            bSideB    = false;
                 const SurfaceReactionDef* const pReaction = findReaction( table, surfaceA, surfaceB, SurfaceEvent::Impact, bSideB );
@@ -328,7 +328,7 @@ namespace sw
                 if ( found == _mapVoice.end() )
                     break;
                 if ( pSound != nullptr )
-                    pSound->releaseHeldEmitter( found->second._emitter, found->second._playing, _pResolver->getConfig()._loopFadeSeconds );
+                    pSound->releaseHeldEmitter( found->second._emitter, found->second._playing, _pResolver->getConfig()._loopFade );
                 _mapVoice.erase( found );
                 break;
             }

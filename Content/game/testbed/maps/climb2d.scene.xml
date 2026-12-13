@@ -64,7 +64,7 @@
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
-					<CharacterMovement2DComponent _localID="14858895745779343957" _jumpButton="Jump" _walkSpeed="4" _acceleration="40" _deceleration="50" _jumpSpeed="7" _climbReleaseSeconds="0.3" />
+					<CharacterMovement2DComponent _localID="14858895745779343957" _jumpButton="Jump" _walkSpeed="4" _acceleration="40" _deceleration="50" _jumpSpeed="7" _climbRelease="0.3" />
 				</_listComponent>
 			</GameObject>
 		</entity>

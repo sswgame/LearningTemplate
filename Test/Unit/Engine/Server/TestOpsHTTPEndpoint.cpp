@@ -101,10 +101,10 @@ namespace
             StreamTransportDesc settings;
             settings._ioThreadCount = 0;
             OpsHTTPEndpointDesc opsSettings;
-            opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
-            opsSettings._requestTimeoutMs = kRequestTimeout;
-            const bool bEndpoint          = _endpoint.initialize( std::move( _serverTransport ), settings, opsSettings, _metrics, &_health );
-            const bool bClient            = _clientTransport->initialize( &_probe, settings );
+            opsSettings._bindAddress    = NetAddress::makeLoopback( 0 );
+            opsSettings._requestTimeout = kRequestTimeout;
+            const bool bEndpoint        = _endpoint.initialize( std::move( _serverTransport ), settings, opsSettings, _metrics, &_health );
+            const bool bClient          = _clientTransport->initialize( &_probe, settings );
             if ( bEndpoint == false || bClient == false )
                 return false;
             (void)_clientTransport->connect( NetAddress::makeLoopback( _endpoint.getListenPort() ) );
@@ -275,8 +275,8 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     OpsHTTPProbe          probe;
     OpsHTTPEndpointDesc   opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만
-    opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
-    opsSettings._requestTimeoutMs = OpsLoopbackFixture::kRequestTimeout;
+    opsSettings._bindAddress    = NetAddress::makeLoopback( 0 );
+    opsSettings._requestTimeout = OpsLoopbackFixture::kRequestTimeout;
     StreamTransportDesc transportSettings;
     transportSettings._maxConnections = 8;
     health.markTick( MonotonicClock::now() );

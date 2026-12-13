@@ -54,10 +54,10 @@ namespace sw
         GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
         if ( pOwner == nullptr || _bExploded )
             return;
-        if ( _fuseTimeSeconds > Duration::zero() )
+        if ( _fuseTime > Duration::zero() )
         {
             if ( _fuseStepsLeft < 0 )
-                _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTimeSeconds, 1 );
+                _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTime, 1 );
             if ( --_fuseStepsLeft <= 0 )
             {
                 explode( *pOwner );

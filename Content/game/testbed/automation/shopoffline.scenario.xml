@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.testbed.shopoffline" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/inventorydemo.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Demo.Gold" target="InventoryDemo" equals="100"/>
 	<DevCommand line="exec InventoryDemo openShop"/>
@@ -87,14 +87,14 @@
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save empty/shopoffline"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<LoadScene path="guid:5e4824070a8d6dfc5280c9330cd91a9b" timeoutFrames="600"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Demo.Gold" target="InventoryDemo" equals="100"/> <!-- 새 판 — 불러오기가 정말 되돌리는지 가린다 -->
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load empty/shopoffline"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Demo.Gold" target="InventoryDemo" equals="50"/>
 	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="6"/>

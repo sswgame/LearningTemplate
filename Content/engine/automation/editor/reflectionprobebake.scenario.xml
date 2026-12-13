@@ -17,7 +17,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="editor lighting.bakeReflectionProbes"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ReflectionProbeBakeCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Editor.ReflectionProbeBakeCount" equals="1" timeout="10"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.ReflectionProbeBakeRunning" equals="0"/>
 	<Expect watch="Editor.BakedReflectionProbeCount" equals="0"/>

@@ -34,10 +34,10 @@ namespace sw
     /** @brief 판 설정입니다. 0 은 "없음" 입니다. */
     struct MatchRules
     {
-        Duration _warmupSeconds{};
-        Duration _timeLimitSeconds{};
-        Duration _respawnDelaySeconds{ Duration::fromSeconds( 5 ) };
-        Duration _assistWindowSeconds{ Duration::fromSeconds( 10 ) }; ///< 죽기 전 이 시간 안에 피해를 준 다른 사람이 도움을 준 것으로 본다
+        Duration _warmup{};
+        Duration _timeLimit{};
+        Duration _respawnDelay{ Duration::fromSeconds( 5 ) };
+        Duration _assistWindow{ Duration::fromSeconds( 10 ) }; ///< 죽기 전 이 시간 안에 피해를 준 다른 사람이 도움을 준 것으로 본다
         int32    _scoreLimit{ 0 };
         int32    _scorePerKill{ 1 };
         uint8    _bRespawn{ SW_TRUE };

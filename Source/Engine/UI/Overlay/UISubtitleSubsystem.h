@@ -37,7 +37,7 @@ namespace sw
     {
         string         _speaker{};                 ///< 화자 이름입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다, 비면 이름 줄을 접습니다).
         string         _text{};                    ///< 줄의 글입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다).
-        Duration       _durationSeconds{};         ///< 보이는 시간
+        Duration       _duration{};                ///< 보이는 시간
         RealCountdown  _remaining{};               ///< 남은 시간입니다(보이기 시작한 뒤부터 줄어듭니다).
         SoundPlayingID _voicePlayingID{};          ///< 이 줄을 낸 음성의 재생 id 입니다. 비었으면 음성이 없는 줄입니다.
         uint32         _id{ 0 };                   ///< `post` 가 돌려준 번호

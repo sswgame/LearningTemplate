@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.photomode" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/photomode.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<Store watch="Object.X" target="Runner" as="runnerStart"/>
 	<WaitUntil watch="Object.X" target="Runner" differsFrom="runnerStart" timeoutFrames="10"/> <!-- 게임이 흐른다 -->

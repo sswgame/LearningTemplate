@@ -25,14 +25,14 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Editor.ReferenceCount" equals="1" timeoutFrames="60"/>
 	<DevCommand line="content.open scratch/assetmove"/>
 	<EditorWaitStable/>
 	<!-- ① 폴더째 옮기기 -->
 	<EditorDrag mark="contentBrowser.asset.pack" toMark="contentBrowser.asset.target"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="assetmove/confirm.png"/>
 	<EditorClick mark="contentBrowser.move.confirm" state="Down"/>
@@ -41,7 +41,7 @@
 	<EditorWaitStable/>
 	<ExpectLog id="Asset.MovedSet" contains="Moved 2 asset(s)" count="1"/>
 	<ExpectLog id="Asset.MovedSet" contains="fixed 0 referencing file(s)" count="1"/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<Variable name="gv_editorWatchAsset" value="scratch/assetmove/target/pack/probe.material"/>
 	<WaitUntil watch="Editor.ReferenceCount" equals="1" timeoutFrames="60"/>
 	<Variable name="gv_editorWatchAsset" value="scratch/assetmove/target/pack/detail/probe_detail.material"/>
@@ -50,7 +50,7 @@
 	<EditorWaitStable/>
 	<EditorDrag mark="contentBrowser.asset.refuse" toMark="contentBrowser.asset.target"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="assetmove/refused.png"/>
 	<EditorClick mark="contentBrowser.move.cancel" state="Down"/>
@@ -81,7 +81,7 @@
 	<EditorKey key="Enter"/>
 	<WaitUntil watch="Editor.MaterialModifiedPropertyCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<DevCommand line="asset.moveScratch scratch/assetmove/target/keep.material scratch/assetmove/target/kept.material"/>
 	<ExpectLog id="Asset.Moved" contains="kept.material" count="1"/>
 	<Variable name="gv_editorWatchAsset" value="scratch/assetmove/target/kept.material"/>
@@ -108,12 +108,12 @@
 	<DevCommand line="component.add PointLightComponent"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.SceneDirty" equals="1" timeoutFrames="60"/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<DevCommand line="asset.moveScratch scratch/assetmove/target/pack/probe.material scratch/assetmove/target/pack/probe_moved.material"/>
 	<ExpectLog id="Asset.Moved" contains="probe_moved.material" count="1"/>
 	<Expect watch="Editor.SceneDirty" equals="1"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<DevCommand line="asset.moveScratch scratch/assetmove/assetmove.scene.xml scratch/assetmove/renamed.scene.xml"/>
 	<ExpectLog id="Asset.Moved" contains="renamed.scene.xml" count="1"/>
 	<Expect watch="Editor.SceneDirty" equals="1"/>
@@ -128,7 +128,7 @@
 	<DevCommand line="play"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="600"/>
-	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
 	<DevCommand line="asset.expectScratchMoveRefused scratch/assetmove/target/kept.material scratch/assetmove/target/kept_again.material playing"/>
 	<EditorWaitStable/>
 	<DevCommand line="stop"/>

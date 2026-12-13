@@ -52,7 +52,7 @@ namespace sw
 namespace sw
 {
     ShooterAvatarComponent::ShooterAvatarComponent()
-        : _hitPauseSeconds{ Duration::fromMilliseconds( 450 ) }
+        : _hitPause{ Duration::fromMilliseconds( 450 ) }
         , _locomotion{ Duration::fromSeconds( 0.25 ) }
         , _mapClipFootSpeed{}
         , _aimWeight{ 0.0f }
@@ -248,7 +248,7 @@ namespace sw
             _lastHitReaction = pose._hitReactionCount;
             if ( bAlive )
             {
-                _hitTimer.start( _hitPauseSeconds );
+                _hitTimer.start( _hitPause );
                 pAnimator->getParameters().fire( ShooterAnimationParameter::kHit );
             }
         }

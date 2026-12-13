@@ -36,13 +36,13 @@ namespace sw
         REFLECT_BODY();
         /** @brief 파티 레코드의 수명(밀리초)입니다. 바뀔 때마다 연장합니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
-        Duration _partyTTLMs{};
+        Duration _partyTTL{};
         /** @brief 로비 레코드의 수명(밀리초)입니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
-        Duration _lobbyTTLMs{};
+        Duration _lobbyTTL{};
         /** @brief 파티 초대의 수명(밀리초)입니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
-        Duration _inviteTTLMs{};
+        Duration _inviteTTL{};
     };
 } // namespace sw
 

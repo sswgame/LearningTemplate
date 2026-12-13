@@ -333,7 +333,7 @@ namespace sw
 
     SW_AUTOMATION_WATCH( devToolsReloadAssetCount, "DevTools.ReloadAssetCount", "Asset paths whose reload result the reload tracker holds (reload.status)",
                          &HotReloadTrackerSubsystemInternal::readAssetCount, Simulation );
-    // 결과 수 · 낡은 수는 바깥 일(파일 감시 · 빌드 프로세스 · 셰이더 컴파일러)을 따른다 — 벽시계 감시 값이라 `<WaitUntil … timeoutWallSeconds>` 로 기다린다. 활동 수는 없다(결과 하나가 곧 끝이다).
+    // 결과 수 · 낡은 수는 바깥 일(파일 감시 · 빌드 프로세스 · 셰이더 컴파일러)을 따른다 — 벽시계 감시 값이라 `<WaitUntil … timeoutWall>` 로 기다린다. 활동 수는 없다(결과 하나가 곧 끝이다).
     SW_AUTOMATION_WALL_WATCH( reloadStaleCount, "Reload.StaleCount", "Paths whose last config / asset / shader / module reload failed (they run on the previous values)",
                               &HotReloadTrackerSubsystemInternal::readStaleCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( reloadFailedCount, "Reload.FailedCount", "Reload failures recorded in this run (config, asset, shader and module together)", &HotReloadTrackerSubsystemInternal::readFailedCount, nullptr, Simulation );

@@ -8,13 +8,13 @@
         { "_action": "login", "_mode": "guest" },
         { "_action": "repeat", "_count": 200, "_listStep": [
             { "_action": "social_friend_random" },
-            { "_action": "wait", "_minMs": 20, "_maxMs": 60 }
+            { "_action": "wait", "_minWait": 20, "_maxWait": 60 }
         ] },
         { "_action": "repeat", "_count": 30, "_listStep": [
             { "_action": "social_presence", "_status": "online", "_activity": "lobby" },
-            { "_action": "wait", "_minMs": 2000, "_maxMs": 4000 },
+            { "_action": "wait", "_minWait": 2000, "_maxWait": 4000 },
             { "_action": "social_presence", "_status": "online", "_activity": "match" },
-            { "_action": "wait", "_minMs": 2000, "_maxMs": 4000 }
+            { "_action": "wait", "_minWait": 2000, "_maxWait": 4000 }
         ] },
         { "_action": "logout" }
     ]

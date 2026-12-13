@@ -32,7 +32,7 @@
 			<GameObject _schemaVersion="0" _name="Lead" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" />
-					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:4acc784c4115bb691da73754fcd0a89c" _animationSetPath="guid:5cdc50168836caff61298efe87d056fc" _initialState="Idle" _playRate="1" _blendSeconds="0.2" _bExtractRootMotion="false" _bPlayOnBegin="true" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:4acc784c4115bb691da73754fcd0a89c" _animationSetPath="guid:5cdc50168836caff61298efe87d056fc" _initialState="Idle" _playRate="1" _blend="0.2" _bExtractRootMotion="false" _bPlayOnBegin="true" />
 					<PairedAnimationComponent _localID="4756347524451515510" _pairedAnimationPath="guid:15953126deba7fcfd6bdd3f98fa38785" _role="Lead" _bStartOnPlay="true" />
 				</_listComponent>
 			</GameObject>
@@ -41,7 +41,7 @@
 			<GameObject _schemaVersion="0" _name="Partner" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0.8,0,2.6" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" />
-					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:4acc784c4115bb691da73754fcd0a89c" _animationSetPath="guid:5cdc50168836caff61298efe87d056fc" _initialState="Idle" _playRate="1" _blendSeconds="0.2" _bExtractRootMotion="true" _bPlayOnBegin="true" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:4acc784c4115bb691da73754fcd0a89c" _animationSetPath="guid:5cdc50168836caff61298efe87d056fc" _initialState="Idle" _playRate="1" _blend="0.2" _bExtractRootMotion="true" _bPlayOnBegin="true" />
 					<PairedAnimationComponent _localID="4756347524451515510" _pairedAnimationPath="guid:15953126deba7fcfd6bdd3f98fa38785" _role="Partner" _bStartOnPlay="false" />
 					<MotionWarpingComponent _localID="6388732832709467081" />
 					<LocomotionWarpingComponent _localID="6418306591196946006" _bStrideWarping="true" _speedCurve="Speed" _minPlayRate="0.5" _maxPlayRate="2" _bOrientationWarping="false" _maxOrientationAngle="45.836624">

@@ -359,7 +359,7 @@ namespace sw::editor
                 const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>();
                 if ( pTimed != nullptr )
                 {
-                    ImGui::TextDisabled( "%.2f s", pTimed->_durationSeconds.toSeconds() );
+                    ImGui::TextDisabled( "%.2f s", pTimed->_duration.toSeconds() );
                 }
                 else
                 {

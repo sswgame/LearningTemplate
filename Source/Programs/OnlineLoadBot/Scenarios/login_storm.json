@@ -8,7 +8,7 @@
         { "_action": "login", "_mode": "password" },
         { "_action": "directory_status" },
         { "_action": "liveops_state" },
-        { "_action": "wait", "_minMs": 30000, "_maxMs": 30000 },
+        { "_action": "wait", "_minWait": 30000, "_maxWait": 30000 },
         { "_action": "logout" }
     ]
 }

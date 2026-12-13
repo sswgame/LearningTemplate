@@ -105,7 +105,7 @@ namespace sw
 
         const hashed_string            currentName = _playback._segment.has_value() ? _playback._pDesc->_listSegment[static_cast<size_t>( *_playback._segment )]._name : hashed_string{};
         const AudioMusicTransitionDef* pRule       = _playback._pDesc->findTransition( currentName, segment );
-        const Duration                 fadeIn      = pRule != nullptr ? pRule->_fadeInSeconds : Duration::zero();
+        const Duration                 fadeIn      = pRule != nullptr ? pRule->_fadeIn : Duration::zero();
 
         // 이미 전환을 기다리는 중이면 목적지만 바꾼다. 경계와 이전 구간의 페이드는 그대로다.
         if ( _playback._pendingSegment.has_value() )
@@ -124,7 +124,7 @@ namespace sw
         const AudioMusicSync sync     = bAtSegmentEnd ? AudioMusicSync::SegmentEnd : ( pRule != nullptr ? pRule->_sync : _playback._pDesc->_defaultSync );
         const uint64         boundary = computeSyncFrame( now, sync );
         const uint32         delay    = static_cast<uint32>( boundary - now );
-        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( pRule->_fadeOutSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
+        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( pRule->_fadeOut.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
 
         // 옛 구간은 경계에서(샘플 단위) 빠지기 시작한다.
         if ( _playback._segment.has_value() ) // 구간이 끝나 멈춘 음악은 뺄 옛 구간이 없다
@@ -152,15 +152,15 @@ namespace sw
         for ( size_t layerIndex = 0; layerIndex < segment._listLayer.size(); ++layerIndex )
         {
             AudioMusicVoiceRequest request;
-            request._clipPath      = segment._listLayer[layerIndex]._path.key();
-            request._bus           = bus;
-            request._playingID     = _playback._playingID;
-            request._startFrame    = startFrame;
-            request._segment       = segmentIndex;
-            request._layer         = static_cast<int32>( layerIndex );
-            request._gain          = computeLayerGain( voices, segmentIndex, static_cast<int32>( layerIndex ) );
-            request._fadeInSeconds = fadeInSeconds;
-            request._loopMode      = segment._loopMode;
+            request._clipPath   = segment._listLayer[layerIndex]._path.key();
+            request._bus        = bus;
+            request._playingID  = _playback._playingID;
+            request._startFrame = startFrame;
+            request._segment    = segmentIndex;
+            request._layer      = static_cast<int32>( layerIndex );
+            request._gain       = computeLayerGain( voices, segmentIndex, static_cast<int32>( layerIndex ) );
+            request._fadeIn     = fadeInSeconds;
+            request._loopMode   = segment._loopMode;
             // 풀이 차 자리를 얻지 못하면 레이어를 빼고 간다 — 오디오 스레드는 로그를 남기지 않고, 버린 수는 게시 상태(`AudioEngineStats::_droppedVoiceCount`)로 나간다.
             if ( voices.startMusicVoice( request ) == false )
                 return;
@@ -209,8 +209,8 @@ namespace sw
             }
         }
 
-        // 세로 레이어: 파라미터 곡선의 게인으로 `_layerFadeSeconds` 동안 옮긴다.
-        const float32 fadeSeconds = _playback._pDesc->_layerFadeSeconds.toSecondsFloat32();
+        // 세로 레이어: 파라미터 곡선의 게인으로 `_layerFade` 동안 옮긴다.
+        const float32 fadeSeconds = _playback._pDesc->_layerFade.toSecondsFloat32();
         const float32 maxStep     = fadeSeconds <= 0.0f ? MathUtil::kMaxFloat : AudioBlockView::kBlockSeconds / fadeSeconds;
         voices.stepMusicLayerGains( _playback._playingID, maxStep, *this );
     }

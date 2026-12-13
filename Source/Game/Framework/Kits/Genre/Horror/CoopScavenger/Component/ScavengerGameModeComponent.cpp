@@ -87,11 +87,11 @@ namespace sw
             return false;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();
         GameStateDesc          settings;
-        settings._clock._dayLengthSeconds = day._dayLengthSeconds;
-        settings._clock._startHour        = day._arrivalHour;
-        settings._clock._duskHour         = day._duskHour;
-        settings._pWeatherCatalog         = _pWeatherCatalog;
-        settings._weatherSeed             = _seed;
+        settings._clock._dayLength = day._dayLength;
+        settings._clock._startHour = day._arrivalHour;
+        settings._clock._duskHour  = day._duskHour;
+        settings._pWeatherCatalog  = _pWeatherCatalog;
+        settings._weatherSeed      = _seed;
         if ( GameStateComponent::openOnOwner( *this, settings ) == nullptr )
             return false; // 까닭은 월드 상태가 남겼다
         if ( initializeExpedition() == false )
@@ -306,7 +306,7 @@ namespace sw
             return;
         const bool bStep = command._moveTo.empty() == false && step.isActive() == false;
         if ( bStep && _expedition.movePlayer( player, command._moveTo ) == ScavengerActionResult::Ok )
-            step.start( _stepSeconds.scaledBy( ( _storage.hasItem( _speedItem.key() ) ? _speedItemStepScale : 1.0f ) / pMember->_carry.computeSpeedScale() ) );
+            step.start( _step.scaledBy( ( _storage.hasItem( _speedItem.key() ) ? _speedItemStepScale : 1.0f ) / pMember->_carry.computeSpeedScale() ) );
         if ( command._buyItemID.empty() == false && _expedition.getPhase() == ScavengerPhase::InOrbit )
         {
             const ShopResult bought = _expedition.buyFromTerminal( command._buyItemID, 1 );
@@ -336,7 +336,7 @@ namespace sw
             threat._stepRemaining -= deltaTime;
             if ( threat._stepRemaining > 0.0f )
                 continue;
-            threat._stepRemaining += _threatStepSeconds.toSecondsFloat32();
+            threat._stepRemaining += _threatStep.toSecondsFloat32();
             // 가장 가까운 산 승무원 쪽으로 한 칸 간다. 우주선에는 들지 않고, 실내 위협은 바깥으로, 실외 위협은 실내로 나가지 않는다.
             vector<hashed_string> listArea;
             hashed_string         next{};
@@ -359,7 +359,7 @@ namespace sw
         // 피해는 움직임이 끝난 뒤에 준다 — 모두 죽으면 원정이 떠나 위협 목록의 뜻이 바뀐다.
         for ( const ScavengerThreat& threat : _listThreat )
         {
-            const bool bStepped = threat._stepRemaining > _threatStepSeconds.toSecondsFloat32() - deltaTime;
+            const bool bStepped = threat._stepRemaining > _threatStep.toSecondsFloat32() - deltaTime;
             for ( int32 player = 0; bStepped && player < _expedition.getCrewCount(); ++player )
             {
                 if ( _expedition.findCrewMember( player )->_areaID == threat._areaID )
@@ -415,8 +415,8 @@ namespace sw
                     ScavengerThreat threat;
                     threat._areaID        = event._bIndoor == SW_TRUE ? listArea.back()._id : ScavengerExpedition::getOutsideAreaID(); // 실내 위협은 가장 나중 방에서 나온다
                     threat._spawnID       = static_cast<uint32>( event._value );
-                    threat._stepRemaining = _threatStepSeconds.toSecondsFloat32();
-                    threat._lifeRemaining = _threatLifeSeconds.toSecondsFloat32();
+                    threat._stepRemaining = _threatStep.toSecondsFloat32();
+                    threat._lifeRemaining = _threatLife.toSecondsFloat32();
                     threat._bIndoor       = event._bIndoor;
                     _listThreat.push_back( threat );
                     break;

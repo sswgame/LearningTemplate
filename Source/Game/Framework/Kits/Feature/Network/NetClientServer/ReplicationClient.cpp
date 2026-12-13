@@ -35,8 +35,8 @@ namespace sw
         _pHost = nullptr;
         if ( ConfigRangeUtil::acceptRanges( settings, "ReplicationClient" ) == false )
             return false;
-        const float32          tickIntervalSeconds = settings._tickIntervalSeconds.toSecondsFloat32();
-        const optional<uint32> stride              = NetClock::computeStride( settings._tickIntervalSeconds );
+        const float32          tickIntervalSeconds = settings._netTickInterval.toSecondsFloat32();
+        const optional<uint32> stride              = NetClock::computeStride( settings._netTickInterval );
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickStep );
@@ -47,9 +47,9 @@ namespace sw
         _pWorldClock = &worldClock;
         _stride      = *stride;
         NetRenderClockDesc clockSettings;
-        clockSettings._stride                    = _stride;
-        clockSettings._interpolationDelaySeconds = settings._interpolationDelaySeconds;
-        clockSettings._sampleIntervalSeconds     = settings._tickIntervalSeconds; // 스냅샷은 그 틱마다 온다
+        clockSettings._stride             = _stride;
+        clockSettings._interpolationDelay = settings._interpolationDelay;
+        clockSettings._sampleInterval     = settings._netTickInterval; // 스냅샷은 그 틱마다 온다
         _renderClock.initialize( clockSettings );
 
         _listSnapshot.initialize( settings._historySize ); // 범위(4 이상)는 위에서 봤다

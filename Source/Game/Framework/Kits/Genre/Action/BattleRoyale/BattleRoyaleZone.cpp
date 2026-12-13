@@ -96,7 +96,7 @@ namespace sw
             const BattleRoyaleZonePhaseDef* pPhase = findPhase();
             if ( _stage == BattleRoyaleZoneStage::Shrinking && pPhase != nullptr )
             {
-                const float32 ratio = pPhase->_shrinkTimeSeconds > Duration::zero() ? _stageRemaining.getProgress( pPhase->_shrinkTimeSeconds ) : 1.0f;
+                const float32 ratio = pPhase->_shrinkTime > Duration::zero() ? _stageRemaining.getProgress( pPhase->_shrinkTime ) : 1.0f;
                 _center             = float2{ MathUtil::lerp( _fromCenter._x, _nextCenter._x, ratio ), MathUtil::lerp( _fromCenter._y, _nextCenter._y, ratio ) };
                 _radius             = MathUtil::lerp( _fromRadius, _nextRadius, ratio );
             }
@@ -105,7 +105,7 @@ namespace sw
             if ( _stage == BattleRoyaleZoneStage::Waiting )
             {
                 _stage = BattleRoyaleZoneStage::Shrinking;
-                _stageRemaining.start( pPhase != nullptr ? pPhase->_shrinkTimeSeconds : Duration::zero() );
+                _stageRemaining.start( pPhase != nullptr ? pPhase->_shrinkTime : Duration::zero() );
                 _fromCenter = _center;
                 _fromRadius = _radius;
                 pushEvent( BattleRoyaleZoneEvent::Kind::ShrinkStarted );
@@ -216,7 +216,7 @@ namespace sw
             }
         }
         _stage = BattleRoyaleZoneStage::Waiting;
-        _stageRemaining.start( phase._waitTimeSeconds );
+        _stageRemaining.start( phase._waitTime );
         pushEvent( BattleRoyaleZoneEvent::Kind::NextZoneRevealed );
     }
 

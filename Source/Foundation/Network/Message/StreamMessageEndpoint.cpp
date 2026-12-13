@@ -77,7 +77,7 @@ namespace sw
         StreamCloseReason       _errorReason{ StreamCloseReason::None }; ///< 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
         StreamOpenOrigin        _origin{ StreamOpenOrigin::Connected };
         atomic<bool>            _bOpenAnnounced{ false };   ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
-        MonotonicNanoseconds    _streamOpenedTime{};        ///< 전송이 연 시각 — 이때부터 `_handshakeTimeoutSeconds` 안에 열림이 알려져야 한다
+        MonotonicNanoseconds    _streamOpenedTime{};        ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
         MonotonicNanoseconds    _pingWindowStart{};         ///< 받은 핑을 세는 1 초 창의 시작(I/O 스레드, 연결 잠금 안)
         int32                   _pingCountInWindow{ 0 };    ///< 이 창에서 답한 핑 수
         atomic<int32>           _outstandingPingCount{ 0 }; ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
@@ -552,10 +552,10 @@ namespace sw
         }
         // 핸드셰이크 시한 — 수락한 뒤 상한 안에 열림(TLS 핸드셰이크 끝)이 알려지지 않은 연결은 닫는다. 위 층은 열림 전의 연결을 볼 수도 끊을 수도 없어서
         // 여기가 막아야 한다(nginx client_header_timeout · 언리얼 Stateless 핸드셰이크 자리, 감사 N-10).
-        if ( _settings->_handshakeTimeoutSeconds > Duration::zero() )
+        if ( _settings->_handshakeTimeout > Duration::zero() )
         {
             const MonotonicNanoseconds     now   = MonotonicClock::now();
-            const Duration                 limit = _settings->_handshakeTimeoutSeconds;
+            const Duration                 limit = _settings->_handshakeTimeout;
             vector<shared_ptr<Connection>> listConnection;
             {
                 ScopedLock<mutex> lock{ _tableMutex };
@@ -575,10 +575,10 @@ namespace sw
             }
         }
         // 핑은 열린 연결마다 간격이 지났을 때 보낸다(전송의 유휴 시한을 넘지 않게 하고 RTT 를 측정한다).
-        if ( _settings->_pingIntervalSeconds > Duration::zero() )
+        if ( _settings->_pingInterval > Duration::zero() )
         {
             const MonotonicNanoseconds now      = MonotonicClock::now();
-            const Duration             interval = _settings->_pingIntervalSeconds;
+            const Duration             interval = _settings->_pingInterval;
             uint8                      arrBody[StreamMessageEndpointInternal::kPingBodySize];
             for ( auto& [packed, lastPingNanoseconds] : _mapLastPingTime )
             {

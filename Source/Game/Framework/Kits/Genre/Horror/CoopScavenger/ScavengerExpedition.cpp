@@ -188,7 +188,7 @@ namespace sw
         if ( bNotUpdatable )
             return;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();
-        _hoursOnMoon += deltaTime * 24.0f / day._dayLengthSeconds.toSecondsFloat32();
+        _hoursOnMoon += deltaTime * 24.0f / day._dayLength.toSecondsFloat32();
         const float32 hour = day._arrivalHour + _hoursOnMoon;
 
         for ( ScavengerCrewMember& member : _listCrew )

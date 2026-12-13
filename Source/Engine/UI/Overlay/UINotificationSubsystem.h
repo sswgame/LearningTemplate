@@ -44,8 +44,8 @@ namespace sw
     struct UINotificationDef
     {
         string             _text{};
-        Duration           _durationSeconds{ Duration::fromSeconds( 4 ) }; ///< 보이는 시간입니다(대기열에서 기다린 시간은 세지 않습니다).
-        int32              _priority{ 0 };                                 ///< 클수록 대기열에서 먼저 나옵니다(같으면 먼저 온 것).
+        Duration           _duration{ Duration::fromSeconds( 4 ) }; ///< 보이는 시간입니다(대기열에서 기다린 시간은 세지 않습니다).
+        int32              _priority{ 0 };                          ///< 클수록 대기열에서 먼저 나옵니다(같으면 먼저 온 것).
         UINotificationKind _kind{ UINotificationKind::Info };
         bool               _bMergeSameText{ true }; ///< 같은 텍스트가 보이거나 기다리는 중이면 새로 쌓지 않고 횟수를 셉니다("×2"). 시간은 다시 측정합니다.
     };
@@ -116,7 +116,7 @@ namespace sw
         {
             UINotificationDef _desc{};
             uint64            _order{ 0 };
-            RealCountdown     _remaining{}; ///< 보이는 남은 시간(보이기 시작할 때 `_desc._durationSeconds` 로 건다)
+            RealCountdown     _remaining{}; ///< 보이는 남은 시간(보이기 시작할 때 `_desc._duration` 로 건다)
             uint32            _count{ 1 };
             WidgetID          _widget{ kInvalidWidgetID };
             bool              _bAnnounced{ false }; ///< 스크린 리더에 읽어 달라고 알렸는지 나타냅니다(보이는 글이 정해진 뒤 한 번).

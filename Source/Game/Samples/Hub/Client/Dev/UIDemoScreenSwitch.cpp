@@ -55,9 +55,9 @@ namespace sw
                 uiSystem.setInputMode( UIInputMode::Navigation );
                 // 알림과 액션 글리프도 함께 보인다(오버레이 레이어, 스크린샷 확인용).
                 UINotificationDef hint{};
-                hint._text            = "[action=UI.Accept] Select";
-                hint._durationSeconds = kHintDuration;
-                hint._kind            = UINotificationKind::Hint;
+                hint._text     = "[action=UI.Accept] Select";
+                hint._duration = kHintDuration;
+                hint._kind     = UINotificationKind::Hint;
                 game::getSubsystem<UINotificationSubsystem>().post( hint );
                 return screen;
             }

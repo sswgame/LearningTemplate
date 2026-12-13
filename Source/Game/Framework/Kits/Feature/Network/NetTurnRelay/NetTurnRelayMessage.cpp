@@ -109,8 +109,8 @@ namespace sw
         _lastGeneration        = 0;
         _totalActionBytes      = 0;
 
-        _finishedRoom  = settings._finishedRoomSeconds;
-        _abandonedRoom = settings._abandonedRoomSeconds;
+        _finishedRoom  = settings._finishedRoom;
+        _abandonedRoom = settings._abandonedRoom;
         _listRoom.clear();
         _listPending.clear();
         _eventBuffer.clear();

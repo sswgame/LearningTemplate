@@ -171,7 +171,7 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.UIPreviewDirty" equals="0" timeoutFrames="300"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Editor.UIPreviewSelectedOpacity" near="0.5" tolerance="0.001" timeoutFrames="60"/>
 	<EditorClick mark="inspector.property.BorderPanel._opacity" mods="ctrl"/>
 	<EditorWaitStable/>
@@ -186,7 +186,7 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.UIPreviewDirty" equals="0" timeoutFrames="300"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Editor.UIPreviewReloadedAfterSave" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Editor.UIPreviewSelectedOpacity" near="1" tolerance="0.001" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close ui_preview"/>

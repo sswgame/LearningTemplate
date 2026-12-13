@@ -13,7 +13,7 @@
 <Scenario name="game.wildwest.wildwest_arrivalskip" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Sequence.InputBlocked" target="ArrivalDirector" equals="0"/>
 	<Expect watch="UI.HUDHidden" equals="0"/>
 

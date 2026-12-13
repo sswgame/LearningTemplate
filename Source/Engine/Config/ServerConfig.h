@@ -65,7 +65,7 @@ namespace sw
          * @details 늦출 링크가 없는 `memory` 드라이버이거나 배포 구성이면서 0 이 아니면 기동을 멈춘다. 언리얼도 망 흉내를 배포에서 뺀다(`DO_ENABLE_NET_TEST`).
          */
         PROPERTY( Min = 0, Max = 10000, Units = ms )
-        Duration _linkDelayMs{};
+        Duration _linkDelay{};
     };
 } // namespace sw
 
@@ -86,25 +86,25 @@ namespace sw
         int32 _maxConnections{ 0 };
         /** @brief 운영 HTTP 연결이 이만큼(초) 말이 없으면 닫습니다(예 10). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
-        Duration _idleTimeoutSeconds{};
+        Duration _idleTimeout{};
         /** @brief 운영 HTTP 요청 하나를 연결부터 머리 끝까지 받는 상한(밀리초)입니다. 넘으면 408 로 닫는다(slowloris, nginx `client_header_timeout` 자리 — 예 5000). */
         PROPERTY( Required, Min = 100, Max = 600000, Units = ms )
-        Duration _requestTimeoutMs{};
+        Duration _requestTimeout{};
         /** @brief 프로세스 지표를 다시 읽는 간격(밀리초)입니다. 운영체제에 묻는 비용이 있고 스크레이퍼도 보통 15 초마다 읽는다(예 1000). */
         PROPERTY( Required, Min = 100, Max = 60000, Units = ms )
-        Duration _processSampleIntervalMs{};
-        /** @brief 느린 틱 덤프(`_slowTickDumpMs`)의 최소 간격(밀리초)입니다. 과부하 서버가 덤프 때문에 더 느려지지 않게 한다(예 10000). */
+        Duration _processSampleInterval{};
+        /** @brief 느린 틱 덤프(`_slowTickDump`)의 최소 간격(밀리초)입니다. 과부하 서버가 덤프 때문에 더 느려지지 않게 한다(예 10000). */
         PROPERTY( Required, Min = 0, Max = 3600000, Units = ms )
-        Duration _minFrameDumpIntervalMs{};
+        Duration _minFrameDumpInterval{};
         /** @brief 틱 사용률 경고(`_tickLoadWarnPercent`)의 최소 간격(밀리초)입니다(예 60000 — 1 분에 한 번). */
         PROPERTY( Required, Min = 1000, Max = 3600000, Units = ms )
-        Duration _loadWarningIntervalMs{};
+        Duration _loadWarningInterval{};
         /** @brief 크래시 문맥 파일 끝에 싣는 최근 틱 수입니다. 문맥 파일 버퍼 8KB 안이어야 한다(한 줄 70 바이트쯤 — 예 40). */
         PROPERTY( Required, Min = 0, Max = 100 )
         int32 _crashTailTicks{ 0 };
         /** @brief 서버 루프가 이만큼(밀리초) 틱을 돌지 못하면 `/healthz` 가 살아 있지 않음으로 답합니다(예 10000). */
         PROPERTY( Required, Min = 100, Max = 600000, Units = ms )
-        Duration _livenessTimeoutMs{};
+        Duration _livenessTimeout{};
     };
 
     /** @brief 관리 채널(`_adminChannelPort`)의 시한입니다. 정책 값이라 설정의 필수 칸이다(`ServerOpsPolicy` 와 같은 까닭). */
@@ -115,7 +115,7 @@ namespace sw
 
         /** @brief 관리 채널 연결이 이만큼(초) 말이 없으면 닫습니다 — 열어 두고 잊은 연결이 쌓이지 않게 한다(예 300). */
         PROPERTY( Required, Min = 1, Max = 86400, Units = s )
-        Duration _idleTimeoutSeconds{};
+        Duration _idleTimeout{};
     };
 
     /** @brief 전용 서버의 운영 설정 전체입니다(파일 하나). */
@@ -168,12 +168,12 @@ namespace sw
         PROPERTY( Min = 0, Max = 4096 )
         int32 _maxGameStreamConnectionsPerRemote{ 0 };
         /**
-         * @brief 받은 스트림 연결이 엔드포인트 접속(챌린지 응답 뒤 수락)을 마쳐야 하는 기한(초)입니다. 넘기면 전송이 끊는다(`StreamTransportDesc::_handshakeTimeoutSeconds`).
+         * @brief 받은 스트림 연결이 엔드포인트 접속(챌린지 응답 뒤 수락)을 마쳐야 하는 기한(초)입니다. 넘기면 전송이 끊는다(`StreamTransportDesc::_handshakeTimeout`).
          * @details 바이트를 흘려 유휴 시한을 넘기지 않는 반쯤 연 연결(slowloris)이 자리를 쥐지 못하게 한다. 언리얼 `InitialConnectTimeout` 자리다.
          *          `_gameStreamPort` 를 열면 필수다(0 이면 기동 오류, 기본값 없음).
          */
         PROPERTY( Min = 0, Max = 600, Units = s )
-        Duration _gameStreamHandshakeTimeoutSeconds{};
+        Duration _gameStreamHandshakeTimeout{};
         /** @brief 스트림 포트 앞의 L4 · TLS 종단 프록시 IPv4 주소 목록입니다. 적으면 이 주소에서 온 연결만 받고 PROXY protocol v2 머리로 실제 주소를 얻습니다. 비면 클라이언트가 바로 붙습니다. */
         PROPERTY()
         vector<string> _listGameStreamTrustedProxy{};
@@ -233,15 +233,15 @@ namespace sw
         bool _bConsoleInput{ true };
         /** @brief 드레인 뒤 연결 정리 · 저장에 주는 시간(초)입니다. 프로세스 안에서 자르지는 않고, 서비스 관리자에게 알리는 정지 시한(`getStopTimeout`)에 들어간다. */
         PROPERTY( Min = 0, Max = 120, Units = s )
-        Duration _shutdownGraceSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _shutdownGrace{ Duration::fromSeconds( 10 ) };
         /**
          * @brief 종료 신호(SIGTERM 등)를 받은 뒤 접속자가 모두 나가기를 기다리는 시간(초)입니다(서버 운영 O3 — 드레인).
          * @details 신호가 오면 먼저 `/readyz` 가 503 이 되고(새 접속을 부하 분산기가 끊는다), 서버는 접속(서비스 연결 수)이 0 이 되거나 이 시간이 지날 때까지 틱을 돌린 뒤
          *          서비스를 멈춘다. 0 이면 기다리지 않고 바로 내린다. 콘솔 `quit` · 틱 상한 종료는 기다리지 않는다(사람이 내린 것이다 — 테스트가 느려지지 않게).
-         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGraceSeconds` 보다 크게 잡는다(`deploy/kubernetes/`).
+         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGrace` 보다 크게 잡는다(`deploy/kubernetes/`).
          */
         PROPERTY( Min = 0, Max = 3600, Units = s )
-        Duration _drainWaitSeconds{};
+        Duration _drainWait{};
         /** @brief 서버 로그를 줄마다 JSON 한 줄(JSON lines)로 표준 출력에 씁니다(서버 운영 O2 — 컨테이너 로그 수집기용). 켜면 콘솔 장치는 꺼지고 파일 로그는 그대로입니다. */
         PROPERTY()
         bool _bJSONLogs{ false };
@@ -250,7 +250,7 @@ namespace sw
          * @details 덤프는 틱 사이에 최소 10 초 간격을 두며 최근 `_frameHistoryTicks` 틱의 시간 · 접속 수 · 메시지 바이트가 든다. Dev 의 `-gv_traceSlowTickMs`(프로파일러 캡처)와는 따로다.
          */
         PROPERTY( Min = 0, Max = 60000, Units = ms )
-        Duration _slowTickDumpMs{};
+        Duration _slowTickDump{};
         /** @brief 프레임 이력 링 버퍼가 기억하는 최근 틱 수입니다(서버 운영 O1). 0 이면 이력을 남기지 않습니다. */
         PROPERTY( Min = 0, Max = 36000 )
         int32 _frameHistoryTicks{ 600 };
@@ -307,7 +307,7 @@ namespace sw
         void validate( ValidationContext& context ) const;
 
         /**
-         * @brief 정지 요청부터 프로세스가 끝날 때까지 서비스 관리자에게 알릴 시간입니다. 드레인(`_drainWaitSeconds`) + 정리 · 저장(`_shutdownGraceSeconds`) + 여유 30 초다.
+         * @brief 정지 요청부터 프로세스가 끝날 때까지 서비스 관리자에게 알릴 시간입니다. 드레인(`_drainWait`) + 정리 · 저장(`_shutdownGrace`) + 여유 30 초다.
          * @details Windows 서비스의 정지 대기 힌트(`WindowsServiceHost`)와 systemd 유닛의 `TimeoutStopSec`(`Scripts/packaging/server_image.py`)가 같은 셈이다.
          *          이보다 짧게 알리면 관리자가 드레인 중인 서버를 멈춘 서비스로 본다.
          */

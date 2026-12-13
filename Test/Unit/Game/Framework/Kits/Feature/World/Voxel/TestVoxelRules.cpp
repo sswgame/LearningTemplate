@@ -167,7 +167,7 @@ namespace
             settings._groundAcceleration = 40.0f;
             settings._airAcceleration    = 10.0f;
             settings._swimSpeed          = 3.0f;
-            settings._maxStepSeconds     = Duration::fromSeconds( 1.0 / 120.0 );
+            settings._maxStep            = Duration::fromSeconds( 1.0 / 120.0 );
             VoxelBody body;
             body.setSettings( settings );
             return body;
@@ -251,7 +251,7 @@ SW_TEST_CASE( VoxelWorldTest, OutsideReadsAirAndRefusesWrites )
     SW_EXPECT_TRUE( rig._world.getBlock( -1, 0, 0 ) == kVoxelAirBlock );
     SW_EXPECT_FALSE( rig._world.setBlock( 32, 0, 0, rig._stone ) );
     SW_EXPECT_FALSE( rig._world.setBlock( 0, kVoxelChunkHeight, 0, rig._stone ) );
-    SW_EXPECT_FALSE( rig._world.isSolid( 5, -1, 5 ) );  // 월드 밖은 어느 쪽이든 비었다
+    SW_EXPECT_FALSE( rig._world.isSolid( 5, -1, 5 ) ); // 월드 밖은 어느 쪽이든 비었다
     SW_EXPECT_FALSE( rig._world.isSolid( -1, 5, 5 ) );
     SW_EXPECT_FALSE( rig._world.isSolid( 5, 100, 5 ) ); // 위도 비었다
     SW_EXPECT_FALSE( rig._world.findTopSolidY( 5, 5 ).has_value() );

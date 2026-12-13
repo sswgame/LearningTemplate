@@ -14,7 +14,7 @@ namespace sw
     // ------------------------------------------------------------------------------
 
     ScreenFade::ScreenFade()
-        : _durationSeconds{ kDefaultFadeDuration }
+        : _duration{ kDefaultFadeDuration }
         , _elapsed{ 0.0f }
         , _alpha{ 0.0f }
         , _phase{ FadePhase::Idle }
@@ -26,19 +26,19 @@ namespace sw
     void ScreenFade::beginFadeOut( Duration duration )
     {
         // 지금 어둡기에서 잇는다 - 까만 화면에서 새 전환을 걸어도(전환 액션이 또 전환을 건다) 밝아졌다 어두워지지 않는다.
-        _phase           = FadePhase::FadingOut;
-        _durationSeconds = duration < kMinFadeDuration ? kMinFadeDuration : duration;
-        _elapsed         = _alpha * _durationSeconds.toSecondsFloat32();
-        _bFinished       = SW_FALSE;
+        _phase     = FadePhase::FadingOut;
+        _duration  = duration < kMinFadeDuration ? kMinFadeDuration : duration;
+        _elapsed   = _alpha * _duration.toSecondsFloat32();
+        _bFinished = SW_FALSE;
     }
 
     void ScreenFade::beginFadeIn( Duration duration )
     {
-        _phase           = FadePhase::FadingIn;
-        _durationSeconds = duration < kMinFadeDuration ? kMinFadeDuration : duration;
-        _elapsed         = 0.0f;
-        _alpha           = 1.0f;
-        _bFinished       = SW_FALSE;
+        _phase     = FadePhase::FadingIn;
+        _duration  = duration < kMinFadeDuration ? kMinFadeDuration : duration;
+        _elapsed   = 0.0f;
+        _alpha     = 1.0f;
+        _bFinished = SW_FALSE;
     }
 
     void ScreenFade::update( float32 deltaTime )
@@ -47,7 +47,7 @@ namespace sw
             return;
 
         _elapsed += deltaTime;
-        const float32 t = MathUtil::saturate( _elapsed / _durationSeconds.toSecondsFloat32() );
+        const float32 t = MathUtil::saturate( _elapsed / _duration.toSecondsFloat32() );
 
         if ( _phase == FadePhase::FadingOut )
         {

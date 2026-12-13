@@ -60,7 +60,7 @@ namespace sw
         float32          _volumeDb{ 0.0f };       ///< 볼륨(dB)
         float32          _pitchSemitones{ 0.0f }; ///< 피치(반음)
         float32          _pan{ 0.0f };            ///< 팬이다([-1, 1]).
-        Duration         _fadeInSeconds{};        ///< 0 에서 오르는 시간
+        Duration         _fadeIn{};               ///< 0 에서 오르는 시간
         int32            _priority{ 50 };         ///< 보이스가 모자랄 때 우선순위가 높은 쪽이 남는다.
         AudioVirtualMode _virtual{ AudioVirtualMode::Virtualize };
         LoopMode         _loopMode{ LoopMode::Once }; ///< `Loop` 는 끝에서 처음으로 돌아간다(`PingPong` 은 재생하지 못한다).
@@ -154,7 +154,7 @@ namespace sw
          * @return 재생 id 입니다. 경로가 비었으면 0 입니다.
          */
         AudioPlayingID playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params );
-        /** @brief 재생을 멈춥니다. @p fadeSeconds 동안 줄인 뒤 멈춥니다. 0 이면 바로 멈추고, 음수면 이벤트의 `_fadeOutSeconds` 를 씁니다. */
+        /** @brief 재생을 멈춥니다. @p fadeSeconds 동안 줄인 뒤 멈춥니다. 0 이면 바로 멈추고, 음수면 이벤트의 `_fadeOut` 를 씁니다. */
         void stop( AudioPlayingID playingID, Duration fadeSeconds );
         /** @brief 에미터의 재생을 모두 멈춥니다. 페이드가 음수면 이벤트의 값을 씁니다. */
         void stopEmitter( AudioEmitterID emitterID, Duration fadeSeconds );
@@ -197,9 +197,9 @@ namespace sw
         void setParameter( const hashed_string& name, float32 value );
         /** @brief 에미터 하나에만 적용되는 파라미터 값을 정합니다. 전역 값보다 우선합니다. */
         void setEmitterParameter( AudioEmitterID emitterID, const hashed_string& name, float32 value );
-        /** @brief 스냅샷을 켭니다. `_fadeInSeconds` 동안 세기를 1 로 올립니다. 이미 켜져 있으면 가장 나중에 켠 것으로 순서만 바꿉니다. */
+        /** @brief 스냅샷을 켭니다. `_fadeIn` 동안 세기를 1 로 올립니다. 이미 켜져 있으면 가장 나중에 켠 것으로 순서만 바꿉니다. */
         void startSnapshot( const hashed_string& name );
-        /** @brief 스냅샷을 끕니다. `_fadeOutSeconds` 동안 세기를 0 으로 내립니다. */
+        /** @brief 스냅샷을 끕니다. `_fadeOut` 동안 세기를 0 으로 내립니다. */
         void stopSnapshot( const hashed_string& name );
         /** @brief 스냅샷 세기를 직접 정합니다(0..1, 페이드 없음). 리버브 존 경계 블렌드처럼 게임 값이 곧 세기일 때 씁니다. */
         void setSnapshotIntensity( const hashed_string& name, float32 intensity );
@@ -214,7 +214,7 @@ namespace sw
         /** @brief 에미터의 위치와 속도를 정합니다. 처음이면 에미터를 만듭니다. */
         void setEmitter( AudioEmitterID emitterID, const float3& position, const float3& velocity );
         /**
-         * @brief 에미터까지 소리가 오는 길(가림 0..1, 회절 0..1, 문을 돌아 오는 겉보기 위치)을 정합니다. 가림 · 회절은 엔진이 `AudioOcclusionDef::_smoothingSeconds` 로 따라갑니다.
+         * @brief 에미터까지 소리가 오는 길(가림 0..1, 회절 0..1, 문을 돌아 오는 겉보기 위치)을 정합니다. 가림 · 회절은 엔진이 `AudioOcclusionDef::_smoothing` 로 따라갑니다.
          * @details 가림만 있으면 `AudioPropagation::makeOcclusion( value )` 를 넘깁니다.
          */
         void setEmitterPropagation( AudioEmitterID emitterID, const AudioPropagation& propagation );
@@ -418,7 +418,7 @@ namespace sw
         bool isOnGameThread() const;
         /** @brief 블록 하나를 렌더해 `_blockOutput`(평면)에 둡니다. */
         void renderBlock();
-        /** @brief 뺏긴 보이스를 줄이는 프레임 수입니다(믹서의 `_voiceStealFadeSeconds`). 믹서가 없으면 0 이다. */
+        /** @brief 뺏긴 보이스를 줄이는 프레임 수입니다(믹서의 `_voiceStealFade`). 믹서가 없으면 0 이다. */
         uint32 computeStealFadeFrames() const;
         /** @brief 재생 id 나 에미터의 보이스를 멈춥니다. @p fadeSeconds 가 음수면 이벤트의 값을 씁니다. */
         void stopVoices( AudioPlayingID playingID, AudioEmitterID emitterID, Duration fadeSeconds );

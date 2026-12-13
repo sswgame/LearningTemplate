@@ -26,10 +26,10 @@ namespace
     ChatSpamConfig makeConfig( int32 burstCount )
     {
         ChatSpamConfig config;
-        config._burstCount       = burstCount;
-        config._refillIntervalMs = Duration::fromMilliseconds( 1000 );
-        config._repeatWindowMs   = Duration::fromMilliseconds( 10000 );
-        config._maxRepeatCount   = 2;
+        config._burstCount     = burstCount;
+        config._refillInterval = Duration::fromMilliseconds( 1000 );
+        config._repeatWindow   = Duration::fromMilliseconds( 10000 );
+        config._maxRepeatCount = 2;
         return config;
     }
 
@@ -58,9 +58,9 @@ SW_TEST_CASE( ChatModerationTest, SpamGuardStopsRepeatsInsideTheWindow )
     SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ 0 } ) );
     SW_EXPECT_TRUE( guard.acceptRepeat( 7, "Hello", UnixMilliseconds{ 100 } ) );
     SW_EXPECT_FALSE( guard.acceptRepeat( 7, "H.E.L.L.O", UnixMilliseconds{ 200 } ) );
-    SW_EXPECT_TRUE( guard.acceptRepeat( 8, "hello", UnixMilliseconds{ 200 } ) );         // 이력은 계정마다다
-    SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello there", UnixMilliseconds{ 300 } ) );   // 다른 글
-    SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ 10200 } ) );       // 창이 지났다
+    SW_EXPECT_TRUE( guard.acceptRepeat( 8, "hello", UnixMilliseconds{ 200 } ) );       // 이력은 계정마다다
+    SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello there", UnixMilliseconds{ 300 } ) ); // 다른 글
+    SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ 10200 } ) );     // 창이 지났다
     guard.remove( 7 );
     SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ 10300 } ) );
     SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ 10400 } ) );

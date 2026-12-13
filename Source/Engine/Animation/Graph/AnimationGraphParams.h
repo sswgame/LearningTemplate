@@ -142,11 +142,11 @@ namespace sw
         uint32 _to{ 0 };
         /** @brief 크로스페이드 길이입니다. 적지 않으면 비어 플레이어 기본값을 쓰고, 적은 0 은 바로 바꾼다. */
         PROPERTY( Min = 0.0, Units = s )
-        optional<Duration> _blendSeconds{};
+        optional<Duration> _blend{};
         PROPERTY( Name = "blend_mode" )
         AnimationBlendMode _blendMode{ AnimationBlendMode::Crossfade };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _halfLifeSeconds{};
+        Duration _halfLife{};
     };
 
     /** @brief `<link><condition>` 입니다. */
@@ -200,7 +200,7 @@ namespace sw
         hashed_string _weightParam{};
         /** @brief 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기입니다. 0 이면 즉시 새 포즈다. */
         PROPERTY( Min = 0.0, Units = s )
-        Duration _halfLifeSeconds{};
+        Duration _halfLife{};
         /** @brief 이 레이어를 얹는 가장 높은 LOD 등급입니다. 넘으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다). */
         PROPERTY( Name = "max_lod", Min = 0 )
         optional<int32> _maxLod{};

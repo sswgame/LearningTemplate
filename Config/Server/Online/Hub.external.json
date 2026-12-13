@@ -12,7 +12,7 @@
             "_driver": "resp",
             "_endpoint": "127.0.0.1:6379?prefix=hub:",
             "_secretEnvironment": "SW_HUB_CACHE_PASSWORD",
-            "_linkDelayMs": 0
+            "_linkDelay": 0
         }
     }
 }

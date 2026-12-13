@@ -30,8 +30,8 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kOutlawXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
-  <Crime id="theft" reportTimeSeconds="1" bounty="25" wanted="1" honor="-20"/>
-  <Region id="frontier" wantedCooldownSeconds="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3"/>
+  <Crime id="theft" reportTime="1" bounty="25" wanted="1" honor="-20"/>
+  <Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3"/>
   <Pursuit level="1" name="Search" lawmen="2"/>
   <Honor min="-1000" max="1000" start="0">
     <Tier name="Outlaw" min="-1000" discount="-0.1" flag="honor_low"/>
@@ -40,7 +40,7 @@ namespace
     <Action id="help" delta="25"/>
     <Action id="saint" delta="300"/>
   </Honor>
-  <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelaySeconds="4" staminaRegenDelaySeconds="1" deadEyeRegenDelaySeconds="2" exhaustRatio="0.2"/>
+  <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
   <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48" loot="venison"/>
   <HitZone id="head" penalty="0"/>
   <PeltGrade scales="0,0.3,0.6,1"/>

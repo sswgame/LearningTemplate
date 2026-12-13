@@ -28,11 +28,11 @@ namespace
     LiveOpsKitConfig makePushSettings()
     {
         LiveOpsKitConfig settings;
-        settings._pushMaxDevicePerAccount     = kMaxDevicePerAccount;
-        settings._pushMaxRetry                = 5;
-        settings._pushFirstBackoffMs          = Duration::fromMilliseconds( 1000 );
-        settings._pushAccountBurst            = 6;
-        settings._pushAccountRefillIntervalMs = Duration::fromMilliseconds( 600000 );
+        settings._pushMaxDevicePerAccount   = kMaxDevicePerAccount;
+        settings._pushMaxRetry              = 5;
+        settings._pushFirstBackoff          = Duration::fromMilliseconds( 1000 );
+        settings._pushAccountBurst          = 6;
+        settings._pushAccountRefillInterval = Duration::fromMilliseconds( 600000 );
         return settings;
     }
 
@@ -153,7 +153,7 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
     rig.notify();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
 
-    const Duration firstBackoff = makePushSettings()._pushFirstBackoffMs;
+    const Duration firstBackoff = makePushSettings()._pushFirstBackoff;
     const Duration kOneTick     = Duration::fromMilliseconds( 1 );
     size_t         expectedSent = 1;
     Duration       minimum      = Duration::zero(); // 첫 대기는 [0, 첫 지연], 그다음은 [지연/2, 지연]
@@ -395,7 +395,7 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionDropsPendingRetries
     SW_REQUIRE_EQUAL( 1, rig._dispatcher.getInFlightCount() ); // 재시도를 기다린다
 
     SW_REQUIRE_TRUE( rig._dispatcher.deleteAccountWithDeliveries( rig._database, kAccount, rig._now ) == ServiceStoreResult::Ok );
-    rig._now += makePushSettings()._pushFirstBackoffMs * 2;
+    rig._now += makePushSettings()._pushFirstBackoff * 2;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );

@@ -24,7 +24,7 @@ namespace sw
     /**
      * @class FrameProfileSessionSubsystem
      * @brief 프레임 프로파일 한 회분의 진행 상태를 들고 판정합니다. 개발 도구가 기동 단계 범위에 하나 둔다(`DevToolsHostSubsystem::addStartupSubsystems`).
-     * @details 목표는 프레임 끝마다 읽는다 — 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오(`<Load durationSeconds>`)가 씬 플레이를 시작한 프레임에
+     * @details 목표는 프레임 끝마다 읽는다 — 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오(`<Load duration>`)가 씬 플레이를 시작한 프레임에
      *          넣은 목표(`gv_profileSeconds`)는 그 프레임 끝에 측정을 연다. 목표를 채우면 보고하고 종료 코드(통과)를 낸다.
      * @note `FrameProfilerSubsystem` 의 프레임 마감(`endFrame`)은 여기서 부르지 않습니다. 프레임 경계는 엔진 루프의 일이고 이 타입은 판정만 합니다. 루프가 먼저 마감한 뒤 훅이 부릅니다.
      */

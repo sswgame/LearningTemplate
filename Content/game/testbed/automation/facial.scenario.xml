@@ -7,7 +7,7 @@
 -->
 <Scenario name="game.testbed.facial" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/facial.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="smile" equals="0" timeoutFrames="60"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0"/>
 	<!-- ② -->

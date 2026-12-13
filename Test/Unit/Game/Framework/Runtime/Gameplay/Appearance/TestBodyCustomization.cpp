@@ -55,7 +55,7 @@ namespace
           <ActionScale tag="State.Locomotion.Run" scale="1.5"/>
           <ActionScale tag="State.Combat.Attack" scale="1.8"/>
           <Wrinkle region="Forehead" mask="0"><Source expression="BrowUp" weight="1"/></Wrinkle>
-          <Pupil parameter="_pupilDilation" minSize="0.2" maxSize="0.8" constrictSeconds="0.3" dilateSeconds="4"/>
+          <Pupil parameter="_pupilDilation" minSize="0.2" maxSize="0.8" constrict="0.3" dilate="4"/>
           <Fluid name="TearL" channel="Tear" residueChannel="TearResidue" trigger="Cry" path="0.4 0.4; 0.4 0.5; 0.4 0.6"/>
         </BodyProfile>
         <BodyProfile id="Heroine" _base="Base"><Jiggle group="Bust" stiffness="0.4"/></BodyProfile>

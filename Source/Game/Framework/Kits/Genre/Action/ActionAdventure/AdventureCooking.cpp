@@ -86,7 +86,7 @@ namespace sw
             else if ( ( effect == pIngredient->_effect ) == false )
                 bMixed = true;
             potency += pIngredient->_potency;
-            duration += pIngredient->_durationSeconds;
+            duration += pIngredient->_duration;
         }
         if ( bMixed )
         {
@@ -103,7 +103,7 @@ namespace sw
         const AdventureCookEffectDef* pEffect = _effectCatalog.find( effect );
         outDish._effect                       = effect;
         outDish._potency                      = potency;
-        outDish._durationSeconds              = duration + _rules._durationPerIngredientSeconds * static_cast<int64>( listIngredient.size() );
+        outDish._duration                     = duration + _rules._durationPerIngredient * static_cast<int64>( listIngredient.size() );
         outDish._effectTier                   = 1;
         if ( pEffect != nullptr )
         {
@@ -111,7 +111,7 @@ namespace sw
                 outDish._effectTier = 3;
             else if ( potency >= pEffect->_tier2Potency )
                 outDish._effectTier = 2;
-            outDish._durationSeconds = outDish._durationSeconds < pEffect->_maxDurationSeconds ? outDish._durationSeconds : pEffect->_maxDurationSeconds;
+            outDish._duration = outDish._duration < pEffect->_maxDuration ? outDish._duration : pEffect->_maxDuration;
         }
         return AdventureCookResult::Ok;
     }

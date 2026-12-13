@@ -1304,7 +1304,7 @@ class CppStyleRule(LintRule):
                  "    // if ( !x )\n    log( \"!\" );\n    wstr.push_back( L'!' );\n}\n")
         assert find_not_operator_problems(strip_code(plain)) == [], "operator! · != · (void)! · comments · strings · char literals pass"
         allowed = re.compile("delta|elapsed|remaining|^_?seconds$", re.IGNORECASE)
-        durations = ("class A\n{\n    PROPERTY( Category = \"x\" ) float32 _cooldownSeconds;\n    static constexpr float32 kRetryDelay = 0.5f;\n"
+        durations = ("class A\n{\n    PROPERTY( Category = \"x\" ) float32 _cooldown;\n    static constexpr float32 kRetryDelay = 0.5f;\n"
                      "    void play( float32 fadeSeconds, const float64 timeout = 1.0 );\n    float32 _tickInterval = 0.0f;\n"
                      "    [[nodiscard]] float32 getDuration() const;\n    virtual float64 getFadeSeconds() const = 0;\n};\nfloat32 A::getDuration() const { return 1.0f; }\n")
         assert [line for line, *_ in find_duration_float_problems(strip_code(durations), "Source/A.h", allowed)] == [3, 4, 5, 5, 6, 7, 8, 10], \

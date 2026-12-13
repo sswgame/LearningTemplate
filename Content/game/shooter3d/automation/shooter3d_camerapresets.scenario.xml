@@ -13,7 +13,7 @@
 	<!-- 사용자 설정의 시야각은 프리셋 시야각을 비율로 넓힌다 — 기준 값(70)으로 두어 감시 값이 프리셋에 적힌 각 그대로다 -->
 	<Variable name="gv_cameraFieldOfView" value="70"/>
 	<DevCommand line="camera.preset firstperson"/>
-	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeoutSeconds="2"/>
+	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeout="2"/>
 	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="firstperson"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" near="75" tolerance="0.5"/>
 	<Expect watch="CameraDirector.TargetDistance" target="ViewCamera" atMost="0.05"/>
@@ -29,7 +29,7 @@
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atMost="74.7"/>
 	<Expect watch="CameraDirector.TargetDistance" target="ViewCamera" atLeast="0.2"/>
 	<Expect watch="CameraDirector.TargetDistance" target="ViewCamera" atMost="3.6"/>
-	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeoutSeconds="2"/>
+	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeout="2"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" near="70" tolerance="0.5"/>
 	<Expect watch="CameraDirector.TargetDistance" target="ViewCamera" atLeast="0.4"/>
 	<Expect watch="CameraDirector.TargetDistance" target="ViewCamera" atMost="4"/>
@@ -42,7 +42,7 @@
 	<Expect watch="CameraDirector.SelectedPreset" target="ViewCamera" is="thirdperson"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atLeast="55.3"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atMost="69.7"/>
-	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeoutSeconds="2"/>
+	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeout="2"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" near="55" tolerance="0.5"/>
 	<Release slot="Mouse.Right"/>
 	<AdvanceSimulation frames="4"/> <!-- 전환 블렌드 도중 값을 본다(시간이 내용) -->
@@ -56,8 +56,8 @@
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atLeast="55.3"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atMost="69.7"/>
 	<Release slot="Mouse.Right"/>
-	<WaitUntil watch="CameraDirector.ActivePreset" target="ViewCamera" is="thirdperson" timeoutSeconds="1"/>
-	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeoutSeconds="2"/>
+	<WaitUntil watch="CameraDirector.ActivePreset" target="ViewCamera" is="thirdperson" timeout="1"/>
+	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeout="2"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" near="70" tolerance="0.5"/>
 
 	<!-- ③ 다시 기동 — 장면을 다시 열면 고른 시점에서 시작한다 -->

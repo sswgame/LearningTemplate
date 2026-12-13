@@ -89,7 +89,7 @@ namespace
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerDesc serverSettings;
-            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
+            serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             StringBuilder<constant::buffer::kMax64> baseURLBuilder;
@@ -365,10 +365,10 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
     }
     {
         PushProviderConfig config;
-        SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":1200})", config ) );
+        SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200})", config ) );
         SW_EXPECT_EQUAL( string( "b" ), config._topic );
         SW_EXPECT_TRUE( Duration::fromSeconds( 1200 ) == config._tokenRefreshMin );
-        SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":2400})", config ) ); // 정기 재서명 간격(40 분)까지
+        SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":2400})", config ) ); // 정기 재서명 간격(40 분)까지
     }
     // 아래 줄들의 거절 로그(키 이름이 든 JSONFields 로그)가 이 구간이 보려는 동작이다.
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
@@ -377,17 +377,17 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
     for ( const utf8* pText : {
               R"({"kind":"fcm"})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","tokenRefreshMinSeconds":1200})",
-              R"({"kind":"apns","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":1200})",
+              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","tokenRefreshMin":1200})",
+              R"({"kind":"apns","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200})",
               R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b"})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":60})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":3600})", // 정기 재서명보다 길면 유효한 토큰이 있는데 배달이 멈춘다
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":"1200"})",
+              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":60})",
+              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":3600})", // 정기 재서명보다 길면 유효한 토큰이 있는데 배달이 멈춘다
+              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":"1200"})",
               R"({"kind":"other"})",
               R"({"serviceAccountEnvironment":"K"})",
               R"({"kind":"fcm","serviceAccountEnvironment":"K","typo":"x"})",
               R"({"kind":"fcm","serviceAccountEnvironment":"K","topic":"b"})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":1200,"tokenUrl":"x"})",
+              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200,"tokenUrl":"x"})",
           } )
     {
         PushProviderConfig config;

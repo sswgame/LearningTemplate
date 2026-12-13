@@ -222,32 +222,32 @@ namespace sw
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
     {
         linkGameMode( source.getGameMode() );
-        _spawnPosition            = spawnPosition;
-        _bodyPrefab               = source._bodyPrefab;
-        _listWeaponID             = source._listWeaponID;
-        _eyeHeight                = source._eyeHeight;
-        _maxHealth                = source._maxHealth;
-        _regenDelaySeconds        = source._regenDelaySeconds;
-        _regenPerSecond           = source._regenPerSecond;
-        _downSeconds              = source._downSeconds;
-        _hitboxLayer              = source._hitboxLayer;
-        _shotImpulse              = source._shotImpulse;
-        _meleeDamage              = source._meleeDamage;
-        _meleeImpulse             = source._meleeImpulse;
-        _meleeReach               = source._meleeReach;
-        _meleeRadius              = source._meleeRadius;
-        _meleeArc                 = source._meleeArc;
-        _meleeDurationSeconds     = source._meleeDurationSeconds;
-        _hitEffectLifetimeSeconds = source._hitEffectLifetimeSeconds;
-        _bodyDecalReach           = source._bodyDecalReach;
-        _tracerLifetimeSeconds    = source._tracerLifetimeSeconds;
-        _muzzleFlashColor         = source._muzzleFlashColor;
-        _landSound                = source._landSound;
-        _hitEnemySound            = source._hitEnemySound;
-        _hitCoverSound            = source._hitCoverSound;
-        _bRemoteBody              = SW_TRUE;
-        _bFirstPerson             = SW_FALSE;
-        _bViewWeaponSynced        = SW_TRUE; // 손에 든 1인칭 총이 없다
+        _spawnPosition     = spawnPosition;
+        _bodyPrefab        = source._bodyPrefab;
+        _listWeaponID      = source._listWeaponID;
+        _eyeHeight         = source._eyeHeight;
+        _maxHealth         = source._maxHealth;
+        _regenDelay        = source._regenDelay;
+        _regenPerSecond    = source._regenPerSecond;
+        _down              = source._down;
+        _hitboxLayer       = source._hitboxLayer;
+        _shotImpulse       = source._shotImpulse;
+        _meleeDamage       = source._meleeDamage;
+        _meleeImpulse      = source._meleeImpulse;
+        _meleeReach        = source._meleeReach;
+        _meleeRadius       = source._meleeRadius;
+        _meleeArc          = source._meleeArc;
+        _meleeDuration     = source._meleeDuration;
+        _hitEffectLifetime = source._hitEffectLifetime;
+        _bodyDecalReach    = source._bodyDecalReach;
+        _tracerLifetime    = source._tracerLifetime;
+        _muzzleFlashColor  = source._muzzleFlashColor;
+        _landSound         = source._landSound;
+        _hitEnemySound     = source._hitEnemySound;
+        _hitCoverSound     = source._hitCoverSound;
+        _bRemoteBody       = SW_TRUE;
+        _bFirstPerson      = SW_FALSE;
+        _bViewWeaponSynced = SW_TRUE; // 손에 든 1인칭 총이 없다
     }
 
     void ShooterPlayerComponent::onBeginPlay()
@@ -261,9 +261,9 @@ namespace sw
             return;
         }
         HealthRules settings;
-        settings._maxHealth               = _maxHealth;
-        settings._healthRegenDelaySeconds = _regenDelaySeconds;
-        settings._healthRegenRate         = _regenPerSecond;
+        settings._maxHealth        = _maxHealth;
+        settings._healthRegenDelay = _regenDelay;
+        settings._healthRegenRate  = _regenPerSecond;
         if ( _healthMachine.initialize( settings ) == false )
         {
             setCanEverTick( false ); // 체력 설정이 범위 밖이면 플레이어가 서지 않는다 — 이유는 HealthStateMachine 가 남겼다
@@ -432,7 +432,7 @@ namespace sw
         swing._eye          = computeAimOrigin();
         swing._yaw          = intent._controlYaw;
         swing._pitch        = intent._controlPitch;
-        swing._fraction     = MathUtil::min( _meleeElapsed / _meleeDurationSeconds.toSecondsFloat32(), 1.0f );
+        swing._fraction     = MathUtil::min( _meleeElapsed / _meleeDuration.toSecondsFloat32(), 1.0f );
         swing._step         = commandTick;
         if ( swing._fraction >= 1.0f )
             _bMeleeActive = SW_FALSE;
@@ -704,10 +704,10 @@ namespace sw
         if ( bHasMuzzle )
         {
             EffectRequest flash;
-            flash._position        = muzzle;
-            flash._size            = _bFirstPerson == SW_TRUE ? 0.05f : 0.12f;
-            flash._color           = _muzzleFlashColor;
-            flash._lifetimeSeconds = ShooterPlayerComponentInternal::kMuzzleFlashLifetimeSeconds;
+            flash._position = muzzle;
+            flash._size     = _bFirstPerson == SW_TRUE ? 0.05f : 0.12f;
+            flash._color    = _muzzleFlashColor;
+            flash._lifetime = ShooterPlayerComponentInternal::kMuzzleFlashLifetimeSeconds;
             _listPendingEffect.push_back( flash );
         }
         // 판정은 눈에서 한다. 상자 · 바닥까지는 여기서 재고, 적(물리 히트박스)은 틱이 끝난 뒤 그 거리 안에서 묻는다(resolveShots).
@@ -889,10 +889,10 @@ namespace sw
                 if ( distance < shot._range && pImpact != nullptr )
                 {
                     EffectRequest effect;
-                    effect._position        = end;
-                    effect._size            = pImpact->_effectSize;
-                    effect._color           = pImpact->_effectColor;
-                    effect._lifetimeSeconds = _hitEffectLifetimeSeconds;
+                    effect._position = end;
+                    effect._size     = pImpact->_effectSize;
+                    effect._color    = pImpact->_effectColor;
+                    effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
                     if ( pImpact->_decal.empty() == false )
                         Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach );
@@ -1227,11 +1227,11 @@ namespace sw
         {
             for ( const EffectRequest& effect : _listPendingEffect )
             {
-                pGameMode->spawnEffect( effect._position, effect._size, effect._color, effect._lifetimeSeconds );
+                pGameMode->spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
             }
             for ( const TracerRequest& tracer : _listPendingTracer )
             {
-                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, _tracerLifetimeSeconds );
+                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, _tracerLifetime );
             }
         }
         _listPendingEffect.clear();
@@ -1252,7 +1252,7 @@ namespace sw
         if ( _bViewModeDirty == SW_TRUE )
             applyViewMode();
         updateHUD();
-        const bool bDownTimeOver = _healthMachine.isAlive() == false && _downTimer >= _downSeconds.toSecondsFloat32();
+        const bool bDownTimeOver = _healthMachine.isAlive() == false && _downTimer >= _down.toSecondsFloat32();
         if ( bDownTimeOver && _bOut == SW_FALSE )
             finishDown( *pManager, pGameMode );
         // 접속한 매치의 끝은 서버가 정한다 — 서버가 센 처치 수로 끝내고 돌아간다.

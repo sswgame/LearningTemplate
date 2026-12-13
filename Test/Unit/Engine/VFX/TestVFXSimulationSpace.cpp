@@ -45,10 +45,10 @@ namespace
             emitter._name                 = "Rain";
             emitter._texturePath          = "game/rain.dds";
             emitter._maxParticles         = 256;
-            emitter._durationSeconds      = Duration::fromSeconds( 10.0 );
+            emitter._duration             = Duration::fromSeconds( 10.0 );
             emitter._spawnRate            = 100.0f;
-            emitter._lifetimeMinSeconds   = Duration::fromSeconds( 5.0 );
-            emitter._lifetimeMaxSeconds   = Duration::fromSeconds( 5.0 );
+            emitter._lifetimeMin          = Duration::fromSeconds( 5.0 );
+            emitter._lifetimeMax          = Duration::fromSeconds( 5.0 );
             emitter._shape._halfExtents   = float3{ 2.0f, 0.5f, 3.0f };
             emitter._space                = space;
             emitter._sizeOverLife         = makeFlatCurve();

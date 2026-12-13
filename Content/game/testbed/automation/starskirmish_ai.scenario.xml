@@ -11,10 +11,10 @@
 <Scenario name="game.testbed.starskirmish_ai" fixedDelta="0.0166667" timeoutFrames="3900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Skirmish.AITask" key="1" is="GatherIdle" timeoutSeconds="2"/>
+	<WaitUntil watch="Skirmish.AITask" key="1" is="GatherIdle" timeout="2"/>
 	<!-- 20 초 안에 첫 일꾼을 만들고, 그 뒤 40 초 안에 보급 건물을 건설한다. -->
-	<WaitUntil watch="Skirmish.AITask" key="1" is="TrainWorkers" timeoutSeconds="20"/>
-	<WaitUntil watch="Skirmish.AITask" key="1" is="BuildSupply" timeoutSeconds="40"/>
+	<WaitUntil watch="Skirmish.AITask" key="1" is="TrainWorkers" timeout="20"/>
+	<WaitUntil watch="Skirmish.AITask" key="1" is="BuildSupply" timeout="40"/>
 	<ExpectVisited watch="Skirmish.AITask" key="1" sequence="GatherIdle, TrainWorkers, GatherIdle, TrainWorkers, BuildSupply"/>
 	<Record watch="Skirmish.AITask" key="1"/>
 	<Record watch="Scene.TransformHash"/>

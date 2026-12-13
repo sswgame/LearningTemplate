@@ -55,8 +55,8 @@ namespace sw
     {
         Component::onTick( context );
 
-        const bool bExpired = LifeSpanUtil::advance( _currentLife, _lifeTimeSeconds, context.getDeltaTime().count() );
-        if ( _lifeTimeSeconds > Duration::zero() )
+        const bool bExpired = LifeSpanUtil::advance( _currentLife, _lifeTime, context.getDeltaTime().count() );
+        if ( _lifeTime > Duration::zero() )
         {
             _alpha             = computeAlpha();
             GameObject* pOwner = getOwner();
@@ -145,7 +145,7 @@ namespace sw
 
     float32 DamageNumberComponent::computeAlpha() const
     {
-        return LifeSpanUtil::computeFade( _currentLife, _lifeTimeSeconds );
+        return LifeSpanUtil::computeFade( _currentLife, _lifeTime );
     }
 
     void DamageNumberComponent::scheduleRefresh()

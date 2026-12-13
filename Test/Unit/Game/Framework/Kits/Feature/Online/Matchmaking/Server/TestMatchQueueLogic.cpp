@@ -45,12 +45,12 @@ namespace
         static MatchModeDef makeMode( string_view modeID = "duel", int32 teamSize = 1, string_view ratingStat = "" )
         {
             MatchModeDef mode;
-            mode._modeID           = string( modeID );
-            mode._teamCount        = 2;
-            mode._teamSize         = teamSize;
-            mode._maxWaitMs        = kMaxWait;
-            mode._matchTimeLimitMs = kMatchTimeLimit;
-            mode._ratingStat       = string( ratingStat );
+            mode._modeID         = string( modeID );
+            mode._teamCount      = 2;
+            mode._teamSize       = teamSize;
+            mode._maxWait        = kMaxWait;
+            mode._matchTimeLimit = kMatchTimeLimit;
+            mode._ratingStat     = string( ratingStat );
             return mode;
         }
     };
@@ -436,10 +436,10 @@ SW_TEST_CASE( MatchQueueLogicTest, UnplacedMatchWaitsThenGivesUp )
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
     SW_EXPECT_EQUAL( 2, world._server._queue.getLocalTicketCount() );
 
-    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUpMs - Duration::fromMilliseconds( 1 ) );
+    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
 
-    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUpMs );
+    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp );
     const vector<MatchQueueNotification> listGaveUp = world._server.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), listGaveUp.size() );
     SW_EXPECT_TRUE( listGaveUp[0]._assignment._result == MatchQueueResult::NoServer );
@@ -604,8 +604,8 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
     world._serverA.poll( kNow );
     SW_EXPECT_EQUAL( 1, world._serverA._queue.getQueuedTicketCount( "duel" ) );
 
-    world._clock.advance( test::MatchmakingTestPolicy::makeQueue()._leaseTTLMs + sw::Duration::fromMilliseconds( 1 ) );
-    const UnixMilliseconds takeover = kNow + test::MatchmakingTestPolicy::makeQueue()._leaseTTLMs + Duration::fromMilliseconds( 1 );
+    world._clock.advance( test::MatchmakingTestPolicy::makeQueue()._leaseTTL + sw::Duration::fromMilliseconds( 1 ) );
+    const UnixMilliseconds takeover = kNow + test::MatchmakingTestPolicy::makeQueue()._leaseTTL + Duration::fromMilliseconds( 1 );
     world._serverB.update( takeover ); // A 는 돌지 않는다
     SW_EXPECT_TRUE( world._serverB._queue.isAuthority( "duel" ) );
 
@@ -614,7 +614,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
     SW_EXPECT_EQUAL( 0, world._serverA._queue.getQueuedTicketCount( "duel" ) );
 
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() );
-    const UnixMilliseconds deadline = kNow + kMaxWait + ( test::MatchmakingTestPolicy::makeQueue()._noServerGiveUpMs + test::MatchmakingTestPolicy::makeQueue()._resultGraceMs );
+    const UnixMilliseconds deadline = kNow + kMaxWait + ( test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp + test::MatchmakingTestPolicy::makeQueue()._resultGrace );
     world._serverB.update( deadline );
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() ); // 시한과 같은 시각은 아직 안 끝났다
     world._serverB.update( deadline + Duration::fromMilliseconds( 1 ) );
@@ -646,7 +646,7 @@ SW_TEST_CASE( MatchQueueLogicTest, GameServerAcceptsFromMatchRecordWithoutBus )
     SW_EXPECT_TRUE( agent.isAccepted( kBob ) );
     SW_EXPECT_FALSE( agent.isAccepted( kCarol ) );
 
-    const UnixMilliseconds reconnect = kNow + Duration::fromMilliseconds( 1 ) + test::MatchmakingTestPolicy::makeAgent()._expectTTLMs + Duration::fromMilliseconds( 1 ); // 버스 명단이었으면 지워졌을 시각이다
+    const UnixMilliseconds reconnect = kNow + Duration::fromMilliseconds( 1 ) + test::MatchmakingTestPolicy::makeAgent()._expectTTL + Duration::fromMilliseconds( 1 ); // 버스 명단이었으면 지워졌을 시각이다
     agent.update( reconnect );
     world._server.poll( reconnect );
     SW_EXPECT_TRUE( agent.isAccepted( kAlice ) );
@@ -1252,7 +1252,7 @@ SW_TEST_CASE( MatchQueueLogicTest, RatingWaitGivesUpOrIsDropped )
     MatchQueueLogic& queue = world._server._queue;
 
     queue.joinQueue( kAlice, "duel", "kr", kNow, 7 );
-    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._ratingWaitMs );
+    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._ratingWait );
     SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::RatingUnavailable );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
     SW_EXPECT_EQUAL( 0, stats._mapRetained[kAlice] );
@@ -1471,7 +1471,7 @@ SW_TEST_CASE( MatchQueueLogicTest, PolicyValuesComeFromSettings )
         FakeStatSource         stats;
         MatchQueueDependencies dependencies = world._server.makeDependencies();
         dependencies._pStatSource           = &stats;
-        dependencies._policy._ratingWaitMs  = Duration::fromMilliseconds( 1000 );
+        dependencies._policy._ratingWait    = Duration::fromMilliseconds( 1000 );
         SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1, "rating" ) } ) );
         world._server._queue.joinQueue( kAlice, "duel", "kr", kNow, 7 );
         world._server.update( kNow + Duration::fromMilliseconds( 1000 ) );
@@ -1480,7 +1480,7 @@ SW_TEST_CASE( MatchQueueLogicTest, PolicyValuesComeFromSettings )
     SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueLeaseTimes" );
     SoloWorld              world;
     MatchQueueDependencies dependencies = world._server.makeDependencies();
-    dependencies._policy._leaseRenewMs  = dependencies._policy._leaseTTLMs;
+    dependencies._policy._leaseRenew    = dependencies._policy._leaseTTL;
     SW_EXPECT_FALSE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1 ) } ) );
 }
 
@@ -1492,7 +1492,7 @@ SW_TEST_CASE( MatchQueueLogicTest, KitConfigRequiresThePolicies )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     OnlineServerKitEntry entry;
     entry._name     = "matchmaking";
-    entry._settings = R"({ "_maxPartySize": 4, "_reconnectGraceMs": 60000, "_cancelConfirmWaitMs": 3000 })";
+    entry._settings = R"({ "_maxPartySize": 4, "_reconnectGrace": 60000, "_cancelConfirmWait": 3000 })";
     MatchmakingKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 }

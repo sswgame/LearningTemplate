@@ -389,10 +389,10 @@ namespace sw
         SequenceFinishPolicy _whenFinished{ SequenceFinishPolicy::RestoreState };
         /** @brief 게임 카메라에서 첫 카메라 컷으로 섞어 들어가는 시간(초)입니다. 0 이면 끊어 바꿉니다(언리얼 시퀀스의 Blend In). */
         PROPERTY( Min = 0.0, Tooltip = "Blend from the game camera into the first camera cut (0: cut)", Units = s )
-        Duration _cameraBlendInSeconds{};
+        Duration _cameraBlendIn{};
         /** @brief 마지막 카메라 컷에서 게임 카메라로 섞어 나오는 시간(초)입니다. 0 이면 끊어 바꿉니다(언리얼 시퀀스의 Blend Out). */
         PROPERTY( Min = 0.0, Tooltip = "Blend from the last camera cut back to the game camera (0: cut)", Units = s )
-        Duration _cameraBlendOutSeconds{};
+        Duration _cameraBlendOut{};
         /** @brief 카메라 컷 시작 몇 프레임 전에 대기 뷰 신호를 낼지의 기본값입니다(언리얼 Sequencer 의 preroll frames). 0 이면 내지 않습니다. */
         PROPERTY( Min = 0, Tooltip = "Default frames before a camera cut to signal the standby view (0: none)" )
         int32 _cameraPrerollFrames{ 0 };

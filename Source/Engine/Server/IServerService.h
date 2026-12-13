@@ -58,7 +58,7 @@ namespace sw
     struct ServerShutdownNotice
     {
         ShutdownCause _cause{ ShutdownCause::None };
-        uint32        _graceSeconds{ 0 }; ///< 접속이 비기를 기다릴 최대 시간(서버 설정 `_drainWaitSeconds`)
+        uint32        _graceSeconds{ 0 }; ///< 접속이 비기를 기다릴 최대 시간(서버 설정 `_drainWait`)
     };
 } // namespace sw
 

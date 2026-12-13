@@ -14,7 +14,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/testbed/maps/fogshowcase.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="panel.focus game_view"/>
 	<EditorWaitStable/>
 	<SkipUnless watch="Render.OcclusionTilesBuilt" reason="가림 판정은 GPU 컬링이 있는 백엔드만 돈다 — 그 밖은 RenderGraphImportedResourceTable 에 HZB 를 등록하지 않는다"/>
@@ -22,10 +22,10 @@
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.tab.buffers"/>
 	<WaitUntil watch="Editor.RenderDebuggerTab" is="Buffers" timeoutFrames="60"/>
-	<WaitUntil watch="Editor.RenderDebuggerBuffers" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerBuffers" atLeast="1" timeoutWall="10"/>
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.buffer.HZB.0"/>
-	<WaitUntil watch="Editor.RenderDebuggerBufferRows" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.RenderDebuggerBufferRows" atLeast="1" timeoutWall="10"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="renderdebugger/buffers.png"/>
 	<EditorWaitStable/>

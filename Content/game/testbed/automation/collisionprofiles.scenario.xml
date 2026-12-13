@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.collisionprofiles" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/collisionprofiles.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Physics.TraceDistance" target="Eye" key="Camera" near="7.5" tolerance="0.05"/>
 	<Expect watch="Physics.TraceDistance" target="Eye" key="Visibility" near="2.5" tolerance="0.05"/>
 	<Expect watch="Physics.OverlapCount" target="Gate" equals="0"/>

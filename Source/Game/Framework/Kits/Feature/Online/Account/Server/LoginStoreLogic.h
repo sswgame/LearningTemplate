@@ -179,7 +179,7 @@ namespace sw
         /** @brief 외부 계정 연결을 해제합니다. 마지막 로그인 수단(이름과 외부 계정의 합이 1)이면 `LastLoginMethod` 입니다. */
         LoginServiceResult unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now );
         LoginServiceResult listLinks( const LoginSessionToken& token, UnixMilliseconds now, AccountLinkSummary& outSummary );
-        /** @brief 탈퇴를 예약하고 세션을 끊습니다. 유예 시간은 `_deletionGraceMs` 이며, 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. 이미 예약돼 있으면 그 시각을 반환합니다. */
+        /** @brief 탈퇴를 예약하고 세션을 끊습니다. 유예 시간은 `_deletionGrace` 이며, 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. 이미 예약돼 있으면 그 시각을 반환합니다. */
         LoginServiceResult requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, UnixMilliseconds& outDue );
         LoginServiceResult cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now );
         /**

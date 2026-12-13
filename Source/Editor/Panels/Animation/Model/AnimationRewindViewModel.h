@@ -32,7 +32,7 @@ namespace sw::editor
     struct AnimationRewindViewState
     {
         AnimationRewindContent _content{ AnimationRewindContent::NoActiveScene };
-        Duration               _requestedWindowSeconds{}; ///< 기록 창 길이
+        Duration               _requestedWindow{}; ///< 기록 창 길이
         uint32                 _trackCount{ 0 };
         uint64                 _byteCount{ 0 };
         float64                _historySeconds{ 0.0 }; ///< 가장 이른 기록부터 가장 늦은 기록까지(초)

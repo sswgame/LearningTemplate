@@ -183,7 +183,7 @@ namespace sw
             PROPERTY()
             hashed_string _regionID{};
             PROPERTY()
-            RateAccumulator _unseenCycle{}; ///< 안 보인 시간을 지역의 수배 식는 시간(`_wantedCooldownSeconds`) 단위로 센 몫. 0 이상 1 미만 밖은 상태 코덱이 거절한다
+            RateAccumulator _unseenCycle{}; ///< 안 보인 시간을 지역의 수배 식는 시간(`_wantedCooldown`) 단위로 센 몫. 0 이상 1 미만 밖은 상태 코덱이 거절한다
             PROPERTY( Min = 0 )
             int32 _bounty{ 0 };
             PROPERTY( Min = 0 )

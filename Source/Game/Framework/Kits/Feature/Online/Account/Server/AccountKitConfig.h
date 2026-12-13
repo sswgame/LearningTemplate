@@ -22,21 +22,21 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _sessionLifetimeMs{}; ///< 세션의 절대 수명이다. 지나면 비밀번호로 다시 로그인해야 한다
+        Duration _sessionLifetime{}; ///< 세션의 절대 수명이다. 지나면 비밀번호로 다시 로그인해야 한다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _reconnectGraceMs{}; ///< 연결이 끊긴 뒤 토큰으로 돌아올 수 있는 시간이다
+        Duration _reconnectGrace{}; ///< 연결이 끊긴 뒤 토큰으로 돌아올 수 있는 시간이다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _tombstoneLifetimeMs{}; ///< 밀려난 세션이 `Revoked` 로 응답하는 시간이다
+        Duration _tombstoneLifetime{}; ///< 밀려난 세션이 `Revoked` 로 응답하는 시간이다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _ticketLifetimeMs{}; ///< 게임 접속 티켓의 시한이다. 새 UDP 연결만 막는다
+        Duration _ticketLifetime{}; ///< 게임 접속 티켓의 시한이다. 새 UDP 연결만 막는다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _lockoutMs{}; ///< (이름, 주소) 쌍 시도 창의 길이다. 창 안에서 `_maxFailedCount` 를 넘으면 창이 끝날 때까지 `kRateLimited` 다
+        Duration _lockout{}; ///< (이름, 주소) 쌍 시도 창의 길이다. 창 안에서 `_maxFailedCount` 를 넘으면 창이 끝날 때까지 `kRateLimited` 다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _attemptRefillMs{}; ///< 연결(주소)마다 시도 횟수 하나가 채워지는 간격이다
+        Duration _attemptRefill{}; ///< 연결(주소)마다 시도 횟수 하나가 채워지는 간격이다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _deletionGraceMs{}; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
+        Duration _deletionGrace{}; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _revocationScanMs{}; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
+        Duration _revocationScan{}; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
         PROPERTY( Required, Min = 1 )
         int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
         PROPERTY( Required, Min = 1 )
@@ -49,9 +49,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _ttlMs{}; ///< 캐시 키의 시한이다
+        Duration _ttl{}; ///< 캐시 키의 시한이다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _refreshIntervalMs{}; ///< 캐시에 다시 기록하는 간격이다. 시한의 절반이다
+        Duration _refreshInterval{}; ///< 캐시에 다시 기록하는 간격이다. 시한의 절반이다
     };
 
     /** @brief 계정 서버가 도는 주기와 한 번에 다루는 수입니다. 코드 기본값이 없다. */
@@ -60,9 +60,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _deleteIntervalMs{}; ///< 유예가 지난 탈퇴 계정을 지우는 간격이다
+        Duration _deleteInterval{}; ///< 유예가 지난 탈퇴 계정을 지우는 간격이다
         PROPERTY( Required, Min = 1, Units = ms )
-        Duration _refreshIntervalMs{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
+        Duration _refreshInterval{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
         PROPERTY( Required, Min = 1 )
         int32 _refreshCount{ 0 };
         PROPERTY( Required, Min = 1 )
@@ -98,7 +98,7 @@ namespace sw
         string _ticketKeySecretEnvironment{};
         /**
          * @brief 주소마다 한꺼번에 받는 로그인 시도 수입니다(부하 봇은 크게). 비밀번호를 해시하는 가입 · 이름 연동도 같은 한도를 쓴다.
-         * @details 서버 전체 고정 창(`SharedWindowLimit::fromBucket` — 창 하나에 ⌊값/2⌋ 번, 창은 그만큼의 `_attemptRefillMs`)으로 센다. 1 이면 창 상한이 0 이라 2 부터 받는다.
+         * @details 서버 전체 고정 창(`SharedWindowLimit::fromBucket` — 창 하나에 ⌊값/2⌋ 번, 창은 그만큼의 `_attemptRefill`)으로 센다. 1 이면 창 상한이 0 이라 2 부터 받는다.
          */
         PROPERTY( Required, Min = 2 )
         int32 _attemptBurst{ 0 };
@@ -116,10 +116,10 @@ namespace sw
         int32 _sharedAttemptLimit{ 0 };
         /** @brief 위 시도 창의 길이(초)입니다. */
         PROPERTY( Required, Min = 1, Max = 86400, Units = s )
-        Duration _sharedAttemptWindowSeconds{};
+        Duration _sharedAttemptWindow{};
         /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
-        Duration _loginNonceLifetimeSeconds{};
+        Duration _loginNonceLifetime{};
         /** @brief 가벼운 Argon2id 를 씁니다(테스트 · 부하 봇 — DevOnline 단위만, 실제 비용을 재려면 끕니다). */
         PROPERTY()
         bool _bLightPasswordHash{ false };

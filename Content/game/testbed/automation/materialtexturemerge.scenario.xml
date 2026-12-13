@@ -14,7 +14,7 @@
 	<Launch variable="gv_stressTestMaterialTextures" value="1"/>
 	<Launch variable="gv_stressTestTransparent" value="0"/>
 	<Launch variable="gv_stressTestAnimate" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ObjectCount" atLeast="200"/>
 	<DevCommand line="gpu.timings on"/> <!-- 프로파일 카운터는 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Profile.Count" key="RT.Draw.indirectCalls" atLeast="1" timeoutFrames="30"/>

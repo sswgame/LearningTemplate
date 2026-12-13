@@ -340,9 +340,9 @@ namespace sw
         const utf8* const pID                 = params._id.c_str();
         outDef._id                            = params._id;
         outDef._durationPolicy                = params._durationPolicy;
-        outDef._durationSeconds._baseValue    = params._durationSeconds.toSecondsFloat32();
-        outDef._durationSeconds._perLevel     = params._secondsPerLevel;
-        outDef._periodSeconds                 = params._periodSeconds.value_or( AbilityEffectDef{}._periodSeconds );
+        outDef._duration._baseValue           = params._duration.toSecondsFloat32();
+        outDef._duration._perLevel            = params._secondsPerLevel;
+        outDef._period                        = params._period.value_or( AbilityEffectDef{}._period );
         outDef._bExecutePeriodicOnApplication = params._bExecuteOnApplication ? SW_TRUE : SW_FALSE;
         outDef._bRefreshDurationOnStack       = params._bRefreshOnStack ? SW_TRUE : SW_FALSE;
         outDef._stackLimit                    = params._stackLimit;
@@ -351,13 +351,13 @@ namespace sw
 
         // 주기를 적었으면 0 보다 커야 한다 — 0 은 "주기 없음" 과 구별되지 않아 적은 사람의 뜻(도트 · 리젠)이 조용히 사라지거나 매 프레임 돈다(감사 G-8).
         // 주기는 지속 이펙트에만 뜻이 있다(GAS `Period` 도 Instant 에는 쓰이지 않는다).
-        const bool bBadPeriod = params._periodSeconds.has_value() && ( *params._periodSeconds <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant );
+        const bool bBadPeriod = params._period.has_value() && ( *params._period <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant );
         if ( bBadPeriod )
         {
-            context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._periodSeconds->toSeconds() );
+            context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._period->toSeconds() );
             return false;
         }
-        const bool bDurationWithoutLength = outDef._durationPolicy == EffectDurationPolicy::HasDuration && outDef._durationSeconds._baseValue <= 0.0f;
+        const bool bDurationWithoutLength = outDef._durationPolicy == EffectDurationPolicy::HasDuration && outDef._duration._baseValue <= 0.0f;
         if ( bDurationWithoutLength )
             context.addWarning( "AbilityCatalog.EffectHasDurationButSeconds", "effect '%#' is HasDuration but 'seconds' is not positive - it expires on the next update", pID );
 
@@ -409,15 +409,15 @@ namespace sw
             context.addError( "AbilityCatalog.TagUndeclared", "<AbilityPresentation tag=\"%#\"> is not declared in the tag tables (<pack>/data/tags.xml) - skipped", pTag );
             return false;
         }
-        outDef._cueTag       = *cueTag;
-        outDef._prefab       = params._prefab.key(); // 둘 중 하나는 아래에서 필수로 확인한다
-        outDef._soundEvent   = params._sound;
-        outDef._offset       = params._offset;
-        outDef._bOnRemoved   = params._bOnRemoved ? SW_TRUE : SW_FALSE;
-        outDef._bPositional  = params._bPositional ? SW_TRUE : SW_FALSE;
-        outDef._shake        = params._shake;
-        outDef._shakeSeconds = params._shakeSeconds;
-        outDef._shakeRadius  = params._shakeRadius;
+        outDef._cueTag        = *cueTag;
+        outDef._prefab        = params._prefab.key(); // 둘 중 하나는 아래에서 필수로 확인한다
+        outDef._soundEvent    = params._sound;
+        outDef._offset        = params._offset;
+        outDef._bOnRemoved    = params._bOnRemoved ? SW_TRUE : SW_FALSE;
+        outDef._bPositional   = params._bPositional ? SW_TRUE : SW_FALSE;
+        outDef._shake         = params._shake;
+        outDef._shakeDuration = params._shakeDuration;
+        outDef._shakeRadius   = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
         const bool bNothingToShow = outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f;
         if ( bNothingToShow )
@@ -425,9 +425,9 @@ namespace sw
             context.addError( "AbilityCatalog.GameplayCueNeitherPrefab", "gameplay cue '%#' has neither prefab, sound nor shake - skipped", pTag );
             return false;
         }
-        if ( outDef._shake > 0.0f && outDef._shakeSeconds <= Duration::zero() )
+        if ( outDef._shake > 0.0f && outDef._shakeDuration <= Duration::zero() )
         {
-            context.addError( "AbilityCatalog.GameplayCueShakeWithoutTime", "gameplay cue '%#' shakes the camera without shakeSeconds - skipped", pTag );
+            context.addError( "AbilityCatalog.GameplayCueShakeWithoutTime", "gameplay cue '%#' shakes the camera without shakeDuration - skipped", pTag );
             return false;
         }
         return true;

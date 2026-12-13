@@ -151,9 +151,9 @@ namespace sw
         PROPERTY()
         uint32 _timeoutFrames{ 0 };
         PROPERTY( Min = 0, Units = s )
-        Duration _timeoutSeconds{};
+        Duration _timeout{};
         PROPERTY( Min = 0, Units = s )
-        Duration _timeoutWallSeconds{};
+        Duration _timeoutWall{};
     };
 
     /** @brief `ExpectVisited` 의 인자입니다. `is` · `sequence` 중 하나를 적습니다. */
@@ -294,7 +294,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0, Units = s )
-        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin };
+        Duration _within{ AutomationTimeLimits::kDefaultExitWithin };
     };
 
     /**
@@ -308,7 +308,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0, Units = s )
-        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin }; // `CloseWindow` 와 같은 속성 이름
+        Duration _within{ AutomationTimeLimits::kDefaultExitWithin }; // `CloseWindow` 와 같은 속성 이름
         PROPERTY( Min = 0, Max = 255 )
         int32 _exitCode{ 0 };
     };

@@ -293,7 +293,7 @@ namespace sw
         if ( _bArmed == SW_TRUE )
             (void)_session.tryConsumeAmmo( _ammoItem.key(), 1 ); // 위의 hasItem 이 확인했다
         _encounterSpot = static_cast<int32>( spotIndex );
-        _turn.start( _turnSeconds );
+        _turn.start( _turnDuration );
         getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound : _fightSound );
         SW_LOG_INFO_ID( "SurvivalHorror.FightStarted", "[SurvivalHorror] fight with '%#' (%#)", pMonster->_id.c_str(), _bArmed == SW_TRUE ? "armed" : "unarmed" );
     }
@@ -302,7 +302,7 @@ namespace sw
     {
         if ( _turn.update( frameTime ) == false )
             return;
-        _turn.restart( _turnSeconds );
+        _turn.restart( _turnDuration );
         const SurvivalHorrorTurnResult turn = _encounter.playNextTurn();
         _session.applyDamage( static_cast<float32>( turn._healthLoss ) * _damagePerPoint );
         if ( turn._healthLoss > 0 )

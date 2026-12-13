@@ -2,7 +2,7 @@
  * @file TagPostProcessComponent.h
  * @brief 반응 — 태그(기본 `State.Poisoned`)를 가진 동안 이 오브젝트를 따라가는 카메라의 화면을 바꿉니다(시야 흐림 · 비네트 · 채도 · 노출). 독가스 · 유황 · 늪 · 연기의 "시야" 효과입니다.
  * @details 반응은 속성 · 태그만 읽는 작은 컴포넌트다 — 어느 지역이 태그를 주었는지 모른다(지역은 이펙트로 태그를 걸 뿐이다). 그래서 같은 반응이 독화살 · 마법의 중독에도 듣는다.
- *          태그가 있으면 가중치를 `_fadeInTimeSeconds` 동안 1 로 올리고, 없으면 `_fadeOutTimeSeconds` 동안 0 으로 내린다. 이 오브젝트를 대상으로 하는 카메라 디렉터마다 후처리 덧칠
+ *          태그가 있으면 가중치를 `_fadeInTime` 동안 1 로 올리고, 없으면 `_fadeOutTime` 동안 0 으로 내린다. 이 오브젝트를 대상으로 하는 카메라 디렉터마다 후처리 덧칠
  *          (`CameraDirector::setPostProcessOverlay` — 출처는 이 오브젝트)을 그 가중치로 건다. 대상이 아닌 디렉터의 덧칠은 뺀다(대상이 바뀌면 화면이 남지 않는다).
  *          화면 값은 이 컴포넌트의 데이터(`_postProcess` — 카메라 프리셋 `<PostProcess>` 와 같은 칸)다. 언리얼 PostProcessVolume 의 BlendWeight · 유니티 Volume weight 와 같은
  *          자리지만, 볼륨이 아니라 받은 상태가 화면을 정한다(지역 밖으로 나와도 중독이 남은 동안 흐리다).
@@ -59,9 +59,9 @@ namespace sw
         PROPERTY( Category = "Reaction", DisplayName = "Post Process", Tooltip = "Look at full weight (vignette, saturation, contrast, exposure); neutral fields change nothing" )
         PostProcessValues _postProcess{};
         PROPERTY( Category = "Reaction", DisplayName = "Fade In Time", Min = 0.0, Tooltip = "Seconds from no look to full look after the tag appears (0 = at once)", Units = s )
-        Duration _fadeInTimeSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _fadeInTime{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Reaction", DisplayName = "Fade Out Time", Min = 0.0, Tooltip = "Seconds from full look to none after the tag goes (0 = at once)", Units = s )
-        Duration _fadeOutTimeSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _fadeOutTime{ Duration::fromSeconds( 1 ) };
 
         PROPERTY( Transient, ReadOnly, Watch = "Zone.ScreenWeight", Tooltip = "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it" )
         float32 _weight{ 0.0f };

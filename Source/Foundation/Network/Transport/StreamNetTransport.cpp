@@ -44,7 +44,7 @@ namespace sw
     bool StreamNetTransport::listen( const NetAddress& bindAddress, const StreamTransportDesc& settings )
     {
         close();
-        const bool bAcceptLimitsSet = settings._maxConnectionsPerRemote >= 1 && settings._handshakeTimeoutSeconds > Duration::zero();
+        const bool bAcceptLimitsSet = settings._maxConnectionsPerRemote >= 1 && settings._handshakeTimeout > Duration::zero();
         if ( _pStream == nullptr || bAcceptLimitsSet == false )
             return false;
         _serverAddress = NetAddress{};

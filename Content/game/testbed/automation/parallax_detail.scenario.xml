@@ -11,11 +11,11 @@
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="parallax_off.ppm"/>
 	<LoadScene path="guid:cf315b7a9174e83757df5063615316a2" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="parallax_on.ppm"/>
 	<ExpectImagesDiffer first="parallax_off.ppm" second="parallax_on.ppm" region="0,0.4,1,0.6" minDiffering="0.05"/>

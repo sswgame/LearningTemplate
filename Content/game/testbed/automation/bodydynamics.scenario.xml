@@ -11,7 +11,7 @@
 -->
 <Scenario name="game.testbed.bodydynamics" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/bodycustomization.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.foot_lift" near="0.08" tolerance="0.001" timeoutFrames="60"/> <!-- 리그가 굽을 걸었다 -->
 
 	<!-- ① 굽 높이 -->
@@ -29,38 +29,38 @@
 	<DevCommand line="cheat.weather overcast"/>
 	<AdvanceSimulation frames="60"/> <!-- 흐림 1 초 뒤에도 아직 좁다(느리게 넓어진다 — 시간이 내용) -->
 	<Expect watch="Body.PupilSize" target="Dancer" atMost="0.33"/>
-	<WaitUntil watch="Body.PupilSize" target="Dancer" atLeast="0.38" timeoutSeconds="12"/>
+	<WaitUntil watch="Body.PupilSize" target="Dancer" atLeast="0.38" timeout="12"/>
 	<!-- 지붕 아래 — 해가 가려 주변광만 -->
 	<DevCommand line="cheat.weather clear"/>
 	<DevCommand line="object.place Dancer -8 0.05 0"/>
 	<WaitUntil watch="Body.EyeLuminance" target="Dancer" atMost="0.3" timeoutFrames="60"/> <!-- 지붕 아래로 옮겨 빛이 줄었다 -->
 	<Expect watch="Body.EyeLuminance" target="Dancer" atMost="0.3"/>
-	<WaitUntil watch="Body.PupilSize" target="Dancer" atLeast="0.55" timeoutSeconds="15"/>
+	<WaitUntil watch="Body.PupilSize" target="Dancer" atLeast="0.55" timeout="15"/>
 	<!-- 다시 해 — 빨리 좁아진다 -->
 	<DevCommand line="object.place Dancer 0 0.05 0"/>
-	<WaitUntil watch="Body.PupilSize" target="Dancer" atMost="0.25" timeoutSeconds="2"/>
+	<WaitUntil watch="Body.PupilSize" target="Dancer" atMost="0.25" timeout="2"/>
 
 	<!-- ③ 지글 — 충격 뒤 흔들리고 가라앉는다 -->
 	<AdvanceSimulation frames="60"/> <!-- 옮긴 뒤 지글이 가라앉는 1 초(시간이 내용) -->
 	<DevCommand line='exec Dancer addImpulse "0 3 0"'/>
-	<WaitUntil watch="Body.JiggleDisplacement" target="Dancer" atLeast="0.01" timeoutSeconds="1"/>
-	<WaitUntil watch="Body.JiggleDisplacement" target="Dancer" atMost="0.02" timeoutSeconds="5"/>
+	<WaitUntil watch="Body.JiggleDisplacement" target="Dancer" atLeast="0.01" timeout="1"/>
+	<WaitUntil watch="Body.JiggleDisplacement" target="Dancer" atMost="0.02" timeout="5"/>
 
 	<!-- ④ 눈물과 마스카라 번짐 -->
 	<Expect watch="Body.FluidWetness" target="Dancer" atMost="0.01"/>
 	<Expect watch="Body.SmearDilution" target="Dancer" atMost="0.001"/>
 	<DevCommand line="exec Dancer triggerFluid Cry 3 1"/>
-	<WaitUntil watch="Body.FluidWetness" target="Dancer" atLeast="0.5" timeoutSeconds="3"/>
-	<WaitUntil watch="Body.SmearDilution" target="Dancer" atLeast="0.05" timeoutSeconds="4"/>
+	<WaitUntil watch="Body.FluidWetness" target="Dancer" atLeast="0.5" timeout="3"/>
+	<WaitUntil watch="Body.SmearDilution" target="Dancer" atLeast="0.05" timeout="4"/>
 	<!-- 경로 길이 0.24 · 속도 0.06 — 줄기는 4 초쯤에 턱에 닿아 방울이 된다 -->
-	<WaitUntil watch="Body.FluidEffects" target="Dancer" atLeast="1" timeoutSeconds="6"/>
+	<WaitUntil watch="Body.FluidEffects" target="Dancer" atLeast="1" timeout="6"/>
 	<AdvanceSimulation frames="240"/> <!-- 눈물이 마르는 4 초(시간이 내용 — 뒤 조건 대기의 시한이 이 뒤부터다) -->
-	<WaitUntil watch="Body.FluidWetness" target="Dancer" atMost="0.6" timeoutSeconds="8"/>
-	<WaitUntil watch="Body.FluidEffects" target="Dancer" atMost="0" timeoutSeconds="4"/>
+	<WaitUntil watch="Body.FluidWetness" target="Dancer" atMost="0.6" timeout="8"/>
+	<WaitUntil watch="Body.FluidEffects" target="Dancer" atMost="0" timeout="4"/>
 
 	<!-- ⑤ 침 가닥 -->
 	<DevCommand line="exec Dancer triggerFluid Drool 1 1"/>
-	<WaitUntil watch="Body.FluidEffects" target="Dancer" atLeast="1" timeoutSeconds="1"/>
-	<WaitUntil watch="Body.FluidEffects" target="Dancer" atMost="0" timeoutSeconds="3"/>
+	<WaitUntil watch="Body.FluidEffects" target="Dancer" atLeast="1" timeout="1"/>
+	<WaitUntil watch="Body.FluidEffects" target="Dancer" atMost="0" timeout="3"/>
 	<Pass/>
 </Scenario>

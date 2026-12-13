@@ -59,7 +59,7 @@ namespace
         static MMOClientViewDesc makeViewConfig()
         {
             MMOClientViewDesc settings;
-            settings._cellHoldTimeoutSeconds = kTimeoutSeconds;
+            settings._cellHoldTimeout = kTimeoutSeconds;
             return settings;
         }
 

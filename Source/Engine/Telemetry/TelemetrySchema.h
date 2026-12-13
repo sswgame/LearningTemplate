@@ -93,7 +93,7 @@ namespace sw
         PROPERTY( Min = 1024 )
         uint64 _maxTotalBytes{ 2 * constant::memory::kBytesPerMegabyte }; ///< 보내지 못한 스풀 전체 상한 — 넘으면 가장 오래된 닫힌 파일부터 지운다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _flushSeconds{ Duration::fromSeconds( 30 ) }; ///< 이만큼 지나면 모인 사건을 쓴다
+        Duration _flush{ Duration::fromSeconds( 30 ) }; ///< 이만큼 지나면 모인 사건을 쓴다
         PROPERTY( Name = "sessionSample", Min = 0.0, Max = 1.0 )
         float32 _sessionSampleRate{ 1.0f }; ///< 이 비율의 세션만 무엇이든 남긴다(세션 id 해시로 정한다)
         PROPERTY( Min = 1 )
@@ -105,9 +105,9 @@ namespace sw
         PROPERTY( Name = "breadcrumbs", Max = 256 )
         uint32 _breadcrumbCount{ 32 }; ///< 크래시 보고에 붙일 최근 사건 수
         PROPERTY( Min = 1.0, Units = s )
-        Duration _uploadRetrySeconds{ Duration::fromSeconds( 30 ) }; ///< 올리기가 실패하면 처음 기다릴 세션 시간(지터 — 첫 실패는 0 ~ 이 값, 그다음부터 두 배씩)
+        Duration _uploadRetry{ Duration::fromSeconds( 30 ) }; ///< 올리기가 실패하면 처음 기다릴 세션 시간(지터 — 첫 실패는 0 ~ 이 값, 그다음부터 두 배씩)
         PROPERTY( Min = 1.0, Units = s )
-        Duration _uploadRetryMaxSeconds{ Duration::fromSeconds( 1800 ) }; ///< 실패가 이어질 때 기다림의 위 끝
+        Duration _uploadRetryMax{ Duration::fromSeconds( 1800 ) }; ///< 실패가 이어질 때 기다림의 위 끝
     };
 } // namespace sw
 
@@ -119,7 +119,7 @@ namespace sw
      *        false 입니다(이미 읽은 것은 그대로).
      * @code
      *     <TelemetrySchema version="0">
-     *       <Pipeline batchEvents="32" flushSeconds="30" maxFileBytes="262144" maxFiles="16" maxTotalBytes="2097152" sessionSample="1" breadcrumbs="32"/>
+     *       <Pipeline batchEvents="32" flush="30" maxFileBytes="262144" maxFiles="16" maxTotalBytes="2097152" sessionSample="1" breadcrumbs="32"/>
      *       <Event id="progression.waveReached" category="progression" sample="1">
      *         <Field name="wave" type="int" required="true"/>
      *         <Field name="kills" type="int"/>

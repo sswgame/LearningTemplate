@@ -81,9 +81,9 @@ namespace sw
     /** @brief 화면 시계 설정입니다. */
     struct NetRenderClockDesc
     {
-        uint32   _stride{ 1 };                                               ///< 이 기능의 틱 하나가 서버 틱 몇 개인지(`NetClock::computeStride`)
-        Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 화면 지연의 최솟값. 실제 지연은 이 값과 (표본 간격 x `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
-        Duration _sampleIntervalSeconds{ Duration::zero() };                 ///< 표본(스냅샷, 자세)이 오는 간격. 0이면 최솟값만 쓴다
+        uint32   _stride{ 1 };                                        ///< 이 기능의 틱 하나가 서버 틱 몇 개인지(`NetClock::computeStride`)
+        Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) }; ///< 화면 지연의 최솟값. 실제 지연은 이 값과 (표본 간격 x `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
+        Duration _sampleInterval{ Duration::zero() };                 ///< 표본(스냅샷, 자세)이 오는 간격. 0이면 최솟값만 쓴다
     };
 } // namespace sw
 
@@ -92,7 +92,7 @@ namespace sw
     /**
      * @class NetRenderClock
      * @brief 기능 하나가 그리는 시각입니다 — 월드의 서버 시계보다 보간 지연만큼 뒤이고, 받은 표본을 지나치지 않으며, 되돌아가지 않습니다. 단위는 그 기능의 틱(소수)입니다.
-     * @details 지연 = max( `_interpolationDelaySeconds`, 표본 간격 x `kSampleIntervalsBehind`(2) ). 표본이 두 간격 뒤에 있어야 하나를 잃거나 흔들림으로 늦어도 그다음 표본과의 사이를 보간할 수 있다.
+     * @details 지연 = max( `_interpolationDelay`, 표본 간격 x `kSampleIntervalsBehind`(2) ). 표본이 두 간격 뒤에 있어야 하나를 잃거나 흔들림으로 늦어도 그다음 표본과의 사이를 보간할 수 있다.
      *          한 간격뿐이면 표본을 기다리며 멈춰 선다. 유니티 Netcode for NetObjects `InterpolationTick`(지연 기본 2틱)에 해당한다.
      * @code
      *     render.observeSample( tick );        // 표본을 받을 때마다
@@ -124,8 +124,8 @@ namespace sw
         uint32  getNewestTick() const { return _newestTick; }
         bool    hasSample() const { return _bHasSample == SW_TRUE; }
         /** @brief 표본 간격입니다. 주기가 다른 표본을 여럿 받으면 가장 긴 것을 씁니다(파괴 덩어리에서는 등록한 오브젝트의 가장 긴 자세 간격). */
-        void     setSampleInterval( Duration interval ) { _settings._sampleIntervalSeconds = interval; }
-        Duration getSampleInterval() const { return _settings._sampleIntervalSeconds; }
+        void     setSampleInterval( Duration interval ) { _settings._sampleInterval = interval; }
+        Duration getSampleInterval() const { return _settings._sampleInterval; }
 
     private:
         NetRenderClockDesc _settings;

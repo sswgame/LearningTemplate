@@ -39,6 +39,6 @@ namespace sw
         int32 _maxAroundRadius{ 0 };
         /** @brief 표시 이름 캐시의 시한입니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
-        Duration _nameCacheTTLMs{};
+        Duration _nameCacheTTL{};
     };
 } // namespace sw

@@ -63,8 +63,8 @@ namespace sw
 
     void InterpToMovementComponent::onEndPlay()
     {
-        _bStarted           = false;
-        _lastAppliedSeconds = Duration::fromSeconds( -1.0 );
+        _bStarted    = false;
+        _lastApplied = Duration::fromSeconds( -1.0 );
         Component::onEndPlay();
     }
 
@@ -105,14 +105,14 @@ namespace sw
         const ControlSystem* pControl = ControlSystem::find( manager );
         if ( pControl == nullptr )
             return nullopt;
-        return static_cast<float64>( pControl->getServerTick() ) * _tickSeconds.toSeconds();
+        return static_cast<float64>( pControl->getServerTick() ) * _tick.toSeconds();
     }
 
     void InterpToMovementComponent::setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode )
     {
-        _listWaypoint   = listWaypoint;
-        _segmentSeconds = segment;
-        _loopMode       = loopMode;
+        _listWaypoint = listWaypoint;
+        _segment      = segment;
+        _loopMode     = loopMode;
     }
 
     bool InterpToMovementComponent::computePose( float64 seconds, float3& outPosition, quaternion& outRotation ) const
@@ -120,7 +120,7 @@ namespace sw
         const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || _bStarted == false )
             return false;
-        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _loopMode, seconds );
+        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segment, _loopMode, seconds );
         outRotation = quaternion::makeFromYawPitchRoll( _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._x, _startRotation._z );
         return true;
     }
@@ -138,16 +138,16 @@ namespace sw
         SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr || _bStarted == false )
             return;
-        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _loopMode, seconds );
+        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segment, _loopMode, seconds );
         // 시각이 이어지지 않으면(첫 자리 · 이어 하기 · 늦게 든 서버 · 다시 오른 셀) 그 자리로 순간이동한다 — 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
-        const float64 maxStep     = 2.0 * MathUtil::max( _tickSeconds.toSeconds(), static_cast<float64>( NetClock::kTickStep ) );
-        const float64 lastSeconds = _lastAppliedSeconds.toSeconds();
+        const float64 maxStep     = 2.0 * MathUtil::max( _tick.toSeconds(), static_cast<float64>( NetClock::kTickStep ) );
+        const float64 lastSeconds = _lastApplied.toSeconds();
         const bool    bContinuous = lastSeconds >= 0.0 && seconds >= lastSeconds && seconds - lastSeconds <= maxStep;
         if ( bContinuous )
             pScene->setWorldPosition( position );
         else
             pScene->teleportTo( position );
-        _lastAppliedSeconds = Duration::fromSeconds( seconds );
+        _lastApplied = Duration::fromSeconds( seconds );
         if ( _turnRate.radians() != 0.0f )
             pScene->setLocalRotation( float3{ _startRotation._x, _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._z } );
     }

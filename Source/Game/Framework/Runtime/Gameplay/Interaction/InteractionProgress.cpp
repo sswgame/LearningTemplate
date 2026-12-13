@@ -37,9 +37,9 @@ namespace sw
 
     bool InteractionProgress::initialize( const InteractionDesc& config, const TimingJudge* pJudge, uint32 seed )
     {
-        if ( config._durationSeconds < Duration::fromMilliseconds( 1 ) || config._maxParticipants < 1 )
+        if ( config._duration < Duration::fromMilliseconds( 1 ) || config._maxParticipants < 1 )
         {
-            SW_LOG_ERROR_ID( "InteractionProgress.InteractionProgressRefusedConfigDuration", "InteractionProgress: refused config - duration %# (0.001 or more), maxParticipants %# (1 or more)", config._durationSeconds.toSeconds(), config._maxParticipants );
+            SW_LOG_ERROR_ID( "InteractionProgress.InteractionProgressRefusedConfigDuration", "InteractionProgress: refused config - duration %# (0.001 or more), maxParticipants %# (1 or more)", config._duration.toSeconds(), config._maxParticipants );
             return false;
         }
         _config = config;
@@ -67,7 +67,7 @@ namespace sw
 
     void InteractionProgress::scheduleSkillCheck()
     {
-        _skillCheckCountdown.start( _config._skillCheckIntervalSeconds > Duration::zero() ? _config._skillCheckIntervalSeconds.scaledBy( _random.nextRange( 0.5f, 1.5f ) ) : Duration::zero() );
+        _skillCheckCountdown.start( _config._skillCheckInterval > Duration::zero() ? _config._skillCheckInterval.scaledBy( _random.nextRange( 0.5f, 1.5f ) ) : Duration::zero() );
     }
 
     void InteractionProgress::pushEvent( InteractionEvent::Kind kind, uint32 participantID, float32 value )
@@ -161,11 +161,11 @@ namespace sw
             resolveSkillCheck( nullptr );
 
         const int32 participantCount = static_cast<int32>( _listParticipant.size() );
-        addProgress( _config.computeParticipantScale( participantCount ) / _config._durationSeconds.toSecondsFloat32() * deltaTime );
+        addProgress( _config.computeParticipantScale( participantCount ) / _config._duration.toSecondsFloat32() * deltaTime );
         if ( _bCompleted == SW_TRUE )
             return;
 
-        const bool bSkillChecks = _pJudge != nullptr && _config._skillCheckIntervalSeconds > Duration::zero();
+        const bool bSkillChecks = _pJudge != nullptr && _config._skillCheckInterval > Duration::zero();
         if ( bSkillChecks && _bSkillCheckPending == SW_FALSE )
         {
             _skillCheckCountdown.update( frameTime );
@@ -173,7 +173,7 @@ namespace sw
             {
                 const int32 pick       = _random.nextInt( 0, participantCount - 1 );
                 _skillCheckParticipant = _listParticipant[static_cast<size_t>( pick )];
-                _skillCheckTarget      = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTimeSeconds.toSecondsFloat32() );
+                _skillCheckTarget      = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTime.toSecondsFloat32() );
                 _bSkillCheckPending    = SW_TRUE;
                 pushEvent( InteractionEvent::Kind::SkillCheckStarted, _skillCheckParticipant, _skillCheckTarget );
             }

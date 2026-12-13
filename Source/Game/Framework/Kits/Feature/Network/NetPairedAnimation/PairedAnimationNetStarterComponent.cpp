@@ -39,7 +39,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Tooltip = "Seconds the session may stay ended before the next one starts", Units = s )
-        Duration _restartDelaySeconds;
+        Duration _restartDelay;
 
         PROPERTY( Transient )
         float32 _endedElapsed; ///< 세션이 재생 중이 아니었던 시간
@@ -48,7 +48,7 @@ namespace sw
     };
 
     PairedAnimationNetStarterComponent::PairedAnimationNetStarterComponent()
-        : _restartDelaySeconds{ Duration::zero() }
+        : _restartDelay{ Duration::zero() }
         , _endedElapsed{ 0.0f }
         , _bStarts{ SW_FALSE }
     {
@@ -90,7 +90,7 @@ namespace sw
             return;
         }
         _endedElapsed += context.getDeltaTime().count();
-        if ( _endedElapsed < _restartDelaySeconds.toSecondsFloat32() )
+        if ( _endedElapsed < _restartDelay.toSecondsFloat32() )
             return;
         // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
         context.deferPostTickOnComponent( *this, []( PairedAnimationNetStarterComponent& component, GameObjectManager& manager )

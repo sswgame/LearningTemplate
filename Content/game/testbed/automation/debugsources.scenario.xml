@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.testbed.debugsources" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="debug.target clear"/>
 	<DevCommand line="anim.rewind on"/>
 	<PlaySequence object="Director"/>

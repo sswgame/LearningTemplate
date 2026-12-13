@@ -40,7 +40,7 @@ namespace sw
 namespace sw
 {
     LocomotionDirectionFilter::LocomotionDirectionFilter( Duration minHoldSeconds )
-        : _minHoldSeconds{ minHoldSeconds }
+        : _minHold{ minHoldSeconds }
         , _pendingSeconds{ 0.0f }
         , _direction{ LocomotionDirection::Idle }
         , _pending{ LocomotionDirection::Idle }
@@ -64,7 +64,7 @@ namespace sw
             _pendingSeconds = 0.0f;
         }
         _pendingSeconds += MathUtil::max( deltaSeconds, 0.0f );
-        if ( _pendingSeconds >= _minHoldSeconds.toSecondsFloat32() ) // 누적기 _pendingSeconds 가 float 라 견주는 자리에서만 되돌린다
+        if ( _pendingSeconds >= _minHold.toSecondsFloat32() ) // 누적기 _pendingSeconds 가 float 라 견주는 자리에서만 되돌린다
         {
             _direction      = candidate;
             _pendingSeconds = 0.0f;

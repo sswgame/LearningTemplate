@@ -150,8 +150,8 @@ namespace sw
         vector<QuestObjective> _listObjective{};
         vector<QuestBranch>    _listBranch{}; ///< 있으면 목표를 다 한 뒤 선택을 기다린다
         QuestReward            _reward{};     ///< 이 단계에 들어설 때 준다. 완료 단계이면 퀘스트 보상이다
-        PROPERTY( Name = "timeSeconds", Min = 0, Units = s )
-        Duration _timeLimitSeconds{}; ///< 넘으면 실패한다. 0 이면 제한이 없다
+        PROPERTY( Name = "time", Min = 0, Units = s )
+        Duration _timeLimit{}; ///< 넘으면 실패한다. 0 이면 제한이 없다
         PROPERTY()
         bool _bComplete{ false };
         PROPERTY()
@@ -191,7 +191,7 @@ namespace sw
      * @code
      *     <QuestCatalog>
      *       <Quest id="wolves" name="Wolf Trouble" level="2" requires="intro" repeatable="false">
-     *         <Stage id="hunt" next="report" text="Kill wolves" timeSeconds="0">
+     *         <Stage id="hunt" next="report" text="Kill wolves" time="0">
      *           <Objective kind="Kill" target="wolf" count="5" text="Wolves slain"/>
      *           <Objective kind="Collect" target="pelt" count="3" optional="true"/>
      *         </Stage>

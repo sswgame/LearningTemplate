@@ -874,7 +874,7 @@ class SlowStage(Stage):
     """끝나지 않는 자식을 단계와 갈래가 하나씩 띄운다."""
 
     name = "slow"
-    time_limit = "_slowSeconds"
+    time_limit = "_slow"
     last_start = "slow"
     record = "slow"
     steps = (SlowJob(),)
@@ -926,7 +926,7 @@ class TimeLimitTest(PreflightTest):
         started = time.monotonic()
         with mock.patch("verify.preflight_run.read_script_time_limit", return_value=1.0) as read_limit:
             self.assertEqual(PreflightRun(shell, [SlowStage()]).run(), 1)
-        read_limit.assert_called_with("_slowSeconds")
+        read_limit.assert_called_with("_slow")
         self.assertLess(time.monotonic() - started, 300, "시한이 없으면 자식 둘을 600 초 기다린다")
         self.assertEqual(sorted((failure.stage, failure.kind, failure.log) for failure in read_failures(self.root)),
                          [("slow", "Timeout", "slow.job.log"), ("slow", "Timeout", "slow.log")], "갈래도 띄운 단계의 시한을 쓴다")

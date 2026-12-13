@@ -641,7 +641,7 @@ namespace sw
                 continue;
             const UserSettingDef& def      = listSetting[settingIndex];
             const bool            bChanged = state._pendingValue != state._committedValue;
-            if ( bChanged && def._confirmSeconds > Duration::zero() )
+            if ( bChanged && def._confirm > Duration::zero() )
             {
                 // 이미 확인 대기 중이면 처음의 기존 값을 유지한다. 두 번 바꾸고 시간이 다 되면 처음 화면으로 돌아가야 한다.
                 if ( state._bRollback == false )
@@ -649,7 +649,7 @@ namespace sw
                     state._rollbackValue = state._committedValue;
                     state._bRollback     = true;
                 }
-                confirmDuration = confirmDuration > def._confirmSeconds ? confirmDuration : def._confirmSeconds;
+                confirmDuration = confirmDuration > def._confirm ? confirmDuration : def._confirm;
             }
             state._committedValue = state._pendingValue;
             state._pendingValue.clear();

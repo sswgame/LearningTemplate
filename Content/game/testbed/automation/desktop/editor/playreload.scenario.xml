@@ -16,8 +16,8 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/playreload/playreload.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="play"/>
 	<EditorWaitStable/>
@@ -31,7 +31,7 @@
 
 	<!-- ② PIE 중 에디터 모듈 리로드 — 플레이는 이어지고 게임 상태는 그대로다 -->
 	<DevCommand line="module.reload EditorModule"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="120"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="120"/>
 	<EditorWaitStable/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
@@ -49,7 +49,7 @@
 	<!-- ① 게임 모듈 다시 짓기 + 교체 — 바뀐 코드(판 101)가 돌고 지갑 · 진행이 그대로다 -->
 	<Store watch="Reload.Count.Module" as="moduleBefore"/>
 	<RebuildModule name="SWGame" variant="probe-next"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="600"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="600"/>
 	<EditorWaitStable/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
@@ -71,14 +71,14 @@
 	<!-- ③ 에셋 덮어쓰기 — 사본 파일을 바깥 편집기의 저장처럼 덮으면 감시가 알리고 캐시가 다시 읽는다 -->
 	<Store watch="Reload.Count.Asset" as="assetBefore"/>
 	<DevCommand line="asset.overwriteScratch scratch/playreload/probe_edited.material scratch/playreload/probe.material"/>
-	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetBefore" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetBefore" increaseBy="1" timeoutWall="30"/>
 	<ExpectLog id="AssetHotReloadSubsystem.PreviewUsersNotified" contains="probe.material" atLeast="1"/>
 	<Store watch="Reload.Count.Asset" as="assetAfterMaterial"/>
 	<DevCommand line="asset.overwriteScratch scratch/playreload/probe_edited.dds scratch/playreload/probe.dds"/>
-	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetAfterMaterial" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetAfterMaterial" increaseBy="1" timeoutWall="30"/>
 	<Store watch="Reload.Count.Asset" as="assetAfterTexture"/>
 	<DevCommand line="asset.overwriteScratch scratch/playreload/probe_edited.prefab.xml scratch/playreload/probe.prefab.xml"/>
-	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetAfterTexture" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetAfterTexture" increaseBy="1" timeoutWall="30"/>
 	<EditorWaitStable/>
 	<Expect watch="Reload.StaleCount" equals="0"/>
 	<Expect watch="Reload.LastMs.Asset" atLeast="0.001"/>
@@ -92,7 +92,7 @@
 	<!-- ④ 설정 덮어쓰기 — 바꾸지 않은 저장을 감시가 다시 읽는다(성공) -->
 	<Store watch="Reload.Count.Config" as="configBefore"/>
 	<OverwriteConfig configFile="Editor/editortooldefaults.json"/>
-	<WaitUntil watch="Reload.Count.Config" increaseFrom="configBefore" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.Count.Config" increaseFrom="configBefore" increaseBy="1" timeoutWall="30"/>
 	<EditorWaitStable/>
 	<Expect watch="Reload.StaleCount" equals="0"/>
 	<Expect watch="Reload.LastMs.Config" atLeast="0.001"/>
@@ -104,9 +104,9 @@
 
 	<!-- 컴파일 오류 모듈: 빌드가 지고 교체가 없다 — 판 101 이 그대로 돈다 -->
 	<RebuildModule name="SWGame" variant="probe-broken"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="600"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="600"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedBefore" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedBefore" increaseBy="1" timeoutWall="30"/>
 	<Store watch="Reload.FailedCount" as="failedAfterModule"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Editor.PlayState" is="Playing"/>
@@ -117,7 +117,7 @@
 
 	<!-- 깨진 카탈로그: 공유 캐시가 다시 읽기에 지고 이전 판을 지킨다 -->
 	<DevCommand line="asset.overwriteScratch scratch/playreload/shop_broken.shops.xml scratch/playreload/shop.shops.xml"/>
-	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedAfterModule" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedAfterModule" increaseBy="1" timeoutWall="30"/>
 	<Store watch="Reload.FailedCount" as="failedAfterCatalog"/>
 	<EditorWaitStable/>
 	<Expect watch="Demo.Gold" target="Director" equals="75"/>
@@ -126,7 +126,7 @@
 
 	<!-- 틀린 설정 JSON: 설정 리로드가 지고 이전 값으로 돈다 -->
 	<OverwriteConfig configFile="Editor/editortooldefaults.json" from="guid:735b0c218f654ed9919824fa259ec606"/>
-	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedAfterCatalog" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedAfterCatalog" increaseBy="1" timeoutWall="30"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Serialization.NotRead" count="1"/>
 	<ExpectLog id="ConfigReload.ConfigReloadKeptPrevious" count="1"/>
@@ -141,9 +141,9 @@
 	<Store watch="Module.ReloadCount" as="moduleReloadsBeforeForeign"/>
 	<Store watch="Reload.FailedCount" as="failedBeforeForeign"/>
 	<RebuildModule name="SWGame" variant="probe-foreign"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="600"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="600"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedBeforeForeign" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedBeforeForeign" increaseBy="1" timeoutWall="30"/>
 	<Store watch="Reload.FailedCount" as="failedAfterForeign"/>
 	<Expect watch="Module.ReloadCount" sameAs="moduleReloadsBeforeForeign"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
@@ -151,9 +151,9 @@
 	<Expect watch="HotReload.TestVersion" equals="101"/>
 	<Expect watch="Scene.StateHash" sameAs="playing"/>
 	<DevCommand line="module.reload SWGame"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="120"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="120"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedAfterForeign" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedAfterForeign" increaseBy="1" timeoutWall="30"/>
 	<Expect watch="Module.ReloadCount" sameAs="moduleReloadsBeforeForeign"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="HotReload.TestVersion" equals="101"/>
@@ -164,12 +164,12 @@
 	<!-- 되돌리기 — 카탈로그 · 설정 · 판 머리를 원본으로 돌리고, 지금 소스로 다시 지어 판 100 으로 갈아 끼운다. 낡은 수가 0 으로 풀린다 -->
 	<Store watch="Reload.Count.Asset" as="assetBeforeFix"/>
 	<DevCommand line="asset.overwriteScratch scratch/playreload/shop_good.shops.xml scratch/playreload/shop.shops.xml"/>
-	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetBeforeFix" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.Count.Asset" increaseFrom="assetBeforeFix" increaseBy="1" timeoutWall="30"/>
 	<Store watch="Reload.Count.Config" as="configBeforeRestore"/>
 	<RestoreOverwrites/>
-	<WaitUntil watch="Reload.Count.Config" increaseFrom="configBeforeRestore" increaseBy="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Reload.Count.Config" increaseFrom="configBeforeRestore" increaseBy="1" timeoutWall="30"/>
 	<RebuildModule name="SWGame"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="600"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="600"/>
 	<EditorWaitStable/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="HotReload.TestVersion" equals="100"/>

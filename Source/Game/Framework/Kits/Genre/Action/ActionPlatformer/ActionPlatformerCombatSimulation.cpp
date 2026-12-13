@@ -71,7 +71,7 @@ namespace sw
         projectile._previousPosition = projectile._position;
         projectile._velocity         = float3{ velocity._x, velocity._y, 0.0f };
         projectile._damage           = damage;
-        projectile._lifetimeSeconds  = lifetimeSeconds;
+        projectile._lifetime         = lifetimeSeconds;
         projectile._team             = team;
         return projectile;
     }

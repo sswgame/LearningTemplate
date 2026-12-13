@@ -14,7 +14,7 @@
 	<Expect watch="AI.State" target="VoxelAutoPlay" is="Walk"/>
 	<!-- 첫 주기의 놓기(9 초)까지 걷기 → 부수기 → 걷기 → 놓기를 이 순서로 거친다. 놓기는 한 틱이지만 이력은 값이 바뀔 때 적으므로 남는다.
 	     조종자 오브젝트는 자동 플레이를 켤 때 생기므로 이력은 그때부터다(옛 since 프레임은 조건 대기가 프레임을 옮겨 적지 않는다). -->
-	<WaitUntil watch="AI.State" target="VoxelAutoPlay" is="Place" timeoutSeconds="12"/>
+	<WaitUntil watch="AI.State" target="VoxelAutoPlay" is="Place" timeout="12"/>
 	<ExpectVisited watch="AI.State" target="VoxelAutoPlay" sequence="Walk, Break, Walk, Place"/>
 	<Expect watch="Voxel.BrokenCount" atLeast="1"/>
 	<Record watch="Voxel.BrokenCount"/>

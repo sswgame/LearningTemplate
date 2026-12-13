@@ -82,7 +82,7 @@
 					                           _animationSetPath="guid:5cdc50168836caff61298efe87d056fc"
 					                           _initialState="Idle"
 					                           _playRate="0"
-					                           _blendSeconds="0.2"
+					                           _blend="0.2"
 					                           _syncGroup=""
 					                           _syncWeight="1"
 					                           _bExtractRootMotion="false"

@@ -95,7 +95,7 @@ namespace sw
         bool isEnabled() const { return _bEnabled == SW_TRUE; }
         /** @brief 남길 시간(초)입니다. 줄이면 오래된 것부터 버립니다. */
         void     setWindowSeconds( Duration seconds );
-        Duration getWindowSeconds() const { return _windowSeconds; }
+        Duration getWindowSeconds() const { return _window; }
 
         /**
          * @brief 프로세스 전체의 기록 요청입니다(`-gv_animationRewind` · `-gv_animationRewindSeconds` — 콘솔 `anim.rewind` · 에디터 패널이 바꾼다).
@@ -152,7 +152,7 @@ namespace sw
         vector<AnimationRewindTrack> _listTrack;
         float64                      _clock;
         float64                      _scrubTime;
-        Duration                     _windowSeconds;
+        Duration                     _window;
         uint8                        _bEnabled   : 1;
         uint8                        _bScrubbing : 1;
         [[maybe_unused]] uint8       _reserved   : 6;

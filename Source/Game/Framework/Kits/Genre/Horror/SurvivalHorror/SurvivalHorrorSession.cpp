@@ -33,20 +33,20 @@ namespace sw
             static RegenGaugeRules makeSanitySettings( const SurvivalHorrorRules& rules )
             {
                 RegenGaugeRules settings;
-                settings._max               = rules._maxSanity;
-                settings._regenRate         = rules._sanityRegen;
-                settings._regenDelaySeconds = rules._sanityRegenDelaySeconds;
-                settings._drainPerSecond    = rules._darknessDrain;
+                settings._max            = rules._maxSanity;
+                settings._regenRate      = rules._sanityRegen;
+                settings._regenDelay     = rules._sanityRegenDelay;
+                settings._drainPerSecond = rules._darknessDrain;
                 return settings;
             }
 
             static RegenGaugeRules makeBatterySettings( const SurvivalHorrorRules& rules )
             {
                 RegenGaugeRules settings;
-                settings._max               = rules._maxBattery;
-                settings._regenRate         = 0.0f;
-                settings._regenDelaySeconds = Duration::zero();
-                settings._drainPerSecond    = rules._batteryDrain;
+                settings._max            = rules._maxBattery;
+                settings._regenRate      = 0.0f;
+                settings._regenDelay     = Duration::zero();
+                settings._drainPerSecond = rules._batteryDrain;
                 return settings;
             }
 

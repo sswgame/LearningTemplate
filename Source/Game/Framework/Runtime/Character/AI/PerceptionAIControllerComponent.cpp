@@ -61,7 +61,7 @@ namespace sw
         PROPERTY( Category = "Perception", DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
         float32 _hearingScale{ 1.0f };
         PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered", Units = s )
-        Duration _memoryDurationSeconds;
+        Duration _memoryDuration;
 
         PROPERTY( CustomState )
         AIPerception _perception;
@@ -83,7 +83,7 @@ namespace sw
 
     PerceptionAIControllerComponent::PerceptionAIControllerComponent()
         : _sightHalfAngle{ Radians::fromRadians( MathUtil::kPi / 3.0f ) }
-        , _memoryDurationSeconds{ Duration::fromSeconds( 5 ) }
+        , _memoryDuration{ Duration::fromSeconds( 5 ) }
         , _perception{}
     {
         using Internal = PerceptionAIControllerComponentInternal;
@@ -113,12 +113,12 @@ namespace sw
         if ( pManager == nullptr || pRoot == nullptr )
             return;
         AIPerceptionSettings settings;
-        settings._sightRange            = _sightRange;
-        settings._loseSightRange        = _loseSightRange;
-        settings._sightHalfAngle        = _sightHalfAngle.radians();
-        settings._peripheralRange       = _peripheralRange;
-        settings._hearingScale          = _hearingScale;
-        settings._memoryDurationSeconds = _memoryDurationSeconds;
+        settings._sightRange      = _sightRange;
+        settings._loseSightRange  = _loseSightRange;
+        settings._sightHalfAngle  = _sightHalfAngle.radians();
+        settings._peripheralRange = _peripheralRange;
+        settings._hearingScale    = _hearingScale;
+        settings._memoryDuration  = _memoryDuration;
         _perception.setSettings( settings );
 
         const float3  feet = pRoot->getWorldPosition();

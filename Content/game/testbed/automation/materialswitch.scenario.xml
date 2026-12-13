@@ -11,7 +11,7 @@
 -->
 <Scenario name="game.testbed.materialswitch" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/toonshowcase.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="materialswitch_on.ppm"/>
 	<DevCommand line="matfind keyword MATERIAL_SURFACE_MODEL_TOON game/testbed/materials/toonshowcase_toon.material"/> <!-- 태그 색인(MaterialTagIndex) — 읽지 않은 머티리얼도 드는 질의에 툰 구가 든다 -->
 	<DevCommand line="matswitch game/testbed/materials/toonshowcase_toon.material Outline 0"/>
@@ -21,7 +21,7 @@
 	<Expect watch="Assets.Pending" equals="0"/>
 	<AdvanceSimulation frames="1"/> <!-- 다음 단계를 다음 프레임에(프레임 경계 — 그리지 않는 프레임 없음) -->
 	<Expect watch="Assets.Pending" equals="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="materialswitch_off.ppm"/>
 	<ExpectImagesDiffer first="materialswitch_on.ppm" second="materialswitch_off.ppm" minDiffering="0.0005" maxDiffering="0.2"/>

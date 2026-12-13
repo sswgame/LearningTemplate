@@ -299,18 +299,18 @@ SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheDeclaredUnit )
     SW_REQUIRE_NOT_NULL( pType );
 
     LayoutDurationSample inside;
-    inside._timeoutMs = Duration::fromMilliseconds( 1500 );
+    inside._timeout = Duration::fromMilliseconds( 1500 );
     SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &inside } ) );
     BitWriter writer;
     SW_REQUIRE_TRUE( LayoutSerializer::write( inside, writer ) );
     const vector<uint8>  bytes = writer.getBytes();
     LayoutDurationSample read;
     SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
-    SW_EXPECT_TRUE( read._timeoutMs == inside._timeoutMs );
+    SW_EXPECT_TRUE( read._timeout == inside._timeout );
 
     // 1500 ms 를 나노초 하나 넘긴 값과 0.5 ms 아래는 두 길 모두 범위 밖이다.
     LayoutDurationSample above;
-    above._timeoutMs = Duration::fromMilliseconds( 1500 ) + Duration::fromNanoseconds( 1 );
+    above._timeout = Duration::fromMilliseconds( 1500 ) + Duration::fromNanoseconds( 1 );
     vector<string> listError;
     PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ &above }, string(), listError, nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, listError.size() );
@@ -318,7 +318,7 @@ SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheDeclaredUnit )
     SW_EXPECT_FALSE( LayoutSerializer::write( above, aboveWriter ) );
 
     LayoutDurationSample below;
-    below._timeoutMs = Duration::fromMicroseconds( 499 );
+    below._timeout = Duration::fromMicroseconds( 499 );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 범위 판정은 거절 까닭을 오류로 남긴다
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &below } ) );
     BitWriter belowWriter;
@@ -335,20 +335,20 @@ SW_TEST_CASE( LayoutSerializerTest, DurationFieldBoundComparesLengths )
     SW_REQUIRE_NOT_NULL( pType );
 
     LayoutDurationFieldRangeSample inside;
-    inside._minIntervalMs      = Duration::fromMilliseconds( 1500 );
-    inside._maxIntervalSeconds = Duration::fromMilliseconds( 1500 );
+    inside._minInterval = Duration::fromMilliseconds( 1500 );
+    inside._maxInterval = Duration::fromMilliseconds( 1500 );
     SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &inside } ) );
     BitWriter writer;
     SW_REQUIRE_TRUE( LayoutSerializer::write( inside, writer ) );
     const vector<uint8>            bytes = writer.getBytes();
     LayoutDurationFieldRangeSample read;
     SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
-    SW_EXPECT_TRUE( read._maxIntervalSeconds == inside._maxIntervalSeconds );
+    SW_EXPECT_TRUE( read._maxInterval == inside._maxInterval );
 
     // 최소 간격보다 나노초 하나 짧은 최대 간격은 두 길 모두 범위 밖이다.
     LayoutDurationFieldRangeSample below;
-    below._minIntervalMs      = Duration::fromMilliseconds( 1500 );
-    below._maxIntervalSeconds = Duration::fromMilliseconds( 1500 ) - Duration::fromNanoseconds( 1 );
+    below._minInterval = Duration::fromMilliseconds( 1500 );
+    below._maxInterval = Duration::fromMilliseconds( 1500 ) - Duration::fromNanoseconds( 1 );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 범위 판정은 거절 까닭을 오류로 남긴다
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &below } ) );
     BitWriter belowWriter;
@@ -363,18 +363,18 @@ SW_TEST_CASE( LayoutSerializerTest, DurationFieldReadsAsKeyUnitNumber )
 {
     const TypeInfo* pType = LayoutDurationSample::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const PropertyInfo* pProp = pType->findPropertyInHierarchy( hashed_string( "_timeoutMs" ) );
+    const PropertyInfo* pProp = pType->findPropertyInHierarchy( hashed_string( "_timeout" ) );
     SW_REQUIRE_NOT_NULL( pProp );
     constexpr ReflectBuiltinIndex kDurationIndex = ReflectBuiltinOf<Duration>::kIndex;
     SW_EXPECT_EQUAL( int64( 1'000'000 ), pProp->getDurationKeyUnit() );
     SW_EXPECT_TRUE( pProp->isNumber( kDurationIndex ) );
 
     LayoutDurationSample sample;
-    sample._timeoutMs = Duration::fromMicroseconds( 1250 );
+    sample._timeout = Duration::fromMicroseconds( 1250 );
     float64 number{ 0.0 };
-    SW_REQUIRE_TRUE( pProp->readNumber( kDurationIndex, &sample._timeoutMs, number ) );
+    SW_REQUIRE_TRUE( pProp->readNumber( kDurationIndex, &sample._timeout, number ) );
     SW_EXPECT_EQUAL( 1.25, number );
-    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( kDurationIndex, &sample._timeoutMs, number ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( kDurationIndex, &sample._timeout, number ) );
 
     const PropertyAllowedRange range = pProp->_metadata->computeAllowedRange( &sample );
     SW_REQUIRE_TRUE( range._bHasMin && range._bHasMax );
@@ -382,8 +382,8 @@ SW_TEST_CASE( LayoutSerializerTest, DurationFieldReadsAsKeyUnitNumber )
     SW_EXPECT_EQUAL( 1500.0, range._max );
 
     // 쓰기도 같은 단위다 — 인스펙터 · 값 트랙 · UI 바인딩이 이 길로 쓴다.
-    SW_REQUIRE_TRUE( pProp->writeNumber( kDurationIndex, &sample._timeoutMs, 16.7 ) );
-    SW_EXPECT_EQUAL( int64( 16'700'000 ), sample._timeoutMs.toNanoseconds() );
+    SW_REQUIRE_TRUE( pProp->writeNumber( kDurationIndex, &sample._timeout, 16.7 ) );
+    SW_EXPECT_EQUAL( int64( 16'700'000 ), sample._timeout.toNanoseconds() );
 }
 
 namespace sw

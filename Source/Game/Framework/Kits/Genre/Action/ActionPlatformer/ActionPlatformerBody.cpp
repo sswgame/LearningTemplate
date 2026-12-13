@@ -268,7 +268,7 @@ namespace sw
             setGlide( false );
         _position = position;
         _velocity = direction * _settings._drillSpeed;
-        _drillSearchTimer.start( _settings._drillEntryTimeSeconds );
+        _drillSearchTimer.start( _settings._drillEntryTime );
         _bInsideDirt = SW_FALSE;
         _mode        = ActionMoveMode::Drill;
         _events |= ActionBodyEvent::kDrillEntered;

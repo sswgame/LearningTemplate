@@ -23,7 +23,7 @@
 	<Expect watch="Editor.NetPlayProfilerPeakSentBytesPerSecond" atLeast="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="netplay.stop"/>
-	<WaitUntil watch="Editor.NetPlayStopping" equals="0" timeoutWallSeconds="20"/>
+	<WaitUntil watch="Editor.NetPlayStopping" equals="0" timeoutWall="20"/>
 	<Expect watch="Editor.NetPlayProcessCount" equals="0"/>
 	<Pass/>
 </Scenario>

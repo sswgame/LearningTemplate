@@ -9,28 +9,28 @@
 <Scenario name="game.testbed.netpair.match_respawn_second" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
 	<!-- ① -->
 	<DevCommand line="minigame.enter shooter3d_match"/>
-	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWallSeconds="120"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWall="120"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeoutWall="60"/>
 	<DevCommand line="cheat.shooter.face"/>
 	<Press slot="Mouse.Left"/>
-	<WaitUntil watch="Shooter.ServerKillCount" atLeast="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Shooter.ServerKillCount" atLeast="1" timeoutWall="30"/>
 	<Release slot="Mouse.Left"/>
 	<!-- ② 쓰러짐 → 다시 태어남 -->
-	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="30"/>
 	<Expect watch="Minigame.RestoreCount" equals="0"/>
 	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Hub.MatchState" is="None" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

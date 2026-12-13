@@ -231,7 +231,7 @@ namespace sw
      *            (`WaitIdleLeavesTheSubmittedCopyReadableOnEveryBackend`). 잃은 장치(DX12 제거, Vulkan 손실)는 끝나지 않을 일을 기다리지 않고 큐만 비운다.
      *            기다림을 확인했으면 남은 통지(`notifyFrameCompletion`)는 `Completed`, 못 기다렸으면(잃은 장치 · 시간 초과) `Abandoned` 다. 해제(`enqueueGPURelease`)는 어느 쪽이든 놓는다.
      *            구현: DX11 이벤트 쿼리, DX12 펜스, Vulkan 큐마다 빈 제출의 펜스, GL 펜스, WebGPU 낸 프레임마다 프레임 펜스(`wgpuInstanceWaitAny`).
-     *            펜스 · 쿼리 · 퓨처 대기는 모두 `waitForGPU` 하나로 간다(제한 시간 `_rhi._gpuWaitTimeoutSeconds`, 넘으면 장치 소실).
+     *            펜스 · 쿼리 · 퓨처 대기는 모두 `waitForGPU` 하나로 간다(제한 시간 `_rhi._gpuWaitTimeout`, 넘으면 장치 소실).
      *            브라우저는 DOM 이벤트 콜백 스택을 멈출 수 없다 — 창 콜백에서 부르지 않는다(적어 두고 프레임에서, `WebWindow`).
      *          - `enqueueGPURelease`: 맡긴 프레임의 GPU 작업이 끝난 뒤에만 부른다. 프레임 수를 세어 짐작하지 않는다
      *            (`EnqueuedGPUReleaseRunsOnlyAfterTheFrameGPUWorkIsDone`, `EnqueuedGPUReleaseRunsOnceAfterItsFrame`). 구현: DX12 · Vulkan 펜스, DX11 프레임 끝 이벤트 쿼리 링, GL 프레임 끝 `glFenceSync` 링,
@@ -1608,7 +1608,7 @@ namespace sw
     protected:
         /// @brief 프레임 시리얼 · 완료 워터마크 · 앞서가기 상한입니다. 백엔드가 프레임을 낼 때 올리고 끝난 것을 알린다 — 지연 해제의 키는 이 링의 기록 시리얼 하나다.
         RHIFrameFenceRing _frameFenceRing;
-        /// @brief GPU 대기 하나의 제한 시간입니다(`EngineConfig::_rhi._gpuWaitTimeoutSeconds`). `initialize` 가 백엔드 초기화 전에 채운다.
+        /// @brief GPU 대기 하나의 제한 시간입니다(`EngineConfig::_rhi._gpuWaitTimeout`). `initialize` 가 백엔드 초기화 전에 채운다.
         Duration _gpuWaitTimeout{};
         /// @brief 전송 티켓의 시리얼 발급기와 완료 워터마크입니다. 장치 손실 표시의 유일한 저장소라 `isDeviceLost` 가 읽는다.
         RHITransferSerials _transferSerials;

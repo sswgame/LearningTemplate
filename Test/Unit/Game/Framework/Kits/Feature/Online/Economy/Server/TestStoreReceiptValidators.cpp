@@ -59,7 +59,7 @@ namespace
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerDesc serverSettings;
-            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
+            serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, serverSettings, onRequest ) );
             SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
         }
@@ -1046,13 +1046,13 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnsignableTokenSendsNothing )
     SW_EXPECT_LOG( "StoreReceiptValidator.RequestLeavesBaseURL" );
     AppleFixture         rig;
     AppleReceiptSettings settings;
-    settings._issuerID        = "issuer";
-    settings._keyID           = "key";
-    settings._privateKeyPem   = SecretText( "not a PEM key" );
-    settings._bundleID        = kAppID;
-    settings._baseURL         = StoreTestUtil::makeBaseURL( rig._http );
-    settings._trustedRootsPem = rig._signer.getRootPem();
-    rig._pValidator           = make_unique<AppleReceiptValidator>( std::move( settings ), &rig._security, &rig._http._client );
+    settings._issuerID                   = "issuer";
+    settings._keyID                      = "key";
+    settings._privateKeyPem              = SecretText( "not a PEM key" );
+    settings._bundleID                   = kAppID;
+    settings._baseURL                    = StoreTestUtil::makeBaseURL( rig._http );
+    settings._trustedRootsPem            = rig._signer.getRootPem();
+    rig._pValidator                      = make_unique<AppleReceiptValidator>( std::move( settings ), &rig._security, &rig._http._client );
     const ReceiptValidationResult result = StoreTestUtil::validate( rig, "apple", "1234" );
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Retry );
     SW_EXPECT_TRUE( rig._listTransactionPath.empty() );

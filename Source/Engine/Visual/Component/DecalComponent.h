@@ -61,7 +61,7 @@ namespace sw
      *          포워드는 깊이 프리패스 판(`forwardprepasspipeline.xml`, 언리얼 포워드 셰이딩의 DBuffer 자리)만 그린다. 프리패스 없는 포워드에는 Decal 패스가 없어 렌더러가 한 번 경고하므로,
      *          데칼을 쓰는 게임은 팩 설정 `_listRequiredRenderFeature` 에 `DBufferDecal` 을 적어 계열에서 프리패스 판을 받는다(언리얼 DBuffer 데칼 · 유니티 URP DBuffer 데칼도 프로젝트 단위로 프리패스를 강제한다).
      *          움직이는 메시 위에서는 미끄러진다(데칼은 투영이다 — 언리얼 Receives Decals 를 끄는 자리는 아직 없다).
-     *          수명: 데칼마다 데이터가 밝힌다 — 시간(`_lifetimeSeconds` · `_fadeOutSeconds`)과 비 씻김(`_rainWashPerSecond`, 0 이면 비가 씻지 않는다: 칠한 선 · 그을음).
+     *          수명: 데칼마다 데이터가 밝힌다 — 시간(`_lifetime` · `_fadeOut`)과 비 씻김(`_rainWashPerSecond`, 0 이면 비가 씻지 않는다: 칠한 선 · 그을음).
      *          모든 데칼을 한꺼번에 지우지 않는다. 다 사라지면 스스로 정리한다 — 데칼이 주 컴포넌트인 오브젝트(데칼 액터)는 오브젝트째, 아니면 컴포넌트만(언리얼 DecalActor LifeSpan).
      *          비는 날씨를 가진 GameFramework 가 넣는다(`DecalRainWashSystem` — 날씨 값 × 지붕 판정, 캐릭터 젖음과 같은 길). 나이 · 씻김은 저장하지 않는다(씬을 다시 읽으면 처음부터).
      *          UV 표면 마스크(캐릭터 피 · 흙 — `CharacterSurfaceState`)와는 저장 · 머티리얼 · 수명 경로가 달라 섞지 않는다.
@@ -132,9 +132,9 @@ namespace sw
         PROPERTY( Tooltip = "Render layers (bit n = layer n); drawn only in views whose camera sees one of them" )
         uint32 _renderLayerMask{ 1u };
         PROPERTY( Min = 0.0, Tooltip = "Seconds the decal lives before it is removed; 0 keeps it", Units = s )
-        Duration _lifetimeSeconds{};
+        Duration _lifetime{};
         PROPERTY( Min = 0.0, Tooltip = "Seconds at the end of the lifetime over which the decal fades out", Units = s )
-        Duration _fadeOutSeconds{};
+        Duration _fadeOut{};
         PROPERTY( Min = 0.0, Tooltip = "Opacity fraction rain washes away per second at full rain (blood, mud); 0 = rain leaves it (paint, scorch)" )
         float32 _rainWashPerSecond{ 0.0f };
 

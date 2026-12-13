@@ -69,16 +69,16 @@ namespace sw
     void DecalComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        setCanEverTick( _lifetimeSeconds > Duration::zero() ); // 시간 수명이 있을 때만 틱이 나이를 센다 — 비 씻김은 날씨 시스템이 넣는다
+        setCanEverTick( _lifetime > Duration::zero() ); // 시간 수명이 있을 때만 틱이 나이를 센다 — 비 씻김은 날씨 시스템이 넣는다
     }
 
     void DecalComponent::onTick( TickContext& context )
     {
         SceneComponent::onTick( context );
-        if ( context.getDeltaTime().count() <= 0.0f || _lifetimeSeconds <= Duration::zero() )
+        if ( context.getDeltaTime().count() <= 0.0f || _lifetime <= Duration::zero() )
             return;
         _ageSeconds += context.getDeltaTime().count();
-        if ( _ageSeconds >= _lifetimeSeconds.toSecondsFloat32() )
+        if ( _ageSeconds >= _lifetime.toSecondsFloat32() )
         {
             // 틱(워커) 안에서 오브젝트를 지우지 않는다 — 틱 뒤 게임 스레드에서 핸들로 다시 찾아 정리한다(그 사이 지워졌으면 부르지 않는다).
             context.deferPostTickOnComponent( *this, []( DecalComponent& decal )
@@ -88,9 +88,9 @@ namespace sw
 
     void DecalComponent::setLifetime( Duration lifetimeSeconds, Duration fadeOutSeconds )
     {
-        _lifetimeSeconds = lifetimeSeconds > Duration::zero() ? lifetimeSeconds : Duration::zero();
-        _fadeOutSeconds  = fadeOutSeconds > Duration::zero() ? fadeOutSeconds : Duration::zero();
-        setCanEverTick( _lifetimeSeconds > Duration::zero() );
+        _lifetime = lifetimeSeconds > Duration::zero() ? lifetimeSeconds : Duration::zero();
+        _fadeOut  = fadeOutSeconds > Duration::zero() ? fadeOutSeconds : Duration::zero();
+        setCanEverTick( _lifetime > Duration::zero() );
     }
 
     void DecalComponent::applyRainWash( float32 rainStrength, float32 seconds )
@@ -106,10 +106,10 @@ namespace sw
     float32 DecalComponent::computeOpacityScale() const
     {
         float32 life = 1.0f;
-        if ( _lifetimeSeconds > Duration::zero() )
+        if ( _lifetime > Duration::zero() )
         {
-            const float32 fadeOutSeconds = _fadeOutSeconds.toSecondsFloat32();
-            const float32 remaining      = _lifetimeSeconds.toSecondsFloat32() - _ageSeconds;
+            const float32 fadeOutSeconds = _fadeOut.toSecondsFloat32();
+            const float32 remaining      = _lifetime.toSecondsFloat32() - _ageSeconds;
             life                         = fadeOutSeconds > 0.0f ? MathUtil::saturate( remaining / fadeOutSeconds ) : ( remaining > 0.0f ? 1.0f : 0.0f );
         }
         return life * ( 1.0f - _washedRatio );

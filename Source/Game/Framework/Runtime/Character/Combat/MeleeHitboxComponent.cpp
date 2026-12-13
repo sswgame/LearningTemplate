@@ -88,7 +88,7 @@ namespace sw
         PROPERTY()
         int32 _damage{ 0 };
         PROPERTY( Units = s )
-        Duration _durationSeconds{};
+        Duration _duration{};
         PROPERTY()
         float32 _currentDuration{ 0.0f };
         PROPERTY()
@@ -127,7 +127,7 @@ namespace sw
 
         requestSweep();
         _currentDuration += context.getDeltaTime().count();
-        if ( _durationSeconds > Duration::zero() && _currentDuration >= _durationSeconds.toSecondsFloat32() )
+        if ( _duration > Duration::zero() && _currentDuration >= _duration.toSecondsFloat32() )
         {
             _bIsAttacking    = false;
             _currentDuration = 0.0f;
@@ -149,7 +149,7 @@ namespace sw
             return;
         }
         _damage          = damage;
-        _durationSeconds = duration;
+        _duration        = duration;
         _currentDuration = 0.0f;
         _bIsAttacking    = true;
         _listHitTarget.clear();

@@ -111,11 +111,11 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, DisplayName = "Hunt Interval", Tooltip = "Time between sending idle army at the enemy start to the nearest enemy building", Min = 0.1, Units = s )
-        Duration _huntIntervalSeconds{}; ///< 적 시작 지점에 닿아 노는 병력을 남은 적 건물로 보내는 주기
+        Duration _huntInterval{}; ///< 적 시작 지점에 닿아 노는 병력을 남은 적 건물로 보내는 주기
         PROPERTY( Required, DisplayName = "Arrived Radius", Tooltip = "Army within this distance of the enemy start counts as arrived", Min = 0.0, Units = m )
         float32 _arrivedRadius{ 0.0f }; ///< 적 시작 지점에서 이 안이면 "닿았다"(m)
         PROPERTY( Required, DisplayName = "Status Log Interval", Tooltip = "Time between match status log lines", Min = 0.1, Units = s )
-        Duration _statusIntervalSeconds{}; ///< 판 상황 로그 주기
+        Duration _statusInterval{}; ///< 판 상황 로그 주기
         PROPERTY( Required, DisplayName = "AI Units" )
         RTSCommanderUnits _units{};
         // 컴퓨터 상대의 성향 — 모두 AI 면 시작 지점이 적은 성향(러시 · 운영), 사람과 붙으면 상대 성향이다.

@@ -61,6 +61,6 @@
 	<EditorWaitStable/>
 	<DevCommand line="profile.trace record 0.25 {out}/record.trace.json"/>
 	<WaitUntil watch="Profiler.TraceRecording" equals="1" timeoutFrames="10"/>
-	<WaitUntil watch="Profiler.TraceRecording" equals="0" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Profiler.TraceRecording" equals="0" timeoutWall="30"/>
 	<Pass/>
 </Scenario>

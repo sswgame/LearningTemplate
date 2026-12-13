@@ -15,9 +15,9 @@ namespace sw
      *          0 으로 돌리지 않고 남은 수명을 이어 갑니다(언리얼 `AActor::SetLifeSpan` 에 해당하지만, 그쪽은 타이머라 상태 저장을 넘어가지 않는다).
      *          끝나는 경계는 `Countdown::update` 과 같은 "수명 이상" 입니다. 흐른 시간이 float 누적기라 수명도 한 번 float 초로 바꿔 견준다.
      * @code
-     *     if ( LifeSpanUtil::advance( _currentLife, _lifeTimeSeconds, deltaTime ) )
+     *     if ( LifeSpanUtil::advance( _currentLife, _lifeTime, deltaTime ) )
      *         pOwner->destroy();
-     *     _alpha = LifeSpanUtil::computeFade( _currentLife, _lifeTimeSeconds );
+     *     _alpha = LifeSpanUtil::computeFade( _currentLife, _lifeTime );
      * @endcode
      */
     struct LifeSpanUtil

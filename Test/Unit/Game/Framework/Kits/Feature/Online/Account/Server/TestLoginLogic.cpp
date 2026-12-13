@@ -69,20 +69,20 @@ namespace
     LoginLogicDesc makeLoginLogicSettings()
     {
         LoginLogicDesc settings;
-        settings._sessionLifetimeMs           = Duration::fromMilliseconds( 43200000 );
-        settings._reconnectGraceMs            = Duration::fromMilliseconds( 120000 );
-        settings._tombstoneLifetimeMs         = Duration::fromMilliseconds( 600000 );
-        settings._ticketLifetimeMs            = Duration::fromMilliseconds( 60000 );
-        settings._lockoutMs                   = Duration::fromMilliseconds( 300000 );
-        settings._attemptRefillMs             = Duration::fromMilliseconds( 2000 );
-        settings._deletionGraceMs             = Duration::fromMilliseconds( 2592000000ll );
-        settings._revocationScanMs            = Duration::fromMilliseconds( 60000 );
+        settings._sessionLifetime             = Duration::fromMilliseconds( 43200000 );
+        settings._reconnectGrace              = Duration::fromMilliseconds( 120000 );
+        settings._tombstoneLifetime           = Duration::fromMilliseconds( 600000 );
+        settings._ticketLifetime              = Duration::fromMilliseconds( 60000 );
+        settings._lockout                     = Duration::fromMilliseconds( 300000 );
+        settings._attemptRefill               = Duration::fromMilliseconds( 2000 );
+        settings._deletionGrace               = Duration::fromMilliseconds( 2592000000ll );
+        settings._revocationScan              = Duration::fromMilliseconds( 60000 );
         settings._revocationBatchSize         = 16;
         settings._maxFailedCount              = 5;
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
-        settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸(`_loginNonceLifetimeSeconds`) — 0 이면 nonce 를 내지 못한다
-        settings._attemptBurst                = 20; // 주소마다 짧은 창은 10 번 · 20 초다. 시계를 밀지 않으니 테스트 하나의 예산이다
+        settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸(`_loginNonceLifetime`) — 0 이면 nonce 를 내지 못한다
+        settings._attemptBurst                = 20;                                  // 주소마다 짧은 창은 10 번 · 20 초다. 시계를 밀지 않으니 테스트 하나의 예산이다
         settings._sharedAttemptLimit          = 1000;
         settings._sharedAttemptWindow         = Duration::fromSeconds( 60 );
         return settings;
@@ -213,7 +213,7 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
     rig._service.registerAccount( LoginCredential{ "bob", "password123" }, kClientKey, kNow, tag );
     const LoginCompletion limited = rig.take( tag );
     SW_EXPECT_TRUE( limited._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( limited._grant._retryAfterMs > sw::Duration::zero() );
+    SW_EXPECT_TRUE( limited._grant._retryAfter > sw::Duration::zero() );
     SW_EXPECT_EQUAL( commitsBefore, database.getCommitCount() ); // 비싼 해시도 저장도 돌지 않았다
 
     SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kRateLimited ) );
@@ -233,7 +233,7 @@ SW_TEST_CASE( LoginLogicTest, PairLimitDoesNotLockTheOwnerOut )
     }
     const LoginCompletion blocked = rig.login( "ALICE", AccountClientInfo{}, kAttackerKey, "password123" ); // 정규형이 같은 이름은 같은 쌍이다
     SW_EXPECT_TRUE( blocked._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( blocked._grant._retryAfterMs == rig._service.getSettings()._lockoutMs );
+    SW_EXPECT_TRUE( blocked._grant._retryAfter == rig._service.getSettings()._lockout );
     SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
 }
 
@@ -250,7 +250,7 @@ SW_TEST_CASE( LoginLogicTest, KnownAndUnknownNamesAnswerAlike )
         const LoginCompletion known   = rig.login( "alice", AccountClientInfo{}, kKnownKey, "wrong pass!" );
         const LoginCompletion unknown = rig.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" );
         SW_EXPECT_TRUE( known._result._result == unknown._result._result && known._result._errorCode == unknown._result._errorCode );
-        SW_EXPECT_TRUE( known._grant._retryAfterMs == unknown._grant._retryAfterMs );
+        SW_EXPECT_TRUE( known._grant._retryAfter == unknown._grant._retryAfter );
     }
     SW_EXPECT_TRUE( rig.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" )._result.hasError( OnlineError::kRateLimited ) ); // 없는 이름도 센다
 }
@@ -286,7 +286,7 @@ SW_TEST_CASE( LoginLogicTest, OneAddressCannotSweepNames )
     SW_EXPECT_TRUE( rig.login( "bob_3", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
     const LoginCompletion swept = rig.login( "bob_4", AccountClientInfo{}, kAttackerKey, "wrong pass!" );
     SW_EXPECT_TRUE( swept._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( swept._grant._retryAfterMs == settings._sharedAttemptWindow );
+    SW_EXPECT_TRUE( swept._grant._retryAfter == settings._sharedAttemptWindow );
     SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
 }
 
@@ -670,7 +670,7 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
         if ( done._requestTag == kVictimTag )
             SW_EXPECT_TRUE( done._result == LoginResult::Ok );
     }
-    SW_EXPECT_EQUAL( kGuestCount - SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefillMs )._limit, rateLimitedCount );
+    SW_EXPECT_EQUAL( kGuestCount - SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefill )._limit, rateLimitedCount );
 }
 
 /** @brief [LoginLogicTest] 주소 단위 시도 창은 휘발 저장소에서 서버 사이에 나눈다 — 짧은 시도 창이 넉넉해도 두 서버 합이 상한을 넘으면 kRateLimited 다(감사 O-14). 다른 주소는 따로다 */
@@ -688,7 +688,7 @@ SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
     SW_EXPECT_TRUE( serverB.login( "alice" )._result == LoginResult::Ok );   // 다른 서버의 둘째 시도
     const LoginCompletion limited = serverA.login( "alice" );
     SW_EXPECT_TRUE( limited._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( limited._grant._retryAfterMs > sw::Duration::zero() );
+    SW_EXPECT_TRUE( limited._grant._retryAfter > sw::Duration::zero() );
     SW_EXPECT_TRUE( serverB.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
 }
 
@@ -772,7 +772,7 @@ SW_TEST_CASE( LoginLogicTest, RevocationScanResumesAfterTheLastKey )
     pollAt( kNow ); // 첫 읽기는 앞 두 자리(aaa/…)만 읽는다
     SW_EXPECT_TRUE( rig._provider.getRevokedSecrets().empty() );
 
-    pollAt( kNow + settings._revocationScanMs );
+    pollAt( kNow + settings._revocationScan );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getRevokedSecrets().size() );
     SW_EXPECT_EQUAL( string( "secret-3" ), rig._provider.getRevokedSecrets()[0] );
     SW_EXPECT_EQUAL( 2, database.countRecords( revokeTable ) ); // 철회한 항목만 지웠다

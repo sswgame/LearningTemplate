@@ -45,9 +45,9 @@ namespace sw
             const AIDirectorExitDef& exit = phase._listExit[exitIndex];
             text.appendFormat( "  exit #%# -> '%#':", exitIndex, exit._to.c_str() );
             bool bBlocked = false;
-            if ( phaseTime < exit._minTimeSeconds.toSecondsFloat32() )
+            if ( phaseTime < exit._minTime.toSecondsFloat32() )
             {
-                text.appendFormat( " [minTime %.2f]", exit._minTimeSeconds.toSecondsFloat32() );
+                text.appendFormat( " [minTime %.2f]", exit._minTime.toSecondsFloat32() );
                 bBlocked = true;
             }
             if ( exit._intensityAbove.has_value() && intensity < *exit._intensityAbove )
@@ -60,9 +60,9 @@ namespace sw
                 text.appendFormat( " [intensityBelow %.2f]", *exit._intensityBelow );
                 bBlocked = true;
             }
-            if ( calmSeconds.has_value() && *calmSeconds < exit._calmForSeconds.toSecondsFloat32() )
+            if ( calmSeconds.has_value() && *calmSeconds < exit._calmFor.toSecondsFloat32() )
             {
-                text.appendFormat( " [calmFor %.2f]", exit._calmForSeconds.toSecondsFloat32() );
+                text.appendFormat( " [calmFor %.2f]", exit._calmFor.toSecondsFloat32() );
                 bBlocked = true;
             }
             text.append( bBlocked ? "\n" : " open\n" );

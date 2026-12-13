@@ -19,7 +19,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.UndoCount" equals="0" timeoutFrames="600"/>
 	<DevCommand line="panel.focus content_browser"/>

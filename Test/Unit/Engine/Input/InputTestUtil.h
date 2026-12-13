@@ -17,14 +17,14 @@ namespace sw::test
         static InputSettings makeSettings()
         {
             InputSettings settings{};
-            settings._doubleClickSeconds           = Duration::fromSeconds( 0.35 );
+            settings._doubleClick                  = Duration::fromSeconds( 0.35 );
             settings._doubleClickMaxDistance       = 6.0f;
             settings._dragThreshold                = 6.0f;
-            settings._holdThresholdSeconds         = Duration::fromSeconds( 0.4 );
-            settings._tapMaxSeconds                = Duration::fromSeconds( 0.2 );
-            settings._pulseIntervalSeconds         = Duration::fromSeconds( 0.1 );
-            settings._navRepeatDelaySeconds        = Duration::fromSeconds( 0.4 );
-            settings._navRepeatRateSeconds         = Duration::fromSeconds( 0.08 );
+            settings._holdThreshold                = Duration::fromSeconds( 0.4 );
+            settings._tapMax                       = Duration::fromSeconds( 0.2 );
+            settings._pulseInterval                = Duration::fromSeconds( 0.1 );
+            settings._navRepeatDelay               = Duration::fromSeconds( 0.4 );
+            settings._navRepeatRate                = Duration::fromSeconds( 0.08 );
             settings._stickDeadzone                = 0.15f;
             settings._triggerDeadzone              = 0.05f;
             settings._triggerPressThreshold        = 0.5f;

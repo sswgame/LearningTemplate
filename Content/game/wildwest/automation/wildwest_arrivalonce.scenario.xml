@@ -15,7 +15,7 @@
 <Scenario name="game.wildwest.wildwest_arrivalonce" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Session.Flag" key="wildwest.arrivalSeen" equals="0"/>
 	<Expect watch="Object.Property" target="TownArrival" key="SequenceTriggerComponent._fireCount" equals="0"/>
 
@@ -68,11 +68,11 @@
 	<!-- ⑥ 마을 안에서 저장 → 불러오기: 플래그가 돌아오고 다시 틀지 않는다 -->
 	<Store watch="Save.Written" as="writtenBeforeSave"/>
 	<DevCommand line="game.save wildwest/arrivalonce"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBeforeSave" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBeforeSave" timeoutWall="10"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load wildwest/arrivalonce"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Session.Flag" key="wildwest.arrivalSeen" equals="1"/>
 	<Store watch="Sequence.History" target="ArrivalDirector" key="Started" as="startsAfterLoad"/>
 	<AdvanceSimulation frames="20"/> <!-- 불러온 기수가 마을 안에 나타났다 — 틀지 않는다(일어나지 않음 — 시간이 내용) -->

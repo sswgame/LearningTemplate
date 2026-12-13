@@ -79,7 +79,7 @@ namespace sw
                 projectile._previousPosition = projectile._position;
                 projectile._age += deltaTime;
                 // float32 누적기와 견주는 자리는 여기 하나다(같은 바이트면 같은 걸음에 끝난다).
-                if ( projectile._lifetimeSeconds > Duration::zero() && projectile._age >= projectile._lifetimeSeconds.toSecondsFloat32() )
+                if ( projectile._lifetime > Duration::zero() && projectile._age >= projectile._lifetime.toSecondsFloat32() )
                 {
                     projectile._bAlive = SW_FALSE;
                     ProjectileHit none;
@@ -175,7 +175,7 @@ namespace sw
         , _damage{ 0.0f }
         , _age{ 0.0f }
         , _travelled{ 0.0f }
-        , _lifetimeSeconds{}
+        , _lifetime{}
         , _range{ 0.0f }
         , _gravity{ 0.0f }
         , _drag{ 0.0f }
@@ -221,7 +221,7 @@ namespace sw
         projectile._previousPosition = origin;
         projectile._velocity         = direction * shot._speed;
         projectile._damage           = shot._damage;
-        projectile._lifetimeSeconds  = shot._lifetimeSeconds;
+        projectile._lifetime         = shot._lifetime;
         projectile._range            = shot._range;
         projectile._gravity          = gravity * shot._gravityScale;
         projectile._drag             = shot._drag;
@@ -338,7 +338,7 @@ namespace sw
             io.value( projectile._damage );
             io.value( projectile._age );
             io.value( projectile._travelled );
-            io.value( projectile._lifetimeSeconds );
+            io.value( projectile._lifetime );
             io.value( projectile._range );
             io.value( projectile._gravity );
             io.value( projectile._drag );
@@ -362,7 +362,7 @@ namespace sw
             if ( io.isWriting() )
                 continue;
             // 실수의 유한은 아카이브 읽기가 본다(`readFiniteFloats`).
-            const bool bRange = 0.0f <= projectile._age && 0.0f <= projectile._travelled && Duration::zero() <= projectile._lifetimeSeconds && 0.0f <= projectile._range &&
+            const bool bRange = 0.0f <= projectile._age && 0.0f <= projectile._travelled && Duration::zero() <= projectile._lifetime && 0.0f <= projectile._range &&
                                 ( projectile._range <= 0.0f || projectile._travelled <= projectile._range ) && 0.0f <= projectile._drag && 0.0f <= projectile._turnRate &&
                                 0.0f <= projectile._radius && 0.0f <= projectile._blastRadius && 0.0f <= projectile._restitution && projectile._restitution <= 1.0f;
             // 쓰는 때(걸음 사이)에는 끝난 탄이 빠져 있다 — 살아 있지 않은 탄은 깨진 바이트다.

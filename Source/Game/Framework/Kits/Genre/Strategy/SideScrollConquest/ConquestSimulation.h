@@ -105,7 +105,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawnSeconds`)가 정합니다. 체력 상한 · 생사와 부활 단계의 대조는 `ConquestSimulation::isStateConsistent` 가 봅니다. */
+    /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawn`)가 정합니다. 체력 상한 · 생사와 부활 단계의 대조는 `ConquestSimulation::isStateConsistent` 가 봅니다. */
     REFLECT()
     struct SW_KIT_API ConquestCommander
     {

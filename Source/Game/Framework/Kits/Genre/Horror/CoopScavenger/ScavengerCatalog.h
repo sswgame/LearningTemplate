@@ -71,7 +71,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 1.0, Units = s )
-        Duration _dayLengthSeconds{ Duration::fromSeconds( 720 ) }; ///< 실제 초로 측정한 하루 24시간의 길이
+        Duration _dayLength{ Duration::fromSeconds( 720 ) }; ///< 실제 초로 측정한 하루 24시간의 길이
         PROPERTY( Name = "arrival", Min = 0.0, Max = 23.0 )
         float32 _arrivalHour{ 7.0f }; ///< 위성에 내리는 시각
         PROPERTY( Name = "dusk", Min = "_arrivalHour", Max = 24.0 )
@@ -221,7 +221,7 @@ namespace sw
     /**
      * @class ScavengerCatalog
      * @brief `<ScavengerCatalog terminalShop="terminal" currency="Credits" crewHealth="100"><Quota start="130" days="3" increase="100" steepness="16" randomness="0.5" overtime="5" credits="60"/>
-     *        <BuyRate daysLeft="3" rate="0.3"/><Day dayLengthSeconds="720" arrival="7" dusk="18" depart="24"/><Carry slots="4" speedPerWeight="0.004" minSpeed="0.4" bodyWeight="60"/>
+     *        <BuyRate daysLeft="3" rate="0.3"/><Day dayLength="720" arrival="7" dusk="18" depart="24"/><Carry slots="4" speedPerWeight="0.004" minSpeed="0.4" bodyWeight="60"/>
      *        <Penalty deathFine="0.2" recoveredFine="0.05" allDeadLoss="1" allDeadKeep="0"/><Facility rooms="8" roomsMax="14" lockedChance="0.2" loopChance="0.15" fireExits="1"/>
      *        <Scrap id="bolt" min="20" max="40" weight="5" spawnWeight="5" twoHanded="false"/>
      *        <Moon id="experimentation" name="Experimentation" risk="1" cost="0" scrap="8" scrapMax="12" valueMin="0.9" valueMax="1.1" scraps="bolt,bell" company="false"/></ScavengerCatalog>` 를 읽습니다.

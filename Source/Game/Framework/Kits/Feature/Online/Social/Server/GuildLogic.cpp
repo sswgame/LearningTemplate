@@ -455,7 +455,7 @@ namespace sw
                     return fail( SocialResult::PendingLimit );
                 // 쓰기: 죽은 신청과 그 역색인 지우기(최대 2 × kMaxDeadRemoval) + 신청 + 역색인 + TTL 색인 줄 + 여유 하나(길드 · 신청 목록은 읽기 집합이 조건으로 건다 — 상한에 들지 않는다)
                 static_assert( kMaxDeadRemoval * 2 + 4 <= ServiceTransaction::kMaxWriteCount, "runApply 의 트랜잭션이 쓰기 상한을 넘을 수 있다" );
-                const UnixMilliseconds expires = _request._now + _policy._applicationLifetimeMs;
+                const UnixMilliseconds expires = _request._now + _policy._applicationLifetime;
                 transaction.put( GuildLogic::getApplicationTable(), selfKey.view(), Internal::encodeApplication( _request._now, expires ) );
                 // 해산한 길드 · 다시 오지 않는 신청자의 신청은 이 함수가 다시 돌지 않아 남는다 - TTL 색인 줄이 기간 뒤에 지운다. 다시 낸 신청은 새 줄이 맡는다
                 transaction.put( GuildLogic::getApplicationExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, selfKey.view() ), ServiceRecord::kAnyVersion );
@@ -637,7 +637,7 @@ namespace sw
                     return fail( SocialResult::AlreadyInGuild );
                 ServiceTransaction     transaction;
                 const GuildInviteKey   inviteKey{ _request._targetID, guildID };
-                const UnixMilliseconds expires = _request._now + _policy._inviteLifetimeMs;
+                const UnixMilliseconds expires = _request._now + _policy._inviteLifetime;
                 transaction.put( GuildLogic::getInviteTable(), inviteKey.view(), Internal::encodeInvite( _request._accountID, expires ) ); // 다시 보내면 덮어쓴다
                 transaction.put( GuildLogic::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, inviteKey.view() ), ServiceRecord::kAnyVersion );
                 _serviceResult._invitedID = _request._targetID;

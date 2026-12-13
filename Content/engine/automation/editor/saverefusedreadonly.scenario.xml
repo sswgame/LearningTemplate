@@ -35,7 +35,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/saverefuseddatatable/default.surfacekinds.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="panel.lockSaveFiles data_table"/>
 	<DevCommand line="panel.expectSaveRefused data_table"/>
 	<Expect watch="Editor.NotificationCount" atLeast="1"/>

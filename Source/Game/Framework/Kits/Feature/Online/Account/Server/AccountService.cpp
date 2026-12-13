@@ -243,12 +243,12 @@ namespace sw
         _presence.update( now );
         if ( now >= _nextDelete )
         {
-            _nextDelete = now + _settings._deleteIntervalMs;
+            _nextDelete = now + _settings._deleteInterval;
             _pLoginLogic->deleteDueAccounts( now, _settings._deleteCount );
         }
         if ( now >= _nextRefresh )
         {
-            _nextRefresh = now + _settings._refreshIntervalMs;
+            _nextRefresh = now + _settings._refreshInterval;
             _pLoginLogic->refreshOnlineSessions( now, _settings._refreshCount );
         }
     }
@@ -426,7 +426,7 @@ namespace sw
         {
             case OnlineError::kRateLimited:
             {
-                detail.writeVarUint( static_cast<uint64>( grant._retryAfterMs < Duration::zero() ? 0 : grant._retryAfterMs.toMilliseconds() ) ); // 손으로 쓰는 자세한 몸은 정수 밀리초다
+                detail.writeVarUint( static_cast<uint64>( grant._retryAfter < Duration::zero() ? 0 : grant._retryAfter.toMilliseconds() ) ); // 손으로 쓰는 자세한 몸은 정수 밀리초다
                 (void)_calls.fail( callID, OnlineError::kRateLimited, &detail );
                 return true;
             }

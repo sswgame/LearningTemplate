@@ -10,7 +10,7 @@
 	<Expect watch="Mods.ActiveCount" equals="0"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<DevCommand line="game.load velmora/release"/>
-	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="10"/> <!-- 복원(표 밖 자리를 일어설 자리로 옮김까지 한 번에 한다) 뒤 첫 틱이 지역을 다시 정했다 -->
 	<ExpectLog id="Adventure.PlayerOutsideRegions" count="1"/>
 	<ExpectLog id="ModSetDigest.SaveModMissing" count="1"/> <!-- 확장 팩 없이 그 판을 부르면 알리고 이어 간다 -->
@@ -21,8 +21,8 @@
 	<Expect watch="Velmora.Phase" is="Explore"/>
 	<Expect watch="Quest.Status" target="ember_oath" is="Active"/>
 	<!-- 다시 걸을 수 있다 — 동쪽으로 1 초 -->
-	<ActionAxis name="Move" x="1" holdSeconds="1"/>
-	<WaitUntil watch="Adventure.PlayerX" near="6" tolerance="0.05" timeoutSeconds="2"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="Adventure.PlayerX" near="6" tolerance="0.05" timeout="2"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.PlayerX" near="6" tolerance="0.2"/>
 	<Pass/>
 </Scenario>

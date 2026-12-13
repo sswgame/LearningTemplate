@@ -386,9 +386,9 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxTotalActionBytes{ 256 * 1024 * 1024 }; ///< 모든 방의 행동 바이트 상한. 방 수 × 방당 상한이 서버 메모리를 넘지 않게 따로 묶는다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _finishedRoomSeconds{ Duration::fromSeconds( 60 ) }; ///< 끝난 판에 누가 남아 있어도 이 시간이 지나면 방을 되돌린다(다 떠났으면 바로)
+        Duration _finishedRoom{ Duration::fromSeconds( 60 ) }; ///< 끝난 판에 누가 남아 있어도 이 시간이 지나면 방을 되돌린다(다 떠났으면 바로)
         PROPERTY( Min = 0.0, Units = s )
-        Duration _abandonedRoomSeconds{ Duration::fromSeconds( 180 ) }; ///< 두던 판에 아무도 잇지 않은 채 이 시간이 지나면 방을 되돌린다. 끊긴 사람이 돌아올 시간이다
+        Duration _abandonedRoom{ Duration::fromSeconds( 180 ) }; ///< 두던 판에 아무도 잇지 않은 채 이 시간이 지나면 방을 되돌린다. 끊긴 사람이 돌아올 시간이다
     };
 } // namespace sw
 

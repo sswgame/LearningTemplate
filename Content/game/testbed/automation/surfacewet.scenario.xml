@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.surfacewet" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/surfaceinteraction.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.place Walker -3 0.05 0"/>
 	<WaitUntil watch="Surface.GroundKind" target="Walker" is="Stone" timeoutFrames="60"/> <!-- 돌 바닥에 섰다 -->
 	<Expect watch="Appearance.SurfaceChannel" target="Walker" key="Wet" atMost="0.01"/>
@@ -29,19 +29,19 @@
 
 	<DevCommand line="cheat.weather clear"/>
 	<DevCommand line="surface.set Walker Wet 0.5"/>
-	<WaitUntil watch="Appearance.SurfaceChannel" target="Walker" key="Wet" atMost="0.35" timeoutSeconds="6"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Walker" key="Wet" atMost="0.35" timeout="6"/>
 
 	<DevCommand line="surface.set Walker Wet 0"/>
 	<DevCommand line="surface.set Walker Dirt 1"/>
 	<DevCommand line="surface.set Walker Wound 1"/>
 	<DevCommand line="object.place Walker 3 0.05 0"/>
-	<WaitUntil watch="Surface.Submersion" target="Walker" near="0.167" tolerance="0.03" timeoutSeconds="2"/>
+	<WaitUntil watch="Surface.Submersion" target="Walker" near="0.167" tolerance="0.03" timeout="2"/>
 	<Expect watch="Surface.GroundKind" target="Walker" is="Water"/>
 	<AdvanceSimulation frames="30"/> <!-- 얕은 물에 게임 시간 2 초(젖는 양이 시간의 결과) -->
 	<Expect watch="Appearance.SurfaceChannel" target="Walker" key="Wet" atLeast="0.04"/>
 
 	<DevCommand line="object.place Walker 5 0.05 0"/>
-	<WaitUntil watch="Surface.Submersion" target="Walker" atLeast="0.8" timeoutSeconds="3"/>
+	<WaitUntil watch="Surface.Submersion" target="Walker" atLeast="0.8" timeout="3"/>
 	<AdvanceSimulation frames="30"/> <!-- 깊은 물에 게임 시간 2 초(젖음 · 씻김이 시간의 결과) -->
 	<Expect watch="Appearance.SurfaceChannel" target="Walker" key="Wet" atLeast="0.6"/>
 	<Expect watch="Appearance.SurfaceChannel" target="Walker" key="Dirt" atMost="0.7"/>
@@ -49,7 +49,7 @@
 	<Expect watch="Surface.MoveScale" target="Walker" near="0.6" tolerance="0.01"/>
 
 	<DevCommand line="object.place Walker -3 0.05 0"/>
-	<WaitUntil watch="Surface.Submersion" target="Walker" atMost="0.01" timeoutSeconds="2"/>
+	<WaitUntil watch="Surface.Submersion" target="Walker" atMost="0.01" timeout="2"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<Pass/>
 </Scenario>

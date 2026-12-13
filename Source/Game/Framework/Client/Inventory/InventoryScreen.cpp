@@ -532,7 +532,7 @@ namespace sw
         if ( bNoPendingPress || pInput == nullptr )
             return;
         _pressSeconds += deltaSeconds;
-        if ( _pressSeconds >= pInput->getTriggerRules().getSettings()._holdThresholdSeconds.toSecondsFloat32() )
+        if ( _pressSeconds >= pInput->getTriggerRules().getSettings()._holdThreshold.toSecondsFloat32() )
         {
             _bLongPressFired = SW_TRUE;
             openActions( _pressedSlot );

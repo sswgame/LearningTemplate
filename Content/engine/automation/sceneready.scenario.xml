@@ -6,8 +6,8 @@
   실행: App -scenario=engine/automation/sceneready.scenario.xml -unattended
 -->
 <Scenario name="engine.sceneready" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Expect watch="RenderView.HiddenCount" equals="0"/>
 	<Expect watch="RenderView.OverflowCount" equals="0"/>

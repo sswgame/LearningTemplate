@@ -187,9 +187,9 @@ namespace sw
     /** @brief 파괴 복제 설정입니다. */
     struct DestructionReplicationDesc
     {
-        Duration _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) };       ///< 서버가 상태 해시를 보내는 간격
-        Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
-        Duration _snapshotIntervalSeconds{ Duration::fromSeconds( 1.0 ) };   ///< 한 연결에 같은 오브젝트의 스냅숏(최대 64 KB)을 다시 보내기까지의 최소 간격. 그 사이 요청은 줄에서 기다린다
+        Duration _hashInterval{ Duration::fromSeconds( 1.0 ) };       ///< 서버가 상태 해시를 보내는 간격
+        Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
+        Duration _snapshotInterval{ Duration::fromSeconds( 1.0 ) };   ///< 한 연결에 같은 오브젝트의 스냅숏(최대 64 KB)을 다시 보내기까지의 최소 간격. 그 사이 요청은 줄에서 기다린다
     };
 } // namespace sw
 
@@ -270,7 +270,7 @@ namespace sw
             NetObjectID _netID{ 0 };
         };
 
-        /** @brief (연결, 오브젝트)에 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotIntervalSeconds`)을 둔다. */
+        /** @brief (연결, 오브젝트)에 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. */
         struct SentSnapshot
         {
             int32       _connectionID{ constant::invalid_index::kInt32 };

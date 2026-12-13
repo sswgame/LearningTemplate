@@ -86,9 +86,9 @@ namespace sw
         if ( acquireRequiredSnapshot( _weatherDataPath, pWeatherCatalog ) == false )
             return false;
         GameStateDesc settings{};
-        settings._clock._dayLengthSeconds = _dayLengthSeconds;
-        settings._pWeatherCatalog         = std::move( pWeatherCatalog );
-        GameStateComponent* pState        = GameStateComponent::openOnOwner( *this, settings );
+        settings._clock._dayLength = _dayLength;
+        settings._pWeatherCatalog  = std::move( pWeatherCatalog );
+        GameStateComponent* pState = GameStateComponent::openOnOwner( *this, settings );
         if ( pState == nullptr )
             return false; // 까닭은 판 상태가 남겼다
         const GameObject* const pPlayerState = requirePlayerState();

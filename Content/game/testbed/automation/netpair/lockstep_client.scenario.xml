@@ -6,14 +6,14 @@
   realTime 인 까닭: 두 앱 프로세스가 실제 소켓으로 락스텝 걸음을 주고받는다. 두 피어를 한 프로세스 안에서 함께 돌리는 실행이 없다.
 -->
 <Scenario name="game.testbed.netpair.lockstep_client" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<WaitUntil watch="Skirmish.LockstepPlayer" equals="1" timeoutWallSeconds="90"/>
+	<WaitUntil watch="Skirmish.LockstepPlayer" equals="1" timeoutWall="90"/>
 	<!-- 병력은 AI 가 건물을 짓고 뽑아야 생긴다(판의 시간은 실제 시간과 같다) -->
-	<WaitUntil watch="Skirmish.LocalArmy" atLeast="1" timeoutWallSeconds="420"/>
+	<WaitUntil watch="Skirmish.LocalArmy" atLeast="1" timeoutWall="420"/>
 	<DevCommand line="skirmish.order 32 32"/>
-	<WaitUntil watch="Skirmish.LockstepClientCommands" equals="1" timeoutWallSeconds="30"/>
-	<WaitUntil watch="Skirmish.LockstepTick" atLeast="600" timeoutWallSeconds="120"/>
+	<WaitUntil watch="Skirmish.LockstepClientCommands" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Skirmish.LockstepTick" atLeast="600" timeoutWall="120"/>
 	<!-- 명령이 적용된 뒤의 판도 맞춘다(체크섬 간격보다 길게) — 벽시계 실행이라 프레임 수가 아니라 락스텝 걸음 수로 기다린다 -->
-	<WaitUntil watch="Skirmish.LockstepTick" atLeast="1200" timeoutWallSeconds="120"/>
+	<WaitUntil watch="Skirmish.LockstepTick" atLeast="1200" timeoutWall="120"/>
 	<Expect watch="Skirmish.LockstepDesynced" equals="0"/>
 	<Expect watch="Skirmish.LockstepClientCommands" equals="1"/>
 	<Pass/>

@@ -13,7 +13,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/testbed/maps/fogvolumetric.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="panel.focus volumetric_fog"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Render.FogVolumeState" is="Active" timeoutFrames="300"/>

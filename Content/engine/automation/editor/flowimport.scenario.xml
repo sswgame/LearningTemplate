@@ -13,7 +13,7 @@
 	<Scratch from="engine/automation/editor/lightprobebake" as="scratch/import/editor.flowimport"/>
 	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
@@ -38,7 +38,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open {out}/flowimport.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="FlickerLight" component="PointLightComponent" count="1"/>
 	<Expect watch="Editor.SceneDirty" equals="0"/>

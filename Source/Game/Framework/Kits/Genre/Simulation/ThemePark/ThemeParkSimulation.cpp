@@ -159,10 +159,10 @@ namespace sw
         built._listQueuePoint.clear();
         built._listRider.clear();
         built._cycleTimer.clear();
-        built._totalRiders      = 0;
-        built._totalIncome      = 0;
-        built._capacity         = MathUtil::max( 1, built._capacity );
-        built._cycleTimeSeconds = MathUtil::max( Duration::fromSeconds( 1 ), built._cycleTimeSeconds );
+        built._totalRiders = 0;
+        built._totalIncome = 0;
+        built._capacity    = MathUtil::max( 1, built._capacity );
+        built._cycleTime   = MathUtil::max( Duration::fromSeconds( 1 ), built._cycleTime );
         _listRide.push_back( built );
         updateParkRating();
         return static_cast<int32>( _listRide.size() ) - 1;
@@ -221,13 +221,13 @@ namespace sw
     ParkRide ThemeParkSimulation::makeRideFromCoaster( const hashed_string& id, const string& name, const CoasterRideStats& stats, int32 capacity, Duration loadTimeSeconds )
     {
         ParkRide ride;
-        ride._id               = id;
-        ride._name             = name;
-        ride._excitement       = stats._excitement;
-        ride._intensity        = stats._intensity;
-        ride._nausea           = stats._nausea;
-        ride._cycleTimeSeconds = MathUtil::max( Duration::fromSeconds( 1 ), Duration::fromSeconds( stats._lapTime ) + loadTimeSeconds );
-        ride._capacity         = MathUtil::max( 1, capacity );
+        ride._id         = id;
+        ride._name       = name;
+        ride._excitement = stats._excitement;
+        ride._intensity  = stats._intensity;
+        ride._nausea     = stats._nausea;
+        ride._cycleTime  = MathUtil::max( Duration::fromSeconds( 1 ), Duration::fromSeconds( stats._lapTime ) + loadTimeSeconds );
+        ride._capacity   = MathUtil::max( 1, capacity );
         // 시작 값은 가치만큼 받는다(게임이 바꾼다).
         ride._price = MathUtil::roundToInt<int32>( computeRideValue( ride ) );
         return ride;
@@ -388,7 +388,7 @@ namespace sw
                 ride._listRider.push_back( guestID );
             }
             if ( ride._listRider.empty() == false )
-                ride._cycleTimer.start( ride._cycleTimeSeconds );
+                ride._cycleTimer.start( ride._cycleTime );
         }
     }
 
@@ -407,7 +407,7 @@ namespace sw
                 case ParkGuestState::Leaving:
                 {
                     guest._walkTimer -= deltaTime;
-                    const float32 progress = 1.0f - guest._walkTimer / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDurationSeconds.toSecondsFloat32() );
+                    const float32 progress = 1.0f - guest._walkTimer / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
                     guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
                     if ( guest._walkTimer > 0.0f )
                         break;
@@ -517,7 +517,7 @@ namespace sw
                 lastReject = ParkGuestThought::OutOfCash;
                 continue;
             }
-            const float32 expectedWait = static_cast<float32>( ride._listQueue.size() ) / static_cast<float32>( ride._capacity ) * ride._cycleTimeSeconds.toSecondsFloat32();
+            const float32 expectedWait = static_cast<float32>( ride._listQueue.size() ) / static_cast<float32>( ride._capacity ) * ride._cycleTime.toSecondsFloat32();
             if ( expectedWait > _settings._queuePatience )
             {
                 lastReject = ParkGuestThought::QueueTooLong;
@@ -586,17 +586,17 @@ namespace sw
         findWalkRoute( *_pWalkGrid, _pathfinder, guest._position, destination, guest._listWalkPoint );
         const float3 first = guest._listWalkPoint.front();
         guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
-        startWalkLeg( guest, first, _settings._minWalkSeconds );
+        startWalkLeg( guest, first, _settings._minWalk );
         guest._state = ParkGuestState::Walking;
     }
 
     void ThemeParkSimulation::startWalkLeg( ParkGuest& guest, const float3& to, Duration minSeconds ) const
     {
-        guest._walkFrom            = guest._position;
-        guest._walkTo              = to;
-        const float32 walkSeconds  = MathUtil::max( minSeconds.toSecondsFloat32(), float3::getDistance( guest._position, to ) / MathUtil::max( ThemeParkInternal::kMinWalkSpeed, _settings._walkSpeed ) );
-        guest._walkDurationSeconds = Duration::fromSeconds( walkSeconds );
-        guest._walkTimer           = walkSeconds; // 남은 시간은 걸음마다 deltaTime 을 빼는 누적이라 float 초다
+        guest._walkFrom           = guest._position;
+        guest._walkTo             = to;
+        const float32 walkSeconds = MathUtil::max( minSeconds.toSecondsFloat32(), float3::getDistance( guest._position, to ) / MathUtil::max( ThemeParkInternal::kMinWalkSpeed, _settings._walkSpeed ) );
+        guest._walkDuration       = Duration::fromSeconds( walkSeconds );
+        guest._walkTimer          = walkSeconds; // 남은 시간은 걸음마다 deltaTime 을 빼는 누적이라 float 초다
     }
 
     void ThemeParkSimulation::ensureQueueRoute( ParkRide& inoutRide )

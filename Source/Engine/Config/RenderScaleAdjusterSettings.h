@@ -38,7 +38,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "GPU frame time budget in ms (> 0)", Units = ms )
-        Duration _budgetMs{}; ///< 설정 글은 `Units`(ms)로 센 수다(`PropertySerializer::readKeyUnitDuration`)
+        Duration _budget{}; ///< 설정 글은 `Units`(ms)로 센 수다(`PropertySerializer::readKeyUnitDuration`)
         PROPERTY( Required, Tooltip = "Lowest auto render scale, in (0, 1]" )
         float32 _minScale{ 0.0f };
         PROPERTY( Required, Tooltip = "Scale removed per step when the budget is broken (> 0)" )
@@ -73,9 +73,9 @@ namespace sw
         /** @brief 칸의 범위와 칸 사이의 규칙을 봅니다(`EngineConfig::validate` · `RenderScaleAdjuster::configure` 가 부른다). */
         void validate( ValidationContext& context ) const
         {
-            if ( _budgetMs <= Duration::zero() )
+            if ( _budget <= Duration::zero() )
             {
-                context.addError( "RenderScaleAdjusterSettings.Invalid", "_budgetMs must be > 0" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_budget must be > 0" );
                 return;
             }
             if ( _minScale <= 0.0f || _minScale > 1.0f )

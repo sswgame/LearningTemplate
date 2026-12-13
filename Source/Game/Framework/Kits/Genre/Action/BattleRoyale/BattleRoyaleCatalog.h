@@ -31,10 +31,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "waitSeconds", Min = 0.0, Units = s )
-        Duration _waitTimeSeconds{ Duration::fromSeconds( 60 ) }; ///< 다음 원이 드러난 뒤 줄기 시작할 때까지의 시간
-        PROPERTY( Name = "shrinkSeconds", Min = 0.0, Units = s )
-        Duration _shrinkTimeSeconds{ Duration::fromSeconds( 30 ) }; ///< 지금 원에서 다음 원으로 보간하는 시간
+        PROPERTY( Name = "wait", Min = 0.0, Units = s )
+        Duration _waitTime{ Duration::fromSeconds( 60 ) }; ///< 다음 원이 드러난 뒤 줄기 시작할 때까지의 시간
+        PROPERTY( Name = "shrink", Min = 0.0, Units = s )
+        Duration _shrinkTime{ Duration::fromSeconds( 30 ) }; ///< 지금 원에서 다음 원으로 보간하는 시간
         PROPERTY( Name = "ratio", Min = 0.0, Max = 1.0 )
         float32 _radiusRatio{ 0.5f }; ///< 다음 원 반지름은 지금 원 반지름에 이 비율을 곱한 값이다
         PROPERTY( Name = "damage", Min = 0.0 )
@@ -115,7 +115,7 @@ namespace sw
         PROPERTY( Name = "bleedout", Min = 0.0 )
         float32 _bleedoutRate{ 10.0f };
         PROPERTY( Min = 0.1, Units = s )
-        Duration _reviveTimeSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _reviveTime{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _reviveHealthRatio{ 0.1f };
         PROPERTY( Name = "carryWeight", Min = 0.0 )
@@ -226,7 +226,7 @@ namespace sw
 {
     /**
      * @class BattleRoyaleCatalog
-     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<BattleRoyaleCatalog mapSize="1000"><Player health="100" .../><Flight .../><Fall .../><Zone startRadius="0"><Phase waitSeconds="60" shrinkSeconds="30" ratio="0.5" damage="1"/></Zone>
+     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<BattleRoyaleCatalog mapSize="1000"><Player health="100" .../><Flight .../><Fall .../><Zone startRadius="0"><Phase wait="60" shrink="30" ratio="0.5" damage="1"/></Zone>
      *        <LootSpot id="house" table="house" chance="0.8" rolls="1" rollsMax="3"/><SupplyDrop table="airdrop" times="90,180"/></BattleRoyaleCatalog>`
      * @details 루트의 맵 크기가 깨졌으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다. 설정 원소(Player · Flight · Fall · Zone · SupplyDrop)는 오류가 없을 때만 바꾼다.
      *          방어구 · 가방은 공통 `ItemCatalog` 의 조각(`BattleRoyaleArmorFragment` · `BattleRoyaleBackpackFragment`)이다.

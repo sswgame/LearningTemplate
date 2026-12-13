@@ -20,7 +20,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/testbed/maps/envshowcase.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<!-- 배치를 안정시키는 첫 교체 -->
 	<EditorWaitStable/>
 	<SwapBackend backend="other"/>
@@ -43,7 +43,7 @@
 	<EditorWaitStable/>
 	<Expect watch="Terrain.WrittenEditCount" equals="0"/>
 	<Expect watch="Editor.UndoCount" equals="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="flowterrain_before.ppm"/>
 	<!-- 높이를 올린다 — 붓질 하나가 되돌리기 하나 -->
 	<EditorWaitStable/>
@@ -54,7 +54,7 @@
 	<Expect watch="Terrain.WrittenEditCount" equals="1"/>
 	<Expect watch="Editor.UndoCount" equals="1"/>
 	<Store watch="Editor.UndoState" as="editedUndo"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="flowterrain_edited.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="flowterrain_edited.ppm" golden="flowterrain_edited"/>
@@ -74,7 +74,7 @@
 	<Expect watch="Terrain.WrittenEditCount" equals="1"/>
 	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
 	<Expect watch="Editor.SceneViewCameraY" near="70" tolerance="0.5"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="flowterrain_afterplay.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="flowterrain_afterplay.ppm" golden="flowterrain_afterplay"/>
@@ -96,7 +96,7 @@
 	<Expect watch="Terrain.WrittenEditCount" equals="1"/>
 	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
 	<Expect watch="Editor.SceneViewCameraY" near="70" tolerance="0.5"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="flowterrain_swapped.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="flowterrain_swapped.ppm" golden="flowterrain_swapped"/>
@@ -106,7 +106,7 @@
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Z"/>
 	<WaitUntil watch="Editor.UndoIndex" equals="0" timeoutFrames="120"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="flowterrain_undone.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="flowterrain_undone.ppm" golden="flowterrain_undone"/>

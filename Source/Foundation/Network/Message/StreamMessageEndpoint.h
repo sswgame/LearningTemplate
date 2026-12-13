@@ -80,8 +80,8 @@ namespace sw
         int32              _maxDecompressRatio{ 256 };                                             ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다. 읽기 멈춤은 청크 끝에서 걸리므로 한 청크가 낳는 바이트를 이 배수로 묶는다(압축 폭탄)
         int32              _maxPingsPerSecond{ 4 };                                                ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)
         int32              _maxOutstandingPings{ 4 };                                              ///< 퐁을 받지 못한 채 보낸 핑 상한. 넘으면 IdleTimeout 으로 끊는다(바이트는 흘리면서 답하지 않는 상대)
-        Duration           _pingIntervalSeconds{ Duration::fromSeconds( 15 ) };                    ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
-        Duration           _handshakeTimeoutSeconds{ Duration::fromSeconds( 10 ) };                ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
+        Duration           _pingInterval{ Duration::fromSeconds( 15 ) };                           ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
+        Duration           _handshakeTimeout{ Duration::fromSeconds( 10 ) };                       ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
         NetCompressionDesc _compression{};                                                         ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
         StreamSecurityDesc _security{};                                                            ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
     };

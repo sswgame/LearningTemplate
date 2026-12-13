@@ -221,7 +221,7 @@ namespace sw
         PROPERTY( Category = "Economy", DisplayName = "Starting Gold", Tooltip = "Gold a new game starts with", Min = 0 )
         int32 _startingGold{ 500 };
         PROPERTY( Category = "Time", DisplayName = "Seconds Per Day", Tooltip = "Real seconds in one game day (1 s = 10 game minutes)", Min = 1.0, Units = s )
-        Duration _dayLengthSeconds{ Duration::fromSeconds( 144 ) };
+        Duration _dayLength{ Duration::fromSeconds( 144 ) };
         PROPERTY( Category = "Time", DisplayName = "Days Per Season", Min = 1 )
         int32 _daysPerSeason{ 28 };
         PROPERTY( Category = "Time", DisplayName = "Wake Hour", Tooltip = "Hour of day a new game and every morning after sleep start at", Min = 0.0, Max = 24.0 )

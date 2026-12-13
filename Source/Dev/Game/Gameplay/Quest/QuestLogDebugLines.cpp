@@ -49,8 +49,8 @@ namespace sw
             const QuestStage* const                  pStage = quest.findStage( progress._stageID );
             StringBuilder<constant::buffer::kMax256> state;
             state.appendFormat( "Active stage %# t=%#s", progress._stageID.c_str(), static_cast<int32>( progress._stageTime ) );
-            if ( pStage != nullptr && pStage->_timeLimitSeconds > Duration::zero() )
-                state.appendFormat( "/%#s", static_cast<int32>( pStage->_timeLimitSeconds.toSeconds() ) );
+            if ( pStage != nullptr && pStage->_timeLimit > Duration::zero() )
+                state.appendFormat( "/%#s", static_cast<int32>( pStage->_timeLimit.toSeconds() ) );
             if ( progress._bAwaitingChoice == SW_TRUE )
                 state.append( " (awaiting choice)" );
             add( progress._questID.c_str(), state.view() );

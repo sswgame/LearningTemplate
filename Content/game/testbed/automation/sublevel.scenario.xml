@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.sublevel" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/datalayer.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.SubLevelCount" equals="0"/>
 
 	<!-- ① 더하기 — 다음 프레임에 앵커 아래로 선다 -->
@@ -26,7 +26,7 @@
 	<!-- ② 저장 → 바꾸기(옮기고 빼기) → 불러오기 — 같은 씬이라 그 자리에서 교체하고 하위 레벨은 세이브의 상태로 다시 선다 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save empty/sublevel"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<DevCommand line="object.place Shop/Box 2 0.75 0"/>
 	<Expect watch="Object.X" target="Shop/Box" equals="2"/>
 	<DevCommand line="scene.sublevel remove Yard"/>
@@ -34,7 +34,7 @@
 	<Expect watch="Object.Exists" target="Yard/Box" equals="0"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load empty/sublevel"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="2" timeoutFrames="60"/>
 	<Expect watch="Object.X" target="Shop/Box" equals="0"/>
 	<Expect watch="Object.X" target="Yard/Box" equals="-6"/>

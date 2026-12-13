@@ -414,7 +414,7 @@ namespace sw
                 entry._watch._pTooltip     = entry._help.c_str();
                 entry._watch._bNeedsTarget = false; // 컴포넌트 감시 값도 대상 없이 씬의 첫 컴포넌트를 읽는다(`readWatch`)
                 entry._watch._bNeedsKey    = entry._bTakesKey == SW_TRUE;
-                // 벽시계 감시 값은 활동 수가 없다 — 반사 함수 하나로는 진척 수를 낼 수 없어 그 대기는 시한(`timeoutWallSeconds`)만 본다.
+                // 벽시계 감시 값은 활동 수가 없다 — 반사 함수 하나로는 진척 수를 낼 수 없어 그 대기는 시한(`timeoutWall`)만 본다.
                 entry._watch._bWallClock     = entry._bWallClock == SW_TRUE;
                 entry._watch._source         = AutomationReadSource::Simulation;
                 entry._watch._pBoundFunction = &ReflectedDevEntryInternal::readWatch;

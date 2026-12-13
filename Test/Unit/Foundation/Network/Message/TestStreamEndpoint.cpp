@@ -116,8 +116,8 @@ SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
 SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillCloses )
 {
     StreamEndpointDesc settings;
-    settings._pingIntervalSeconds = Duration::fromMilliseconds( 1 );
-    settings._maxPingsPerSecond   = 1000000; // 1 ms 간격으로 서로 핑한다 — 빈도 상한은 아래 케이스가 본다
+    settings._pingInterval      = Duration::fromMilliseconds( 1 );
+    settings._maxPingsPerSecond = 1000000; // 1 ms 간격으로 서로 핑한다 — 빈도 상한은 아래 케이스가 본다
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );
@@ -143,9 +143,9 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
 SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
 {
     StreamEndpointDesc settings;
-    settings._pingIntervalSeconds = Duration::zero(); // 엔드포인트 스스로의 핑은 끈다 — 케이스가 보낸 핑만 센다
-    settings._maxPingsPerSecond   = 4;
-    const uint8 arrBody[8]        = {};
+    settings._pingInterval      = Duration::zero(); // 엔드포인트 스스로의 핑은 끈다 — 케이스가 보낸 핑만 센다
+    settings._maxPingsPerSecond = 4;
+    const uint8 arrBody[8]      = {};
     {
         StreamEndpointTestRecord serverRecord;
         StreamEndpointTestRecord clientRecord;
@@ -188,10 +188,10 @@ SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
 SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
 {
     StreamEndpointDesc serverSettings;
-    serverSettings._pingIntervalSeconds = Duration::fromMilliseconds( 1 );
+    serverSettings._pingInterval        = Duration::fromMilliseconds( 1 );
     serverSettings._maxOutstandingPings = 3;
     StreamEndpointDesc clientSettings;
-    clientSettings._pingIntervalSeconds = Duration::zero();
+    clientSettings._pingInterval = Duration::zero();
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{} );

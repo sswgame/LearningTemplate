@@ -91,7 +91,7 @@ namespace
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerDesc serverSettings;
-            serverSettings._requestTimeoutMs = kRequestTimeout;
+            serverSettings._requestTimeout = kRequestTimeout;
             SW_EXPECT_TRUE( _tokenServer.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &PkceFixture::onTokenRequest, this ) ) );
             SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             PkceLoginProviderDesc settings;

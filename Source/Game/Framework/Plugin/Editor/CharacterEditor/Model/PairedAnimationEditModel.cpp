@@ -155,8 +155,8 @@ namespace sw::editor
             return check;
         commitEdit( "Set Role Blend", [this, roleIndex, enterSeconds, exitSeconds]()
         {
-            _content._listRole[roleIndex]._enterBlendSeconds = enterSeconds;
-            _content._listRole[roleIndex]._exitBlendSeconds  = exitSeconds;
+            _content._listRole[roleIndex]._enterBlend = enterSeconds;
+            _content._listRole[roleIndex]._exitBlend  = exitSeconds;
         } );
         return {};
     }

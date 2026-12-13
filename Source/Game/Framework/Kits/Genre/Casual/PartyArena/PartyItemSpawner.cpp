@@ -36,7 +36,7 @@ namespace sw
         if ( ConfigRangeUtil::acceptRanges( settings, "PartyItemSpawner" ) == false )
             return false;
         _settings = settings;
-        _spawn._table.setIntervalPacing( _settings._minIntervalSeconds, _settings._maxIntervalSeconds );
+        _spawn._table.setIntervalPacing( _settings._minInterval, _settings._maxInterval );
         _spawn._table.setMaxAlive( _settings._maxActive );
         _spawn._director.initialize( &_spawn._table, seed );
         _placementRandom.setSeed( GameRandom::deriveSeed( seed, RandomMix::kGoldenRatio32 ) );
@@ -90,7 +90,7 @@ namespace sw
         {
             PartyItemInstance& instance = _listInstance[readIndex];
             instance._age += deltaTime;
-            const float32 lifetime = _settings._lifetimeSeconds.toSecondsFloat32();
+            const float32 lifetime = _settings._lifetime.toSecondsFloat32();
             const bool    bExpired = lifetime > 0.0f && instance._age >= lifetime;
             if ( bExpired )
             {

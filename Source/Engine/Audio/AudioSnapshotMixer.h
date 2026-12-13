@@ -29,9 +29,9 @@ namespace sw
         /** @brief 켠 스냅샷을 모두 지웁니다(엔진 종료). 버스 사용자 상태는 설정 메뉴의 값이라 남깁니다. */
         void clearSnapshots() { _listSnapshot.clear(); }
 
-        /** @brief 스냅샷을 켭니다. `_fadeInSeconds` 동안 세기를 1 로 올리고, 가장 나중에 켠 것이 마지막에 적용되도록 목록 끝으로 옮깁니다. 그래프에 없는 이름이면 오류를 남깁니다. */
+        /** @brief 스냅샷을 켭니다. `_fadeIn` 동안 세기를 1 로 올리고, 가장 나중에 켠 것이 마지막에 적용되도록 목록 끝으로 옮깁니다. 그래프에 없는 이름이면 오류를 남깁니다. */
         void startSnapshot( const AudioMixer& mixer, const hashed_string& name );
-        /** @brief 스냅샷을 끕니다. `_fadeOutSeconds` 동안 세기를 0 으로 내립니다. */
+        /** @brief 스냅샷을 끕니다. `_fadeOut` 동안 세기를 0 으로 내립니다. */
         void stopSnapshot( const hashed_string& name );
         /** @brief 스냅샷 세기를 직접 정합니다(페이드 없음, 게임이 세기를 끌고 간다). 그래프에 없는 이름이면 오류를 남깁니다. */
         void setSnapshotIntensity( const AudioMixer& mixer, const hashed_string& name, float32 intensity );

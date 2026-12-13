@@ -13,10 +13,10 @@ namespace sw
                              _receiveChunkBytes, _maxReadsPerEvent, _maxReadBytesPerEvent );
             return false;
         }
-        if ( _maxConnectionsPerRemote < 0 || _handshakeTimeoutSeconds < Duration::zero() )
+        if ( _maxConnectionsPerRemote < 0 || _handshakeTimeout < Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidAcceptLimit", "Stream transport accept limits are negative (_maxConnectionsPerRemote %#, _handshakeTimeoutSeconds %#) - 0 turns a limit off", _maxConnectionsPerRemote,
-                             _handshakeTimeoutSeconds.toMilliseconds() );
+            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidAcceptLimit", "Stream transport accept limits are negative (_maxConnectionsPerRemote %#, _handshakeTimeout %#) - 0 turns a limit off", _maxConnectionsPerRemote,
+                             _handshakeTimeout.toMilliseconds() );
             return false;
         }
         return true;

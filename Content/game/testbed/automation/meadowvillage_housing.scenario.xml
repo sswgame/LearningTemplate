@@ -16,7 +16,7 @@
 
 	<!-- 자동 플레이가 집을 짓는다 -->
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="9" timeoutSeconds="20"/>
+	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="9" timeout="20"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Housing.Funds" target="VillageState" equals="110"/>
 	<Expect watch="Housing.LastResult" target="VillageState" is="Ok"/>
@@ -26,13 +26,13 @@
 
 	<!-- 저장 → 바꾸기 → 불러오기 -->
 	<DevCommand line="game.save meadowvillage/housing"/>
-	<WaitUntil watch="Save.Written" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="housing.remove VillageState 9"/>
 	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="8" timeoutFrames="10"/>
 	<Expect watch="Housing.Funds" target="VillageState" equals="125"/>
 	<WaitUntil watch="Housing.ViewCount" target="VillageState" equals="8" timeoutFrames="10"/>
 	<DevCommand line="game.load meadowvillage/housing"/>
-	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
 	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="9" timeoutFrames="30"/>
 	<Expect watch="Housing.Funds" target="VillageState" equals="110"/>
 	<Expect watch="Housing.Placement" target="VillageState" key="9" is="200 50 0 0"/>

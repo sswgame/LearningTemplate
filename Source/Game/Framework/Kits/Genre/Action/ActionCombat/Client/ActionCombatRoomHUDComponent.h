@@ -1,7 +1,7 @@
 /**
  * @file ActionCombatRoomHUDComponent.h
  * @brief 액션 룸 이벤트(`ActionCombatRoom.h` 의 룸 이벤트)와 유닛 피해(`DamageAppliedEvent`)를 받아 HUD 알림과 카메라 흔들림으로 보입니다 — 룸을 든 디렉터가 무엇이든(키트의 디렉터 · 게임의 전투) 같은 이벤트 하나로 이어진다.
- * @details 같은 오브젝트의 HUD(`HUDControllerComponent` — `actionroom.ui.xml`)에 뷰모델을 건다. 문이 잠겨 있는 동안 잠김 표시를, 방을 비우거나 쓰러지면 알림을 `_notificationSeconds` 동안 보인다.
+ * @details 같은 오브젝트의 HUD(`HUDControllerComponent` — `actionroom.ui.xml`)에 뷰모델을 건다. 문이 잠겨 있는 동안 잠김 표시를, 방을 비우거나 쓰러지면 알림을 `_notificationDuration` 동안 보인다.
  *          카메라는 씬의 흔들림 채널(`CameraShakeChannel`)로 흔든다 — 카메라 매니저 · 디렉터가 없는 씬이면 듣는 쪽이 없다.
  */
 #pragma once
@@ -73,7 +73,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Notification", DisplayName = "Notification Seconds", Min = 0.1, Tooltip = "How long the cleared and defeated notifications stay", Units = s )
-        Duration _notificationSeconds{ Duration::fromMilliseconds( 2500 ) };
+        Duration _notificationDuration{ Duration::fromMilliseconds( 2500 ) };
         PROPERTY( Category = "Camera", DisplayName = "Clear Shake", Min = 0.0, Units = m, Tooltip = "Camera shake amplitude when the room is cleared; 0 = none" )
         float32 _clearShake{ 0.08f };
         PROPERTY( Category = "Camera", DisplayName = "Boss Shake Scale", Min = 0.0, Tooltip = "Clear Shake is multiplied by this when a boss fell" )
@@ -85,7 +85,7 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Damage Shake Radius", Min = 0.01, Units = m, Tooltip = "Damage farther than this from the camera does not shake it" )
         float32 _damageShakeRadius{ 12.0f };
         PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01, Units = s )
-        Duration _shakeSeconds{ Duration::fromMilliseconds( 350 ) };
+        Duration _shakeDuration{ Duration::fromMilliseconds( 350 ) };
 
         PROPERTY( Transient )
         unique_ptr<ActionCombatRoomHUDViewModel> _viewModel;

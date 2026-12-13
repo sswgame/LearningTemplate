@@ -47,7 +47,7 @@ namespace sw::editor
                 continue;
             AbilityDebugEffectRow row;
             row._name          = pEffect->_spec._pDef != nullptr ? pEffect->_spec._pDef->_id.c_str() : "(no definition)";
-            row._bInfinite     = pEffect->_durationSeconds <= Duration::zero();
+            row._bInfinite     = pEffect->_duration <= Duration::zero();
             row._remainingTime = row._bInfinite ? 0.0f : pEffect->_remaining.getRemaining();
             row._stackCount    = pEffect->_stackCount;
             row._source        = pEffect->_spec._context._sourceName.c_str();

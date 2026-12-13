@@ -136,8 +136,8 @@ namespace sw
             _store.linkStore( nullptr );
             return false;
         }
-        _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
-        _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
+        _refundCursorJob.setPeriod( settings._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
+        _deliveryJob.setPeriod( settings._deliveryScanInterval );  // 기동 직후 한 번 읽는다
         _presenceFinds.link( settings._pPresence );
         if ( settings._pScheduler != nullptr )
         {
@@ -298,7 +298,7 @@ namespace sw
         _deliveryScanCursor = page._nextCursor; // 비면 다음 훑기는 처음부터다
         for ( const ReceiptDeliveryTask& task : page._listItem )
         {
-            const bool bLate = _now >= task._deadline - _settings._deliveryAlarmMarginMs;
+            const bool bLate = _now >= task._deadline - _settings._deliveryAlarmMargin;
             if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )
                 SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadline.count(), _now.count() );
             startDelivery( task );
@@ -362,7 +362,7 @@ namespace sw
 
     void EconomyService::completeRefundCursorRead( const vector<EconomyRefundCursor>& listCursor, ServiceStoreResult result, ServiceStoreCompletion completion )
     {
-        _refundCursorJob.finish(); // 못 읽었으면 다음 주기(`_refundCursorRetryMs`)에 다시 읽는다
+        _refundCursorJob.finish(); // 못 읽었으면 다음 주기(`_refundCursorRetry`)에 다시 읽는다
         if ( result != ServiceStoreResult::Ok )
         {
             if ( completion.isCancelled() == false )
@@ -458,7 +458,7 @@ namespace sw
                 withdraw._transactionID = call._withdraw._transactionID;
                 withdraw._accountID     = accountID;
                 withdraw._now           = now;
-                withdraw._window        = _settings._withdrawalWindowMs;
+                withdraw._window        = _settings._withdrawalWindow;
                 submitStoreCall<EconomyWithdrawReply>( callID, [pCurrencies, withdraw]( IServiceStoreConnection& connection, EconomyWithdrawReply& outReply )
                 { return EconomyStoreLogic::withdrawPurchase( connection, *pCurrencies, withdraw, outReply ); } );
                 return;

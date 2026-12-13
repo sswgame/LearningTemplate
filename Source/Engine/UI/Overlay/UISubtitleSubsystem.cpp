@@ -84,7 +84,7 @@ namespace sw
 
     bool UISubtitleSubsystem::configure( const SubtitleSettings& config )
     {
-        bool bValid = config._maxVisibleLineCount > 0 && config._minDisplaySeconds > Duration::zero() && config._readingPerCharacterSeconds > Duration::zero();
+        bool bValid = config._maxVisibleLineCount > 0 && config._minDisplay > Duration::zero() && config._readingPerCharacter > Duration::zero();
         for ( const float32 scale : config._arrSizeScale )
         {
             bValid = bValid && scale > 0.0f;
@@ -92,9 +92,9 @@ namespace sw
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "UISubtitle.InvalidConfig",
-                             "EngineConfig _subtitles: _maxVisibleLineCount, _minDisplaySeconds, _readingPerCharacterSeconds and every _arrSizeScale must be > 0 "
+                             "EngineConfig _subtitles: _maxVisibleLineCount, _minDisplay, _readingPerCharacter and every _arrSizeScale must be > 0 "
                              "(lines %#, min %# s, per character %# s, scales %# %# %#)",
-                             config._maxVisibleLineCount, config._minDisplaySeconds.toSeconds(), config._readingPerCharacterSeconds.toSeconds(), config._arrSizeScale[0], config._arrSizeScale[1], config._arrSizeScale[2] );
+                             config._maxVisibleLineCount, config._minDisplay.toSeconds(), config._readingPerCharacter.toSeconds(), config._arrSizeScale[0], config._arrSizeScale[1], config._arrSizeScale[2] );
             return false;
         }
         _config = config;
@@ -105,10 +105,10 @@ namespace sw
     {
         SW_ASSERT( _config._maxVisibleLineCount > 0 ); // `configure` 전에 올리면 규칙 없이 시간을 정한다 — 기동 순서 결함
         UISubtitleLine line{};
-        line._speaker         = string{ speaker };
-        line._text            = string{ text };
-        line._durationSeconds = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
-        line._remaining.start( line._durationSeconds );
+        line._speaker  = string{ speaker };
+        line._text     = string{ text };
+        line._duration = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
+        line._remaining.start( line._duration );
         line._id = _lineIDAllocator.allocate();
         _listQueued.push_back( std::move( line ) );
         return _listQueued.back()._id;
@@ -214,7 +214,7 @@ namespace sw
             (void)StringUtil::decodeUTF8( text, offset );
             ++characterCount;
         }
-        return MathUtil::max( _config._minDisplaySeconds, _config._readingPerCharacterSeconds * static_cast<int64>( characterCount ) );
+        return MathUtil::max( _config._minDisplay, _config._readingPerCharacter * static_cast<int64>( characterCount ) );
     }
 
     float32 UISubtitleSubsystem::computeSizeScale( int32 sizeSetting ) const

@@ -3,11 +3,11 @@
  * @brief 트램펄린 아레나(바이킹 온 트램펄린 류)를 구현합니다. 둥근 트램펄린 위에서 튕기며 공중 공격과 내려찍기로 상대를 밀어 떨어뜨리면 점수를 얻습니다.
  * @details 키트 자체의 2.5D 물리를 쓴다. 수평은 XZ 이고 높이는 Y(트램펄린 면이 0)이다. 옆에서 보는 2D 게임은 Z 를 0 으로 두면 된다.
  *
- *          튕김: 면에 닿으면 잠깐(`_contactTimeSeconds`) 눌려 있다가 튀어 오른다. 닿는 순간을 목표로 점프 입력을 기반 `TimingJudge` 로 판정해 창 안이면
+ *          튕김: 면에 닿으면 잠깐(`_contactTime`) 눌려 있다가 튀어 오른다. 닿는 순간을 목표로 점프 입력을 기반 `TimingJudge` 로 판정해 창 안이면
  *          콤보가 하나 오르고, 튀는 높이는 `_baseBounceHeight + 콤보 x _comboHeightStep` 이다(콤보는 `_maxCombo` 에서 멈춘다).
  *          미리 누른 입력(닿기 전 창 안)도, 눌려 있는 동안의 입력(닿은 뒤 창 안)도 받는다. 창을 놓치면 콤보가 0 으로 돌아간다.
  *          공중 공격은 그 방향으로 짧게 돌진하고 닿은 상대를 밀어낸다. 내려찍기는 곧장 떨어져 닿는 위치 둘레를 밀어내고 콤보를 끊는다.
- *          트램펄린 밖에 떨어지면 탈락(링 아웃)이고, 최근 `_creditWindowSeconds` 안에 민 사람이 점수를 받는다(기반 `MatchState` 의 처치, 도움, 부활 대기를 쓴다).
+ *          트램펄린 밖에 떨어지면 탈락(링 아웃)이고, 최근 `_creditWindow` 안에 민 사람이 점수를 받는다(기반 `MatchState` 의 처치, 도움, 부활 대기를 쓴다).
  *          고정 걸음과 시드 난수(아이템)를 쓰므로 같은 입력이면 같은 판이 나온다(락스텝이며 입력은 `writeInput` 과 `readInput` 으로 주고받는다).
  */
 #pragma once
@@ -64,11 +64,11 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _comboHeightStep{ 0.75f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _contactTimeSeconds{ Duration::fromSeconds( 0.12 ) }; ///< 면에 눌려 있는 시간이다. 늦은 판정 창은 이보다 길 수 없다
+        Duration _contactTime{ Duration::fromSeconds( 0.12 ) }; ///< 면에 눌려 있는 시간이다. 늦은 판정 창은 이보다 길 수 없다
         PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Perfect", Units = s )
-        Duration _perfectWindowSeconds{ Duration::fromSeconds( 0.05 ) };
+        Duration _perfectWindow{ Duration::fromSeconds( 0.05 ) };
         PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Good - not narrower than the Perfect window", Units = s )
-        Duration _goodWindowSeconds{ Duration::fromSeconds( 0.1 ) };
+        Duration _goodWindow{ Duration::fromSeconds( 0.1 ) };
         PROPERTY( Min = 0.0 )
         float32 _spawnHeight{ 3.0f };
         PROPERTY( Min = 0.0 )
@@ -82,15 +82,15 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _attackDashSpeed{ 12.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _attackDurationSeconds{ Duration::fromSeconds( 0.25 ) };
+        Duration _attackDuration{ Duration::fromSeconds( 0.25 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _attackCooldownSeconds{ Duration::fromSeconds( 0.6 ) };
+        Duration _attackCooldown{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Min = 0.0 )
         float32 _attackRadius{ 0.8f }; ///< 몸 반지름에 더한다
         PROPERTY( Min = 0.0 )
         float32 _attackKnockback{ 9.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _stunTimeSeconds{ Duration::fromSeconds( 0.4 ) }; ///< 맞은 뒤 조작이 먹히지 않는 시간
+        Duration _stunTime{ Duration::fromSeconds( 0.4 ) }; ///< 맞은 뒤 조작이 먹히지 않는 시간
         PROPERTY( Min = 0.0 )
         float32 _poundSpeed{ 25.0f };
         PROPERTY( Min = 0.0 )
@@ -102,13 +102,13 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _poundHitHeight{ 1.0f }; ///< 이보다 낮은 상대만 내려찍기에 밀린다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _creditWindowSeconds{ Duration::fromSeconds( 3 ) };
+        Duration _creditWindow{ Duration::fromSeconds( 3 ) };
         PROPERTY( Max = 0.0 )
         float32 _fallDepth{ -4.0f }; ///< 밖으로 떨어져 이 높이 아래가 되면 탈락한다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _respawnDelaySeconds{ Duration::fromSeconds( 2 ) };
+        Duration _respawnDelay{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _spawnInvulnerableSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _spawnInvulnerable{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _pickupRadius{ 1.0f };
         PROPERTY( Min = 0 )
@@ -123,7 +123,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _botAttackRangeRatio{ 0.5f }; ///< 돌진 거리(속도 × 시간)의 이 비율에 몸 닿는 거리를 더해 친다
         PROPERTY( Min = 0.0, Max = 1.0, Units = s )
-        Duration _botJumpLeadSeconds{ Duration::fromSeconds( 0.03 ) }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
+        Duration _botJumpLead{ Duration::fromSeconds( 0.03 ) }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
 } // namespace sw
 

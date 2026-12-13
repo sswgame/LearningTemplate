@@ -22,7 +22,7 @@
 	<Expect watch="Interaction.HeldDefinition" target="Right" sameAs="leftBefore"/>
 	<DevCommand line="asset.overwriteScratch scratch/catalogshared/table_edited.interactions.xml scratch/catalogshared/table.interactions.xml"/>
 	<!-- 파일 감시는 바깥 일이라 벽시계로 기다린다 -->
-	<WaitUntil watch="Interaction.HeldMaxDistance" target="Left" equals="7" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Interaction.HeldMaxDistance" target="Left" equals="7" timeoutWall="30"/>
 	<EditorWaitStable/>
 	<Expect watch="Interaction.HeldMaxDistance" target="Right" equals="7"/>
 	<Expect watch="Interaction.HeldDefinition" target="Left" differsFrom="leftBefore"/>

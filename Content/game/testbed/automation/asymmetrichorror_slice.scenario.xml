@@ -16,21 +16,21 @@
 	<!-- 곁의 발전기를 고친다 — 봇은 자기 곁의 발전기를 고친다 -->
 	<Action name="AsymmetricHorror.Use"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerActivity" is="Repairing" timeoutFrames="10"/>
-	<WaitUntil watch="AsymmetricHorror.GatesPowered" equals="1" timeoutSeconds="14"/>
+	<WaitUntil watch="AsymmetricHorror.GatesPowered" equals="1" timeout="14"/>
 	<Expect watch="AsymmetricHorror.Generators" equals="2"/>
 	<!-- 탈출구로 가서 연다(봇이 먼저 열고 있으면 봇이 연다) -->
-	<ActionAxis name="Move" x="-1" holdSeconds="1.25"/>
-	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-21" tolerance="0.1" timeoutSeconds="3"/>
+	<ActionAxis name="Move" x="-1" holdTime="1.25"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-21" tolerance="0.1" timeout="3"/>
 	<AdvanceSimulation frames="6"/> <!-- 축이 놓인 뒤에 누른다(걸음이 하던 일을 그만두게 한다 — 프레임 경계) -->
 	<Action name="AsymmetricHorror.Use"/>
-	<WaitUntil watch="AsymmetricHorror.OpenGates" atLeast="1" timeoutSeconds="8"/>
+	<WaitUntil watch="AsymmetricHorror.OpenGates" atLeast="1" timeout="8"/>
 	<Action name="AsymmetricHorror.Use"/>
-	<WaitUntil watch="AsymmetricHorror.Escaped" equals="2" timeoutSeconds="8"/>
+	<WaitUntil watch="AsymmetricHorror.Escaped" equals="2" timeout="8"/>
 	<Expect watch="AsymmetricHorror.Result" is="Win"/>
 	<Expect watch="AsymmetricHorror.Sacrificed" equals="0"/>
 	<ExpectLog id="AsymmetricHorror.Ended" contains="win" count="1"/>
 	<!-- 결과를 보인 뒤 미니게임이 스스로 끝난다 -->
-	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

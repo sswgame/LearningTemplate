@@ -42,7 +42,7 @@ namespace sw
     InteractionDesc InteractionSession::makeHoldDesc( const InteractionStepDef& step )
     {
         InteractionDesc config;
-        config._durationSeconds   = step._durationSeconds;
+        config._duration          = step._duration;
         config._maxParticipants   = step._maxParticipants;
         config._bResetOnInterrupt = SW_TRUE;
         return config;
@@ -79,7 +79,7 @@ namespace sw
             {
                 GameRandom random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
                 _reactionTime     = 0.0f;
-                _reactionOpenTime = random.nextRange( step._delayMinSeconds.toSecondsFloat32(), step._delayMaxSeconds.toSecondsFloat32() );
+                _reactionOpenTime = random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() );
                 break;
             }
         }
@@ -143,7 +143,7 @@ namespace sw
                 _reactionTime += deltaTime;
                 if ( bPressed && isReactionOpen() )
                     completeStep();
-                else if ( bPressed || _reactionTime > _reactionOpenTime + step._windowSeconds.toSecondsFloat32() )
+                else if ( bPressed || _reactionTime > _reactionOpenTime + step._window.toSecondsFloat32() )
                     cancel(); // 먼저 눌렀거나 놓쳤다
                 break;
             }
@@ -172,7 +172,7 @@ namespace sw
             case InteractionInputMode::Mash:
                 return MathUtil::saturate( _mashProgress );
             case InteractionInputMode::Reaction:
-                return isReactionOpen() ? 1.0f - MathUtil::saturate( ( _reactionTime - _reactionOpenTime ) / pStep->_windowSeconds.toSecondsFloat32() ) : 0.0f;
+                return isReactionOpen() ? 1.0f - MathUtil::saturate( ( _reactionTime - _reactionOpenTime ) / pStep->_window.toSecondsFloat32() ) : 0.0f;
         }
         return 0.0f;
     }
@@ -180,7 +180,7 @@ namespace sw
     bool InteractionSession::isReactionOpen() const
     {
         const InteractionStepDef* pStep = getStep();
-        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reactionOpenTime <= _reactionTime && _reactionTime <= _reactionOpenTime + pStep->_windowSeconds.toSecondsFloat32();
+        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reactionOpenTime <= _reactionTime && _reactionTime <= _reactionOpenTime + pStep->_window.toSecondsFloat32();
     }
 
     const InteractionStepDef* InteractionSession::getStep() const

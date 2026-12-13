@@ -51,7 +51,7 @@ namespace sw
     {
         vector<string> _listServerKind{};     ///< 배정과 목록을 받는 서버 종류이다(예: "game")
         string         _connectKind{};        ///< 이 서버의 종류(온라인 설정 `_serverKind`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
-        Duration       _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservationSeconds`)
+        Duration       _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`)
     };
 } // namespace sw
 

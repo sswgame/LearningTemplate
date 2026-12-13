@@ -22,13 +22,13 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kCommanderUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathIntervalSeconds="0.5" visionIntervalSeconds="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldownSeconds="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
-  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" minerals="400" buildTimeSeconds="75" sight="10"/>
-  <Unit id="supply_depot" name="supply_depot" kind="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" minerals="100" buildTimeSeconds="25" sight="6"/>
-  <Unit id="barracks" name="barracks" kind="Building" hp="1000" armor="1" footprint="3" producedBy="worker" minerals="150" buildTimeSeconds="40" sight="6"/>
-  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldownSeconds="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTimeSeconds="13" gatherTimeSeconds="2.8" cargo="8" sight="7"/>
-  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldownSeconds="0.86" targets="Ground,Air" producedBy="barracks" minerals="50" supply="1" buildTimeSeconds="18" sight="7"/>
+  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" minerals="400" buildTime="75" sight="10"/>
+  <Unit id="supply_depot" name="supply_depot" kind="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" minerals="100" buildTime="25" sight="6"/>
+  <Unit id="barracks" name="barracks" kind="Building" hp="1000" armor="1" footprint="3" producedBy="worker" minerals="150" buildTime="40" sight="6"/>
+  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7"/>
+  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" minerals="50" supply="1" buildTime="18" sight="7"/>
 </RTSCatalog>)";
 
     /** @brief 플레이어 넷을 꾸린 빈 판과, 작업 하나로 된 트리를 도는 AI 입니다. 플레이어 0 이 AI 이고 1 은 같은 팀, 2 · 3 은 적입니다. */
@@ -73,7 +73,7 @@ namespace
             _units._supplyID                = CatalogKey<RTSUnitDef>{ kSupply };
             _units._productionID            = CatalogKey<RTSUnitDef>{ kBarracks };
             _units._armyUnitID              = CatalogKey<RTSUnitDef>{ kMarine };
-            _settings._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
+            _settings._thinkInterval        = Duration::fromMilliseconds( 500 );
             _settings._defendRadius         = 14.0f;
             _settings._resourceSearchRadius = 16.0f;
             _settings._workerTarget         = 14;
@@ -106,7 +106,7 @@ namespace
         }
 
         /** @brief 생각 간격 하나를 흘립니다. 한 번 생각합니다(첫 번째는 시작하자마자, 그 뒤는 간격이 찰 때). */
-        void think() { _ai.update( GameSeconds{ _settings._thinkIntervalSeconds.toSecondsFloat32() } ); }
+        void think() { _ai.update( GameSeconds{ _settings._thinkInterval.toSecondsFloat32() } ); }
 
         RTSUnitID spawnDepot( int32 owner = 0 ) { return _world.spawnUnit( kDepot, owner, float3{ 4.5f, 0.0f, 4.5f } ); }
         RTSUnitID spawnMinerals() { return _world.spawnUnit( kMinerals, RTSSimulation::kNoOwner, float3{ 14.5f, 0.0f, 4.5f } ); }
@@ -174,7 +174,7 @@ SW_TEST_CASE( RTSCommanderAITest, ThinksAtOnceThenWaitsForTheInterval )
 {
     Rig rig;
     SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
+    rig._settings._thinkInterval = Duration::fromMilliseconds( 500 );
     rig.start( &Rig::taskCountThink );
     rig._ai.update( GameSeconds{ 0.1f } );
     SW_EXPECT_EQUAL( 1, Rig::s_thinkCount );
@@ -192,7 +192,7 @@ SW_TEST_CASE( RTSCommanderAITest, ThinkRateDoesNotDependOnFrameTime )
 {
     Rig rig;
     SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
+    rig._settings._thinkInterval = Duration::fromMilliseconds( 500 );
     rig.start( &Rig::taskCountThink );
     for ( int32 frame = 0; frame < 50; ++frame ) // 10 초
     {
@@ -536,7 +536,7 @@ SW_TEST_CASE( RTSCommanderAITest, ReadStateRefusesCorruptBytes )
 SW_TEST_CASE( RTSCommanderAITest, EveryTargetIntervalAndRadiusIsRequired )
 {
     RTSCommanderAIRules full;
-    full._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
+    full._thinkInterval        = Duration::fromMilliseconds( 500 );
     full._defendRadius         = 14.0f;
     full._resourceSearchRadius = 16.0f;
     full._workerTarget         = 14;
@@ -553,8 +553,8 @@ SW_TEST_CASE( RTSCommanderAITest, EveryTargetIntervalAndRadiusIsRequired )
         SW_EXPECT_FALSE( missing.isSet() );
     }
     {
-        RTSCommanderAIRules missing   = full;
-        missing._thinkIntervalSeconds = Duration::zero();
+        RTSCommanderAIRules missing = full;
+        missing._thinkInterval      = Duration::zero();
         SW_EXPECT_FALSE( missing.isSet() );
     }
     for ( int32 RTSCommanderAIRules::* pField : { &RTSCommanderAIRules::_workerTarget, &RTSCommanderAIRules::_productionTarget, &RTSCommanderAIRules::_attackArmySize,

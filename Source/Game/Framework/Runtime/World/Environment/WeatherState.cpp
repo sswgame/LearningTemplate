@@ -40,7 +40,7 @@ namespace sw
         auto [rootParams, bRootParamsRead] = root.readProperties<WeatherCatalogRootParams>( context );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
-        _transitionSeconds                     = rootParams._transitionSeconds;
+        _transition                            = rootParams._transition;
         _materialCollection                    = rootParams._materialCollection.path();
         using Element                          = XMLCatalogElement<WeatherCatalog>;
         static constexpr Element kArrElement[] = {
@@ -59,9 +59,9 @@ namespace sw
         WeatherDef&                    weather     = weatherRead._value;                                                    // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         bool                           bValid      = weatherRead._bValid;
         const utf8*                    pID         = weather._id.c_str();
-        if ( bValid && weather._maxDurationSeconds < weather._minDurationSeconds )
+        if ( bValid && weather._maxDuration < weather._minDuration )
         {
-            context.addError( "WeatherState.WeatherDurationOrder", "weather '%#' needs maxDurationSeconds >= minDurationSeconds", pID );
+            context.addError( "WeatherState.WeatherDurationOrder", "weather '%#' needs maxDuration >= minDuration", pID );
             bValid = false;
         }
         // "Spring:3,Summer:1" — 계절:가중치(가중치를 빼면 그 날씨의 `weight`). 읽히지 않거나 음수인 가중치는 오류다.
@@ -164,7 +164,7 @@ namespace sw
 
     Duration WeatherState::pickDuration( const WeatherDef& weather, GameRandom& random ) const
     {
-        return Duration::fromSeconds( random.nextRange( weather._minDurationSeconds.toSecondsFloat32(), weather._maxDurationSeconds.toSecondsFloat32() + 1.0e-3f ) ); // 난수 흐름이 float 범위다
+        return Duration::fromSeconds( random.nextRange( weather._minDuration.toSecondsFloat32(), weather._maxDuration.toSecondsFloat32() + 1.0e-3f ) ); // 난수 흐름이 float 범위다
     }
 
     bool WeatherState::update( float32 gameSeconds, const hashed_string& season )

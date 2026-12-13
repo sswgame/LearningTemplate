@@ -60,9 +60,9 @@ namespace sw::test
         void update() { _session->update( _manager, 0.0f ); }
 
         /** @brief 두 역할(Attacker 앵커 · Victim, 정렬 없음)의 1 초 정의 글입니다. 에셋 경로로 세션을 여는 테스트(상호작용)는 이 글을 파일로 쓴다. */
-        static constexpr const utf8* kDefXML = R"(<PairedAnimation durationSeconds="1">
-                <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
-                <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
+        static constexpr const utf8* kDefXML = R"(<PairedAnimation duration="1">
+                <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlend="0" exitState="testproject/paired/idle" exitBlend="0"/>
+                <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlend="0" exitState="testproject/paired/idle" exitBlend="0"/>
             </PairedAnimation>)";
 
         /** @brief @p domain 에 역할 클립 둘과 종료 상태 클립을 쓰고, `kDefXML` 의 정의를 돌려줍니다. 컴포넌트로 세션을 여는 테스트도 쓴다. */

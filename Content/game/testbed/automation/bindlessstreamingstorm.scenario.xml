@@ -13,7 +13,7 @@
 	<Launch variable="gv_stressTestTransparent" value="0"/>
 	<Launch variable="gv_stressTestAnimate" value="0"/>
 	<Launch variable="gv_stressTestBindlessChurn" value="500"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="gpu.timings on"/> <!-- 프로파일 카운터 · 구간은 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Profile.Count" key="RT.Bindless.stormRegistered" equals="500" timeoutFrames="30"/>
 	<Store watch="Profile.Count" key="RT.Bindless.stormRegistered" as="stormRegistered"/>

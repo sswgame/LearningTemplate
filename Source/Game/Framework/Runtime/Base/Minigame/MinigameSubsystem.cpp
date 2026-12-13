@@ -412,9 +412,9 @@ namespace sw
         Scene* const                       pScene      = MinigameSubsystem::findActivePlayScene();
         const SceneNetLinkSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
         const bool                         bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
-        if ( bReplicated && game::getSubsystem<const MinigameSettings>()._subLevelReadySeconds <= Duration::zero() )
+        if ( bReplicated && game::getSubsystem<const MinigameSettings>()._subLevelReady <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReadySeconds must be > 0 (Config/Engine/EngineConfig.json)", name );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReady must be > 0 (Config/Engine/EngineConfig.json)", name );
             return false;
         }
         const bool bServerOwned = bReplicated && pLink->hasAuthority() == false;
@@ -1109,7 +1109,7 @@ namespace sw
                 _replicationServer.removeEntry( name );
         }
         const MonotonicNanoseconds now           = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
-        const MonotonicNanoseconds readyDeadline = now + game::getSubsystem<const MinigameSettings>()._subLevelReadySeconds;
+        const MonotonicNanoseconds readyDeadline = now + game::getSubsystem<const MinigameSettings>()._subLevelReady;
         for ( const string& name : listName )
         {
             const MinigameNetEntry* const     pEntry    = VectorUtil::findBy<&MinigameNetEntry::_name>( _replicationServer.getEntries(), name );

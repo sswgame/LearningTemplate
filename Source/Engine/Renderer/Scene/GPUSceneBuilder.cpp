@@ -119,7 +119,7 @@ namespace sw
     {
         // 게임 시계는 스킨이 없는 씬에도 흐른다 — 머티리얼 시간 · 구름 · 자동 노출이 이 값을 읽는다. VAT 는 군중 시계 그대로다(인스턴스 시간 오프셋이 이 시계 기준이다).
         // 셰이더 칸은 float 다 — 주기로 접어 보낸다(감사 C-12). 인스턴스 오프셋도 같은 접힌 시계로 잰다(`AnimationCrowd::getShaderClock`).
-        inoutSnapshot._shaderTimeRolloverSeconds = engine::getSubsystem<EngineConfig>()._shaderTimeRolloverSeconds.toSeconds();
+        inoutSnapshot._shaderTimeRolloverSeconds = engine::getSubsystem<EngineConfig>()._shaderTimeRollover.toSeconds();
         inoutSnapshot._vertexAnimationTime       = animation.getCrowd().getShaderClock( Duration::fromSeconds( inoutSnapshot._shaderTimeRolloverSeconds ) );
         if ( animation.getSkeletalMeshCount() == 0 && inoutSnapshot._listSkinPalette.empty() )
             return;
@@ -834,7 +834,7 @@ namespace sw
         if ( bGroupableMesh == false || bOpaque == false )
             return;
         candidate._lodContentID      = pMesh->getContentID();
-        candidate._bLODDither        = _snapshot._lodCrossfadeSeconds > Duration::zero() ? SW_TRUE : SW_FALSE;
+        candidate._bLODDither        = _snapshot._lodCrossfade > Duration::zero() ? SW_TRUE : SW_FALSE;
         candidate._sectionFirstIndex = 0; // 단계 0 = 메시 전체. 낮은 단계는 컬링이 고른다
         candidate._sectionIndexCount = 0;
     }
@@ -842,9 +842,9 @@ namespace sw
     void GPUSceneBuilder::setGPUInstanceLODCrossfadeSeconds( Duration fadeTime )
     {
         const Duration value = fadeTime > Duration::zero() ? fadeTime : Duration::zero();
-        if ( _snapshot._lodCrossfadeSeconds == value )
+        if ( _snapshot._lodCrossfade == value )
             return;
-        _snapshot._lodCrossfadeSeconds = value;
+        _snapshot._lodCrossfade = value;
         invalidateBuildCache(); // 디더 변형 여부가 퍼뮤테이션 해시(배치 키)를 바꾼다
     }
 

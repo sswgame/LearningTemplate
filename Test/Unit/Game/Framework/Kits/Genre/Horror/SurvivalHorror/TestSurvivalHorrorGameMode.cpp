@@ -91,7 +91,7 @@ namespace
         {
             SurvivalHorrorGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SurvivalHorrorGameModeComponent>();
             const bool                       bSet      = pDirector != nullptr && setProperty( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "survival/data/house.areas.xml" ).str() ) &&
-                              setProperty( *pDirector, "_winReward", "20" ) && setProperty( *pDirector, "_resultHoldSeconds", "1000" ) &&
+                              setProperty( *pDirector, "_winReward", "20" ) && setProperty( *pDirector, "_resultHold", "1000" ) &&
                               setProperty( *pDirector, "_flashlightSound", "SurvivalHorrorFlashlight" ) && setProperty( *pDirector, "_pickupSound", "SurvivalHorrorPickup" ) &&
                               setProperty( *pDirector, "_healSound", "SurvivalHorrorHeal" ) && setProperty( *pDirector, "_fightSound", "SurvivalHorrorFight" ) &&
                               setProperty( *pDirector, "_shotSound", "SurvivalHorrorShot" ) && setProperty( *pDirector, "_hurtSound", "SurvivalHorrorHurt" ) &&
@@ -243,7 +243,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
     SW_REQUIRE_TRUE( SurvivalGameModeBench::setProperty( *pDirector, "_ammoStrength", "1" ) );
-    *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_ammoItem" )->getValuePointer<CatalogKey<ItemDef>>( pDirector ) = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
+    *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_ammoItem" )->getValuePointer<CatalogKey<ItemDef>>( pDirector )                   = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
     SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_investigator" )->getValuePointer<SurvivalHorrorInvestigator>( pDirector )->_speed = 0.0f; // 전투가 거절하는 값이다
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );

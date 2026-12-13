@@ -63,7 +63,7 @@ namespace sw
                         context.addError( "AudioMixerDef.BusDuckedUnknownBus", "bus '%#' is ducked by unknown bus '%#'", bus._name.c_str(), duck._sourceBus.c_str() );
                     else if ( duck._sourceBus == bus._name )
                         context.addError( "AudioMixerDef.BusDucksItself", "bus '%#' ducks itself", bus._name.c_str() );
-                    const bool bInvalidDuckSettings = 0.0f < duck._depthDb || duck._attackSeconds < Duration::zero() || duck._releaseSeconds < Duration::zero();
+                    const bool bInvalidDuckSettings = 0.0f < duck._depthDb || duck._attack < Duration::zero() || duck._release < Duration::zero();
                     if ( bInvalidDuckSettings )
                         context.addError( "AudioMixerDef.BusDuckPositiveDepth", "bus '%#' has a duck with a positive depth or a negative time", bus._name.c_str() );
                 }

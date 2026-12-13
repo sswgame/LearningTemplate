@@ -264,7 +264,7 @@ namespace sw
     {
         if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Timing )
             return false;
-        _listTimingOffset[static_cast<size_t>( _timingStep )]  = _timingElapsed - _timingTargetSeconds.toSecondsFloat32();
+        _listTimingOffset[static_cast<size_t>( _timingStep )]  = _timingElapsed - _timingTarget.toSecondsFloat32();
         _listTimingPressed[static_cast<size_t>( _timingStep )] = SW_TRUE;
         advanceTiming( _timingStep + 1 );
         return true;
@@ -273,7 +273,7 @@ namespace sw
     void JRPGGameModeComponent::updateTiming( float32 deltaTime )
     {
         _timingElapsed += deltaTime;
-        if ( _timingDurationSeconds.toSecondsFloat32() <= _timingElapsed )
+        if ( _timingDuration.toSecondsFloat32() <= _timingElapsed )
             advanceTiming( _timingStep + 1 ); // 누르지 않았다
     }
 
@@ -284,7 +284,7 @@ namespace sw
 
     float32 JRPGGameModeComponent::computeTimingRatio() const
     {
-        const float32 target = _timingTargetSeconds.toSecondsFloat32();
+        const float32 target = _timingTarget.toSecondsFloat32();
         return target > 0.0f ? MathUtil::saturate( _timingElapsed / target ) : 1.0f;
     }
 
@@ -564,7 +564,7 @@ namespace sw
         }
         else if ( _phase == JRPGGamePhase::Timing )
         {
-            if ( _timingTargetSeconds.toSecondsFloat32() <= _timingElapsed )
+            if ( _timingTarget.toSecondsFloat32() <= _timingElapsed )
                 (void)submitTiming();
         }
         else if ( _phase == JRPGGamePhase::Battle )

@@ -284,7 +284,7 @@ namespace sw
          *          언리얼 Enhanced Input 의 트리거마다 시간(Hold Time Threshold · Tap Release Time Threshold · Pulse Interval),
          *          유니티 Input System 의 Interaction 마다 duration 에 해당한다. 같은 맵에서 짧은 차지와 긴 차지를 함께 쓸 수 있다.
          */
-        Duration _triggerSeconds{};
+        Duration _triggerTime{};
         /** @brief MultiTap 이 발화하는 누름 횟수입니다(2 이상). 다른 트리거는 쓰지 않는다. XML 의 `taps` 속성이며 기본값 2 는 적지 않는다. */
         uint8          _tapCount{ 2 };
         mutable uint32 _cachedLayerIndex{ kInvalidLayerIndex }; /**< `_listLayerEntry` 의 안정된 인덱스입니다. 포인터가 아니라 인덱스라서 재할당되어도 안전합니다. */
@@ -310,7 +310,7 @@ namespace sw
             }
             bSame = bSame && _stick == other._stick && _stickAxis == other._stickAxis && _deadzone == other._deadzone && _stickDeadzone == other._stickDeadzone;
             bSame = bSame && _outerDeadzone == other._outerDeadzone && _responseExponent == other._responseExponent && _scale == other._scale && _axisScale == other._axisScale;
-            return bSame && _bScaleByDelta == other._bScaleByDelta && _bNegate == other._bNegate && _triggerSeconds == other._triggerSeconds && _tapCount == other._tapCount;
+            return bSame && _bScaleByDelta == other._bScaleByDelta && _bNegate == other._bNegate && _triggerTime == other._triggerTime && _tapCount == other._tapCount;
         }
 
         /**

@@ -74,6 +74,13 @@ namespace sw
         static bool isDurationUnitDeclared( const ParsedPropertyInfo& prop, string_view site, string_view owner );
 
         /**
+         * @brief 시간 길이 칸의 멤버 이름과 리플렉션 이름(데이터 키)이 단위 낱말(`Seconds` · `Ms` …)로 끝나지 않는지 봅니다. 끝나면 알리고 false 입니다.
+         * @details 단위는 `Units` 하나가 정한다. 이름 꼬리는 `Units` 와 어긋나도 아무도 모르고(`Units = ms` 인 `_delay`), 단위를 바꾸면 데이터 키까지 옮겨야 한다.
+         *          언리얼 `ForceUnits` 칸도 이름에 단위를 붙이지 않는다.
+         */
+        static bool isDurationNameWithoutUnit( const ParsedPropertyInfo& prop, string_view site, string_view owner );
+
+        /**
          * @brief `PROPERTY( WriteTarget )` 가 `DataPath` 칸(값 하나 · 한 겹 시퀀스)에 붙었는지 봅니다. 다른 칸이면 알리고 false 입니다.
          * @details 쓰는 자리는 종류 없는 파일 · 폴더다. `AssetRef<T>` 는 있는 에셋을 가리키므로 쓰는 자리가 될 수 없다. `resolveAssetPathProperty` 뒤에 부른다.
          */

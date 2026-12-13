@@ -83,7 +83,7 @@ namespace sw
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a strike lands" )
         float32 _attackRange{ 3.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time between two strikes of one avatar", Units = s )
-        Duration _attackCooldownSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _attackCooldown{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Min = 1, Tooltip = "Health a strike takes" )
         int32 _attackPower{ 10 };
         PROPERTY( Min = 1, Tooltip = "Health of a creature" )
@@ -93,13 +93,13 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "Coins the last striker takes" )
         int32 _creatureCoins{ 5 };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _creatureRespawnSeconds{ Duration::fromSeconds( 3 ) };
+        Duration _creatureRespawn{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a herb can be gathered" )
         float32 _gatherRange{ 2.0f };
         PROPERTY( Min = 0, Tooltip = "Experience a gathered herb gives" )
         int32 _herbExperience{ 15 };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _herbRespawnSeconds{ Duration::fromSeconds( 5 ) };
+        Duration _herbRespawn{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Farthest an avatar may move at once - also the most move budget an avatar can save up" )
         float32 _maxMoveStep{ 12.0f };
         PROPERTY( Required, Min = 0.1, Units = "m/s", Tooltip = "Fastest an avatar may move on foot - each simulated step refills the move budget for its own seconds at this speed and spends the distance moved" )
@@ -109,7 +109,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Tooltip = "Remote calls one connection may send at once before the server starts refusing them (RemoteCallServerDesc)" )
         int32 _remoteCallBurstCount{ 0 };
         PROPERTY( Required, Min = 1, Tooltip = "Time for one more remote call to be allowed - the steady limit is 1000 / this per second", Units = ms )
-        Duration _remoteCallRefillMs{};
+        Duration _remoteCallRefill{};
         PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside" )
         float32 _worldHalfExtent{ 64.0f };
         PROPERTY( Min = 2, Max = 8 )
@@ -117,7 +117,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Party members within this distance of a felled creature share its experience" )
         float32 _partyShareRange{ 30.0f };
         PROPERTY( Min = 1.0, Tooltip = "How often the server writes the profiles of everyone online", Units = s )
-        Duration _autosaveSeconds{ Duration::fromSeconds( 30 ) };
+        Duration _autosave{ Duration::fromSeconds( 30 ) };
         /** @brief 새 계정이 서는 시작 자리입니다(차례가 앞선 빈 자리부터 — `HubSimulation::chooseAvatarStart`). */
         PROPERTY( Required )
         vector<RespawnSpawnPoint> _listAvatarStart{};

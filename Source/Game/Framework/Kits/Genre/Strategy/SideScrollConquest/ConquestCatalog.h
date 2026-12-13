@@ -63,7 +63,7 @@ namespace sw
         PROPERTY( Name = "trains" )
         vector<hashed_string> _listTrainable{}; ///< 훈련할 수 있는 병종
         PROPERTY( Min = 0.1, Units = s )
-        Duration _cycleTimeSeconds{ Duration::fromSeconds( 10 ) }; ///< 생산 한 주기의 길이
+        Duration _cycleTime{ Duration::fromSeconds( 10 ) }; ///< 생산 한 주기의 길이
         PROPERTY( Name = "amount", Min = 0 )
         int32 _amountPerWorker{ 1 }; ///< 주기마다 일꾼 한 명이 만드는 양
         PROPERTY( Min = 0 )
@@ -91,11 +91,11 @@ namespace sw
         PROPERTY( Min = 0.5 )
         float32 _range{ 1.0f }; ///< 1.5 이하이면 근접, 더 길면 원거리이다. 성문 앞 0.5 에서 멈추므로 그보다 짧으면 성문을 영원히 때리지 못한다
         PROPERTY( Min = 0.05, Units = s )
-        Duration _attackIntervalSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _attackInterval{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _speed{ 2.0f }; ///< 초당 이동하는 x 거리
         PROPERTY( Min = 0.0, Units = s )
-        Duration _trainSeconds{ Duration::fromSeconds( 5 ) };
+        Duration _train{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
         float32 _structureScale{ 0.2f }; ///< 성문과 성벽에 주는 피해 배율이다(충차는 크다)
         PROPERTY( Name = "pop", Min = 0 )
@@ -162,9 +162,9 @@ namespace sw
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _fixedStep{ 0.1f };
         PROPERTY( Min = 0.1, Units = s )
-        Duration _incomeIntervalSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _incomeInterval{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _captureTimeSeconds{ Duration::fromSeconds( 3 ) }; ///< 지키는 편 없이 이만큼 머물면 점령한다
+        Duration _captureTime{ Duration::fromSeconds( 3 ) }; ///< 지키는 편 없이 이만큼 머물면 점령한다
         PROPERTY( Min = 0.0 )
         float32 _moraleRadius{ 6.0f }; ///< 지휘관에게서 이 거리 안의 부대원이 사기 버프를 받는다
         PROPERTY( Min = 0.0 )
@@ -182,9 +182,9 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _commanderSpeed{ 4.0f };
         PROPERTY( Min = 0.05, Units = s )
-        Duration _commanderAttackIntervalSeconds{ Duration::fromMilliseconds( 800 ) };
+        Duration _commanderAttackInterval{ Duration::fromMilliseconds( 800 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _commanderRespawnSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _commanderRespawn{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.1 )
         float32 _formationSpacing{ 1.0f }; ///< 부대원 사이의 간격
         PROPERTY( Min = 0.0 )
@@ -192,7 +192,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _aggroRange{ 8.0f }; ///< 이 거리 안의 적을 알아챈다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _waveIntervalSeconds{ Duration::fromSeconds( 60 ) };
+        Duration _waveInterval{ Duration::fromSeconds( 60 ) };
         PROPERTY( Min = 0.0 )
         float32 _waveCountPerMinute{ 1.0f }; ///< 지난 분마다 웨이브에 더하는 수
         PROPERTY( Min = 0 )
@@ -208,9 +208,9 @@ namespace sw
 {
     /**
      * @class ConquestCatalog
-     * @brief `<ConquestCatalog><Rules waveUnit="raider" waveIntervalSeconds="60" .../><Start wood="50" gold="20"/>
-     *        <Building id="lumberMill" produces="wood" workerSlots="3" cycleTimeSeconds="10" amount="2"><Cost gold="10"/></Building>
-     *        <Unit id="spearman" hp="40" damage="6" range="1" speed="2" pop="1" trainSeconds="5"><Cost gold="10" iron="2"/></Unit>
+     * @brief `<ConquestCatalog><Rules waveUnit="raider" waveInterval="60" .../><Start wood="50" gold="20"/>
+     *        <Building id="lumberMill" produces="wood" workerSlots="3" cycleTime="10" amount="2"><Cost gold="10"/></Building>
+     *        <Unit id="spearman" hp="40" damage="6" range="1" speed="2" pop="1" train="5"><Cost gold="10" iron="2"/></Unit>
      *        <Site id="home" x="0" kind="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
      *        <Site id="keep" x="60" kind="Fortress" owner="1" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
      */

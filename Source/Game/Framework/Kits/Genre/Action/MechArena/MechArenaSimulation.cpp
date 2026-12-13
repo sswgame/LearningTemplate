@@ -37,12 +37,12 @@ namespace sw
         HealthRules makeMechHealthMachine( const MechDef& mech )
         {
             HealthRules healthMachine;
-            healthMachine._maxHealth                 = mech._maxHealth;
-            healthMachine._poiseMax                  = mech._downMax;
-            healthMachine._poiseRegenDelaySeconds    = mech._downRecoveryDelaySeconds;
-            healthMachine._poiseRegenRate            = mech._downRecovery;
-            healthMachine._poiseBreakDurationSeconds = mech._downTimeSeconds;
-            healthMachine._bDownedEnabled            = SW_FALSE;
+            healthMachine._maxHealth          = mech._maxHealth;
+            healthMachine._poiseMax           = mech._downMax;
+            healthMachine._poiseRegenDelay    = mech._downRecoveryDelay;
+            healthMachine._poiseRegenRate     = mech._downRecovery;
+            healthMachine._poiseBreakDuration = mech._downTime;
+            healthMachine._bDownedEnabled     = SW_FALSE;
             return healthMachine;
         }
 
@@ -50,13 +50,13 @@ namespace sw
         RegenGaugeRules makeMechBoost( const MechDef& mech )
         {
             RegenGaugeRules boost;
-            boost._max                     = mech._boostMax;
-            boost._regenRate               = mech._boostRegen;
-            boost._regenDelaySeconds       = mech._boostRegenDelaySeconds;
-            boost._drainPerSecond          = mech._hoverPerSecond;
-            boost._overheatCooldownSeconds = mech._overheatPenaltySeconds;
-            boost._overheatRecoverLevel    = mech._overheatRecover;
-            boost._bOverheatMode           = SW_TRUE;
+            boost._max                  = mech._boostMax;
+            boost._regenRate            = mech._boostRegen;
+            boost._regenDelay           = mech._boostRegenDelay;
+            boost._drainPerSecond       = mech._hoverPerSecond;
+            boost._overheatCooldown     = mech._overheatPenalty;
+            boost._overheatRecoverLevel = mech._overheatRecover;
+            boost._bOverheatMode        = SW_TRUE;
             return boost;
         }
 
@@ -682,7 +682,7 @@ namespace sw
         pilot._state = MechPilotState::Active;
         if ( bRespawn == false )
             return;
-        pilot._healthMachine.setInvulnerable( _settings._respawnInvulnerableSeconds );
+        pilot._healthMachine.setInvulnerable( _settings._respawnInvulnerable );
         pushEvent( MechArenaEvent::Kind::Respawned, pilotIndex, nullopt, static_cast<float32>( pilot._deckIndex ), pilot.getMech()->_id );
         triggerSkills( pilotIndex, MechSkillTrigger::OnRespawn );
     }
@@ -810,7 +810,7 @@ namespace sw
         Countdown& cooldown = pilot._listSpecialCooldown[static_cast<size_t>( slotIndex )];
         if ( cooldown.isActive() )
             return;
-        cooldown.start( slot._cooldownSeconds );
+        cooldown.start( slot._cooldown );
         const optional<int32> lockTarget = acquireLockOnTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = lockTarget.has_value()
@@ -851,7 +851,7 @@ namespace sw
                 }
             }
             if ( hitPilot >= 0 )
-                resolveHit( pilotIndex, hitPilot, projectile._damage, slot._downValue, slot._knockback, slot._staggerTimeSeconds, false, slot._kind, hashed_string{} );
+                resolveHit( pilotIndex, hitPilot, projectile._damage, slot._downValue, slot._knockback, slot._staggerTime, false, slot._kind, hashed_string{} );
             return;
         }
         // 맞은 뒤의 반응(다운치 · 경직 · 넉백 · 종류)은 탄에 베끼지 않고 슬롯을 가리킨다(`findProjectileSlot`).
@@ -962,13 +962,13 @@ namespace sw
         MechPilot&          pilot             = _listPilot[static_cast<size_t>( pilotIndex )];
         const size_t        index             = static_cast<size_t>( skillIndex );
         const MechSkillDef* pSkill            = pilot._listSkill[index];
-        const bool          bSkillUnavailable = pilot._listSkillRemaining[index].isActive() || pilot._listSkillCooldown[index].isActive() || pSkill->_durationSeconds <= Duration::zero();
+        const bool          bSkillUnavailable = pilot._listSkillRemaining[index].isActive() || pilot._listSkillCooldown[index].isActive() || pSkill->_duration <= Duration::zero();
         if ( bSkillUnavailable )
             return;
-        pilot._listSkillRemaining[index].start( pSkill->_durationSeconds );
-        pilot._listSkillCooldown[index].start( pSkill->_cooldownSeconds );
+        pilot._listSkillRemaining[index].start( pSkill->_duration );
+        pilot._listSkillCooldown[index].start( pSkill->_cooldown );
         pilot._listSkillSpent[index] = SW_TRUE;
-        pushEvent( MechArenaEvent::Kind::SkillStarted, pilotIndex, nullopt, pSkill->_durationSeconds.toSecondsFloat32(), pSkill->_id );
+        pushEvent( MechArenaEvent::Kind::SkillStarted, pilotIndex, nullopt, pSkill->_duration.toSecondsFloat32(), pSkill->_id );
     }
 
     void MechArenaSimulation::triggerSkills( int32 pilotIndex, MechSkillTrigger trigger )
@@ -1101,9 +1101,9 @@ namespace sw
     MatchRules MechArenaSimulation::makeMatchRules() const
     {
         MatchRules matchSettings;
-        matchSettings._respawnDelaySeconds = _settings._respawnDelaySeconds;
-        matchSettings._timeLimitSeconds    = _settings._timeLimitSeconds;
-        matchSettings._scorePerKill        = 1;
+        matchSettings._respawnDelay = _settings._respawnDelay;
+        matchSettings._timeLimit    = _settings._timeLimit;
+        matchSettings._scorePerKill = 1;
         return matchSettings;
     }
 
@@ -1214,8 +1214,8 @@ namespace sw
         {
             // 기상: 다운치는 가득 찬 채로 일어나고 잠시 무적이다.
             pilot._state = MechPilotState::Active;
-            pilot._healthMachine.setInvulnerable( pMech->_wakeInvulnerableSeconds );
-            pushEvent( MechArenaEvent::Kind::WokeUp, pilotIndex, nullopt, pMech->_wakeInvulnerableSeconds.toSecondsFloat32(), hashed_string{} );
+            pilot._healthMachine.setInvulnerable( pMech->_wakeInvulnerable );
+            pushEvent( MechArenaEvent::Kind::WokeUp, pilotIndex, nullopt, pMech->_wakeInvulnerable.toSecondsFloat32(), hashed_string{} );
         }
         pilot._staggerRemaining.update( step );
         pilot._transformCooldown.update( step );
@@ -1241,7 +1241,7 @@ namespace sw
                 if ( bCanTransform )
                 {
                     pilot._mode = ( pilot._mode + 1 ) % static_cast<int32>( pMech->_listMode.size() );
-                    pilot._transformCooldown.start( pMech->_transformTimeSeconds );
+                    pilot._transformCooldown.start( pMech->_transformTime );
                     pilot._dashRemaining.clear();
                     pushEvent( MechArenaEvent::Kind::Transformed, pilotIndex, nullopt, static_cast<float32>( pilot._mode ), pilot.getMode()->_id );
                 }
@@ -1281,7 +1281,7 @@ namespace sw
                 move = move / moveLength;
             if ( bPressedDash && pilot._boost.trySpend( pMech->_dashCost * costScale ) )
             {
-                pilot._dashRemaining.start( pMech->_dashTimeSeconds );
+                pilot._dashRemaining.start( pMech->_dashTime );
                 pilot._dashDirection = Internal::flattenDirection( move, pilot._forward );
             }
             const bool bCanJump = bPressedJump && pilot._bGrounded == SW_TRUE && pilot._boost.trySpend( pMech->_jumpCost * costScale );
@@ -1485,7 +1485,7 @@ namespace sw
             const MechWeaponSlotDef* pSlot = findProjectileSlot( event._projectile._payload );
             if ( pSlot == nullptr )
                 continue; // 쏠 때와 상태 읽기가 번호를 봤으므로 닿지 않는다
-            resolveHit( event._projectile._owner.toIndex(), event._hit._other.toIndex(), event._projectile._damage, pSlot->_downValue, pSlot->_knockback, pSlot->_staggerTimeSeconds, false, pSlot->_kind, hashed_string{} );
+            resolveHit( event._projectile._owner.toIndex(), event._hit._other.toIndex(), event._projectile._damage, pSlot->_downValue, pSlot->_knockback, pSlot->_staggerTime, false, pSlot->_kind, hashed_string{} );
         }
     }
 } // namespace sw

@@ -7,7 +7,7 @@
  *       <Strain thresholds="60 90 40"/>              <!-- 깊이 0(루트), 1, 2 순서이고, 더 깊으면 마지막 값을 쓴다 -->
  *       <Links strength="400" supportStrength="30000"/>
  *       <Impact impulseToStrain="0.4" minImpulse="40" radius="0.35"/>
- *       <Debris lifetimeSeconds="10" maxBodies="96" smallVolume="0.002" fadeTimeSeconds="0.5" sleepRemoveTimeSeconds="1.5" keepCollisionVolume="0.05" hullShrink="0.01"/>
+ *       <Debris lifetime="10" maxBodies="96" smallVolume="0.002" fadeTime="0.5" sleepRemoveTime="1.5" keepCollisionVolume="0.05" hullShrink="0.01"/>
  *       <Network poseRate="10"/>                      <!-- 선택. 덩어리(keepCollisionVolume 이상)의 자세를 서버가 보내는 빈도(Hz) -->
  *     </DestructionProfile>
  * @endcode
@@ -76,15 +76,15 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0001, Units = s )
-        Duration _lifetimeSeconds{};
+        Duration _lifetime{};
         PROPERTY()
         uint32 _maxBodies{ 0 };
         PROPERTY( Min = 0.0 )
         float32 _smallVolume{ 0.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _fadeTimeSeconds{};
+        Duration _fadeTime{};
         PROPERTY( Min = 0.0, Units = s )
-        Duration _sleepRemoveTimeSeconds{};
+        Duration _sleepRemoveTime{};
         PROPERTY( Min = 0.0 )
         float32 _keepCollisionVolume{ 0.0f };
         PROPERTY( Min = 0.0, Units = m )

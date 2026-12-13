@@ -20,8 +20,8 @@ using namespace sw;
 
 namespace
 {
-    // 빵부스러기 0 — 크래시 처리기(엔진 서브시스템)를 부르지 않는다. flushSeconds 0 은 update 마다 스풀 워커에 넘긴다.
-    constexpr const utf8*          kSchemaText = "<TelemetrySchema version=\"1\"><Pipeline batchEvents=\"64\" flushSeconds=\"0\" breadcrumbs=\"0\" uploadRetrySeconds=\"10\" uploadRetryMaxSeconds=\"100\"/>"
+    // 빵부스러기 0 — 크래시 처리기(엔진 서브시스템)를 부르지 않는다. flush 0 은 update 마다 스풀 워커에 넘긴다.
+    constexpr const utf8*          kSchemaText = "<TelemetrySchema version=\"1\"><Pipeline batchEvents=\"64\" flush=\"0\" breadcrumbs=\"0\" uploadRetry=\"10\" uploadRetryMax=\"100\"/>"
                                                  "<Event id=\"test.ping\"/></TelemetrySchema>";
     constexpr std::chrono::seconds kWaitLimit{ 10 }; ///< 스풀 워커가 이만큼 안에 업로더에 닿지 않으면 실패다(걸려 멈추지 않게)
 
@@ -268,7 +268,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, ClocksTakeRealTimeOnly )
     LatchedTelemetryUploader uploader;
     uploader.open();
     fixture._service.setUploader( uploader );
-    fixture._service.update( RealSeconds{ 0.5f } ); // flushSeconds 0 — 실제 시간이 흐르면 넘겨 지난 파일을 올린다
+    fixture._service.update( RealSeconds{ 0.5f } ); // flush 0 — 실제 시간이 흐르면 넘겨 지난 파일을 올린다
     fixture._service.flush();
     SW_EXPECT_EQUAL( uint32{ 1 }, uploader.getCallCount() );
     fixture._service.releaseUploader( uploader );

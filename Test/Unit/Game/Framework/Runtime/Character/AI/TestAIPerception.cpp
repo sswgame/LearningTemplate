@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/Name/TagID.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -12,7 +14,6 @@
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/String/Name/TagID.h"
 
 #include <cstring>
 #include <limits>
@@ -252,7 +253,7 @@ SW_TEST_CASE( AIPerceptionTest, SoundIsHeardNotSeen )
 SW_TEST_CASE( AIPerceptionTest, MemorySurvivesRestore )
 {
     AIPerceptionSettings settings;
-    settings._memoryDurationSeconds = Duration::fromSeconds( 2 );
+    settings._memoryDuration = Duration::fromSeconds( 2 );
     AIPerception perception;
     perception.setSettings( settings );
     const float3 eye{ 0.0f, 1.6f, 0.0f };
@@ -282,7 +283,7 @@ SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
     perception.sense( float3{}, float3{ 0.0f, 0.0f, 1.0f }, { AIStimulus::makeHearing( float3{ 3.0f, 0.0f, 2.0f }, 7u, 10.0f ) }, nullptr, 0.1f );
     Archive written;
     perception.writeState( written );
-    vector<uint8>    listByte( written.getData(), written.getData() + written.getSize() );
+    vector<uint8>     listByte( written.getData(), written.getData() + written.getSize() );
     constexpr float32 kRememberedX = 3.0f;
     const float32     nan          = std::numeric_limits<float32>::quiet_NaN();
     size_t            foundAt      = listByte.size();

@@ -111,9 +111,9 @@ namespace sw
         void startRagdoll( const float3& impulse, optional<uint32> bodyIndex );
         /** @brief 부분 래그돌입니다. 물리 에셋의 `_partialRootBone` 아래 바디를 @p weight 만큼 섞는 동적 바디로 바꿉니다(상체가 축 늘어집니다). */
         void startPartialRagdoll( float32 weight );
-        /** @brief 부분 래그돌을 끝내고 `_blendBackSeconds` 동안 애니메이션으로 섞어 돌아갑니다. */
+        /** @brief 부분 래그돌을 끝내고 `_blendBack` 동안 애니메이션으로 섞어 돌아갑니다. */
         void stopPartialRagdoll();
-        /** @brief 바디가 가라앉았는지입니다(래그돌 상태에서 모든 바디가 `_sleepSpeed` 보다 느리게 `_sleepSeconds` 동안). */
+        /** @brief 바디가 가라앉았는지입니다(래그돌 상태에서 모든 바디가 `_sleepSpeed` 보다 느리게 `_sleep` 동안). */
         bool isAsleep() const { return _bAsleep; }
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)에서 래그돌로 넘어가는지입니다. 쓰러짐을 치명 사건으로 넘기는 쪽(체력 원천)이 데이터를 확인할 때 씁니다. */
         bool isRagdollOnFatalHit() const { return _bRagdollOnFatalHit; }
@@ -123,7 +123,7 @@ namespace sw
          */
         bool startGetUp();
         /**
-         * @brief 맞음 반응입니다. @p bodyIndex 바디 아래를 `_hitReactionSeconds` 동안 동적으로 바꾸고(가중치는 줄어듭니다), 충격량은 그 바디의 @p point 에 줍니다.
+         * @brief 맞음 반응입니다. @p bodyIndex 바디 아래를 `_hitReaction` 동안 동적으로 바꾸고(가중치는 줄어듭니다), 충격량은 그 바디의 @p point 에 줍니다.
          * @details 쓰러진 몸(`Ragdoll`)에는 충격만 준다. 맞음 사건 없이 치명 사건만 내는 쪽(개발 명령 · 벤치)은 치명 사건 뒤에 이것으로 충격을 준다.
          */
         void applyHitReaction( uint32 bodyIndex, const float3& impulse, const float3& point );
@@ -202,17 +202,17 @@ namespace sw
         PROPERTY( Category = "Hit Reaction", DisplayName = "Flinch Clip", Tooltip = "Additive clip played once on a non-fatal hit (empty: none)" )
         hashed_string _flinchClip{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Blend Back Seconds", Min = 0.0, Max = 3.0, Units = s )
-        Duration _blendBackSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _blendBack{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Ragdoll", DisplayName = "Settle Speed", Min = 0.0, Tooltip = "Bodies slower than this count as resting", Units = "m/s" )
         float32 _sleepSpeed{ 0.15f };
         PROPERTY( Category = "Ragdoll", DisplayName = "Settle Seconds", Min = 0.0, Units = s )
-        Duration _sleepSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _sleep{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Reaction Seconds", Min = 0.0, Max = 3.0, Units = s )
-        Duration _hitReactionSeconds{ Duration::fromMilliseconds( 350 ) };
+        Duration _hitReaction{ Duration::fromMilliseconds( 350 ) };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Reaction Weight", Min = 0.0, Max = 1.0, Tooltip = "Physics blend weight right after a hit" )
         float32 _hitReactionWeight{ 0.6f };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Flinch Seconds", Min = 0.0, Max = 3.0, Units = s )
-        Duration _flinchSeconds{ Duration::fromMilliseconds( 400 ) };
+        Duration _flinch{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Ragdoll", DisplayName = "Powered Max Torque", Min = 0.0, Units = "N*m",
                   Tooltip = "Joint motors pull the ragdoll toward the animation pose with at most this torque (0: limp ragdoll)" )
         float32 _poweredMaxTorque{ 0.0f };

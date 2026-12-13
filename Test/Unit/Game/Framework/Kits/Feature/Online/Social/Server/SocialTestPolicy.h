@@ -25,11 +25,11 @@ namespace sw::test
         static GuildPolicy makeGuild()
         {
             GuildPolicy policy;
-            policy._maxMember             = 100;
-            policy._maxApplication        = 50;
-            policy._maxStorageGrant       = 32;
-            policy._inviteLifetimeMs      = kWeek;
-            policy._applicationLifetimeMs = kWeek;
+            policy._maxMember           = 100;
+            policy._maxApplication      = 50;
+            policy._maxStorageGrant     = 32;
+            policy._inviteLifetime      = kWeek;
+            policy._applicationLifetime = kWeek;
             return policy;
         }
     };

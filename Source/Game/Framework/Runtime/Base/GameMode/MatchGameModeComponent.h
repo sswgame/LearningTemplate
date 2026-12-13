@@ -53,7 +53,7 @@ namespace sw
         /** @brief 도는 판의 걸음입니다. 시간이 흐른 프레임에만(@p deltaTime 0 초과), 판이 끝날 때까지 불립니다(`updateGame` 계약). */
         virtual void updateMatch( GameSeconds frameTime ) = 0;
         /**
-         * @brief 디렉터 계약 ③ — 판을 결과 @p result 로 끝냅니다(`Ongoing` 은 받지 않는다). `_resultHoldSeconds` 뒤 미니게임을 결과 이름(`findResultName`)으로 끝내며, 0 이면 지금 끝낸다.
+         * @brief 디렉터 계약 ③ — 판을 결과 @p result 로 끝냅니다(`Ongoing` 은 받지 않는다). `_resultHold` 뒤 미니게임을 결과 이름(`findResultName`)으로 끝내며, 0 이면 지금 끝낸다.
          * @details 판마다 한 번이다. 넘길 값은 미니게임을 끝낼 때 `collectMinigameResult` 가 모은다.
          *          결과는 열거 하나다 — 키트가 Phase 열거에 Victory/Defeat 를 섞거나 승패 불 둘을 들지 않는다(언리얼 `AGameModeBase::HasMatchEnded` 처럼 베이스가 쥔다).
          */
@@ -71,7 +71,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Match", DisplayName = "Result Hold", Tooltip = "Seconds the result stays on screen before the minigame finishes", Min = 0.0, Units = s )
-        Duration _resultHoldSeconds;
+        Duration _resultHold;
 
         PROPERTY( RuntimeState )
         MatchResult _matchResult{ MatchResult::Ongoing }; ///< 판의 결과(도는 판은 `Ongoing`)

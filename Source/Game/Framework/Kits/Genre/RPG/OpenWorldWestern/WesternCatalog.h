@@ -36,7 +36,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Min = 0.0, Units = s )
-        Duration _reportTimeSeconds{ Duration::fromSeconds( 15 ) }; ///< 시민 목격자가 신고하기까지 걸리는 시간. 보안관은 그 자리에서 신고한다
+        Duration _reportTime{ Duration::fromSeconds( 15 ) }; ///< 시민 목격자가 신고하기까지 걸리는 시간. 보안관은 그 자리에서 신고한다
         PROPERTY( Min = 0 )
         int32 _bounty{ 5 }; ///< 신고되면 그 지역 현상금에 더하는 금액(달러)
         PROPERTY( Min = 0 )
@@ -57,7 +57,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Min = 0.1, Units = s )
-        Duration _wantedCooldownSeconds{ Duration::fromSeconds( 60 ) }; ///< 법에 보이지 않고 이 시간이 지나면 수배 단계가 하나 내려간다
+        Duration _wantedCooldown{ Duration::fromSeconds( 60 ) }; ///< 법에 보이지 않고 이 시간이 지나면 수배 단계가 하나 내려간다
         PROPERTY( Min = 1.0 )
         float32 _disguiseScale{ 2.0f }; ///< 변장(옷 바꾸기)하면 수배가 이 배수만큼 빨리 식는다
         PROPERTY( Min = 0.0 )
@@ -153,11 +153,11 @@ namespace sw
         PROPERTY( Name = "healthRegenRatio", Required, Min = 0.0 )
         float32 _healthRegenRatio{ 0.0f }; ///< 초당 회복하는 체력(최대 체력의 비율)
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _healthRegenDelaySeconds{}; ///< 다친 뒤 회복이 다시 시작하기까지
+        Duration _healthRegenDelay{}; ///< 다친 뒤 회복이 다시 시작하기까지
         PROPERTY( Name = "staminaRegenRatio", Required, Min = 0.0 )
         float32 _staminaRegenRatio{ 0.0f }; ///< 초당 회복하는 스태미나(최대의 비율)
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _staminaRegenDelaySeconds{}; ///< 쓴 뒤 회복이 다시 시작하기까지
+        Duration _staminaRegenDelay{}; ///< 쓴 뒤 회복이 다시 시작하기까지
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
     };
@@ -285,11 +285,11 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _deadEyeMinimum{ 10.0f }; ///< 이만큼 있어야 켤 수 있다
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _healthRegenDelaySeconds{}; ///< 다친 뒤 체력 회복이 다시 시작하기까지
+        Duration _healthRegenDelay{}; ///< 다친 뒤 체력 회복이 다시 시작하기까지
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _staminaRegenDelaySeconds{}; ///< 쓴 뒤 스태미나 회복이 다시 시작하기까지
+        Duration _staminaRegenDelay{}; ///< 쓴 뒤 스태미나 회복이 다시 시작하기까지
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _deadEyeRegenDelaySeconds{}; ///< 끈 뒤 데드아이 회복이 다시 시작하기까지
+        Duration _deadEyeRegenDelay{}; ///< 끈 뒤 데드아이 회복이 다시 시작하기까지
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
     };
@@ -432,17 +432,17 @@ namespace sw
      * @brief 서부극 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.
      * @code
      *     <WesternCatalog currency="Dollar" extraHitPenalty="1">
-     *       <Crime id="murder" bounty="50" wanted="2" honor="-40" reportTimeSeconds="20"/>
-     *       <Region id="lemoyne" wantedCooldownSeconds="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="5"/>
+     *       <Crime id="murder" bounty="50" wanted="2" honor="-40" reportTime="20"/>
+     *       <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="5"/>
      *       <Pursuit level="1" name="Search" lawmen="2"/><Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true" bountyHunter="true"/>
      *       <Honor min="-1000" max="1000" start="0">
      *         <Tier name="Outlaw" min="-1000" discount="-0.1" flag="honor_low"/><Tier name="Neutral" min="-200"/>
      *         <Action id="help_stranger" delta="25"/>
      *       </Honor>
-     *       <Horse id="arabian" health="90" stamina="120" speed="1.2" courage="0.7" gallopDrain="12" coreDrain="2" gallopCoreDrain="6" healthRegenRatio="0.02" healthRegenDelaySeconds="3" staminaRegenRatio="0.1" staminaRegenDelaySeconds="1" exhaustRatio="0.25"/>
+     *       <Horse id="arabian" health="90" stamina="120" speed="1.2" courage="0.7" gallopDrain="12" coreDrain="2" gallopCoreDrain="6" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25"/>
      *       <Bond level="1" xp="0"/><Bond level="2" xp="100" unlocks="rear" stamina="10" fearResist="0.1"/>
      *       <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
-     *       <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" deadEyeDrain="20" healthRegenDelaySeconds="4" staminaRegenDelaySeconds="1" deadEyeRegenDelaySeconds="2" exhaustRatio="0.2"/>
+     *       <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" deadEyeDrain="20" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
      *       <DeadEye level="1" timeScale="0.5" marks="0"/><DeadEye level="2" timeScale="0.4" marks="3"/>
      *       <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
      *       <HitZone id="head" penalty="0"/><HitZone id="body" penalty="1"/>

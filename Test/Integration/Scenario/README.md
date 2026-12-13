@@ -41,9 +41,9 @@
 | 에디터가 멈출 때까지 | `<EditorWaitStable/>` (아래) |
 
 - 렌더 정착 조건은 그 상태를 만든 기능이 세 값(준비됨 · 해당 없음 · 진행 중 + 진척)으로 등록한다(`SW_AUTOMATION_STABILITY_CONDITION`). 문턱 · 정지 시한 · 반복 실패 한도는 `Config/Dev/DevConfig.json:_scenarioRun`. 진척이 `_stallFrames` 동안 그대로면 `WaitStalled`, 한 체인에서 같은 대기 실패가 `_repeatedFailureLimit` 번이면 체인이 `RepeatedFailure` 로 멈춘다.
-- `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeoutSeconds`(게임 초) · `timeoutWallSeconds`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
-- 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 — `Scene.Transitioning` · `Assets.Pending`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다. 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWallSeconds` 가 아니면 로드 오류다.
-- 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWallSeconds` · `ExpectExitWithin` · `CloseWindow withinSeconds`)은 `gv_scenarioWallScale` 로 늘어난다.
+- `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeout`(게임 초) · `timeoutWall`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
+- 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 — `Scene.Transitioning` · `Assets.Pending`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다. 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWall` 가 아니면 로드 오류다.
+- 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWall` · `ExpectExitWithin` · `CloseWindow within`)은 `gv_scenarioWallScale` 로 늘어난다.
 - `timeoutFrames` 는 시나리오에 적은 프레임만 센다. 시계를 붙잡는 대기(`<WaitUntil>` · `<LoadScene>` · 입력 대상 자리 잡기 · 스크린샷의 에셋 대기)는 저마다 시한이 있고, 전체는 벽시계 `wallTimeoutSeconds` 가 묶는다. 마지막 단계가 시한 밖이면 읽기 오류. `<Pass/>` 가 끝 차단을 기다리는 프레임은 `kMaxFinishWaitFrames` 가 묶는다.
 - `<WaitUntil>` 이 기다리지 않고 지나가면 로그에 `was already true` 가 남는다. 고정 대기를 조건 대기로 바꿀 때 부정형 단언을 가려내는 표지다.
 - 게임 시간이 드는 구간(메워짐 · 젖음 · 노출 적응)은 목표 값 조건 대기로 기다리고, 그 구간만 `<Variable name="gv_timeScale" value="4"/>` … `value="1"` 로 감싼다. 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
@@ -83,7 +83,7 @@
 - 리로드: `<RebuildModule name="SWGame" variant="probe-next"/>`(판 표 `Config/Dev/DevConfig.json:_moduleRebuildVariants` 으로 모듈을 다시 지어 갈아 끼운다 — 끝은 `Module.ReloadPending`), `<OverwriteConfig configFile="Editor/…json" from="…"/>`, `<RestoreOverwrites/>`. 바꾼 파일은 시나리오 끝에 늘 되돌린다. 결과 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.StaleCount` · `Reload.LastMs.<길>`(Config · Asset · Shader · Module), `Shader.RecompilePassCount`.
 - 씬 · 연출: `<LoadScene path="…" timeoutFrames="600"/>`, `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>`, `<PlaySequence object="이름"/>` · `<WaitSequence object="이름"/>`.
 - 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps)을 산출물 폴더에 쓴다. 예: 부하 시나리오 `game.testbed.load.benchmark`.
-- 리플레이(`.swreplay`): 시작과 끝을 짝으로 쓰고 사이는 조건으로 기다린다. `<ReplayStartRecording keyIntervalTicks="120"/>` 로 활성 장면 기록을 시작하고, 틱 수로 끊을 때는 `<WaitUntil watch="Replay.RecordedTicks" atLeast="30"/>`, 조건으로 끊을 때는 그 조건을 기다린 뒤 `<ReplayStopRecording file="a.swreplay"/>` 로 산출물 폴더에 쓴다. `<ReplayStartPlayback file="a.swreplay" seekSeconds="0.25" ticksPerFrame="4"/>` 로 틀기 시작하고 `<ExpectReplayFinished timeoutFrames="600"/>` 이 끝까지 기다려 기록과 같았어야 통과다(사이에 `replay.speed` · `replay.seek` · `replay.freecam` 으로 조작할 수 있다). `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>` 는 두 기록의 틱 상태 해시가 같아야 통과다. 의도만 다른 폰에 틀 때는 `<Intent>` · 개발 명령 `intent.play`.
+- 리플레이(`.swreplay`): 시작과 끝을 짝으로 쓰고 사이는 조건으로 기다린다. `<ReplayStartRecording keyIntervalTicks="120"/>` 로 활성 장면 기록을 시작하고, 틱 수로 끊을 때는 `<WaitUntil watch="Replay.RecordedTicks" atLeast="30"/>`, 조건으로 끊을 때는 그 조건을 기다린 뒤 `<ReplayStopRecording file="a.swreplay"/>` 로 산출물 폴더에 쓴다. `<ReplayStartPlayback file="a.swreplay" seek="0.25" ticksPerFrame="4"/>` 로 틀기 시작하고 `<ExpectReplayFinished timeoutFrames="600"/>` 이 끝까지 기다려 기록과 같았어야 통과다(사이에 `replay.speed` · `replay.seek` · `replay.freecam` 으로 조작할 수 있다). `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>` 는 두 기록의 틱 상태 해시가 같아야 통과다. 의도만 다른 폰에 틀 때는 `<Intent>` · 개발 명령 `intent.play`.
 
 ## CTest 항목
 
@@ -96,7 +96,7 @@
 | `Scenario.<팩>.desktop.<이름>` | `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다, 하나씩 혼자. `desktop/editor/` 는 편집기로 빌드 트리 · 모듈 · `Config/Editor` 를 바꾼다(`…desktop.editor.<이름>`) |
 | `Scenario.<팩>.sequence.<묶음>` | `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
 | `Scenario.<팩>.editor` · `Scenario.editor` | `editor/` — 그 게임을 싣는 편집기 체인 · 엔진 편집기 체인 |
-| `Scenario.<팩>.load.<이름>` | `load/`(엔진 `engine/automation/load/` 도) — `<Load durationSeconds="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
+| `Scenario.<팩>.load.<이름>` | `load/`(엔진 `engine/automation/load/` 도) — `<Load duration="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 적는다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n`.

@@ -129,13 +129,13 @@ namespace sw
     expected<AutomationStepArgsUtil::WaitTimeoutArgs> AutomationStepArgsUtil::parseWaitTimeout( const AutomationStep& step )
     {
         WaitTimeoutArgs args;
-        args._bSeconds            = step.findAttribute( "timeoutSeconds" ) != nullptr;
-        args._bWallSeconds        = step.findAttribute( "timeoutWallSeconds" ) != nullptr;
+        args._bSeconds            = step.findAttribute( "timeout" ) != nullptr;
+        args._bWallSeconds        = step.findAttribute( "timeoutWall" ) != nullptr;
         const expected<void> read = readUint( step, "timeoutFrames", args._timeoutFrames )
                                         .and_then( [&]()
-        { return readDuration( step, "timeoutSeconds", constant::time::kNanosecondsPerSecond, args._gameTimeout ); } )
+        { return readDuration( step, "timeout", constant::time::kNanosecondsPerSecond, args._gameTimeout ); } )
                                         .and_then( [&]()
-        { return readDuration( step, "timeoutWallSeconds", constant::time::kNanosecondsPerSecond, args._wallTimeout ); } );
+        { return readDuration( step, "timeoutWall", constant::time::kNanosecondsPerSecond, args._wallTimeout ); } );
         if ( read.has_value() == false )
             return unexpected( read.error() );
         return args;

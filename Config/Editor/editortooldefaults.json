@@ -5,7 +5,7 @@
     "_clearColor": "0.12,0.15,0.18,1.0",
     "_undoMaxCommandCount": 128,
     "_undoBufferMegabytes": 32,
-    "_documentAutosaveSeconds": 60,
+    "_documentAutosave": 60,
     "_fileDropMaxMegabytes": 512,
     "_fileDropMaxCount": 256,
     "_listBaseFont": [

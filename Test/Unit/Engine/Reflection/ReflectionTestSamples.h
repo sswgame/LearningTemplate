@@ -1167,7 +1167,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0, Units = s )
-        optional<Duration> _delaySeconds{};
+        optional<Duration> _delay{};
         PROPERTY()
         optional<TestTrailingCountEnum> _pick{};
         PROPERTY()
@@ -1254,7 +1254,7 @@ namespace sw
 
         PROPERTY( ExternalKey = "_Color" )
         float4 _color{};
-        PROPERTY( ExternalKey = "_minMs" )
+        PROPERTY( ExternalKey = "_minWait" )
         int32 _minimum{ 0 };
         PROPERTY()
         float32 _plain{ 0.0f };

@@ -115,14 +115,14 @@
 					                              _strongSound="MonsterHuntStrong"
 					                              _attackReach="2"
 					                              _signReach="5"
-					                              _attackCooldownSeconds="0.4"
-					                              _dodgeSeconds="0.6"
+					                              _attackCooldownDuration="0.4"
+					                              _dodgeDuration="0.6"
 					                              _potionHealPerSecond="3"
 					                              _monsterMaxHP="120"
 					                              _monsterDamage="12"
 					                              _monsterReach="1.5"
 					                              _monsterSpeed="3"
-					                              _monsterAttackSeconds="2"
+					                              _monsterAttackInterval="2"
 					                              _seed="7"
 					                              _contractSound="MonsterHuntContract"
 					                              _knowledgeSound="MonsterHuntKnowledge"
@@ -137,7 +137,7 @@
 					                              _brewSound="MonsterHuntBrew"
 					                              _wonSound="MonsterHuntWon"
 					                              _lostSound="MonsterHuntLost"
-					                              _resultHoldSeconds="3">
+					                              _resultHold="3">
 						<_listBrewItem>
 							<item>mire_fat</item>
 							<item>mire_fat</item>

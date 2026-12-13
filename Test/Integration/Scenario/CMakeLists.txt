@@ -91,13 +91,13 @@ function(sw_add_scenario_chain test_name stage_seconds)
 	message(STATUS "[Scenario] ${test_name}: ${stage_count} scenario(s)")
 endfunction()
 
-# 부하 시나리오 하나 — 측정 창(`<Load durationSeconds="N"/>`)이 끝내는 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다
+# 부하 시나리오 하나 — 측정 창(`<Load duration="N"/>`)이 끝내는 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다
 # (RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨은 `load` 하나라 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고
 # `ctest -L load` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를 예산(Config/Dev/LoadBudgets.json)과 견준다(언리얼 Gauntlet 의 성능 테스트가 따로 도는 것과 같다). 시한은 측정 창 + 기동 여유다. 이름은 Scenario.<팩>.load.<이름> · Scenario.engine.load.<이름>.
 function(sw_add_load_scenario load_path)
 	file(STRINGS "${scenario_root}/${load_path}" list_load_line REGEX "<Load ")
-	if(NOT list_load_line MATCHES "durationSeconds=\"([0-9]+)\"")
-		message(FATAL_ERROR "${load_path}: a load scenario needs <Load durationSeconds=\"N\"/> (whole seconds) on one line")
+	if(NOT list_load_line MATCHES "duration=\"([0-9]+)\"")
+		message(FATAL_ERROR "${load_path}: a load scenario needs <Load duration=\"N\"/> (whole seconds) on one line")
 	endif()
 	math(EXPR load_timeout "${CMAKE_MATCH_1} + 300")
 	# `<팩>/automation/[editor/]load/<이름>` → `<팩>.[editor.]load.<이름>`(편집기 부하는 `engine/automation/editor/load/` — ARGN 에 -EnableEditor)

@@ -275,7 +275,7 @@ namespace sw
         if ( _pRHI != nullptr && _pRHI->hasDevice() )
             _pRHI->getDevice().waitIdle( waitReason );
 
-        // 모듈을 언로드하기 전에 비동기 태스크가 모두 끝나기를 기다린다. 기한(`EngineConfig::_moduleUnloadTaskWaitSeconds`)을 넘기면 남은 태스크를 적고 멈춘다 —
+        // 모듈을 언로드하기 전에 비동기 태스크가 모두 끝나기를 기다린다. 기한(`EngineConfig::_moduleUnloadTaskWait`)을 넘기면 남은 태스크를 적고 멈춘다 —
         // 그대로 언로드하면 해제된 코드를 실행하고, 끝없이 기다리면 종료 · 리로드가 말없이 매달린다.
         // 엔진 전체 대기가 맞다(모듈이 낸 태스크만 기다리지 않는다). 입구를 한 곳으로 모아 태스크 단계(`TaskStageHandle`)에 넣는 구조는 만들 수 없다:
         // 모듈 코드는 태스크 본문(`emplaceTask` 에 넘기는 델리게이트)으로만 들어오지 않는다. 엔진이 낸 태스크(씬 틱 병렬 일 · `parallelFor`)가 가상 함수로
@@ -285,7 +285,7 @@ namespace sw
         if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         TaskSubsystem& tasks    = engine::getSubsystem<TaskSubsystem>();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), engine::getSubsystem<EngineConfig>()._moduleUnloadTaskWaitSeconds );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), engine::getSubsystem<EngineConfig>()._moduleUnloadTaskWait );
         if ( tasks.waitAll( "GameHostLoop::flushRenderWorkers", deadline ) == false )
         {
             reportFatalError( "GameHostLoop::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",

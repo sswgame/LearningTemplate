@@ -8,7 +8,7 @@
   실행: App -EnableEditor -scenario=game/harvestvalley/automation/editor/harvestvalley_scheduleeditor.scenario.xml -unattended
 -->
 <Scenario name="game.harvestvalley.harvestvalley_scheduleeditor" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
@@ -17,7 +17,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/harvestvalley/maps/farm.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 플레이 -->
 	<EditorWaitStable/>

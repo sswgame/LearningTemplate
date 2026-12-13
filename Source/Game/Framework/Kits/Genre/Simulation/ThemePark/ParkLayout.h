@@ -71,7 +71,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Max = 10 )
         float32 _nausea{};
         PROPERTY( Required, Min = 5, Units = s )
-        Duration _cycleTimeSeconds{}; ///< 한 번 도는 시간(태우고 내리기 포함)
+        Duration _cycleTime{}; ///< 한 번 도는 시간(태우고 내리기 포함)
         PROPERTY( Required, Min = 1 )
         int32 _capacity{};
         PROPERTY( Required, Min = 0 )
@@ -122,7 +122,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _capacity{};
         PROPERTY( Required, Min = 0, Units = s )
-        Duration _loadTimeSeconds{};
+        Duration _loadTime{};
         PROPERTY( Required, Min = 0 )
         int32 _cost{};
         PROPERTY( Required )
@@ -146,7 +146,7 @@ namespace sw
         SRGBColor     _color{};
         float32       _heading{ 0.0f }; ///< 코스터 스테이션의 방향(도)
         float32       _spin{ 0.0f };    ///< 평지 놀이기구가 운행 중 도는 빠르기(rad/s)
-        Duration      _loadTimeSeconds{ Duration::fromSeconds( 15 ) };
+        Duration      _loadTime{ Duration::fromSeconds( 15 ) };
         int32         _buildCost{ 1000 };
     };
 } // namespace sw

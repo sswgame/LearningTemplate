@@ -127,8 +127,8 @@ namespace sw
         hashed_string _bone{};
         PROPERTY( Name = "initial" )
         uint32 _initial{ 0 };
-        PROPERTY( Name = "settleSeconds", Min = 0.0, Units = s )
-        Duration _settleSeconds{};
+        PROPERTY( Name = "settle", Min = 0.0, Units = s )
+        Duration _settleTime{};
     };
 
     /** @brief 거리 제한(`Distance`)의 칸입니다. `min <= max` 는 노드가 본다. */
@@ -418,8 +418,8 @@ namespace sw
         float32 _gravityScale{ RigSpringSettings{}._gravityScale };
         PROPERTY( Name = "particle_radius", Min = 0.0, Units = m )
         float32 _particleRadius{ RigSpringSettings{}._particleRadius };
-        PROPERTY( Name = "fixedStepSeconds", Min = 0.0001, Units = s )
-        Duration _fixedStepSeconds{ Duration::fromSeconds( RigSpringSettings{}._fixedStep ) };
+        PROPERTY( Min = 0.0001, Units = s )
+        Duration _fixedStep{ Duration::fromSeconds( RigSpringSettings{}._fixedStep ) };
         PROPERTY( Name = "max_substeps", Min = 1 )
         uint32 _maxSubsteps{ RigSpringSettings{}._maxSubStep };
         PROPERTY( Name = "teleport_distance", Min = 0.0, Units = m )

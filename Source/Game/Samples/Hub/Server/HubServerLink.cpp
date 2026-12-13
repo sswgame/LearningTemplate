@@ -81,7 +81,7 @@ namespace sw
         if ( _replicator.initialize( &peers, MMOReplicatorDesc{}, _grid ) == false )
             return false;
         _mapPublished.clear(); // 복제기를 새로 세웠다 — 모두 다시 올린다
-        if ( _remoteCalls.initialize( &peers, &router, RemoteCallServerDesc{ rules._remoteCallBurstCount, rules._remoteCallRefillMs } ) == false )
+        if ( _remoteCalls.initialize( &peers, &router, RemoteCallServerDesc{ rules._remoteCallBurstCount, rules._remoteCallRefill } ) == false )
             return false;
         _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
         _listSubscription.push_back( router.registerHandler( &_replicator ) );
@@ -97,7 +97,7 @@ namespace sw
         _profiles.linkStoreSource( std::move( storeSource ) );
         _pPeers  = &peers;
         _pRouter = &router;
-        _autosaveTimer.start( rules._autosaveSeconds );
+        _autosaveTimer.start( rules._autosave );
         // 핫 리로드로 다시 선 링크는 이미 붙은 연결의 열림 사건을 받지 못한다(`NetSessionSubsystem` 경고) — 붙어 있는 연결을 들인다.
         vector<int32> listConnection;
         peers.collectConnected( listConnection );
@@ -172,7 +172,7 @@ namespace sw
             if ( _world.consumeDirtyFlag( entry.second->_avatarID ) )
                 sendProgress( *entry.second );
         }
-        if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, _world.getRules()._autosaveSeconds, true ) )
+        if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, _world.getRules()._autosave, true ) )
             saveAll();
         publishNetObjects();
         _replicator.update( deltaSeconds );

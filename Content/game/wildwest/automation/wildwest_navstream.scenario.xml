@@ -11,8 +11,8 @@
 <Scenario name="game.wildwest.wildwest_navstream" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Nav.PathLinkCount" target="Climber" key="PlatformGoal" equals="1" timeoutSeconds="5"/> <!-- 내비메시가 섰고 단으로 가는 길은 링크 하나를 건넌다 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Nav.PathLinkCount" target="Climber" key="PlatformGoal" equals="1" timeout="5"/> <!-- 내비메시가 섰고 단으로 가는 길은 링크 하나를 건넌다 -->
 	<Expect watch="Nav.AgentCount" atLeast="5"/>
 	<Expect watch="Nav.VirtualAgents" equals="0"/>
 
@@ -22,16 +22,16 @@
 	<DevCommand line="nav.moveto Herd_3 HerdGoal_3"/>
 	<DevCommand line="nav.moveto Drifter FarPost"/>
 
-	<WaitUntil watch="Nav.AgentStatus" target="Climber" is="Arrived" timeoutSeconds="20"/>
+	<WaitUntil watch="Nav.AgentStatus" target="Climber" is="Arrived" timeout="20"/>
 	<Expect watch="Object.Y" target="Climber" atLeast="1.5"/> <!-- 단 위(Y 2)다 — 링크를 건넜다 -->
-	<WaitUntil watch="Nav.AgentStatus" target="Herd_1" is="Arrived" timeoutSeconds="20"/>
-	<WaitUntil watch="Nav.AgentStatus" target="Herd_2" is="Arrived" timeoutSeconds="20"/>
-	<WaitUntil watch="Nav.AgentStatus" target="Herd_3" is="Arrived" timeoutSeconds="20"/>
+	<WaitUntil watch="Nav.AgentStatus" target="Herd_1" is="Arrived" timeout="20"/>
+	<WaitUntil watch="Nav.AgentStatus" target="Herd_2" is="Arrived" timeout="20"/>
+	<WaitUntil watch="Nav.AgentStatus" target="Herd_3" is="Arrived" timeout="20"/>
 	<Expect watch="Object.X" target="Herd_1" atLeast="-12"/> <!-- 셀 경계 x -16 너머 -->
 	<Expect watch="Object.X" target="Herd_2" atLeast="-12"/>
 	<Expect watch="Object.X" target="Herd_3" atLeast="-12"/>
 
-	<WaitUntil watch="Nav.AgentStatus" target="Drifter" is="Arrived" timeoutSeconds="40"/>
+	<WaitUntil watch="Nav.AgentStatus" target="Drifter" is="Arrived" timeout="40"/>
 	<Expect watch="Object.DistanceTo" target="Drifter" key="FarPost" atMost="1.5"/>
 	<Expect watch="Nav.VirtualAgents" equals="0"/>
 	<Record watch="Nav.StreamLoadedTiles"/>

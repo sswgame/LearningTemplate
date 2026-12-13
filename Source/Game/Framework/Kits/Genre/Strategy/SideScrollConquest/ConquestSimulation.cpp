@@ -65,8 +65,8 @@ namespace sw
         _nextUnitID                = 1;
         _result                    = MatchResult::Ongoing;
         const ConquestRules& rules = catalog.getRules();
-        _incomeTimer.start( rules._incomeIntervalSeconds ); // 첫 수입 · 첫 웨이브도 한 간격 뒤다
-        _waveTimer.start( rules._waveIntervalSeconds );
+        _incomeTimer.start( rules._incomeInterval ); // 첫 수입 · 첫 웨이브도 한 간격 뒤다
+        _waveTimer.start( rules._waveInterval );
         _timer = FixedStepTimer( rules._fixedStep, 1.0f );
         _resource.merge( rules._startResources );
         for ( const ConquestSiteDef& def : catalog.getSites() )
@@ -99,7 +99,7 @@ namespace sw
         _commander._x              = home.has_value() ? _listSite[static_cast<size_t>( *home )]._pDef->_x : 0.0f;
         // 지휘관은 본진(플레이어의 가장 왼쪽 거점)에서만 일어난다 — 본진이 없으면 생길 때까지 기다린다(팀 거점 정책이 자리를 못 내면 다음 걸음에 다시 본다).
         RespawnRules respawnRules;
-        respawnRules._delaySeconds = rules._commanderRespawnSeconds;
+        respawnRules._delay = rules._commanderRespawn;
         RespawnPolicyEntry teamBase;
         teamBase._kind = RespawnPolicyKind::TeamBase;
         respawnRules._listPolicy.push_back( teamBase );
@@ -281,7 +281,7 @@ namespace sw
             const bool             bFirstUse     = VectorUtil::contains( listSiteMap, currentIndex ) == false;
             const bool             bGateValid    = 0.0f <= site._gateHealth && site._gateHealth <= def._gateHealth;
             const bool             bWallValid    = 0.0f <= site._wallHealth && site._wallHealth <= def._wallHealth;
-            const bool             bCaptureValid = 0.0f <= site._captureProgress && site._captureProgress <= _pCatalog->getRules()._captureTimeSeconds.toSecondsFloat32();
+            const bool             bCaptureValid = 0.0f <= site._captureProgress && site._captureProgress <= _pCatalog->getRules()._captureTime.toSecondsFloat32();
             const bool             bSiteValid    = bFirstUse && bGateValid && bWallValid && bCaptureValid;
             if ( io.check( bSiteValid ) == false )
                 return;
@@ -564,7 +564,7 @@ namespace sw
             return;
         float32 dealt = 0.0f;
         applyAttack( kConquestPlayerTeam, rules._commanderDamage, rules._commanderStructureRate, target, dealt );
-        _commander._attackCooldown.restart( rules._commanderAttackIntervalSeconds ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
+        _commander._attackCooldown.restart( rules._commanderAttackInterval ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
     }
 
     void ConquestSimulation::stepUnit( int32 unitIndex, StepSeconds step )
@@ -662,7 +662,7 @@ namespace sw
             return;
         const float32 damage = def._damage * computeMoraleScale( unit._team, unit._x );
         applyAttack( unit._team, damage, def._structureScale, target, unit._damageDealt );
-        unit._attackCooldown.restart( def._attackIntervalSeconds ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
+        unit._attackCooldown.restart( def._attackInterval ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
     }
 
     void ConquestSimulation::stepCapture( float32 deltaTime )
@@ -699,7 +699,7 @@ namespace sw
                 site._captureProgress = 0.0f;
             }
             site._captureProgress += deltaTime;
-            if ( site._captureProgress < rules._captureTimeSeconds.toSecondsFloat32() )
+            if ( site._captureProgress < rules._captureTime.toSecondsFloat32() )
                 continue;
             const int32 previousOwner = site._owner;
             site._owner               = contender;
@@ -733,7 +733,7 @@ namespace sw
             const ConquestBuildingDef& def = *building._pDef;
             if ( def._produces.empty() == false && building._workers > 0 )
             {
-                building._cycle.add( deltaTime / def._cycleTimeSeconds.toSecondsFloat32() ); // 주기 길이는 데이터 하한(0.1 초)이 있다
+                building._cycle.add( deltaTime / def._cycleTime.toSecondsFloat32() ); // 주기 길이는 데이터 하한(0.1 초)이 있다
                 const int32 cycleCount = building._cycle.takeWhole();
                 for ( int32 cycleIndex = 0; cycleIndex < cycleCount; ++cycleIndex )
                 {
@@ -746,7 +746,7 @@ namespace sw
             {
                 const ConquestUnitDef* pUnit = _pCatalog->findUnit( building._listQueue.front() );
                 building._trainProgress += deltaTime;
-                if ( pUnit != nullptr && building._trainProgress >= pUnit->_trainSeconds.toSecondsFloat32() )
+                if ( pUnit != nullptr && building._trainProgress >= pUnit->_train.toSecondsFloat32() )
                 {
                     building._trainProgress    = 0.0f;
                     const hashed_string unitID = building._listQueue.front();
@@ -758,7 +758,7 @@ namespace sw
             }
         }
 
-        if ( _incomeTimer.updateRepeat( GameSeconds{ deltaTime }, rules._incomeIntervalSeconds, true ) == false )
+        if ( _incomeTimer.updateRepeat( GameSeconds{ deltaTime }, rules._incomeInterval, true ) == false )
             return;
         int32 payingSites = 0;
         for ( const ConquestSite& site : _listSite )
@@ -775,9 +775,9 @@ namespace sw
     void ConquestSimulation::stepWaves( float32 deltaTime )
     {
         const ConquestRules& rules = _pCatalog->getRules();
-        if ( rules._waveIntervalSeconds <= Duration{} || _pCatalog->findUnit( rules._waveUnit ) == nullptr )
+        if ( rules._waveInterval <= Duration{} || _pCatalog->findUnit( rules._waveUnit ) == nullptr )
             return;
-        if ( _waveTimer.updateRepeat( GameSeconds{ deltaTime }, rules._waveIntervalSeconds, true ) == false )
+        if ( _waveTimer.updateRepeat( GameSeconds{ deltaTime }, rules._waveInterval, true ) == false )
             return;
         // 웨이브는 가장 오른쪽 적 거점에서 나온다(없으면 반격할 곳이 없다).
         const ConquestSite* pSpawnSite = nullptr;

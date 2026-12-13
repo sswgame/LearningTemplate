@@ -131,7 +131,7 @@ namespace sw
      * @brief 사운드 이벤트 하나입니다.
      * @code
      *     <AudioEventDef _name="Footstep" _bus="sfx" _attenuation="Small" _container="Random" _maxInstances="4" _steal="Oldest"
-     *                     _priority="40" _cooldownSeconds="0.05" _volumeDbMin="-3" _pitchMin="-1" _pitchMax="1">
+     *                     _priority="40" _cooldown="0.05" _volumeDbMin="-3" _pitchMin="-1" _pitchMax="1">
      *         <_listClip><AudioClipEntry _path="guid:…" /><AudioClipEntry _path="guid:…" /></_listClip>
      *     </AudioEventDef>
      *     <AudioEventDef _name="FootstepHeavy" _parentEvent="Footstep" _volumeDbMin="0" _pitchMin="-4" _pitchMax="-2" />
@@ -167,11 +167,11 @@ namespace sw
         PROPERTY( Tooltip = "Random pitch range high end", Meta = "Units=semitones" )
         float32 _pitchMax{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Posts closer together than this are dropped", Units = s )
-        Duration _cooldownSeconds{};
+        Duration _cooldown{};
         PROPERTY( Min = 0.0, Tooltip = "Fade in on start", Units = s )
-        Duration _fadeInSeconds{};
+        Duration _fadeIn{};
         PROPERTY( Min = 0.0, Tooltip = "Fade out on stop and steal", Units = s )
-        Duration _fadeOutSeconds{ Duration::fromMilliseconds( 50 ) };
+        Duration _fadeOut{ Duration::fromMilliseconds( 50 ) };
         PROPERTY( Tooltip = "Most instances alive at once; 0 is unlimited" )
         uint32 _maxInstances{ 0 };
         PROPERTY( Min = 0, Max = 100, Tooltip = "Higher keeps a real voice when voices run out" )

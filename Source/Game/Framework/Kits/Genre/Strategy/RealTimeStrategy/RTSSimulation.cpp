@@ -524,7 +524,7 @@ namespace sw
                 updateUnit( unit, step );
         }
         applyPathResults();
-        if ( _vision.updateRepaintTimer( step, _settings._visionIntervalSeconds ) )
+        if ( _vision.updateRepaintTimer( step, _settings._visionInterval ) )
             updateVision();
         updateDefeat();
         freeDeadUnits();
@@ -1032,7 +1032,7 @@ namespace sw
     void RTSSimulation::updateHarvest( RTSUnit& unit, RTSUnit& target, RTSUnit& source, float32 deltaTime )
     {
         unit._gatherTimer += deltaTime;
-        if ( unit._gatherTimer < unit._pDef->_gatherTimeSeconds.toSecondsFloat32() )
+        if ( unit._gatherTimer < unit._pDef->_gatherTime.toSecondsFloat32() )
             return;
         const int32 amount = MathUtil::min( unit._pDef->_cargo, source._resourceLeft );
         source._resourceLeft -= amount;
@@ -1187,7 +1187,7 @@ namespace sw
         }
         unit._agent.stop();
         const RTSUnitDef& def     = *pBuilding->_pDef;
-        const float32     step    = deltaTime / def._buildTimeSeconds.toSecondsFloat32();
+        const float32     step    = deltaTime / def._buildTime.toSecondsFloat32();
         pBuilding->_buildProgress = MathUtil::min( 1.0f, pBuilding->_buildProgress + step );
         pBuilding->_hp            = MathUtil::min( def._hp, pBuilding->_hp + def._hp * ( 1.0f - _settings._constructionStartRatio ) * step );
         if ( pBuilding->isConstructed() )
@@ -1227,7 +1227,7 @@ namespace sw
             player._supplyUsed += pDef->_supplyCost;
         }
         building._productionTimer += deltaTime;
-        if ( building._productionTimer >= pDef->_buildTimeSeconds.toSecondsFloat32() )
+        if ( building._productionTimer >= pDef->_buildTime.toSecondsFloat32() )
             completeProduction( building );
     }
 
@@ -1540,7 +1540,7 @@ namespace sw
         if ( bPathStillValid )
             return;
         unit._moveGoal = target;
-        unit._repathTimer.start( _settings._repathIntervalSeconds );
+        unit._repathTimer.start( _settings._repathInterval );
         // 걸음 끝에 모아 푼다(`applyPathResults`) — 유닛 수만큼의 A* 가 워커로 나뉜다. 같은 걸음에 다시 다가가면 앞 요청은 버린다(마지막 목표가 이긴다).
         GridPathJob job;
         job._from         = unit._position;
@@ -1707,7 +1707,7 @@ namespace sw
             if ( unit._cooldown.isActive() == false )
             {
                 // 늦은 만큼을 이어받아 공격 빈도가 고정 걸음 격자에 맞춰 내려가지 않게 한다. 1.2초 쿨다운이 25걸음(1.25초)이 되면 안 된다.
-                unit._cooldown.restart( unit._pDef->_cooldownSeconds );
+                unit._cooldown.restart( unit._pDef->_cooldown );
                 dealDamage( unit, *pTarget );
             }
             return;
@@ -1730,7 +1730,7 @@ namespace sw
         {
             RTSPlayer& owner        = _listPlayer[static_cast<size_t>( target._owner )];
             const bool bAlertCooled = owner._lastUnderAttackAlert.has_value() == false ||
-                                      _stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _stepTimer.getStep() ).count() >= _settings._underAttackCooldownSeconds.toSecondsFloat32();
+                                      _stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _stepTimer.getStep() ).count() >= _settings._underAttackCooldown.toSecondsFloat32();
             if ( bAlertCooled )
             {
                 owner._lastUnderAttackAlert = _stepCount;

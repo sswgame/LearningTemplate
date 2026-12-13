@@ -9,7 +9,7 @@
   실행: App -EnableEditor -scenario=game/themepark/automation/editor/themepark_parklayout.scenario.xml -unattended
 -->
 <Scenario name="game.themepark.themepark_parklayout" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
@@ -17,7 +17,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="scene.open game/themepark/maps/park.scene.xml"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<!-- ① 창 열기 — 놀이기구 표 -->
 	<DevCommand line="panel.focus themepark.layout"/>

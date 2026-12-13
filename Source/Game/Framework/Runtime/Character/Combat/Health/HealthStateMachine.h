@@ -40,11 +40,11 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _maxShield{ 0.0f }; ///< 체력보다 먼저 깎이는 실드 · 방탄(0 = 없음)
         PROPERTY( Min = 0.0, Units = s )
-        Duration _shieldRegenDelaySeconds{ Duration::fromSeconds( 3 ) }; ///< 마지막 피해 뒤 이만큼 지나야 실드가 찬다
+        Duration _shieldRegenDelay{ Duration::fromSeconds( 3 ) }; ///< 마지막 피해 뒤 이만큼 지나야 실드가 찬다
         PROPERTY( Min = 0.0 )
         float32 _shieldRegenRate{ 0.0f }; ///< 초당 실드 회복
         PROPERTY( Min = 0.0, Units = s )
-        Duration _healthRegenDelaySeconds{ Duration::fromSeconds( 5 ) }; ///< 마지막 피해 뒤 이만큼 지나야 체력이 찬다
+        Duration _healthRegenDelay{ Duration::fromSeconds( 5 ) }; ///< 마지막 피해 뒤 이만큼 지나야 체력이 찬다
         PROPERTY( Min = 0.0 )
         float32 _healthRegenRate{ 0.0f }; ///< 초당 체력 회복
         PROPERTY( Min = 0.0 )
@@ -52,19 +52,19 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _bleedoutRate{ 5.0f }; ///< 기절 중 초당 줄어드는 출혈 체력(부활 받는 동안은 멈춘다)
         PROPERTY( Min = 0.0, Units = s )
-        Duration _reviveTimeSeconds{ Duration::fromSeconds( 5 ) }; ///< 배율 1 로 살리는 데 걸리는 시간
+        Duration _reviveTime{ Duration::fromSeconds( 5 ) }; ///< 배율 1 로 살리는 데 걸리는 시간
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _reviveHealthRatio{ 0.3f }; ///< 살아난 뒤 체력 = 최대 × 이 비율
         PROPERTY( Min = 0.0, Units = s )
-        Duration _invulnerableAfterReviveSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _invulnerableAfterRevive{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _poiseMax{ 0.0f }; ///< 경직 · 다운 게이지(0 = 경직 없음). 0 까지 깎이면 경직 붕괴
         PROPERTY( Min = 0.0, Units = s )
-        Duration _poiseRegenDelaySeconds{ Duration::fromSeconds( 2 ) }; ///< 마지막 경직 피해 뒤 이만큼 지나야 찬다
+        Duration _poiseRegenDelay{ Duration::fromSeconds( 2 ) }; ///< 마지막 경직 피해 뒤 이만큼 지나야 찬다
         PROPERTY( Min = 0.0 )
         float32 _poiseRegenRate{ 0.0f }; ///< 초당 경직 게이지 회복
         PROPERTY( Min = 0.0, Units = s )
-        Duration _poiseBreakDurationSeconds{ Duration::fromSeconds( 1 ) }; ///< 붕괴(비틀거림, 다운) 시간. 끝나면 게이지가 가득 찬다
+        Duration _poiseBreakDuration{ Duration::fromSeconds( 1 ) }; ///< 붕괴(비틀거림, 다운) 시간. 끝나면 게이지가 가득 찬다
         PROPERTY( Min = 0 )
         int32 _maxDownCount{ 0 }; ///< 이 횟수만큼 기절한 뒤 치명타는 바로 죽음(0 = 제한 없음)
         PROPERTY( Min = 0, Max = 1 )

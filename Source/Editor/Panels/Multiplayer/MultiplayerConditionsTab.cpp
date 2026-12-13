@@ -37,7 +37,7 @@ namespace sw::editor
     private:
         MultiplayerConditionsViewModel _viewModel;
         MultiplayerConditionsViewState _viewState;
-        Duration                       _spikeSeconds;
+        Duration                       _spike;
         bool                           _bApplyToAll; ///< 대상 대신 모든 프로세스에 보낸다 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
     };
 } // namespace sw::editor
@@ -47,7 +47,7 @@ namespace sw::editor
     MultiplayerConditionsTab::MultiplayerConditionsTab()
         : _viewModel{}
         , _viewState{}
-        , _spikeSeconds{ EditorNetEmulationParams::kDefaultSpikeSeconds }
+        , _spike{ EditorNetEmulationParams::kDefaultSpikeSeconds }
         , _bApplyToAll{ false }
     {
     }
@@ -149,12 +149,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsReconnect" ) );
         ImGui::SameLine();
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
-        EditorWidgets::dragDuration( SW_WIDGET_ID( "##SpikeSeconds" ), _spikeSeconds, Duration::zero(), Duration::zero(), "%.1f s" );
-        if ( _spikeSeconds < Duration::zero() )
-            _spikeSeconds = Duration::zero();
+        EditorWidgets::dragDuration( SW_WIDGET_ID( "##SpikeSeconds" ), _spike, Duration::zero(), Duration::zero(), "%.1f s" );
+        if ( _spike < Duration::zero() )
+            _spike = Duration::zero();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Spike" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spike" ) } ) )
-            _viewModel.spike( _spikeSeconds, targetIndex, _bApplyToAll );
+            _viewModel.spike( _spike, targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsSpike" ) );
 
         ImGui::Separator();

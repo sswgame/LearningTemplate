@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Category = "Perception", DisplayName = "Sight Half Angle" )
         Radians _sightHalfAngle{ Radians::fromDegrees( 60.0f ) };
         PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Units = s )
-        Duration _memoryDurationSeconds{ Duration::fromSeconds( 2 ) };
+        Duration _memoryDuration{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Perception", DisplayName = "Wall Name", Tooltip = "Objects with this base name block sight on their grid cell" )
         hashed_string _wallName{};
         PROPERTY( Category = "Perception", DisplayName = "Grid Origin", Units = m )
@@ -82,7 +82,7 @@ namespace sw
         PROPERTY( Category = "Lock On", DisplayName = "Break Distance", Min = 0.01, Units = m )
         float32 _lockBreakDistance{ 10.0f };
         PROPERTY( Category = "Lock On", DisplayName = "Lost Sight Grace", Min = 0.0, Units = s )
-        Duration _lockLostSightGraceSeconds{ Duration::fromMilliseconds( 500 ) };
+        Duration _lockLostSightGrace{ Duration::fromMilliseconds( 500 ) };
 
         PROPERTY( RuntimeState )
         hashed_string _seenTarget{}; ///< 지금 보이는 대상 가운데 가장 가까운 것(없으면 빈 이름)

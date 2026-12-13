@@ -10,14 +10,14 @@
 -->
 <Scenario name="game.testbed.navasync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/navasync/navasync.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="TestbedNav.TestPathLength" target="Prober" atLeast="6" timeoutSeconds="5"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="TestbedNav.TestPathLength" target="Prober" atLeast="6" timeout="5"/>
 	<Expect watch="Nav.PathLength" target="Start" key="Goal" atLeast="6"/>
 
-	<WaitUntil watch="Nav.AgentStatus" target="Prober" is="Arrived" timeoutSeconds="15"/>
+	<WaitUntil watch="Nav.AgentStatus" target="Prober" is="Arrived" timeout="15"/>
 
 	<DevCommand line="object.place Barrier 20 0.5 -2"/>
-	<WaitUntil watch="TestbedNav.TestPathLength" target="Prober" atMost="5.3" timeoutSeconds="5"/>
+	<WaitUntil watch="TestbedNav.TestPathLength" target="Prober" atMost="5.3" timeout="5"/>
 
 	<Expect watch="TestbedNav.TestResultCount" target="Prober" atLeast="10"/>
 	<Expect watch="TestbedNav.TestCancelLeaks" target="Prober" equals="0"/>

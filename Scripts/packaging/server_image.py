@@ -76,9 +76,9 @@ def user_data_folder_name(game: str) -> str:
 def read_stop_seconds(config: dict) -> int:
     """systemd `TimeoutStopSec` — 드레인 + 저장 + 여유. 두 칸이 없으면 멈춘다(서버 설정 스키마의 필수 운영 값이다)."""
     try:
-        return int(config["_drainWaitSeconds"]) + int(config["_shutdownGraceSeconds"]) + STOP_MARGIN_SECONDS
+        return int(config["_drainWait"]) + int(config["_shutdownGrace"]) + STOP_MARGIN_SECONDS
     except (KeyError, TypeError, ValueError) as exception:
-        raise ServerImageError(f"설정에 _drainWaitSeconds · _shutdownGraceSeconds 정수가 있어야 한다 ({exception!r})") from exception
+        raise ServerImageError(f"설정에 _drainWait · _shutdownGrace 정수가 있어야 한다 ({exception!r})") from exception
 
 
 def make_unit_text(game: str, stop_seconds: int) -> str:

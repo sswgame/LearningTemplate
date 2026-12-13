@@ -12,8 +12,8 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY( Min = 0, Max = 60, Units = s )
-        Duration _delaySeconds{};
-        PROPERTY( Min = "_delaySeconds", Max = 120 )
+        Duration _delay{};
+        PROPERTY( Min = "_delay", Max = 120 )
         float32 _waitSeconds{};
     };
 } // namespace sw::fixture

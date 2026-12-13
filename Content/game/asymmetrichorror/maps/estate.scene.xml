@@ -80,8 +80,8 @@
 					                                   _killer="trapper"
 					                                   _fixedStep="0.0333333"
 					                                   _seed="7"
-					                                   _killerReleaseSeconds="15"
-					                                   _resultHoldSeconds="3"
+					                                   _killerReleaseDuration="15"
+					                                   _resultHold="3"
 					                                   _escapeReward="10" _checkPassedSound="AsymmetricHorrorSkillCheckPassed" _checkFailedSound="AsymmetricHorrorSkillCheckFailed" _wonSound="AsymmetricHorrorWon" _lostSound="AsymmetricHorrorLost">
 						<_arrEventSound>
 							<entry key="Hit">AsymmetricHorrorHit</entry>
@@ -146,7 +146,7 @@
 						</_stage>
 						<_botSettings _sightRange="14"
 						              _fleeRange="7"
-						              _memorySeconds="5"
+						              _memory="5"
 						              _patrolSteps="180" />
 					</AsymmetricHorrorGameModeComponent>
 					<AsymmetricHorrorAvatarComponent _localID="7730915246318852047" _componentName="AsymmetricHorrorAvatarComponent"

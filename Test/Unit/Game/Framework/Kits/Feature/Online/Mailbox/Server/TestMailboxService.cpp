@@ -133,10 +133,10 @@ namespace
         {
             MailboxServiceDesc settings;
             settings._sweepInterval          = Duration::fromMilliseconds( 60000 );
-            settings._campaignRefreshMs      = Duration::fromMilliseconds( 60000 );
+            settings._campaignRefresh        = Duration::fromMilliseconds( 60000 );
             settings._sweepBatchCount        = 256;
             settings._notificationBatchCount = 32;
-            settings._notificationIntervalMs = Duration::zero();
+            settings._notificationInterval   = Duration::zero();
             settings._claimedRetention       = kClaimedRetention;
             settings._maxClaimAllCount       = 16;
             settings._maxClaimAllScanCount   = 500;
@@ -284,7 +284,7 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
 {
     SW_EXPECT_LOG( "MailboxService.MailCampaignsCouldNot" );
     MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._campaignRefreshMs = Duration::fromMilliseconds( 1000 );
+    settings._campaignRefresh   = Duration::fromMilliseconds( 1000 );
     MailboxFixture rig( settings );
 
     ServiceMailCampaign campaign;
@@ -418,8 +418,8 @@ SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
 /** @brief [MailboxServiceTest] 알림: 접속한 계정의 새 우편은 표에 적은 알림으로 클라이언트에 닿는다 */
 SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 {
-    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
-    settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
+    MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
+    settings._notificationInterval = Duration::fromMilliseconds( 1 );
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5 );
     rig.update( kNow + Duration::fromMilliseconds( 10 ) );
@@ -436,9 +436,9 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
 {
     FakeOfflinePush    offlinePush;
-    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
-    settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
-    settings._pOfflinePush           = &offlinePush;
+    MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
+    settings._notificationInterval = Duration::fromMilliseconds( 1 );
+    settings._pOfflinePush         = &offlinePush;
     MailboxFixture rig( settings, false );
     (void)rig.sendMail( 5 );
     rig.update( kNow + Duration::fromMilliseconds( 10 ) );
@@ -454,10 +454,10 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushAfterPresenceLookup )
 {
     FakeOfflinePush    offlinePush;
     FakeMailPresence   presence;
-    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
-    settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
-    settings._pOfflinePush           = &offlinePush;
-    settings._pPresence              = &presence;
+    MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
+    settings._notificationInterval = Duration::fromMilliseconds( 1 );
+    settings._pOfflinePush         = &offlinePush;
+    settings._pPresence            = &presence;
     MailboxFixture rig( settings, false );
     (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
     rig.update( kNow + Duration::fromMilliseconds( 10 ) );
@@ -510,8 +510,8 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem"/></CurrencyCatalog>)" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price currency="cur.gold" amount="1"/><Grant asset="cur.gem" amount="1"/></Offer></OfferCatalog>)" ).has_value() );
     StringBuilder<constant::buffer::kMax2048> kitJSON;
-    kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_policy": { "_withdrawalWindowMs": 604800000, "_refundCursorRetryMs": 30000, "_deliveryScanIntervalMs": 300000, "_deliveryAlarmMarginMs": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 } },
-"mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } })",
+    kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 } },
+"mailbox": { "_sweepInterval": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefresh": 60000, "_notificationInterval": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } })",
                           test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain );
     constexpr const utf8*                     kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     StringBuilder<constant::buffer::kMax2048> onlineJSON;

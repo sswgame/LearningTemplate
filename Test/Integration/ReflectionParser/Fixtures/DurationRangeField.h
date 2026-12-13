@@ -1,5 +1,5 @@
-// EXPECT-GEN: LayoutBound::field( 0u, offsetof( ::sw::fixture::DurationRangeFieldType, _fastSeconds )
-// EXPECT-GEN: PropertyMetadata::toRangeNumber< 1000000000 >( static_cast<const Self*>( pInstance )->_fastSeconds )
+// EXPECT-GEN: LayoutBound::field( 0u, offsetof( ::sw::fixture::DurationRangeFieldType, _fast )
+// EXPECT-GEN: PropertyMetadata::toRangeNumber< 1000000000 >( static_cast<const Self*>( pInstance )->_fast )
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
@@ -13,8 +13,8 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY( Min = 0, Max = 60, Units = s )
-        Duration _fastSeconds{};
-        PROPERTY( Min = "_fastSeconds", Max = 120, Units = s )
-        Duration _slowSeconds{};
+        Duration _fast{};
+        PROPERTY( Min = "_fast", Max = 120, Units = s )
+        Duration _slow{};
     };
 } // namespace sw::fixture

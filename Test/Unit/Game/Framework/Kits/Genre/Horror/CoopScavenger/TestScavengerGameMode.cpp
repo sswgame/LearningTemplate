@@ -33,7 +33,7 @@ namespace
     constexpr const utf8* kScavengerGameModeXML = R"(<ScavengerCatalog terminalShop="terminal" currency="Credits" crewHealth="100">
   <Quota start="30" days="1" increase="50" steepness="16" randomness="0" overtime="5" credits="60"/>
   <BuyRate daysLeft="0" rate="1"/>
-  <Day dayLengthSeconds="4800" arrival="6" dusk="18" depart="24"/>
+  <Day dayLength="4800" arrival="6" dusk="18" depart="24"/>
   <Carry slots="2" speedPerWeight="0.01" minSpeed="0.4" bodyWeight="60"/>
   <Facility rooms="4" roomsMax="4" lockedChance="1" loopChance="0" fireExits="0" unlockFlags="scavengerTest.unlocked.room1,scavengerTest.unlocked.room2,scavengerTest.unlocked.room3"/>
   <Scrap id="bolt" min="10" max="10" weight="5"/>
@@ -44,8 +44,8 @@ namespace
     constexpr const utf8* kScavengerGameModeThreats = R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="0" refund="false"><Entry id="lurker" cost="1" weight="1" tags="Indoor"/></SpawnTable>)";
     constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/></ItemCatalog>)";
     constexpr const utf8* kScavengerGameModeShops   = R"(<ShopCatalog><Shop id="terminal" currency="Credits" buybackLimit="0"><Stock item="lockpick" price="15" count="1"/><Stock item="boots" price="100"/></Shop></ShopCatalog>)";
-    constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transitionSeconds="1"><Weather id="clear" minDurationSeconds="86400" maxDurationSeconds="86400"><Values scrapValue="1" threat="1"/></Weather>
-  <Weather id="eclipse" seasons="rust:100000000" minDurationSeconds="86400" maxDurationSeconds="86400"><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
+    constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transition="1"><Weather id="clear" minDuration="86400" maxDuration="86400"><Values scrapValue="1" threat="1"/></Weather>
+  <Weather id="eclipse" seasons="rust:100000000" minDuration="86400" maxDuration="86400"><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
     constexpr float32     kScavengerGameModeStep    = 1.0f / 30.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 위협 표를 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
@@ -60,7 +60,7 @@ namespace
         [[nodiscard]] bool setUp()
         {
             sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2", "scavengerTest.unlocked.room3" } ); // 잠긴 문의 플래그(`unlockFlags`)
-            (void)_domain.makeDiskFolder( "scavenger/data" ); // 폴더만 만든다
+            (void)_domain.makeDiskFolder( "scavenger/data" );                                                                                 // 폴더만 만든다
             return FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ).has_value() &&
                    FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ).has_value() &&
                    FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/moon.weather.xml" ), kScavengerGameModeWeather ).has_value() &&
@@ -84,7 +84,7 @@ namespace
                               setProperty( *pDirector, "_weatherCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/moon.weather.xml" ).str() ) &&
                               setProperty( *pDirector, "_shopCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/terminal.shops.xml" ).str() ) && setProperty( *pDirector, "_unlockItem", "lockpick" ) &&
                               setProperty( *pDirector, "_speedItem", "boots" ) && setProperty( *pDirector, "_speedItemStepScale", "0.5" ) &&
-                              setProperty( *pDirector, "_stepSeconds", "0.1" ) && setProperty( *pDirector, "_resultHoldSeconds", "1000" ) && setProperty( *pDirector, "_bAutoPlay", bAutoPlay ? "true" : "false" ) &&
+                              setProperty( *pDirector, "_step", "0.1" ) && setProperty( *pDirector, "_resultHold", "1000" ) && setProperty( *pDirector, "_bAutoPlay", bAutoPlay ? "true" : "false" ) &&
                               setProperty( *pDirector, "_pickupSound", "ScavengerPickup" ) && setProperty( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
                               setProperty( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && setProperty( *pDirector, "_boughtSound", "ScavengerBought" ) &&
                               setProperty( *pDirector, "_refusedSound", "ScavengerRefused" ) && setProperty( *pDirector, "_wonSound", "ScavengerWon" ) &&

@@ -23,7 +23,7 @@ namespace
 {
     constexpr int32       kCitySize   = 4;
     constexpr const utf8* kCatalogXML = R"(<CityCatalog roadCost="1">
-  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDurationSeconds="30" immigrationIntervalSeconds="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelaySeconds="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Service id="Water" name="Water" color="0.25,0.5,0.95,1"/>
   <Service id="Tax" name="Tax" color="0.95,0.55,0.15,1" tax="true"/>
@@ -268,11 +268,11 @@ SW_TEST_CASE_F( CityReadStateTest, CityDeterminism )
 SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
 {
     constexpr const utf8* kCartCatalogXML = R"(<CityCatalog roadCost="1">
-  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDurationSeconds="30" immigrationIntervalSeconds="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelaySeconds="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Good id="grain" name="Grain"/>
   <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" kind="Producer" goods="grain" productionSeconds="1" amount="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" kind="Producer" goods="grain" production="1" amount="4" size="1" cost="1"/>
   <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="100" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
@@ -570,7 +570,7 @@ namespace
         {
             sw::StringBuilder<sw::constant::buffer::kMax4096> text;
             text.append( R"(<CityCatalog roadCost="1">
-  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDurationSeconds="30" immigrationIntervalSeconds="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelaySeconds="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
 )" );
             text.append( rows );
             text.append( R"(

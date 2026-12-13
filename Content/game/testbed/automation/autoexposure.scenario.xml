@@ -10,7 +10,7 @@
 	<Launch variable="gv_firstScene" value="game/testbed/maps/autoexposure.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<!-- 어두운 벽에 다 적응할 때까지(되읽은 지금 EV 와 목표 EV 의 차). 적응은 게임 시계라 시간 배율 4 로 빨리 돈다. -->
 	<Variable name="gv_timeScale" value="4"/>
 	<WaitUntil watch="Render.ExposureAdaptation" atMost="0.01" timeoutFrames="120"/>

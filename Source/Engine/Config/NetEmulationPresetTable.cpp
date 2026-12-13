@@ -26,8 +26,8 @@ namespace sw
     {
         using Internal = NetEmulationPresetTableInternal;
         NetEmulationConditions conditions;
-        conditions._latency                 = _latencyMs;
-        conditions._jitter                  = _jitterMs;
+        conditions._latency                 = _latency;
+        conditions._jitter                  = _jitter;
         conditions._lossRate                = _lossPercent * Internal::kRatePerPercent;
         conditions._duplicateRate           = _duplicatePercent * Internal::kRatePerPercent;
         conditions._reorderRate             = _reorderPercent * Internal::kRatePerPercent;

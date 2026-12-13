@@ -12,7 +12,7 @@
 <Scenario name="game.shooter3d.customizedye" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
@@ -45,7 +45,7 @@
 	<Store watch="Appearance.BakedMeshHits" as="hitsBeforeReturn"/>
 	<DevCommand line="exec Hero applyOptionValue Hair Buzzed"/>
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Hair" is="Buzzed" timeoutFrames="2"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<DevCommand line="exec Hero applyOptionValue Hair SimpleParted"/>
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Hair" is="SimpleParted" timeoutFrames="2"/>
@@ -56,7 +56,7 @@
 	<!-- 투구를 썼다 벗는다(투구가 머리카락을 감췄다 돌려준다) -->
 	<DevCommand line="exec Hero setSlotItem Head helmet_knight"/>
 	<WaitUntil watch="Appearance.PartCount" target="Hero" key="Hair" equals="1" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<DevCommand line="exec Hero setSlotItem Head"/>
 	<WaitUntil watch="Appearance.PartCount" target="Hero" key="Hair" equals="2" timeoutFrames="10"/>
@@ -72,14 +72,14 @@
 	<DevCommand line='exec Hero applyColorValue HairRoot "0.2 0.9 0.2 1"'/>
 	<DevCommand line="exec Hero applySliderValue HairHighlightAmount 1"/>
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Hair" is="Bearded" timeoutFrames="2"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="dye_changed.ppm"/>
 	<ExpectImagesDiffer first="dye_split.ppm" second="dye_changed.ppm" region="0.25,0.28,0.33,0.45" minDiffering="0.01"/>
 	<DevCommand line="appearance.load Hero {out}/hero.appearance"/>
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Hair" is="SimpleParted" timeoutFrames="2"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.Value" target="Hero" key="HairRoot.r" near="0.9" tolerance="0.01"/>
 	<Expect watch="Appearance.Value" target="Hero" key="HairRoot.g" near="0.15" tolerance="0.01"/>

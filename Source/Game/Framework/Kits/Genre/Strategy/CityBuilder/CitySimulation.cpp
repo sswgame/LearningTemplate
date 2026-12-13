@@ -350,8 +350,8 @@ namespace sw
         building               = CityBuilding{};
         building._pDef         = pDef;
         building._origin       = int2{ x, y };
-        building._walkerTimer.start( pDef->_walkerIntervalSeconds ); // 첫 일꾼 · 첫 이민도 한 간격 뒤다
-        building._immigrationTimer.start( _settings._immigrationIntervalSeconds );
+        building._walkerTimer.start( pDef->_walkerInterval ); // 첫 일꾼 · 첫 이민도 한 간격 뒤다
+        building._immigrationTimer.start( _settings._immigrationInterval );
         building._listLastServed.assign( _pCatalog->getServiceRows().size(), nullopt );
         for ( int32 dy = 0; dy < pDef->_size; ++dy )
         {
@@ -595,7 +595,7 @@ namespace sw
                         break;
                     }
                     const bool bCanSendWalker = building._activeWalkerCount == 0 && building.hasRoadAccess();
-                    if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerIntervalSeconds, bCanSendWalker ) )
+                    if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerInterval, bCanSendWalker ) )
                         spawnRoamer( buildingIndex, CityWalkerKind::Service );
                     break;
                 }
@@ -604,7 +604,7 @@ namespace sw
                     // 범람원 농장은 해마다의 범람이, 다른 땅은 반쯤의 비옥함이 생산량을 정한다.
                     const bool    bFlood    = def.needsTerrain() && _pCatalog->getTerrainRows()[static_cast<size_t>( def._terrainIndex )]._bFlood;
                     const float32 fertility = bFlood ? _floodFertility : 1.0f;
-                    building._productionProgress += deltaTime * building._efficiency * fertility / def._productionSeconds.toSecondsFloat32();
+                    building._productionProgress += deltaTime * building._efficiency * fertility / def._production.toSecondsFloat32();
                     if ( building._productionProgress >= 1.0f && def._listGood.empty() == false )
                     {
                         building._productionProgress -= 1.0f;
@@ -637,7 +637,7 @@ namespace sw
                         }
                     }
                     const bool bCanSendTrader = building._activeWalkerCount == 0 && building._stock.isEmpty() == false && building.hasRoadAccess();
-                    if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerIntervalSeconds, bCanSendTrader ) )
+                    if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerInterval, bCanSendTrader ) )
                         spawnRoamer( buildingIndex, CityWalkerKind::Trader );
                     break;
                 }
@@ -933,7 +933,7 @@ namespace sw
         if ( bKnown == false )
             return false;
         const optional<CityStep>& lastServed = house._listLastServed[static_cast<size_t>( serviceIndex )];
-        return lastServed.has_value() && _stepCount.getElapsedSince( *lastServed, _stepTimer.getStep() ).count() <= _settings._serviceDurationSeconds.toSecondsFloat32();
+        return lastServed.has_value() && _stepCount.getElapsedSince( *lastServed, _stepTimer.getStep() ).count() <= _settings._serviceDuration.toSecondsFloat32();
     }
 
     bool CitySimulation::hasReachedHouseLevel( const CityBuilding& house, int32 level ) const
@@ -967,7 +967,7 @@ namespace sw
             }
             return total;
         }();
-        const float32 evolveDelay = _settings._evolveDelaySeconds.toSecondsFloat32(); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
+        const float32 evolveDelay = _settings._evolveDelay.toSecondsFloat32(); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
         const bool    bAttractive = _workforce < jobs + _settings._immigrationJobMargin || ( _workforce > 0 && static_cast<float32>( _workforce - _employed ) / static_cast<float32>( _workforce ) < _settings._immigrationMaxIdleRatio );
         for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _listBuilding.size() ); ++buildingIndex )
         {
@@ -979,7 +979,7 @@ namespace sw
             if ( house._population > capacity )
                 house._population = capacity; // 내려간 집에서 사람이 떠난다
             const bool bCanImmigrate = house.hasRoadAccess() && bAttractive && house._population < capacity;
-            if ( bCanImmigrate && house._immigrationTimer.updateRepeat( GameSeconds{ deltaTime }, _settings._immigrationIntervalSeconds, true ) )
+            if ( bCanImmigrate && house._immigrationTimer.updateRepeat( GameSeconds{ deltaTime }, _settings._immigrationInterval, true ) )
                 ++house._population;
             if ( house._population <= 0 )
                 continue;

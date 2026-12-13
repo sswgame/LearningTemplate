@@ -10,7 +10,7 @@
 <Scenario name="game.testbed.clothlod" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/clothlod.scene.xml"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Cloth.IterationCount" equals="6" timeoutFrames="60"/> <!-- 천 시뮬레이션이 가까운 단계로 돈다 -->
 	<Expect watch="Cloth.LODGrade" equals="0"/>
 	<Expect watch="Cloth.LODSuspended" equals="0"/>

@@ -12,7 +12,7 @@
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogvolumetricshadow.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋 · 볼륨 구름 · froxel 기록 RenderHistoryConvergence) -->
 	<Expect watch="Render.FogVolumeState" is="Active"/>
 	<Screenshot file="fogshadow_on.ppm"/>
@@ -29,7 +29,7 @@
 	<ExpectImagesDiffer first="fogshadow_cut.ppm" second="fogshadow_cut_again.ppm" minDiffering="0" maxDiffering="0.01"/>
 
 	<LoadScene path="guid:a8e1d4c7b3f2469e8c0b5a7d1e3f6c92" timeoutFrames="600"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="fogshadow_off.ppm"/>
 	<ExpectImagesDiffer first="fogshadow_on.ppm" second="fogshadow_off.ppm" region="0.2,0.2,0.8,0.5" minDiffering="0.05"/>
 	<AdvanceSimulation frames="1"/>

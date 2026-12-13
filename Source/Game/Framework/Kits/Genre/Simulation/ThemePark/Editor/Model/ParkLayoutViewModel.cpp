@@ -87,7 +87,7 @@ namespace sw::editor
                     case ParkRideSortColumn::Capacity:
                         return left._capacity < right._capacity;
                     case ParkRideSortColumn::Time:
-                        return left._timeSeconds < right._timeSeconds;
+                        return left._time < right._time;
                     case ParkRideSortColumn::Price:
                         return left._price < right._price;
                     case ParkRideSortColumn::FileOrder:
@@ -202,7 +202,7 @@ namespace sw::editor
             if ( ride._bCoaster )
             {
                 ride._size                      = kStationSize;
-                ride._timeSeconds               = placement._loadTimeSeconds;
+                ride._time                      = placement._loadTime;
                 const CoasterLayoutDef* pLayout = catalog.find( placement._layoutID );
                 if ( pLayout != nullptr ) // `ParkLayout` 이 없는 레이아웃을 이미 거절했다
                 {
@@ -214,10 +214,10 @@ namespace sw::editor
             }
             else
             {
-                ride._size        = placement._size;
-                ride._entrance    = placement._ride._entrance;
-                ride._price       = placement._ride._price;
-                ride._timeSeconds = placement._ride._cycleTimeSeconds; // `_loadTimeSeconds` 는 코스터 칸이다 — 평지 놀이기구는 기본값 그대로다
+                ride._size     = placement._size;
+                ride._entrance = placement._ride._entrance;
+                ride._price    = placement._ride._price;
+                ride._time     = placement._ride._cycleTime; // `_loadTime` 는 코스터 칸이다 — 평지 놀이기구는 기본값 그대로다
             }
             ParkLayoutViewModelInternal::computeBounds( ride );
             const bool bSelectionPending = bHadSelection && _selectedRide.isSet() == false;

@@ -85,8 +85,8 @@
 					                                 _ammoItem="bullet"
 					                                 _ammoStrength="2"
 					                                 _damagePerPoint="10"
-					                                 _turnSeconds="0.5"
-					                                 _resultHoldSeconds="3"
+					                                 _turnDuration="0.5"
+					                                 _resultHold="3"
 					                                 _winReward="20" _flashlightSound="SurvivalHorrorFlashlight" _pickupSound="SurvivalHorrorPickup" _healSound="SurvivalHorrorHeal" _fightSound="SurvivalHorrorFight" _shotSound="SurvivalHorrorShot" _hurtSound="SurvivalHorrorHurt" _wonSound="SurvivalHorrorWon" _lostSound="SurvivalHorrorLost">
 						<_arrEventSound>
 							<entry key="SanityLost">SurvivalHorrorSanity</entry>

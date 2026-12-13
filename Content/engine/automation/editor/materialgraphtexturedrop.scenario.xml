@@ -15,7 +15,7 @@
 	<DevCommand line="asset.openScratch scratch/materials/texturedrop/rim_glow.matgraph.xml"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus materialgraph"/>
-	<WaitUntil watch="Editor.PanelOpen" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Editor.PanelOpen" equals="1" timeout="10"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/> <!-- 출력 로그와 같은 탭 묶음이라 앞으로 꺼내야 타일이 그려진다 -->
 	<EditorWaitStable/>

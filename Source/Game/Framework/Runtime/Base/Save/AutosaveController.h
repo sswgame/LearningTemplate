@@ -48,7 +48,7 @@ namespace sw
      * @struct AutosaveRules
      * @brief 자동 저장 정책의 수치입니다. 빠진 속성은 기본값을 씁니다.
      * @code
-     *     <Autosave intervalSeconds="300" minimumGapSeconds="30" slots="3" group="autosave" prefix="slot"
+     *     <Autosave interval="300" minimumGap="30" slots="3" group="autosave" prefix="slot"
      *               areaChange="true" checkpoint="true" beforeBoss="true" quit="true"/>
      * @endcode
      */
@@ -63,9 +63,9 @@ namespace sw
         PROPERTY( DefaultName )
         string _prefix{ "slot" }; ///< 슬롯 이름의 접두사. 슬롯은 `<그룹>/<접두사><번호>`, 기록은 그 뒤에 `.info` 다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _intervalSeconds{ Duration::fromSeconds( 300 ) }; ///< 간격 자동 저장(초, 플레이 시간). 0 이면 끈다
+        Duration _interval{ Duration::fromSeconds( 300 ) }; ///< 간격 자동 저장(초, 플레이 시간). 0 이면 끈다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _minimumGapSeconds{ Duration::fromSeconds( 30 ) }; ///< 두 자동 저장 사이의 최소 간격(초). 종료 · 직접 부른 것은 이 간격을 무시한다
+        Duration _minimumGap{ Duration::fromSeconds( 30 ) }; ///< 두 자동 저장 사이의 최소 간격(초). 종료 · 직접 부른 것은 이 간격을 무시한다
         PROPERTY( Name = "slots", Min = 1, Max = 64 )
         int32 _slotCount{ 3 }; ///< 순환해 쓰는 슬롯 수(1..64). 새 저장은 가장 새 슬롯을 건드리지 않는다
         PROPERTY( Name = "areaChange" )

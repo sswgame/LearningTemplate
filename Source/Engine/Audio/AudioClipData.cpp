@@ -169,7 +169,7 @@ namespace sw
     AudioClipCache::AudioClipCache()
         : _mapPathToEntry{}
         , _pFallbackDecoder{ nullptr }
-        , _streamMinSeconds{ kDefaultStreamMinSeconds }
+        , _streamMin{ kDefaultStreamMinSeconds }
         , _budgetBytes{ 0 }
         , _cachedBytes{ 0 }
         , _mutex{}
@@ -354,9 +354,9 @@ namespace sw
             if ( bRead )
             {
                 // 긴 소리는 풀지 않고 압축 바이트로 스트리밍한다(음수 기준이면 끈다). 짧거나 스트리밍할 수 없는 형식이면 바이트가 그대로 남아 아래에서 통째로 푼다.
-                if ( Duration::zero() <= _streamMinSeconds )
+                if ( Duration::zero() <= _streamMin )
                 {
-                    shared_ptr<const AudioStreamSource> pStream = AudioStreamSource::tryCreate( pathView, bytes, _streamMinSeconds );
+                    shared_ptr<const AudioStreamSource> pStream = AudioStreamSource::tryCreate( pathView, bytes, _streamMin );
                     if ( pStream != nullptr )
                     {
                         shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();

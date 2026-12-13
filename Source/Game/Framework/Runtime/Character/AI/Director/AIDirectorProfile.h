@@ -77,7 +77,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Decay per second" )
         float32 _decayPerSecond{ 0.1f };
         PROPERTY( Min = 0.0, Tooltip = "Decay starts this long after the last combat signal", Units = s )
-        Duration _decayDelaySeconds{ Duration::fromSeconds( 3 ) };
+        Duration _decayDelay{ Duration::fromSeconds( 3 ) };
     };
 } // namespace sw
 
@@ -93,13 +93,13 @@ namespace sw
         hashed_string   _to{};
         optional<int32> _toIndex{}; ///< 읽을 때 푼 `_to` 의 단계 번호(`resolveReferences` — 모르는 이름이면 읽기 실패)
         PROPERTY( Min = 0.0, Tooltip = "Time spent in the phase is at least this", Units = s )
-        Duration _minTimeSeconds{};
+        Duration _minTime{};
         PROPERTY( Min = 0.0, Tooltip = "Intensity is at least this; unset is no clause" )
         optional<float32> _intensityAbove{};
         PROPERTY( Min = 0.0, Tooltip = "Intensity is at most this; unset is no clause" )
         optional<float32> _intensityBelow{};
         PROPERTY( Min = 0.0, Tooltip = "This long has passed since the last combat", Units = s )
-        Duration _calmForSeconds{};
+        Duration _calmFor{};
     };
 } // namespace sw
 
@@ -167,9 +167,9 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Cost in a budget pool" )
         float32 _cost{ 1.0f };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _cooldownSeconds{};
+        Duration _cooldown{};
         PROPERTY( Min = 0.0, Tooltip = "Not before this long after the director starts", Units = s )
-        Duration _minTimeSeconds{};
+        Duration _minTime{};
         PROPERTY()
         float32 _minIntensity{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Unset is no upper bound" )
@@ -208,11 +208,11 @@ namespace sw
         PROPERTY( Name = "need", Tooltip = "Need signal a Budget pool reads (a signal of the intensity model)" )
         hashed_string _needSignal{};
         PROPERTY( Min = 0.01, Units = s )
-        Duration _intervalSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _interval{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _chance{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Least time between two picks from this pool", Units = s )
-        Duration _cooldownSeconds{};
+        Duration _cooldown{};
         PROPERTY( Min = 0.0 )
         float32 _perMinute{ 1.0f };
         PROPERTY( Min = 0.0 )
@@ -238,7 +238,7 @@ namespace sw
      * @code
      *     <AIDirector startPhase="BuildUp">
      *       <Calendar weathers="sunny,rain"/>                                         <!-- 조건 이름 검사(선택) -->
-     *       <Intensity max="1" decayPerSecond="0.08" decayDelaySeconds="4">
+     *       <Intensity max="1" decayPerSecond="0.08" decayDelay="4">
      *         <Signal id="damageTaken" kind="Impulse" scale="0.02" combat="true"/>
      *         <Signal id="enemiesNearby" kind="Rate" scale="0.01" max="0.06"/>
      *         <Signal id="lowResources" kind="Level" scale="0.3"/>
@@ -248,7 +248,7 @@ namespace sw
      *         <Exit to="Peak" intensityAbove="0.8" minTime="5"/><Exit to="Peak" minTime="90"/>
      *       </Phase>
      *       <Phase id="Peak" spawnScale="2"><Exit to="Relax" minTime="5"/></Phase>
-     *       <Phase id="Relax" spawnScale="0" rewardScale="2"><Exit to="BuildUp" intensityBelow="0.25" calmForSeconds="5" minTimeSeconds="15"/></Phase>
+     *       <Phase id="Relax" spawnScale="0" rewardScale="2"><Exit to="BuildUp" intensityBelow="0.25" calmFor="5" minTime="15"/></Phase>
      *       <Pool id="horde" kind="Encounter" trigger="PhaseEnter" phase="Peak">
      *         <Encounter id="swarm" weight="3" count="6"/><Encounter id="elite" weight="1" cooldown="120" minCycle="2"/>
      *       </Pool>

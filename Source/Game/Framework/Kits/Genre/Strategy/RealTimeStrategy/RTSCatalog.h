@@ -66,15 +66,15 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _sight{ 8.0f };
         PROPERTY( Min = 0.1, Units = s )
-        Duration _buildTimeSeconds{ Duration::fromSeconds( 15 ) };
+        Duration _buildTime{ Duration::fromSeconds( 15 ) };
         PROPERTY( Min = 0.0 )
         float32 _damage{ 0.0f };
         PROPERTY( Min = 0.0 )
         float32 _range{ 0.3f }; ///< 몸 가장자리 사이의 거리
         PROPERTY( Min = 0.05, Units = s )
-        Duration _cooldownSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _cooldown{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.1, Units = s )
-        Duration _gatherTimeSeconds{ Duration::fromSeconds( 2.8 ) };
+        Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
         PROPERTY( Min = 0 )
         int32 _minerals{ 50 };
         PROPERTY( Min = 0 )
@@ -126,9 +126,9 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _minimumDamage{}; ///< 방어가 높아도 최소한 이만큼은 피해가 들어간다
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _repathIntervalSeconds{}; ///< 움직이는 목표를 쫓을 때 경로를 다시 구하는 간격
+        Duration _repathInterval{}; ///< 움직이는 목표를 쫓을 때 경로를 다시 구하는 간격
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _visionIntervalSeconds{}; ///< 안개를 다시 칠하는 간격
+        Duration _visionInterval{}; ///< 안개를 다시 칠하는 간격
         PROPERTY( Required, Min = 0.0 )
         float32 _interactSlack{}; ///< 채취, 건설, 반납에서 닿았다고 보는 가장자리 거리
         PROPERTY( Required, Min = 0.0 )
@@ -136,7 +136,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _constructionStartRatio{}; ///< 건설을 시작한 건물이 처음 가지는 체력 비율
         PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _underAttackCooldownSeconds{}; ///< "공격받고 있다" 알림의 간격(플레이어마다 적용)
+        Duration _underAttackCooldown{}; ///< "공격받고 있다" 알림의 간격(플레이어마다 적용)
         PROPERTY( Required, Min = 0.0 )
         float32 _autoTargetLeashScale{}; ///< 자동으로 고른 목표가 시야의 이 배율보다 멀어지면 놓는다(명령한 목표는 끝까지 쫓는다)
         PROPERTY( Required, Min = 1 )

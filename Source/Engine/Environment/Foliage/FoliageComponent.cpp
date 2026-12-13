@@ -904,7 +904,7 @@ namespace sw
         }
         // 새로 벤 것이 있는 자리만 적는다 — 같은 자리를 거듭 베어도 목록이 자라지 않는다.
         if ( newlyCutCount > 0 )
-            _listCutArea.push_back( CutArea{ center - getWorldPosition(), radius, _regrowSeconds.toSecondsFloat32() } );
+            _listCutArea.push_back( CutArea{ center - getWorldPosition(), radius, _regrow.toSecondsFloat32() } );
         _cutInstanceCount += newlyCutCount;
         return newlyCutCount;
     }
@@ -938,7 +938,7 @@ namespace sw
 
     void FoliageComponent::updateRegrow( float32 deltaTime )
     {
-        if ( _regrowSeconds <= Duration::zero() || _listCutArea.empty() )
+        if ( _regrow <= Duration::zero() || _listCutArea.empty() )
             return;
         size_t keptCount = 0;
         for ( CutArea& area : _listCutArea )

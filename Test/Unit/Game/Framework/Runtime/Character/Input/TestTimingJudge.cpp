@@ -12,13 +12,13 @@ using namespace sw;
 SW_TEST_CASE( TimingJudgeTest, ExpiryAndEarliestFollowTheWidestSide )
 {
     TimingWindow lateWindow;
-    lateWindow._grade             = hashed_string( "Late" );
-    lateWindow._earlyWidthSeconds = Duration::fromMilliseconds( 10 );
-    lateWindow._lateWidthSeconds  = Duration::fromMilliseconds( 200 );
+    lateWindow._grade      = hashed_string( "Late" );
+    lateWindow._earlyWidth = Duration::fromMilliseconds( 10 );
+    lateWindow._lateWidth  = Duration::fromMilliseconds( 200 );
     TimingWindow earlyWindow;
-    earlyWindow._grade             = hashed_string( "Early" );
-    earlyWindow._earlyWidthSeconds = Duration::fromMilliseconds( 300 );
-    earlyWindow._lateWidthSeconds  = Duration::fromMilliseconds( 50 );
+    earlyWindow._grade      = hashed_string( "Early" );
+    earlyWindow._earlyWidth = Duration::fromMilliseconds( 300 );
+    earlyWindow._lateWidth  = Duration::fromMilliseconds( 50 );
 
     TimingJudge judge;
     judge.setWindows( { lateWindow, earlyWindow } ); // 합 210 ms · 350 ms 라 맨 뒤 창의 늦은 폭은 50 ms 뿐이다
@@ -37,13 +37,13 @@ SW_TEST_CASE( TimingJudgeTest, ExpiryAndEarliestFollowTheWidestSide )
 SW_TEST_CASE( TimingJudgeTest, EarliestWidthIsNotTheLastWindowEarlyWidth )
 {
     TimingWindow earlyWindow;
-    earlyWindow._grade             = hashed_string( "Early" );
-    earlyWindow._earlyWidthSeconds = Duration::fromMilliseconds( 300 );
-    earlyWindow._lateWidthSeconds  = Duration::fromMilliseconds( 10 );
+    earlyWindow._grade      = hashed_string( "Early" );
+    earlyWindow._earlyWidth = Duration::fromMilliseconds( 300 );
+    earlyWindow._lateWidth  = Duration::fromMilliseconds( 10 );
     TimingWindow lateWindow;
-    lateWindow._grade             = hashed_string( "Late" );
-    lateWindow._earlyWidthSeconds = Duration::fromMilliseconds( 50 );
-    lateWindow._lateWidthSeconds  = Duration::fromMilliseconds( 300 );
+    lateWindow._grade      = hashed_string( "Late" );
+    lateWindow._earlyWidth = Duration::fromMilliseconds( 50 );
+    lateWindow._lateWidth  = Duration::fromMilliseconds( 300 );
 
     TimingJudge judge;
     judge.setWindows( { earlyWindow, lateWindow } ); // 합 310 ms · 350 ms 라 맨 뒤 창의 이른 폭은 50 ms 뿐이다

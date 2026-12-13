@@ -36,7 +36,7 @@ namespace sw
         PROPERTY()
         bool _bSandbox{ false };
         PROPERTY( Min = 60, Units = s )
-        Duration _reportPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration _reportPoll{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         PROPERTY( Required )
         string _buyerBinding{};
         PROPERTY()
@@ -57,7 +57,7 @@ namespace sw
         PROPERTY( Name = "tokenUrl" )
         string _tokenURL{};
         PROPERTY( Min = 60, Units = s )
-        Duration _voidedPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration _voidedPoll{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         PROPERTY( Required )
         string _buyerBinding{};
         PROPERTY()
@@ -84,7 +84,7 @@ namespace sw
         PROPERTY()
         bool _bSandbox{ false };
         PROPERTY( Min = 60, Units = s )
-        Duration _historyPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration _historyPoll{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         PROPERTY( Required )
         string _buyerBinding{};
         PROPERTY()
@@ -207,7 +207,7 @@ namespace sw
                 outConfig._appID                = steam._appID;
                 outConfig._keySecretEnvironment = steam._keySecretEnvironment;
                 outConfig._bSandbox             = steam._bSandbox ? SW_TRUE : SW_FALSE;
-                outConfig._pollInterval         = steam._reportPollSeconds;
+                outConfig._pollInterval         = steam._reportPoll;
                 outConfig._baseURL              = steam._baseURL;
                 return readBuyerRule( steam._buyerBinding, steam._buyerLoginProvider, ReceiptBuyerBinding::LinkedLogin, outConfig );
             }
@@ -227,7 +227,7 @@ namespace sw
                 outConfig._signingKeySecretEnvironment = apple._signingKeySecretEnvironment;
                 outConfig._rootCertificateFile         = apple._rootCertificateFile;
                 outConfig._bSandbox                    = apple._bSandbox ? SW_TRUE : SW_FALSE;
-                outConfig._pollInterval                = apple._historyPollSeconds;
+                outConfig._pollInterval                = apple._historyPoll;
                 outConfig._baseURL                     = apple._baseURL;
                 return readBuyerRule( apple._buyerBinding, apple._buyerLoginProvider, ReceiptBuyerBinding::AccountToken, outConfig );
             }
@@ -242,7 +242,7 @@ namespace sw
                 outConfig._packageName               = google._packageName;
                 outConfig._serviceAccountEnvironment = google._serviceAccountEnvironment;
                 outConfig._tokenURL                  = google._tokenURL;
-                outConfig._pollInterval              = google._voidedPollSeconds;
+                outConfig._pollInterval              = google._voidedPoll;
                 outConfig._baseURL                   = google._baseURL;
                 return readBuyerRule( google._buyerBinding, google._buyerLoginProvider, ReceiptBuyerBinding::AccountToken, outConfig );
             }

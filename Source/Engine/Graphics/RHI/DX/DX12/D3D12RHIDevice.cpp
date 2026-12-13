@@ -1060,12 +1060,12 @@ namespace sw
 
         if ( createGlobalResources() == false )
             return false;
-        if ( deviceDesc._pipelineCacheSaveIntervalSeconds <= Duration::zero() )
+        if ( deviceDesc._pipelineCacheSaveInterval <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "D3D12.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveIntervalSeconds must be > 0 - the D3D12 backend does not start" );
+            SW_LOG_ERROR_ID( "D3D12.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveInterval must be > 0 - the D3D12 backend does not start" );
             return false;
         }
-        initializePipelineLibrary( *adapter.Get(), deviceDesc._pipelineCacheSaveIntervalSeconds );
+        initializePipelineLibrary( *adapter.Get(), deviceDesc._pipelineCacheSaveInterval );
 
         _frameStreamContext = sw::make_unique<D3D12RHICommandContext>( this, _commandList.Get(), &_frameStreamState );
 

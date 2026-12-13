@@ -11,10 +11,10 @@
 	<!-- 스위치가 바뀐 틱 뒤 플러시가 빙의를 옮긴다 -->
 	<WaitUntil watch="Pawn.Controller" target="Player" is="ShooterAutoPlay" timeoutFrames="10"/>
 	<!-- 5 초 안에 적을 겨눠 쏘고, 10 초 안에 적을 맞힌다. -->
-	<WaitUntil watch="AI.State" target="ShooterAutoPlay" is="Fire" timeoutSeconds="5"/>
-	<WaitUntil watch="Shooter.EnemyHitCount" atLeast="1" timeoutSeconds="10"/>
+	<WaitUntil watch="AI.State" target="ShooterAutoPlay" is="Fire" timeout="5"/>
+	<WaitUntil watch="Shooter.EnemyHitCount" atLeast="1" timeout="10"/>
 	<!-- 히트스캔은 쏜 프레임에 맞는다 — 맞음이 쏨에서 겨눔으로 돌아가기보다 먼저 올 수 있어, 다시 겨눌 때까지 기다린 뒤 이력을 본다. -->
-	<WaitUntil watch="AI.State" target="ShooterAutoPlay" is="Aim" timeoutSeconds="5"/>
+	<WaitUntil watch="AI.State" target="ShooterAutoPlay" is="Aim" timeout="5"/>
 	<ExpectVisited watch="AI.State" target="ShooterAutoPlay" sequence="Aim, Fire, Aim"/>
 	<Expect watch="AI.Blackboard" target="ShooterAutoPlay" key="TargetDistance" atMost="40"/>
 	<ExpectVisited watch="AI.MoveStatus" target="ShooterAutoPlay" is="Moving"/>

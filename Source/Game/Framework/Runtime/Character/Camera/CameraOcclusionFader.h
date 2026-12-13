@@ -34,7 +34,7 @@ namespace sw
 
     /**
      * @class CameraOcclusionFader
-     * @brief 가린 물체 목록을 받아 들어갈 때 흐리고 나올 때 되돌립니다. 둘 다 `fadeSeconds` 동안 곧게 간다(Cinemachine Deoccluder 의 Damping 자리).
+     * @brief 가린 물체 목록을 받아 들어갈 때 흐리고 나올 때 되돌립니다. 둘 다 `fade` 동안 곧게 간다(Cinemachine Deoccluder 의 Damping 자리).
      * @details 다 돌아온(불투명도 1) 물체는 한 걸음 더 남겼다가 뺀다 — 부르는 쪽이 마지막 값 1 을 메시에 쓸 기회를 받는다.
      *          목록은 쥐고 다시 쓰므로 가린 물체 수가 늘 때만 할당한다.
      */

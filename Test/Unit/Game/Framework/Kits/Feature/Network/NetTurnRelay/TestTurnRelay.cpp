@@ -728,10 +728,10 @@ namespace
             , _policy{}
         {
             TurnRelayDesc config;
-            config._seatCount            = 2;
-            config._maxRoomCount         = 1;
-            config._finishedRoomSeconds  = Duration::fromSeconds( 10 );
-            config._abandonedRoomSeconds = Duration::fromSeconds( 20 );
+            config._seatCount     = 2;
+            config._maxRoomCount  = 1;
+            config._finishedRoom  = Duration::fromSeconds( 10 );
+            config._abandonedRoom = Duration::fromSeconds( 20 );
             SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config, &_policy, kTokenSeed ) );
         }
 

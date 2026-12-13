@@ -302,7 +302,7 @@ namespace
             OnlineServiceHostDesc settings;
             settings._transportSettings._ioThreadCount           = 0;
             settings._transportSettings._maxConnectionsPerRemote = 64; // 루프백 전송은 세지 않는다 — 필수 칸만 채운다(셈은 TestStreamTransport)
-            settings._transportSettings._handshakeTimeoutSeconds = Duration::fromSeconds( 5 );
+            settings._transportSettings._handshakeTimeout        = Duration::fromSeconds( 5 );
             settings._listenAddress                              = NetAddress::makeLoopback( 0 );
             settings._requestBurstPerRemote                      = 1000000; // 테스트 클라이언트는 모두 127.0.0.1 — 도배 제한 테스트만 낮춘다
             settings._requestBurstPerAccount                     = 1000000;

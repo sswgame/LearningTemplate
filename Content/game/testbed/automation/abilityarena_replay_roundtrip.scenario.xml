@@ -11,14 +11,14 @@
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Object.Exists" target="ArenaGruntAI[1]" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="AI" timeoutFrames="30"/>
-	<WaitUntil watch="Arena.PlayerShotCount" atLeast="1" timeoutSeconds="15"/> <!-- 나는 탄 · 짐이 첫 키에 든다 -->
+	<WaitUntil watch="Arena.PlayerShotCount" atLeast="1" timeout="15"/> <!-- 나는 탄 · 짐이 첫 키에 든다 -->
 	<DevCommand line="debug.target ArenaPlayer"/>
 	<DevCommand line="ability.activate GA_Dash"/> <!-- 대시 도중(지연 작업 · 대시 이펙트 · 막기 태그)이 첫 키에 든다 -->
 	<ExpectLog id="DevCommand.Reply" contains="activated GA_Dash" count="1"/>
 	<DevCommand line="debug.target clear"/>
 	<WaitUntil watch="Ability.HasTag" target="ArenaPlayer" key="State.Dashing" equals="1" timeoutFrames="2"/>
 	<ReplayStartRecording keyIntervalTicks="60"/>
-	<WaitUntil watch="Arena.KillCount" atLeast="2" timeoutSeconds="40"/> <!-- 쓰러짐 · 시체 시간 · 정리가 기록에 든다 -->
+	<WaitUntil watch="Arena.KillCount" atLeast="2" timeout="40"/> <!-- 쓰러짐 · 시체 시간 · 정리가 기록에 든다 -->
 	<ReplayStopRecording file="roundtrip.swreplay"/>
 	<Expect watch="Replay.Recording" equals="0"/>
 	<ReplayStartPlayback file="roundtrip.swreplay"/>

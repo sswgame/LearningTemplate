@@ -14,7 +14,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus behavior_tree"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.PanelOpen" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Editor.PanelOpen" equals="1" timeout="10"/>
 	<DevCommand line="asset.openScratch scratch/saveroundtripbehaviortree/guard.bt.xml"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.saveDocument behavior_tree"/>

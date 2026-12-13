@@ -14,7 +14,7 @@
 	<Launch variable="gv_psoVariantDelayFrames" value="120"/>
 	<WaitUntil watch="Render.PSOBaseFallbackBatchesTotal" atLeast="1" timeoutFrames="300"/>
 	<WaitUntil watch="Render.PSOBaseFallbackBatches" equals="0" timeoutFrames="600"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Render.PSOBaseFallbackBatches" equals="0"/>
 	<DevCommand line="camera.cut"/> <!-- 대신 그린 프레임의 TAA · 노출 기록을 버린다 -->
 	<Screenshot file="psofallback_end.ppm"/>

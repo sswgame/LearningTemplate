@@ -29,7 +29,7 @@ namespace
         <Enemy id="dummy" name="Dummy" hp="30" intents="Damage:5"/></CardBattleCatalog>)";
 
     /** @brief 디렉터 원소입니다(전투 설정은 `table.scene.xml` 과 같은 값). */
-    constexpr const utf8* kCardDirectorXML = R"(<CardBattleGameModeComponent _deckID="starter" _enemyID="dummy" _resultHoldSeconds="0.5" _winReward="30"
+    constexpr const utf8* kCardDirectorXML = R"(<CardBattleGameModeComponent _deckID="starter" _enemyID="dummy" _resultHold="0.5" _winReward="30"
         _playSound="CardBattlePlay" _hitSound="CardBattleHit" _blockSound="CardBattleBlock" _endTurnSound="CardBattleEndTurn" _hurtSound="CardBattleHurt" _refusedSound="CardBattleRefused"
         _wonSound="CardBattleWon" _lostSound="CardBattleLost">
         <_battleSettings _playerHP="50" _energyPerTurn="3" _drawPerTurn="5" _handLimit="10" /></CardBattleGameModeComponent>)";
@@ -137,7 +137,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
 {
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
     set( "_bAutoPlay", "true" );
-    set( "_autoPlayIntervalSeconds", "0.1" );
+    set( "_autoPlayInterval", "0.1" );
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->playCard( 0 ) ); // 사람이 하지 않는다
@@ -159,13 +159,13 @@ SW_TEST_CASE( CardBattleGameModeTest, NegativeEffectAmountIsRefused )
     CardBattleCatalog negativeCard;
     SW_EXPECT_FALSE( negativeCard.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
         <Card id="leech" name="Leech" cost="0" effects="Block:-5"/></CardBattleCatalog>)",
-                                                         "NegativeEffectAmountIsRefused" ) );
+                                                        "NegativeEffectAmountIsRefused" ) );
     SW_EXPECT_FALSE( negativeCard.findIndex( hashed_string( "strike" ) ).has_value() ); // 틀린 원소가 있으면 카탈로그는 비어 있다
 
     CardBattleCatalog negativeIntent;
     SW_EXPECT_FALSE( negativeIntent.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
         <Enemy id="medic" name="Medic" hp="30" intents="Damage:-3"/></CardBattleCatalog>)",
-                                                           "NegativeEffectAmountIsRefused" ) );
+                                                          "NegativeEffectAmountIsRefused" ) );
 
     CardBattleCatalog zeroAmount; // 경계: 0 은 받는다
     SW_EXPECT_TRUE( zeroAmount.loadFromDetachedText( R"(<CardBattleCatalog><Card id="wait" name="Wait" cost="0" effects="Block:0"/></CardBattleCatalog>)", "NegativeEffectAmountIsRefused" ) );

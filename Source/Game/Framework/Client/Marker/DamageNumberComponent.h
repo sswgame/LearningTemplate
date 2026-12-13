@@ -64,8 +64,8 @@ namespace sw
         /** @brief 지금 흐림 정도입니다. 1 에서 0 으로 줄어듭니다. */
         float32 getAlpha() const { return _alpha; }
         /** @brief 사라지기까지의 시간입니다. 0 이면 지우지 않고 그대로 두며, 씬에 놓은 견본 숫자가 그렇습니다. */
-        void     setLifeTime( Duration lifeTime ) { _lifeTimeSeconds = lifeTime < Duration::zero() ? Duration::zero() : lifeTime; }
-        Duration getLifeTime() const { return _lifeTimeSeconds; }
+        void     setLifeTime( Duration lifeTime ) { _lifeTime = lifeTime < Duration::zero() ? Duration::zero() : lifeTime; }
+        Duration getLifeTime() const { return _lifeTime; }
         /** @brief 위로 떠오르는 빠르기(m/s)입니다. 수명이 0 이면 움직이지 않습니다. */
         void    setFloatSpeed( float32 floatSpeed ) { _floatSpeed = floatSpeed; }
         float32 getFloatSpeed() const { return _floatSpeed; }
@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Category = "Damage", DisplayName = "Damage Value", Tooltip = "Number to show" )
         int32 _damageValue{ 0 };
         PROPERTY( Category = "Animation", DisplayName = "Life Time", Tooltip = "Seconds until the number fades out and the object is destroyed; 0 keeps it", Min = 0.0, Units = s )
-        Duration _lifeTimeSeconds{ Duration::fromMilliseconds( 900 ) };
+        Duration _lifeTime{ Duration::fromMilliseconds( 900 ) };
         PROPERTY( Category = "Animation", DisplayName = "Current Life", Tooltip = "Seconds since the number appeared", ReadOnly, Units = s )
         float32 _currentLife{ 0.0f };
         PROPERTY( Category = "Animation", DisplayName = "Float Speed", Tooltip = "Upward speed in world units per second", Units = "m/s" )

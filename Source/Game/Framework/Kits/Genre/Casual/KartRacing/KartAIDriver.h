@@ -47,9 +47,9 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _brakeThrottle{ 0.0f }; ///< 급한 곡선에서 밟는 페달(0..1)
         PROPERTY( Min = 0.0, Units = s )
-        Duration _itemUseDelaySeconds{}; ///< 아이템을 받고 이 시간(초) 동안은 들고 있는다
+        Duration _itemUseDelay{}; ///< 아이템을 받고 이 시간(초) 동안은 들고 있는다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _itemMaxHoldSeconds{}; ///< 이 시간(초)보다 오래 들고 있지 않는다
+        Duration _itemMaxHold{}; ///< 이 시간(초)보다 오래 들고 있지 않는다
         PROPERTY( Min = 0.0, Units = m )
         float32 _shellRange{ 0.0f }; ///< 앞 차가 이 거리(m) 안에 있으면 껍질을 쏜다
         PROPERTY( Min = 0.0, Units = m )
@@ -60,7 +60,7 @@ namespace sw
         {
             const bool bLook  = _lookAheadBase > 0.0f && _lookAheadPerSpeed > 0.0f && _steerGain > 0.0f && _cornerAngle > 0.0f && _cornerLookAhead > 0.0f;
             const bool bDrift = _driftStartAngle > 0.0f && _driftEndAngle > 0.0f && _brakeAngle > 0.0f;
-            return bLook && bDrift && _itemMaxHoldSeconds > Duration::zero() && _shellRange > 0.0f && _bananaRange > 0.0f;
+            return bLook && bDrift && _itemMaxHold > Duration::zero() && _shellRange > 0.0f && _bananaRange > 0.0f;
         }
     };
 } // namespace sw

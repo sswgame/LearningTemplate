@@ -11,15 +11,15 @@
 <Scenario name="game.testbed.velmora_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
-	<ActionAxis name="Move" x="1" holdSeconds="5.0833"/>
-	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeoutSeconds="6"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" x="1" holdTime="5.0833"/>
+	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeout="6"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.Region" is="cinderhold"/>
 	<Expect watch="Velmora.Phase" is="Hall"/>
 	<ReplayStartRecording keyIntervalTicks="30"/>
-	<ActionAxis name="Move" x="1" holdSeconds="0.1"/> <!-- 기록 중의 이동 명령(모험 아바타) -->
-	<WaitUntil watch="Adventure.PlayerX" near="31.1" tolerance="0.05" timeoutSeconds="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/> <!-- 기록 중의 이동 명령(모험 아바타) -->
+	<WaitUntil watch="Adventure.PlayerX" near="31.1" tolerance="0.05" timeout="1"/>
 	<Action name="Velmora.Attack"/> <!-- 기록 중의 공격 명령(벨모라 전투 뷰) -->
-	<WaitUntil watch="Velmora.AttackReady" equals="1" timeoutSeconds="1"/> <!-- 공격 쿨다운이 끝났다 -->
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Velmora.Phase" is="BossWait" timeoutFrames="60"/>
 	<WaitUntil watch="Velmora.Phase" is="Boss" timeoutFrames="120"/> <!-- 보스 대기가 지나 보스가 섰다 -->

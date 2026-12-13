@@ -10,7 +10,7 @@
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="matparam_before.ppm"/>
 	<DevCommand line="matparam game/testbed/materials/matparams/world.matparams.xml WorldTint 0.1 0.2 0.9 1"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->

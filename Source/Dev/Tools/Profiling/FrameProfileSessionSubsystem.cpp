@@ -251,7 +251,7 @@ namespace sw
             return kEngineFrameRunning;
         if ( _bActive == SW_FALSE )
         {
-            // 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오(`<Load durationSeconds>`)가 씬 플레이를 시작한 프레임에 넣은 목표는 그 프레임 끝에 연다.
+            // 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오(`<Load duration>`)가 씬 플레이를 시작한 프레임에 넣은 목표는 그 프레임 끝에 연다.
             if ( gv_profileFrames > 0 || gv_profileSeconds > 0 )
                 begin();
             return kEngineFrameRunning;

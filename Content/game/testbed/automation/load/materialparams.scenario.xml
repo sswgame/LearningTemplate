@@ -15,7 +15,7 @@
 	<Launch variable="gv_stressTestTransparent" value="0"/>
 	<Launch variable="gv_stressTestAnimate" value="0"/>
 	<Launch variable="gv_stressTestMaterialChurn" value="32"/>
-	<Load durationSeconds="15"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Load duration="15"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ObjectCount" atLeast="512"/>
 </Scenario>

@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         int32 _comboBonusCap{ 0 };
         PROPERTY( Required, Units = s )
-        Duration _globalOffsetSeconds{}; ///< 전역 오프셋(초)이다. 기기와 음향 지연을 보정하며, 노트의 판정 시각은 채보 시각에 이 값을 더한 것이다
+        Duration _globalOffset{}; ///< 전역 오프셋(초)이다. 기기와 음향 지연을 보정하며, 노트의 판정 시각은 채보 시각에 이 값을 더한 것이다
         PROPERTY( Required )
         RhythmScrollMode _scrollMode{ RhythmScrollMode::ConstantSpeed };
     };
@@ -185,8 +185,8 @@ namespace sw
             int32         _holdingNote{ constant::invalid_index::kInt32 };
         };
 
-        float32                  computeTargetTime( const RhythmNote& note ) const { return note._time + _settings._globalOffsetSeconds.toSecondsFloat32(); }
-        float32                  computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + _settings._globalOffsetSeconds.toSecondsFloat32(); }
+        float32                  computeTargetTime( const RhythmNote& note ) const { return note._time + _settings._globalOffset.toSecondsFloat32(); }
+        float32                  computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + _settings._globalOffset.toSecondsFloat32(); }
         void                     pressInternal( int32 lane, float32 time );
         void                     applyJudgment( int32 noteIndex, const TimingWindow* pWindow, float32 offset, bool bTail );
         const RhythmJudgeWindow* findWindow( const hashed_string& grade ) const;

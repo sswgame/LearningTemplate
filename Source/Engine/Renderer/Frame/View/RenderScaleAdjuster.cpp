@@ -108,7 +108,7 @@ namespace sw
         const RenderScaleThermalLimit* pLimit      = findThermalLimit();
         const float32                  budgetRatio = pLimit != nullptr ? pLimit->_budgetRatio : 1.0f;
         const float32                  frameMs     = sample._gpuMs;
-        const float32                  budgetMs    = budgetRatio * static_cast<float32>( _config._budgetMs.toNanoseconds() ) / static_cast<float32>( constant::time::kNanosecondsPerMillisecond ); // GPU 표본이 ms 실수라 예산도 같은 단위로 견준다
+        const float32                  budgetMs    = budgetRatio * static_cast<float32>( _config._budget.toNanoseconds() ) / static_cast<float32>( constant::time::kNanosecondsPerMillisecond ); // GPU 표본이 ms 실수라 예산도 같은 단위로 견준다
         const bool                     bOver       = frameMs > budgetMs * _config._overRatio;
         const bool                     bUnder      = frameMs < budgetMs * _config._headroomRatio;
         _overCount                                 = bOver ? _overCount + 1 : 0;

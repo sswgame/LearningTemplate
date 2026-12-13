@@ -79,7 +79,7 @@
     },
     "_scenarioRun": {
         "_stallFrames": 600,
-        "_stallWallSeconds": 60,
+        "_stallWall": 60,
         "_repeatedFailureLimit": 3,
         "_mapConditionThreshold": {
             "RenderTemporalAccumulation": 16,

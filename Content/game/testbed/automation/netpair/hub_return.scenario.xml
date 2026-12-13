@@ -8,7 +8,7 @@
 <Scenario name="game.testbed.netpair.hub_return" fixedDelta="0.0166667" realTime="true" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Expect watch="Hub.NetRole" is="Alone"/>
 	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_netpair hub_netpair_pw_1 hub_server {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutSeconds="30"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
 	<Expect watch="Hub.Level" equals="2"/>
 	<Expect watch="Hub.Experience" equals="135"/>
 	<Expect watch="Hub.Coins" equals="10"/>

@@ -11,7 +11,7 @@
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<Launch variable="gv_environmentAnimate" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="transparentpreserve.ppm"/>
 	<ExpectImage file="transparentpreserve.ppm" golden="transparentpreserve"/>
 	<Pass/>

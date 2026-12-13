@@ -119,9 +119,9 @@ namespace sw
         if ( completion._method == ChatMethod::Send::kID || completion._method == ChatMethod::Whisper::kID )
         {
             ChatSendReply reply;
-            reply._message      = std::move( completion._message );
-            reply._retryAfterMs = completion._retryAfter;
-            reply._result       = result._result;
+            reply._message    = std::move( completion._message );
+            reply._retryAfter = completion._retryAfter;
+            reply._result     = result._result;
             (void)finishCall( callID, result, reply );
             return;
         }
@@ -135,8 +135,8 @@ namespace sw
             return;
         }
         ChatResultReply reply; // Join · Leave · Report
-        reply._retryAfterMs = completion._retryAfter;
-        reply._result       = result._result;
+        reply._retryAfter = completion._retryAfter;
+        reply._result     = result._result;
         (void)finishCall( callID, result, reply );
     }
 

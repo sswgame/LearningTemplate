@@ -139,9 +139,9 @@ namespace sw
         PROPERTY( Category = "Park", DisplayName = "Walk Clearance", Tooltip = "Guests keep this far from blockers and ride lots (half the path width)", Min = 0.0, Units = m )
         float32 _walkClearance{ 1.2f };
         PROPERTY( Category = "Build", DisplayName = "Auto Build Interval", Tooltip = "Time between automatic builds when auto play is on", Min = 1.0, Units = s )
-        Duration _autoBuildIntervalSeconds{ Duration::fromSeconds( 20 ) };
+        Duration _autoBuildInterval{ Duration::fromSeconds( 20 ) };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Time between status log lines", Min = 0.1, Units = s )
-        Duration _statusLogIntervalSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _statusLogInterval{ Duration::fromSeconds( 10 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )

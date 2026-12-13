@@ -12,11 +12,11 @@
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<SkipUnless watch="RHI.MaterialTessellation" reason="this backend declares no material tessellation - displaced materials are not drawn (FramePSOManager.DisplacementUnsupported)"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="displacement_off.ppm"/>
 	<LoadScene path="guid:5a6fb4ee62d919294b65969606272a2d" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="displacement_on.ppm"/>
 	<ExpectLog id="FramePSOManager.DisplacementUnsupported" count="0"/>

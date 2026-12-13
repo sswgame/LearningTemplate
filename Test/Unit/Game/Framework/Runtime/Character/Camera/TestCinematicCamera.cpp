@@ -26,7 +26,7 @@ namespace
             signal._kind          = kind;
             signal._item._binding = 1;
             signal._target        = target;
-            signal._blendSeconds  = blendSeconds;
+            signal._blend         = blendSeconds;
             return signal;
         }
     };

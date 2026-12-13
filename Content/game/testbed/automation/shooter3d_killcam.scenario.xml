@@ -10,7 +10,7 @@
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<DevCommand line="camera.preset killcam"/>
 	<!-- 프리셋 블렌드가 끝나고 렌더(피사계 심도 · TAA · 노출)가 자리 잡을 때까지 -->
-	<WaitUntil watch="CameraManager.Blending" target="PlayerCamera" equals="0" timeoutSeconds="3"/>
+	<WaitUntil watch="CameraManager.Blending" target="PlayerCamera" equals="0" timeout="3"/>
 	<Screenshot file="killcam.ppm"/>
 	<ExpectImage file="killcam.ppm" golden="killcam" region="0,0,1,1"/>
 	<Pass/>

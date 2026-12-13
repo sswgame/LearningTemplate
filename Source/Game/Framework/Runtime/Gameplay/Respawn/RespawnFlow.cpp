@@ -71,7 +71,7 @@ namespace sw
             return false;
         _deathPosition = position;
         _deathYaw      = yaw;
-        _delay.start( _rules._delaySeconds );
+        _delay.start( _rules._delay );
         _choice.clear();
         _cursor      = 0;
         _choiceEntry = constant::invalid_index::kInt32;
@@ -92,7 +92,7 @@ namespace sw
         }
         if ( _phase == RespawnPhase::Selection )
         {
-            const float32 timeout = _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._choiceTimeoutSeconds.toSecondsFloat32();
+            const float32 timeout = _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._choiceTimeout.toSecondsFloat32();
             if ( timeout <= 0.0f )
                 return nullopt;
             (void)_choice.update( frameTime );
@@ -123,7 +123,7 @@ namespace sw
             if ( entry._kind == RespawnPolicyKind::PlayerChoice )
             {
                 _choiceEntry = index;
-                _choice.start( entry._choiceTimeoutSeconds );
+                _choice.start( entry._choiceTimeout );
                 _phase = RespawnPhase::Selection;
                 return;
             }
@@ -315,8 +315,8 @@ namespace sw
         if ( context._pHealth != nullptr )
         {
             context._pHealth->respawn();
-            if ( _rules._invulnerableTimeSeconds > Duration::zero() )
-                context._pHealth->setInvulnerable( _rules._invulnerableTimeSeconds );
+            if ( _rules._invulnerableTime > Duration::zero() )
+                context._pHealth->setInvulnerable( _rules._invulnerableTime );
         }
         _delay.clear();
         _choice.clear();

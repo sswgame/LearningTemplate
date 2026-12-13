@@ -10,15 +10,15 @@
 <Scenario name="game.testbed.online_people" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Social,Game_Server_Trade,Game_Client_Social">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutSeconds="20"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutSeconds="20"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
 	<!-- ① -->
 	<DevCommand line="hub.online.friend request nobody_here"/>
-	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeout="10"/>
 	<!-- ② -->
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
-	<WaitUntil watch="Hub.PeopleRefusedCount" equals="2" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="2" timeout="10"/>
 	<Expect watch="Hub.TradeSettledCount" equals="0"/>
 	<!-- ③ 첫 패드 입력은 기본 포커스(Refresh), 오른쪽이 Close -->
 	<DevCommand line="social.friendlist common/ui/online/friendlist.ui.xml"/>

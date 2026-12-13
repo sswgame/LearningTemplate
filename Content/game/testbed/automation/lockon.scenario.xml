@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.lockon" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/guarddemo.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<DevCommand line="guard.lock Guard"/> <!-- 아직 보이는 대상이 없다 -->
 	<Expect watch="Object.Property" target="Guard" key="GuardDemoComponent._lockedTarget" is=""/>
@@ -36,7 +36,7 @@
 	<DevCommand line="object.place TargetLeft 5.5 0 7.5"/>
 	<AdvanceSimulation frames="10"/> <!-- 유예 0.5 초(30 프레임) 안 -->
 	<Expect watch="Object.Property" target="Guard" key="GuardDemoComponent._lockedTarget" is="TargetLeft"/>
-	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._lockedTarget" is="" timeoutSeconds="1"/>
+	<WaitUntil watch="Object.Property" target="Guard" key="GuardDemoComponent._lockedTarget" is="" timeout="1"/>
 	<DevCommand line="object.place TargetLeft -60 0 0"/>
 
 	<!-- ④ 놓기 -->

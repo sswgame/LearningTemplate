@@ -2,6 +2,8 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Input/IInputDevice.h"
+#include "Engine/Input/Map/ActionBinding.h"
 #include "Engine/Input/Map/InputTriggerRules.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -9,8 +11,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/Map/ActionBinding.h"
 
 using namespace sw;
 using sw::test::InputTestUtil;
@@ -24,8 +24,8 @@ namespace
         static ActionBinding makeBinding( ActionTrigger trigger, float32 triggerTime = 0.0f )
         {
             ActionBinding binding{};
-            binding._trigger        = trigger;
-            binding._triggerSeconds = Duration::fromSeconds( triggerTime );
+            binding._trigger     = trigger;
+            binding._triggerTime = Duration::fromSeconds( triggerTime );
             return binding;
         }
 
@@ -93,7 +93,7 @@ SW_TEST_CASE( InputTriggerRulesTest, HoldThresholdUsesBindingTimeFirst )
     const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::HoldThreshold, 0.5f );
     SW_EXPECT_NEAR( 0.5f, rules.getEffectiveTriggerTime( binding ), 0.0001f );
-    SW_EXPECT_NEAR( rules.getSettings()._holdThresholdSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::HoldThreshold ) ), 0.0001f );
+    SW_EXPECT_NEAR( rules.getSettings()._holdThreshold.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::HoldThreshold ) ), 0.0001f );
 
     InputBindingState state{};
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.4f ) );
@@ -145,12 +145,12 @@ SW_TEST_CASE( InputTriggerRulesTest, PulseFiresOncePerInterval )
 /** @brief [InputTriggerRulesTest] Repeat 는 누를 때 한 번, 지연 뒤 간격마다 한 번이다 */
 SW_TEST_CASE( InputTriggerRulesTest, RepeatFiresOnPressThenAfterDelay )
 {
-    InputSettings settings          = InputTestUtil::makeSettings();
-    settings._navRepeatDelaySeconds = Duration::fromSeconds( 0.2 );
-    settings._navRepeatRateSeconds  = Duration::fromSeconds( 0.1 );
+    InputSettings settings   = InputTestUtil::makeSettings();
+    settings._navRepeatDelay = Duration::fromSeconds( 0.2 );
+    settings._navRepeatRate  = Duration::fromSeconds( 0.1 );
     const InputTriggerRules rules{ settings };
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::Repeat );
-    InputBindingState   state{};
+    InputBindingState       state{};
     SW_EXPECT_TRUE( Util::step( rules, binding, state, true, 0.05f ) );  // 누름
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.05f ) ); // 0.10
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.05f ) ); // 0.15
@@ -266,8 +266,8 @@ SW_TEST_CASE( InputTriggerRulesTest, TriggersWithoutTimeReportZero )
     const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     SW_EXPECT_NEAR( 0.0f, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pressed, 1.0f ) ), 0.0001f );
     SW_EXPECT_NEAR( 0.0f, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Click, 1.0f ) ), 0.0001f );
-    SW_EXPECT_NEAR( rules.getSettings()._tapMaxSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Tap ) ), 0.0001f );
-    SW_EXPECT_NEAR( rules.getSettings()._pulseIntervalSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pulse ) ), 0.0001f );
+    SW_EXPECT_NEAR( rules.getSettings()._tapMax.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Tap ) ), 0.0001f );
+    SW_EXPECT_NEAR( rules.getSettings()._pulseInterval.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pulse ) ), 0.0001f );
 }
 
 /**

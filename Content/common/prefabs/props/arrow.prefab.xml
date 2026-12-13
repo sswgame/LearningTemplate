@@ -25,7 +25,7 @@
 			                           _animationSetPath="guid:b7578d41c1e7979c7454ca14437b0b2f"
 			                           _initialState="Arrow_Hidden"
 			                           _playRate="1"
-			                           _blendSeconds="0.1"
+			                           _blend="0.1"
 			                           _syncGroup=""
 			                           _syncWeight="1"
 			                           _bExtractRootMotion="false"

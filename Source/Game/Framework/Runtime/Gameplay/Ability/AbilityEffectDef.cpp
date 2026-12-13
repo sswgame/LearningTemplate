@@ -38,7 +38,7 @@ namespace sw
     {
         if ( _pDef == nullptr || _pDef->_durationPolicy != EffectDurationPolicy::HasDuration )
             return Duration::zero();
-        return Duration::fromSeconds( MathUtil::max( 0.0f, _pDef->_durationSeconds.compute( _level ) ) ); // 레벨 직선은 float 초다(GAS DurationMagnitude)
+        return Duration::fromSeconds( MathUtil::max( 0.0f, _pDef->_duration.compute( _level ) ) ); // 레벨 직선은 float 초다(GAS DurationMagnitude)
     }
 
     optional<float32> AbilityEffectSpec::getSetByCallerMagnitude( const hashed_string& name ) const

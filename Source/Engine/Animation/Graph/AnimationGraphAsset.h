@@ -65,8 +65,8 @@ namespace sw
         hashed_string       _maskName{};        ///< 비었으면 모든 본이다.
         hashed_string       _weightParameter{}; ///< 비었으면 `_weight` 를 그대로 쓴다.
         float32             _weight{ 1.0f };
-        Duration            _halfLifeSeconds{}; ///< XML "halfLifeSeconds"(선택, 0 이상). 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기다. 0 이면 즉시 새 포즈다
-        optional<int32>     _maxLODGrade{};     ///< XML "max_lod"(선택). 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다)
+        Duration            _halfLife{};    ///< XML "halfLife"(선택, 0 이상). 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기다. 0 이면 즉시 새 포즈다
+        optional<int32>     _maxLODGrade{}; ///< XML "max_lod"(선택). 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다)
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
         LoopMode            _loopMode{ LoopMode::Loop };
     };
@@ -226,12 +226,12 @@ namespace sw
     /** @brief 애니메이션 그래프 링크(상태 전이)입니다. */
     struct SW_API AnimationGraphLink
     {
-        uint32             _id{ 0 };        /**< 그래프 안에서 유일한 링크 id 입니다. 1 이상이어야 합니다. */
-        uint32             _fromNode{ 0 };  /**< 출발 노드 id 입니다. */
-        uint32             _toNode{ 0 };    /**< 도착 노드 id 입니다. */
-        optional<Duration> _blendSeconds{}; /**< 크로스페이드 길이(XML "blendSeconds", 선택)입니다. 비면 플레이어 기본값입니다. */
-        /** @brief inertialization 반감기(XML "halfLifeSeconds")입니다. "blend_mode" 가 "inertialization" 이면 반드시 0 보다 큰 값을 적어야 합니다(없으면 로드 오류). */
-        Duration               _halfLifeSeconds{};
+        uint32             _id{ 0 };       /**< 그래프 안에서 유일한 링크 id 입니다. 1 이상이어야 합니다. */
+        uint32             _fromNode{ 0 }; /**< 출발 노드 id 입니다. */
+        uint32             _toNode{ 0 };   /**< 도착 노드 id 입니다. */
+        optional<Duration> _blend{};       /**< 크로스페이드 길이(XML "blend", 선택)입니다. 비면 플레이어 기본값입니다. */
+        /** @brief inertialization 반감기(XML "halfLife")입니다. "blend_mode" 가 "inertialization" 이면 반드시 0 보다 큰 값을 적어야 합니다(없으면 로드 오류). */
+        Duration               _halfLife{};
         hashed_string          _parameter;         /**< 조건 파라미터 이름(XML "condition" · "trigger" 의 "param")입니다. */
         float32                _threshold{ 0.0f }; /**< 조건 비교값(XML "condition"."value")입니다. */
         AnimationConditionKind _condition{ AnimationConditionKind::None };

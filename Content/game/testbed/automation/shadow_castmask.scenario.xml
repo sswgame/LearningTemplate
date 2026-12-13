@@ -14,11 +14,11 @@
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<Launch variable="gv_shadowMapResolution" value="2048"/>
 	<Launch variable="gv_shadowFilter" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="castmask_off.ppm"/>
 	<LoadScene path="guid:409e9285ca164d6f90ee8a553ef29b88" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="castmask_on.ppm"/>
 	<ExpectImagesDiffer first="castmask_off.ppm" second="castmask_on.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.01"/>

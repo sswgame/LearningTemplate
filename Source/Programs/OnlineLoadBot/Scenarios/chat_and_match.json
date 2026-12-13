@@ -12,12 +12,12 @@
         { "_action": "social_presence", "_status": "online", "_activity": "lobby" },
         { "_action": "repeat", "_count": 10, "_listStep": [
             { "_action": "chat_send", "_channel": "world.load", "_text": "hello from {bot} #{seq}" },
-            { "_action": "wait", "_minMs": 2000, "_maxMs": 6000 }
+            { "_action": "wait", "_minWait": 2000, "_maxWait": 6000 }
         ] },
         { "_action": "leaderboard_top", "_board": "kills", "_count": 20 },
         { "_action": "matchmaking_queue", "_mode": "duo" },
-        { "_action": "wait_match", "_timeoutMs": 90000 },
-        { "_action": "wait", "_minMs": 5000, "_maxMs": 15000 },
+        { "_action": "wait_match", "_timeout": 90000 },
+        { "_action": "wait", "_minWait": 5000, "_maxWait": 15000 },
         { "_action": "logout" }
     ]
 }

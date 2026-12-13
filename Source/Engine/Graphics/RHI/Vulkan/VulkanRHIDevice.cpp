@@ -382,12 +382,12 @@ namespace sw
             return false;
         }
         _uploadStagingIdleFrames = deviceDesc._uploadStagingIdleFrames;
-        if ( deviceDesc._pipelineCacheSaveIntervalSeconds <= Duration::zero() )
+        if ( deviceDesc._pipelineCacheSaveInterval <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "Vulkan.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveIntervalSeconds must be > 0 - the Vulkan backend does not start" );
+            SW_LOG_ERROR_ID( "Vulkan.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveInterval must be > 0 - the Vulkan backend does not start" );
             return false;
         }
-        _pipelineCacheSaveIntervalSeconds = deviceDesc._pipelineCacheSaveIntervalSeconds;
+        _pipelineCacheSaveInterval = deviceDesc._pipelineCacheSaveInterval;
 
         // 검증 레이어는 배포가 아닌 구성(레이어를 싣는 구성, `SW_VULKAN_VALIDATION`)에 컴파일돼 있고 켤지는 장치를 만들 때 정한다
         // (EngineConfig `_rhi._validationLayer`, `-rhi-validation` — 언리얼 `-vulkandebug`). 레이어가 없으면 아래 레이어 확인이 끈다.
@@ -2220,7 +2220,7 @@ namespace sw
             return false;
 
         vector<uint8> listCacheData;
-        _pipelineCacheFile.open( getVulkanPipelineCachePath( _physicalDevice ), _pipelineCacheSaveIntervalSeconds,
+        _pipelineCacheFile.open( getVulkanPipelineCachePath( _physicalDevice ), _pipelineCacheSaveInterval,
                                  SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &VulkanRHIDevice::serializePipelineCache, this ), listCacheData );
 
         VkPipelineCacheCreateInfo createInfo{};

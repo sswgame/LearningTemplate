@@ -11,7 +11,7 @@
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
 	<ReplayStartRecording keyIntervalTicks="60"/>
-	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeoutSeconds="30"/> <!-- 사격 · 명중 · 쓰러짐이 기록에 든다 -->
+	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeout="30"/> <!-- 사격 · 명중 · 쓰러짐이 기록에 든다 -->
 	<ReplayStopRecording file="roundtrip.swreplay"/>
 	<Expect watch="Replay.Recording" equals="0"/>
 	<ReplayStartPlayback file="roundtrip.swreplay"/>

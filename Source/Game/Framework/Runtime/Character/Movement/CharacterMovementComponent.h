@@ -128,7 +128,7 @@ namespace sw
                                       float32 deltaTime ) const;
         /**
          * @brief 오르기 구역에 있고 매달려야 하면 이번 걸음의 오르기 입력을 @p outInput 에 채우고 true 를 반환합니다.
-         * @details 벽 쪽으로 미는 의도 + 위아래 의도가 오르는 세기다. 땅에 선 채 내려가는 쪽이면 매달리지 않는다(걸어 나간다). 점프는 벽을 차고 놓으며(밧줄은 가는 쪽으로) `_climbReleaseSeconds` 동안 다시 잡지 않는다.
+         * @details 벽 쪽으로 미는 의도 + 위아래 의도가 오르는 세기다. 땅에 선 채 내려가는 쪽이면 매달리지 않는다(걸어 나간다). 점프는 벽을 차고 놓으며(밧줄은 가는 쪽으로) `_climbRelease` 동안 다시 잡지 않는다.
          */
         [[nodiscard]] bool advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, float32 deltaTime, CharacterMotionInput& outInput ) const;
         /** @brief 몸 요 @p facingYaw 를 @p targetYaw 쪽으로 `_turnRate` 만큼 돌린 값입니다. 거의 같으면 그대로입니다. */
@@ -158,7 +158,7 @@ namespace sw
         PROPERTY( Category = "Movement", DisplayName = "Climb Push Off Speed", Min = 0.0, Tooltip = "Horizontal speed of a jump off a ladder, rope or climbable wall", Units = "m/s" )
         float32 _climbPushOffSpeed{ 3.0f };
         PROPERTY( Category = "Movement", DisplayName = "Climb Release Time", Min = 0.0, Tooltip = "Time after a jump off before it can grab a climb zone again", Units = s )
-        Duration _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) };
+        Duration _climbRelease{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Category = "Movement", DisplayName = "Turn Rate", Min = 0.0, Tooltip = "How fast the body turns to its facing", Units = "rad/s" )
         float32 _turnRate{ 12.0f };
         PROPERTY( Category = "Movement", DisplayName = "Facing", Tooltip = "Body faces the control yaw (shooter) or the move direction (third person, NPC)" )

@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.testbed.inventory" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/inventorydemo.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Equipment.BagUsedSlots" target="Player" equals="0"/>
 
@@ -116,13 +116,13 @@
 	<Store watch="Equipment.BagItem" target="Player" key="1" as="slot1Saved"/>
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save empty/inventory"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<DevCommand line="equipment.sort Player"/>
 	<Expect watch="Equipment.BagItem" target="Player" key="1" differsFrom="slot1Saved"/> <!-- 정렬이 정말 배치를 바꿨다(되돌림을 가리려면) -->
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.load empty/inventory"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Equipment.BagItem" target="Player" key="1" sameAs="slot1Saved"/>
 	<Expect watch="Equipment.BagCount" target="Player" key="1" equals="3"/>

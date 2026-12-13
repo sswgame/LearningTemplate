@@ -148,19 +148,19 @@ namespace sw
                 if ( Internal::claimElement( child, reader, bDebrisSeen ) == false )
                     continue;
                 DestructionDebrisParams params;
-                params._lifetimeSeconds        = _debrisLifetime;
-                params._maxBodies              = _maxDebrisBody;
-                params._smallVolume            = _smallDebrisVolume;
-                params._fadeTimeSeconds        = _fadeTime;
-                params._sleepRemoveTimeSeconds = _sleepRemoveTime;
-                params._keepCollisionVolume    = _keepCollisionVolume;
-                params._hullShrink             = _hullShrink;
+                params._lifetime            = _debrisLifetime;
+                params._maxBodies           = _maxDebrisBody;
+                params._smallVolume         = _smallDebrisVolume;
+                params._fadeTime            = _fadeTime;
+                params._sleepRemoveTime     = _sleepRemoveTime;
+                params._keepCollisionVolume = _keepCollisionVolume;
+                params._hullShrink          = _hullShrink;
                 (void)reader.overlayProperties( child, params );
-                _debrisLifetime      = params._lifetimeSeconds;
+                _debrisLifetime      = params._lifetime;
                 _maxDebrisBody       = params._maxBodies;
                 _smallDebrisVolume   = params._smallVolume;
-                _fadeTime            = params._fadeTimeSeconds;
-                _sleepRemoveTime     = params._sleepRemoveTimeSeconds;
+                _fadeTime            = params._fadeTime;
+                _sleepRemoveTime     = params._sleepRemoveTime;
                 _keepCollisionVolume = params._keepCollisionVolume;
                 _hullShrink          = params._hullShrink;
             }

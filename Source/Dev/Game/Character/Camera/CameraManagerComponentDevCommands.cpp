@@ -37,7 +37,7 @@ namespace sw
                 bool               bParsed = StringUtil::parseFloat( listArgument[0], request._origin._x ) && StringUtil::parseFloat( listArgument[1], request._origin._y ) &&
                                StringUtil::parseFloat( listArgument[2], request._origin._z ) && StringUtil::parseFloat( listArgument[3], request._amplitude ) &&
                                StringUtil::parseFloat( listArgument[4], seconds );
-                request._durationSeconds = Duration::fromSeconds( seconds );
+                request._duration = Duration::fromSeconds( seconds );
                 if ( listArgument.size() == 6 )
                     bParsed = bParsed && StringUtil::parseFloat( listArgument[5], request._falloffRadius );
                 if ( bParsed == false )

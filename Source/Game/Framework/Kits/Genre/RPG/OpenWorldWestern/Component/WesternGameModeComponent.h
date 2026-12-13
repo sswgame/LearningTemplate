@@ -119,7 +119,7 @@ namespace sw
         PROPERTY( Category = "Outlaw", DisplayName = "Base Temperature", Tooltip = "Air temperature of the region before the weather" )
         float32 _regionBaseTemperature{ 20.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Seconds Per Day", Min = 1.0, Tooltip = "Real seconds of one game day", Units = s )
-        Duration _dayLengthSeconds{ Duration::fromSeconds( 1440 ) };
+        Duration _dayLength{ Duration::fromSeconds( 1440 ) };
         PROPERTY( Category = "Outlaw", DisplayName = "Witness Sight Range", Min = 0.0, Tooltip = "How far witnesses see a crime or the player", Units = m )
         float32 _witnessSightRange{ 12.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Starting Money", Min = 0, Tooltip = "Money of a new game, in the catalog currency" )

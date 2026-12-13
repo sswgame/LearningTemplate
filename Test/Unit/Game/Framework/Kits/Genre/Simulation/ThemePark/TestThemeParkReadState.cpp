@@ -65,7 +65,7 @@ namespace
             *pType->findProperty( "_stepCount" )->getValuePointer<sw::ParkStep>( &reflected )              = sw::ParkStep{ _stepTicks };
             *pType->findProperty( "_parkRating" )->getValuePointer<int32>( &reflected )                    = _parkRating;
             pType->findProperty( "_guestIDAllocator" )->getValuePointer<sw::IDAllocator<uint32>>( &reflected )->restore( _nextGuestID );
-            *pType->findProperty( "_totalVisitorCount" )->getValuePointer<uint32>( &reflected ) = _totalVisitorCount;
+            *pType->findProperty( "_totalVisitorCount" )->getValuePointer<uint32>( &reflected )                  = _totalVisitorCount;
             pType->findProperty( "_runningCost" )->getValuePointer<sw::RateAccumulator>( &reflected )->_fraction = _runningCost;
             *pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )                     = sw::GameRandom( 9u );
             sw::StateIO io( written );
@@ -111,9 +111,9 @@ namespace
 SW_TEST_CASE_F( ThemeParkReadStateTest, RealAndCraftedStatesRead )
 {
     sw::ParkRide ride;
-    ride._id               = "wheel";
-    ride._capacity         = 2;
-    ride._cycleTimeSeconds = sw::Duration::fromSeconds( 4 );
+    ride._id        = "wheel";
+    ride._capacity  = 2;
+    ride._cycleTime = sw::Duration::fromSeconds( 4 );
     SW_REQUIRE_EQUAL( 0, _park.buildRide( ride, 10 ) );
     for ( int32 guestIndex = 0; guestIndex < 6; ++guestIndex )
     {
@@ -154,18 +154,18 @@ SW_TEST_CASE( ThemeParkSimulationTest, ParkDeterminism )
         if ( stepIndex == 0 )
         {
             sw::ParkRide wheel;
-            wheel._id               = "wheel";
-            wheel._capacity         = 4;
-            wheel._cycleTimeSeconds = sw::Duration::fromSeconds( 6 );
-            wheel._entrance         = sw::float3{ 10.0f, 0.0f, 0.0f };
+            wheel._id        = "wheel";
+            wheel._capacity  = 4;
+            wheel._cycleTime = sw::Duration::fromSeconds( 6 );
+            wheel._entrance  = sw::float3{ 10.0f, 0.0f, 0.0f };
             sw::ParkRide coaster;
-            coaster._id               = "coaster";
-            coaster._excitement       = 7.0f;
-            coaster._intensity        = 6.0f;
-            coaster._nausea           = 4.0f;
-            coaster._capacity         = 8;
-            coaster._cycleTimeSeconds = sw::Duration::fromSeconds( 12 );
-            coaster._entrance         = sw::float3{ -20.0f, 0.0f, 15.0f };
+            coaster._id         = "coaster";
+            coaster._excitement = 7.0f;
+            coaster._intensity  = 6.0f;
+            coaster._nausea     = 4.0f;
+            coaster._capacity   = 8;
+            coaster._cycleTime  = sw::Duration::fromSeconds( 12 );
+            coaster._entrance   = sw::float3{ -20.0f, 0.0f, 15.0f };
             (void)park.buildRide( wheel, 10 );
             (void)park.buildRide( coaster, 50 );
         }
@@ -257,7 +257,7 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
     SW_EXPECT_FALSE( ridersOver.readInto( _park ) );
 
     ThemeParkFixture cycleZero;
-    cycleZero._listRide[0]._cycleTimeSeconds = sw::Duration::zero();
+    cycleZero._listRide[0]._cycleTime = sw::Duration::zero();
     SW_EXPECT_FALSE( cycleZero.readInto( _park ) );
 
     ThemeParkFixture priceNegative;

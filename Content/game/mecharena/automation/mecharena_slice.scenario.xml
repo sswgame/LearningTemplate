@@ -10,7 +10,7 @@
 <Scenario name="game.mecharena.mecharena_slice" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="mecharena"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
 	<Expect watch="Save.Blocked" equals="1"/>
 	<WaitUntil watch="MechArena.PlayerState" is="Active" timeoutFrames="120"/>
 	<Expect watch="MechArena.Ended" equals="0"/>
@@ -28,7 +28,7 @@
 	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<AdvanceSimulation frames="2"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ExpectLog id="MinigameSubsystem.Finished" contains="'mecharena' finished" count="1"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>

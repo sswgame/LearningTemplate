@@ -259,7 +259,7 @@ namespace sw
         , _mapClip{}
         , _listClipLoad{}
         , _deferredPlayState{}
-        , _deferredPlayBlendSeconds{}
+        , _deferredPlayBlend{}
         , _deferredPlayLoopMode{ LoopMode::Loop }
         , _mapTrackToBone{}
         , _clipReload{}
@@ -338,7 +338,7 @@ namespace sw
         // 여는 동안 되돌리기 대기를 세워 두어 `onStateApplied` 가 그래프 없이 되돌리지 않게 한다.
         _bPlaybackRestorePending = SW_TRUE;
         _bPlaybackRestorePending = _restore.open( *this ) == GameStateInitResult::Restored ? SW_TRUE : SW_FALSE;
-        _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
+        _graphPlayer.setDefaultBlendSeconds( _blend );
         linkToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
         // 씬 프레임의 도착 단계가 유닛을 통해 마무리를 묻는다(`pollAnimationAssetsReady`). 묻는 쪽(유닛)이 없으면 그 자리에서 읽는다.
@@ -660,7 +660,7 @@ namespace sw
             _bPlayDeferred           = SW_FALSE;
             _bStartPending           = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
             _bPlaybackRestorePending = SW_FALSE;
-            (void)crossfade( _deferredPlayState, _deferredPlayLoopMode, _deferredPlayBlendSeconds );
+            (void)crossfade( _deferredPlayState, _deferredPlayLoopMode, _deferredPlayBlend );
         }
         else if ( _bStartPending == SW_TRUE )
         {
@@ -693,7 +693,7 @@ namespace sw
         Component::onPropertyChanged( propertyName );
         static const hashed_string s_graphPathName( "_animationGraphPath" );
         static const hashed_string s_setPathName( "_animationSetPath" );
-        static const hashed_string s_blendName( "_blendSeconds" );
+        static const hashed_string s_blendName( "_blend" );
         static const hashed_string s_linkedLayerName( "_listLinkedLayer" );
         if ( propertyName == s_graphPathName )
         {
@@ -710,7 +710,7 @@ namespace sw
         }
         else if ( propertyName == s_blendName )
         {
-            _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
+            _graphPlayer.setDefaultBlendSeconds( _blend );
         }
         else if ( propertyName == s_linkedLayerName )
         {
@@ -864,7 +864,7 @@ namespace sw
                 bPlayable = false;
                 continue;
             }
-            linked->_player.setDefaultBlendSeconds( _blendSeconds );
+            linked->_player.setDefaultBlendSeconds( _blend );
             linked->_player.setGraph( &linked->_graph );
         }
         return bPlayable;
@@ -904,13 +904,13 @@ namespace sw
                 continue;
             }
             LayerState layer{};
-            layer._desc._clipName        = def._clipName;
-            layer._desc._weight          = def._weight;
-            layer._desc._blend           = def._blend;
-            layer._desc._loopMode        = def._loopMode;
-            layer._desc._halfLifeSeconds = def._halfLifeSeconds;
-            layer._pGraphLayer           = &def;
-            layer._pBoneMask             = def._maskName.empty() ? nullptr : _graph.findBoneMask( def._maskName );
+            layer._desc._clipName = def._clipName;
+            layer._desc._weight   = def._weight;
+            layer._desc._blend    = def._blend;
+            layer._desc._loopMode = def._loopMode;
+            layer._desc._halfLife = def._halfLife;
+            layer._pGraphLayer    = &def;
+            layer._pBoneMask      = def._maskName.empty() ? nullptr : _graph.findBoneMask( def._maskName );
             if ( bSlot )
             {
                 // 진입 상태부터 돈다. 비어 있는 슬롯은 레이어만 있고 얹을 포즈가 없다(`applyLayer`).
@@ -1047,7 +1047,7 @@ namespace sw
 
     bool SkeletalAnimatorComponent::play( const hashed_string& stateName, LoopMode loopMode )
     {
-        return crossfade( stateName, loopMode, _blendSeconds );
+        return crossfade( stateName, loopMode, _blend );
     }
 
     bool SkeletalAnimatorComponent::crossfade( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds )
@@ -1055,10 +1055,10 @@ namespace sw
         // 시작 때 요청한 클립을 읽는 중이다 — 그래프가 아직 없으니 재생을 미루고, 다 읽히면 한다(`runDeferredPlayback`). 없는 클립은 그때 오류가 난다.
         if ( _bClipsPending == SW_TRUE )
         {
-            _deferredPlayState        = stateName;
-            _deferredPlayBlendSeconds = blendSeconds;
-            _deferredPlayLoopMode     = loopMode;
-            _bPlayDeferred            = SW_TRUE;
+            _deferredPlayState    = stateName;
+            _deferredPlayBlend    = blendSeconds;
+            _deferredPlayLoopMode = loopMode;
+            _bPlayDeferred        = SW_TRUE;
             return true;
         }
         const AnimationGraphNode* pNode = stateName.empty() ? _graph.findEntryNode() : _graph.findNodeByName( stateName.c_str() );
@@ -1146,7 +1146,7 @@ namespace sw
         LayerState& layer = _listLayer[layerIndex];
         (void)layer._player.play( layer._clip.get(), layer._desc._loopMode, layer._desc._clipName );
         // 반감기가 있으면 다음 평가가 끊긴 레이어 포즈에서 새 포즈로 이어 간다(얹은 적이 없으면 이어 갈 포즈가 없다).
-        layer._bRestartPending = ( layer._desc._halfLifeSeconds > Duration::zero() && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
+        layer._bRestartPending = ( layer._desc._halfLife > Duration::zero() && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
         if ( layerIndex < _listCodeLayerPlayback.size() )
             _listCodeLayerPlayback[layerIndex]._playback._player = layer._player.captureState();
         if ( _pSkeletalMesh != nullptr )
@@ -1249,7 +1249,7 @@ namespace sw
         outRequest._pNextClip         = static_cast<const AnimationClip*>( pNext );
         outRequest._nextTime          = pNext != nullptr ? player.getNextTime() : 0.0f;
         outRequest._blendAlpha        = pNext != nullptr ? player.getBlendAlpha() : 0.0f;
-        outRequest._fadeSeconds       = pNext != nullptr ? player.getFadeDuration() : Duration::zero();
+        outRequest._fade              = pNext != nullptr ? player.getFadeDuration() : Duration::zero();
         return true;
     }
 
@@ -1468,7 +1468,7 @@ namespace sw
         const AnimationLODState lodState = _pSkeletalMesh != nullptr ? _pSkeletalMesh->getAnimationLODState() : AnimationLODState{};
         for ( LayerState& layer : _listGraphLayer )
         {
-            layer._lodFade.update( lodState.isNodeOn( layer._pGraphLayer->_maxLODGrade ), deltaSeconds, lodState._nodeFadeSeconds );
+            layer._lodFade.update( lodState.isNodeOn( layer._pGraphLayer->_maxLODGrade ), deltaSeconds, lodState._nodeFade );
         }
         for ( const unique_ptr<SkeletalBlendSpaceState>& state : _listBlendSpace )
         {
@@ -1719,7 +1719,7 @@ namespace sw
             sampleLinkedGraphIntoPose( *layer._pLinkedGraph, skeleton, _scratchLayerPose, pBoneMask );
         else
             sampleClipIntoPose( *layer._clip, layer._player.getCurrentTime(), skeleton, _scratchLayerPose, pBoneMask );
-        if ( layer._desc._halfLifeSeconds > Duration::zero() )
+        if ( layer._desc._halfLife > Duration::zero() )
         {
             if ( layer._bRestartPending == SW_TRUE )
             {
@@ -1733,7 +1733,7 @@ namespace sw
                 else
                 {
                     (void)layer._inertializer.begin( *pSource, layer._history.findPrevious(), _scratchLayerPose, nullptr, layer._history.getRecordDeltaSeconds(),
-                                                     layer._desc._halfLifeSeconds );
+                                                     layer._desc._halfLife );
                 }
                 layer._bRestartPending = SW_FALSE;
             }

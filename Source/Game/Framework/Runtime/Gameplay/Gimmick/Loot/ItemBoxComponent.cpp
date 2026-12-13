@@ -32,7 +32,7 @@ namespace sw
     ItemBoxComponent::ItemBoxComponent()
         : TriggerComponent( GameplayAuthority::Local ) // 줍기(`PickupComponent`)처럼 닿은 월드마다 연다. 서버 판정으로는 가방 복제를 본 뒤 둘을 함께 옮긴다
         , _bHideWhenOpened{ SW_TRUE }
-        , _respawnDelaySeconds{ Duration::fromSeconds( 3 ) }
+        , _respawnDelay{ Duration::fromSeconds( 3 ) }
     {
         setOnce( false ); // 몇 번 여는지는 `_maxOpenCount` 가 정한다
     }
@@ -81,8 +81,8 @@ namespace sw
             return hashed_string{};
         ++_openCount;
         const bool bSpent = _maxOpenCount > 0 && _openCount >= _maxOpenCount;
-        if ( bSpent == false && _respawnDelaySeconds > Duration::zero() )
-            _respawnStepsLeft = TickTurn::countIntervals( kTickInterval, _respawnDelaySeconds, 1 );
+        if ( bSpent == false && _respawnDelay > Duration::zero() )
+            _respawnStepsLeft = TickTurn::countIntervals( kTickInterval, _respawnDelay, 1 );
         if ( isAvailable() )
             return choice._item.key(); // 늘 있는 상자(낚시터)
         if ( _bHideWhenOpened )

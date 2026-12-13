@@ -193,7 +193,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _sanityRegen{ 1.0f }; ///< 밝은 곳에서 초당 차는 정신력
         PROPERTY( Min = 0.0, Units = s )
-        Duration _sanityRegenDelaySeconds{ Duration::fromSeconds( 3 ) }; ///< 마지막으로 깎인 뒤 이만큼 지나야 차기 시작한다
+        Duration _sanityRegenDelay{ Duration::fromSeconds( 3 ) }; ///< 마지막으로 깎인 뒤 이만큼 지나야 차기 시작한다
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _repeatSightingScale{ 0.25f }; ///< 이미 본 괴물을 다시 볼 때의 배율
         PROPERTY( Min = 0.0, Max = 1.0 )

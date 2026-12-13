@@ -18,7 +18,7 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "CDIR" };
             static constexpr uint32     kLayerMinBytes = 64; ///< 층 하나의 최소 바이트(이름 · 블렌드 · 진행 · 포즈 둘 · 상태)
 
-            static bool isCut( const BlendCurveDef& blend ) { return blend._curve == BlendCurve::Cut || blend._durationSeconds <= Duration::zero(); }
+            static bool isCut( const BlendCurveDef& blend ) { return blend._curve == BlendCurve::Cut || blend._duration <= Duration::zero(); }
 
             static void serializePose( StateIO& io, CameraPose& pose )
             {
@@ -51,8 +51,8 @@ namespace sw
             static void serializeBlend( StateIO& io, BlendCurveDef& blend )
             {
                 io.enumValue( blend._curve, BlendCurve::Custom );
-                io.value( blend._durationSeconds );
-                io.check( blend._durationSeconds >= Duration::zero() );
+                io.value( blend._duration );
+                io.check( blend._duration >= Duration::zero() );
                 io.value( blend._exponent );
                 io.value( blend._springFrequency );
                 io.value( blend._springDamping );
@@ -232,7 +232,7 @@ namespace sw
         {
             Layer& layer = _listLayer[index];
             layer._elapsed += elapsed;
-            const float32 normalizedTime = layer._blend._durationSeconds > Duration::zero() ? MathUtil::saturate( layer._elapsed / layer._blend._durationSeconds.toSecondsFloat32() ) : 1.0f;
+            const float32 normalizedTime = layer._blend._duration > Duration::zero() ? MathUtil::saturate( layer._elapsed / layer._blend._duration.toSecondsFloat32() ) : 1.0f;
             layer._weight                = normalizedTime >= 1.0f ? 1.0f : layer._blend.evaluateWeight( normalizedTime );
             blended                      = CameraPose::blend( blended, layer._pose, layer._weight );
             if ( normalizedTime >= 1.0f )

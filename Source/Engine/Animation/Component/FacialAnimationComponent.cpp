@@ -175,7 +175,7 @@ namespace sw
         if ( isAnimationActive() == false )
             loadRig();
         linkToUnit();
-        _blinkTimer.start( FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minIntervalSeconds, getFacialRig().getBlink()._maxIntervalSeconds, _random.nextFloat() ) );
+        _blinkTimer.start( FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minInterval, getFacialRig().getBlink()._maxInterval, _random.nextFloat() ) );
     }
 
     void FacialAnimationComponent::onEndPlay()
@@ -419,7 +419,7 @@ namespace sw
     {
         // 깜빡임: 타이머가 다 되면 길이만큼 감았다 뜨고, 다음 간격을 뽑는다.
         const FacialBlinkDef& blink         = getFacialRig().getBlink();
-        const float32         blinkDuration = blink._durationSeconds.toSecondsFloat32();
+        const float32         blinkDuration = blink._duration.toSecondsFloat32();
         if ( _bBlink == SW_TRUE && blink._listTarget.empty() == false )
         {
             if ( _blinkElapsed >= 0.0f )
@@ -428,7 +428,7 @@ namespace sw
                 if ( _blinkElapsed >= blinkDuration )
                 {
                     _blinkElapsed = -1.0f;
-                    _blinkTimer.start( FacialAnimationInternal::pickBetween( blink._minIntervalSeconds, blink._maxIntervalSeconds, _random.nextFloat() ) ); // 간격은 깜빡임이 끝난 뒤부터 잰다
+                    _blinkTimer.start( FacialAnimationInternal::pickBetween( blink._minInterval, blink._maxInterval, _random.nextFloat() ) ); // 간격은 깜빡임이 끝난 뒤부터 잰다
                 }
             }
             else
@@ -437,7 +437,7 @@ namespace sw
                 if ( _blinkTimer.isActive() == false )
                     _blinkElapsed = 0.0f;
             }
-            _blinkAmount = FacialAnimationInternal::computeBlinkAmount( _blinkElapsed, blink._durationSeconds );
+            _blinkAmount = FacialAnimationInternal::computeBlinkAmount( _blinkElapsed, blink._duration );
         }
         else
         {
@@ -454,7 +454,7 @@ namespace sw
             {
                 const float32 amplitude = gaze._saccadeAmplitude.radians();
                 _saccadeOffset          = float2{ ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude, ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude };
-                _saccadeTimer.restart( FacialAnimationInternal::pickBetween( gaze._saccadeMinIntervalSeconds, gaze._saccadeMaxIntervalSeconds, _random.nextFloat() ) ); // 늦음을 다음 간격에서 뺀다
+                _saccadeTimer.restart( FacialAnimationInternal::pickBetween( gaze._saccadeMinInterval, gaze._saccadeMaxInterval, _random.nextFloat() ) ); // 늦음을 다음 간격에서 뺀다
             }
         }
         else

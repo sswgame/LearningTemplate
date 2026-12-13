@@ -43,14 +43,14 @@ namespace sw
         int32 _count{ 0 };
     };
 
-    /** @brief `durationSeconds` 하나로 정하는 종류(`Cooldown` · `TimeLimit` · `Wait`)입니다. */
+    /** @brief `duration` 하나로 정하는 종류(`Cooldown` · `TimeLimit` · `Wait`)입니다. */
     REFLECT()
     struct SW_GAME_API BehaviorTimedParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required, Min = 0.0, Tooltip = "Seconds of a Cooldown, TimeLimit or Wait", Units = s )
-        Duration _durationSeconds{ Duration::fromSeconds( 1 ) };
+        Duration _duration{ Duration::fromSeconds( 1 ) };
     };
 
     /** @brief `BlackboardCondition`(조건 데코레이터)의 칸입니다. 식은 공통 조건 · 동작입니다(`hasBlackboard(Threat)`, `blackboard(Hp) < 5 && flag(alarm)`). */

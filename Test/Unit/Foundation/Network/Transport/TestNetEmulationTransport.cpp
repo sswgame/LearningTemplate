@@ -208,13 +208,13 @@ SW_TEST_CASE( NetEmulationTest, CorruptionFlipsOneBytePerPacket )
  */
 SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
 {
-    const expected<NetEmulationConditions> overridden = NetEmulationConditions::parseOverrides( "latencyMs=80  jitterMs=20 lossPercent=5 bandwidthKBps=256", NetEmulationConditions{} );
+    const expected<NetEmulationConditions> overridden = NetEmulationConditions::parseOverrides( "latency=80  jitter=20 lossPercent=5 bandwidthKBps=256", NetEmulationConditions{} );
     SW_REQUIRE_TRUE( overridden.has_value() );
     SW_EXPECT_NEAR( overridden->_latency.toSeconds(), 0.08, 1.0e-9 );
     SW_EXPECT_NEAR( overridden->_jitter.toSeconds(), 0.02, 1.0e-9 );
     SW_EXPECT_NEAR( overridden->_lossRate, 0.05f, 1.0e-6f );
     SW_EXPECT_EQUAL( overridden->_bandwidthBytesPerSecond, 256 * 1024 );
-    const expected<NetEmulationConditions> unknownKey = NetEmulationConditions::parseOverrides( "latencyMs=10 pingMs=5", *overridden );
+    const expected<NetEmulationConditions> unknownKey = NetEmulationConditions::parseOverrides( "latency=10 pingMs=5", *overridden );
     SW_REQUIRE_FALSE( unknownKey.has_value() );
     SW_EXPECT_TRUE( unknownKey.error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( unknownKey.error().detail() == "pingMs" );
@@ -251,7 +251,7 @@ SW_TEST_CASE( NetEmulationTest, OverrideTextRoundTrips )
         SW_EXPECT_NEAR( parsed._reorderRate, preset._reorderRate, 1.0e-5f );
         SW_EXPECT_EQUAL( parsed._bandwidthBytesPerSecond, preset._bandwidthBytesPerSecond );
     }
-    SW_EXPECT_EQUAL( lte.makeOverrideText(), string( "latencyMs=35 jitterMs=15 lossPercent=1 duplicatePercent=0 reorderPercent=0.5 bandwidthKBps=1024" ) );
+    SW_EXPECT_EQUAL( lte.makeOverrideText(), string( "latency=35 jitter=15 lossPercent=1 duplicatePercent=0 reorderPercent=0.5 bandwidthKBps=1024" ) );
 }
 
 /**

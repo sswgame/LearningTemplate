@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -15,7 +16,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
 // TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
 
@@ -40,7 +40,7 @@ namespace
             : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
         {
             AutosaveRules settings;
-            settings._intervalSeconds = Duration::zero();
+            settings._interval = Duration::zero();
             SW_REQUIRE_TRUE( _autosave.initialize( settings, *_pStore, _saveLock, SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, []( vector<uint8>& outBytes, float64& outPlayTime )
             {
                 outBytes.push_back( 1 );
@@ -150,7 +150,7 @@ SW_TEST_CASE( TriggerComponentTest, BrokenEnterActionsDoNothing )
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
 }
 
-/** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldownSeconds`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
+/** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldown`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
 SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
 {
     AutosaveVolumeRig     rig;

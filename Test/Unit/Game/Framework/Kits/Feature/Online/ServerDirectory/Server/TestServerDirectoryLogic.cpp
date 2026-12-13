@@ -117,11 +117,11 @@ namespace
             dependencies._pRouter = &_router;
             ServerDirectoryLogicDesc settings;
             settings._listServerKind.push_back( "game" );
-            settings._connectKind             = "game";
-            settings._reloadPeriodMs          = Duration::fromMilliseconds( 30000 );
-            settings._staleMs                 = Duration::fromMilliseconds( 15000 );
-            settings._registryRefreshPeriodMs = Duration::fromMilliseconds( 1 );
-            settings._seatReservationTTL      = Duration::fromMilliseconds( 30000 );
+            settings._connectKind           = "game";
+            settings._reloadPeriod          = Duration::fromMilliseconds( 30000 );
+            settings._stale                 = Duration::fromMilliseconds( 15000 );
+            settings._registryRefreshPeriod = Duration::fromMilliseconds( 1 );
+            settings._seatReservationTTL    = Duration::fromMilliseconds( 30000 );
             _service.initialize( dependencies, settings );
         }
 

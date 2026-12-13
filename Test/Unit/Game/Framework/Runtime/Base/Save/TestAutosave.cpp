@@ -4,11 +4,11 @@
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
 // AutosaveTest — 자동 저장 정책(순환 슬롯 · 요청 합치기 · 최소 간격 · 막기 문 · 종료 · 체크포인트 되돌리기 · 깨진 복원). 슬롯은 메모리 로컬 저장소에 쓴다(nogpu, 디스크 없음).
 
@@ -95,8 +95,8 @@ namespace
     sw::AutosaveRules makeSettings()
     {
         sw::AutosaveRules settings;
-        settings._intervalSeconds = sw::Duration::zero();
-        settings._slotCount       = 3;
+        settings._interval  = sw::Duration::zero();
+        settings._slotCount = 3;
         return settings;
     }
 
@@ -187,8 +187,8 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
  */
 SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
 {
-    sw::AutosaveRules settings  = makeSettings();
-    settings._minimumGapSeconds = sw::Duration::fromSeconds( 30 );
+    sw::AutosaveRules settings = makeSettings();
+    settings._minimumGap       = sw::Duration::fromSeconds( 30 );
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -230,8 +230,8 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
  */
 SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
 {
-    sw::AutosaveRules settings  = makeSettings();
-    settings._minimumGapSeconds = sw::Duration::zero();
+    sw::AutosaveRules settings = makeSettings();
+    settings._minimumGap       = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -296,9 +296,9 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
  */
 SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
 {
-    sw::AutosaveRules settings  = makeSettings();
-    settings._intervalSeconds   = sw::Duration::fromSeconds( 10 );
-    settings._minimumGapSeconds = sw::Duration::zero();
+    sw::AutosaveRules settings = makeSettings();
+    settings._interval         = sw::Duration::fromSeconds( 10 );
+    settings._minimumGap       = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -341,8 +341,8 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
  */
 SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
 {
-    sw::AutosaveRules settings  = makeSettings();
-    settings._minimumGapSeconds = sw::Duration::zero();
+    sw::AutosaveRules settings = makeSettings();
+    settings._minimumGap       = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;

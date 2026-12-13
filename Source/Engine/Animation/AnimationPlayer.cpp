@@ -96,7 +96,7 @@ namespace sw
             saved._loopMode           = slot._loopMode;
             saved._bFresh             = slot._cursor.isFresh() ? SW_TRUE : SW_FALSE;
         }
-        state._fadeSeconds = _fadeDuration;
+        state._fade        = _fadeDuration;
         state._fadeElapsed = _fadeElapsed;
         return state;
     }
@@ -104,7 +104,7 @@ namespace sw
     bool AnimationPlayer::restoreState( const AnimationPlayerState& state, const IAnimationPlayableSource& source )
     {
         // 두 슬롯을 다 찾은 뒤에만 바꾼다(반쯤 되돌린 플레이어를 남기지 않는다). 저장 값은 세이브 · 리플레이 · 네트워크에서 오므로 범위도 본다.
-        const bool bFadeValid = MathUtil::isFinite( state._fadeElapsed ) && state._fadeElapsed >= 0.0f && state._fadeSeconds >= Duration::zero();
+        const bool bFadeValid = MathUtil::isFinite( state._fadeElapsed ) && state._fadeElapsed >= 0.0f && state._fade >= Duration::zero();
         if ( bFadeValid == false )
             return false;
         Slot                      arrRestored[2];
@@ -127,7 +127,7 @@ namespace sw
         const bool bFading = arrRestored[1]._pPlayable != nullptr;
         _arrSlot[0]        = arrRestored[0];
         _arrSlot[1]        = arrRestored[1];
-        _fadeDuration      = bFading ? state._fadeSeconds : Duration::zero();
+        _fadeDuration      = bFading ? state._fade : Duration::zero();
         _fadeElapsed       = bFading ? state._fadeElapsed : 0.0f;
         return true;
     }

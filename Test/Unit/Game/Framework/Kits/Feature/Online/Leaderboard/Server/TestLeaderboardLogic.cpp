@@ -28,7 +28,7 @@ namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr int32            kMaxAroundRadius = 25;                                  ///< 서버 설정 `_maxAroundRadius` 와 같은 값
-    constexpr Duration         kNameCacheTTL    = Duration::fromSeconds( 30 * 86400 ); ///< 서버 설정 `_nameCacheTTLMs` 와 같은 값(30 일)
+    constexpr Duration         kNameCacheTTL    = Duration::fromSeconds( 30 * 86400 ); ///< 서버 설정 `_nameCacheTTL` 와 같은 값(30 일)
     constexpr Duration         kDay             = Duration::fromSeconds( 86400 );
     constexpr UnixMilliseconds kSeasonStart{ 1000 };
     constexpr UnixMilliseconds kSeasonEnd{ 2000 };
@@ -1194,7 +1194,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AchievementsPageWithACursor )
     SW_EXPECT_TRUE( last._nextCursor.empty() );
 }
 
-/** @brief [LeaderboardLogicTest] 둘레 읽기의 반지름 상한은 설정이 정한다 — 운영 값(`_maxAroundRadius` · `_nameCacheTTLMs`)을 적지 않은 키트 설정은 읽지 못한다 */
+/** @brief [LeaderboardLogicTest] 둘레 읽기의 반지름 상한은 설정이 정한다 — 운영 값(`_maxAroundRadius` · `_nameCacheTTL`)을 적지 않은 키트 설정은 읽지 못한다 */
 SW_TEST_CASE( LeaderboardLogicTest, KitConfigRequiresTheReadPolicy )
 {
     // 빠진 칸의 초기값(0)은 반사의 `Min` 밖이라 읽기 공통 끝도 칸마다 알린다 — 빠졌다는 오류와 함께 난다.

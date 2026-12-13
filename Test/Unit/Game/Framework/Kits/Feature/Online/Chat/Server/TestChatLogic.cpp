@@ -9,6 +9,7 @@
 
 #include "Engine/Observability/MetricRegistry.h"
 
+#include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
@@ -30,7 +31,6 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 
 using namespace sw;
 
@@ -130,18 +130,18 @@ namespace
     ChatLogicDesc makeChatSettings()
     {
         ChatLogicDesc settings;
-        settings._spam._refillIntervalMs  = Duration::fromMilliseconds( 1000 );
-        settings._spam._repeatWindowMs    = Duration::fromMilliseconds( 10000 );
+        settings._spam._refillInterval    = Duration::fromMilliseconds( 1000 );
+        settings._spam._repeatWindow      = Duration::fromMilliseconds( 10000 );
         settings._spam._burstCount        = 10;
         settings._spam._maxRepeatCount    = 2;
         settings._maxChannelPerMember     = kChannelLimit;
         settings._reportContextCount      = 10;
         settings._reportBurst             = 6;
-        settings._reportRefillIntervalMs  = Duration::fromMilliseconds( 60000 );
-        settings._sanctionCacheMs         = Duration::fromMilliseconds( 60000 );
+        settings._reportRefillInterval    = Duration::fromMilliseconds( 60000 );
+        settings._sanctionCache           = Duration::fromMilliseconds( 60000 );
         settings._maxQueuedHistory        = 4096;
         settings._maxPendingSendPerMember = 4;
-        settings._pendingSendRetryAfterMs = Duration::fromMilliseconds( 1000 );
+        settings._pendingSendRetryAfter   = Duration::fromMilliseconds( 1000 );
         return settings;
     }
 
@@ -484,7 +484,7 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
     SW_REQUIRE_EQUAL( size_t( 1 ), listCompletion.size() );
     SW_EXPECT_EQUAL( uint64( 3 ), listCompletion[0]._requestTag );
     SW_EXPECT_TRUE( listCompletion[0]._result == ChatResult::RateLimited );
-    SW_EXPECT_EQUAL( settings._pendingSendRetryAfterMs.toMilliseconds(), listCompletion[0]._retryAfter.toMilliseconds() );
+    SW_EXPECT_EQUAL( settings._pendingSendRetryAfter.toMilliseconds(), listCompletion[0]._retryAfter.toMilliseconds() );
     rig.poll();
     listCompletion.clear();
     rig._service.takeCompletions( listCompletion );
@@ -509,11 +509,11 @@ SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
     SW_REQUIRE_TRUE( FileUtil::writeFile( bannedPath, "badword\n" ).has_value() );
 
     MemoryServiceDatabase database;
-    ChatLogicDesc         settings   = makeChatSettings();
-    settings._spam._burstCount       = 6; // 서버 전체 창은 3 개 · 3 초다
-    settings._spam._refillIntervalMs = Duration::fromMilliseconds( 1000 );
-    settings._spam._maxRepeatCount   = 1;
-    settings._bannedWordsPath        = bannedPath;
+    ChatLogicDesc         settings = makeChatSettings();
+    settings._spam._burstCount     = 6; // 서버 전체 창은 3 개 · 3 초다
+    settings._spam._refillInterval = Duration::fromMilliseconds( 1000 );
+    settings._spam._maxRepeatCount = 1;
+    settings._bannedWordsPath      = bannedPath;
     ChatFixture rig( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
 
@@ -829,7 +829,7 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
     SW_EXPECT_TRUE( rig.report( kBob, target, "Bad Reason!" ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::RateLimited );
-    SW_EXPECT_TRUE( rig.report( kBob, mine, "abuse", kNow + settings._reportRefillIntervalMs ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.report( kBob, mine, "abuse", kNow + settings._reportRefillInterval ).hasError( OnlineError::kInvalidRequest ) );
 
     vector<ServiceReport> listReport;
     string                nextCursor;
@@ -1058,7 +1058,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     entry._name     = "chat";
     entry._settings = R"({ "_bannedWordsFile": "", "_ignoredCharactersFile": "Config/Server/chat_ignored_characters.txt",
 "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
-"_spam": { "_refillIntervalMs": 1000, "_repeatWindowMs": 10000, "_burstCount": 5, "_maxRepeatCount": 2 } })";
+"_spam": { "_refillInterval": 1000, "_repeatWindow": 10000, "_burstCount": 5, "_maxRepeatCount": 2 } })";
     ChatKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 

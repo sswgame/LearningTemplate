@@ -11,7 +11,7 @@
 	<Expect watch="HotReload.TestAdded" equals="0"/>
 	<Store watch="HotReload.TestVersion" as="before"/>
 	<DevCommand line="module.reload SWGame"/>
-	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="600"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="600"/>
 	<WaitUntil watch="HotReload.TestVersion" differsFrom="before" timeoutFrames="30"/> <!-- 새 모듈의 코드가 돈다 -->
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="HotReload.TestKept" equals="42"/>

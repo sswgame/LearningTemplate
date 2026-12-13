@@ -12,7 +12,7 @@ namespace sw
         , _pGraph{ nullptr }
         , _pSource{ nullptr }
         , _currentNodeID{ 0 }
-        , _defaultBlendSeconds{ Duration::fromMilliseconds( 150 ) }
+        , _defaultBlend{ Duration::fromMilliseconds( 150 ) }
     {
     }
 
@@ -119,7 +119,7 @@ namespace sw
 
     bool AnimationGraphPlayer::enterNodeThroughLink( const AnimationGraphNode& node, const AnimationGraphLink& link, optional<LoopMode> loopWhenUnspecified )
     {
-        const optional<Duration> blendSeconds = link._blendMode == AnimationBlendMode::Inertialization ? optional<Duration>{ link._halfLifeSeconds } : link._blendSeconds;
+        const optional<Duration> blendSeconds = link._blendMode == AnimationBlendMode::Inertialization ? optional<Duration>{ link._halfLife } : link._blend;
         return enterNode( node, loopWhenUnspecified, link._blendMode, blendSeconds );
     }
 
@@ -134,7 +134,7 @@ namespace sw
             loop                                = pPlayable != nullptr ? pPlayable->getDefaultLoopMode() : LoopMode::Once;
         }
         // inertialization 의 반감기는 로드에서 0 보다 큼을 확인했다.
-        return startPlayable( _currentStateName, *loop, blendMode, blendSeconds.value_or( _defaultBlendSeconds ) );
+        return startPlayable( _currentStateName, *loop, blendMode, blendSeconds.value_or( _defaultBlend ) );
     }
 
     bool AnimationGraphPlayer::startPlayable( const hashed_string& name, LoopMode loopMode, AnimationBlendMode blendMode, Duration blendSeconds )

@@ -102,7 +102,7 @@ namespace sw
             report._regionID   = regionID;
             report._witnessID  = witness._id;
             report._incidentID = incidentID;
-            report._remaining.start( witness._bLawman != SW_FALSE ? Duration::zero() : pCrime->_reportTimeSeconds );
+            report._remaining.start( witness._bLawman != SW_FALSE ? Duration::zero() : pCrime->_reportTime );
             report._bMasked = bMasked ? SW_TRUE : SW_FALSE;
             if ( witness._bLawman != SW_FALSE )
             {
@@ -191,7 +191,7 @@ namespace sw
                 continue;
             const float32 scale = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
             // 식는 시간은 카탈로그가 0.1 초 이상으로 지킨다(`PROPERTY( Min = 0.1 )`)
-            record._unseenCycle.add( deltaTime * scale / pRegion->_wantedCooldownSeconds.toSecondsFloat32() );
+            record._unseenCycle.add( deltaTime * scale / pRegion->_wantedCooldown.toSecondsFloat32() );
             while ( record._wantedLevel > 0 && record._unseenCycle.takeOne() )
             {
                 setWantedLevel( record, record._wantedLevel - 1 );

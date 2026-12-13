@@ -9,7 +9,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<WaitUntil watch="Shooter.EffectCreatedCount" equals="56" timeoutFrames="60"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Shooter.ShotCount" atLeast="4" timeoutSeconds="15"/>
+	<WaitUntil watch="Shooter.ShotCount" atLeast="4" timeout="15"/>
 	<Expect watch="Shooter.EffectCreatedCount" equals="56"/>
 	<Pass/>
 </Scenario>

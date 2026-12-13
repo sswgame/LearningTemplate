@@ -11,7 +11,7 @@
 <Scenario name="game.wildwest.wildwest_arrivalcut" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Camera.FrameObject" is="GameCamera"/>
 	<Expect watch="Object.DistanceTo" target="GameCamera" key="GameplayView" atMost="0.01"/>
 	<Expect watch="Cinematic.CutCamera" target="ArrivalDirector" is="none"/>
@@ -22,17 +22,17 @@
 	<WaitUntil watch="Object.Property" target="TownArrival" key="SequenceTriggerComponent._fireCount" equals="1" timeoutFrames="30"/>
 	<!-- 프리롤(10 프레임)에 대기 뷰가 플레이어의 카메라 매니저(GameCamera)로 가고, 컷이 오면 풀린다 -->
 	<WaitUntil watch="CameraManager.PendingCamera" target="GameCamera" is="ArrivalCutA" timeoutFrames="20"/>
-	<WaitUntil watch="Camera.FrameObject" is="ArrivalCutA" timeoutSeconds="2"/>
+	<WaitUntil watch="Camera.FrameObject" is="ArrivalCutA" timeout="2"/>
 	<WaitUntil watch="CameraManager.PendingCamera" target="GameCamera" is="none" timeoutFrames="4"/>
 	<Expect watch="Cinematic.CutCamera" target="ArrivalDirector" is="ArrivalCutA"/>
 	<Expect watch="Camera.FrameObject" is="ArrivalCutA"/> <!-- 아직 같은 컷이다(컷 길이 약 70 프레임) -->
 	<Screenshot file="wildwest/arrival_a.ppm"/> <!-- 시퀀스는 게임 시간으로 흐르므로 렌더 정착 동안 컷이 지나가지 않는다 -->
-	<WaitUntil watch="Camera.FrameObject" is="ArrivalCutB" timeoutSeconds="2"/>
+	<WaitUntil watch="Camera.FrameObject" is="ArrivalCutB" timeout="2"/>
 	<Expect watch="Cinematic.CutCamera" target="ArrivalDirector" is="ArrivalCutB"/>
 	<Expect watch="Camera.FrameObject" is="ArrivalCutB"/> <!-- 아직 같은 컷이다(컷 길이 약 70 프레임) -->
 	<Screenshot file="wildwest/arrival_b.ppm"/>
 
-	<WaitUntil watch="Camera.FrameObject" is="GameCamera" timeoutSeconds="3"/>
+	<WaitUntil watch="Camera.FrameObject" is="GameCamera" timeout="3"/>
 	<Expect watch="Cinematic.CutCamera" target="ArrivalDirector" is="none"/>
 	<WaitSequence object="ArrivalDirector"/>
 

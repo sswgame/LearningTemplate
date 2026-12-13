@@ -5,6 +5,6 @@
      floor_solo: 움직이는 바닥 맵(minigames/shooter3d_floormatch)의 같은 모드 — 서버 종류(_serverKind floor)가 달라 아레나 서버와 섞이지 않는다.
      서버 하나에 자리 수(사격장은 둘 — ShooterNetPawnComponent)만큼 배정되어 따로 줄 선 사람들이 한 아레나에서 만난다(언리얼 DM 의 중간 참가). -->
 <MatchModeCatalog>
-	<Mode id="floor_solo" teamCount="1" teamSize="1" serverKind="floor" maxWaitMs="60000" matchTimeLimitMs="1800000"/>
-	<Mode id="arena_solo" teamCount="1" teamSize="1" serverKind="game" maxWaitMs="60000" matchTimeLimitMs="1800000"/>
+	<Mode id="floor_solo" teamCount="1" teamSize="1" serverKind="floor" maxWait="60000" matchTimeLimit="1800000"/>
+	<Mode id="arena_solo" teamCount="1" teamSize="1" serverKind="game" maxWait="60000" matchTimeLimit="1800000"/>
 </MatchModeCatalog>

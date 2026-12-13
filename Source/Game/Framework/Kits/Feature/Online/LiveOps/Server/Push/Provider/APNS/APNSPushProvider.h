@@ -43,7 +43,7 @@ namespace sw
         string     _topic{};                                                ///< 번들 id(`apns-topic`)
         SecureURL  _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< https 만이다(HTTP/2 는 ALPN 이 있어야 한다)
         Duration   _requestTimeout{ HTTPConstant::kDefaultTimeout };
-        Duration   _tokenRefreshMin{}; ///< 필수 — 403 뒤 다시 서명하기까지의 최소 간격(제공자 파일 `tokenRefreshMinSeconds`). 0 이면 생성자가 멈춘다
+        Duration   _tokenRefreshMin{}; ///< 필수 — 403 뒤 다시 서명하기까지의 최소 간격(제공자 파일 `tokenRefreshMin`). 0 이면 생성자가 멈춘다
     };
 } // namespace sw
 

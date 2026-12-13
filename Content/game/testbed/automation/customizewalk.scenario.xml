@@ -11,10 +11,10 @@
 -->
 <Scenario name="game.testbed.customizewalk" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/bodycustomization.scene.xml"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="exec Dancer setPreset CustomizeDancer 0"/>
 	<WaitUntil watch="Appearance.Preset" target="Dancer" is="CustomizeDancer" timeoutFrames="10"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Dancer" equals="1" timeoutFrames="300"/>
 	<DevCommand line="exec Dancer play Walking_A"/>
 	<WaitUntil watch="Animation.State" target="Dancer" is="Walking_A" timeoutFrames="60"/>

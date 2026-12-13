@@ -535,7 +535,7 @@ namespace sw
                 bool                         bRetry = false;
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
-                    bRetry = connection.finishReadLocked( received, error, _settings->_closeLingerSeconds, flush );
+                    bRetry = connection.finishReadLocked( received, error, _settings->_closeLinger, flush );
                 }
                 (void)addFlushStats( flush );
                 if ( bRetry == false )
@@ -691,7 +691,7 @@ namespace sw
             const bool bListenLoop = loopIndex == 0 && _listenFd >= 0;
             if ( bListenLoop && _bAcceptRetryDue.exchange( false, std::memory_order_acq_rel ) )
                 acceptAvailable();
-            const Duration idleTimeout = _settings->_idleTimeoutSeconds;
+            const Duration idleTimeout = _settings->_idleTimeout;
             const bool     bStopping   = _stop.isStopRequested();
             _table.forEachSlot( [&]( EpollConnection& connection, uint32 index )
             {
@@ -1001,7 +1001,7 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ pConnection->getMutex() };
-            if ( pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLingerSeconds ) == false )
+            if ( pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLinger ) == false )
                 return;
         }
         _state->scheduleCommand( pConnection->getLoopIndex(), handle.index() );

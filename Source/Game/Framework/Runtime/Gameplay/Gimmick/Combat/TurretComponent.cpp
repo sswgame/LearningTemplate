@@ -275,7 +275,7 @@ namespace sw
         const bool bCanFire = bAimed && bCanHit;
         if ( bCanFire == false || _cooldownSteps > 0 )
             return;
-        _cooldownSteps            = TickTurn::countIntervals( kTickInterval, _fireIntervalSeconds, 1 );
+        _cooldownSteps            = TickTurn::countIntervals( kTickInterval, _fireInterval, 1 );
         const GameObject* pVictim = pManager->resolveGameObject( _target );
         if ( pVictim == nullptr )
             return;

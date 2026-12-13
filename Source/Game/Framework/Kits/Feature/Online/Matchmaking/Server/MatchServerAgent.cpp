@@ -76,7 +76,7 @@ namespace sw
         MatchFormed match;
         if ( MatchQueueBus::kAssignTopic.read( bus, message, match ) != ServerBusReadResult::Read )
             return false; // 읽기가 (타입, 결과, 버전)마다 한 번 오류 로그와 카운터를 남겼다
-        acceptMatch( match, now + _policy._expectTTLMs );
+        acceptMatch( match, now + _policy._expectTTL );
         return true;
     }
 
@@ -218,7 +218,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             _bReadRequested = SW_FALSE; // 이 읽기가 지금까지의 요청을 덮는다
         }
-        _nextListRead = _now + _policy._recordRefreshMs;
+        _nextListRead = _now + _policy._recordRefresh;
         _bListPending = SW_TRUE;
         _pRouter->submit( CacheRequest::makeScoreRange( MatchQueueLogic::MatchListKey{ _serverID }.view(), 0, _policy._maxRecordCount ), _replyOwner, [this]( const CacheReply& reply )
         { onListReply( reply ); } );

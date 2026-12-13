@@ -12,16 +12,16 @@
 	<Expect watch="Online.SessionClientCount" atLeast="4"/>
 	<Expect watch="Online.SessionState" is="Disconnected"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
-	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutSeconds="20"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<Expect watch="Online.SessionState" is="Ready"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutSeconds="20"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
 	<DevCommand line="hub.online.sendmail 5"/>
-	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeout="10"/>
 	<DevCommand line="hub.online.listmail"/>
-	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeout="10"/>
 	<DevCommand line="hub.online.claimall"/>
-	<WaitUntil watch="Hub.OnlineGold" equals="5" timeoutSeconds="10"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="5" timeout="10"/>
 	<DevCommand line="online.disconnect"/>
 	<Expect watch="Online.SessionState" is="Disconnected"/>
 	<DevCommand line="online.status"/>

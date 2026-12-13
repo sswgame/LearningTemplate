@@ -869,7 +869,7 @@ namespace sw
             {
                 // 결정적 해시를 씁니다. 실행마다 같은 이미지여야 비교할 수 있습니다.
                 const uint32 hash = ( index + 1u ) * 2654435761u;
-                pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * _settings._characterStaggerSeconds.toSecondsFloat32() );
+                pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * _settings._characterStagger.toSecondsFloat32() );
             }
             _listBenchExtra.push_back( pMesh->getHandle() );
             spawnCharacterParts( *pObjects, index, pMesh );
@@ -1613,7 +1613,7 @@ namespace sw
         _benchElapsed += deltaTime.count();
 
         // 에디터 뷰포트 카메라는 게임 onInitialize 보다 늦게 만들어진다. 한 번만 다시 맞춘다.
-        if ( _bRefreshedCameras == SW_FALSE && _benchElapsed > _settings._cameraRefreshDelaySeconds.toSecondsFloat32() )
+        if ( _bRefreshedCameras == SW_FALSE && _benchElapsed > _settings._cameraRefreshDelay.toSecondsFloat32() )
         {
             _bRefreshedCameras = SW_TRUE;
             refreshFraming();
@@ -2078,7 +2078,7 @@ namespace sw
             pObjects->getSubsystem<AnimationSubsystem>().setLODViewPosition( listCamera.front()->getCameraPosition() );
 
         // `-gv_stressTestAnimate=0` 이면 화면을 멈춰 둡니다(스크린샷 비교용). 시선 목표와 몸 돌리기를 움직이지 않습니다.
-        const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStillSeconds.toSecondsFloat32();
+        const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStill.toSecondsFloat32();
         if ( MeshComponent* pBall = pObjects->resolveComponent( _rigLookTarget ) )
         {
             pBall->setLocalPosition( float3{ _settings._rigLookSwing * MathUtil::sin( time * _settings._rigLookSwingRate ),

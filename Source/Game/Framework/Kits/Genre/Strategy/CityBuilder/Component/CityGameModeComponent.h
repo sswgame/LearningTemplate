@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Category = "World", DisplayName = "Land Size", Tooltip = "Cells on one side of the square shared land (1 cell = 1 m); required", Min = 1 )
         int32 _landSize{ 0 };
         PROPERTY( Category = "World", DisplayName = "Seconds Per Day", Tooltip = "Real seconds in one day of the shared clock (one city month) at normal speed; required", Min = 1, Units = s )
-        Duration _dayLengthSeconds{};
+        Duration _dayLength{};
         PROPERTY( Category = "World", DisplayName = "Start Hour", Tooltip = "Hour of the shared clock when a fresh game opens", Min = 0, Max = 23.99 )
         float32 _startHour{ 0.0f };
         PROPERTY( Required, Category = "Layout", DisplayName = "Landmark Building", Tooltip = "City catalog id of the building laid out on the first tick" )

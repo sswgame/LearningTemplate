@@ -40,7 +40,7 @@
 	<WaitUntil watch="Object.Property" target="themepark/ParkGameMode" key="ParkViewComponent._selectedPlacement" equals="1" timeoutFrames="30"/>
 	<Tap slot="Key.B" hold="1"/>
 	<WaitUntil watch="Object.Exists" target="RideEntrance[2]" equals="1" timeoutFrames="30"/>
-	<WaitUntil watch="ThemePark.GuestCount" atLeast="1" timeoutSeconds="30"/>
+	<WaitUntil watch="ThemePark.GuestCount" atLeast="1" timeout="30"/>
 
 	<!-- ③ 나가면 무대만 남는다 -->
 	<DevCommand line="minigame.leave"/>
@@ -69,13 +69,13 @@
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
 	<DevCommand line="game.save themeparksublevel/a"/>
-	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
 	<WaitUntil watch="Object.Exists" target="RideEntrance[0]" equals="0" timeoutFrames="30"/>
 	<DevCommand line="game.load themeparksublevel/a"/>
-	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWallSeconds="30"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWall="30"/>
 	<Expect watch="Minigame.Active" is="themepark"/>
 	<Expect watch="Minigame.Depth" equals="1"/>
 	<Expect watch="Object.X" target="themepark/ParkGate" near="20" tolerance="0.05"/>

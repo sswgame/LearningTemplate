@@ -15,10 +15,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID        kAlice = 11;
-    constexpr AccountID        kBob   = 12;
-    constexpr AccountID        kCarol = 13;
-    constexpr AccountID        kDave  = 14;
+    constexpr AccountID        kAlice    = 11;
+    constexpr AccountID        kBob      = 12;
+    constexpr AccountID        kCarol    = 13;
+    constexpr AccountID        kDave     = 14;
     constexpr AccountID        kStranger = 15; ///< 거절될 초대의 대상이다. 받은 초대 한도(창 하나에 2 번)를 수락할 계정과 나누지 않는다
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
@@ -369,7 +369,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, QueueingExtendsTheAccountIndex )
 {
     PartyFixture rig;
     const uint64 partyID = rig.makeParty( kAlice );
-    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTLMs - sw::Duration::fromMilliseconds( 1000 ) );
+    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL - sw::Duration::fromMilliseconds( 1000 ) );
     rig._service.reservePartyTicket( partyID, 0x100000001ull, vector<AccountID>{ kAlice }, PartyLobbyLogic::PartyFoundDelegate{} );
     rig.poll();
     rig._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
@@ -430,7 +430,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, PartyExpires )
 {
     PartyFixture rig;
     (void)rig.makeParty( kAlice );
-    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTLMs + sw::Duration::fromMilliseconds( 1 ) );
+    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL + sw::Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::NotInParty );
     (void)rig.makeParty( kAlice );
 }
@@ -592,7 +592,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, LeavingExpiredLobbyForgetsIt )
 {
     PartyFixture rig;
     const uint64 expired = rig.makeLobby( kAlice );
-    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._lobbyTTLMs + sw::Duration::fromMilliseconds( 1 ) );
+    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._lobbyTTL + sw::Duration::fromMilliseconds( 1 ) );
     rig._service.leaveLobby( kAlice, expired, 10 );
     SW_EXPECT_TRUE( rig.take( 10 )._result == MatchmakingResult::NotInLobby );
 

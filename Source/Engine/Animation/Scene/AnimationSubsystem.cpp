@@ -484,7 +484,7 @@ namespace sw
         // 단가는 표의 비용 모형이다 — 측정값을 넣으면 같은 입력이 기계 · 부하마다 다른 주기가 된다. 단가를 고칠 때는 프로파일러의
         // `GT.Animation.phasePose` 시간 ÷ `GT.Animation.poseSkeletalMeshes` 수와 견준다(런타임 칸으로 재지 않는다).
         _expectedEvaluationMicroseconds = AnimationLODState::allocateBudget( _listScratchBudgetItem.data(), static_cast<uint32>( _listScratchBudgetItem.size() ),
-                                                                             _lodSettings._meshCostMicroseconds, _lodSettings._budgetMilliseconds,
+                                                                             _lodSettings._meshCostMicroseconds, _lodSettings._budget,
                                                                              _lodSettings._maxUpdateRateDivisor );
         size_t budgetIndex              = 0;
         // 예산을 칸마다 풀어 두는 단계 — 훅이 없으니 목록이 그대로다. 예산 순번은 여기서만 센다(아래 순회가 해제된 칸을 건너뛰어도 어긋나지 않게).
@@ -498,8 +498,8 @@ namespace sw
             // 고정한 등급은 페이드 없이 바로 그 등급의 끝 상태다 — 시간을 멈춘(gv_timeScale=0) 검증이 같은 시각의 두 장을 견줄 수 있게.
             if ( gv_animationLODGrade >= 0 )
             {
-                state._lodGrade        = static_cast<uint8>( static_cast<int32>( gv_animationLODGrade ) ); // uint8 범위는 정의가 지킨다
-                state._nodeFadeSeconds = Duration::zero();
+                state._lodGrade = static_cast<uint8>( static_cast<int32>( gv_animationLODGrade ) ); // uint8 범위는 정의가 지킨다
+                state._nodeFade = Duration::zero();
             }
         }
         // 적용 단계 — 훅이 등록 · 해제를 불러도 안전하도록 `forEach` 로 돈다. 위치는 위 판정과 같고(접지 않는다), 해제된 칸은 건너뛴다.

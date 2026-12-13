@@ -165,7 +165,7 @@ namespace sw
             _poise                = MathUtil::max( 0.0f, _poise - poiseDamage );
             if ( _poise <= 0.0f )
             {
-                _poiseBreak.start( MathUtil::max( _settings._poiseBreakDurationSeconds, Duration::fromMicroseconds( 1 ) ) );
+                _poiseBreak.start( MathUtil::max( _settings._poiseBreakDuration, Duration::fromMicroseconds( 1 ) ) );
                 result._bPoiseBroken = SW_TRUE;
                 pushEvent( HealthEventKind::PoiseBroken, poiseDamage, instigatorID );
             }
@@ -223,7 +223,7 @@ namespace sw
             {
                 // 살리는 동안은 출혈이 멈춘다.
                 _reviveElapsed += deltaTime * _reviveSpeedScale;
-                if ( _reviveElapsed >= _settings._reviveTimeSeconds.toSecondsFloat32() )
+                if ( _reviveElapsed >= _settings._reviveTime.toSecondsFloat32() )
                     finishRevive();
                 return;
             }
@@ -233,9 +233,9 @@ namespace sw
         }
 
         _timeSinceDamage += deltaTime;
-        const float32 shieldRegenTime = computeRegenTime( _timeSinceDamage, _settings._shieldRegenDelaySeconds, deltaTime );
+        const float32 shieldRegenTime = computeRegenTime( _timeSinceDamage, _settings._shieldRegenDelay, deltaTime );
         _shield                       = MathUtil::min( _settings._maxShield, _shield + _settings._shieldRegenRate * shieldRegenTime );
-        const float32 healthRegenTime = computeRegenTime( _timeSinceDamage, _settings._healthRegenDelaySeconds, deltaTime );
+        const float32 healthRegenTime = computeRegenTime( _timeSinceDamage, _settings._healthRegenDelay, deltaTime );
         _health                       = MathUtil::min( _settings._maxHealth, _health + _settings._healthRegenRate * healthRegenTime );
 
         if ( _settings._poiseMax <= 0.0f )
@@ -251,7 +251,7 @@ namespace sw
             return;
         }
         _timeSincePoiseDamage += deltaTime;
-        const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, _settings._poiseRegenDelaySeconds, deltaTime );
+        const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, _settings._poiseRegenDelay, deltaTime );
         _poise                       = MathUtil::min( _settings._poiseMax, _poise + _settings._poiseRegenRate * poiseRegenTime );
     }
 
@@ -266,7 +266,7 @@ namespace sw
             _bReviving = SW_TRUE;
             pushEvent( HealthEventKind::ReviveStarted, 0.0f, reviverID );
         }
-        if ( _settings._reviveTimeSeconds <= Duration::zero() )
+        if ( _settings._reviveTime <= Duration::zero() )
             finishRevive();
         return true;
     }
@@ -306,9 +306,9 @@ namespace sw
 
     float32 HealthStateMachine::getReviveProgress() const
     {
-        if ( _settings._reviveTimeSeconds <= Duration::zero() )
+        if ( _settings._reviveTime <= Duration::zero() )
             return _state == LifeState::Downed ? 0.0f : 1.0f;
-        return MathUtil::saturate( _reviveElapsed / _settings._reviveTimeSeconds.toSecondsFloat32() );
+        return MathUtil::saturate( _reviveElapsed / _settings._reviveTime.toSecondsFloat32() );
     }
 
     void HealthStateMachine::enterDowned( optional<int32> instigatorID )
@@ -351,7 +351,7 @@ namespace sw
         _reviveSpeedScale     = 1.0f;
         _reviverID            = constant::invalid_index::kInt32;
         _bReviving            = SW_FALSE;
-        _invulnerable.extendTo( _settings._invulnerableAfterReviveSeconds );
+        _invulnerable.extendTo( _settings._invulnerableAfterRevive );
         pushEvent( HealthEventKind::Revived, _health, reviverID );
     }
 

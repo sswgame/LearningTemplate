@@ -97,9 +97,9 @@ namespace sw
         AudioClipCache& operator=( const AudioClipCache& ) = delete;
 
         /** @brief 이 초 이상 긴 소리는 통째로 풀지 않고 스트리밍합니다(기본 `kDefaultStreamMinSeconds`). 0 이면 스트리밍할 수 있는 형식은 모두 스트리밍합니다. 이미 캐시된 클립은 바뀌지 않습니다. */
-        void setStreamMinSeconds( Duration minLength ) { _streamMinSeconds = minLength; }
+        void setStreamMinSeconds( Duration minLength ) { _streamMin = minLength; }
         /** @brief 지금 스트리밍 기준 길이입니다. */
-        Duration getStreamMinSeconds() const { return _streamMinSeconds; }
+        Duration getStreamMinSeconds() const { return _streamMin; }
 
         /** @brief 공통 디코더가 못 읽는 형식에 쓸 대체 디코더를 겁니다(nullptr 이면 없음). */
         void setFallbackDecoder( AudioFallbackDecodeFunction pFunction ) { _pFallbackDecoder = pFunction; }
@@ -176,7 +176,7 @@ namespace sw
     private:
         mutable LRUCache<hashed_string, Entry, hashed_string::HashFunc> _mapPathToEntry SW_GUARDED_BY( _mutex ); /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
         AudioFallbackDecodeFunction                                                     _pFallbackDecoder;       /**< 대체 디코더입니다(없으면 nullptr). */
-        Duration                                                                        _streamMinSeconds;       /**< 이보다 긴 소리는 스트리밍합니다. */
+        Duration                                                                        _streamMin;              /**< 이보다 긴 소리는 스트리밍합니다. */
         uint64 _budgetBytes                                                             SW_GUARDED_BY( _mutex ); /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
         uint64 _cachedBytes                                                             SW_GUARDED_BY( _mutex ); /**< 든 클립 바이트의 합입니다. */
         mutable mutex                                                                   _mutex;                  /**< `_mapPathToEntry` 를 지킵니다. */

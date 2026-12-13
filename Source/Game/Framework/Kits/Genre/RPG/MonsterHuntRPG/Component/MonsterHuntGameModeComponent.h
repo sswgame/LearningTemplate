@@ -6,7 +6,7 @@
  *          (`Game_Client_MonsterHuntRPG` 의 `MonsterHuntAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          의뢰를 받은 뒤 스킬(`submitLearnSkill`)을 배워 슬롯에 끼우고 변이원(`submitMutagen`)을 끼운다 — 색이 맞는 스킬마다 변이원이 세지고, 배운 스킬이 대체 표식을 연다.
  *          단서를 모두 찾으면 도감 지식이 오르고 소굴의 괴물이 나온다. 괴물의 체력 · 공격은 씬 데이터, 오일 · 표식의 배율은 상성표다.
- *          괴물을 쓰러뜨리면 승리, 플레이어가 쓰러지면 패배다. 판이 끝나면 `_resultHoldSeconds` 뒤 미니게임을 끝내고(디렉터 계약 ③) 흥정한 보상을 결과 값으로 낸다.
+ *          괴물을 쓰러뜨리면 승리, 플레이어가 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 흥정한 보상을 결과 값으로 낸다.
  *          장르 완결 루프 시나리오: `game/monsterhuntrpg/automation/monsterhuntrpg_slice.scenario.xml`.
  */
 #pragma once
@@ -84,7 +84,7 @@ namespace sw
          * @return 휘둘렀으면(빗나가도) true 입니다. 사냥 중이 아니거나 쿨다운 중이거나 스태미나가 모자라면 false 입니다.
          */
         [[nodiscard]] bool submitAttack( bool bStrong );
-        /** @brief 회피합니다. `_dodgeSeconds` 동안 맞지 않습니다. 스태미나가 모자라면 false 입니다. */
+        /** @brief 회피합니다. `_dodgeDuration` 동안 맞지 않습니다. 스태미나가 모자라면 false 입니다. */
         [[nodiscard]] bool submitDodge();
         /** @brief 표식을 겁니다(@p bAlternate 면 대체 시전). 닿으면 위력(변이원 · 스킬 능력치와 상성 반영)만큼 피해를 줍니다. 스태미나 · 스킬이 모자라거나 닿지 않으면 false 입니다. */
         [[nodiscard]] bool submitSign( bool bAlternate );
@@ -254,9 +254,9 @@ namespace sw
         PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m )
         float32 _signReach{ 5.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0, Units = s )
-        Duration _attackCooldownSeconds{ Duration::fromMilliseconds( 400 ) };
+        Duration _attackCooldownDuration{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Hunter", DisplayName = "Dodge Time", Tooltip = "Seconds a dodge keeps the hunter untouchable", Min = 0.0, Units = s )
-        Duration _dodgeSeconds{ Duration::fromMilliseconds( 600 ) };
+        Duration _dodgeDuration{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Hunter", DisplayName = "Potion Heal", Tooltip = "HP per second while the potion lasts", Min = 0.0 )
         float32 _potionHealPerSecond{ 2.0f };
         PROPERTY( Category = "Monster", DisplayName = "Max HP", Min = 1 )
@@ -268,7 +268,7 @@ namespace sw
         PROPERTY( Category = "Monster", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _monsterSpeed{ 3.0f };
         PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1, Units = s )
-        Duration _monsterAttackSeconds{ Duration::fromSeconds( 2 ) };
+        Duration _monsterAttackInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )

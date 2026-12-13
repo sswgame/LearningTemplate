@@ -29,10 +29,10 @@
 namespace
 {
     constexpr const utf8* kWesternXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
-  <Crime id="theft" reportTimeSeconds="10" bounty="5" wanted="1" honor="-5"/>
-  <Crime id="murder" reportTimeSeconds="20" bounty="51" wanted="2" honor="-40"/>
-  <Crime id="littering" reportTimeSeconds="0" bounty="1" wanted="0"/>
-  <Region id="lemoyne" wantedCooldownSeconds="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
+  <Crime id="theft" reportTime="10" bounty="5" wanted="1" honor="-5"/>
+  <Crime id="murder" reportTime="20" bounty="51" wanted="2" honor="-40"/>
+  <Crime id="littering" reportTime="0" bounty="1" wanted="0"/>
+  <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
   <Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true"/>
   <Pursuit level="1" name="Search" lawmen="2"/>
   <Honor min="-1000" max="1000" start="0">
@@ -42,15 +42,15 @@ namespace
     <Action id="help" delta="300"/>
     <Action id="brand" delta="-900"/>
   </Honor>
-  <Horse id="steady" health="100" stamina="100" courage="0.5" gallopDrain="12" coreDrain="2" gallopCoreDrain="6" fearDecay="0.25" buckChance="0" healthRegenRatio="0.02" healthRegenDelaySeconds="3" staminaRegenRatio="0.1" staminaRegenDelaySeconds="1" exhaustRatio="0.25"/>
-  <Horse id="wild" courage="0" buckChance="1" healthRegenRatio="0.02" healthRegenDelaySeconds="3" staminaRegenRatio="0.1" staminaRegenDelaySeconds="1" exhaustRatio="0.25"/>
-  <Horse id="coin" courage="0" buckChance="0.5" healthRegenRatio="0.02" healthRegenDelaySeconds="3" staminaRegenRatio="0.1" staminaRegenDelaySeconds="1" exhaustRatio="0.25"/>
-  <Horse id="slowmend" health="100" stamina="100" gallopDrain="12" staminaRegenRatio="0.01" exhaustRatio="1" healthRegenRatio="0.02" healthRegenDelaySeconds="3" staminaRegenDelaySeconds="1"/>
+  <Horse id="steady" health="100" stamina="100" courage="0.5" gallopDrain="12" coreDrain="2" gallopCoreDrain="6" fearDecay="0.25" buckChance="0" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25"/>
+  <Horse id="wild" courage="0" buckChance="1" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25"/>
+  <Horse id="coin" courage="0" buckChance="0.5" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25"/>
+  <Horse id="slowmend" health="100" stamina="100" gallopDrain="12" staminaRegenRatio="0.01" exhaustRatio="1" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenDelay="1"/>
   <Bond level="1" xp="0"/>
   <Bond level="2" xp="10" unlocks="rear" stamina="10" fearResist="0.1"/>
   <Bond level="3" xp="30" unlocks="drift,piaffe" stamina="20" health="5" fearResist="0.3"/>
   <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
-  <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" staminaRegen="15" deadEyeDrain="20" deadEyeMinimum="10" healthRegenDelaySeconds="4" staminaRegenDelaySeconds="1" deadEyeRegenDelaySeconds="2" exhaustRatio="0.2"/>
+  <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" staminaRegen="15" deadEyeDrain="20" deadEyeMinimum="10" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
   <DeadEye level="2" timeScale="0.4" marks="3"/>
   <DeadEye level="1" timeScale="0.5" marks="0"/>
   <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>

@@ -132,14 +132,14 @@ namespace sw
                 continue;
             }
             SavedAbilityEffect saved;
-            saved._effectID        = spec._pDef->_id;
-            saved._sourceName      = spec._context._sourceName;
-            saved._level           = spec._level;
-            saved._stackCount      = activeEffect._stackCount;
-            saved._durationSeconds = activeEffect._durationSeconds;
-            saved._remainingTime   = activeEffect._remaining._remaining;
-            saved._periodTimer     = activeEffect._periodTimer;
-            saved._startTime       = activeEffect._startTime;
+            saved._effectID      = spec._pDef->_id;
+            saved._sourceName    = spec._context._sourceName;
+            saved._level         = spec._level;
+            saved._stackCount    = activeEffect._stackCount;
+            saved._duration      = activeEffect._duration;
+            saved._remainingTime = activeEffect._remaining._remaining;
+            saved._periodTimer   = activeEffect._periodTimer;
+            saved._startTime     = activeEffect._startTime;
             SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
             SavedAttributeValue::collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
             saved._listDynamicGrantedTag = spec._dynamicGrantedTags.getTags();
@@ -203,12 +203,12 @@ namespace sw
                 return false;
             }
             // 주기 타이머는 갱신 루프가 다음 실행까지 자르는 값이다. 주기보다 크면 실행이 늦어지고, 음수면(칸 하한이 막는다) 한 틱에 주기를 끝없이 돈다.
-            const float32 period        = pDef->_periodSeconds.toSecondsFloat32();
+            const float32 period        = pDef->_period.toSecondsFloat32();
             const bool    bPeriodBroken = pDef->isPeriodic() && saved._periodTimer > period + MathUtil::kLooseEpsilon;
-            if ( bPeriodBroken || saved._remainingTime > saved._durationSeconds.toSecondsFloat32() + MathUtil::kLooseEpsilon )
+            if ( bPeriodBroken || saved._remainingTime > saved._duration.toSecondsFloat32() + MathUtil::kLooseEpsilon )
             {
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectTimerOutOfRange", "Ability state of '%#': saved effect '%#' has period timer %# (period %#) or remaining %# (duration %#) out of range - refused",
-                                 ownerName.c_str(), saved._effectID.c_str(), saved._periodTimer, period, saved._remainingTime, saved._durationSeconds.toSecondsFloat32() );
+                                 ownerName.c_str(), saved._effectID.c_str(), saved._periodTimer, period, saved._remainingTime, saved._duration.toSecondsFloat32() );
                 return false;
             }
             listDef.push_back( std::move( pDef ) );
@@ -295,7 +295,7 @@ namespace sw
                     pNewEffect->_grantedTags.addTag( tag );
                 }
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
-                pNewEffect->_durationSeconds      = saved._durationSeconds;
+                pNewEffect->_duration             = saved._duration;
                 pNewEffect->_remaining._remaining = saved._remainingTime; // 초를 Duration 으로 돌리면 ns 반올림이 생겨 저장 → 읽기 → 저장 바이트가 달라진다(상태 코덱과 같이 칸을 그대로 옮긴다)
                 pNewEffect->_periodTimer          = saved._periodTimer;
                 pNewEffect->_startTime            = saved._startTime;

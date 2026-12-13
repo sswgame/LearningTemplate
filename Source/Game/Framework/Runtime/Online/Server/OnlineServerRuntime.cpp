@@ -52,7 +52,7 @@ namespace sw
             [[nodiscard]] static expected<void> validateCacheLinkDelay( string_view driver, Duration linkDelay, string_view target )
             {
                 if ( linkDelay > Duration::zero() && isMemoryDriver( driver ) )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelayMs needs a network cache driver (resp) - the memory cache has no link to delay", target } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelay needs a network cache driver (resp) - the memory cache has no link to delay", target } );
                 return {};
             }
 
@@ -354,10 +354,10 @@ namespace sw
             return unexpected( pCache.error() );
         outSettings._cache._driver          = ( *pCache )->_driver;
         outSettings._cache._connection      = ( *pCache )->_endpoint;
-        const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( ( *pCache )->_driver, ( *pCache )->_linkDelayMs, onlineConfig._cacheName );
+        const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( ( *pCache )->_driver, ( *pCache )->_linkDelay, onlineConfig._cacheName );
         if ( linkDelayCheck.has_value() == false )
             return unexpected( linkDelayCheck.error() );
-        outSettings._cacheLinkDelay = ( *pCache )->_linkDelayMs;
+        outSettings._cacheLinkDelay = ( *pCache )->_linkDelay;
         if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", onlineConfig._cacheName } );
         outSettings._cache._secret = secret;
@@ -630,7 +630,7 @@ namespace sw
         hostSettings._transportSettings._maxReadsPerEvent        = parts._config._maxReadsPerEvent;
         hostSettings._transportSettings._maxReadBytesPerEvent    = parts._config._maxReadBytesPerEvent;
         hostSettings._transportSettings._maxConnectionsPerRemote = parts._config._maxConnectionsPerRemote;
-        hostSettings._transportSettings._handshakeTimeoutSeconds = parts._config._handshakeTimeoutSeconds;
+        hostSettings._transportSettings._handshakeTimeout        = parts._config._handshakeTimeout;
         hostSettings._listenAddress                              = settings._listenAddress;
         hostSettings._pServiceStore                              = parts._store.get();
         hostSettings._pCacheStore                                = parts._cache.get();
@@ -643,7 +643,7 @@ namespace sw
         hostSettings._endpointSettings._maxDecompressRatio       = parts._config._maxDecompressRatio;
         hostSettings._endpointSettings._maxPingsPerSecond        = parts._config._maxPingsPerSecond;
         hostSettings._endpointSettings._maxOutstandingPings      = parts._config._maxOutstandingPings;
-        hostSettings._requestSettings._maxRequestTimeoutSeconds  = parts._config._maxRequestTimeoutSeconds;
+        hostSettings._requestSettings._maxRequestTimeout         = parts._config._maxRequestTimeout;
         if ( settings._bTLS == SW_TRUE )
         {
             // 서비스 스트림은 TLS 1.3 이다. 경로가 둘 다 비면 Dev 만 개발용 인증서를 쓰고 Shipping 은 여기서 멈춘다.
@@ -753,7 +753,7 @@ namespace sw
             parts._registration.setCapacity( parts._context._serverDescriptor._capacity );
             parts._registration.setLoad( load );
             if ( load > parts._reportedLoad ) // 들어온 만큼 예약을 확정한다 — 부하와 예약을 두 번 세지 않게(누가 예약한 좌석인지는 가리지 않는다: 늘어난 부하는 예약된 사람이 먼저다)
-                parts._registration.confirmSeats( load - parts._reportedLoad, parts._config._seatReservationSeconds );
+                parts._registration.confirmSeats( load - parts._reportedLoad, parts._config._seatReservation );
             parts._reportedLoad = load;
             parts._registration.update( now );
         }

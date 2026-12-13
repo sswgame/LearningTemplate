@@ -21,8 +21,8 @@ namespace sw
     enum class CrumbleState : uint8
     {
         Solid = 0, ///< 서 있을 수 있다
-        Shaking,   ///< 누군가 올라섰다. `_crumbleDelaySeconds` 뒤에 무너진다
-        Fallen     ///< 몸이 꺼졌다. `_respawnDelaySeconds` 뒤에 복원되며, 0 이면 복원되지 않는다
+        Shaking,   ///< 누군가 올라섰다. `_crumbleDelay` 뒤에 무너진다
+        Fallen     ///< 몸이 꺼졌다. `_respawnDelay` 뒤에 복원되며, 0 이면 복원되지 않는다
     };
 
     /** @class CrumblePlatformComponent */
@@ -46,9 +46,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Crumble", DisplayName = "Crumble Delay", Min = 0.0, Units = s )
-        Duration _crumbleDelaySeconds;
+        Duration _crumbleDelay;
         PROPERTY( Category = "Crumble", DisplayName = "Respawn Delay", Min = 0.0, Tooltip = "0 never respawns", Units = s )
-        Duration _respawnDelaySeconds;
+        Duration _respawnDelay;
         PROPERTY( RuntimeState, Category = "Crumble", DisplayName = "Steps In State", Tooltip = "Runtime" )
         int32 _stepsInState{ 0 };
         PROPERTY( RuntimeState, Category = "Crumble", DisplayName = "State", Tooltip = "Runtime" )
@@ -56,15 +56,15 @@ namespace sw
     };
 
     CrumblePlatformComponent::CrumblePlatformComponent()
-        : _crumbleDelaySeconds{ Duration::fromMilliseconds( 500 ) }
-        , _respawnDelaySeconds{ Duration::fromSeconds( 3 ) }
+        : _crumbleDelay{ Duration::fromMilliseconds( 500 ) }
+        , _respawnDelay{ Duration::fromSeconds( 3 ) }
     {
     }
 
     void CrumblePlatformComponent::setDelays( Duration crumbleDelay, Duration respawnDelay )
     {
-        _crumbleDelaySeconds = crumbleDelay;
-        _respawnDelaySeconds = respawnDelay;
+        _crumbleDelay = crumbleDelay;
+        _respawnDelay = respawnDelay;
     }
 
     void CrumblePlatformComponent::onTick( TickContext& context )
@@ -98,7 +98,7 @@ namespace sw
             case CrumbleState::Shaking:
             {
                 // 흔들리기 시작하면 내려와도 무너진다. 되돌리지 않는다.
-                if ( _stepsInState >= TickTurn::countIntervals( kTickInterval, _crumbleDelaySeconds, 1 ) )
+                if ( _stepsInState >= TickTurn::countIntervals( kTickInterval, _crumbleDelay, 1 ) )
                 {
                     _state        = CrumbleState::Fallen;
                     _stepsInState = 0;
@@ -108,7 +108,7 @@ namespace sw
             }
             case CrumbleState::Fallen:
             {
-                if ( _respawnDelaySeconds > Duration::zero() && _stepsInState >= TickTurn::countIntervals( kTickInterval, _respawnDelaySeconds, 1 ) )
+                if ( _respawnDelay > Duration::zero() && _stepsInState >= TickTurn::countIntervals( kTickInterval, _respawnDelay, 1 ) )
                 {
                     _state        = CrumbleState::Solid;
                     _stepsInState = 0;

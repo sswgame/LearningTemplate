@@ -11,7 +11,7 @@
 <Scenario name="game.hub.minigamequit" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>
 
 	<!-- ① 허브에는 나갈 미니게임이 없다 -->
@@ -26,8 +26,8 @@
 
 	<!-- ② 번 돈을 들고 나온다 -->
 	<DevCommand line="minigame.enter meadowvillage"/>
-	<WaitUntil watch="Minigame.Active" is="meadowvillage" timeoutWallSeconds="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.Active" is="meadowvillage" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Clock.Hour" atLeast="5.8" timeoutFrames="10"/>
 	<Expect watch="Session.Money" equals="20"/>
 	<AdvanceGameTime hours="24"/>
@@ -54,17 +54,17 @@
 	<Tap slot="Key.Down" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="LeaveMinigame" timeoutFrames="10"/>
 	<Tap slot="Key.Enter" hold="1"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<WaitUntil watch="Minigame.LastResult" is="quit" timeoutFrames="10"/>
 	<WaitUntil watch="Western.Money" target="Ranch" atLeast="21" timeoutFrames="10"/>
 	<Expect watch="Time.Paused" equals="0"/>
 
 	<!-- ③ 하위 레벨 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter themepark Marker"/>
 	<WaitUntil watch="Minigame.Active" is="themepark" timeoutFrames="60"/>
-	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Object.Exists" target="ParkGuest[0]" equals="1" timeoutFrames="60"/>
 	<DevCommand line="minigame.quit"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>

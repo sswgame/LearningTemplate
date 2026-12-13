@@ -28,20 +28,20 @@ namespace sw
         void applyTo( LoadBotStep& outStep ) const { outStep._text = _mode; }
     };
 
-    /** @brief `wait` 의 칸입니다. `_maxMs` 가 없으면 `_minMs` 만큼 기다린다(고정 대기). */
+    /** @brief `wait` 의 칸입니다. `_maxWait` 가 없으면 `_minWait` 만큼 기다린다(고정 대기). */
     REFLECT()
     struct LoadBotWaitParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_minMs", Units = ms )
-        Duration _minMs{};
-        PROPERTY( ExternalKey = "_maxMs", Units = ms )
-        optional<Duration> _maxMs{};
+        PROPERTY( Required, ExternalKey = "_minWait", Units = ms )
+        Duration _minWait{};
+        PROPERTY( ExternalKey = "_maxWait", Units = ms )
+        optional<Duration> _maxWait{};
 
         void applyTo( LoadBotStep& outStep ) const
         {
-            outStep._minDuration = _minMs;
-            outStep._maxDuration = _maxMs.value_or( _minMs );
+            outStep._minDuration = _minWait;
+            outStep._maxDuration = _maxWait.value_or( _minWait );
         }
     };
 
@@ -151,13 +151,13 @@ namespace sw
     struct LoadBotTimeoutParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_timeoutMs", Units = ms )
-        Duration _timeoutMs{};
+        PROPERTY( Required, ExternalKey = "_timeout", Units = ms )
+        Duration _timeout{};
 
         void applyTo( LoadBotStep& outStep ) const
         {
-            outStep._minDuration = _timeoutMs;
-            outStep._maxDuration = _timeoutMs;
+            outStep._minDuration = _timeout;
+            outStep._maxDuration = _timeout;
         }
     };
 
@@ -192,15 +192,15 @@ namespace sw
         string _asset{};
         PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
         int64 _amount{ 1 };
-        PROPERTY( Required, ExternalKey = "_timeoutMs", Units = ms )
-        Duration _timeoutMs{};
+        PROPERTY( Required, ExternalKey = "_timeout", Units = ms )
+        Duration _timeout{};
 
         void applyTo( LoadBotStep& outStep ) const
         {
             outStep._text        = _asset;
             outStep._amount      = _amount;
-            outStep._minDuration = _timeoutMs;
-            outStep._maxDuration = _timeoutMs;
+            outStep._minDuration = _timeout;
+            outStep._maxDuration = _timeout;
         }
     };
 
@@ -259,8 +259,8 @@ namespace sw
         string _executor{};
         PROPERTY( ExternalKey = "_arrivalRatePerSecond" )
         optional<int32> _arrivalRatePerSecond{};
-        PROPERTY( ExternalKey = "_gracefulStopMs", Units = ms )
-        optional<Duration> _gracefulStopMs{};
+        PROPERTY( ExternalKey = "_gracefulStop", Units = ms )
+        optional<Duration> _gracefulStop{};
     };
 } // namespace sw
 
@@ -351,7 +351,7 @@ namespace sw
             /** @brief 단계 하나를 읽습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
             [[nodiscard]] static expected<void> readStep( const JSONValue& value, LoadBotStep& outStep, uint32 depth, bool bWeighted );
             [[nodiscard]] static expected<void> readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted );
-            /** @brief 실행기 칸(`_executor` · `_arrivalRatePerSecond` · `_gracefulStopMs`)을 읽습니다 — 숨은 기본값 없이 시나리오가 정한다. */
+            /** @brief 실행기 칸(`_executor` · `_arrivalRatePerSecond` · `_gracefulStop`)을 읽습니다 — 숨은 기본값 없이 시나리오가 정한다. */
             [[nodiscard]] static expected<void> readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario );
         };
 
@@ -421,7 +421,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
         const bool bInvalidStepTiming = outStep._minDuration < Duration::zero() || outStep._maxDuration < outStep._minDuration;
         if ( bInvalidStepTiming )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a negative time or _maxMs below _minMs", actionName } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a negative time or _maxWait below _minWait", actionName } );
         const bool bBadText = isAllowedText( row, outStep._text ) == false;
         if ( bBadText )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown value", actionName }.appendDetail( " / " ).appendDetail( outStep._text ) );
@@ -439,19 +439,19 @@ namespace sw
         else
             return unexpected( Error{ ErrorKind::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
         const bool bArrival   = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
-        const bool bRateGiven = root._arrivalRatePerSecond.has_value() || root._gracefulStopMs.has_value();
+        const bool bRateGiven = root._arrivalRatePerSecond.has_value() || root._gracefulStop.has_value();
         if ( bArrival == false )
         {
             if ( bRateGiven )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_arrivalRatePerSecond and _gracefulStopMs belong to constant_arrival_rate", root._executor } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "_arrivalRatePerSecond and _gracefulStop belong to constant_arrival_rate", root._executor } );
             return {};
         }
-        const bool bRead       = root._arrivalRatePerSecond.has_value() && root._gracefulStopMs.has_value();
-        const bool bOutOfRange = bRead && ( *root._arrivalRatePerSecond <= 0 || *root._gracefulStopMs < Duration::zero() );
+        const bool bRead       = root._arrivalRatePerSecond.has_value() && root._gracefulStop.has_value();
+        const bool bOutOfRange = bRead && ( *root._arrivalRatePerSecond <= 0 || *root._gracefulStop < Duration::zero() );
         if ( bRead == false || bOutOfRange )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStopMs >= 0", root._executor } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStop >= 0", root._executor } );
         inoutScenario._arrivalRatePerSecond = *root._arrivalRatePerSecond;
-        inoutScenario._gracefulStop         = *root._gracefulStopMs;
+        inoutScenario._gracefulStop         = *root._gracefulStop;
         return {};
     }
 

@@ -138,7 +138,7 @@ namespace sw
             }
 
             /**
-             * @brief 부하 선언(Automation `<Load clients rampUpSeconds durationSeconds>`)을 읽어 시나리오에 넣습니다 — 부하 값의 정본은 이것 하나다.
+             * @brief 부하 선언(Automation `<Load clients rampUp duration>`)을 읽어 시나리오에 넣습니다 — 부하 값의 정본은 이것 하나다.
              * @return 파일을 못 읽거나 `<Load>` 가 없거나 봇 수가 0 이면 그 이유입니다(대상은 경로 · 시나리오 읽기 글).
              */
             [[nodiscard]] static expected<void> readLoad( const AbsolutePath& loadPath, LoadBotScenario& inoutScenario )
@@ -152,10 +152,10 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the load declaration does not parse", parsed.error() } );
                 const AutomationLoad& load = declaration.getTestParams()._load;
                 if ( load._bDeclared == false || load._clientCount == 0 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUpSeconds=\"S\" durationSeconds=\"S\"/> with clients > 0", loadPath.str() } );
-                inoutScenario._botCount        = static_cast<int32>( load._clientCount );
-                inoutScenario._rampUp          = load._rampUp;
-                inoutScenario._durationSeconds = load._durationSeconds;
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUp=\"S\" duration=\"S\"/> with clients > 0", loadPath.str() } );
+                inoutScenario._botCount = static_cast<int32>( load._clientCount );
+                inoutScenario._rampUp   = load._rampUp;
+                inoutScenario._duration = load._duration;
                 return {};
             }
 

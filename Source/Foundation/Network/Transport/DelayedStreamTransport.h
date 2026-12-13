@@ -1,7 +1,7 @@
 /**
  * @file DelayedStreamTransport.h
  * @brief 다른 스트림 전송을 감싸 보내는 바이트에 고정 지연을 겁니다 — 한 기계에서 "먼 망"의 왕복을 흉내 내는 측정용 장식자입니다.
- * @details 서버 사이 링크의 개발 흉내다(언리얼 `PktLag` 자리). 캐시 연결은 서버 설정 `ServerCacheEntry::_linkDelayMs` 가 0 보다 크면 이것으로 감싼다(`CacheEndpoint.cpp`).
+ * @details 서버 사이 링크의 개발 흉내다(언리얼 `PktLag` 자리). 캐시 연결은 서버 설정 `ServerCacheEntry::_linkDelay` 가 0 보다 크면 이것으로 감싼다(`CacheEndpoint.cpp`).
  *          양쪽이 각자 전송을 이것으로 감싸면 왕복에 지연의 두 배가 더해진다.
  *          UDP 쪽 흉내(`NetEmulationTransport`)는 데이터그램용이라 TCP 스트림에는 이것이 같은 일을 한다. 지연은 보내는 쪽에서만 걸고 받는 쪽은 안쪽 전송의 콜백 그대로다.
  *          한계: `send` 는 안쪽 전송에 아직 쌓지 않은 채 `Queued` 를 반환한다 — 보낼 줄 물금(`QueuedAboveHighWatermark`) · `QueueFull` 은 이 층에서 알 수 없다.
