@@ -1115,6 +1115,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowPassNeedsShadowDepthRole )
     SW_EXPECT_TRUE( cascade.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::ShadowMap ) != nullptr );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassShadowDepthRole" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentEngineNameRole" ); // SceneDepth 역할은 이름도 SceneDepth 여야 한다
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     RenderPipelineAsset sceneDepthRole;

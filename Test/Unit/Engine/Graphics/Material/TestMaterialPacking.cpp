@@ -240,8 +240,8 @@ SW_TEST_CASE( MaterialPackingTest, TextureFieldComesFromDeclaration )
 
     shared_ptr<Material> floatField = Material::create();
     SW_REQUIRE_TRUE( floatField->loadFromDetachedText( Util::kSchemaMaterial ) );
-    SW_EXPECT_FALSE( floatField->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarKind::Float ) ) );
     SW_EXPECT_LOG( "Material.TextureFieldNotUint" );
+    SW_EXPECT_FALSE( floatField->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarKind::Float ) ) );
     SW_EXPECT_TRUE( floatField->getBuffer().empty() ); // 어긋난 바이트를 올리지 않는다
 }
 
@@ -254,8 +254,8 @@ SW_TEST_CASE( MaterialPackingTest, MaterialWithoutPropertiesIsALayoutError )
     using Util                    = MaterialPackingTestUtil;
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( Util::kNoPropertyMaterial ) );
-    SW_EXPECT_FALSE( material->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarKind::Uint ) ) );
     SW_EXPECT_LOG( "Material.ShaderFieldNotListed" );
+    SW_EXPECT_FALSE( material->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarKind::Uint ) ) );
     SW_EXPECT_TRUE( material->getProperties().empty() );
 }
 

@@ -106,8 +106,8 @@ namespace
         // 길이가 무한이다
         {                                                                                                                                                                                                                                                R"(<PairedAnimation duration="inf"><Role name="A" anchor="true" required="true" clip="X" enterBlend="0" exitState="Idle" exitBlend="0"/></PairedAnimation>)",
          { "XMLFields.ValueUnreadable", "Character.PairedDurationInvalid", "Character.PairedRoleAfterEnd" }                               },
-        // 옛 속성 이름 `duration` 은 받지 않는다 — 길이는 `duration`(초) 로만 읽는다
-        {                                                                                                                                                                                                                                                         R"(<PairedAnimation duration="1"><Role name="A" anchor="true" required="true" clip="X" enterBlend="0" exitState="Idle" exitBlend="0"/></PairedAnimation>)",
+        // 옛 속성 이름 `durationSeconds` 는 받지 않는다 — 길이는 `duration`(초) 로만 읽는다
+        {                                                                                                                                                                                                                                                         R"(<PairedAnimation durationSeconds="1"><Role name="A" anchor="true" required="true" clip="X" enterBlend="0" exitState="Idle" exitBlend="0"/></PairedAnimation>)",
          { "XMLFields.UnknownField", "XMLFields.RequiredFieldMissing", "Character.PairedDurationInvalid", "Character.PairedRoleAfterEnd" }},
         // 모르는 속성(오타)
         {                                                                                                                                                                                                                                                          R"(<PairedAnimation duration="1"><Role name="A" anchor="true" required="true" clip="X" enterBlnd="0" exitState="Idle" exitBlend="0"/></PairedAnimation>)",
