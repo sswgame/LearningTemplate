@@ -174,8 +174,19 @@ namespace sw
             return;
         _bOpened                 = SW_TRUE;
         const GameObject* pOwner = getOwner();
-        ZoneProfile       composed;
-        if ( pOwner == nullptr || composeProfile( composed ) == false )
+        if ( pOwner == nullptr )
+            return;
+        // 깊이는 반 크기 · 반지름으로 나눈다(`sampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
+        const float32 minHalf     = ZoneVolumeComponentInternal::kMinCellHalfSize;
+        const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || ( _shape == ZoneVolumeShape::Box && _halfExtents._z < minHalf );
+        if ( bShapeEmpty )
+        {
+            SW_LOG_ERROR_ID( "Zone.VolumeShapeEmpty", "Zone volume '%#' does not run: its half extents (%#, %#, %#) are below %# m", pOwner->getName().c_str(), _halfExtents._x, _halfExtents._y,
+                             _halfExtents._z, minHalf );
+            return;
+        }
+        ZoneProfile composed;
+        if ( composeProfile( composed ) == false )
             return;
         // 참조(이펙트 · 스킬)는 게임의 어빌리티 카탈로그로 본다 — 틀리면 이 영역은 돌지 않는다(반쯤 맞은 효과로 돌지 않는다).
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;

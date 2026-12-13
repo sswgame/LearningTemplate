@@ -737,6 +737,20 @@ SW_TEST_CASE( ZoneTest, VolumeShapeFollowsOwnerRotation )
     SW_EXPECT_NEAR( 2.0f, pVolume->getHorizontalReach(), 1.0e-4f ); // 월드 경계 상자도 돌았다(x 0.5 · z 2)
 }
 
+/** @brief [ZoneTest] 코드로 반 크기 0 을 준 볼륨은 시작에서 거절된다(깊이 계산이 반 크기로 나눈다 — 칸 하한은 데이터만 본다) */
+SW_TEST_CASE( ZoneTest, VolumeWithEmptyShapeDoesNotRun )
+{
+    GameObjectManager manager;
+    GameObject*       pSwamp = manager.createGameObject( hashed_string( "Swamp" ) );
+    (void)pSwamp->addComponent<SceneComponent>();
+    ZoneVolumeComponent* pVolume = pSwamp->addComponent<ZoneVolumeComponent>();
+    pVolume->configure( "", ZoneVolumeShape::Box, float3{ 0.0f, 1.0f, 1.0f } );
+    SW_EXPECT_LOG( "Zone.VolumeShapeEmpty" );
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pVolume->isReady() );
+    manager.endPlay();
+}
+
 /**
  * @brief [ZoneTest] 도장의 규칙 칸이 문맥을 읽으면 읽을 때 거절하지 않고 찍을 때 그 대상의 값으로 본다 — 수만 든 칸은 그대로 읽을 때 거절한다
  * @details 예전에는 대상 없는 문맥으로 평가해 `fillSpeed="0.02 * zoneDepth01"` 가 0 으로 보여 읽을 때 틀렸다. 변이: `needsStampTimeCheck` 를 늘 거짓으로 두면 첫 단언이 진다.

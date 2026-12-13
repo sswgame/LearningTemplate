@@ -131,9 +131,10 @@ namespace sw
         float32 _growthRate{ 0.0f };
         PROPERTY( Category = "Runtime", DisplayName = "Max Growth", Min = 0.0, Units = m, Tooltip = "Most the size grows" )
         float32 _maxGrowth{ 0.0f };
-        PROPERTY( RuntimeState, Category = "Runtime", DisplayName = "Age", Units = s, Tooltip = "Runtime: seconds since the volume appeared (counts toward the lifetime)" )
+        PROPERTY( RuntimeState, Category = "Runtime", DisplayName = "Age", Min = 0.0, Units = s, Tooltip = "Runtime: seconds since the volume appeared (counts toward the lifetime)" )
         float32 _age{ 0.0f };
-        PROPERTY( RuntimeState, Category = "Runtime", DisplayName = "Growth", Units = m, Tooltip = "Runtime: how far the size has grown" )
+        // 음수 퍼짐은 반 크기를 0 아래로 줄여 깊이 계산이 0 으로 나눈다 — 상태 읽기가 칸 바닥으로 거절한다.
+        PROPERTY( RuntimeState, Category = "Runtime", DisplayName = "Growth", Min = 0.0, Units = m, Tooltip = "Runtime: how far the size has grown" )
         float32 _growth{ 0.0f };
 
         PROPERTY( Transient )
