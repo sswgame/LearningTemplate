@@ -206,7 +206,7 @@ namespace sw::editor
                 if ( bNotOtherLiveObject )
                     return;
                 const string_view otherPrefab = workspace.findPrefabPath( pOther );
-                if ( otherPrefab.empty() == false && PathText::isSameDiskPath( otherPrefab, prefabPath ) )
+                if ( otherPrefab.empty() == false && PathText::isSameAssetID( otherPrefab, prefabPath ) ) // 프리팹 경로는 에셋 id 다
                     listInstance.push_back( pOther );
             } );
         }

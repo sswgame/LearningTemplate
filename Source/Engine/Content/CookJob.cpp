@@ -37,27 +37,28 @@ namespace sw
                 return false;
             }
 
-            /** @brief 디스크 경로의 `..` 를 접고 끝 구분자를 뗀 경로입니다 — 같은 파일의 입력이 한 글로 적힌다. 만들지 못하면 오류를 남기고 빈 값입니다(파일 머리말). */
-            [[nodiscard]] static optional<AbsolutePath> collapseDiskPath( const DiskPath& diskPath )
+            /**
+             * @brief 입력으로 적을 수 있는 디스크 경로면 true 입니다. 빈 경로면 오류를 남기고 false 입니다(파일 머리말).
+             * @details `DiskPath` 는 만들 때 `.` · `..` · 끝 구분자를 접은 정규형이라 같은 파일의 입력이 그대로 한 글로 적힌다 — 글로 되돌려 다시 풀지 않는다.
+             */
+            [[nodiscard]] static bool isRecordableDiskPath( const DiskPath& diskPath )
             {
-                const optional<AbsolutePath> collapsed = AbsolutePath::tryResolve( diskPath.str(), diskPath );
-                if ( collapsed.has_value() )
-                    return collapsed->join( {} );
+                if ( diskPath.empty() == false )
+                    return true;
                 SW_LOG_ERROR_ID( "CookJob.CookInputCannotMade", "Cook input '%#' cannot be made absolute - it is not recorded, so the read fails", diskPath.str() );
-                return nullopt;
+                return false;
             }
 
             /** @brief 디스크 읽기 입력의 종류와 출처입니다. 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)입니다. */
             [[nodiscard]] static bool makeDiskInput( const DiskPath& diskPath, CookInputKind& outKind, string& outSource )
             {
-                const optional<AbsolutePath> absPath = collapseDiskPath( diskPath );
-                if ( absPath.has_value() == false )
+                if ( isRecordableDiskPath( diskPath ) == false )
                     return false;
-                outSource = engine::getSubsystem<AssetPaths>().toAssetID( *absPath );
+                outSource = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
                 outKind   = CookInputKind::Asset;
                 if ( outSource.empty() )
                 {
-                    outSource = absPath->str();
+                    outSource = diskPath.str();
                     outKind   = CookInputKind::DiskFile;
                 }
                 return true;
@@ -224,10 +225,9 @@ namespace sw
         CookInput input;
         input._kind = CookInputKind::Listing;
         // 폴더는 절대 경로로 둔다 — 도메인 폴더(`engine`)는 에셋 id 로 줄이면 다시 풀 때 같은 폴더로 돌아오지 않는다.
-        const optional<AbsolutePath> folder = CookJobInternal::collapseDiskPath( folderPath );
-        if ( folder.has_value() == false )
+        if ( CookJobInternal::isRecordableDiskPath( folderPath ) == false )
             return false;
-        input._source      = folder->str();
+        input._source      = folderPath.str();
         input._extension   = string( extension );
         input._contentHash = bFolder ? computeListingHash( folderPath, outListFile ) : 0;
         pJob->recordInput( input );

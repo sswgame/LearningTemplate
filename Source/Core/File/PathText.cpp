@@ -12,12 +12,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 디스크 비교 규칙의 글자 하나입니다(`\` → `/`, Windows 만 소문자). 접기와 비교가 이 하나를 쓴다. */
-        utf8 foldDiskPathChar( utf8 ch )
+        /** @brief 에셋 id 비교 규칙의 글자 하나입니다(`normalizePath` 와 같다: `\` → `/`, 모든 OS 에서 소문자). */
+        utf8 foldAssetIDChar( utf8 ch )
         {
-            if ( ch == '\\' )
-                return '/';
-            return PathRules::kPathsAreCaseInsensitive ? StringUtil::toLowerChar( ch ) : ch;
+            return ch == '\\' ? '/' : StringUtil::toLowerChar( ch );
         }
     } // namespace
 
@@ -151,7 +149,33 @@ namespace sw
             return false;
         for ( size_t index = 0; index < left.size(); ++index )
         {
-            if ( foldDiskPathChar( left[index] ) != foldDiskPathChar( right[index] ) )
+            if ( PathRules::foldDiskPathChar( left[index] ) != PathRules::foldDiskPathChar( right[index] ) )
+                return false;
+        }
+        return true;
+    }
+
+    bool PathText::isSameDiskPath( const ComparableDiskPath& key, string_view path )
+    {
+        const string_view folded = key.view();
+        const string_view text   = PathRules::trimTrailingSlashes( path );
+        if ( folded.size() != text.size() )
+            return false;
+        for ( size_t index = 0; index < text.size(); ++index )
+        {
+            if ( folded[index] != PathRules::foldDiskPathChar( text[index] ) )
+                return false;
+        }
+        return true;
+    }
+
+    bool PathText::isSameAssetID( string_view lhs, string_view rhs )
+    {
+        if ( lhs.size() != rhs.size() )
+            return false;
+        for ( size_t index = 0; index < lhs.size(); ++index )
+        {
+            if ( foldAssetIDChar( lhs[index] ) != foldAssetIDChar( rhs[index] ) )
                 return false;
         }
         return true;
@@ -243,7 +267,7 @@ namespace sw
         string text{ PathRules::trimTrailingSlashes( path ) };
         for ( utf8& ch : text )
         {
-            ch = foldDiskPathChar( ch );
+            ch = PathRules::foldDiskPathChar( ch );
         }
         return ComparableDiskPath{ std::move( text ) };
     }

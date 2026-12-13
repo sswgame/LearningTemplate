@@ -331,11 +331,14 @@ namespace sw::editor
 
     const SourceControlLock* EditorSourceControlSubsystem::findLock( const AbsolutePath& absolutePath ) const
     {
+        if ( _listLock.empty() )
+            return nullptr; // 잠금이 없으면 저장소 경로 · 비교 키를 짓지 않는다
         const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
         if ( repositoryPath.empty() )
             return nullptr;
-        return VectorUtil::findIf( _listLock, [&]( const SourceControlLock& lock )
-        { return PathText::isSameDiskPath( lock._path, repositoryPath ); } ); // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다
+        const ComparableDiskPath repositoryKey = PathText::makeComparableDiskPath( repositoryPath ); // 잠금마다 견주는 고정 쪽은 한 번 접는다
+        return VectorUtil::findIf( _listLock, [&repositoryKey]( const SourceControlLock& lock )
+        { return PathText::isSameDiskPath( repositoryKey, lock._path ); } ); // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다
     }
 
     string EditorSourceControlSubsystem::describeStatus( const AbsolutePath& absolutePath, bool bReadOnly ) const

@@ -107,7 +107,7 @@ namespace sw
             // 상한을 설정 값(`_dataInheritanceMaxDepth`)으로 잡으면 그 값을 든 EngineConfig 도 이 길로 읽으므로 읽기가 자기 결과에 기댄다.
             for ( const DiskPath& visited : listPath )
             {
-                if ( PathText::isSameDiskPath( visited.str(), basePath->str() ) )
+                if ( visited.isSamePath( *basePath ) )
                 {
                     SW_LOG_ERROR_ID( "Config.BaseCycle", "Config %#: the _base chain returns to '%#' (cycle)", layerPath.c_str(), basePath->c_str() );
                     return false;

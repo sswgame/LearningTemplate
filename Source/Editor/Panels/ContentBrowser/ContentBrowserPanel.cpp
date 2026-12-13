@@ -998,7 +998,7 @@ namespace sw::editor
         {
             const ContentBrowserFavorite& favorite     = listFavorite[favoriteIndex];
             const AbsolutePath            favoritePath = favorite.findFolder( _model.getGamePackRoots() );
-            const bool                    bSelected    = PathText::isSameDiskPath( favoritePath.str(), _model.getSelectedFolderPath().str() );
+            const bool                    bSelected    = favoritePath.isSamePath( _model.getSelectedFolderPath() );
 
             const EditorIDScope idScope( static_cast<int32>( favoriteIndex ) );
             if ( EditorWidgets::drawSelectable( { favorite._label.c_str(), bSelected } ) )
@@ -1025,7 +1025,7 @@ namespace sw::editor
     void ContentBrowserPanel::drawFolderTreeNode( const AbsolutePath& folderPath, string_view label, int32 depth )
     {
         const AbsolutePath absPath  = folderPath;
-        const bool         selected = PathText::isSameDiskPath( absPath.str(), _model.getSelectedFolderPath().str() );
+        const bool         selected = absPath.isSamePath( _model.getSelectedFolderPath() );
 
         const bool bDefaultOpen = depth == 0;
 

@@ -161,7 +161,7 @@ namespace sw
 
     void GameSceneSubsystem::updateTitleSaveBlock( const string& scenePath )
     {
-        const bool bTitle = _settings._titleScene.isSet() && PathText::isSameDiskPath( _settings._titleScene.get(), scenePath );
+        const bool bTitle = _settings._titleScene.isSet() && PathText::isSameAssetID( _settings._titleScene.get(), scenePath ); // 씬 경로는 에셋 id 다
         if ( bTitle == false )
             _titleSaveBlock.reset();
         else if ( _titleSaveBlock.isActive() == false )

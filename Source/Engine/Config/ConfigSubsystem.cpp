@@ -302,12 +302,13 @@ namespace sw
 
     ReloadResult ConfigSubsystem::reloadConfigFile( string_view changedPath )
     {
+        const ComparableDiskPath changedKey = PathText::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
         for ( const auto& [key, source] : _mapSource )
         {
             (void)key;
-            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( source._resolvedOverridePath.str(), changedPath ) ) ||
-                                          ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( source._resolvedQualityPath.str(), changedPath ) );
-            const bool bSourceChanged = PathText::isSameDiskPath( source._resolvedPath.str(), changedPath ) || bOverrideChanged;
+            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
+                                          ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
+            const bool bSourceChanged = PathText::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
             if ( source._pReload != nullptr && bSourceChanged )
                 return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }

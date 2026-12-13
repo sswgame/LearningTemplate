@@ -282,7 +282,7 @@ namespace sw::editor
 
     bool GlobalVariablesViewModel::isSessionFile( const DiskPath& absolutePath )
     {
-        return PathText::isSameDiskPath( EditorGlobalVariableCommands::getSessionPresetPath().str(), absolutePath.str() );
+        return EditorGlobalVariableCommands::getSessionPresetPath().isSamePath( absolutePath );
     }
 
     string GlobalVariablesViewModel::makeSessionText()

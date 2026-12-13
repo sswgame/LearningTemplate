@@ -69,6 +69,7 @@ namespace sw::editor
     {
         using Internal = EditorDocumentAutosaveInternal;
         outListEntry.clear();
+        const ComparableDiskPath projectKey = PathText::makeComparableDiskPath( projectRoot ); // 사본마다 견주는 고정 쪽은 한 번 접는다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             vector<AbsolutePath> listFile;
@@ -93,7 +94,7 @@ namespace sw::editor
                 if ( entry._documentPath.empty() || FileUtil::exists( entry._textAbs ) == false )
                     continue; // 짝이 없는 메타 — 복구할 글이 없다
                 // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다(씬 자동 저장과 같은 규칙) — 사본이 남의 일을 덮지 않게.
-                if ( PathText::isSameDiskPath( entry._projectRoot, projectRoot ) == false )
+                if ( PathText::isSameDiskPath( projectKey, entry._projectRoot ) == false )
                     entry._refusal = "it was written for another project";
                 else if ( document.has_value() == false )
                     entry._refusal = "the original document is gone";
@@ -106,7 +107,11 @@ namespace sw::editor
 
     bool EditorDocumentAutosaveEntry::isCopyOf( string_view documentPath ) const
     {
-        return _textAbs == EditorDocumentAutosaveInternal::makePath( _textAbs.getParent().getParent(), documentPath, EditorDocumentAutosaveInternal::kTextSuffix );
+        // `makePath( 세션 폴더, … )` 와 견주는 것과 같다 — 세션 폴더는 이 사본의 할아버지라 사본 폴더 이름과 파일 이름만 뷰로 견준다(항목마다 경로 셋을 짓지 않는다).
+        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
+        fileNameBuilder.appendFormat( "%#%#", EditorAutosaveCommands::makeSlotName( documentPath ), EditorDocumentAutosaveInternal::kTextSuffix );
+        const string_view folderName = PathText::getFileNamePart( PathText::getFolderPart( _textAbs.str() ) );
+        return folderName == string_view( EditorDocumentAutosaveEntry::kFolderName ) && PathText::getFileNamePart( _textAbs.str() ) == fileNameBuilder.view();
     }
 
     string EditorDocumentAutosaveEntry::makeFileID( string_view absolutePath )

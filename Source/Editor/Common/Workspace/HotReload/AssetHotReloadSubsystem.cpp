@@ -129,7 +129,7 @@ namespace sw::editor
             static bool isFenceMarkerEvent( const FileChangeEvent& changeEvent )
             {
                 const string_view leafName = PathText::getFileNamePart( changeEvent._filename );
-                return leafName == kFenceFileName && PathText::isSameDiskPath( changeEvent.makePath().str(), makeFenceMarkerPath().str() );
+                return leafName == kFenceFileName && changeEvent.makePath().isSamePath( makeFenceMarkerPath() );
             }
 
             /** @brief 시작 차단 조건 — 시나리오 사본 폴더를 새로 만든 뒤 파일 감시가 그 쓰기를 알릴 때까지 진행 중입니다. 에디터가 없으면 해당 없음입니다. */

@@ -157,6 +157,9 @@ namespace sw
         /** @brief 연 .pack 파일의 실제 경로의 사본입니다(잠금 아래에서 복사한다). */
         DiskPath getPackPath() const;
 
+        /** @brief 연 .pack 파일이 @p packFilePath 와 같은 디스크 경로면 true 입니다. 마운트 목록을 훑는 비교가 팩마다 경로 사본을 짓지 않게 잠금 아래에서 바로 견준다. */
+        [[nodiscard]] bool isPackPath( const DiskPath& packFilePath ) const;
+
         /** @brief 팩이 적은 마운트 도메인의 사본입니다(`engine` · `game/hub` · `dlc/winter`). 패치 팩은 빈 글이다(항목이 전체 경로). */
         string getMountDomain() const;
 

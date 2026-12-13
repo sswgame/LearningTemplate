@@ -1062,7 +1062,7 @@ namespace sw
     {
         const optional<FileWriteTarget> target = FileUtilInternal::beginAtomicWrite( targetPath );
         // 임시는 대상과 같은 폴더에 있어야 쥔 폴더 안에서 바꿔 끼운다(`FileSession::beginTemp` 는 이름 뒤에 덧붙인다).
-        if ( target.has_value() == false || tempPath.getParent() != targetPath.getParent() )
+        if ( target.has_value() == false || PathText::getFolderPart( tempPath.str() ) != PathText::getFolderPart( targetPath.str() ) ) // 뷰로 견준다(부모 경로 둘을 짓지 않는다)
         {
             FileSession::get().discardTemp( tempPath );
             return FileUtilInternal::toWriteResult( AtomicWriteResult::Refused, "replaceFile", targetPath.str() ); // 쓰기 정책 · 읽기 전용 대상이 막았다

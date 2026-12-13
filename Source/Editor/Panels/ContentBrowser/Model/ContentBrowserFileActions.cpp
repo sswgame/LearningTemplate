@@ -33,7 +33,7 @@ namespace sw::editor
     {
         for ( Move& move : _listMove )
         {
-            if ( move._bRename == false && PathText::isSameDiskPath( move._sourceAbs.str(), sourceAbs.str() ) )
+            if ( move._bRename == false && move._sourceAbs.isSamePath( sourceAbs ) )
             {
                 move._folderAbs = folderAbs;
                 return;
@@ -92,7 +92,7 @@ namespace sw::editor
         if ( FileUtil::isFolder( sourceAbs ) )
             return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs );
         const AbsolutePath destinationAbs = folderAbs.join( PathText::getFileNamePart( sourceAbs.str() ) );
-        if ( PathText::isSameDiskPath( destinationAbs.str(), sourceAbs.str() ) )
+        if ( destinationAbs.isSamePath( sourceAbs ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "it is already in that folder", PathText::getFileNamePart( sourceAbs.str() ) } );
         return vector<EditorAssetMove>{
             EditorAssetMove{ sourceAbs, destinationAbs }
@@ -180,7 +180,7 @@ namespace sw::editor
         if ( suffix.empty() == false && StringUtil::endsWith( fileName, suffix ) == false )
             fileName += suffix;
         outDestinationAbs = sourceAbs.getParent().join( fileName );
-        return PathText::isSameDiskPath( outDestinationAbs.str(), sourceAbs.str() ) == false;
+        return outDestinationAbs.isSamePath( sourceAbs ) == false;
     }
 
     bool ContentBrowserFileActions::confirmDelete()

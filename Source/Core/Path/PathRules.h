@@ -41,6 +41,14 @@ namespace sw
 
         [[nodiscard]] static constexpr bool isSeparator( utf8 ch ) noexcept { return ch == '/' || ch == '\\'; }
 
+        /** @brief 디스크 비교 규칙의 글자 하나입니다(`\` → `/`, 대소문자는 Windows 만 접는다). 글자마다 1:1 이라 접은 글은 길이가 같다. 디스크 경로의 같음 판정과 비교용 글이 모두 이것을 쓴다. */
+        [[nodiscard]] static utf8 foldDiskPathChar( utf8 ch ) noexcept
+        {
+            if ( ch == '\\' )
+                return '/';
+            return kPathsAreCaseInsensitive ? StringUtil::toLowerChar( ch ) : ch;
+        }
+
         /** @brief @p path 가 드라이브 표기(`C:`, ASCII 영문자 하나와 `:`)로 시작하는지 봅니다. 뒤가 구분자인지(`C:/` 절대 · `C:foo` 드라이브 상대)는 부르는 쪽이 가른다. */
         [[nodiscard]] static constexpr bool hasDrivePrefix( string_view path ) noexcept { return path.size() >= 2 && CharUtil::isAlpha( path[0] ) && path[1] == ':'; }
 

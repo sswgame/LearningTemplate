@@ -80,3 +80,27 @@ SW_TEST_CASE( SceneObjectReferenceTest, HeldObjectIsNotLoadedNotMissing )
     SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( scene, held, resolvedID ) == SceneObjectResolveResult::Resolved );
     SW_EXPECT_EQUAL( objectID, resolvedID );
 }
+
+/**
+ * @brief [SceneObjectReferenceTest] 색인에 없는 씬을 경로로 가리킨 참조는 에셋 id 규칙(대소문자 무시)으로 씬을 찾는다
+ * @details 변이: `isTargetScene` 을 디스크 규칙(`isSameDiskPath`)으로 되돌리면 Linux 에서 대소문자만 다른 씬 경로를 다른 씬으로 봐 `SceneNotLoaded` 가 된다.
+ */
+SW_TEST_CASE( SceneObjectReferenceTest, PathTargetMatchesSceneIgnoringCase )
+{
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", {} } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+
+    Scene scene( "Unindexed" );
+    scene.setSourcePath( "game/test/maps/Unindexed.scene.xml" ); // 씬이 든 글은 받은 그대로다(정규화하지 않는다)
+    const uint64 objectID = scene.getObjectManager()->createGameObject( hashed_string( "Target" ) )->getObjectID();
+    SW_REQUIRE_TRUE( scene.assignFileID( objectID, 9 ) );
+
+    SceneObjectReference reference;
+    SW_REQUIRE_TRUE( reference._targetScene.assign( "game/test/maps/unindexed.scene.xml" ) );
+    SW_REQUIRE_TRUE( reference._targetScene.getGUID().has_value() == false ); // 경로 비교 갈래를 탄다
+    reference._fileID = 9;
+    uint64 resolvedID = 0;
+    SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( scene, reference, resolvedID ) == SceneObjectResolveResult::Resolved );
+    SW_EXPECT_EQUAL( objectID, resolvedID );
+}
