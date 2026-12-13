@@ -9,7 +9,7 @@ SW_MATERIAL_BEGIN
     float _alphaCutoff;
     float _DirtWeight;
     float _Dirt_roughness;
-    uint _swPad0;
+    SW_MATERIAL_PADDING( 0 );
 }
 SW_MATERIAL_END
 

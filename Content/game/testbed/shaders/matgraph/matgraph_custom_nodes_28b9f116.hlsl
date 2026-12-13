@@ -6,8 +6,8 @@ SW_MATERIAL_BEGIN
 {
     float _alphaCutoff;
     float _frequency;
-    uint _swPad0;
-    uint _swPad1;
+    SW_MATERIAL_PADDING( 0 );
+    SW_MATERIAL_PADDING( 1 );
 }
 SW_MATERIAL_END
 
