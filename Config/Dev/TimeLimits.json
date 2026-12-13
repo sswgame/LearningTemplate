@@ -46,7 +46,7 @@
         "_linuxServerUnitSeconds": 1800,
         "_ctestListSeconds": 300,
         "_preflightBuildSeconds": 18000,
-        "_preflightTidySeconds": 36000,
+        "_preflightTidySeconds": 36000, "_preflightStlSeconds": 36000,
         "_preflightChangedSeconds": 25200,
         "_preflightCpuSeconds": 5400,
         "_preflightGpuReleaseSeconds": 10800,

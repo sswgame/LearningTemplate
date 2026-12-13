@@ -544,10 +544,35 @@ class BackgroundStage(Stage):
     blocks_push = False
     title: str
     log: str
+    lock: str            # 떼어 낸 프로세스가 끝날 때까지 쥔다 — 둘이 같은 로그 · 캐시 · 빌드 폴더에 쓰지 않게
+    result_prefix: str   # 로그 끝에 덧붙이는 결과 줄의 머리
+
+    def make_command(self, sha: str) -> list[str]:
+        """떼어 띄울 명령 — `preflight <단계 이름> --sha <sha>`."""
+        return ["py", "-3", "-m", "Scripts", "preflight", self.name, "--sha", sha]
 
     @abc.abstractmethod
-    def make_command(self, sha: str) -> list[str]:
-        """떼어 띄울 명령."""
+    def run_body(self, shell: StageContext) -> tuple[int, str]:
+        """떼어 낸 프로세스가 하는 일. (종료 코드, 결과 줄의 꼬리)를 돌려준다."""
+
+    def run_detached(self, shell: StageContext) -> int:
+        """떼어 낸 프로세스의 몸통 — 로그 끝에 결과 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다."""
+        started = time.monotonic()
+        shell.use_time_limit(TimeLimit.start(self.time_limit))   # 실행기 밖에서 돌므로 여기서 잰다
+        code, detail = self.run_body(shell)
+        result = "passed" if code == 0 else "failed"
+        path = shell.root / self.log
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8", newline="\n") as stream:
+            stream.write(f"{self.result_prefix}{result.upper()} sha={shell.sha} {detail}\n")
+        if code == 0:
+            shell.run_record_command("verify-history", "pass", self.record, shell.sha)
+        shell.run_record_command("verify-history", "stage", self.record, "--commit", shell.sha, "--result", result, "--seconds", str(int(time.monotonic() - started)))
+        return code
+
+    def read_last_result(self, root: Path) -> str:
+        """앞 실행이 남긴 마지막 결과 줄(없으면 빈 글)."""
+        return next((line for line in reversed(read_lines(root / self.log)) if line.startswith(self.result_prefix)), "")
 
 
 class PreflightRun:

@@ -34,7 +34,7 @@ from verify.preflight_run import (  # noqa: E402
 )
 from verify.preflight_stages import (  # noqa: E402
     AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
-    ShippingBuildJob, StdContainerBuildJob, TidyStage, TreeStage, list_stages,
+    ShippingBuildJob, StlStage, TidyStage, TreeStage, list_stages,
 )
 from verify.changed_tests import ChangedFile, ChangedRun  # noqa: E402
 from verify.gpu_scope import GpuPlan  # noqa: E402
@@ -154,7 +154,7 @@ class StageTest(PreflightTest):
 
     def test_every_class_is_a_stage_in_file_order(self) -> None:
         list_name = [stage.name for stage in list_stages()]
-        self.assertEqual(list_name, ["build", "tidy", "changed", "cpu", "gpu-release", "load", "flaky", "tree", "linux", "sanitize"])
+        self.assertEqual(list_name, ["build", "tidy", "stl", "changed", "cpu", "gpu-release", "load", "flaky", "tree", "linux", "sanitize"])
         self.assertEqual(list_start_names(list_stages()), ["build", "changed", "cpu", "gpu-release", "load", "linux"])
         for stage in list_stages():
             with self.subTest(stage=stage.name):
@@ -225,7 +225,6 @@ class StageTest(PreflightTest):
         (self.root / ShaderWarmJob.folder / "a.shaderrequests").touch()
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
-            (StdContainerBuildJob(), ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
             (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold"]),
             (SanitizerCpuJob(), ["ctest -j6 --output-on-failure -L nogpu"]),
@@ -239,11 +238,7 @@ class StageTest(PreflightTest):
                 self.assertTrue(job.run(shell))
                 self.assertEqual(self.commands(shell), want)
                 self.assertEqual(shell.list_scope, [("cpu",)] if isinstance(job, (ServerUnitJob, SanitizerCpuJob)) else [], "이어 돌 진 이름을 읽는 갈래만 단계의 범위 기준을 본다")
-                if isinstance(job, StdContainerBuildJob):
-                    with self.assertRaisesRegex(StageFailedError, "^Ninja-Release-STL build$"):
-                        job.run(self.shell(want[-1]))
-                else:
-                    self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
+                self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
 
     def test_shader_warm_without_requests_has_nothing_to_do(self) -> None:
         shell = self.shell()
@@ -294,6 +289,14 @@ class StageTest(PreflightTest):
                 self.assertTrue(any(f"verify-history stage tidy --commit {SHA} --result {'failed' if failing else 'passed'}" in line for line in shell.list_call))
                 self.assertEqual(read_failures(self.root), [])
         self.assertEqual(TidyStage().read_last_result(self.root / "none"), "", "로그가 없으면 빈 글")
+
+    def test_stl_detached_body_builds_and_leaves_result_line(self) -> None:
+        self.assertEqual(StlStage().make_command(SHA), ["py", "-3", "-m", "Scripts", "preflight", "stl", "--sha", SHA])
+        for failing, result, code in (("", "PASSED", 0), ("--build --preset Ninja-Release-STL", "FAILED", 1)):
+            with self.subTest(failing=failing):
+                shell = self.shell(failing) if failing else self.shell()
+                self.assertEqual(StlStage().run_detached(shell), code)
+                self.assertEqual(StlStage().read_last_result(self.root), f"STL_RESULT={result} sha={SHA} exit={code} · 다시: cmake --build --preset Ninja-Release-STL")
 
     def test_real_detached_child_runs_without_being_waited(self) -> None:
         marker = self.root / "detached.done"
@@ -636,10 +639,10 @@ class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "--preset Ninja-Release-STL", "--preset Ninja-Release-ASan", "tidy"]
+             "--preset Ninja-Release-ASan", "tidy", "stl"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
     AFTER = ["linux-verify all", "sanitize address"]
-    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-STL", "build.Ninja-Release-ASan"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-ASan"]
     CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
 
     def order(self, **options: object) -> list[str]:
@@ -656,16 +659,16 @@ class RunTest(PreflightTest):
     def test_order_per_arguments(self) -> None:
         self.assertEqual(self.order(), [*self.BUILD, *self.REST, *self.AFTER])
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST])
-        inputs = ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "--preset Ninja-Release-Server", "-L import"]
+        inputs = ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "stl", "--preset Ninja-Release-Server", "-L import"]
         shipping = [*self.REST[:3], "shipping-check", *self.REST[3:]]
         self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, *shipping])
         self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]])
         load = ["-L ^load$", "load-budget", "flaky"]
-        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "-LE ^load$", *load])
+        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "stl", "-LE ^load$", *load])
         self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", *load], "--from load 도 Release 를 증분 빌드한 뒤 돈다")
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER[:1]])
-        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", *load])
+        self.assertEqual(self.order(skipped=["build", "tidy", "stl", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", *load])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST])
 
     def test_passed_run_records_every_stage(self) -> None:
@@ -688,24 +691,24 @@ class RunTest(PreflightTest):
     def test_build_steps_covered_by_their_records_are_skipped(self) -> None:
         """build 단계 기록은 없고(lint 로 졌다) 하위 일 기록이 이 커밋을 덮으면(그 뒤 입력 밖만 바뀌었다) 그 하위 일은 건너뛰고 lint 만 다시 돈다.
         덮지 않는 하위 일은 옛 기록을 지우고 돈 뒤 통과를 적는다. 단계 기록 · WINDOWS_OK 는 그대로 남는다."""
-        covered = [record for record in self.BUILD_STEP_RECORDS if record != "build.Ninja-Release-STL"]
+        covered = [record for record in self.BUILD_STEP_RECORDS if record != "build.Ninja-Release-ASan"]
         shell = self.shell(skipped=covered, no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         build_calls = [line for line in self.commands(shell) if "cmake" in line or "-L import" in line or "shipping-check" in line]
-        self.assertEqual(build_calls, ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"], "덮지 않는 하위 일만 돈다")
+        self.assertEqual(build_calls, ["cmake --preset Ninja-Release-ASan", "cmake --build --preset Ninja-Release-ASan -- -k 0"], "덮지 않는 하위 일만 돈다")
         self.assertIn("py -3 -m Scripts lint --all", shell.list_call, "lint 는 늘 다시")
         for record in covered:
             self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
             self.assertFalse(any(line in (f"py -3 -m Scripts verify-history clear {record}", f"py -3 -m Scripts verify-history pass {record} {SHA}") for line in shell.list_call), record)
-        cleared = shell.list_call.index("py -3 -m Scripts verify-history clear build.Ninja-Release-STL")
-        self.assertLess(cleared, shell.list_call.index("cmake --preset Ninja-Release-STL"), "돌기 전에 옛 기록을 지운다")
-        self.assertIn(f"py -3 -m Scripts verify-history pass build.Ninja-Release-STL {SHA}", shell.list_call)
+        cleared = shell.list_call.index("py -3 -m Scripts verify-history clear build.Ninja-Release-ASan")
+        self.assertLess(cleared, shell.list_call.index("cmake --preset Ninja-Release-ASan"), "돌기 전에 옛 기록을 지운다")
+        self.assertIn(f"py -3 -m Scripts verify-history pass build.Ninja-Release-ASan {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call, "건너뛴 ASan 빌드도 마련된 입력이라 tidy 를 띄운다")
         self.assertIn(OK_LINE, shell.list_line)
-        shell = self.shell("--build --preset Ninja-Release-STL", no_linux=True)
+        shell = self.shell("--build --preset Ninja-Release-ASan", no_linux=True)
         self.assertEqual(self.run_all(shell), 1)
-        self.assertFalse(any("verify-history pass build.Ninja-Release-STL" in line for line in shell.list_call), "진 하위 일은 기록을 남기지 않는다")
+        self.assertFalse(any("verify-history pass build.Ninja-Release-ASan" in line for line in shell.list_call), "진 하위 일은 기록을 남기지 않는다")
         self.assertIn(f"py -3 -m Scripts verify-history pass build.Ninja-Release {SHA}", shell.list_call, "단계가 져도 통과한 하위 일은 기록을 남긴다")
 
     def test_cpu_steps_covered_by_their_records_are_skipped(self) -> None:
