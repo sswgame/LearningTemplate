@@ -21,6 +21,7 @@ namespace sw
             static constexpr float32 kSlopeSin       = 0.70710678f; ///< 45° 경사의 사인
             static constexpr float32 kSlopeStepSlack = 0.02f;       ///< 경사 끝에서 넘는 높이(몸 반폭)에 더하는 여유(칸 비율) — 빗변에 붙인 발 높이의 부동소수 오차
             static constexpr float32 kSlopeSnapTile  = 0.5f;        ///< 경사 빗변에 붙이는 범위(칸 비율) — 한 걸음(칸의 0.45 이하)보다 넓다
+            static constexpr int32   kMaxMoveSteps   = 4096;        ///< 한 축 이동을 나누는 걸음 수의 끝(1800 칸 남짓) — 넘는 속도는 걸음이 길어져 얇은 벽을 건너뛸 수 있다
 
             /** @brief 경사 칸 안 가로 위치 @p localX(0..1)의 빗변 높이(0..1)입니다. 오르막은 오른쪽이 높다. */
             static float32 computeSlopeHeight( PlatformTile tile, float32 localX )
@@ -124,12 +125,12 @@ namespace sw
 
     int32 PlatformTileMap::computeTileX( float32 worldX ) const
     {
-        return static_cast<int32>( MathUtil::floor( ( worldX - _origin._x ) / _tileSize ) );
+        return GridTopology::floorToCoordinate( ( worldX - _origin._x ) / _tileSize );
     }
 
     int32 PlatformTileMap::computeTileY( float32 worldY ) const
     {
-        return static_cast<int32>( MathUtil::floor( ( worldY - _origin._y ) / _tileSize ) );
+        return GridTopology::floorToCoordinate( ( worldY - _origin._y ) / _tileSize );
     }
 
     // ------------------------------------------------------------------------------
@@ -252,11 +253,13 @@ namespace sw
 
     void PlatformerMotor2D::moveAxis( const PlatformTileMap& map, float32 delta, bool bVertical )
     {
+        SW_ASSERT( MathUtil::isFinite( delta ) );
         if ( delta == 0.0f )
             return;
-        // 칸 반보다 작은 걸음으로 나눠 얇은 벽을 건너뛰지 않게.
+        // 칸 반보다 작은 걸음으로 나눠 얇은 벽을 건너뛰지 않게. 걸음 수는 실수로 견줘 끝을 둔다 — 터무니없는 속도(넉백)의 int32 변환이 정의되지 않은 동작 · 수십억 걸음이 되지 않게.
         const float32 maxStep   = map.getTileSize() * 0.45f;
-        const int32   stepCount = MathUtil::max( 1, static_cast<int32>( MathUtil::abs( delta ) / maxStep ) + 1 );
+        const float32 stepUnits = MathUtil::abs( delta ) / maxStep;
+        const int32   stepCount = stepUnits < static_cast<float32>( PlatformerMotor2DInternal::kMaxMoveSteps ) ? static_cast<int32>( stepUnits ) + 1 : PlatformerMotor2DInternal::kMaxMoveSteps;
         const float32 step      = delta / static_cast<float32>( stepCount );
         for ( int32 index = 0; index < stepCount; ++index )
         {

@@ -64,8 +64,7 @@ namespace sw
 
     int2 NavGrid::computeCell( const float3& worldPosition ) const
     {
-        return int2{ static_cast<int32>( MathUtil::floor( ( worldPosition._x - _origin._x ) / _cellSize ) ),
-                     static_cast<int32>( MathUtil::floor( ( worldPosition._z - _origin._z ) / _cellSize ) ) };
+        return int2{ GridTopology::floorToCoordinate( ( worldPosition._x - _origin._x ) / _cellSize ), GridTopology::floorToCoordinate( ( worldPosition._z - _origin._z ) / _cellSize ) };
     }
 
     float3 NavGrid::computeCellCenter( const int2& cell ) const
