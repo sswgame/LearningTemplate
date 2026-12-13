@@ -52,12 +52,18 @@ namespace sw
                 return false;
             }
 
-            /** @brief 부품 오브젝트를 상태 글로 다시 씁니다(스폰이 읽는 꼴). 바깥 부모는 적지 않는다(스폰이 노드의 붙는 자리로 붙인다). */
-            static expected<string> savePart( const GameObject* pObject )
+            /** @brief 부품 오브젝트를 상태 글로 다시 씁니다(스폰이 읽는 꼴). 바깥 부모는 적지 않는다(스폰이 노드의 붙는 자리로 붙인다). 못 쓰면 까닭을 남기고 빈 값입니다. */
+            static optional<string> savePart( const SceneCookObject& object, const PrefabAsset& asset )
             {
                 ObjectSaveParams params{ SerializePurpose::Authoring };
                 params._bOmitExternalParent = SW_TRUE;
-                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
+                expected<string> state      = ObjectStateSerializer::save( object._pObject, SerializeFormat::XML, params );
+                if ( state.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCookTransform.PrefabPartNotSaved", "Cook transform: part %# of prefab '%#' could not be saved: %#", object._key, asset.getName(), state.error() );
+                    return nullopt;
+                }
+                return std::move( *state );
             }
         };
     } // namespace
@@ -161,8 +167,10 @@ namespace sw
         vector<string> listBefore( listObject.size() );
         for ( size_t index = 0; index < listObject.size(); ++index )
         {
-            expected<string> state = Internal::savePart( listObject[index]._pObject );
-            listBefore[index]      = state.has_value() ? std::move( *state ) : string{};
+            optional<string> state = Internal::savePart( listObject[index], inoutAsset );
+            if ( state.has_value() == false )
+                return false;
+            listBefore[index] = std::move( *state );
         }
         if ( applyToObjects( listObject, cookedPrefabPath ) == false )
             return false;
@@ -171,13 +179,9 @@ namespace sw
         bool                       bNodeChange = false;
         for ( size_t index = 0; index < listObject.size(); ++index )
         {
-            expected<string> state = Internal::savePart( listObject[index]._pObject );
+            optional<string> state = Internal::savePart( listObject[index], inoutAsset );
             if ( state.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "SceneCookTransform.PrefabPartNotSaved", "Cook transform: part %# of prefab '%#' could not be saved: %#", listObject[index]._key, inoutAsset.getName(),
-                                 state.error() );
                 return false;
-            }
             if ( *state == listBefore[index] )
                 continue;
             const uint64 partIndex = listObject[index]._key;

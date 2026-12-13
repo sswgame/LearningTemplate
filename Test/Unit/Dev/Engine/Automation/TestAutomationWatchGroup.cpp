@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -35,6 +37,18 @@ namespace
         outValue.setNumber( 2.0 );
         return true;
     }
+
+    bool readNaN( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+    {
+        outValue.setNumber( std::numeric_limits<float64>::quiet_NaN() );
+        return true;
+    }
+
+    bool readInfinity( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+    {
+        outValue.setNumber( std::numeric_limits<float64>::infinity() );
+        return true;
+    }
 } // namespace
 
 /** @brief [AutomationWatchGroupTest] 앞만 같은 이름 · 대상이 필요한 값 · 바깥 일을 따르는 값은 빠진다 */
@@ -58,6 +72,29 @@ SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), listWatch.size() );
     SW_EXPECT_TRUE( listWatch[0] == &arrWatch[0] );
+}
+
+/**
+ * @brief [AutomationWatchGroupTest] 유한하지 않은 수(NaN · 무한)를 낸 감시 값은 값이 없고 까닭 글을 남긴다. 유한한 수는 그대로 읽는다
+ * @details 변이: 읽기가 NaN 을 그대로 넘기면 `differsFrom` 이 늘 통과하고 `<Record>` 의 "nan" 글끼리 같다고 본다.
+ */
+SW_TEST_CASE( AutomationWatchGroupTest, NonFiniteNumberIsNoValue )
+{
+    const AutomationWatchQuery        query = AutomationWatchQuery::make( nullptr, {}, {} );
+    const AutomationWatchRegistration finite{ "WatchFiniteTest.A", "", &readOne, nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
+    AutomationWatchValue              value;
+    SW_REQUIRE_TRUE( AutomationWatchRegistry::read( finite, query, value ) );
+    SW_EXPECT_EQUAL( 1.0, value._number );
+
+    const AutomationWatchRegistration notANumber{ "WatchFiniteTest.B", "", &readNaN, nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( notANumber, query, value ) );
+    SW_EXPECT_TRUE( value._bText );
+    SW_EXPECT_TRUE( value._text.find( "유한하지 않은" ) != string::npos );
+
+    const AutomationWatchRegistration infinite{ "WatchFiniteTest.C", "", nullptr, &readInfinity, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
+    AutomationWatchValue              infiniteValue;
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( infinite, query, infiniteValue ) );
+    SW_EXPECT_TRUE( infiniteValue._bText );
 }
 
 /** @brief [AutomationWatchGroupTest] 열거 값은 열거자 이름 글이고, 이름이 없는 값은 그 사실을 적은 글이다(번호를 내지 않는다) */
