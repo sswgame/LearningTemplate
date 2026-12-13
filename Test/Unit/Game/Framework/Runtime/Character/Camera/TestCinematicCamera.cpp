@@ -2,6 +2,7 @@
 
 #include "Core/Base/Duration.h"
 
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -98,4 +99,35 @@ SW_TEST_CASE( CinematicCameraTest, PlaybackEndReleasesThePendingView )
     const Subscription otherPending = pCameraManager->setPendingView( other );
     pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
     SW_EXPECT_TRUE( pCameraManager->getPendingView()._camera == pPlayer->getHandle() );
+}
+
+/** @brief [CinematicCameraTest] 대기 뷰가 없는 다른 플레이어(분할 화면)의 매니저는 남이 넣은 LOD 대기 뷰를 지우지 않고, 넣은 매니저의 대기 뷰가 풀리면 지운다 */
+SW_TEST_CASE( CinematicCameraTest, OtherPlayerKeepsThePendingLODView )
+{
+    GameObjectManager manager;
+    GameObject*       pFirst  = manager.createGameObject( hashed_string( "First" ) );
+    GameObject*       pSecond = manager.createGameObject( hashed_string( "Second" ) );
+    GameObject*       pCut    = manager.createGameObject( hashed_string( "Cut" ) );
+    SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr && pCut != nullptr );
+    CameraComponent*        pFirstCamera   = pFirst->addComponent<CameraComponent>();
+    CameraManagerComponent* pFirstManager  = pFirst->addComponent<CameraManagerComponent>();
+    CameraComponent*        pSecondCamera  = pSecond->addComponent<CameraComponent>();
+    CameraManagerComponent* pSecondManager = pSecond->addComponent<CameraManagerComponent>();
+    SW_REQUIRE_TRUE( pFirstCamera != nullptr && pFirstManager != nullptr && pSecondCamera != nullptr && pSecondManager != nullptr );
+    SW_REQUIRE_NOT_NULL( pCut->addComponent<CameraComponent>() );
+    pFirstCamera->setDrawnAspect( 1.5f );
+    pSecondCamera->setDrawnAspect( 1.5f );
+
+    CameraPendingView view;
+    view._camera                 = pCut->getHandle();
+    Subscription      pending    = pFirstManager->setPendingView( view );
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    pFirstManager->updateCamera( 0.0f );
+    SW_REQUIRE_TRUE( animation.hasPendingLODView() );
+    pSecondManager->updateCamera( 0.0f );
+    SW_EXPECT_TRUE( animation.hasPendingLODView() );
+
+    pending.reset();
+    pFirstManager->updateCamera( 0.0f );
+    SW_EXPECT_FALSE( animation.hasPendingLODView() );
 }
