@@ -671,6 +671,7 @@ namespace sw
     void CharacterAppearanceComponent::setEquipment( const Equipment* pEquipment )
     {
         _pEquipment = pEquipment;
+        _state.markEquipmentChanged(); // 같은 주소에 새 장비가 올 수 있다 — 주소 비교만으로 다시 풀지 않게 두지 않는다
         if ( _bStarted == SW_TRUE )
             requestAssemble();
     }

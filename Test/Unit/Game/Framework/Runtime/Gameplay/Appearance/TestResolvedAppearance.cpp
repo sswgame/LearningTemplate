@@ -5,6 +5,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -117,6 +118,17 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyThenSlotsInOrder )
     SW_EXPECT_TRUE( _resolved._listSocketSource[0]._owner.empty() );
     SW_EXPECT_TRUE( _resolved._listSocketSource[1]._owner == hashed_string( "MainHand" ) );
     SW_EXPECT_TRUE( _resolved._listSocketSource[1]._socketSet == hashed_string( "rifle.sockets.xml" ) );
+}
+
+// 장비를 바꿨다고 알리면 주소 · 판 번호가 그대로여도 다시 푼다 — 지운 장비 자리에 같은 판 번호의 새 장비가 와도 옛 해석이 남지 않는다.
+SW_TEST_CASE_F( AppearanceResolverTest, StateResolvesAgainAfterEquipmentChange )
+{
+    CharacterAppearanceState state;
+    state.initialize( _database, _spec );
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
+    SW_EXPECT_FALSE( state.update( _database, nullptr ) ); // 바뀐 것이 없다
+    state.markEquipmentChanged();
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
 }
 
 // 아이템 표를 거쳐 외형을 고르고, 표에 없으면 "외형 없음" 을 설명에 남긴다.

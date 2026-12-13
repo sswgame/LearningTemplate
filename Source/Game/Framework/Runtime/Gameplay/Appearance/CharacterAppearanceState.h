@@ -49,6 +49,11 @@ namespace sw
         void setSlotState( const hashed_string& slot, const hashed_string& state );
         /** @brief 캐릭터의 꾸미기 값을 바꿉니다. */
         void setCustomization( const CustomizationValueSet& values );
+        /**
+         * @brief 넘길 장비가 바뀌었다고 알립니다(`CharacterAppearanceComponent::setEquipment`). 다음 `update` 는 반드시 다시 해석합니다.
+         * @details `update` 는 장비를 주소와 판 번호로 견준다. 지운 장비 자리에 새 장비가 같은 판 번호로 오면 주소가 같아 옛 해석이 남는다(데이터베이스는 그래서 정체성 토큰을 쓴다).
+         */
+        void markEquipmentChanged() { ++_specRevision; }
 
         /**
          * @brief 바뀐 것이 있으면 다시 해석합니다. @p pEquipment 가 있으면 그 슬롯이 프리셋의 장비 구성을 덮어씁니다. 다시 해석했으면 true 입니다.
