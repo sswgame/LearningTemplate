@@ -90,8 +90,10 @@ namespace sw
             agent._bHasWritten     = SW_TRUE;
             if ( pScene != nullptr )
                 (void)agent._teleport.consume( *pScene ); // 들어오기 전의 순간이동은 이미 이 자리다
-            agent._bDestinationDirty = agent._bHasDestination;
-            agent._bParamsDirty      = SW_FALSE;
+            // 키 복원 뒤 이 갱신 앞에 건 목적지(AI 의 새 요청)다. 키의 상태를 입은 뒤에도 요청해야 한다 — 기록 쪽은 같은 틱에 요청했다.
+            const uint8 requestedSinceRestore = agent._bDestinationDirty;
+            agent._bDestinationDirty          = agent._bHasDestination;
+            agent._bParamsDirty               = SW_FALSE;
             if ( agent._pendingCrowdState.empty() == false )
             {
                 // 키 복원 — 통로 · 속도 · 목표 요청을 기록 그대로 잇는다. 목적지를 다시 요청하면 경로를 처음부터 다시 찾아 기록과 갈린다.
@@ -99,7 +101,7 @@ namespace sw
                 bytes.swap( agent._pendingCrowdState );
                 if ( crowd.readAgentState( agent._crowdAgentID, bytes ) )
                 {
-                    agent._bDestinationDirty = SW_FALSE;
+                    agent._bDestinationDirty = requestedSinceRestore;
                     // 기록에서 이 갱신은 이미 든 에이전트의 갈래를 탔다 — `Transform` 은 스스로 쓴 자리라 바깥 이동이 없고, 다른 방식은 바깥이 옮긴 자리를 받았다.
                     if ( agent._driveMode != NavAgentDriveMode::Transform )
                         crowd.syncAgentPosition( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
@@ -365,8 +367,9 @@ namespace sw
         const NavMeshLinkComponent* pLink = state._bOnOffMeshLink && agent._pSceneNavigation != nullptr ? agent._pSceneNavigation->findLink( state._linkID ) : nullptr;
         agent._linkType                   = pLink != nullptr ? pLink->getLinkType() : hashed_string{};
         // 다시 세운 주인(감독의 적)이 건 순간이동 · 목적지 요청은 키의 상태가 덮는다. 군중 바이트가 없으면 군중에 넣을 때 목적지에서 경로를 찾는다.
-        agent._bWarpPending      = SW_FALSE;
-        agent._bDestinationDirty = agent._bHasDestination;
+        agent._bWarpPending = SW_FALSE;
+        // 군중 바이트가 있으면 목표 요청도 그 안에 있다. 여기 뒤에 새로 건 요청만 남는다(`syncAgentIntoCrowd`).
+        agent._bDestinationDirty = state._crowdBytes.empty() ? agent._bHasDestination : SW_FALSE;
         agent._pendingCrowdSlot  = state._crowdBytes.empty() ? NavigationConstant::kInvalidAgentID : NavCrowdAgentID{ static_cast<int32>( state._crowdSlot ) };
         agent._pendingCrowdState = std::move( state._crowdBytes );
     }

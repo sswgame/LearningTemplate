@@ -141,7 +141,8 @@ namespace sw
         if ( io.isWriting() )
             return;
         io.end();
-        if ( io.isOk() )
+        // 키의 군중 상태를 기다리는 중이면 목적지는 이미 그 상태다. 여기서 걸면 새 요청으로 보여 경로를 다시 찾는다.
+        if ( io.isOk() && _pendingCrowdState.empty() )
             setDestination( getWorldOrigin().toLocal( destination ) );
     }
 

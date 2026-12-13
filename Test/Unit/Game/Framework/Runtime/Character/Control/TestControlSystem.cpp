@@ -870,6 +870,23 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     SW_EXPECT_EQUAL( 2u, IntentPlayback::start( restoredManager, history, false, 0 ) );
 }
 
+// 감독이 AI 조종자를 직접 빙의시킨 폰(아레나 적)은 자동 빙의가 AI 가 아니다. 트랙이 빼앗으면 AI 의 이동 목표가 키 값에서 멈춘다.
+SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesPawnsAnAIControllerAlreadyHolds )
+{
+    GameObjectManager      manager;
+    PawnComponent*         pPawn = manager.createGameObject( hashed_string( "Grunt" ) )->addComponent<PawnComponent>();
+    AIControllerComponent* pAI   = manager.createGameObject( hashed_string( "GruntAI" ) )->addComponent<AIControllerComponent>();
+    manager.beginPlay();
+    pAI->possess( *pPawn );
+    ControlIntentHistory history;
+    history.record( 0, TComponentHandle<PawnComponent>{ pPawn }, hashed_string( "Grunt" ), ControlRig::makeMove( 1.0f ) );
+
+    uint32 skipped = 9;
+    SW_EXPECT_EQUAL( 0u, IntentPlayback::resumeAt( manager, history, 0, &skipped ) );
+    SW_EXPECT_EQUAL( 0u, skipped );
+    SW_EXPECT_TRUE( ControlSystem::findControllerKind( manager, *pPawn ) == PawnControllerKind::AI );
+}
+
 /** @brief [IntentPlaybackTest] 기록이 아닌 바이트는 이유와 출처를 담은 오류이고 기록은 비운다(디스크 파일 읽기는 개발 명령 `intent.play` 가 한다) */
 SW_TEST_CASE( IntentPlaybackTest, UnreadableBytesReportAnError )
 {

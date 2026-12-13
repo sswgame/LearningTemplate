@@ -376,6 +376,26 @@ SW_TEST_CASE( NavSimulationStateTest, BrokenStateLeavesEveryAgentUnchanged )
     }
 }
 
+/** @brief [NavSimulationStateTest] 결함: 키 복원 뒤 첫 갱신 앞에 AI 가 새로 건 목적지를 군중에 다시 넣는 갈래가 버려, 키의 옛 목표를 계속 쫓았다 */
+SW_TEST_CASE( NavSimulationStateTest, DestinationSetAfterRestoreIsRequested )
+{
+    NavRestorePair pair;
+    SW_REQUIRE_TRUE( pair.prepare() );
+    SW_REQUIRE_TRUE( pair.restore( pair._bytes ) );
+    for ( NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        pAgent->setDestination( float3{ -7.5f, 0.5f, 0.0f } ); // 키의 목적지(+x)와 반대쪽(바닥은 x ±8)
+    }
+    for ( uint32 tick = 0; tick < 5; ++tick )
+    {
+        pair._restored.step();
+    }
+    for ( const NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        SW_EXPECT_TRUE( pAgent->getDesiredVelocity()._x < 0.0f );
+    }
+}
+
 /**
  * @brief [NavSimulationStateTest] 결함: 군중 경로 줄의 탐색이 반쯤 돈 채로 키를 뜨면 되돌린 쪽은 처음부터 다시 찾아 결과를 늦게 받았다(줄 예산이 작을수록 재생이 갈렸다)
  *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 줄을 같은 빈 줄에서 다시 세우므로 다음 틱들의 자리 · 속도가 기록과 비트까지 같다
