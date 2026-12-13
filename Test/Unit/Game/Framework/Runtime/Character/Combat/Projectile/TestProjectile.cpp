@@ -199,6 +199,14 @@ SW_TEST_CASE( ProjectileTest, ModifiersApplyProjectileThenWeaponThenAttachment )
     const ResolvedShot shot = ResolvedShot::resolve( round, {}, { pierce, negative } );
     SW_EXPECT_EQUAL( 2, shot._pierceCount );
     SW_EXPECT_NEAR( 0.0f, shot._damage, kProjectileTolerance );
+
+    // 겹겹이 곱한 정수 칸은 int32 끝에서 멈춘다 — 범위 밖 실수를 정수로 바꾸지 않는다.
+    ShotModifierDef huge;
+    huge._field             = ShotField::Bounce;
+    huge._op                = ShotModifierOp::Add;
+    huge._value             = 1.0e12f;
+    const ResolvedShot many = ResolvedShot::resolve( round, {}, { huge } );
+    SW_EXPECT_EQUAL( MathUtil::kMaxInt32, many._bounceCount );
 }
 
 /** @brief [ProjectileTest] 맞음 동작은 맞은 쪽 문맥으로 부른다 — 조건이 맞는 줄만 동작한다 */

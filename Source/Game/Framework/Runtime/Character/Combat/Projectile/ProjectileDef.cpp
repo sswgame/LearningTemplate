@@ -27,10 +27,13 @@ namespace sw
                 return modifier._op == ShotModifierOp::Add ? value + modifier._value : value * modifier._value;
             }
 
-            /** @brief 정수 칸에 수정자를 얹고 반올림합니다. 0 아래로 내려가지 않습니다. */
+            /**
+             * @brief 정수 칸에 수정자를 얹고 반올림합니다. 0 아래로 내려가지 않고 int32 끝에서 멈춥니다(무한대 × 0 같은 NaN 은 0).
+             * @details 수정자 값에는 상한이 없고 부착물 · 버프가 겹겹이 곱한다 — 실수에서 먼저 잘라 범위 밖 정수 변환을 하지 않는다.
+             */
             static int32 applyCount( int32 value, const ShotModifierDef& modifier )
             {
-                return MathUtil::max( 0, MathUtil::roundToInt<int32>( apply( static_cast<float32>( value ), modifier ) ) );
+                return MathUtil::roundToIntClamped<int32>( apply( static_cast<float32>( value ), modifier ), 0, MathUtil::kMaxInt32 );
             }
 
             static void applyModifier( ResolvedShot& inoutShot, const ShotModifierDef& modifier )

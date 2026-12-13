@@ -30,6 +30,23 @@ namespace sw
 
             /** @brief 조종 회전 오프셋 고정소수점의 한 라디안입니다(0.00001 rad 간격 — 프레임 사이에 쌓이는 반동은 수 라디안을 넘지 않는다). */
             static constexpr float32 kRotationOffsetUnitsPerRadian = 100000.0f;
+            static constexpr float32 kMaxRotationUnits             = 2147483520.0f; ///< int32 안의 가장 큰 float32(2^31 − 128)
+
+            /**
+             * @brief 라디안을 고정소수점 칸으로 바꿉니다(0 쪽으로 자른다 — 예전 캐스트와 같은 값). 2 만 라디안을 넘는 각 · NaN 은 int32 변환이 정의되지 않은 동작이라 실수에서 먼저 자른다.
+             * @details 각은 게임 코드(반동 · 시점 요청)가 넘기고 감지 않은 누적각일 수 있다. NaN 은 0 칸(돌리지 않음)이다.
+             */
+            static int32 toRotationUnits( float32 radians )
+            {
+                const float32 units = radians * kRotationOffsetUnitsPerRadian;
+                if ( units >= kMaxRotationUnits )
+                    return static_cast<int32>( kMaxRotationUnits );
+                if ( units <= -kMaxRotationUnits )
+                    return -static_cast<int32>( kMaxRotationUnits );
+                if ( ( units > -kMaxRotationUnits ) == false )
+                    return 0;
+                return static_cast<int32>( units );
+            }
 
             /** @brief @p name 의 인덱스입니다. 의도 칸 수(@p slotCount) 밖이면 비어 있다. 그 칸은 조종자가 채우지 않아 늘 꺼져 있으므로 없는 이름과 같이 알린다. */
             static optional<int32> findName( const vector<hashed_string>& listName, const hashed_string& name, int32 slotCount )
@@ -146,9 +163,8 @@ namespace sw
 
     void PawnComponent::addControlRotationOffset( float32 deltaYaw, float32 deltaPitch )
     {
-        const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
-        _yawOffsetUnits.fetch_add( static_cast<int32>( deltaYaw * scale ), std::memory_order_relaxed );
-        _pitchOffsetUnits.fetch_add( static_cast<int32>( deltaPitch * scale ), std::memory_order_relaxed );
+        _yawOffsetUnits.fetch_add( PawnComponentInternal::toRotationUnits( deltaYaw ), std::memory_order_relaxed );
+        _pitchOffsetUnits.fetch_add( PawnComponentInternal::toRotationUnits( deltaPitch ), std::memory_order_relaxed );
     }
 
     void PawnControlState::serializeState( StateIO& io )
@@ -230,9 +246,8 @@ namespace sw
 
     void PawnComponent::requestControlRotation( float32 yaw, float32 pitch )
     {
-        const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
-        _requestedYawUnits.store( static_cast<int32>( MathUtil::wrapAngle( yaw ) * scale ), std::memory_order_relaxed );
-        _requestedPitchUnits.store( static_cast<int32>( pitch * scale ), std::memory_order_relaxed );
+        _requestedYawUnits.store( PawnComponentInternal::toRotationUnits( MathUtil::wrapAngle( yaw ) ), std::memory_order_relaxed );
+        _requestedPitchUnits.store( PawnComponentInternal::toRotationUnits( pitch ), std::memory_order_relaxed );
         _yawOffsetUnits.store( 0, std::memory_order_relaxed );
         _pitchOffsetUnits.store( 0, std::memory_order_relaxed );
         _bRotationRequested.store( true, std::memory_order_release );
