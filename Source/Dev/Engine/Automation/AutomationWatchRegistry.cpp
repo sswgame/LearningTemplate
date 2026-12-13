@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -100,13 +101,23 @@ namespace sw
 
     bool AutomationWatchRegistry::read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )
     {
+        bool bRead = false;
         if ( registration._pBoundFunction != nullptr )
-            return registration._pBoundFunction( registration, query, outValue );
-        if ( registration._pQueryFunction != nullptr )
-            return registration._pQueryFunction( query, outValue );
-        if ( registration._pSceneFunction != nullptr )
-            return registration._pSceneFunction( AutomationWatchInternal::getSceneKey(), query._pManager, outValue );
-        return registration._pFunction( query._pManager, outValue );
+            bRead = registration._pBoundFunction( registration, query, outValue );
+        else if ( registration._pQueryFunction != nullptr )
+            bRead = registration._pQueryFunction( query, outValue );
+        else if ( registration._pSceneFunction != nullptr )
+            bRead = registration._pSceneFunction( AutomationWatchInternal::getSceneKey(), query._pManager, outValue );
+        else
+            bRead = registration._pFunction( query._pManager, outValue );
+        // NaN 은 어떤 수 비교도 거짓이라 `differsFrom` 이 통과로 읽고, `<Record>` 는 "nan" 글끼리 같다고 본다. 유한하지 않은 수는 잰 값으로 치지 않는다(`AutomationDeferredValue::publish` 와 같은 규칙).
+        const bool bNonFinite = bRead && outValue._bText == false && MathUtil::isFinite( outValue._number ) == false;
+        if ( bNonFinite )
+        {
+            outValue.setText( "감시가 유한하지 않은 수(NaN · 무한)를 냈다" );
+            return false;
+        }
+        return bRead;
     }
 
     template <typename TObject, typename TManager>
