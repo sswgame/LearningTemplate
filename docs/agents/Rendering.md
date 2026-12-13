@@ -65,7 +65,7 @@
 
 ### 선택 스테이지 · 변위
 
-- 지오메트리 · 헐 · 도메인은 패스 셰이더 한 파일에서만 쓴다(머티리얼 셰이더 패스 불가). 제어점 위치는 `SV_POSITION` 이 아니라 일반 값으로 넘긴다(GL 에서 오류 없이 아무것도 안 그린다). 패스 상수 · 루트 상수를 받지 않으니 정점 스테이지에서 값으로 넘긴다.
+- 지오메트리 · 헐 · 도메인은 패스 셰이더 한 파일에서만 쓴다(머티리얼 셰이더 패스 불가). 제어점 위치는 `SV_POSITION` 이 아니라 일반 값으로 넘긴다(GL 에서 오류 없이 아무것도 안 그린다). 엔진 상수 · 루트 상수를 받지 않으니 정점 스테이지에서 값으로 넘긴다.
 - 머티리얼 변위는 `_alwaysDefines` 의 `MATERIAL_DISPLACEMENT` + `material_displacement.hlsli`. `_bMaterialTessellation` 이 없는 백엔드는 `DisplacementUnsupported` 오류로 남기고 평면으로 대신 그리지 않는다. 시나리오는 `<SkipUnless watch="RHI.MaterialTessellation">`.
 
 ### 고칠 때
