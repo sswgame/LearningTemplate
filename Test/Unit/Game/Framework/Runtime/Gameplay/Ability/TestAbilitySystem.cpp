@@ -189,6 +189,28 @@ SW_TEST_CASE( AbilityAttributeTest, RangeClampsBothValues )
     SW_EXPECT_EQUAL( 0.0f, rig.base( Rig::kMana ) );
 }
 
+/** @brief [AbilityAttributeTest] 어빌리티 세트의 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 아무 세트도 붙이지 않는다(앞 세트만 붙은 반쪽 주인이 남지 않는다) */
+SW_TEST_CASE( AbilityAttributeTest, GrantAbilitySetIsAllOrNothing )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.CreateAttributeSetAttributeSetClass" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.GrantAbilitySetAttributeSetClass" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.GrantAbilitySetIncomplete" );
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilitySet id="AS_UnknownClass"><AttributeSet class="Generic"><Attribute name="Stamina" base="10"/></AttributeSet><AttributeSet class="NoSuchSet"/></AbilitySet>
+  <AbilitySet id="AS_Incomplete"><AttributeSet class="Generic"><Attribute name="Stamina" base="10"/></AttributeSet><AttributeSet class="Combat"/></AbilitySet>
+</AbilityCatalog>)",
+                                                   "AbilityAttributeTest" ) );
+    AbilityClassRegistry    classes;
+    GameObjectManager       manager;
+    AbilitySystemComponent* pAbilities = manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>();
+    pAbilities->setCatalog( &catalog );
+    pAbilities->setClassRegistry( &classes );
+    SW_EXPECT_FALSE( pAbilities->grantAbilitySet( hashed_string( "AS_UnknownClass" ) ) );
+    SW_EXPECT_FALSE( pAbilities->grantAbilitySet( hashed_string( "AS_Incomplete" ) ) ); // Combat 의 체력 · 마나 값이 없다
+    SW_EXPECT_FALSE( pAbilities->hasAttribute( hashed_string( "Stamina" ) ) );
+}
+
 SW_TEST_CASE( AbilityAttributeTest, HealthReadingNeedsBothAttributes )
 {
     Rig           rig;

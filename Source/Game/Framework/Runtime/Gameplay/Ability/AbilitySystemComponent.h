@@ -209,7 +209,7 @@ namespace sw
         const CatalogKey<AbilitySetDef>& getAbilitySetID() const { return _abilitySetID; }
         /**
          * @brief 카탈로그의 어빌리티 세트 하나를 지금 줍니다. 어트리뷰트 세트와 기본값, 어빌리티(입력 번호 포함), 시작 이펙트, 태그가 들어 있습니다.
-         * @return 세트를 찾아 줬으면 true. 카탈로그나 세트가 없으면 경고를 남기고 false 입니다.
+         * @return 세트를 찾아 줬으면 true. 카탈로그나 세트가 없으면 경고를 남기고 false 입니다. 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
          */
         bool grantAbilitySet( const hashed_string& setID );
 
