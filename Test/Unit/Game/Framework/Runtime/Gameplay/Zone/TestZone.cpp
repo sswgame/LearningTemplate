@@ -396,6 +396,32 @@ SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
     SW_EXPECT_NEAR( 0.25f, ZoneCompiledModule::evaluateNumber( *pDamage, context ), 1.0e-5f );
 }
 
+/**
+ * @brief [ZoneTest] 수치 칸의 식이 값을 내지 못하면 0 대신 그 칸의 기본값이다. 대상 없이 평가하는 칸(NavArea 비용)에 대상을 읽는 식을 적으면 로드 실패다
+ * @details 중력 배율의 기본값은 1 이라 0 으로 접으면 속성이 없는 대상이 무중력이 된다.
+ */
+SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
+{
+    ZoneFixture         fixture;
+    ZoneCompiledProfile compiled;
+    ZoneProfile         field;
+    field._listModule.push_back( ZoneFixture::makeModule( "water", "PhysicsField", {
+                                                                                      { "gravityScale", "zoneAttribute(Target, FireResist)" }
+    } ) );
+    SW_REQUIRE_TRUE( compiled.compile( field, "test", &fixture._catalog ) );
+    const ZoneCompiledParam* pGravity = compiled.getModules()[0].findParam( hashed_string( "gravityScale" ) );
+    SW_REQUIRE_NOT_NULL( pGravity );
+    GameplayContext noTarget;
+    SW_EXPECT_NEAR( 1.0f, ZoneCompiledModule::evaluateNumber( *pGravity, noTarget ), 1.0e-6f );
+
+    ZoneProfile nav;
+    nav._listModule.push_back( ZoneFixture::makeModule( "mud", "NavArea", {
+                                                                              { "cost", "zoneAttribute(Target, FireResist)" }
+    } ) );
+    SW_EXPECT_LOG( "Zone.NavAreaReadsTarget" );
+    SW_EXPECT_FALSE( compiled.compile( nav, "test", &fixture._catalog ) );
+}
+
 /** @brief [ZoneTest] 즉사는 무적을 존중하고(기본), 칸으로 넘을 수 있다 */
 SW_TEST_CASE( ZoneTest, KillRespectsInvulnerabilityUnlessTold )
 {

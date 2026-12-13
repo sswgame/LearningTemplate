@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -253,6 +254,10 @@ namespace sw
                     {
                         bOk = compileParam( info, pDef != nullptr ? string_view( pDef->_value ) : string_view( info._pDefault ), sourceName, pCatalog, param ) && bOk;
                     }
+                    // 식이 값을 내지 못하면 칸을 적지 않은 것과 같게 기본값을 쓴다(중력 배율 · 마찰의 기본값 1 은 0 과 뜻이 반대다).
+                    const bool bNumberDefault = info._kind == ZoneParamKind::Number && info._pDefault != nullptr;
+                    if ( bNumberDefault && StringUtil::parseFloat( info._pDefault, param._missingValue ) == false )
+                        reportFatalError( "지역 모듈 종류 '%#' 가 수치 칸 '%#' 의 기본값을 수가 아닌 '%#' 로 선언했다", def._kind.c_str(), info._pName, info._pDefault );
                     outModule._listParam.push_back( std::move( param ) );
                 }
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.
@@ -281,6 +286,13 @@ namespace sw
                         continue;
                     outModule._nearbyRadiusParam = static_cast<uint32>( index );
                     break;
+                }
+                // 근처 반경은 대상을 고르기 전에 대상 없는 문맥으로 평가한다(`ZoneTracker::resolveRoleTargets`) — 문맥을 읽는 식은 값이 없어 늘 기본값이 된다.
+                const bool bNearbyRadius = outModule._target == ZoneTargetRole::Nearby && outModule._nearbyRadiusParam.has_value();
+                if ( bNearbyRadius && outModule._listParam[*outModule._nearbyRadiusParam].usesContext() )
+                {
+                    SW_LOG_ERROR_ID( "Zone.NearbyRadiusReadsTarget", "%#: 근처 대상의 radius 는 대상을 고르기 전에 정해진다 - 위치 값 · 속성 · 태그를 읽지 않는 수나 식으로 적는다", sourceName );
+                    bOk = false;
                 }
                 if ( def._listCase.empty() == false && outModule._pProcessor->supportsCaseList() == false )
                 {
@@ -326,12 +338,22 @@ namespace sw
         return nullptr;
     }
 
+    bool ZoneCompiledParam::usesContext() const
+    {
+        bool bReads = false;
+        _expr.forEachCall( [&bReads]( ConditionFunction, const void* )
+        { bReads = true; } );
+        return bReads;
+    }
+
     float32 ZoneCompiledModule::evaluateNumber( const ZoneCompiledParam& param, const GameplayContext& context )
     {
         if ( param._kind != ZoneParamKind::Number )
             return 0.0f;
-        const float64 value = param._expr.evaluateNumber( context );
-        return std::isnan( value ) ? 0.0f : static_cast<float32>( value ); // 값이 없음(대상에 없는 속성)은 영향 없음이다 — 처리기가 0 을 "하지 않음" 으로 읽게 기본값을 둔다
+        // 값이 없음(대상에 없는 속성 — NaN, 0 나누기 · float32 를 넘는 값 — 무한)은 칸을 적지 않은 것과 같다.
+        const float64 value    = param._expr.evaluateNumber( context );
+        const bool    bInRange = -MathUtil::kMaxFloat <= value && value <= MathUtil::kMaxFloat; // NaN 은 어느 비교도 거짓이다
+        return bInRange ? static_cast<float32>( value ) : param._missingValue;
     }
 
     void ZoneCompiledModule::evaluateActionParams( const GameplayContext& context, ActionValues& outValues ) const
@@ -340,8 +362,7 @@ namespace sw
         {
             if ( param._bExtraValue == SW_FALSE )
                 continue;
-            const float64 value = param._expr.evaluateNumber( context );
-            if ( outValues.set( param._name, std::isnan( value ) ? 0.0f : static_cast<float32>( value ) ) == false )
+            if ( outValues.set( param._name, evaluateNumber( param, context ) ) == false )
                 SW_LOG_ERROR_ONCE_ID( "Zone.TooManyValues", "Zone module '%#' has more than %# values for its actions", _name.c_str(), ActionValues::kCapacity );
         }
     }
