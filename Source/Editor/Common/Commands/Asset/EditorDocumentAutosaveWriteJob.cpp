@@ -107,7 +107,11 @@ namespace sw::editor
 
     bool EditorDocumentAutosaveEntry::isCopyOf( string_view documentPath ) const
     {
-        return _textAbs == EditorDocumentAutosaveInternal::makePath( _textAbs.getParent().getParent(), documentPath, EditorDocumentAutosaveInternal::kTextSuffix );
+        // `makePath( 세션 폴더, … )` 와 견주는 것과 같다 — 세션 폴더는 이 사본의 할아버지라 사본 폴더 이름과 파일 이름만 뷰로 견준다(항목마다 경로 셋을 짓지 않는다).
+        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
+        fileNameBuilder.appendFormat( "%#%#", EditorAutosaveCommands::makeSlotName( documentPath ), EditorDocumentAutosaveInternal::kTextSuffix );
+        const string_view folderName = PathText::getFileNamePart( PathText::getFolderPart( _textAbs.str() ) );
+        return folderName == string_view( EditorDocumentAutosaveEntry::kFolderName ) && PathText::getFileNamePart( _textAbs.str() ) == fileNameBuilder.view();
     }
 
     string EditorDocumentAutosaveEntry::makeFileID( string_view absolutePath )
