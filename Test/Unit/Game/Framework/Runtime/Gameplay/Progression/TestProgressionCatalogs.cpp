@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
+#include <cmath>
+
 using namespace sw;
 
 /** @brief [ProgressionCatalogsTest] 통계 — 종류는 열거자 이름, 이름을 적지 않으면 id, 상한은 `max` */
@@ -64,6 +66,27 @@ SW_TEST_CASE( PlayerStatsSlotTest, CorruptSlotLoadsThePreviousGeneration )
     }
     SW_REQUIRE_TRUE( stats.loadFromCompletion( completion ) );
     SW_EXPECT_EQUAL( int64( 3 ), stats.getCount( kills ) );
+}
+
+/** @brief [ProgressionCatalogsTest] 통계는 유한하지 않은 값을 거절한다(첫 NaN 이 기록을 막고 저장 파일을 읽을 수 없게 했다), 큰 기록은 정수로 바꿀 때 int64 끝에서 자른다 */
+SW_TEST_CASE( ProgressionCatalogsTest, StatRefusesNonFiniteValues )
+{
+    StatCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="best" kind="Max"/><Stat id="played" kind="Time"/></StatCatalog>)", "stats" ) );
+    const hashed_string best( "best" );
+    const hashed_string played( "played" );
+    PlayerStats         stats;
+    stats.initialize( catalog );
+    {
+        SW_EXPECT_LOG( "PlayerStats.NonFiniteValueRefused" ); // 둘 다
+        SW_EXPECT_FALSE( stats.submit( best, std::nan( "" ) ) );
+        SW_EXPECT_FALSE( stats.addTime( played, std::nan( "" ) ) );
+    }
+    SW_EXPECT_FALSE( stats.hasValue( best ) );
+    SW_EXPECT_FALSE( stats.hasValue( played ) );
+    SW_EXPECT_TRUE( stats.submit( best, 1.0e300 ) );
+    SW_EXPECT_TRUE( stats.getCount( best ) > 0 );
+    SW_EXPECT_TRUE( PlayerStats::toCount( -1.0e300 ) < 0 );
 }
 
 /** @brief [ProgressionCatalogsTest] 경험치 곡선 — 공식의 빠진 칸은 생성자 값, 표의 xp 는 1 이상이어야 한다 */

@@ -25,6 +25,8 @@ namespace sw
         struct PlayerStatsInternal
         {
             static constexpr FormatDesc kStateFormat{ "STAT" };
+            /** @brief 정수로 바꾸는 통계 값의 절댓값 상한입니다. int64 끝(2^63)은 float64 로 정확히 적히지 않아 그 아래 값으로 자른다. */
+            static constexpr float64 kCountLimit = 9.0e18;
         };
     } // namespace
 } // namespace sw
@@ -174,6 +176,11 @@ namespace sw
         return mapIter != _mapValue.end() ? mapIter->second : 0.0;
     }
 
+    int64 PlayerStats::toCount( float64 value )
+    {
+        return static_cast<int64>( MathUtil::clamp( value, -PlayerStatsInternal::kCountLimit, PlayerStatsInternal::kCountLimit ) );
+    }
+
     bool PlayerStats::hasValue( const hashed_string& id ) const
     {
         return _mapValue.find( id ) != _mapValue.end();
@@ -207,6 +214,12 @@ namespace sw
 
     bool PlayerStats::applyValue( const StatDef& def, float64 newValue )
     {
+        // NaN 은 어떤 비교에도 거짓이라 `submit` · `addTime` 의 검사를 지나고, 한 번 들면 기록이 다시 바뀌지 않으며 저장한 파일은 읽기가 통째로 거절한다.
+        if ( MathUtil::isFinite( newValue ) == false )
+        {
+            SW_LOG_ERROR_ID( "PlayerStats.NonFiniteValueRefused", "Stat '%#' refused a non-finite value", def._id.c_str() );
+            return false;
+        }
         if ( def._maxValue > 0.0 )
             newValue = MathUtil::min( newValue, def._maxValue );
         const bool    bHad     = hasValue( def._id );

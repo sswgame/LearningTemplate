@@ -86,7 +86,7 @@ namespace sw
     void AchievementTracker::onStatChanged( const StatChange& change )
     {
         using Internal = AchievementTrackerInternal;
-        if ( _pPlatform->setStat( change._id.c_str(), static_cast<int64>( change._newValue ) ) == false )
+        if ( _pPlatform->setStat( change._id.c_str(), PlayerStats::toCount( change._newValue ) ) == false )
             SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedStat", "Platform '%#' refused stat '%#'", _pPlatform->getStoreName(), change._id.c_str() );
         for ( const AchievementDef& achievement : _pCatalog->getAchievements() )
         {
