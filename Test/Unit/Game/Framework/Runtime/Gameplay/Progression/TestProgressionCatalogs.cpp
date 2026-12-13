@@ -107,6 +107,26 @@ SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveFormulaAndTable )
     SW_EXPECT_FALSE( bad.loadFromDetachedText( R"(<ExperienceCurve><Level xp="0"/></ExperienceCurve>)", "bad" ) );
 }
 
+/**
+ * @brief [ProgressionCatalogsTest] 경험치 공식은 레벨 값이 무한이거나 누적이 int64 를 넘으면 거절하고, 끝값 경험치를 더해도 누적이 넘치지 않는다
+ * @details 1e30 × L^2 는 int64 로 바꿀 수 없는 값이라 예전에는 `roundToInt` 가 정의되지 않은 값을 냈다.
+ */
+SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveRefusesOverflowingFormula )
+{
+    ExperienceCurve curve;
+    SW_EXPECT_LOG( "LevelProgress.ExperienceCurveFormulaOverflow" );
+    SW_EXPECT_FALSE( curve.setFormula( 1.0e30f, 2.0f, 0.0f, 10 ) );
+    SW_EXPECT_LOG( "LevelProgress.ExperienceCurveFormulaOverflow" );
+    SW_EXPECT_FALSE( curve.setFormula( 1.0e18f, 0.0f, 0.0f, 99 ) ); // 레벨마다는 int64 에 들지만 98 번 더하면 넘친다
+
+    SW_REQUIRE_TRUE( curve.setFormula( 100.0f, 1.0f, 0.0f, 5 ) );
+    LevelProgress progress;
+    progress.setLevel( curve, 2 );
+    SW_EXPECT_EQUAL( 3, progress.addXP( curve, MathUtil::kMaxInt64 ) );
+    SW_EXPECT_EQUAL( 5, progress.getLevel() );
+    SW_EXPECT_EQUAL( curve.computeTotalXP( 5 ), progress.getTotalXP() );
+}
+
 /** @brief [ProgressionCatalogsTest] 날씨 — 전환 시간 · 지속 시간을 읽고, 최대가 최소보다 작은 날씨가 있으면 카탈로그를 파일째 거절한다 */
 SW_TEST_CASE( ProgressionCatalogsTest, WeatherReadsDurationsAndRejectsOrder )
 {
