@@ -438,7 +438,14 @@ namespace sw::editor
                             const optional<AbsolutePath> inputFile   = textureFile.has_value() ? AbsolutePath::tryMake( textureFile->str() ) : nullopt;
                             if ( inputFile.has_value() == false )
                                 return 0; // 경로 풀기가 까닭을 남겼다
-                            hasher.add( AssetImportDigestUtil::computeFileHash( *inputFile ) );
+                            // 읽지 못한 입력을 0(없음)으로 섞으면 없던 입력과 같은 해시가 된다 — 원본을 읽지 못한 것(0)으로 돌린다.
+                            const expected<uint64> inputHash = AssetImportDigestUtil::computeFileHash( *inputFile );
+                            if ( inputHash.has_value() == false )
+                            {
+                                SW_LOG_ERROR_ID( "OutfitAtlasBaker.MapSourceUnreadable", "옷 아틀라스 '%#': 맵 원본 '%#' 을 읽지 못해 임포트 스탬프를 구하지 못했습니다: %#", assetPath, inputFile->str(), inputHash.error() );
+                                return 0;
+                            }
+                            hasher.add( *inputHash );
                             outInput._listFile.push_back( *inputFile );
                         }
                     }
