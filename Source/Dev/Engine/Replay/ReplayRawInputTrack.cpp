@@ -84,9 +84,27 @@ namespace sw
                     case RawInputEventKind::TextInput:
                     case RawInputEventKind::TextComposition:
                         return event.getText().size() <= RawInputEvent::kMaxTextBytes;
-                    default:
+                    // 실수 · 글 칸이 없는 종류다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. 새 종류는 여기서 컴파일이 멈춘다(`default` 없음).
+                    case RawInputEventKind::None:
+                    case RawInputEventKind::KeyDown:
+                    case RawInputEventKind::KeyUp:
+                    case RawInputEventKind::MouseMove:
+                    case RawInputEventKind::MouseButtonDown:
+                    case RawInputEventKind::MouseButtonUp:
+                    case RawInputEventKind::MouseDoubleClick:
+                    case RawInputEventKind::GamepadButtonDown:
+                    case RawInputEventKind::GamepadButtonUp:
+                    case RawInputEventKind::GamepadConnectionChanged:
+                    case RawInputEventKind::FocusGained:
+                    case RawInputEventKind::FocusLost:
+                    case RawInputEventKind::PointerEntered:
+                    case RawInputEventKind::PointerLeft:
+                    case RawInputEventKind::TouchDown:
+                    case RawInputEventKind::TouchMove:
+                    case RawInputEventKind::TouchUp:
                         return true;
                 }
+                return false; // 파일의 종류 바이트가 열거 밖이다
             }
         };
         static_assert( ReplayRawInputTrackInternal::matchesRecordedLayout(), "raw input chunk layout changed: bump the ReplayFile version" );

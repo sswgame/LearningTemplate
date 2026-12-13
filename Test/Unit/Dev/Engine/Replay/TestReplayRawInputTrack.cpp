@@ -160,8 +160,8 @@ SW_TEST_CASE( ReplayRawInputTrackTest, BrokenChunksAreRefused )
 }
 
 /**
- * @brief [ReplayRawInputTrackTest] 바이트 그대로 실린 이벤트 가운데 NUL 없는 글 · NaN 축 값은 거절한다. 글은 칸 끝에서 멈춰 읽는다
- * @details 변이: `isPlayableEvent` 검사를 빼면 두 덩이가 읽혀 진다. `getText` 가 칸을 C 문자열로 읽으면 칸 밖을 읽는다(ASan 이 잡는다).
+ * @brief [ReplayRawInputTrackTest] 바이트 그대로 실린 이벤트 가운데 NUL 없는 글 · NaN 축 값 · 열거 밖 종류는 거절한다. 글은 칸 끝에서 멈춰 읽는다
+ * @details 변이: `isPlayableEvent` 검사를 빼면 세 덩이가 읽혀 진다. `getText` 가 칸을 C 문자열로 읽으면 칸 밖을 읽는다(ASan 이 잡는다).
  */
 SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
 {
@@ -189,6 +189,9 @@ SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
     SW_EXPECT_EQUAL( sizeof( textWithoutNull._payload._textData._arrUTF8 ), textWithoutNull.getText().size() );
     refuses( textWithoutNull );
     refuses( RawInputEvent::makeGamepadAxis( 0, std::numeric_limits<float32>::quiet_NaN() ) );
+    RawInputEvent unknownKind = RawInputEvent::makeFocusChange( true );
+    unknownKind._type         = static_cast<RawInputEventKind>( 200 ); // 열거 밖 종류 바이트
+    refuses( unknownKind );
 
     ReplayFile file{ 1 };
     file.addChunk( ReplayTrack::RawInput, 0, makeChunk( RawInputEvent::makeTextInput( "abc" ) ) );
