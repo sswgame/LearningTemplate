@@ -628,6 +628,38 @@ SW_TEST_CASE( OnlineServiceHostTest, HelloRefusalsReadOnlyTheFixedHashFieldFirst
 }
 
 /**
+ * @brief [OnlineServiceHostTest] Hello 는 연결마다 한 번이다. 통과한 연결이 Hello 를 다시 보내면 kInvalidRequest 로 답하고 연결을 닫는다
+ * @details Hello 는 요청 창(계정 · 주소)을 거치지 않으므로, 두 번째 Hello 에도 답하면 한 연결이 창 밖 요청을 끝없이 보낼 수 있었다.
+ */
+SW_TEST_CASE( OnlineServiceHostTest, RepeatedHelloClosesTheConnection )
+{
+    HostFixture   rig;
+    RawClientSide raw( rig._network, rig.getPort() );
+    for ( int32 index = 0; index < 4; ++index )
+    {
+        raw.poll();
+        rig.step( 1 );
+    }
+    const uint64 schemaHash = OnlineProtocolRegistry::computeSchemaHash();
+    raw.sendHello( schemaHash );
+    raw.waitAnswer( rig );
+    SW_REQUIRE_TRUE( raw._bAnswered );
+    SW_REQUIRE_TRUE( raw._lastResponse._status == NetRequestStatus::Ok );
+
+    raw.sendHello( schemaHash );
+    raw.waitAnswer( rig );
+    SW_REQUIRE_TRUE( raw._bAnswered );
+    SW_EXPECT_TRUE( raw._lastResponse._status == NetRequestStatus::ApplicationError );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, raw.getErrorCode() );
+    for ( int32 index = 0; index < 6; ++index )
+    {
+        raw.poll();
+        rig.step( 1 );
+    }
+    SW_EXPECT_EQUAL( 0, rig._host.getConnectionCount() );
+}
+
+/**
  * @brief [OnlineServiceHostTest] 해시가 같으면 Hello 가 통과하고 키트 일부만 올린 클라이언트도 서버와 같은 해시를 쓴다
  * @details 해시는 빌드에 올라온 프로토콜 항목 전부에서 나오므로 클라이언트가 올린 키트 수와 상관없다.
  */
