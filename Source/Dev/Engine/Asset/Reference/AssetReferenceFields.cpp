@@ -293,7 +293,6 @@ namespace sw
         validateTexts( _listCMakeArgument, "_listCMakeArgument" );
         validateTexts( _listTagAttribute, "_listTagAttribute" );
         validateTexts( _listConfigFile, "_listConfigFile" );
-        validateTexts( _listWriteTargetField, "_listWriteTargetField" );
         for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
         {
             if ( entry._filePattern.empty() || entry._keyPath.empty() )
@@ -325,13 +324,12 @@ namespace sw
         const string scratchDomain{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
         _listDomain.push_back( scratchDomain );
         _listUncheckedDomain.push_back( scratchDomain );
-        _listTextExtension    = std::move( config._listTextExtension );
-        _listCMakeFile        = std::move( config._listCMakeFile );
-        _listCMakeArgument    = std::move( config._listCMakeArgument );
-        _listTagAttribute     = std::move( config._listTagAttribute );
-        _listConfigFile       = std::move( config._listConfigFile );
-        _listConfigPattern    = std::move( config._listConfigPattern );
-        _listWriteTargetField = std::move( config._listWriteTargetField );
+        _listTextExtension = std::move( config._listTextExtension );
+        _listCMakeFile     = std::move( config._listCMakeFile );
+        _listCMakeArgument = std::move( config._listCMakeArgument );
+        _listTagAttribute  = std::move( config._listTagAttribute );
+        _listConfigFile    = std::move( config._listConfigFile );
+        _listConfigPattern = std::move( config._listConfigPattern );
         _setField.clear();
         return loadGeneratedProperties( projectRoot );
     }
@@ -356,6 +354,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid", "Generated asset reference fields %# need listOwner", path.str() );
             return false;
         }
+        vector<string> listWriteTargetField;
         for ( size_t ownerIndex = 0; ownerIndex < listOwner.size(); ++ownerIndex )
         {
             const JSONValue owner     = listOwner.at( ownerIndex );
@@ -392,9 +391,10 @@ namespace sw
                                      static_cast<uint32>( fieldIndex ) );
                     return false;
                 }
-                _listWriteTargetField.push_back( *field );
+                listWriteTargetField.push_back( *field );
             }
         }
+        _listWriteTargetField = std::move( listWriteTargetField );
         return true;
     }
 

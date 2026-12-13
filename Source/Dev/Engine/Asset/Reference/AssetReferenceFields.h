@@ -153,9 +153,6 @@ namespace sw
         vector<string> _listConfigFile;
         PROPERTY( Required )
         vector<AssetReferenceConfigPattern> _listConfigPattern;
-        /** @brief 값이 쓰는 자리(산출물 폴더 · 저장 파일)인 경로 칸입니다. 옮기기는 고치지만 있는지는 보지 않는다(언리얼 `FDirectoryPath` 출력 폴더가 참조가 아닌 것과 같다). */
-        PROPERTY( Required )
-        vector<string> _listWriteTargetField;
 
         /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
@@ -219,7 +216,7 @@ namespace sw
          * @return 폴더를 훑지 못하면 오류를 남기고 비어 있습니다.
          */
         [[nodiscard]] optional<vector<string>> collectConfigFiles( const AbsolutePath& projectRoot ) const;
-        /** @brief @p field 가 쓰는 자리 칸이면 true 입니다(생성 표 `listWriteTargetField` · `PROPERTY( WriteTarget )`, 옮기는 동안 설정의 `_listWriteTargetField` 도). 있는지 보지 않는다. */
+        /** @brief @p field 가 쓰는 자리 칸이면 true 입니다(생성 표 `listWriteTargetField` · `PROPERTY( WriteTarget )`). 옮기기는 고치지만 있는지는 보지 않는다(언리얼 출력 폴더 `FDirectoryPath` 가 참조가 아닌 것과 같다). */
         bool isWriteTarget( string_view field ) const;
         /**
          * @brief 설정 파일 하나(@p projectRelativePath, 글 @p text)의 패턴 칸 가운데 @p assets 에 맞는 에셋이 없는 것입니다(`_bMayMatchNothing` 칸은 빼고, 글 순서).

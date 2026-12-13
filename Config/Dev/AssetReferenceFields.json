@@ -19,6 +19,5 @@
         { "_filePattern": "Config/Editor/TextureImportConfig.json", "_keyPath": "rules.filter.includePatterns", "_kind": "AssetID", "_withinKey": "", "_bMayMatchNothing": true },
         { "_filePattern": "Config/Editor/ModelImportConfig.json", "_keyPath": "rules.filter.excludePatterns", "_kind": "AssetID", "_withinKey": "includePatterns", "_bMayMatchNothing": false },
         { "_filePattern": "Config/Editor/TextureImportConfig.json", "_keyPath": "rules.filter.excludePatterns", "_kind": "AssetID", "_withinKey": "includePatterns", "_bMayMatchNothing": true }
-    ],
-    "_listWriteTargetField": [ "_retargetedClipFolder", "_inputReplayFile" ]
+    ]
 }

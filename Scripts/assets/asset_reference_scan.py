@@ -90,7 +90,7 @@ def load_config(project_root: Path) -> FieldConfig:
     document = require_config(config_path)
     generated = require_config(generated_path)
     set_field: set[str] = set()
-    set_write_target: set[str] = set(require_value(document, "_listWriteTargetField", list, config_path))
+    set_write_target: set[str] = set()
     for owner in require_value(generated, "listOwner", list, generated_path):
         set_field.update(require_value(owner, "listField", list, generated_path))
         # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `make_row`).

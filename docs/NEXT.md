@@ -8,7 +8,6 @@
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
   - Cooked 정책 개발 실행은 raw/… 를 못 읽는다. 임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조한다.
-  - 쓰는 자리 칸(`_listWriteTargetField`)이 손으로 쓴 이름 표다 → 리플렉션 메타데이터(PROPERTY 인자 → 파서 표 → 생성 표 `AssetReferenceFields.generated.json` → C++ · 파이썬 읽기)로 한 빌드에서 함께 옮긴다.
   - 팩 목록: 전체 다시 임포트 뒤 AssetReferenceFields.json 의 TextureImportConfig `_bMayMatchNothing` 을 false 로 바꾼다.
 - Content 배치 재설계 남은 것(L7 이전 `migrate-content-layout` 뒤 — 게임마다 팩 `Content/game/<게임>/`, 허브 `game/hub` 가 게임 프리셋 팩 루트): ④ 옮긴 원본 149 개와 허브 정리가 옮긴 원본(testhead · avatarsample_d · vrm 텍스처 · valley 높이 · Space Kit 16)의 산출물은 1 절의 전체 다시 임포트가 만든다. ⑦ 이전 명령 `migrate-content-layout` 은 열린 작업 갈래가 모두 새 배치로 합쳐진 뒤 지운다(그 전에 git 이 추적하지 않는 빈 옛 playground 팩 폴더 트리도 지우게 한다 — 남은 빈 트리를 쿠커가 도메인으로 잡는다).
   - L1(w-d4-01) 남은 것: L2 — 임포터 · ImportedAssetStore · AssetImportDigestUtil(`syncOutputTable` 이 옛 배치 id 로 원본을 찾음, `/Content_Raw/` 표지 판정)을 새 자리 · `makeImportStampID` 로, TestImportedAssetStore id. L3 — PackCooker `readPackedIdentity` 는 `AssetIdentityRules::readIdentity` 사본(읽기 함수를 인자로 받는 한 형식), 팩 포함 원본 제외의 폴더 이름 판정, TestPackReachableSet · TestAnimationSet 의 `common/models/…`. D4-01 빠진 것 — `CookInput::_contentHash` 0 = 없음 표지(기록 판 올림), 임포트 장부 · 자동 저장 원본 해시가 읽기 실패를 0 으로 접음, 쿠커 이름 `CookerId` 열거 · `CookJobDesc` 생성자 비공개.
