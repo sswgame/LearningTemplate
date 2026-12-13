@@ -13,7 +13,7 @@ import re
 import shutil
 import subprocess
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
@@ -35,7 +35,6 @@ TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/ti
 TIDY_RESULT = "TIDY_RESULT="   # 떼어 낸 tidy 가 제 로그 끝에 덧붙이는 결과 줄
 LOAD_REPEAT_COUNT = 2                # 예산을 넘은 부하 시나리오를 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
 LOAD_BUDGET_TAIL_LINES = 30
-OVERLAPPING_BUILDS = 3   # build 단계에서 함께 도는 빌드: 배포 갈래 · std 컨테이너 갈래 · ASan
 
 
 # ------------------------------------------------------------------------------
@@ -46,14 +45,13 @@ class PresetBuild(Prerequisite):
     """증분 빌드한 프리셋 — 짓지 않으면 고친 커밋 대신 옛 바이너리가 돌아 고친 테스트가 다시 진다(2026-11-13 --from cpu 의 Release 단위). 바뀐 것이 없으면 몇 초다."""
 
     preset: str
-    overlapping: int = field(default=1, compare=False)   # 함께 도는 빌드 수. 비교에서 빼서 어느 값이든 같은 입력이다
 
     @property
     def record(self) -> str:
         return self.preset
 
     def prepare(self, shell: StageContext) -> None:
-        shell.build(self.preset, overlapping=self.overlapping)
+        shell.build(self.preset)
 
 
 @dataclass(frozen=True)
@@ -129,7 +127,7 @@ class ShippingBuildJob(Job):
 
     def run(self, shell: StageContext) -> bool:
         for preset in self.presets:
-            shell.build(preset, overlapping=OVERLAPPING_BUILDS)
+            shell.build(preset)
         # 기동 · 종료 확인을 빌드 갈래 끝에서 바로 — 살아 있음 판정이라 다른 빌드와 겹쳐도 되고, 실패가 cpu 단계 끝(2026-11-21 시작 74 분 뒤)이 아니라 배포 빌드 직후에 나온다.
         return run_shipping_check(shell, "--skip-build")
 
@@ -142,7 +140,7 @@ class StdContainerBuildJob(Job):
     record = preset
 
     def run(self, shell: StageContext) -> bool:
-        shell.build(self.preset, overlapping=OVERLAPPING_BUILDS)
+        shell.build(self.preset)
         return True
 
 
@@ -331,7 +329,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), StdContainerBuildJob(), replace(SANITIZER, overlapping=OVERLAPPING_BUILDS))
+    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), StdContainerBuildJob(), SANITIZER)
     prepares = (RELEASE, SANITIZER, SERVER, IMPORTED)
 
 

@@ -9,7 +9,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import math
 import os
 import sys
 import tempfile
@@ -53,7 +52,6 @@ def make_limit(seconds: float) -> TimeLimit:
 SHA = "a" * 40
 OK_LINE = f"WINDOWS_OK={SHA} (시작 단계 build, gpu-release 전체 · 뺀 항목 0)"   # FakeShell 의 gpu-release 는 전체 · 뺀 것 없음이다
 Fails = Callable[[str], bool]
-SHARE = f"-j {math.ceil(os.cpu_count() / 3)}"   # build 단계에서 겹치는 빌드 셋의 몫
 
 
 class FakeShell(StageContext):
@@ -168,12 +166,29 @@ class StageTest(PreflightTest):
         shell = self.shell()
         shell.build("P")
         self.assertEqual(shell.list_call, ["cmake --preset P", "cmake --build --preset P -- -k 0"])
-        with mock.patch("verify.preflight_run.os.cpu_count", return_value=16):
-            shell.build("P", overlapping=3)
-        self.assertEqual(shell.list_call[-1], "cmake --build --preset P -- -k 0 -j 6")
         for failing, reason in (("cmake --preset P", "P configure"), ("cmake --build", "P build")):
             with self.assertRaisesRegex(StageFailedError, f"^{reason}$"):
                 self.shell(failing).build("P")
+
+    def test_overlapping_builds_share_jobs(self) -> None:
+        """겹쳐 도는 빌드는 `-j` 로 논리 코어를 나눠 받고, 끝난(또는 진) 빌드는 세지 않아 뒤의 혼자 도는 빌드는 ninja 기본값이다."""
+        shell = self.shell(lambda line: "--preset C" in line and "--build" in line)
+        barrier = threading.Barrier(3, timeout=30)   # 셋이 모두 `build` 에 들어온 뒤 -j 를 읽고, 모두 읽은 뒤 끝난다
+        shell.on_spawn = barrier.wait
+
+        def build(preset: str) -> None:
+            shell.use_time_limit(make_limit(60))
+            shell.build(preset)
+
+        with mock.patch("verify.preflight_run.os.cpu_count", return_value=16), ThreadPoolExecutor(3) as pool:
+            list_future = [pool.submit(build, preset) for preset in "ABC"]
+            with self.assertRaisesRegex(StageFailedError, "^C build$"):
+                for future in list_future:
+                    future.result()
+        self.assertEqual(sorted(line for line in shell.list_call if "--build" in line), [f"cmake --build --preset {preset} -- -k 0 -j 6" for preset in "ABC"])
+        shell.on_spawn = lambda: None
+        shell.build("P")
+        self.assertEqual(shell.list_call[-1], "cmake --build --preset P -- -k 0")
 
     def test_configure_is_retried_only_for_denied_log_rewrite(self) -> None:
         shell = self.shell()
@@ -210,13 +225,13 @@ class StageTest(PreflightTest):
         (self.root / ShaderWarmJob.folder / "a.shaderrequests").touch()
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
-            (StdContainerBuildJob(), ["cmake --preset Ninja-Release-STL", f"cmake --build --preset Ninja-Release-STL -- -k 0 {SHARE}"]),
+            (StdContainerBuildJob(), ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
             (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold"]),
             (SanitizerCpuJob(), ["ctest -j6 --output-on-failure -L nogpu"]),
             (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
                                 "-log-file=build/Ninja-Release/Testing/Logs/ShaderWarm.log"]),
-            (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0 {SHARE}")]
+            (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
         ):
             with self.subTest(job=job.name):
@@ -285,7 +300,9 @@ class StageTest(PreflightTest):
         go = self.root / "detached.go"
         shell = StageContext(Path(__file__).parent, SHA, PreflightParams("build", 1), "")   # 자식의 작업 폴더 — 임시 폴더면 자식이 끝나기 전 정리가 지운다
         # 자식은 테스트가 신호 파일을 둘 때까지 끝나지 않는다 — 띄운 쪽이 자식을 기다렸다면 여기서 돌아오지 못한다.
-        child = f"import pathlib, time\ngo = pathlib.Path({str(go)!r})\nwhile not go.exists(): time.sleep(0.01)\npathlib.Path({str(marker)!r}).write_text('x')"
+        # 다 쓰고 닫은 뒤 이름을 바꾼다. 표지에 바로 쓰면 자식이 닫기 전에 존재가 참이 되어 임시 폴더 정리가 열린 파일에서 진다(WinError 32).
+        child = (f"import os, pathlib, time\ngo = pathlib.Path({str(go)!r})\nwhile not go.exists(): time.sleep(0.01)\n"
+                 f"written = pathlib.Path({str(marker.with_suffix('.tmp'))!r})\nwritten.write_text('x')\nos.replace(written, {str(marker)!r})")
         shell.launch_detached([sys.executable, "-c", child])
         self.assertFalse(marker.exists(), "띄우고 곧바로 돌아온다")
         go.write_text("go")
@@ -675,7 +692,7 @@ class RunTest(PreflightTest):
         shell = self.shell(skipped=covered, no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         build_calls = [line for line in self.commands(shell) if "cmake" in line or "-L import" in line or "shipping-check" in line]
-        self.assertEqual(build_calls, ["cmake --preset Ninja-Release-STL", f"cmake --build --preset Ninja-Release-STL -- -k 0 {SHARE}"], "덮지 않는 하위 일만 돈다")
+        self.assertEqual(build_calls, ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"], "덮지 않는 하위 일만 돈다")
         self.assertIn("py -3 -m Scripts lint --all", shell.list_call, "lint 는 늘 다시")
         for record in covered:
             self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
@@ -827,17 +844,6 @@ class RunTest(PreflightTest):
         shell = self.shell("--build --preset Ninja-Release ", start="gpu-release")
         self.assertEqual(self.run_all(shell), 1)
         self.assertFalse(any("verify-history pass build.Ninja-Release" in line for line in shell.list_call), "진 빌드는 기록을 남기지 않는다")
-
-    def test_overlapping_builds_in_a_run_share_jobs(self) -> None:
-        """build 단계에서 겹쳐 도는 빌드(배포 셋 · std 컨테이너 · ASan)는 코어를 나눠 받고, 혼자 도는 Release 는 ninja 기본값이다."""
-        shell = self.shell(no_linux=True)
-        self.assertEqual(self.run_all(shell), 0)
-        map_shared = {line.split()[3]: line.endswith(SHARE) for line in shell.list_call if line.startswith("cmake --build")}
-        self.assertEqual(map_shared, {"Ninja-Release": False, "Ninja-Release-ASan": True, "Ninja-Release-STL": True,
-                                      "Ninja-Shipping": True, "Ninja-Release-Server": True, "Ninja-Shipping-Server": True})
-        shell = self.shell(start="cpu", no_linux=True)
-        self.assertEqual(self.run_all(shell), 0)
-        self.assertIn("cmake --build --preset Ninja-Release-ASan -- -k 0", shell.list_call, "입력만 다시 마련하는 ASan 빌드는 혼자 돈다")
 
     def test_ctest_failures_are_recorded_before_exit(self) -> None:
         """진 ctest 항목 줄이 오면 그 항목과 그 사이 진 시나리오 보고를 곧바로 적는다 — 끝난 뒤가 아니라 자식이 도는 동안."""

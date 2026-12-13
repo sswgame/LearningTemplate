@@ -24,7 +24,7 @@ import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
 from common.script_command import find_command
 from common.exit_code import ExitCode
@@ -142,6 +142,8 @@ class StageContext:
         self.options = options
         self.quarantine_exclude = quarantine_exclude
         self._local = threading.local()
+        self._build_lock = threading.Lock()
+        self._running_builds = 0
         # 기록 이름 → (단계 시간 표 · 끝 줄에 붙일 한 칸, 단계 시간을 쌓을 이름). 범위로 돈 gpu-release 는 제 이름으로 쌓아 전체 실행의 p50 을 흐리지 않는다.
         self.stage_notes: dict[str, tuple[str, str]] = {}
         # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 그 단계가 짓는 것을 뒤 단계가 직접 짓는다.
@@ -304,14 +306,30 @@ class StageContext:
             self.record_failure(title, "Exit", f"exit={code}{f' · {last}' if last else ''}", log=log, rerun=" ".join(command))
         return code
 
-    def build(self, preset: str, *, overlapping: int = 1) -> None:
+    @contextlib.contextmanager
+    def _count_build(self) -> Iterator[None]:
+        """`build` 안에 있는 빌드를 센다(갈래 스레드끼리)."""
+        with self._build_lock:
+            self._running_builds += 1
+        try:
+            yield
+        finally:
+            with self._build_lock:
+                self._running_builds -= 1
+
+    def build(self, preset: str) -> None:
+        """구성 → 빌드. 겹쳐 도는 빌드가 있으면 `-j` 를 나눠 받는다(`_build_counted`)."""
+        with self._count_build():
+            self._build_counted(preset)
+
+    def _build_counted(self, preset: str) -> None:
         """
-        구성 → 빌드. 함께 도는 빌드가 @p overlapping 개면 논리 코어를 그 수로 나눠 `-j` 를 준다(1 이면 ninja 기본값).
+        `cmake --build` 를 띄울 때 함께 도는 빌드 수로 논리 코어를 나눠 `-j` 를 준다(혼자면 ninja 기본값).
         부하 상한 `-l` 은 쓰지 않는다. Windows 의 ninja 부하는 우선순위를 가리지 않는 CPU 사용률이라(ninja 1.12.1 util.cc GetLoadAverage), build 단계 중에 뜨는
         idle 우선순위 tidy 가 남는 코어를 채우면 빌드가 일을 하나씩만 띄운다.
-        shortcut: -j 는 시작할 때 정해져 먼저 끝난 갈래의 코어를 남은 빌드가 못 쓴다. jobserver 를 받는 ninja(1.13)로 올리면 토큰 나눔으로 바꾼다.
+        shortcut: -j 는 띄울 때 정해진다. 먼저 끝난 갈래의 코어는 다음에 띄우는 빌드부터 쓰고, 구성이 다른 갈래의 시작보다 먼저 끝나면 몫이 크게 잡힌다.
+        jobserver 를 받는 ninja(1.13)로 올리면 토큰 나눔으로 바꾼다.
         """
-        share = [] if overlapping == 1 else ["-j", str(math.ceil((os.cpu_count() or 1) / overlapping))]
         logs = f"build/{preset}/Testing/Logs"
         configure = ["cmake", "--preset", preset]
         self.announce(f"{preset} build")
@@ -320,6 +338,9 @@ class StageContext:
                 any(NINJA_DENIED_TEXT in line for line in read_lines(self.root / logs / "verify.configure.log")) and self.run(configure, f"{logs}/verify.configure.log") == 0):
             self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=f"{logs}/verify.configure.log", rerun=" ".join(configure))
             raise StageFailedError(f"{preset} configure")
+        with self._build_lock:
+            running = self._running_builds
+        share = ["-j", str(math.ceil((os.cpu_count() or 1) / running))] if running > 1 else []
         build = ["cmake", "--build", "--preset", preset, "--", "-k", "0", *share]
         if self.run(build, f"{logs}/verify.build.log") != 0:
             self.show_matches(f"{logs}/verify.build.log", "error|FAILED", MAX_SHOWN_LINES)
