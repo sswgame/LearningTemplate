@@ -429,7 +429,7 @@ namespace sw::editor
     uint32 EditorSceneCommands::selectObjects( const vector<GameObject*>& listObject )
     {
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        // 바꾸기 선택이다 — 고른 것이 없으면 선택이 빈다(언리얼 "같은 클래스 모두 선택" 과 같다). 예전에는 앞 선택을 남겨 "0 개 선택" 이라 답하고도 선택이 그대로였다.
+        // 바꾸기 선택이므로 대상이 없으면 기존 선택도 비운다(언리얼 "같은 클래스 모두 선택" 과 같다).
         if ( listObject.empty() )
         {
             workspace.clearSelection();

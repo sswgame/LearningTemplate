@@ -39,7 +39,7 @@ namespace sw
 
             /**
              * @brief 커밋된 기본 설정(`--config`) 옆의 설정 파일 경로입니다 — 로컬 `parser_config.json` 은 같은 폴더에 있다.
-             * @details 예전에는 작업 폴더에서 위로 올라가며 찾았고, 그다음엔 프로젝트 루트를 추측했다 - 이제 CMake 가 기본 설정의 절대 경로를 넘긴다.
+             * @details CMake 가 기본 설정의 절대 경로를 넘기므로 작업 폴더와 무관하게 같은 폴더의 로컬 설정을 찾는다.
              */
             static AbsolutePath makeSiblingPath( const AbsolutePath& defaultsPath, const utf8* pConfigRelPath )
             {
@@ -216,9 +216,8 @@ namespace sw
 
             /**
              * @brief 로컬 문서에서 이 기계에 딸린 키만 남깁니다 — `parser_args.extra` · `parser_args.force_include`.
-             * @details 나머지 키는 기본값과 다르면 경고하고 버린다(기본값이 이긴다) — 셋업이 로컬에 기본값 전체 사본을 써 두므로, 로컬이
-             *          키마다 이기면 나중에 커밋된 기본값을 고쳐도 그 기계는 옛 값을 계속 쓴다(예: `flag_ops_marker` 가 바뀌면 FlagOps 우산이 비어
-             *          Engine 빌드가 깨진다). 기본값에 없는 키(지운 이름)도 알린다.
+             * @details 기계별 옵션 외에는 커밋된 기본값을 사용한다. 로컬 사본이 기본값을 가리면 설정 갱신 뒤에도 오래된 값이 남을 수 있다.
+             *          기본값에 없는 키(삭제된 이름)도 알린다.
              */
             static nlohmann::json keepMachineLocalKeys( const nlohmann::json& defaultsDoc, const nlohmann::json& localDoc, const string& localPath )
             {
@@ -268,7 +267,7 @@ namespace sw
 
             /**
              * @brief 커밋된 기본 설정이 채워야 하는 값이 모두 있는지 봅니다. 빠진 것마다 키를 알리고 false 입니다.
-             * @details 예전에는 같은 값을 생성자 기본값에도 적어(설정과 두 벌) 키가 빠지면 코드의 옛 값으로 조용히 진행했다.
+             * @details 필수 설정을 코드 기본값으로 대신하지 않는다. 누락된 항목은 경고와 함께 실패 처리한다.
              */
             [[nodiscard]] static bool hasRequiredValues( const ParserConfig& config, const string& defaultsPath )
             {

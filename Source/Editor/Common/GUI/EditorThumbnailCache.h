@@ -83,7 +83,7 @@ namespace sw::editor
         void startLoads();
         /**
          * @brief 읽는 중인 로드를 보아 끝난 것은 등록하거나 실패 목록에 둡니다. GPU 업로드는 엔진의 렌더 쪽 로드 펌프가 한다(`TextureCache::completePendingLoads`).
-         * @details 예전에는 UI 스레드가 업로드를 마무리했다(`runCompletionIfPending`) — 에디터가 디바이스를 쓰는 스레드 노릇을 했다(GL 컨텍스트를 다퉜다).
+         * @details GPU 업로드는 엔진 렌더 쪽 로드 펌프가 맡아 RHI 자원의 스레드 소유권을 지킨다.
          */
         void finishLoads();
         /** @brief 끝난 로드 @p pOperation(참조를 쥔다)의 텍스처를 ImGui 에 등록합니다. 못 쓰는 텍스처면 false 이고 아무것도 쥐지 않습니다. 디바이스를 쓰지 않는다. */

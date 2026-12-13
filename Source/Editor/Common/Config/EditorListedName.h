@@ -12,8 +12,7 @@ namespace sw::editor
     /**
      * @class EditorListedName
      * @brief 목록 @p TList(`kArrName`)에 있는 이름 하나입니다. 이름마다의 매크로(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` …)만 만든다.
-     * @details 목록에 없는 리터럴은 컴파일되지 않는다. 목록이 데이터 표에 모두 있는지는 표를 읽을 때 본다(없으면 에디터가 서지 않는다). 예전에는 소스를 훑는 단위 테스트만 봐서,
-     *          그 테스트가 돌지 않은 묶음에서 편집기 플러그인의 없는 이름 하나로 에디터 시나리오 25 개가 졌다. 데이터가 쓰는 이름은 글로 들고 표에서 찾는다(기동 때 대조한다).
+     * @details 목록에 없는 리터럴은 컴파일되지 않는다. 데이터 표의 이름은 글로 읽어 기동할 때 목록과 대조한다.
      */
     template <typename TList>
     class EditorListedName

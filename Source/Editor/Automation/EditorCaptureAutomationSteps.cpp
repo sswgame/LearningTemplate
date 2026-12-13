@@ -4,8 +4,8 @@
  * @details `<CaptureEditorUI file="ui/hierarchy.png" maxMagentaFraction="0" maxClippedWindows="0"/>`. 경로는 시나리오 출력 폴더 기준이다(`<Screenshot>` 과 같다).
  *          단계는 차례가 오면 에디터가 멈출 때까지(`EditorStabilityWait` — `<EditorWaitStable/>` 와 같은 판정: 창 배치 · 씬 · 에셋 · 에디터 백그라운드 잡 · 뒤에 끝날 일),
  *          이어서 창 내용이 자리 잡을 때까지(보이는 창의 위치 · 크기 · 내용 크기 · 스크롤이 연속 `kLayoutStableFrames` 프레임 같을 때까지) 기다린 뒤
- *          캡처를 요청하고, 파일이 써질 때까지 시나리오 시계를 붙잡는다(`holdUntilReady`). 그래서 시나리오가 패널을 연 뒤 고정 프레임을 기다리지 않는다 —
- *          예전에는 패널마다 `<Wait frames="20"/>` 를 두어 uiaudit 하나가 Debug 에서 2 분을 넘겼다(언리얼 Automation Driver · Playwright 의 자동 대기와 같은 자리).
+ *          캡처를 요청하고, 파일이 써질 때까지 시나리오 시계를 붙잡는다(`holdUntilReady`). 패널 배치에 맞춘 임의의 프레임 대기 없이 실제 준비 상태를 기다린다
+ *          (언리얼 Automation Driver · Playwright 의 자동 대기와 같은 방식).
  *          지표는 둘이다.
  *          - `maxMagentaFraction`: 마젠타 픽셀 비율 상한(적지 않으면 0). 빠진 텍스처 · 디버그 색이 UI 에 섞이면 오른다.
  *            비율은 쓰기 워커가 내므로 판정은 시나리오 끝(`<Pass/>`)에서 한다 - 실패 줄은 그 단계를 가리키지만 시나리오 끝에 적힌다.
@@ -116,8 +116,7 @@ namespace sw::editor
 
             /**
              * @brief 캡처 대기가 `kCaptureWaitFrames` 에 닿았다. 대기 항목을 지우고 `WaitTimeout` 으로 시나리오를 끝냅니다(Skip, 단계는 돌지 않는다).
-             * @details 예전에는 놓아서 단계가 "never completed" 를 적고 다음 단계로 갔다. 항목은 단계가 돌 때 지우던 것이라 여기서 지운다 —
-             *          세션은 컨텍스트와 함께 살아 체인의 다음 시나리오까지 남는다.
+             * @details 대기 항목을 여기서 제거해야 같은 실행기 컨텍스트를 쓰는 다음 시나리오에 남지 않는다.
              * @param phase 반복 실패 차단 열쇠의 꼬리(`<단계 종류> <phase>`)
              */
             static AutomationStepHold giveUpCapture( IAutomationStepContext& runner, const AutomationStep& step, PendingCapture& pending, string_view reason, string_view phase )

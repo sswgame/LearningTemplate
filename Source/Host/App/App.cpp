@@ -152,7 +152,7 @@ namespace sw
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief 네이티브 창 이벤트를 전달합니다. */
         bool onWindowMessage( const NativeWindowEvent& event );
-        /** @brief 주 창 수명 이벤트를 입력 · 오디오에 넘깁니다 — 앱이 멈추면 입력을 놓고 진동 · 소리를 멈춘다(감사 P-6). 표면은 렌더러가 따로 받는다. */
+        /** @brief 주 창 수명 이벤트를 입력 · 오디오에 넘깁니다. 앱이 멈추면 입력을 놓고 진동 · 소리를 멈춥니다. 표면은 렌더러가 따로 받습니다. */
         void onAppLifecycle( WindowLifecycleEvent event );
         /** @brief 창의 모달 루프(Win32 끌기 · 크기 조절) 동안 메인 루프 대신 프레임 하나를 돌립니다. 메인 루프 밖이거나 표면이 멈췄으면 아무것도 하지 않는다. */
         void onWindowModalLoopUpdate();
@@ -160,7 +160,7 @@ namespace sw
     private:
         /**
          * @brief 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 수명과 순서를 듭니다(Server 와 같은 것, `HostLaunch`).
-         * @details 맨 앞 멤버라 맨 나중에 사라진다. 호스트 서비스의 몸통이 아래 멤버를 쓰므로 `shutdown` 이 그 멤버가 사라지기 전에 호스트 서비스를 내린다.
+         * @details `shutdown` 에서 호스트 서비스를 먼저 내립니다. `_launch` 는 첫 멤버라 암묵적 파괴에서도 마지막에 정리됩니다.
          */
         HostLaunch _launch;
         /** @brief 주 창입니다(관찰 포인터). 소유자는 엔진 범위의 `MainWindowSubsystem` 이라 엔진 종료 때 창이 파괴된다. `acquireMainWindow` 가 채운다. */
@@ -626,7 +626,7 @@ namespace sw
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         _userSettingsHost.update( frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
-        // 메시지 처리 · 화면 설정이 모은 크기 변경을 여기서 마지막 크기로 한 번 적용한다(스왑체인 resize — 감사 P-2). 멈춘 틱은 이 함수에 오지 않아 표면이 없는 동안은 미룬 채 둔다.
+        // 메시지 처리와 화면 설정이 모은 크기 변경은 마지막 크기로 한 번 적용한다. 멈춘 틱은 이 함수에 오지 않아 표면이 없는 동안에는 미룬다.
         _pWindow->applyPendingResize();
 
         _launch.getEngine().beginFrame( frameTime._deltaTime, frameTime._unscaledDeltaTime ); // 정지 메뉴와 페이드는 게임이 멈춰도 돈다.
@@ -704,7 +704,7 @@ namespace sw
         if ( _pWindow->isRenderPaused() )
         {
             _bRenderPaused = SW_TRUE;
-            // 잠들지 않고 창 메시지를 기다린다 — 웹은 메인 스레드를 재우면 바쁜 대기이고(브라우저가 숨은 탭의 프레임 콜백을 이미 멈춘다), Android 는 ALooper 에서 명령을 기다린다(감사 P-5).
+            // 플랫폼 이벤트 루프가 메시지를 기다리므로 여기서 잠들지 않는다. 웹은 숨은 탭의 프레임 콜백이 멈추고, Android 는 ALooper 에서 명령을 기다린다.
             _pWindow->waitForMessages( AppInternal::kPausedWaitMilliseconds );
             return true;
         }

@@ -485,7 +485,7 @@ namespace sw
         scenario._name   = head._name;
         scenario._seed   = head._seed;
         scenario._region = head._region;
-        // 보내기 방식은 숨은 기본값 없이 시나리오가 정한다 — 같은 수치가 닫힌 루프인지 열린 루프인지 보고서만 보고 알 수 없었다(감사 O-12)
+        // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
         if ( head._pacing == "closed" )
             scenario._pacing = LoadBotPacing::Closed;
         else if ( head._pacing == "open" )

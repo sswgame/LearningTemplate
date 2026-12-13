@@ -150,7 +150,7 @@ namespace sw
     private:
         /**
          * @brief 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 수명과 순서를 듭니다(App 과 같은 것, `HostLaunch`).
-         * @details 맨 앞 멤버라 맨 나중에 사라진다. 호스트 서비스의 몸통이 아래 멤버를 쓰므로 `shutdown` 이 그 멤버가 사라지기 전에 호스트 서비스를 내린다.
+         * @details `shutdown` 에서 호스트 서비스를 먼저 내립니다. `_launch` 는 첫 멤버라 암묵적 파괴에서도 마지막에 정리됩니다.
          *          호스트 범위에는 종료 신호 처리기도 든다 — 엔진 종료가 끝날 때까지 걸려 있어야 한다(Windows 창 닫기 처리기가 `notifyShutdownComplete` 를 기다린다).
          *          게임이 서 있는 동안은 서버 설정(`const ServerConfig`)도 빌려 건다(네트워크 세션이 게임 포트를 찾는다).
          *          서버 서비스는 GameFramework 의 모듈 서브시스템이 소유한다(엔진 범위 아래 그 모듈의 자식 범위). 서버는 찾은 창구(`_pServerService`)만 든다.
@@ -226,7 +226,7 @@ namespace sw
         };
     } // namespace
 
-    /** @brief 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표입니다. 맨 먼저 서고 맨 나중에 내려간다. */
+    /** @brief 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표를 제공하는 호스트 서브시스템입니다. */
     class ServerApp::ObservabilityHostSubsystem final : public Subsystem
     {
     public:
@@ -303,7 +303,7 @@ namespace sw
             context._pHealthRegistry             = server._observability.getHealthRegistry();
             context._pKitDirectory               = &server._kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다 — 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
-            engine::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
+            engine::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임이 포트를 열 때 샤드별 지표를 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
             return ( server._launch.getHostScope().registerBorrowed( server._pServerConfig ) && server._launch.getHostScope().registerBorrowed<IServerKitLocator>( &server._kitFolder ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;

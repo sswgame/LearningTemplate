@@ -95,7 +95,7 @@ namespace sw
         string              _region{ "kr" };
         /**
          * @brief 부하 값 셋은 JSON 이 아니라 부하 선언(Automation `<Load clients rampUp duration>`) 한 곳에서 온다(봇 `--load`).
-         * @details 예전에는 JSON 칸과 명령줄(`--bots` · `--ramp-up-seconds` · `--duration-seconds`)이 같은 값을 덮어써 칸 하나가 여러 뜻이었다.
+         * @details 봇 수 · 증가 시간 · 지속 시간은 JSON 과 명령줄에서 중복 설정하지 않고 부하 선언의 `Load clients rampUp duration`에서 받는다.
          */
         Duration        _rampUp{};
         Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다

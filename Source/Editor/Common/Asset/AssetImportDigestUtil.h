@@ -135,7 +135,7 @@ namespace sw::editor
      * @struct AssetSourceBatch
      * @brief 에디터 핫 리로드가 한 임포터에 한 번에 넘기는 바뀐 원본들입니다(`TextureImporter::importChangedSources` 등). 워커에서 불린다.
      * @details 원본마다 따로 부르지 않는다 — 한 묶음이라야 같은 원본 폴더의 스탬프를 한 번에 쓰고, 다른 원본의 결과를 읽는 원본(장비 메시 → 몸 메시)이 그 원본 뒤에 임포트된다(`AssetImportDigestUtil::importSources`).
-     *          예전에는 폴더 묶음마다 동시에 따로 불러 같은 `import.stamp` 를 서로 덮었고, 몸과 장비를 함께 고치면 장비가 옛 몸을 읽을 수 있었다.
+     *          같은 묶음 안의 원본은 순서대로 처리해 `import.stamp` 충돌과 오래된 의존 산출물 참조를 막는다.
      */
     struct AssetSourceBatch
     {

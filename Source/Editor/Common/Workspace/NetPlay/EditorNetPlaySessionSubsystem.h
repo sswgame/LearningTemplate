@@ -17,8 +17,8 @@
  *            트레이스를 켠 세션이면 남은 파일을 `ProfilerTraceExport::mergeTraceJSON` 으로 `<폴더>/merged.trace.json` 에 합친다.
  *            멈춤은 프레임을 붙잡지 않는다(`requestStop`): 끝남 기다리기는 `update` 가 프레임마다 보고(값만 읽는다), 다 끝나면 읽기 스레드 합류 · 트레이스 합치기를
  *            에디터 백그라운드 잡(`EditorNetPlayStopJob`)이 하고, 그 결과를 받은 `update` 가 마무리한다. 그동안 `isStopping` 이 참이고(감시 값 `Editor.NetPlayStopping`)
- *            새 `start` 는 거절한다. 예전에는 `stop` 이 UI 스레드를 시한(기본 15 초)까지 붙잡고 합치기까지 했다. 기다리기를 워커에 두지 않는 것은 몇 초씩 워커 하나를 잡지 않기 위해서다
- *            (`EditorExternalToolJob` 과 같은 까닭). 언리얼 PIE 가 멈춘 클라이언트 프로세스를 비동기로 거두는 것과 같다.
+ *            새 `start` 는 거절한다. 종료 대기와 트레이스 병합은 백그라운드 잡에서 처리해 UI 프레임을 막지 않고, 기다리는 동안 워커를 점유하지 않는다
+ *            (`EditorExternalToolJob` 과 같은 방식). 언리얼 PIE 가 멈춘 클라이언트 프로세스를 비동기로 거두는 것과 같다.
  *            같은 PC 이므로 단조 시계를 그대로 맞출 수 있어 정확하다. 어느 길(툴바 · Session 탭 · `netplay.stop`)로 멈춰도 합친 트레이스는
  *            `takeUnopenedMergedTrace` 가 한 번 내주고, Profiler 창의 프레임 단계(`SW_EDITOR_FRAME_STEP`)가 그것을 Timeline 탭에 연다.
  *          - 사용자 프리셋(`EditorNetPlayPresetStore`, `Saved/Editor/NetPlayPresets.json`)은 초기화 때 읽고, 마지막으로 고른 프리셋을 다음 세션의 구성으로 둔다.

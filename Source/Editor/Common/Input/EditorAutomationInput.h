@@ -31,7 +31,7 @@ namespace sw::editor
 
         /**
          * @brief 두 프레임 연속 같은 자리에 그려졌으면 true 입니다 — 입력 단계가 이때까지 시계를 붙잡는다(창이 열리며 자리를 잡는 중이면 기다린다).
-         * @details 예전에는 그려지기만 하면 눌러, 시나리오마다 앞에 고정 대기(10 프레임 이상)를 두어 도킹 · 팝업이 자리 잡기를 기다렸다. Playwright 의 "stable" 확인과 같다.
+         * @details 도킹과 팝업이 자리를 잡는 동안 입력하지 않도록 Playwright 의 "stable" 확인처럼 연속 프레임의 위치를 비교한다.
          */
         [[nodiscard]] bool isStable() const { return _frame > _stableStartFrame; }
     };
@@ -49,8 +49,7 @@ namespace sw::editor
         static void record( const utf8* pKey );
         /**
          * @brief `record` 와 같되 이름을 서식(`formatInto` — `%#`)으로 짓습니다: `recordFormat( "hierarchy.row.%#", name )`. 테스트가 꺼져 있으면 글을 짓지 않습니다.
-         * @details 행 · 항목마다 이름이 다른 표식이 쓴다. 예전에는 호출부마다 `( "접두" + 이름 ).c_str()` 로 지어, 테스트가 꺼진 평소에도 그리는 행마다 프레임마다 힙 문자열을 만들었다.
-         *          128 바이트까지는 스택 버퍼에 짓고 넘으면 늘린다(에셋 경로가 든 이름) — 잘리지 않는다.
+         * @details 행 · 항목마다 고유한 표식을 쓴다. 테스트가 꺼져 있으면 문자열을 만들지 않으며, 길이가 128 바이트를 넘으면 버퍼를 늘려 잘리지 않게 한다.
          */
         template <typename... Args>
         static void recordFormat( string_view format, const Args&... args )

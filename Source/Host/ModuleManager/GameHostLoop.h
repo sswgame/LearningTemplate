@@ -243,7 +243,7 @@ namespace sw
         /** @brief 이번 프레임에 호스트 모듈이 요청한 뷰입니다(호스트 모듈이 없으면 늘 비어 있다). */
         FrameViewports _views;
 
-        /** @brief 모듈 적재 방식입니다(늘 있다 — 공개 생성자가 넣는다). 호스트 모듈보다 먼저 선언해 나중에 사라진다. */
+        /** @brief 모듈 적재 방식입니다. 호스트 모듈보다 오래 살아야 하므로 먼저 선언합니다. */
         unique_ptr<IGameModuleLoader> _moduleLoader;
         /** @brief 호스트 모듈(에디터)입니다. 없으면 기본 답을 쓴다(게임이 늘 돌고 월드는 루프가 켠다). */
         unique_ptr<IHostModule> _hostModule;

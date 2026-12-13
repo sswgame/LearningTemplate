@@ -18,7 +18,7 @@ namespace sw
     {
         /**
          * @brief 모르는 `-gv_*` 키를 경고합니다. 파서는 모듈이 선언하기 전이라 모르는 키를 보류 테이블에 남긴다 — 모두 선 뒤에도 가져간 곳이 없으면 오타다.
-         * @details 테이블은 비우지 않는다. 핫 리로드로 나중에 올라오는 모듈이 여전히 가져갈 수 있다.
+         * @details 보류 키를 남겨 둬 핫 리로드로 추가된 모듈도 등록 뒤 값을 가져갈 수 있게 한다.
          */
         void warnUnknownGlobalOverrides( const CommandLine& commandLine )
         {

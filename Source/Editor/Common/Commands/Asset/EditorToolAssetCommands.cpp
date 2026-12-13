@@ -81,8 +81,7 @@ namespace sw::editor
 
             /**
              * @brief 도구 문서 경로를 디스크 경로로 풉니다 - 절대 경로면 그대로, 아니면 에셋 id 다(읽기는 `findLooseFile` - 없으면 빈 글, 쓰기는 `toDiskPath`).
-             * @details 예전에는 에셋으로 못 찾으면 받은 글을 그대로 디스크 경로로 썼다(에셋 id 가 작업 폴더 상대 경로로 열렸다). 읽기에 쓰기 해석을 쓰면
-             *          아직 없는 문서(새 문서)를 열 때마다 "만들 도메인을 모른다" 오류가 남았다.
+             * @details 절대 경로가 아니면 에셋 id 로 해석한다. 읽기는 존재하는 파일을 찾고, 쓰기는 아직 없는 새 문서의 저장 위치도 계산한다.
              */
             static DiskPath resolveToolDocumentPath( string_view path, const DocumentUse use )
             {

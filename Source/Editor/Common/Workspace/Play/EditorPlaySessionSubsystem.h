@@ -163,8 +163,7 @@ namespace sw::editor
     /**
      * @class EditorSceneEditHold
      * @brief 씬 편집 막기 하나를 쥐는 객체입니다(`EditorPlaySessionSubsystem::holdSceneEdits` 가 준다). 놓거나(`release`) 사라지면 막기를 풉니다(RAII).
-     * @details 예전에는 막기와 풀기가 짝 맞춘 두 함수라 아무 데서나(UI 프레임에서도) 부를 수 있었고 풀기를 빠뜨릴 수 있었다. 이제 막기는 게임 스레드 열쇠를 받아서만 생기고,
-     *          풀기는 이 객체만 한다 — 짝이 형식으로 맞는다(언리얼 `FScopedTransaction` 처럼 쥔 동안만 효력).
+     * @details 게임 스레드 열쇠로만 막기를 만들고 이 객체가 해제하므로, 호출 스레드와 해제 짝이 형식으로 맞는다(언리얼 `FScopedTransaction` 처럼 쥔 동안만 효력).
      */
     class SW_EDITOR_API EditorSceneEditHold final
     {

@@ -75,8 +75,7 @@ namespace sw::editor
 
             /**
              * @brief 위젯 레이블 기록을 시작합니다(모든 에디터 단계의 준비 함수). 레이블은 기록을 켠 뒤에 그린 위젯만 기록됩니다.
-             * @details 시나리오는 첫 에디터 프레임 앞에 시작하므로 켜는 곳(`EditorStateSubsystem`)은 컨텍스트와 함께 이미 있어야 하고, 없으면(에디터가 꺼진 실행) 켠 척하지 않고 오류로 멈춘다.
-             *          예전에는 검사 함수가 켜면서 결과를 버려, 켜는 곳이 아직 없던 때의 호출이 조용히 사라져 모든 클릭이 "no editor widget is marked" 로 졌다.
+             * @details 시나리오는 첫 에디터 프레임 앞에 시작하므로 켜는 곳(`EditorStateSubsystem`)은 컨텍스트와 함께 이미 있어야 한다. 없으면(에디터가 꺼진 실행) 오류로 멈춘다.
              */
             [[nodiscard]] static expected<void> prepareMarks( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
@@ -154,8 +153,8 @@ namespace sw::editor
 
             /**
              * @brief 입력 단계의 대상 대기 한 프레임입니다. 아직이면 붙잡고, `kStabilityWaitFrames` 를 다 기다리면 `WaitTimeout` 으로 시나리오를 끝냅니다(Skip, 단계는 돌지 않는다).
-             * @details 예전에는 시한에 실패를 적고 단계를 돌려(옛 좌표로 누르거나 글자를 버렸다) 다음 단계로 갔고, 뒤의 입력 단계가 저마다 다시 시한까지 기다렸다.
-             *          진척을 낼 수 없는 프레임 대기라 시한만 본다(D2-3). 시한(60)이 정지 시한(`_stallFrames`)보다 짧아 진척을 세도 먼저 닿는 것은 시한이다.
+             * @details 대상이 준비되지 않으면 단계를 실행하지 않고 시나리오를 끝낸다. 그래야 오래된 좌표로 입력하거나 입력을 버린 채 다음 단계로 진행하지 않는다.
+             *          진척을 낼 수 없는 프레임 대기라 시한만 본다. 시한(60)이 정지 시한(`_stallFrames`)보다 짧아 진척을 세도 먼저 닿는 것은 시한이다.
              * @param target 반복 실패 차단의 열쇠 꼬리(레이블 이름 · 받을 곳) — 열쇠는 `<단계 종류> <target>` 이다
              */
             static AutomationStepHold holdInputTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, string_view waitingFor,
@@ -191,8 +190,8 @@ namespace sw::editor
 
             /**
              * @brief 단계가 누를 레이블(`mark` · `toMark`)이 두 프레임 연속 같은 자리에 그려지고 앞 단계의 입력이 다 들어갈 때까지 시나리오 시계를 붙잡습니다(최대 `kStabilityWaitFrames`).
-             * @details 레이블은 직전 프레임에 그려져야 하고, 창이 열리거나 도킹 · 팝업이 자리를 잡는 중이면 움직인다. 예전에는 그려지기만 보아 시나리오가 입력 앞에 고정 대기(10 프레임 이상)를
-             *          두었고(약 260 곳), 부하가 걸린 기계에서는 그것도 모자랐다. 언리얼 Automation Driver 의 "보일 때까지" · Playwright 의 actionability("stable") 확인과 같다.
+             * @details 레이블은 직전 프레임에 그려져야 하고, 창이 열리거나 도킹 · 팝업이 자리를 잡는 중이면 움직인다. 그래서 입력 전에 레이블이 두 프레임 연속 같은 자리에 있는지 확인한다.
+             *          언리얼 Automation Driver 의 "보일 때까지" · Playwright 의 actionability("stable") 확인과 같은 역할이다.
              *          기다린 프레임은 `[Scenario] … held the clock` 로그로 남는다. 다 기다려도 그려지지 않았거나 움직이면 시나리오가 `WaitTimeout` 으로 끝난다(`holdInputTarget`).
              *          기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 범위를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
              */
@@ -250,9 +249,8 @@ namespace sw::editor
 
             /**
              * @brief 에디터가 멈출 때까지(정지 상태) 시나리오 시계를 붙잡습니다 — 앞 단계가 낳은 일이 다 끝나 새 입력 없이는 더 바뀔 것이 없는 상태(`EditorStabilityWait`).
-             * @details 고정 대기(`<Wait frames>`)를 대신한다 — "N 프레임 동안 바뀌지 않았다" 는 N 을 어떻게 잡든 증명이 아니고, 정지 상태에서 본 값이 곧 그 답이다(일어나지 않음을
-             *          보는 단언도 이 뒤에 둔다). 배경 일(시계 잡기 조건)은 실행기가 단계 전에 이미 붙잡는다. 할 일 없이 화면이 계속 움직이면(진척 없음) `WaitStalled` 로 시나리오를 끝낸다 —
-             *          예전에는 실패를 적고 다음 단계로 가 뒤의 대기가 같은 진동을 다시 기다렸다.
+             * @details 고정 프레임 수 대신 정지 상태에서 판정한다. 배경 일(시계 잡기 조건)은 실행기가 단계 전에 이미 붙잡는다. 할 일 없이 화면이 계속 움직이면
+             *          `WaitStalled` 로 시나리오를 끝내 뒤 단계가 같은 상태를 다시 기다리지 않게 한다.
              */
             static AutomationStepHold holdUntilScreenStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
@@ -277,7 +275,7 @@ namespace sw::editor
 
             /**
              * @brief 키 · 글 단계는 받을 곳(키보드 초점)이 두 프레임 연속 같고 앞 단계의 입력이 다 들어갈 때까지 시나리오 시계를 붙잡습니다(최대 `kStabilityWaitFrames`).
-             * @details 클릭이 연 입력 칸 · 팝업이 초점을 잡는 데 한두 프레임이 걸려, 예전에는 시나리오가 키 앞에 고정 대기를 두었다. 놓기(`state="Up"`)는 기다리지 않는다.
+             * @details 클릭한 입력 칸이나 팝업이 초점을 잡을 때까지 기다린다. 놓기(`state="Up"`)는 기다리지 않는다.
              */
             static AutomationStepHold holdUntilKeyboardStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
@@ -673,9 +671,8 @@ namespace sw::editor
             }
 
             // ------------------------------------------------------------------------------
-            // EditorSelfTest: 에디터 자체 테스트를 시나리오 안에서 돌린다 - 자체 테스트도 시나리오의 백엔드 넷(Vulkan 검증 레이어 포함)과 로그 게이트(선언하지 않은
-            //    Error · Warning 이면 실패)를 받는다. 예전에는 따로 도는 CTest 항목(EditorTests)이 기본 백엔드 하나에서 케이스 성패만 봐, 결함이 로그로만 드러나는
-            //    케이스(sceneView.resizeEveryFrame - 쓰는 중인 텍스처 해제)는 통과가 아무것도 증명하지 못했다.
+            // EditorSelfTest 는 시나리오의 백엔드 행렬과 로그 게이트를 함께 사용한다.
+            // ------------------------------------------------------------------------------
             // ------------------------------------------------------------------------------
 
             /**

@@ -1,8 +1,8 @@
 /**
  * @file HostLaunch.h
  * @brief App · Server 가 함께 쓰는 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 게임 호스트 루프 · 호스트 서브시스템의 수명과 그 세우기 · 내리기 순서를 한 형식이 듭니다.
- * @details 호스트마다 이 걸음을 줄로 적으면 공통 부품을 만들어도 부르는 순서 · 종료 순서가 갈라진다(예전에 Server 만 모듈 맡김 칸이 없었고, 모르는 `-gv_*` 를 조용히 버렸다).
- *          호스트에만 있는 일(종료 신호 처리기 · 서버 서비스 · 창)은 이 함수들 사이에 호스트가 끼운다. 언리얼 `FEngineLoop` 하나가 게임 · 서버 대상을 함께 세우는 것과 같은 자리다(기억).
+ * @details App · Server 가 같은 부팅 순서를 쓰고, 종료 신호 처리기 · 서버 서비스 · 창처럼 호스트별인 일은 각 호스트가 단계 사이에 처리한다.
+ *          언리얼 `FEngineLoop` 처럼 게임 · 서버의 공통 초기화 순서를 한곳에서 관리한다.
  *
  *          수명 순서는 칸의 선언 순서가 그대로 가진다: 호스트 범위는 엔진보다 먼저 서서 나중에 사라지고(엔진 범위의 부모다), 개발 계층은 엔진 종료 뒤까지 산다(핫 리로드 컨트롤러가 호스트 범위에 건 것을 쥔다).
  *          호스트 서브시스템의 몸통은 호스트의 멤버를 쓰는데 이 형식은 호스트의 맨 앞 멤버다 — 그래서 `stopHostSubsystems` 를 호스트의 다른 멤버가 사라지기 전(호스트의 `shutdown`)에 반드시 부른다.
@@ -109,7 +109,7 @@ namespace sw
         void addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency );
         /**
          * @brief 더한 호스트 서브시스템을 의존 순서로 세웁니다. 서면 선 순서를 로그로 남기고, 모듈 · 게임이 모두 선 지금까지 가져간 곳이 없는 `-gv_*` 를 경고합니다.
-         * @details 예전에는 두 호스트가 이 세 걸음을 저마다 적어 Server 만 모르는 `-gv_*` 를 조용히 버렸다 — 세우는 길을 여기 하나로 둔다(언리얼 `FEngineLoop::PreInit` 하나가 게임 · 서버 대상을 함께 세운다).
+         * @details 모든 모듈과 게임을 세운 뒤에도 남은 `-gv_*` 키는 오타이므로 경고한다. App · Server 가 같은 순서를 쓰도록 초기화 단계를 한곳에 둔다.
          * @return 하나라도 서지 못하면(모르는 의존 포함) 오류를 남기고 false 이고, 선 것은 `stopHostSubsystems` 가 내립니다.
          */
         [[nodiscard]] bool startHostSubsystems();
@@ -156,7 +156,7 @@ namespace sw
         ModuleLoaderSubsystem* _pModuleLoader;
         /** @brief 모듈이 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 칸입니다(편집기의 되돌리기 기록 · 선택, 키트의 실행 상태). 호스트 범위에 `IModuleStateTable` 로 건다. */
         ModuleStateTable _stateStore;
-        /** @brief 개발 계층입니다. 엔진보다 앞에 선언해 나중에 사라진다. */
+        /** @brief 개발 계층입니다. 멤버 선언 순서로 엔진보다 나중에 해제됩니다. */
         unique_ptr<IHostDevLayer> _pDevLayer;
         Engine                    _engine;
         unique_ptr<GameHostLoop>  _hostLoop;

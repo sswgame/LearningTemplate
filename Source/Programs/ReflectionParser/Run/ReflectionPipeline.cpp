@@ -42,8 +42,8 @@ namespace sw
 
             /**
              * @brief 한 모듈의 타입 · 열거형(`FQN\t모듈` 줄)에서 짧은 이름(리프)이 겹치면 둘을 적고 false 입니다.
-             * @details 레지스트리는 짧은 이름으로도 찾는다(씬 · 프리팹 · `addComponentByName`). 겹치면 나중에 오른 타입이 앞의 것을 가려
-             *          런타임 경고만 남기고 다른 타입을 만든다 — 같은 모듈 안이면 생성 단계에서 막는다. 이름 비교는 `hashed_string` 처럼 대소문자를 무시한다.
+             * @details 레지스트리는 짧은 이름으로도 찾는다(씬 · 프리팹 · `addComponentByName`). 같은 모듈에서 짧은 이름이 겹치면 등록 순서에 따라 다른 타입이 선택될 수 있어 생성 단계에서 막는다.
+             *          이름 비교는 `hashed_string` 처럼 대소문자를 무시한다.
              *          모듈 사이의 겹침(게임이 엔진 이름을 다시 쓰는 것)은 올리는 순서의 문제라 런타임 경고(`TypeRegistry::registerClass`)에 남긴다.
              */
             static bool validateLeafNameCollision( const vector<string>& listLine, const string& moduleName )

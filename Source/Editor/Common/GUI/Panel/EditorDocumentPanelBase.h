@@ -1,9 +1,8 @@
 /**
  * @file EditorDocumentPanelBase.h
  * @brief 문서를 가진 에디터 패널의 기반입니다. 문서(`EditorDocument` — 되돌리기 스택 · 디스크 기준 · 미저장 판정), 저장 · 되돌리기, 닫기 확인을 여기만 가집니다.
- * @details 언리얼 `SDockTab`(패널 UI)과 `FAssetEditorToolkit`(문서) 을 나눈 자리다. 예전에는 `EditorPanel` 이 문서 함수 여섯을 기본 구현과 함께 가져,
- *          패널이 `markDocumentDirty` 만 부르고 `saveDocument` 를 빠뜨려도 컴파일됐다(Ctrl+S 가 조용히 실패하고 미저장이 영영 남는다).
- *          이제 문서 없는 패널은 미저장을 표시할 수 없고(`EditorPanel` 에 없다), 문서 패널은 저장 · 되돌리기를 반드시 구현한다(순수 가상).
+ * @details 언리얼 `SDockTab`(패널 UI)과 `FAssetEditorToolkit`(문서)을 나눈 구조다. 문서 없는 패널은 미저장을 표시할 수 없고(`EditorPanel` 에 없다),
+ *          문서 패널은 저장 · 되돌리기를 반드시 구현한다(순수 가상).
  */
 #pragma once
 #include "Core/Base/expected.h"

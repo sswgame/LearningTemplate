@@ -32,8 +32,7 @@ namespace sw::editor
                 // 스테이지는 에디터 범위가 만든 상태 저장소에 산다(게임 스레드에서만 낸다). 컨텍스트가 없으면(테스트) 종료에서 기다릴 주인도 없으므로 넣지 않는다.
                 if ( EditorStateSubsystem* pStore = editor::findSubsystem<EditorStateSubsystem>() )
                     pTaskManager->addToStage( pStore->get<EditorBackgroundJobGroup>()._stage, handle, "EditorBackgroundJobs" );
-                // 태스크는 스테이지 하나에만 완료를 알린다(`TaskStageHandle::addTask`) — 잡 객체의 스테이지에는 잡 뒤에 도는 빈 태스크를 넣는다.
-                // 예전에는 같은 태스크를 두 스테이지에 넣어 뒤 등록이 앞을 덮었고, 전역 스테이지가 영영 끝나지 않아 에디터 정지 대기가 멈췄다.
+                // 태스크는 스테이지 하나에만 완료를 알린다(`TaskStageHandle::addTask`). 잡 객체의 스테이지에는 잡 뒤에 도는 빈 태스크를 넣는다.
                 if ( pJobStage != nullptr )
                 {
                     TaskHandle marker = pTaskManager->emplaceTask( name, TaskDelegate{} );

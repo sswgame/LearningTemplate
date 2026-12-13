@@ -163,7 +163,7 @@ namespace sw::editor
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##TimeScale" ), &timeScale, 0.01f, GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, "x%.2f" ) )
                     EditorPlayToolbarViewModel::get().setTimeScale( timeScale );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayTimeScale" ) );
-                // 되돌리기는 보이는 메뉴 항목이다(예전에는 오른쪽 클릭이 말없이 x1 로 되돌렸다 — 숨은 동작).
+                // 되돌리기는 메뉴에 드러내 숨은 오른쪽 클릭 동작이 되지 않게 한다.
                 if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##TimeScaleMenu" ) )
                 {
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ResetToX100" ), false, ( timeScale != 1.0f ) ? nullptr : "" } ) )

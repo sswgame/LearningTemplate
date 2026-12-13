@@ -121,7 +121,7 @@ namespace sw::editor
         }
         /**
          * @brief 지금 에디터 범위의 패널을 클래스로 찾습니다. 컨텍스트(`findInEditorScope`)나 그 패널이 없으면 nullptr 입니다.
-         * @details 패널 View 의 감시 값 · 개발 명령 · 명령 켜짐 판정이 자기 패널을 찾는 한 줄이다 — 예전에는 파일마다 "관리자 찾기 → null 검사 → `findPanel`" 을 손으로 적었다.
+         * @details 패널 View 의 감시 값 · 개발 명령 · 명령 켜짐 판정에서 컨텍스트 부재와 패널 부재를 함께 처리한다.
          */
         template <typename TPanel>
         [[nodiscard]] static TPanel* findPanelInEditorScope()

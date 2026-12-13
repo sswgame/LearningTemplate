@@ -1,10 +1,8 @@
 /**
  * @file EditorAssetTypeRegistry.h
  * @brief 에디터의 애셋 종류입니다. 종류는 닫힌 열거가 아니라 등록 줄(`SW_EDITOR_ASSET_TYPE`)이고, 열쇠는 엔진 에셋 종류 정의(`AssetTypeDef::_name`)입니다.
- * @details 언리얼의 `UAssetDefinition`(예전 `IAssetTypeActions`)과 같다 — 종류 하나의 에디터 쪽 사실(이름 · 아이콘 · 색 · 판정 규칙 · 도구 패널 ·
+ * @details 언리얼의 `UAssetDefinition` 과 같다 — 종류 하나의 에디터 쪽 사실(이름 · 아이콘 · 색 · 판정 규칙 · 도구 패널 ·
  *          새 에셋 틀 · 동작)을 그 종류의 파일 한 곳에서 등록한다. 플러그인(GameFramework 에디터 모듈)도 같은 줄로 종류를 더한다.
- *          예전에는 `enum class EditorAssetType` 와 표 두 개(EditorAssetTypeRegistry.cpp)가 엔진 `AssetTypeRegistry` 를 다시 적었고, 플러그인 패널은
- *          코어 열거 값(`Data`)을 빌려 써야 해 종류를 더할 수 없었다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -88,8 +86,7 @@ namespace sw::editor
         AssetReferenceUse            _referenceUse{ AssetReferenceUse::ResolvedAtUse }; ///< 참조 대상이 바뀌었을 때 이 종류도 다시 읽는지(`AssetReloadCascade`). 캐시가 있는 종류에서만 뜻이 있다
 
         /**
-         * @brief 공유 캐시 종류 @p def 의 캐시가 다시 읽는 길입니다. 캐시의 종류 이름은 정의의 이름이라(`SW_SHARED_ASSET_CACHE`) 에디터가 이름을 따로 적지 않는다 —
-         *        예전에는 `"Rig"` 처럼 손으로 적은 이름이 종류 이름(`RigAsset`)과 갈라졌다.
+         * @brief 공유 캐시 종류 @p def 의 캐시가 다시 읽는 길입니다. 캐시의 종류 이름은 정의의 이름(`SW_SHARED_ASSET_CACHE`)을 사용합니다.
          */
         static AssetReloadRoute sharedCache( const AssetTypeDef& def, AssetReferenceUse referenceUse = AssetReferenceUse::ResolvedAtUse )
         {
@@ -112,7 +109,7 @@ namespace sw::editor
 
     /**
      * @brief 한 경로에 규칙 여럿이 맞을 때 이기는 차례입니다. 작은 값이 이기고, 같으면 더 긴 접미사가, 그래도 같으면 종류 순서(`_order`)가 이깁니다.
-     * @details 예전에는 한 표의 줄 순서가 우선순위였다. 종류가 파일마다 등록되면 줄 순서가 없으므로 규칙이 자기 자리를 적는다.
+     * @details 종류가 파일마다 등록되므로 우선순위를 명시해 등록 순서에 영향받지 않게 한다.
      */
     enum class EditorAssetMatchPriority : uint8
     {

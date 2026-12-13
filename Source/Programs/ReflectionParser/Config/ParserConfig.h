@@ -40,8 +40,8 @@ namespace sw
         vector<AbsolutePath> _listLoadedFile;
         /**
          * @brief 묶음 파싱이 실패해 헤더마다 다시 파싱할 때 동시에 여는 TU 의 상한입니다(`tuning.max_parallel_parses`, 필수).
-         * @details TU 하나가 엔진 공통 헤더 전체를 들고 메모리 대역을 나눠 쓴다 — 16 개를 함께 돌리면 한 파싱이 1.0 초에서 2.1 초로 늘었다(`ReflectionPipeline::parsePending` 주석의 실측).
-         *          예전에는 하드웨어 스레드 수만큼 띄웠다(상한 없음). 값은 측정 후보다(S8) — 최대 RSS · 전체 시간을 재 고친다.
+         * @details TU 하나가 엔진 공통 헤더를 파싱하므로 병렬 수가 늘면 메모리 대역폭 경쟁으로 각 파싱이 느려질 수 있다.
+         *          상한을 바꾸려면 최대 RSS 와 전체 시간을 함께 측정한다.
          */
         uint32 _maxParallelParses;
         /**

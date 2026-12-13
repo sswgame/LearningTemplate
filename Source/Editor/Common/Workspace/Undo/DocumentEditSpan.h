@@ -35,9 +35,8 @@ namespace sw::editor
     /**
      * @class DocumentEditSpan
      * @brief 문서 패널의 편집 하나를 상호작용 구간 하나로 만듭니다. 구간 동안은 기록하지 않고, 끝나면 (구간 전 글, 끝 글)을 한 번 낸다.
-     * @details 예전에는 합치기 키(`CommandStack::pushCoalesce`)로 이어진 편집을 합쳤는데, 기록이 거래 구간 안이라 병합에 닿지 않아 끌기 한 번이 프레임마다
-     *          한 단계였다(감사 P0-1). 구간을 형식으로 두면 키 문자열 · 병합 분기가 없다. 언리얼이 누를 때 `FScopedTransaction` 을 열고 뗄 때 닫는 것,
-     *          유니티 `Undo.CollapseUndoOperations`, Godot `MERGE_ENDS` 와 같은 자리다. ImGui 를 모른다 — 구간이 열려 있는지는 부르는 쪽(View)이 넘긴다.
+     * @details 연속 편집은 구간 끝에서 한 단계로 기록한다. 호출자가 구간 열림 여부를 전달하므로 ImGui 에 의존하지 않는다.
+     *          언리얼 `FScopedTransaction`, 유니티 `Undo.CollapseUndoOperations`, Godot `MERGE_ENDS` 와 같은 역할이다.
      */
     class SW_EDITOR_API DocumentEditSpan final
     {
@@ -54,8 +53,7 @@ namespace sw::editor
         /**
          * @brief 편집을 알립니다. @p interaction 이 Continuous 면 구간을 열거나 이어 쥐고 아무것도 내지 않는다. 아니면 기준 → 지금 글을 낸다.
          * @param capture 지금 문서 전체 글을 만드는 함수(`string()`)입니다. 필요할 때만 부른다 — 이미 쥔 구간을 이어 쥘 때는 부르지 않는다.
-         * @details 예전에는 알림마다 문서 전체를 직렬화해 기준과 견줬다 — 끌기 · 칠하기는 매 프레임 알려 타일맵 512² 면 프레임마다 MB 단위였다(감사 E-9).
-         *          직렬화는 구간의 시작(바뀌었는지)과 끝(`finish`) 두 번이다. 언리얼 dirty 깃발 · Godot 프로퍼티 do/undo 처럼 끄는 동안은 표시만 한다.
+         * @details 연속 편집 중에는 문서 전체를 캡처하지 않고 구간 시작과 끝에서만 캡처한다. 언리얼 dirty 표시 · Godot 프로퍼티 do/undo 와 같은 방식이다.
          * @return 기록할 편집입니다. 바뀐 것이 없거나 구간을 쥐었으면 비어 있다(쥐었는지는 `isHolding`).
          */
         template <typename TCapture>

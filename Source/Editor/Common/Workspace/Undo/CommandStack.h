@@ -28,7 +28,7 @@ namespace sw
     /**
      * @struct UndoBufferLimit
      * @brief 되돌리기 스택 하나의 한도입니다 — 명령 수와 쥔 바이트(넘으면 가장 오래된 명령부터 버린다). 값은 `Config/Editor/editortooldefaults.json` 이다(`EditorUndoHistorySubsystem::readConfiguredLimit`).
-     * @details 예전에는 개수 상수(128)뿐이라 문서 글 · 스냅샷을 쥔 단계가 쌓이면 메모리가 끝없이 늘 수 있었다(감사 E-13). 언리얼 에디터 설정 Undo Buffer Size(MB)와 같은 자리다.
+     * @details 명령 수와 메모리 사용량을 함께 제한한다. 언리얼 에디터의 Undo Buffer Size(MB)와 같은 설정이다.
      */
     struct UndoBufferLimit
     {
@@ -44,8 +44,8 @@ namespace sw
     /**
      * @class CommandStackInteractionScope
      * @brief 스택 하나에 연 상호작용(`CommandStack::openInteraction`)의 범위형 핸들입니다 — 사라지거나 `reset` 하면 닫는다. 옮길 수 있고 복사할 수 없다.
-     * @details 예전에는 여닫기(`beginInteraction` · `endInteraction`)를 부르는 쪽이 짝지었다 — 기즈모가 끌기 도중 사라지면(모듈 리로드 · 창 닫기) 닫지 못해 그 스택이
-     *          되돌리기를 영영 거절했다. 스택이 먼저 사라지면 핸들은 아무것도 하지 않는다(스택의 생존 표지를 함께 쥔다). 언리얼 `FScopedTransaction` 과 같은 범위형이다.
+     * @details 소멸할 때 상호작용을 닫아 기즈모가 끌기 중 사라져도 스택이 열린 채 남지 않게 한다. 스택이 먼저 사라지면 생존 표지로 해제를 건너뛴다.
+     *          언리얼 `FScopedTransaction` 과 같은 범위형 핸들이다.
      */
     class SW_EDITOR_API CommandStackInteractionScope final
     {

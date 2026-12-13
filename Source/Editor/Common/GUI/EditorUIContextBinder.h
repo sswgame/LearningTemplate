@@ -40,8 +40,7 @@ namespace sw::editor
 
         /**
          * @brief 목록에 붙는 순간 UI 컨텍스트가 이미 있으면 바로 겁니다(에디터가 뜬 뒤 붙은 확장 모듈 · 핫 리로드).
-         * @details 붙기 전에 만든 컨텍스트는 `EditorUIContextBinder::publish` 가 목록을 돌며 걸지만, 그 뒤에 붙은 모듈은 목록에 없어 빠진다 — 예전에는 등록자 생성자(정적 초기화)에서만 걸어,
-         *          "DLL 이 실린 뒤 · 컨텍스트가 생긴 뒤 · 모듈이 붙기 전" 순서면 그 DLL 의 ImGui 사본이 끝내 비어 첫 그리기에서 죽었다(Mesh Modifiers 패널).
+         * @details 컨텍스트 생성 뒤에 붙는 모듈도 즉시 결속해 DLL 별 ImGui 사본이 초기화되지 않은 채 그려지는 일을 막는다.
          */
         static void onAttached( const EditorExtensionRegistration& registration );
     };

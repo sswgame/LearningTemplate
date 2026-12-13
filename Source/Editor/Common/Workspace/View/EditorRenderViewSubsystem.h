@@ -65,8 +65,7 @@ namespace sw::editor
         void*            _pTextureID{ nullptr };
         uint32           _width{ 0 }; ///< 지금 그리는 타깃의 크기
         uint32           _height{ 0 };
-        // 크기를 바꾸는 중이면 새 타깃 — 준비될 때까지 지금 타깃을 계속 그리고, 준비되면 바꿔 끼운다(언리얼 `ResizeTarget` 과 같다).
-        // 예전에는 옛 타깃을 먼저 버려, 그 사이 미리보기가 패킷에서 빠지고 하위 렌더러가 통째로 내려갔다가 다시 섰다.
+        // 크기를 바꾸는 중에는 현재 타깃을 유지하고 새 타깃이 준비되면 교체한다(언리얼 `ResizeTarget` 과 같은 방식).
         TextureHandle _pendingTexture{};
         string        _pendingPath{};
         uint32        _pendingWidth{ 0 };
@@ -326,8 +325,8 @@ namespace sw::editor
         void releaseCurrent( EditorViewTarget& view );
         /**
          * @brief 뷰 렌더 타깃 하나를 그 크기로 (다시) 요청하고, 엔진이 GPU 에 올렸으면 핸들을 받아 ImGui 에 등록합니다(프레임마다 부른다).
-         * @details 에디터는 GPU 자원을 만들지 않는다 — 엔진의 렌더 텍스처(`TextureCache` 의 `rendertarget/` 경로, 언리얼 `UTextureRenderTarget2D`)를 크기를 알리고 빌린다.
-         *          만들기는 엔진이 렌더 쪽 로드 펌프에서 한다. 예전에는 에디터 스레드가 RHI 팩터리로 직접 만들고 색을 채웠다(GL 컨텍스트를 다퉜다).
+         * @details GPU 자원은 엔진의 렌더 텍스처(`TextureCache` 의 `rendertarget/` 경로, 언리얼 `UTextureRenderTarget2D`)로 요청한다.
+         *          생성은 엔진 렌더 쪽 로드 펌프가 맡아 RHI 자원과 GL 컨텍스트의 스레드 소유권을 지킨다.
          */
         void ensureTargetSize( EditorViewTarget& view, uint32 width, uint32 height );
         /** @brief 엔진이 렌더 텍스처를 GPU 에 올렸으면 핸들을 받아 ImGui 에 등록합니다(받기 전에는 0 — 그리지 않는다). 게임 스레드가 프레임마다 부른다(`applyReadyAndPublishTargets`). */

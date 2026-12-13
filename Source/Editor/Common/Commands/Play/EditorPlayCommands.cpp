@@ -33,7 +33,7 @@ namespace sw::editor
     /**
      * @class EditorPlayLayoutSubsystem
      * @brief 플레이가 바꾼 배치의 UI 쪽 상태입니다(`EditorPlayCommands::update`). 에디터 서브시스템이라 컨텍스트와 함께 생기고 사라진다.
-     * @details 예전에는 세션 상태(`PlaySessionData`)에 있어 게임 스레드가 도킹 배치를 고쳤다. 배치는 UI 것이라 UI 가 가진다.
+     * @details 도킹 배치는 UI 상태이므로 게임 스레드의 플레이 세션 상태와 분리한다.
      */
     class EditorPlayLayoutSubsystem final : public EditorSubsystem
     {

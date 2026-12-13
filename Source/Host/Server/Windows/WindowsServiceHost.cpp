@@ -69,7 +69,7 @@ namespace sw
                     return;
                 ShutdownSignal::setServiceMode( true );
                 reportStatus( SERVICE_START_PENDING, kStartWaitHintMilliseconds );
-                // RUNNING 은 기동을 마친 뒤에 알린다 — 본문 앞에서 알리면 오케스트레이터가 기동 실패와 정상 기동을 가르지 못했다(감사 P-14).
+                // 기동을 마친 뒤 RUNNING 을 알려 오케스트레이터가 기동 실패와 성공을 구분하게 한다.
                 // 기동 실패는 START_PENDING 에서 곧장 STOPPED + 종료 코드다.
                 s_exitCode = ServerEntry::run( s_argc, s_ppArgv, []( uint32 stopTimeoutMilliseconds )
                 {

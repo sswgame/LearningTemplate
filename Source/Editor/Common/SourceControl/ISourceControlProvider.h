@@ -120,7 +120,7 @@ namespace sw::editor
 {
     /**
      * @brief LFS 잠금 없이 git 만 있을 때의 공급자입니다 — 잠그기는 없고 바뀐 파일 · diff · 이력 · 되돌리기만 한다.
-     * @details 예전에는 git LFS 가 없으면 버전 관리 기능이 모두 꺼졌다. 잠금은 LFS 가 있어야 하지만 작업 트리 질의는 git 하나로 된다.
+     * @details 파일 잠금은 LFS 가 있어야 하지만 작업 트리 질의는 Git 만으로 제공할 수 있다.
      */
     class GitSourceControlProvider final : public ISourceControlProvider
     {

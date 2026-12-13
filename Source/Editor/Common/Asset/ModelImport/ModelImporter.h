@@ -41,7 +41,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 원본 해시에 섞는, 원본마다 같은 재료입니다(`ModelImporter::computeSourceHash`). 한 실행에 한 번 읽는다 - 예전에는 모델마다 기본 에셋 표와 견본을 다시 읽었다. */
+    /** @brief 원본 해시에 섞는 실행 공통 재료입니다(`ModelImporter::computeSourceHash`). 기본 에셋 표와 견본은 한 실행에 한 번 읽습니다. */
     struct ModelImportHashInput
     {
         string _imageRuleText;    ///< 꺼낼 이미지의 텍스처 규칙을 고르는 글(`TextureImportConfig::makeSelectionText`) - 이미지를 꺼내는 모델에만 섞는다
