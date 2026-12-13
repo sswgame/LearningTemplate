@@ -264,7 +264,8 @@ SW_TEST_CASE( AbilityEffectTest, MagnitudeComesFromAttributesAndCallers )
     SW_EXPECT_EQUAL( 30.0f, rig.base( Rig::kMana ) );
 }
 
-SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeIsWarnedAsZero )
+/** @brief [AbilityEffectTest] 결함: 넣지 않은 SetByCaller 를 0 으로 채워 Override 모디파이어가 어트리뷰트를 0 으로 만들었다 — 오류를 남기고 그 모디파이어를 뺀다 */
+SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeSkipsTheModifier )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectSetByCallerNotSet" );
     Rig                   rig;
@@ -273,6 +274,8 @@ SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeIsWarnedAsZero )
     byCaller._attribute       = Rig::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Unset" );
+    pDef->_listModifier.push_back( byCaller );
+    byCaller._op = AttributeModOp::Override;
     pDef->_listModifier.push_back( byCaller );
     (void)rig.apply( pDef );
     SW_EXPECT_EQUAL( 50.0f, rig.base( Rig::kMana ) );

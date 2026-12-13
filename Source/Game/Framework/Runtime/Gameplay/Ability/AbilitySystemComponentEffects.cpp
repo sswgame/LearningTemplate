@@ -417,9 +417,9 @@ namespace sw
                 const auto mapIter = spec._mapSetByCaller.find( modifier._setByCallerName );
                 if ( mapIter == spec._mapSetByCaller.end() )
                 {
-                    SW_LOG_WARNING_ID( "AbilitySystemComponent.EffectSetByCallerNotSet", "Effect '%#': SetByCaller '%#' was not set - using 0", spec._pDef->_id.c_str(), modifier._setByCallerName.c_str() );
-                    outMagnitude = 0.0f;
-                    return true;
+                    // 0 으로 채우지 않는다 — Add 에서는 영향 없음이지만 Multiply · Override 의 0 은 어트리뷰트를 0 으로 만든다(이동 속도 · 최대 체력).
+                    SW_LOG_ERROR_ID( "AbilitySystemComponent.EffectSetByCallerNotSet", "이펙트 '%#': SetByCaller '%#' 를 넣지 않았다 - 이 모디파이어는 빠진다", spec._pDef->_id.c_str(), modifier._setByCallerName.c_str() );
+                    return false;
                 }
                 outMagnitude = mapIter->second;
                 return true;
