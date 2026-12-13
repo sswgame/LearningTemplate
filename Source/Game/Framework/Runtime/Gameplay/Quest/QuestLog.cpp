@@ -391,11 +391,11 @@ namespace sw
         {
             const hashed_string& questID = _listProgress[index]._questID;
             if ( questID.empty() )
-                context.addError( "quest log holds a progress without a quest id" );
+                context.addError( "퀘스트 일지에 id 없는 진행이 있다" );
             for ( size_t previous = 0; previous < index; ++previous )
             {
                 if ( _listProgress[previous]._questID == questID )
-                    context.addError( "quest log holds the same quest twice" );
+                    context.addError( "퀘스트 일지에 같은 퀘스트가 둘 있다" );
             }
         }
     }

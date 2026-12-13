@@ -217,7 +217,7 @@ namespace sw
         // NaN 은 어떤 비교에도 거짓이라 `submit` · `addTime` 의 검사를 지나고, 한 번 들면 기록이 다시 바뀌지 않으며 저장한 파일은 읽기가 통째로 거절한다.
         if ( MathUtil::isFinite( newValue ) == false )
         {
-            SW_LOG_ERROR_ID( "PlayerStats.NonFiniteValueRefused", "Stat '%#' refused a non-finite value", def._id.c_str() );
+            SW_LOG_ERROR_ID( "PlayerStats.NonFiniteValueRefused", "통계 '%#' 가 유한하지 않은 값을 거절했다", def._id.c_str() );
             return false;
         }
         if ( def._maxValue > 0.0 )

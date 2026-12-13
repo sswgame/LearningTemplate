@@ -199,7 +199,7 @@ namespace sw
         if ( pPath != nullptr )
             return true;
         const GameObject* pOwner = getOwner();
-        SW_LOG_ERROR_ID( "KinematicVehicle.RailLost", "'%#': its rail object is gone or no longer has a valid spline; the vehicle stops", pOwner != nullptr ? pOwner->getName().c_str() : "" );
+        SW_LOG_ERROR_ID( "KinematicVehicle.RailLost", "'%#': 레일 오브젝트가 사라졌거나 쓸 수 있는 스플라인이 없다 - 탈것이 멈춘다", pOwner != nullptr ? pOwner->getName().c_str() : "" );
         _bReady = false;
         return false;
     }

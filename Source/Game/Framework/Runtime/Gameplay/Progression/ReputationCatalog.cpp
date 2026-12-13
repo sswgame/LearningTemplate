@@ -223,7 +223,7 @@ namespace sw
             for ( size_t previous = 0; previous < index; ++previous )
             {
                 if ( _listEntry[previous]._factionID == entry._factionID )
-                    context.addError( "reputation holds a faction twice" );
+                    context.addError( "평판에 같은 세력이 둘 있다" );
             }
         }
     }

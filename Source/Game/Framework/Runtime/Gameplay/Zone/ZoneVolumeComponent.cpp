@@ -181,7 +181,7 @@ namespace sw
         const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || ( _shape == ZoneVolumeShape::Box && _halfExtents._z < minHalf );
         if ( bShapeEmpty )
         {
-            SW_LOG_ERROR_ID( "Zone.VolumeShapeEmpty", "Zone volume '%#' does not run: its half extents (%#, %#, %#) are below %# m", pOwner->getName().c_str(), _halfExtents._x, _halfExtents._y,
+            SW_LOG_ERROR_ID( "Zone.VolumeShapeEmpty", "지역 볼륨 '%#' 는 돌지 않는다: 반 크기(%#, %#, %#)가 %# m 보다 작다", pOwner->getName().c_str(), _halfExtents._x, _halfExtents._y,
                              _halfExtents._z, minHalf );
             return;
         }
