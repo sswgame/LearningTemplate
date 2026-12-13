@@ -30,7 +30,7 @@ function makeCatalog() {
             makeVariable('gv_backend', ValueKind.Enum, 'DirectX12', { listEnumerator: ['DirectX11', 'DirectX12'] }),
             makeVariable('gv_scene', ValueKind.String, ''),
             makeVariable('gv_editorOnly', ValueKind.Integer, '0', { moduleName: 'Editor', tag: 'test' }),
-            makeVariable('gv_gameOnly', ValueKind.Integer, '0', { moduleName: 'Games', variantName: 'OtherGame', variantCacheVariable: 'SW_ACTIVE_GAME' }),
+            makeVariable('gv_gameOnly', ValueKind.Integer, '0', { moduleName: 'Games', variantName: 'OtherGame', variantCacheVariable: 'SW_GAME_NAME' }),
         ],
         listArgument: [
             makeArgument('WIDTH', ['W'], ValueKind.Integer, '1280', kGeneralGroup),
@@ -151,8 +151,8 @@ test('computeGlobalVariableNote applies variant folders and profile rules', () =
     });
     const editorOnly = catalog.listGlobalVariable.find((variable) => variable.name === 'gv_editorOnly');
     const gameOnly = catalog.listGlobalVariable.find((variable) => variable.name === 'gv_gameOnly');
-    const devContext = { bKnown: true, mapCacheValue: { SHIP: 'OFF', SW_ACTIVE_GAME: 'Hub' } };
-    const shipContext = { bKnown: true, mapCacheValue: { SHIP: 'ON', SW_ACTIVE_GAME: 'Hub' } };
+    const devContext = { bKnown: true, mapCacheValue: { SHIP: 'OFF', SW_GAME_NAME: 'Hub' } };
+    const shipContext = { bKnown: true, mapCacheValue: { SHIP: 'ON', SW_GAME_NAME: 'Hub' } };
     const unknownContext = { bKnown: false, mapCacheValue: {} };
     const emptySelection = LaunchArgumentUtil.makeEmptySelection();
     const editorSelection = LaunchArgumentUtil.makeEmptySelection();

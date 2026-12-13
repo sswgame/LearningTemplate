@@ -7,7 +7,7 @@ namespace sw
     /**
      * @class GameSelection
      * @brief 이 프로세스가 돌리는 게임입니다 — 이름과 그 게임의 프리셋 · 서버 설정 경로를 줍니다.
-     * @details 게임은 하나다(Hub). Dev: 빌드의 활성 게임(`Bin/Modules/ActiveGame.txt`, CMake 가 `SW_ACTIVE_GAME` 으로 쓴다), Shipping: 빌드 시점에 베이크한 게임(`config::kShippingGameName`).
+     * @details 게임은 하나다(Hub). Dev: 빌드의 활성 게임(`Bin/Modules/ActiveGame.txt`, CMake 가 `SW_GAME_NAME` 으로 쓴다), Shipping: 빌드 시점에 베이크한 게임(`config::kShippingGameName`).
      *          게임 이름을 엔진 TU 에 베이크하지 않으므로 Dev 에서 활성 게임을 바꿔도 엔진이 다시 컴파일되지 않습니다.
      * @note `select` 는 기동 스레드에서 한 번, 모듈 · 설정을 읽기 전에 부릅니다(코어 범위의 `CrashHandlerSubsystem`). 고르기 전에 묻는 쪽(테스트)은 기본 게임을 받습니다.
      */

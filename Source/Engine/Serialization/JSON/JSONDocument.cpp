@@ -179,7 +179,8 @@ namespace sw
                             break;
                         }
                     }
-                    return true;
+                    // 문제를 찾은 뒤의 값은 버린다(부르는 쪽이 문제 글을 보고 문서를 버린다). 값 수 상한을 넘은 문서가 나무를 계속 지어 메모리를 쓰지 않게 한다.
+                    return outProblem.empty();
                 };
                 return JSONImpl::parse( text.data(), text.data() + text.size(), callback, false, false );
             }

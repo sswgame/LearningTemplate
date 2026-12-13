@@ -66,7 +66,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
 | 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `EngineDefines.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
 
-- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `LittleEndianUtil::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`(글 필드는 길이를 더한다), `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다(`DefaultHash` 가 이를 부른다).
+- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `ByteOrderCodec::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`(글 필드는 길이를 더한다), `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다(`DefaultHash` 가 이를 부른다).
 - **Sentinels**: "없음" 은 [Errors](#errors) 를 따른다. 저장 · 전송되는 "없음" 은 `constant::invalid_index::*` 나 거기서 딴 도메인 이름. "무제한 / 기본" 은 이름 있는 상수와 주인 형식의 판정 함수.
 - 다른 상수의 별칭을 만들지 않는다. 지역 이름은 뜻을 더할 때만.
 - 허용 오차는 `MathUtil` 단계에서 고른다: `kEpsilon`(1e-6) · `kLooseEpsilon`(1e-4) · `kCoarseEpsilon`(1e-3). 단계 밖 값에만 지역 허용 오차.

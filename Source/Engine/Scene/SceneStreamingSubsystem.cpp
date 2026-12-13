@@ -1180,7 +1180,7 @@ namespace sw
         listSlot.swap( _listRestoredSlot );
         if ( _pScene == nullptr )
             return;
-        VectorUtil::sortUnique( listSlot ); // 조각 차례 — 같은 좌표의 앞 조각이 먼저 선다(`areEarlierSlotsBuilt`)
+        VectorUtil::sortUnique( listSlot ); // 조각 차례 — 같은 좌표의 앞 조각이 먼저 선다(`isEveryEarlierSlotBuilt`)
         const FrameTimeBudget unlimited{};
         for ( const uint32 slotIndex : listSlot )
         {

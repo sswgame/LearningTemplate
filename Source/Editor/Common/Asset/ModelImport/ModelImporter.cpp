@@ -62,9 +62,6 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
-#define CGLTF_IMPLEMENTATION
-#include <cgltf.h>
-
 namespace sw::editor
 {
     namespace
@@ -639,7 +636,7 @@ namespace sw::editor
 
                 const string        path   = string( sourcePath.str() );
                 const cgltf_options params = ModelImportUtil::makeParams();
-                cgltf_result        result = cgltf_parse( &params, inoutBytes.data(), inoutBytes.size(), &outData._pData );
+                cgltf_result        result = ModelImportGeometry::parseDocument( params, inoutBytes, sourcePath.str(), outData._pData );
                 if ( result == cgltf_result_success )
                     result = cgltf_load_buffers( &params, outData._pData, path.c_str() );
                 if ( result == cgltf_result_success )
