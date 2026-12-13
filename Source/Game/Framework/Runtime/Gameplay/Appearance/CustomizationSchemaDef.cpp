@@ -165,11 +165,23 @@ namespace sw
                                       condition._parameter.c_str() );
                     return;
                 }
+                const bool bRangeGiven = params._min.has_value() || params._max.has_value();
                 if ( pTarget->_kind == CustomizationKind::Slider )
                 {
-                    // 적지 않은 구간 끝은 대상 슬라이더의 범위다.
+                    // 적지 않은 구간 끝은 대상 슬라이더의 범위다. 뒤집힌 구간은 늘 꺼진 매개변수가 되므로 오류다.
                     condition._min = params._min.value_or( pTarget->_min );
                     condition._max = params._max.value_or( pTarget->_max );
+                    if ( ( condition._min <= condition._max ) == false )
+                    {
+                        context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on '%#' has min > max", sourceName, schema._id.c_str(), inoutParam._name.c_str(), condition._parameter.c_str() );
+                        return;
+                    }
+                }
+                else if ( bRangeGiven )
+                {
+                    // 슬라이더가 아닌 대상에 적은 구간은 쓰이지 않는다. 조용히 버리지 않는다.
+                    context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on non-slider '%#' cannot have min/max", sourceName, schema._id.c_str(), inoutParam._name.c_str(), condition._parameter.c_str() );
+                    return;
                 }
                 else if ( pTarget->_kind == CustomizationKind::Color || condition._listOption.empty() )
                 {

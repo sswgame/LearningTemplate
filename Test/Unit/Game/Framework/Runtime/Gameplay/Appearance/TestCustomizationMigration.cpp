@@ -253,3 +253,20 @@ SW_TEST_CASE( CustomizationMigrationLoadTest, RejectsBrokenMigrationData )
         <Migration toVersion="1"><PaletteIndexToColor parameter="Clasp" palette="Nowhere"/></Migration><Slider name="S"/></Schema></CustomizationSchemaCatalog>)",
                                   catalog ) );
 }
+
+/** @brief [CustomizationMigrationTest] 뒤집힌 조건 구간(늘 꺼진다)과 슬라이더가 아닌 대상의 구간(쓰이지 않는다)은 읽기 오류다 */
+SW_TEST_CASE( CustomizationMigrationLoadTest, RejectsUnusableConditionRange )
+{
+    CustomizationSchemaCatalog catalog;
+    SW_EXPECT_LOG( "Appearance.ConditionShape" );
+    SW_EXPECT_FALSE( loadSchemas( R"(<CustomizationSchemaCatalog><Schema id="A">
+        <Slider name="Height" min="0" max="2"/><Slider name="Beard"><Condition parameter="Height" min="1.5" max="0.5"/></Slider></Schema></CustomizationSchemaCatalog>)",
+                                  catalog ) );
+    SW_EXPECT_LOG( "Appearance.ConditionShape" );
+    SW_EXPECT_FALSE( loadSchemas( R"(<CustomizationSchemaCatalog><Schema id="A">
+        <Choice name="Build"><Option name="Slim"/></Choice><Slider name="Beard"><Condition parameter="Build" options="Slim" min="0"/></Slider></Schema></CustomizationSchemaCatalog>)",
+                                  catalog ) );
+    SW_EXPECT_TRUE( loadSchemas( R"(<CustomizationSchemaCatalog><Schema id="A">
+        <Slider name="Height" min="0" max="2"/><Slider name="Beard"><Condition parameter="Height" min="0.5"/></Slider></Schema></CustomizationSchemaCatalog>)",
+                                 catalog ) );
+}
