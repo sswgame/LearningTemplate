@@ -53,11 +53,14 @@ namespace sw
                 return outManager != nullptr && outTarget->isPendingDestroy() == false;
             }
 
-            /** @brief @p pTarget 의 월드 자리입니다(장면 컴포넌트가 없으면 원점). */
-            static float3 findPosition( const GameObject& target )
+            /** @brief @p object 의 월드 자리입니다. 장면 컴포넌트가 없으면 오류를 남기고 비어 있습니다 — 원점으로 접으면 물체가 월드 원점으로 옮겨지거나 거기 선다. */
+            static optional<float3> findPosition( const GameObject& object, const utf8* pAction )
             {
-                const SceneComponent* const pScene = target.getPrimarySceneComponent();
-                return pScene != nullptr ? pScene->getWorldPosition() : float3{};
+                const SceneComponent* const pScene = object.getPrimarySceneComponent();
+                if ( pScene != nullptr )
+                    return pScene->getWorldPosition();
+                SW_LOG_ERROR_ID( "ObjectActions.NoPosition", "%#: object '%#' has no scene component, so it has no position", pAction, object.getName().c_str() );
+                return nullopt;
             }
 
             /** @brief 프리팹 @p path 를 @p position 에 세웁니다. 못 세우면 오류를 남기고 nullptr 입니다. */
@@ -69,6 +72,8 @@ namespace sw
                 if ( pScene == nullptr )
                 {
                     SW_LOG_ERROR_ID( "ObjectActions.SpawnFailed", "object.spawn/replace: prefab '%#' could not be spawned or has no scene component", path.c_str() );
+                    if ( pSpawn != nullptr )
+                        manager.destroyGameObject( pSpawn ); // 실패로 알리는 동작이 세운 것을 씬에 남기지 않는다(replace 는 원래 것도 그대로 둔다)
                     return nullptr;
                 }
                 pScene->setWorldPosition( position );
@@ -92,7 +97,8 @@ namespace sw
                 if ( findTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 // 바꿀 것이 서지 못하면 원래 것을 지우지 않는다(물체가 조용히 사라지지 않게).
-                if ( spawnAt( *pManager, params._prefab.path(), findPosition( *pTarget ) ) == nullptr )
+                const optional<float3> position = findPosition( *pTarget, "object.replace" );
+                if ( position.has_value() == false || spawnAt( *pManager, params._prefab.path(), *position ) == nullptr )
                     return ActionResult::Failed;
                 pManager->destroyGameObject( pTarget );
                 return ActionResult::Succeeded;
@@ -104,7 +110,10 @@ namespace sw
                 GameObjectManager* pManager = nullptr;
                 if ( findTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
-                return spawnAt( *pManager, params._prefab.path(), findPosition( *pTarget ) ) != nullptr ? ActionResult::Succeeded : ActionResult::Failed;
+                const optional<float3> position = findPosition( *pTarget, "object.spawn" );
+                if ( position.has_value() == false )
+                    return ActionResult::Failed;
+                return spawnAt( *pManager, params._prefab.path(), *position ) != nullptr ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runTeleport( ActionContext& context, const ObjectTeleportParams& params )
@@ -117,8 +126,11 @@ namespace sw
                 SceneComponent* const   pScene       = pTarget->getPrimarySceneComponent();
                 if ( pDestination == nullptr || pScene == nullptr )
                     return ActionResult::Failed;
+                const optional<float3> destination = findPosition( *pDestination, "object.teleport" );
+                if ( destination.has_value() == false )
+                    return ActionResult::Failed;
                 // 경로를 쓸지 않고 옮기며 남은 운동(강체 · 캐릭터)도 버린다 — 빠진 열쇠가 제자리에서 다시 떨어지지 않게. 볼륨(`TeleportTriggerComponent`)과 같은 길이다.
-                pScene->teleportTo( findPosition( *pDestination ), TeleportType::ResetPhysics );
+                pScene->teleportTo( *destination, TeleportType::ResetPhysics );
                 return ActionResult::Succeeded;
             }
         };
