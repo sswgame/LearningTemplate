@@ -11,8 +11,8 @@
 
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantValues.h"
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
-#include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 #include <cstddef>
@@ -84,9 +84,9 @@ namespace sw
         /** @brief 이 패스의 그래프 문맥입니다(선언한 접근 · 뷰 자원 표 · 리스트) — 뷰 그래프 패스를 기록하는 동안만 가리킨다(`FrameRecorder::onGraphPassExecute`). 그 밖에서는 nullptr 이다. */
         const RenderGraphPassContext* _pGraphPass{ nullptr };
         /** @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 값입니다(이름 기반). ShaderParameterBinder 가 리플렉션 오프셋에 기록합니다. */
-        PassConstantValues _passValues{};
-        RHIBufferSlice     _passCb{};                               ///< 이 패스의 PassCB 링 칸(덩어리 버퍼의 구간)
-        RHIBufferSRVIndex  _passCbIndex{ kInvalidDescriptorIndex }; ///< 그 구간의 디스크립터 — 칸마다 달라 칸을 가르는 값이다
+        EngineConstantValues _passValues{};
+        RHIBufferSlice       _passCb{};                               ///< 이 패스의 PassCB 링 칸(덩어리 버퍼의 구간)
+        RHIBufferSRVIndex    _passCbIndex{ kInvalidDescriptorIndex }; ///< 그 구간의 디스크립터 — 칸마다 달라 칸을 가르는 값이다
         /**
          * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameRecorder::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
          * @details 패스 시작 때 프레임 시드에서 복사돼 와도 세대가 지난 뷰 · 프레임의 것이면 맞지 않아 다시 찾는다.

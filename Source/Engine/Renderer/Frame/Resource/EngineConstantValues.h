@@ -1,6 +1,6 @@
 /**
- * @file PassConstantValues.h
- * @brief 패스 상수(PassCB)를 이름으로 보관하는 값 저장소입니다.
+ * @file EngineConstantValues.h
+ * @brief 엔진 상수(FrameCB · ViewCB · PassCB)를 이름으로 보관하는 값 저장소입니다.
  * @details FrameRenderer 가 프레임과 패스 시드를 채우고 ShaderParameterBinder 가 리플렉션 오프셋으로
  *          꺼내 씁니다. 두 쪽이 함께 쓰는 값 타입이라 어느 한쪽 헤더에 두면 반대쪽이 쓰지도 않는
  *          헤더를 통째로 포함하게 됩니다(FrameRenderer.h 가 이 타입 하나 때문에 ShaderParameterBinder.h 를 끌어옵니다).
@@ -13,12 +13,12 @@
 namespace sw
 {
     /**
-     * @class PassConstantValues
+     * @class EngineConstantValues
      * @brief 이름 기반 값 저장소입니다(float4x4/float4/float/uint). 대형 미러 struct 를 대신합니다.
      * @details 조회는 이름 번호의 표라 값의 수와 무관하다 — 상수 버퍼를 올릴 때 셰이더 멤버마다, 패스를 시작할 때 값마다 부르므로 차례로 찾으면 상수 수의 제곱으로 는다
      *          (유니티 프로퍼티 시트의 이름 id → 칸 표 자리).
      */
-    class SW_API PassConstantValues
+    class SW_API EngineConstantValues
     {
     public:
         static constexpr uint32 kMaxValueBytes = 64; ///< float4x4 하나 크기

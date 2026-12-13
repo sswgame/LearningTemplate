@@ -13,16 +13,16 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantRing.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantValues.h"
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
-#include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
-#include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
 
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // PassConstantValues
+    // EngineConstantValues
     // ------------------------------------------------------------------------------
-    void PassConstantValues::setBytes( hashed_string name, const void* pData, uint32 byteSize )
+    void EngineConstantValues::setBytes( hashed_string name, const void* pData, uint32 byteSize )
     {
         const bool bInvalidValueBytes = pData == nullptr || byteSize == 0 || byteSize > kMaxValueBytes;
         if ( bInvalidValueBytes )
@@ -51,27 +51,27 @@ namespace sw
         insertIndex( static_cast<uint32>( _listEntry.size() - 1 ) );
     }
 
-    void PassConstantValues::setMatrix( hashed_string name, const float4x4& value )
+    void EngineConstantValues::setMatrix( hashed_string name, const float4x4& value )
     {
         setBytes( name, &value, sizeof( float4x4 ) );
     }
 
-    void PassConstantValues::setFloat4( hashed_string name, const float4& value )
+    void EngineConstantValues::setFloat4( hashed_string name, const float4& value )
     {
         setBytes( name, &value, sizeof( float4 ) );
     }
 
-    void PassConstantValues::setFloat( hashed_string name, float32 value )
+    void EngineConstantValues::setFloat( hashed_string name, float32 value )
     {
         setBytes( name, &value, sizeof( float32 ) );
     }
 
-    void PassConstantValues::setUint( hashed_string name, uint32 value )
+    void EngineConstantValues::setUint( hashed_string name, uint32 value )
     {
         setBytes( name, &value, sizeof( uint32 ) );
     }
 
-    const uint8* PassConstantValues::find( hashed_string name, uint32& outSize ) const
+    const uint8* EngineConstantValues::find( hashed_string name, uint32& outSize ) const
     {
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
@@ -83,7 +83,7 @@ namespace sw
         return _listEntry[found]._data.data();
     }
 
-    void PassConstantValues::remove( hashed_string name )
+    void EngineConstantValues::remove( hashed_string name )
     {
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
@@ -93,7 +93,7 @@ namespace sw
         ++_version;
     }
 
-    uint32 PassConstantValues::findIndex( const hashed_string& name ) const
+    uint32 EngineConstantValues::findIndex( const hashed_string& name ) const
     {
         if ( _listIndex.empty() )
             return constant::invalid_index::kUint32;
@@ -107,7 +107,7 @@ namespace sw
         return constant::invalid_index::kUint32;
     }
 
-    void PassConstantValues::insertIndex( uint32 entryIndex )
+    void EngineConstantValues::insertIndex( uint32 entryIndex )
     {
         constexpr size_t kMinCapacity = 256; // 엔진 상수(약 100)가 절반 아래로 든다
         if ( _listEntry.size() * 2 > _listIndex.size() )
@@ -124,7 +124,7 @@ namespace sw
         _listIndex[slot] = entryIndex + 1u;
     }
 
-    void PassConstantValues::rebuildIndex( size_t capacity )
+    void EngineConstantValues::rebuildIndex( size_t capacity )
     {
         _listIndex.assign( capacity, 0u );
         for ( uint32 entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
@@ -157,10 +157,10 @@ namespace sw
                 (void)pIndexCheck->validate( index, name, elementIndex ); // 죽은 번호는 검사가 로그로 남긴다
             }
 
-            /** @brief 엔진 상수 버퍼 바이트를 담는 스택 배열입니다. 슬롯 크기(`PassConstantRing::kSlotBytes`)를 넘지 않는다 — 드로우마다 힙을 잡지 않고, 병렬 패스 기록의 스레드마다 따로다. */
+            /** @brief 엔진 상수 버퍼 바이트를 담는 스택 배열입니다. 슬롯 크기(`EngineConstantRing::kSlotBytes`)를 넘지 않는다 — 드로우마다 힙을 잡지 않고, 병렬 패스 기록의 스레드마다 따로다. */
             struct EngineCbBytes
             {
-                alignas( 16 ) uint8 _arrByte[PassConstantRing::kSlotBytes]{};
+                alignas( 16 ) uint8 _arrByte[EngineConstantRing::kSlotBytes]{};
                 uint32 _size{ 0 };
             };
 
@@ -170,16 +170,16 @@ namespace sw
              *          bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이면 레지스트리에서 텍스처 · 버퍼 bindless 인덱스를 채운다. 해결에 실패해도 그 멤버는 반드시 INVALID(0xFFFFFFFF)로
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
-            static bool buildEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const PassConstantValues& values,
+            static bool buildEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
                                                    const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes,
                                                    const hashed_string* pSkipAutoIndexKey = nullptr )
             {
                 SW_PROFILE_SCOPE( "RT.Bind.buildEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
                 const uint32 alignedSize = MathUtil::align( plan._size, 16u );
-                // 슬롯은 PassConstantRing::kSlotBytes 로 만들었다 — 레이아웃이 더 크면 슬롯 뒤를 쓰게 되므로 올리지 않고 알린다(GL 은 GL_INVALID_VALUE, 다른 백엔드는 조용히 넘쳤다).
-                if ( alignedSize > PassConstantRing::kSlotBytes )
+                // 슬롯은 EngineConstantRing::kSlotBytes 로 만들었다 — 레이아웃이 더 크면 슬롯 뒤를 쓰게 되므로 올리지 않고 알린다(GL 은 GL_INVALID_VALUE, 다른 백엔드는 조용히 넘쳤다).
+                if ( alignedSize > EngineConstantRing::kSlotBytes )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "ShaderParameterBinder.EnginePassCBLayoutBytes", "An engine constant buffer layout is %# bytes but a pass constant slot holds %# - raise PassConstantRing::kSlotBytes", alignedSize, PassConstantRing::kSlotBytes );
+                    SW_LOG_ERROR_ONCE_ID( "ShaderParameterBinder.EnginePassCBLayoutBytes", "An engine constant buffer layout is %# bytes but an engine constant slot holds %# - raise EngineConstantRing::kSlotBytes", alignedSize, EngineConstantRing::kSlotBytes );
                     return false;
                 }
                 outBytes._size = alignedSize;
@@ -330,8 +330,8 @@ namespace sw
     } // namespace
 
     RHIBufferSRVIndex ShaderParameterBinder::resolveSharedConstantBuffer( IRHIPassCommandList& cmd, EngineConstantBuffer buffer, const ShaderEngineCbPlan& plan, uint64 tableKey,
-                                                                          const FrameResourceRegistry& registry, const PassConstantValues& values,
-                                                                          SharedConstantBufferTable& table, PassConstantRing& ring, const hashed_string& passName )
+                                                                          const FrameResourceRegistry& registry, const EngineConstantValues& values,
+                                                                          SharedConstantBufferTable& table, EngineConstantRing& ring, const hashed_string& passName )
     {
         using Internal = ShaderParameterBinderInternal;
         SW_ASSERT( buffer != EngineConstantBuffer::Pass );
@@ -345,7 +345,7 @@ namespace sw
         const SharedConstantBufferTable::Entry entry = table.findOrMake( tableKey, [&]()
         {
             SharedConstantBufferTable::Entry made{};
-            const PassConstantRing::Slot     slot = ring.acquire();
+            const EngineConstantRing::Slot   slot = ring.acquire();
             made._index                           = slot._index;
             countConstantBufferAcquire( buffer );
             Internal::countConstantBufferUpload( buffer, bytes._size );
@@ -357,7 +357,7 @@ namespace sw
         if ( entry._index != kInvalidDescriptorIndex && entry._bytesHash != bytesHash )
         {
             SW_LOG_ERROR_ONCE_ID( "ShaderParameterBinder.SharedConstantBufferRewritten",
-                                  "Pass '%#' wrote a %# value that differs from the copy uploaded once for this view/frame - the pass value is not seen; move that field to PassCB (binding.hlsli, PassConstantInfo::getBuffer)",
+                                  "Pass '%#' wrote a %# value that differs from the copy uploaded once for this view/frame - the pass value is not seen; move that field to PassCB (binding.hlsli, EngineConstantInfo::getBuffer)",
                                   passName.c_str(), shaderslot::kEngineConstantBuffers[buffer]._pName );
         }
         return entry._index;
@@ -381,7 +381,7 @@ namespace sw
         }
     }
 
-    uint64 ShaderParameterBinder::hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const PassConstantValues& values,
+    uint64 ShaderParameterBinder::hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
                                                           const hashed_string* pSkipAutoIndexKey )
     {
         using Internal = ShaderParameterBinderInternal;
@@ -396,7 +396,7 @@ namespace sw
     void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&             cmd,
                                               const ShaderBindingLayout&       layout,
                                               const FrameResourceRegistry&     registry,
-                                              const PassConstantValues&        values,
+                                              const EngineConstantValues&      values,
                                               const EngineConstantBufferSlots& engineBuffers,
                                               RHIBufferSRVIndex                materialCb,
                                               bool                             bNativeBindless,

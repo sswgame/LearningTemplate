@@ -378,7 +378,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
     SW_EXPECT_EQUAL( 64u, layout.getEngineCbPlan( EngineConstantBuffer::View )._size );
     SW_EXPECT_EQUAL( 16u, layout.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
     SW_EXPECT_TRUE( layout.getEngineCbPlan( EngineConstantBuffer::Frame ).isEmpty() );
-    // 같은 배치는 같은 해시다 — 뷰의 패스들이 ViewCB 슬롯 하나를 나눠 쓴다(PassConstantRing 의 뷰 표 키).
+    // 같은 배치는 같은 해시다 — 뷰의 패스들이 ViewCB 슬롯 하나를 나눠 쓴다(EngineConstantRing 의 뷰 표 키).
     SW_EXPECT_EQUAL( layout.getEngineCbPlan( EngineConstantBuffer::View )._layoutHash, Util::makeSingleStage( reflection ).getEngineCbPlan( EngineConstantBuffer::View )._layoutHash );
     SW_EXPECT_TRUE( layout.getEngineCbPlan( EngineConstantBuffer::View )._layoutHash != layout.getEngineCbPlan( EngineConstantBuffer::Pass )._layoutHash );
 }
@@ -401,7 +401,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     cb._listVariable.push_back( Util::makeVariable( "g_SwPrevInstanceWorldsIndex", 28, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
 
-    const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
+    const ShaderBindingLayout layout    = Util::makeSingleStage( reflection );
     const auto                expectKey = [&layout]( const utf8* pField, const utf8* pKey )
     {
         const ShaderEngineCbMember* pMember = Util::findCbMember( layout, pField );
@@ -499,11 +499,11 @@ SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefinesPastBuilderCapacity )
     string longPath( 400, 'a' );
     longPath += ".hlsl";
     RHIPipelineStateDesc first;
-    first._vertexShaderPath  = longPath;
-    first._pixelShaderPath   = longPath;
+    first._vertexShaderPath     = longPath;
+    first._pixelShaderPath      = longPath;
     RHIPipelineStateDesc second = first;
-    first._listShaderDefine  = { "VARIANT=1" };
-    second._listShaderDefine = { "VARIANT=2" };
+    first._listShaderDefine     = { "VARIANT=1" };
+    second._listShaderDefine    = { "VARIANT=2" };
     SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( first, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( second, RHIBackend::Vulkan ) );
 }
 
@@ -515,7 +515,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ClearedCacheKeepsHandedOutLayouts )
 {
     ShaderBindingLayoutCache   cache;
     const RHIPipelineStateDesc desc{};
-    const ShaderBindingLayout& before = cache.getOrBuild( desc, RHIBackend::Vulkan );
+    const ShaderBindingLayout& before   = cache.getOrBuild( desc, RHIBackend::Vulkan );
     const IdentityToken        identity = before.getIdentity();
     cache.clear();
     SW_EXPECT_TRUE( before.isEmpty() );

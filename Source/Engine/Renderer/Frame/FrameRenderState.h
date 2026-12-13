@@ -1,6 +1,6 @@
 /**
  * @file FrameRenderState.h
- * @brief 한 프레임을 셋업하는 쪽(`FrameRenderer`)과 기록하는 쪽(`FrameRecorder`)이 함께 보는 프레임 데이터입니다 — GPUScene, 그래프, 뷰, 라이트 · 그림자 · 하늘, 패스 상수 링, 정점 변형, 캔버스 · 입자.
+ * @brief 한 프레임을 셋업하는 쪽(`FrameRenderer`)과 기록하는 쪽(`FrameRecorder`)이 함께 보는 프레임 데이터입니다 — GPUScene, 그래프, 뷰, 라이트 · 그림자 · 하늘, 엔진 상수 링, 정점 변형, 캔버스 · 입자.
  * @details 셋업(기록 전)이 채우고 기록은 읽는다. 기록 중에 바뀌는 것은 뷰의 시간 기록(`_previousViewProj`)과 링의 커서뿐이고, 둘 다 패스 하나가 자기 뷰 · 슬롯만 만진다.
  *          소유는 렌더러가 하고 패스 실행은 참조로 받는다. 언리얼 `FSceneRenderer` 가 `FViewInfo` 목록과 장면 데이터를 들고, 패스(RDG 람다)가 그것을 잡아 읽는 나눔과 같다.
  */
@@ -29,8 +29,8 @@
 #include "Engine/Renderer/Frame/FrameMeshDeformState.h"
 #include "Engine/Renderer/Frame/FramePassContext.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
+#include "Engine/Renderer/Frame/Resource/EngineConstantRing.h"
 #include "Engine/Renderer/Frame/Resource/FrameRainOcclusion.h"
-#include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
 #include "Engine/Renderer/Frame/Resource/PathTextureSet.h"
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Renderer/Frame/Timeline/GPUPassTimeline.h"
@@ -190,7 +190,7 @@ namespace sw
         /// @brief 주 시점의 패스 시드입니다. 추가 뷰는 이것에서 출발해 자기 값(뷰 행렬, 플래그, 컬링 슬롯)만 덮어씁니다. 프레임마다 대입하므로 용량이 남습니다.
         FramePassContext _mainSeedScratch{};
         /// @brief 패스와 드로우별 상수 버퍼 슬롯 링입니다. 병렬 기록에서 드로우마다 하나씩 가져갑니다.
-        PassConstantRing _passCbRing{};
+        EngineConstantRing _engineCbRing{};
         /// @brief 정점 변형(인스턴스 애니메이션, 모프, 스킨, VAT) 컴퓨트의 상수 버퍼, 풀, 스크래치, 시계입니다.
         FrameMeshDeformState _deform{};
         /// @brief 씬 라이트 구조 버퍼입니다. RT 가 소유하며 포워드와 디퍼드가 같은 버퍼를 읽습니다.
@@ -288,9 +288,9 @@ namespace sw
         SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
         hashed_string             _skyHdriPath{};                     ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
         TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
-        SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updatePassConstants`)
+        SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
         FrameRainOcclusion        _rainOcclusion{};                   ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
-        MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updatePassConstants`)
+        MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)
         float32                   _previousEnvironmentTime{ 0.0f };   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`) — PassCB `g_PrevEnvironmentTime`
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */
         LightCookieAtlas _cookieAtlas{};

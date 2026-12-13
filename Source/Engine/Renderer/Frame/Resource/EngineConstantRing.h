@@ -1,6 +1,6 @@
 /**
- * @file PassConstantRing.h
- * @brief 프레임마다 되감는 패스 상수버퍼 슬롯 링입니다. 드로우마다 하나씩 나눠 줍니다.
+ * @file EngineConstantRing.h
+ * @brief 프레임마다 되감는 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 슬롯 링입니다. 드로우마다 하나씩 나눠 줍니다.
  * @details 상수 버퍼 쓰기는 버퍼의 프레임 칸에 가고 GPU 는 제출 뒤에 읽습니다. 그래서 여러 드로우가
  *          같은 자리를 쓰면 모두 마지막에 쓴 값을 봅니다. 한 패스의 드로우들이 서로를 덮어쓰는 문제이며,
  *          RenderPassGPUTest.MultiBatchPassKeepsPerBatchConstants 가 검증합니다. 언리얼도 드로우별 느슨한 파라미터는 드로우마다
@@ -96,10 +96,10 @@ namespace sw
     };
 
     /**
-     * @class PassConstantRing
+     * @class EngineConstantRing
      * @brief 패스와 드로우 상수 버퍼 슬롯의 소유자입니다. 만들고(initialize, ensureCapacity), 나눠 주고(acquire), 놓습니다(release).
      */
-    class SW_API PassConstantRing
+    class SW_API EngineConstantRing
     {
     public:
         /** @brief 슬롯 하나입니다. 덩어리 버퍼의 구간(쓰기 · `IRHIPassCommandList::updateConstantBufferSlice`)과 그 구간 디스크립터(바인딩 · 칸 가르기)다. */
@@ -120,14 +120,14 @@ namespace sw
         static constexpr uint32 kSlotsPerChunk = kChunkBytes / kSlotBytes;
         // 구간 오프셋은 256 B 배수여야 한다. 장치가 알리는 최소 UBO 오프셋 정렬(Vulkan minUniformBufferOffsetAlignment · WebGPU minUniformBufferOffsetAlignment)은 명세상 256 이하의 2 의 거듭제곱이라 이 배수면 늘 맞는다.
         // DX11 `VSSetConstantBuffers1` 의 FirstConstant · NumConstants 는 16 상수(256 B) 배수다(https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11devicecontext1-vssetconstantbuffers1).
-        static_assert( kSlotBytes % constant::render::kConstantBufferAlignment == 0, "PassConstantRing slots must start on a 256-byte boundary" );
-        static_assert( kChunkBytes % kSlotBytes == 0 && kSlotsPerChunk > 0, "PassConstantRing chunk must hold whole slots" );
+        static_assert( kSlotBytes % constant::render::kConstantBufferAlignment == 0, "EngineConstantRing slots must start on a 256-byte boundary" );
+        static_assert( kChunkBytes % kSlotBytes == 0 && kSlotsPerChunk > 0, "EngineConstantRing chunk must hold whole slots" );
 
-        PassConstantRing();
-        ~PassConstantRing() = default;
+        EngineConstantRing();
+        ~EngineConstantRing() = default;
 
-        PassConstantRing( const PassConstantRing& )            = delete;
-        PassConstantRing& operator=( const PassConstantRing& ) = delete;
+        EngineConstantRing( const EngineConstantRing& )            = delete;
+        EngineConstantRing& operator=( const EngineConstantRing& ) = delete;
 
         /**
          * @brief 초기 슬롯(kInitialSlotCount)을 만듭니다. 이미 있으면 그대로 true 입니다.

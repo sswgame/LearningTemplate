@@ -633,7 +633,7 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
 
 /**
  * @brief [ShadowSetupTest] 접촉 그림자 채널은 길이를 켠 3D 빛에만 — 방향광이 먼저, 나머지는 목록 순서, 넷을 넘으면 받지 못한다
- * @details 채널을 받은 빛은 `_extra.z = 채널 + 1`, 패스 상수 칸에는 빛 원소 번호다. 2D 빛의 `_extra.z`(자유 모양 변 수)는 건드리지 않는다.
+ * @details 채널을 받은 빛은 `_extra.z = 채널 + 1`, 엔진 상수 칸에는 빛 원소 번호다. 2D 빛의 `_extra.z`(자유 모양 변 수)는 건드리지 않는다.
  */
 SW_TEST_CASE( ShadowSetupTest, ContactShadowChannelsGoToLightsWithLengthDirectionalFirst )
 {

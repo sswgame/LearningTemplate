@@ -169,13 +169,13 @@ namespace sw
     };
 
     /**
-     * @brief 엔진이 채우는 상수 버퍼 필드입니다(binding.hlsli 1 절의 FrameCB · ViewCB · PassCB). 이름(`g_<열거자>`)은 `shaderslot::kPassConstantNames` 가,
-     *        드는 버퍼는 `PassConstantInfo::getBuffer` 가 든다.
+     * @brief 엔진이 채우는 상수 버퍼 필드입니다(binding.hlsli 1 절의 FrameCB · ViewCB · PassCB). 이름(`g_<열거자>`)은 `shaderslot::kEngineConstantNames` 가,
+     *        드는 버퍼는 `EngineConstantInfo::getBuffer` 가 든다.
      * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고,
      *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지와 필드마다 표에 있는지를 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
-     *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `PassConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
+     *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `EngineConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
      */
-    enum class PassConstant : uint8
+    enum class EngineConstant : uint8
     {
         LightViewProj,
         ViewProj,
@@ -288,139 +288,139 @@ namespace sw
         Count,
     };
 
-    /** @brief `PassConstant` 의 값 도우미입니다. */
-    struct SW_API PassConstantInfo
+    /** @brief `EngineConstant` 의 값 도우미입니다. */
+    struct SW_API EngineConstantInfo
     {
         /** @brief 이어진 열거자 [@p first, @p last] 의 수입니다. 번호가 붙은 필드 묶음의 크기를 static_assert 로 맞출 때 쓴다. */
-        [[nodiscard]] static constexpr uint32 getRunLength( PassConstant first, PassConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
+        [[nodiscard]] static constexpr uint32 getRunLength( EngineConstant first, EngineConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
         /**
          * @brief 칸이 드는 엔진 상수 버퍼입니다. binding.hlsli 의 선언 자리와 같아야 한다(굽기 검사 ShaderBindingValidatorIssue 가 대조한다).
-         * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updatePassConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
+         * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updateEngineConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
          *          패스 기록 중에 고쳐 쓰는 칸(플래그 · 원본 텍셀 · 볼륨 안개 · 볼륨 구름 · 기록 표본 · 확장 패스가 빌리는 외곽선 색)은 Pass 다.
          *          View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 쓴 값은 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
          *          `default:` 가 없어 열거자를 더하면 여기서 컴파일이 멈춘다(`-Werror=switch`) — 버퍼를 고르지 않은 칸이 생기지 않는다.
          */
-        [[nodiscard]] static constexpr EngineConstantBuffer getBuffer( PassConstant constant )
+        [[nodiscard]] static constexpr EngineConstantBuffer getBuffer( EngineConstant constant )
         {
             switch ( constant )
             {
-                case PassConstant::KeyLightDirIntensity:
-                case PassConstant::KeyLightColor:
-                case PassConstant::SkyZenith:
-                case PassConstant::SkyHorizon:
-                case PassConstant::SkyGround:
-                case PassConstant::SkyAtmosphereRayleigh:
-                case PassConstant::SkyAtmosphereMie:
-                case PassConstant::SkyAtmosphereGeometry:
-                case PassConstant::SkyCloudShape:
-                case PassConstant::SkyCloudWind:
-                case PassConstant::SkyCloudColor:
-                case PassConstant::SkyCloudSun:
-                case PassConstant::SkyCloudAmbient:
-                case PassConstant::SkyCloudGround:
-                case PassConstant::SkyLight:
-                case PassConstant::FogColorDensity:
-                case PassConstant::FogHeightParams:
-                case PassConstant::FogInscatter:
-                case PassConstant::SurfaceDeformParams:
-                case PassConstant::MaterialGlobalWeather:
-                case PassConstant::MaterialGlobalRain:
-                case PassConstant::MaterialGlobalEnvironment:
-                case PassConstant::PreviousEnvironmentTime:
-                case PassConstant::RainOcclusionViewProj:
-                case PassConstant::RainOcclusionParams:
+                case EngineConstant::KeyLightDirIntensity:
+                case EngineConstant::KeyLightColor:
+                case EngineConstant::SkyZenith:
+                case EngineConstant::SkyHorizon:
+                case EngineConstant::SkyGround:
+                case EngineConstant::SkyAtmosphereRayleigh:
+                case EngineConstant::SkyAtmosphereMie:
+                case EngineConstant::SkyAtmosphereGeometry:
+                case EngineConstant::SkyCloudShape:
+                case EngineConstant::SkyCloudWind:
+                case EngineConstant::SkyCloudColor:
+                case EngineConstant::SkyCloudSun:
+                case EngineConstant::SkyCloudAmbient:
+                case EngineConstant::SkyCloudGround:
+                case EngineConstant::SkyLight:
+                case EngineConstant::FogColorDensity:
+                case EngineConstant::FogHeightParams:
+                case EngineConstant::FogInscatter:
+                case EngineConstant::SurfaceDeformParams:
+                case EngineConstant::MaterialGlobalWeather:
+                case EngineConstant::MaterialGlobalRain:
+                case EngineConstant::MaterialGlobalEnvironment:
+                case EngineConstant::PreviousEnvironmentTime:
+                case EngineConstant::RainOcclusionViewProj:
+                case EngineConstant::RainOcclusionParams:
                     return EngineConstantBuffer::Frame;
-                case PassConstant::ViewProj:
-                case PassConstant::InvViewProj:
-                case PassConstant::PreviousViewProj:
-                case PassConstant::PreviousViewPosition:
-                case PassConstant::ViewPosition:
-                case PassConstant::TemporalJitter:
-                case PassConstant::TextureMipBias:
-                case PassConstant::ShadowParams:
-                case PassConstant::ShadowCascadeLayout:
-                case PassConstant::ShadowCascade0:
-                case PassConstant::ShadowCascade1:
-                case PassConstant::ShadowCascade2:
-                case PassConstant::ShadowCascade3:
-                case PassConstant::ShadowFilter:
-                case PassConstant::ContactShadowLights:
-                case PassConstant::BloomParams:
-                case PassConstant::CameraGrade:
-                case PassConstant::CameraFrame:
-                case PassConstant::DisplayOutput:
-                case PassConstant::CameraLens:
-                case PassConstant::CameraOcclusionHole:
-                case PassConstant::GradeWhiteBalance0:
-                case PassConstant::GradeWhiteBalance1:
-                case PassConstant::GradeWhiteBalance2:
-                case PassConstant::GradeShadowsSaturation:
-                case PassConstant::GradeShadowsContrast:
-                case PassConstant::GradeShadowsGamma:
-                case PassConstant::GradeShadowsGain:
-                case PassConstant::GradeShadowsOffset:
-                case PassConstant::GradeMidtonesSaturation:
-                case PassConstant::GradeMidtonesContrast:
-                case PassConstant::GradeMidtonesGamma:
-                case PassConstant::GradeMidtonesGain:
-                case PassConstant::GradeMidtonesOffset:
-                case PassConstant::GradeHighlightsSaturation:
-                case PassConstant::GradeHighlightsContrast:
-                case PassConstant::GradeHighlightsGamma:
-                case PassConstant::GradeHighlightsGain:
-                case PassConstant::GradeHighlightsOffset:
-                case PassConstant::GradeParams:
-                case PassConstant::GradeLUT:
-                case PassConstant::LensParams:
-                case PassConstant::GrainParams:
-                case PassConstant::BloomLens:
-                case PassConstant::FlareTint:
-                case PassConstant::SSRParams:
-                case PassConstant::OutlineParams:
-                case PassConstant::ViewRectScale:
-                case PassConstant::ViewRectSize:
-                case PassConstant::OutputRectSize:
-                case PassConstant::TemporalUpscale:
+                case EngineConstant::ViewProj:
+                case EngineConstant::InvViewProj:
+                case EngineConstant::PreviousViewProj:
+                case EngineConstant::PreviousViewPosition:
+                case EngineConstant::ViewPosition:
+                case EngineConstant::TemporalJitter:
+                case EngineConstant::TextureMipBias:
+                case EngineConstant::ShadowParams:
+                case EngineConstant::ShadowCascadeLayout:
+                case EngineConstant::ShadowCascade0:
+                case EngineConstant::ShadowCascade1:
+                case EngineConstant::ShadowCascade2:
+                case EngineConstant::ShadowCascade3:
+                case EngineConstant::ShadowFilter:
+                case EngineConstant::ContactShadowLights:
+                case EngineConstant::BloomParams:
+                case EngineConstant::CameraGrade:
+                case EngineConstant::CameraFrame:
+                case EngineConstant::DisplayOutput:
+                case EngineConstant::CameraLens:
+                case EngineConstant::CameraOcclusionHole:
+                case EngineConstant::GradeWhiteBalance0:
+                case EngineConstant::GradeWhiteBalance1:
+                case EngineConstant::GradeWhiteBalance2:
+                case EngineConstant::GradeShadowsSaturation:
+                case EngineConstant::GradeShadowsContrast:
+                case EngineConstant::GradeShadowsGamma:
+                case EngineConstant::GradeShadowsGain:
+                case EngineConstant::GradeShadowsOffset:
+                case EngineConstant::GradeMidtonesSaturation:
+                case EngineConstant::GradeMidtonesContrast:
+                case EngineConstant::GradeMidtonesGamma:
+                case EngineConstant::GradeMidtonesGain:
+                case EngineConstant::GradeMidtonesOffset:
+                case EngineConstant::GradeHighlightsSaturation:
+                case EngineConstant::GradeHighlightsContrast:
+                case EngineConstant::GradeHighlightsGamma:
+                case EngineConstant::GradeHighlightsGain:
+                case EngineConstant::GradeHighlightsOffset:
+                case EngineConstant::GradeParams:
+                case EngineConstant::GradeLUT:
+                case EngineConstant::LensParams:
+                case EngineConstant::GrainParams:
+                case EngineConstant::BloomLens:
+                case EngineConstant::FlareTint:
+                case EngineConstant::SSRParams:
+                case EngineConstant::OutlineParams:
+                case EngineConstant::ViewRectScale:
+                case EngineConstant::ViewRectSize:
+                case EngineConstant::OutputRectSize:
+                case EngineConstant::TemporalUpscale:
                     return EngineConstantBuffer::View;
-                case PassConstant::LightViewProj:
-                case PassConstant::OutlineColor:
-                case PassConstant::SourceTexel:
-                case PassConstant::SkyCloudVolume:
-                case PassConstant::TemporalSample:
-                case PassConstant::FogVolumeParams:
-                case PassConstant::FogVolumeTemporal:
-                case PassConstant::FogDebugParams:
-                case PassConstant::DecalCount:
-                case PassConstant::DeferredTileCapacity:
-                case PassConstant::ReflectionHZBParams:
-                case PassConstant::Flags:
-                case PassConstant::SwInstanceCount:
-                case PassConstant::SwVisibleSlotCount:
-                case PassConstant::SwVisiblePerSlot:
-                case PassConstant::SwShadowTileCount:
-                case PassConstant::SwMorphVertexCount:
-                case PassConstant::SwSkinResultOffsetCount:
-                case PassConstant::SwSkinResultShift:
-                case PassConstant::SwSkinPreviousShift:
-                case PassConstant::SwPreviousInstanceWorldCount:
-                case PassConstant::SwBatchCount:
-                case PassConstant::SwLightCount:
-                case PassConstant::SwLightElementCount:
-                case PassConstant::SwMaskVolumeFirst:
-                case PassConstant::SwMaskVolumeCount:
-                case PassConstant::SwLightGridBase:
-                case PassConstant::SwLightGridWordCount:
-                case PassConstant::SwLightProbeElementCount:
-                case PassConstant::SwVertexAnimationCount:
-                case PassConstant::SwVertexAnimationTime:
-                case PassConstant::SwMaterialTime:
-                case PassConstant::Count:
+                case EngineConstant::LightViewProj:
+                case EngineConstant::OutlineColor:
+                case EngineConstant::SourceTexel:
+                case EngineConstant::SkyCloudVolume:
+                case EngineConstant::TemporalSample:
+                case EngineConstant::FogVolumeParams:
+                case EngineConstant::FogVolumeTemporal:
+                case EngineConstant::FogDebugParams:
+                case EngineConstant::DecalCount:
+                case EngineConstant::DeferredTileCapacity:
+                case EngineConstant::ReflectionHZBParams:
+                case EngineConstant::Flags:
+                case EngineConstant::SwInstanceCount:
+                case EngineConstant::SwVisibleSlotCount:
+                case EngineConstant::SwVisiblePerSlot:
+                case EngineConstant::SwShadowTileCount:
+                case EngineConstant::SwMorphVertexCount:
+                case EngineConstant::SwSkinResultOffsetCount:
+                case EngineConstant::SwSkinResultShift:
+                case EngineConstant::SwSkinPreviousShift:
+                case EngineConstant::SwPreviousInstanceWorldCount:
+                case EngineConstant::SwBatchCount:
+                case EngineConstant::SwLightCount:
+                case EngineConstant::SwLightElementCount:
+                case EngineConstant::SwMaskVolumeFirst:
+                case EngineConstant::SwMaskVolumeCount:
+                case EngineConstant::SwLightGridBase:
+                case EngineConstant::SwLightGridWordCount:
+                case EngineConstant::SwLightProbeElementCount:
+                case EngineConstant::SwVertexAnimationCount:
+                case EngineConstant::SwVertexAnimationTime:
+                case EngineConstant::SwMaterialTime:
+                case EngineConstant::Count:
                     return EngineConstantBuffer::Pass;
             }
             return EngineConstantBuffer::Pass;
         }
     };
-    static_assert( PassConstantInfo::getRunLength( PassConstant::ShadowCascade0, PassConstant::ShadowCascade3 ) == SW_SHADOW_CASCADE_MAX,
+    static_assert( EngineConstantInfo::getRunLength( EngineConstant::ShadowCascade0, EngineConstant::ShadowCascade3 ) == SW_SHADOW_CASCADE_MAX,
                    "캐스케이드 상수 열거자 수가 캐스케이드 상한(SW_SHADOW_CASCADE_MAX)과 다르다" );
 
     namespace shaderslot
@@ -905,115 +905,115 @@ namespace sw
         inline constexpr const utf8* kPassUserParamsBegin = "g_PassUserParamsBegin";
 
         /** @brief PassCB 필드의 셰이더 이름입니다(binding.hlsli `PassCB` 의 선언과 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
-        inline constexpr EnumArray<PassConstant, const utf8*> kPassConstantNames = makeKeyedEnumTable<PassConstant, const utf8*>( {
-            {               PassConstant::LightViewProj,             "g_LightViewProj"},
-            {                    PassConstant::ViewProj,                  "g_ViewProj"},
-            {                 PassConstant::InvViewProj,               "g_InvViewProj"},
-            {            PassConstant::PreviousViewProj,              "g_PrevViewProj"},
-            {        PassConstant::PreviousViewPosition,          "g_PrevViewPosition"},
-            {                PassConstant::ViewPosition,              "g_ViewPosition"},
-            {              PassConstant::TemporalJitter,            "g_TemporalJitter"},
-            {              PassConstant::TextureMipBias,            "g_TextureMipBias"},
-            {        PassConstant::KeyLightDirIntensity,      "g_KeyLightDirIntensity"},
-            {               PassConstant::KeyLightColor,             "g_KeyLightColor"},
-            {                   PassConstant::SkyZenith,                 "g_SkyZenith"},
-            {                  PassConstant::SkyHorizon,                "g_SkyHorizon"},
-            {                   PassConstant::SkyGround,                 "g_SkyGround"},
-            {       PassConstant::SkyAtmosphereRayleigh,     "g_SkyAtmosphereRayleigh"},
-            {            PassConstant::SkyAtmosphereMie,          "g_SkyAtmosphereMie"},
-            {       PassConstant::SkyAtmosphereGeometry,     "g_SkyAtmosphereGeometry"},
-            {               PassConstant::SkyCloudShape,             "g_SkyCloudShape"},
-            {                PassConstant::SkyCloudWind,              "g_SkyCloudWind"},
-            {               PassConstant::SkyCloudColor,             "g_SkyCloudColor"},
-            {              PassConstant::SkyCloudVolume,            "g_SkyCloudVolume"},
-            {                 PassConstant::SkyCloudSun,               "g_SkyCloudSun"},
-            {             PassConstant::SkyCloudAmbient,           "g_SkyCloudAmbient"},
-            {              PassConstant::SkyCloudGround,            "g_SkyCloudGround"},
-            {              PassConstant::TemporalSample,            "g_TemporalSample"},
-            {                    PassConstant::SkyLight,                  "g_SkyLight"},
-            {             PassConstant::FogColorDensity,           "g_FogColorDensity"},
-            {             PassConstant::FogHeightParams,           "g_FogHeightParams"},
-            {                PassConstant::FogInscatter,              "g_FogInscatter"},
-            {             PassConstant::FogVolumeParams,           "g_FogVolumeParams"},
-            {           PassConstant::FogVolumeTemporal,         "g_FogVolumeTemporal"},
-            {         PassConstant::SurfaceDeformParams,       "g_SurfaceDeformParams"},
-            {       PassConstant::MaterialGlobalWeather,     "g_MaterialGlobalWeather"},
-            {          PassConstant::MaterialGlobalRain,        "g_MaterialGlobalRain"},
-            {   PassConstant::MaterialGlobalEnvironment, "g_MaterialGlobalEnvironment"},
-            {     PassConstant::PreviousEnvironmentTime,       "g_PrevEnvironmentTime"},
-            {       PassConstant::RainOcclusionViewProj,     "g_RainOcclusionViewProj"},
-            {         PassConstant::RainOcclusionParams,       "g_RainOcclusionParams"},
-            {              PassConstant::FogDebugParams,            "g_FogDebugParams"},
-            {                  PassConstant::DecalCount,                "g_DecalCount"},
-            {        PassConstant::DeferredTileCapacity,      "g_DeferredTileCapacity"},
-            {                PassConstant::ShadowParams,              "g_ShadowParams"},
-            {         PassConstant::ShadowCascadeLayout,       "g_ShadowCascadeLayout"},
-            {              PassConstant::ShadowCascade0,            "g_ShadowCascade0"},
-            {              PassConstant::ShadowCascade1,            "g_ShadowCascade1"},
-            {              PassConstant::ShadowCascade2,            "g_ShadowCascade2"},
-            {              PassConstant::ShadowCascade3,            "g_ShadowCascade3"},
-            {                PassConstant::ShadowFilter,              "g_ShadowFilter"},
-            {         PassConstant::ContactShadowLights,       "g_ContactShadowLights"},
-            {                 PassConstant::BloomParams,               "g_BloomParams"},
-            {                 PassConstant::CameraGrade,               "g_CameraGrade"},
-            {                 PassConstant::CameraFrame,               "g_CameraFrame"},
-            {               PassConstant::DisplayOutput,             "g_DisplayOutput"},
-            {                  PassConstant::CameraLens,                "g_CameraLens"},
-            {         PassConstant::CameraOcclusionHole,       "g_CameraOcclusionHole"},
-            {          PassConstant::GradeWhiteBalance0,        "g_GradeWhiteBalance0"},
-            {          PassConstant::GradeWhiteBalance1,        "g_GradeWhiteBalance1"},
-            {          PassConstant::GradeWhiteBalance2,        "g_GradeWhiteBalance2"},
-            {      PassConstant::GradeShadowsSaturation,    "g_GradeShadowsSaturation"},
-            {        PassConstant::GradeShadowsContrast,      "g_GradeShadowsContrast"},
-            {           PassConstant::GradeShadowsGamma,         "g_GradeShadowsGamma"},
-            {            PassConstant::GradeShadowsGain,          "g_GradeShadowsGain"},
-            {          PassConstant::GradeShadowsOffset,        "g_GradeShadowsOffset"},
-            {     PassConstant::GradeMidtonesSaturation,   "g_GradeMidtonesSaturation"},
-            {       PassConstant::GradeMidtonesContrast,     "g_GradeMidtonesContrast"},
-            {          PassConstant::GradeMidtonesGamma,        "g_GradeMidtonesGamma"},
-            {           PassConstant::GradeMidtonesGain,         "g_GradeMidtonesGain"},
-            {         PassConstant::GradeMidtonesOffset,       "g_GradeMidtonesOffset"},
-            {   PassConstant::GradeHighlightsSaturation, "g_GradeHighlightsSaturation"},
-            {     PassConstant::GradeHighlightsContrast,   "g_GradeHighlightsContrast"},
-            {        PassConstant::GradeHighlightsGamma,      "g_GradeHighlightsGamma"},
-            {         PassConstant::GradeHighlightsGain,       "g_GradeHighlightsGain"},
-            {       PassConstant::GradeHighlightsOffset,     "g_GradeHighlightsOffset"},
-            {                 PassConstant::GradeParams,               "g_GradeParams"},
-            {                    PassConstant::GradeLUT,                  "g_GradeLUT"},
-            {                  PassConstant::LensParams,                "g_LensParams"},
-            {                 PassConstant::GrainParams,               "g_GrainParams"},
-            {                   PassConstant::BloomLens,                 "g_BloomLens"},
-            {                   PassConstant::FlareTint,                 "g_FlareTint"},
-            {                   PassConstant::SSRParams,                 "g_SSRParams"},
-            {         PassConstant::ReflectionHZBParams,              "g_SSRHZBParams"},
-            {                PassConstant::OutlineColor,              "g_OutlineColor"},
-            {               PassConstant::OutlineParams,             "g_OutlineParams"},
-            {                 PassConstant::SourceTexel,               "g_SourceTexel"},
-            {               PassConstant::ViewRectScale,             "g_ViewRectScale"},
-            {                PassConstant::ViewRectSize,              "g_ViewRectSize"},
-            {              PassConstant::OutputRectSize,            "g_OutputRectSize"},
-            {             PassConstant::TemporalUpscale,           "g_TemporalUpscale"},
-            {                       PassConstant::Flags,                     "g_Flags"},
-            {             PassConstant::SwInstanceCount,           "g_SwInstanceCount"},
-            {          PassConstant::SwVisibleSlotCount,        "g_SwVisibleSlotCount"},
-            {            PassConstant::SwVisiblePerSlot,          "g_SwVisiblePerSlot"},
-            {           PassConstant::SwShadowTileCount,         "g_SwShadowTileCount"},
-            {          PassConstant::SwMorphVertexCount,        "g_SwMorphVertexCount"},
-            {     PassConstant::SwSkinResultOffsetCount,   "g_SwSkinResultOffsetCount"},
-            {           PassConstant::SwSkinResultShift,         "g_SwSkinResultShift"},
-            {         PassConstant::SwSkinPreviousShift,       "g_SwSkinPreviousShift"},
-            {PassConstant::SwPreviousInstanceWorldCount,  "g_SwPrevInstanceWorldCount"},
-            {                PassConstant::SwBatchCount,              "g_SwBatchCount"},
-            {                PassConstant::SwLightCount,              "g_SwLightCount"},
-            {         PassConstant::SwLightElementCount,       "g_SwLightElementCount"},
-            {           PassConstant::SwMaskVolumeFirst,         "g_SwMaskVolumeFirst"},
-            {           PassConstant::SwMaskVolumeCount,         "g_SwMaskVolumeCount"},
-            {             PassConstant::SwLightGridBase,           "g_SwLightGridBase"},
-            {        PassConstant::SwLightGridWordCount,      "g_SwLightGridWordCount"},
-            {    PassConstant::SwLightProbeElementCount,  "g_SwLightProbeElementCount"},
-            {      PassConstant::SwVertexAnimationCount,    "g_SwVertexAnimationCount"},
-            {       PassConstant::SwVertexAnimationTime,     "g_SwVertexAnimationTime"},
-            {              PassConstant::SwMaterialTime,            "g_SwMaterialTime"},
+        inline constexpr EnumArray<EngineConstant, const utf8*> kEngineConstantNames = makeKeyedEnumTable<EngineConstant, const utf8*>( {
+            {               EngineConstant::LightViewProj,             "g_LightViewProj"},
+            {                    EngineConstant::ViewProj,                  "g_ViewProj"},
+            {                 EngineConstant::InvViewProj,               "g_InvViewProj"},
+            {            EngineConstant::PreviousViewProj,              "g_PrevViewProj"},
+            {        EngineConstant::PreviousViewPosition,          "g_PrevViewPosition"},
+            {                EngineConstant::ViewPosition,              "g_ViewPosition"},
+            {              EngineConstant::TemporalJitter,            "g_TemporalJitter"},
+            {              EngineConstant::TextureMipBias,            "g_TextureMipBias"},
+            {        EngineConstant::KeyLightDirIntensity,      "g_KeyLightDirIntensity"},
+            {               EngineConstant::KeyLightColor,             "g_KeyLightColor"},
+            {                   EngineConstant::SkyZenith,                 "g_SkyZenith"},
+            {                  EngineConstant::SkyHorizon,                "g_SkyHorizon"},
+            {                   EngineConstant::SkyGround,                 "g_SkyGround"},
+            {       EngineConstant::SkyAtmosphereRayleigh,     "g_SkyAtmosphereRayleigh"},
+            {            EngineConstant::SkyAtmosphereMie,          "g_SkyAtmosphereMie"},
+            {       EngineConstant::SkyAtmosphereGeometry,     "g_SkyAtmosphereGeometry"},
+            {               EngineConstant::SkyCloudShape,             "g_SkyCloudShape"},
+            {                EngineConstant::SkyCloudWind,              "g_SkyCloudWind"},
+            {               EngineConstant::SkyCloudColor,             "g_SkyCloudColor"},
+            {              EngineConstant::SkyCloudVolume,            "g_SkyCloudVolume"},
+            {                 EngineConstant::SkyCloudSun,               "g_SkyCloudSun"},
+            {             EngineConstant::SkyCloudAmbient,           "g_SkyCloudAmbient"},
+            {              EngineConstant::SkyCloudGround,            "g_SkyCloudGround"},
+            {              EngineConstant::TemporalSample,            "g_TemporalSample"},
+            {                    EngineConstant::SkyLight,                  "g_SkyLight"},
+            {             EngineConstant::FogColorDensity,           "g_FogColorDensity"},
+            {             EngineConstant::FogHeightParams,           "g_FogHeightParams"},
+            {                EngineConstant::FogInscatter,              "g_FogInscatter"},
+            {             EngineConstant::FogVolumeParams,           "g_FogVolumeParams"},
+            {           EngineConstant::FogVolumeTemporal,         "g_FogVolumeTemporal"},
+            {         EngineConstant::SurfaceDeformParams,       "g_SurfaceDeformParams"},
+            {       EngineConstant::MaterialGlobalWeather,     "g_MaterialGlobalWeather"},
+            {          EngineConstant::MaterialGlobalRain,        "g_MaterialGlobalRain"},
+            {   EngineConstant::MaterialGlobalEnvironment, "g_MaterialGlobalEnvironment"},
+            {     EngineConstant::PreviousEnvironmentTime,       "g_PrevEnvironmentTime"},
+            {       EngineConstant::RainOcclusionViewProj,     "g_RainOcclusionViewProj"},
+            {         EngineConstant::RainOcclusionParams,       "g_RainOcclusionParams"},
+            {              EngineConstant::FogDebugParams,            "g_FogDebugParams"},
+            {                  EngineConstant::DecalCount,                "g_DecalCount"},
+            {        EngineConstant::DeferredTileCapacity,      "g_DeferredTileCapacity"},
+            {                EngineConstant::ShadowParams,              "g_ShadowParams"},
+            {         EngineConstant::ShadowCascadeLayout,       "g_ShadowCascadeLayout"},
+            {              EngineConstant::ShadowCascade0,            "g_ShadowCascade0"},
+            {              EngineConstant::ShadowCascade1,            "g_ShadowCascade1"},
+            {              EngineConstant::ShadowCascade2,            "g_ShadowCascade2"},
+            {              EngineConstant::ShadowCascade3,            "g_ShadowCascade3"},
+            {                EngineConstant::ShadowFilter,              "g_ShadowFilter"},
+            {         EngineConstant::ContactShadowLights,       "g_ContactShadowLights"},
+            {                 EngineConstant::BloomParams,               "g_BloomParams"},
+            {                 EngineConstant::CameraGrade,               "g_CameraGrade"},
+            {                 EngineConstant::CameraFrame,               "g_CameraFrame"},
+            {               EngineConstant::DisplayOutput,             "g_DisplayOutput"},
+            {                  EngineConstant::CameraLens,                "g_CameraLens"},
+            {         EngineConstant::CameraOcclusionHole,       "g_CameraOcclusionHole"},
+            {          EngineConstant::GradeWhiteBalance0,        "g_GradeWhiteBalance0"},
+            {          EngineConstant::GradeWhiteBalance1,        "g_GradeWhiteBalance1"},
+            {          EngineConstant::GradeWhiteBalance2,        "g_GradeWhiteBalance2"},
+            {      EngineConstant::GradeShadowsSaturation,    "g_GradeShadowsSaturation"},
+            {        EngineConstant::GradeShadowsContrast,      "g_GradeShadowsContrast"},
+            {           EngineConstant::GradeShadowsGamma,         "g_GradeShadowsGamma"},
+            {            EngineConstant::GradeShadowsGain,          "g_GradeShadowsGain"},
+            {          EngineConstant::GradeShadowsOffset,        "g_GradeShadowsOffset"},
+            {     EngineConstant::GradeMidtonesSaturation,   "g_GradeMidtonesSaturation"},
+            {       EngineConstant::GradeMidtonesContrast,     "g_GradeMidtonesContrast"},
+            {          EngineConstant::GradeMidtonesGamma,        "g_GradeMidtonesGamma"},
+            {           EngineConstant::GradeMidtonesGain,         "g_GradeMidtonesGain"},
+            {         EngineConstant::GradeMidtonesOffset,       "g_GradeMidtonesOffset"},
+            {   EngineConstant::GradeHighlightsSaturation, "g_GradeHighlightsSaturation"},
+            {     EngineConstant::GradeHighlightsContrast,   "g_GradeHighlightsContrast"},
+            {        EngineConstant::GradeHighlightsGamma,      "g_GradeHighlightsGamma"},
+            {         EngineConstant::GradeHighlightsGain,       "g_GradeHighlightsGain"},
+            {       EngineConstant::GradeHighlightsOffset,     "g_GradeHighlightsOffset"},
+            {                 EngineConstant::GradeParams,               "g_GradeParams"},
+            {                    EngineConstant::GradeLUT,                  "g_GradeLUT"},
+            {                  EngineConstant::LensParams,                "g_LensParams"},
+            {                 EngineConstant::GrainParams,               "g_GrainParams"},
+            {                   EngineConstant::BloomLens,                 "g_BloomLens"},
+            {                   EngineConstant::FlareTint,                 "g_FlareTint"},
+            {                   EngineConstant::SSRParams,                 "g_SSRParams"},
+            {         EngineConstant::ReflectionHZBParams,              "g_SSRHZBParams"},
+            {                EngineConstant::OutlineColor,              "g_OutlineColor"},
+            {               EngineConstant::OutlineParams,             "g_OutlineParams"},
+            {                 EngineConstant::SourceTexel,               "g_SourceTexel"},
+            {               EngineConstant::ViewRectScale,             "g_ViewRectScale"},
+            {                EngineConstant::ViewRectSize,              "g_ViewRectSize"},
+            {              EngineConstant::OutputRectSize,            "g_OutputRectSize"},
+            {             EngineConstant::TemporalUpscale,           "g_TemporalUpscale"},
+            {                       EngineConstant::Flags,                     "g_Flags"},
+            {             EngineConstant::SwInstanceCount,           "g_SwInstanceCount"},
+            {          EngineConstant::SwVisibleSlotCount,        "g_SwVisibleSlotCount"},
+            {            EngineConstant::SwVisiblePerSlot,          "g_SwVisiblePerSlot"},
+            {           EngineConstant::SwShadowTileCount,         "g_SwShadowTileCount"},
+            {          EngineConstant::SwMorphVertexCount,        "g_SwMorphVertexCount"},
+            {     EngineConstant::SwSkinResultOffsetCount,   "g_SwSkinResultOffsetCount"},
+            {           EngineConstant::SwSkinResultShift,         "g_SwSkinResultShift"},
+            {         EngineConstant::SwSkinPreviousShift,       "g_SwSkinPreviousShift"},
+            {EngineConstant::SwPreviousInstanceWorldCount,  "g_SwPrevInstanceWorldCount"},
+            {                EngineConstant::SwBatchCount,              "g_SwBatchCount"},
+            {                EngineConstant::SwLightCount,              "g_SwLightCount"},
+            {         EngineConstant::SwLightElementCount,       "g_SwLightElementCount"},
+            {           EngineConstant::SwMaskVolumeFirst,         "g_SwMaskVolumeFirst"},
+            {           EngineConstant::SwMaskVolumeCount,         "g_SwMaskVolumeCount"},
+            {             EngineConstant::SwLightGridBase,           "g_SwLightGridBase"},
+            {        EngineConstant::SwLightGridWordCount,      "g_SwLightGridWordCount"},
+            {    EngineConstant::SwLightProbeElementCount,  "g_SwLightProbeElementCount"},
+            {      EngineConstant::SwVertexAnimationCount,    "g_SwVertexAnimationCount"},
+            {       EngineConstant::SwVertexAnimationTime,     "g_SwVertexAnimationTime"},
+            {              EngineConstant::SwMaterialTime,            "g_SwMaterialTime"},
         } );
 
         /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
@@ -1128,7 +1128,7 @@ namespace sw
             { "g_OutputBuffer", 32 },
             // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
             { kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], GPUStructSize::kLayoutFromReflection },
-            // 상수 버퍼 — 엔진 상수 버퍼(kEngineConstantBuffers)는 표에 두지 않는다. 검사기가 필드 이름으로 따로 대조한다(validatePassConstants). MaterialCB 는 리플렉션 오프셋으로 채운다
+            // 상수 버퍼 — 엔진 상수 버퍼(kEngineConstantBuffers)는 표에 두지 않는다. 검사기가 필드 이름으로 따로 대조한다(validateEngineConstants). MaterialCB 는 리플렉션 오프셋으로 채운다
             { cbname::kMaterial, GPUStructSize::kLayoutFromReflection },
             // 컴퓨트 상수 버퍼(scene_compute_params.hlsli, 두 언어 공유 선언)
             { cbname::kCull, sizeof( shadermath::GPUCullParams ) },
@@ -1363,7 +1363,7 @@ namespace sw
          * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(텍스처는 `_key`, 구조 버퍼는 `_ordinal` 열거자).
          * @details 칸은 엔진 텍스처 역할(`emulated::kEngineTextureNames`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
          *          셰이더는 필드를 컴파일러가 같은 표로 넣는 매크로(`SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
-         *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validatePassConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
+         *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validateEngineConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
          *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
          *          `CShaderReflectionType::Initialize`), SPIR-V 스칼라 형식에는 이름이 없다. 구조체로 감싸면 cbuffer 16 바이트 경계로 배치가 바뀐다.
          */

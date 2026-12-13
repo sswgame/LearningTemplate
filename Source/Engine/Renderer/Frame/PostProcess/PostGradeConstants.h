@@ -13,7 +13,7 @@ namespace sw
 
     /**
      * @struct PostGradeConstants
-     * @brief 컬러 그레이딩 상수 한 벌입니다. 패스 상수 `g_Grade*`(binding.hlsli)와 같은 배치입니다.
+     * @brief 컬러 그레이딩 상수 한 벌입니다. 엔진 상수 `g_Grade*`(binding.hlsli)와 같은 배치입니다.
      * @details 언리얼은 그레이딩 · 화이트 밸런스 · 톤맵 곡선을 LUT 하나로 굽고(PostProcessCombineLUTs) 톤맵이 그 LUT 를 읽는다. 여기서는 뷰마다 바뀌는 값이 적고
      *          LUT 굽기 패스 하나가 왕복 하나라, 톤맵하는 셰이더가 같은 식을 픽셀마다 바로 푼다(값이 중립이면 `_params.z` 가 0 이라 셰이더가 건너뛴다).
      *          작업 색 공간은 선형 Rec.709 다(언리얼은 ACES AP1) — 같은 값이 언리얼과 조금 다른 색을 낸다.

@@ -187,7 +187,7 @@ namespace sw
         /// 자동 노출 기록(지금 EV · 목표 EV)을 되읽는 중인 티켓입니다. 무효면 읽는 중이 아니다. 렌더 스레드가 프레임을 넘어 쥐므로 `PendingReadback`(쥔 동안 대기 전송 단언)이 아니라
         /// 날 티켓으로 둔다(`RenderThread::readRequestedRenderTarget` 와 같다) — 놓기는 `FrameAutoExposure::releaseAutoExposureHistory`.
         RHITransferTicket _exposureReadbackTicket{};
-        /// @brief 이번 프레임 이 뷰가 읽는 컬러 그레이딩 LUT 입니다(읽힌 것만, 없으면 nullptr). 셋업(`applyViewPassConstants`)이 정하고 패스가 역할 이름으로 건다 — 수명은 `PathTextureSet` 가 쥔다.
+        /// @brief 이번 프레임 이 뷰가 읽는 컬러 그레이딩 LUT 입니다(읽힌 것만, 없으면 nullptr). 셋업(`applyViewEngineConstants`)이 정하고 패스가 역할 이름으로 건다 — 수명은 `PathTextureSet` 가 쥔다.
         const Texture2D* _pColorGradingLUT{ nullptr };
         /// @brief 이번 프레임 이 뷰가 섞는 둘째 LUT 입니다(두 LUT 가 다 읽혔을 때만, 아니면 nullptr — 섞는 무게는 `g_GradeLUT.z`). LUT 와 같은 규칙이다.
         const Texture2D* _pColorGradingLUTBlend{ nullptr };
@@ -262,7 +262,7 @@ namespace sw
          * @brief 이번 프레임 시간 누적 기록을 시작합니다 — 기록을 버릴지(`_bHistoryReset`)를 정하고 그렸다고 표시합니다.
          * @details 버리는 때: 이 풀로 처음 그린다 · 컷 · 지난번 그린 뒤 건너뛴 프레임이 있다(갱신 주기를 낮춘 CCTV — 뷰의 지난 뷰-투영은 몇 프레임 전인데 물체의 지난 행렬은
          *          한 프레임 전이라 속도가 어긋난다. 언리얼 SceneCapture 처럼 매 프레임 그리지 않는 뷰는 시간 누적을 쓰지 않는다). 셋업에서 그리는 뷰마다 프레임에 한 번 부른다
-         *          (주 시점은 `FrameRenderer::updatePassConstants`, 추가 뷰는 `prepareExtraView`). 컬링(가림)이 기록 전에 돌므로 그리기 때(`applyViewProjection`)가 아니라 여기서 정한다.
+         *          (주 시점은 `FrameRenderer::updateEngineConstants`, 추가 뷰는 `prepareExtraView`). 컬링(가림)이 기록 전에 돌므로 그리기 때(`applyViewProjection`)가 아니라 여기서 정한다.
          *          기록마다 쉬던 프레임 뒤의 버림도 여기서 정한다(`FrameViewHistory::beginFrame` — 지난 프레임의 쓰기 표시는 그 프레임의 패스 고르기 결과다).
          */
         void beginViewHistory()
