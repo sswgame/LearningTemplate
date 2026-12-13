@@ -156,6 +156,19 @@ SW_TEST_CASE( AbilityCatalogTest, InvertedAttributeRangeIsRejected )
 </AbilityCatalog>)",
                                                    "AbilityCatalogTest" ) );
     SW_EXPECT_NULL( catalog.findAbilitySet( "AS_Inverted" ) );
+
+    AbilitySetAttributeEntry inverted;
+    inverted._attribute = "Health";
+    inverted._minValue  = 100.0f;
+    inverted._maxValue  = 0.0f;
+    AbilitySetDef codeSet;
+    codeSet._id = "AS_CodeInverted";
+    codeSet._listAttributeSet.push_back( AbilitySetAttributeSetEntry{} );
+    codeSet._listAttributeSet.back()._className = "Generic";
+    codeSet._listAttributeSet.back()._listAttribute.push_back( inverted );
+    const expected<int32> added = catalog.addAbilitySet( codeSet ); // 코드로 더하는 길도 같은 규칙이다
+    SW_REQUIRE_FALSE( added.has_value() );
+    SW_EXPECT_TRUE( added.error().kind() == ErrorKind::InvalidArgument );
 }
 
 /** @brief [AbilityClassRegistryTest] 이미 있는 어빌리티 · 어트리뷰트 세트 클래스 이름은 거절하고(앞의 것이 남는다), 내린 이름은 다시 올릴 수 있다 — 게임 기능이 켜고 끌 때의 길 */
