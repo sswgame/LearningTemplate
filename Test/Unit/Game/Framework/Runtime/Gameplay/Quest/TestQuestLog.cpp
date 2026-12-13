@@ -372,4 +372,13 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
                                                    "QuestLogTest" ) );
     SW_EXPECT_TRUE( catalog.find( "next" ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( "deadEnd" ) != nullptr );
+
+    // 한 단계의 같은 선택지 둘은 뒤의 갈래에 닿지 못한다 — 로드 실패다
+    SW_EXPECT_LOG( "QuestCatalog.QuestDuplicateChoice" );
+    SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="choice"><Stage id="a"><Branch choice="x" next="b"/><Branch choice="x" next="c"/></Stage><Stage id="b" complete="true"/><Stage id="c" fail="true"/></Quest>
+</QuestCatalog>)",
+                                                   "QuestLogTest" ) );
+    SW_EXPECT_TRUE( catalog.find( "choice" ) == nullptr );
 }
