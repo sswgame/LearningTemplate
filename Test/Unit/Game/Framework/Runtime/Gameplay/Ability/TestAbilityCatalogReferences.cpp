@@ -125,6 +125,27 @@ SW_TEST_CASE( AbilityCatalogTest, UnwrittenAttributeRangeEndStaysEmpty )
     SW_EXPECT_FALSE( listAttribute[1]._minValue.has_value() || listAttribute[1]._maxValue.has_value() );
 }
 
+/** @brief [AbilityCatalogTest] 모디파이어 · 실행 계산이 깨진 이펙트는 그 부분만 빼고 남지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다 */
+SW_TEST_CASE( AbilityCatalogTest, BrokenModifierOrExecutionRejectsTheEffect )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.EffectSetByCallerModifierNo" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectAttributeBasedModifierNo" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectModifierUnknownFrom" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectUsesExecutionClass" );
+    AbilityCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityEffect id="GE_NoCaller" durationPolicy="Instant"><Modifier attribute="Health" op="Add" source="SetByCaller"/></AbilityEffect>
+  <AbilityEffect id="GE_NoBacking" durationPolicy="Instant"><Modifier attribute="Health" op="Add" source="AttributeBased"/></AbilityEffect>
+  <AbilityEffect id="GE_BadFrom" durationPolicy="Instant"><Modifier attribute="Health" op="Add" magnitude="1" from="Taget"/></AbilityEffect>
+  <AbilityEffect id="GE_BadExecution" durationPolicy="Instant"><Execution class="Damge"/></AbilityEffect>
+</AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_NoCaller" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_NoBacking" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_BadFrom" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_BadExecution" ) );
+}
+
 /** @brief [AbilityCatalogTest] 세트의 어트리뷰트 범위가 뒤바뀌면(min > max) 맞바꾸지 않고 카탈로그를 파일째 거절한다 */
 SW_TEST_CASE( AbilityCatalogTest, InvertedAttributeRangeIsRejected )
 {
