@@ -51,9 +51,9 @@ namespace sw
     REFLECT( ReadValidate = validateRead )
     class SW_GAME_API CustomizationValueSet
     {
+    public:
         REFLECT_BODY();
 
-    public:
         void setValue( const CustomizationValue& value );
         void setNumber( const hashed_string& parameter, float32 value );
         void setColor( const hashed_string& parameter, const float4& color );
