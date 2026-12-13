@@ -4,25 +4,263 @@
     "_minFrameMilliseconds": 0.5,
     "_minMegabytes": 2.0,
     "_fillRuns": 3,
-    "_measuredOn": null,
+    "_measuredOn": [
+        "Release",
+        "Windows",
+        "Direct3D 12"
+    ],
     "_scenarios": {
-        "editor.load.hierarchy8000": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "editor.load.startuptime": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.appearancechurn": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.benchmark": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.charactermove": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.characters": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.housingbulk": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.instancechurn": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.locomotion2d": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.materialinstances": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.materialparams": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.materialpermutation": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.materialswap": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.navcrowd": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.navpathbudget": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.starskirmish_aiskirmish": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.streamingcells": {"_p95FrameMilliseconds": null, "_peakMegabytes": null},
-        "game.testbed.load.townsfolk": {"_p95FrameMilliseconds": null, "_peakMegabytes": null}
+        "editor.load.hierarchy8000": {
+            "_p95FrameMilliseconds": 99.95,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "editor.load.startuptime": {
+            "_p95FrameMilliseconds": 79.45,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.appearancechurn": {
+            "_p95FrameMilliseconds": 84.85,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.2,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.benchmark": {
+            "_p95FrameMilliseconds": 2.75,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.charactermove": {
+            "_p95FrameMilliseconds": 21.65,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.3,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.characters": {
+            "_p95FrameMilliseconds": 4.35,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.housingbulk": {
+            "_p95FrameMilliseconds": 3.45,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.instancechurn": {
+            "_p95FrameMilliseconds": 23.05,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.locomotion2d": {
+            "_p95FrameMilliseconds": 9.25,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.materialinstances": {
+            "_p95FrameMilliseconds": 4.05,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.materialparams": {
+            "_p95FrameMilliseconds": 3.15,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.materialpermutation": {
+            "_p95FrameMilliseconds": 3.15,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.materialswap": {
+            "_p95FrameMilliseconds": 3.65,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.navcrowd": {
+            "_p95FrameMilliseconds": 6.85,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 1.7,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.navpathbudget": {
+            "_p95FrameMilliseconds": 6.55,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 1.7,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.starskirmish_aiskirmish": {
+            "_p95FrameMilliseconds": 4.25,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.3,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.streamingcells": {
+            "_p95FrameMilliseconds": 3.25,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "game.testbed.load.townsfolk": {
+            "_p95FrameMilliseconds": 6.35,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        }
     }
 }
