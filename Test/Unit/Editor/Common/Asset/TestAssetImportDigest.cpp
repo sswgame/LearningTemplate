@@ -59,7 +59,11 @@ namespace
         {
             const AbsolutePath extraPath = sourcePath.removeExtension().appendSuffix( ".extra" );
             outInput._listFile.push_back( extraPath );
-            return Hasher{}.add( AssetImportDigestUtil::computeFileHash( sourcePath ) ).add( _params, TextCase::Exact ).add( AssetImportDigestUtil::computeFileHash( extraPath ) ).finish();
+            const expected<uint64> sourceHash = AssetImportDigestUtil::computeFileHash( sourcePath );
+            const expected<uint64> extraHash  = AssetImportDigestUtil::computeFileHash( extraPath );
+            if ( sourceHash.has_value() == false || extraHash.has_value() == false )
+                return 0; // 읽지 못한 입력은 원본을 읽지 못한 것이다(임포터들과 같은 규약)
+            return Hasher{}.add( *sourceHash ).add( _params, TextCase::Exact ).add( *extraHash ).finish();
         }
         uint64 findCodeDigest() const override { return 1; }
         void   collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
@@ -490,15 +494,15 @@ SW_TEST_CASE( AssetImportDigestTest, DifferentSettingsMiss )
 SW_TEST_CASE( AssetImportDigestTest, FileHashFollowsTheContent )
 {
     const AbsolutePath path = test::makeScratchPath( "ImportFileHash.src" );
-    SW_EXPECT_EQUAL( uint64{ 0 }, AssetImportDigestUtil::computeFileHash( path ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, AssetImportDigestUtil::computeFileHash( path ).value() );
     for ( const string_view text : { string_view{ "one" }, string_view{ "two" } } )
     {
         SW_REQUIRE_TRUE( writeText( path, text ) );
-        SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ) );
-        SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ) );
+        SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ).value() );
+        SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ).value() );
     }
     SW_REQUIRE_TRUE( writeText( path, "" ) );
-    SW_EXPECT_EQUAL( uint64{ 0 }, AssetImportDigestUtil::computeFileHash( path ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, AssetImportDigestUtil::computeFileHash( path ).value() );
 }
 
 /**

@@ -116,11 +116,17 @@ namespace sw::editor
                 return BakeStageList<PoseRetargeter>::mixVersions( hasher.finish(), ruleText.view() );
             }
 
-            /** @brief 구운 클립 옆 스탬프의 글입니다(`<원본 해시> <결과 해시>`). 결과 해시가 있어 구운 클립을 손대도 어긋난다. */
-            static string makeRetargetDigestText( const BakeStageList<PoseRetargeter>& stage, const DiskPath& clipFile )
+            /**
+             * @brief 구운 클립 옆 스탬프의 글입니다(`<원본 해시> <결과 해시>`). 결과 해시가 있어 구운 클립을 손대도 어긋난다.
+             * @return 클립이 있는데 읽지 못하면 없음이다 — 없는 클립(0)과 같은 글을 내면 그 스탬프가 맞는 것으로 읽힌다.
+             */
+            static optional<string> makeRetargetDigestText( const BakeStageList<PoseRetargeter>& stage, const DiskPath& clipFile )
             {
+                const expected<uint64> clipHash = AssetImportDigestUtil::computeFileHash( clipFile );
+                if ( clipHash.has_value() == false )
+                    return nullopt;
                 StringBuilder<constant::buffer::kMax64> text;
-                text.appendFormat( "%# %#\n", stage.getHash(), AssetImportDigestUtil::computeFileHash( clipFile ) );
+                text.appendFormat( "%# %#\n", stage.getHash(), *clipHash );
                 return string( text.view() );
             }
 
@@ -1083,7 +1089,7 @@ namespace sw::editor
             string_view getSourceFolderName() const override { return ModelImporter::kImportFolder; }
             string_view getDigestHeader() const override { return ModelImportUtil::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "메시"; }
-            uint64      findCodeDigest() const override { return CookCodeDigest::find( "ModelImport" ); }
+            uint64      findCodeDigest() const override { return CookCodeDigest::find( CookerID::ModelImport ); }
             /** @brief 결과 글이 `_shared/` · 머티리얼 에셋 경로를 적으므로 DDC 키에 에셋 경로를 넣는다. */
             bool         isImportedPathEmbedded() const override { return true; }
             void         collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override { ModelImporter::collectImportedFiles( importedPath, outListPath ); }
@@ -1392,9 +1398,9 @@ namespace sw::editor
                 if ( mode == WriteMode::CheckOnly )
                 {
                     // 결과가 있는지만 보면 옛 판 · 옛 원본으로 구운 클립도 지난다. 모델 스탬프와 같이 원본 · 판 · 결과 해시를 대조한다.
-                    string     digestText;
-                    const bool bFresh = stage.has_value() && FileUtil::readOptionalTextFile( digestFile, digestText ) == ReadResult::Read &&
-                                        digestText == ModelImporterInternal::makeRetargetDigestText( *stage, *outFile );
+                    string                 digestText;
+                    const optional<string> currentText = stage.has_value() ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
+                    const bool             bFresh      = currentText.has_value() && FileUtil::readOptionalTextFile( digestFile, digestText ) == ReadResult::Read && digestText == *currentText;
                     if ( bFresh == false )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
@@ -1403,11 +1409,12 @@ namespace sw::editor
                     }
                     continue;
                 }
-                AssetWriter writer;
-                const bool  bBaked = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
-                 { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
-                                                        AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
-                if ( bBaked == false || writer.writeText( digestFile, ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) ) != AssetWriteResult::Written )
+                AssetWriter            writer;
+                const bool             bBaked    = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
+                               { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
+                                                                      AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
+                const optional<string> bakedText = bBaked ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
+                if ( bakedText.has_value() == false || writer.writeText( digestFile, *bakedText ) != AssetWriteResult::Written )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' could not be baked with '%#'", entry._retargetSourceClip, entry._retargetProfile );

@@ -567,13 +567,22 @@ namespace sw::editor
             const DocumentAutosaveResult take       = pDocument->takeAutosaveCopies( batch._listEntry );
             if ( take == DocumentAutosaveResult::Deferred )
                 state._listDeferred.push_back( pPanel );
-            for ( size_t index = firstIndex; index < batch._listEntry.size(); ++index )
+            for ( size_t index = firstIndex; index < batch._listEntry.size(); )
             {
                 EditorDocumentAutosaveEntry& entry = batch._listEntry[index];
                 if ( pDocument->getDocumentAssetPath().empty() )
                     entry._panelID = panelEntry._id; // 연 에셋이 없는 상태 문서다 — 복원이 이 패널을 연다
-                entry._projectRoot       = ProcessRoots::get()._project.str();
-                entry._sourceContentHash = EditorAutosaveCommands::computeDocumentSourceHash( entry );
+                entry._projectRoot                = ProcessRoots::get()._project.str();
+                const expected<uint64> sourceHash = EditorAutosaveCommands::computeDocumentSourceHash( entry );
+                if ( sourceHash.has_value() == false )
+                {
+                    // 기준 해시가 없는 사본은 복구가 원본과 견줄 수 없다(씬 자동 저장도 이때 쓰지 않는다)
+                    SW_LOG_WARNING_ID( "EditorPanelRegistrySubsystem.AutosaveSourceUnreadable", "자동 저장: 원본 '%#' 을 읽지 못해 사본을 쓰지 않았습니다: %#", entry._documentPath, sourceHash.error() );
+                    batch._listEntry.erase( batch._listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+                    continue;
+                }
+                entry._sourceContentHash = *sourceHash;
+                ++index;
             }
         }
         // 끄는 중인 문서가 있으면 주기를 다시 재지 않는다 — 구간이 끝난 첫 프레임에 그 문서가 나온다(감사 E-1 "끌기 중이면 한 프레임 미루기")

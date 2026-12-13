@@ -63,10 +63,10 @@ namespace sw
         bool _bPackedSource{ false }; ///< 원본이 원본 도메인(`raw/`)이 아니라 콘텐츠 트리의 `_folder` 에 있고 원본 확장자 파일을 팩에 담는다 NOLINT(sw-bool-flag): 위 칸과 같다(집합체)
 
         /**
-         * @brief 팩 포함 원본 폴더(`_bPackedSource`) 안의 파일 이름 @p fileName 을 팩에서 빼면 true 입니다. 원본 확장자 파일과 그 산출물만 담고 나머지(장부 · 서술)는 뺀다.
-         * @details 원본 도메인 줄은 콘텐츠 트리에 원본이 없어 뺄 것이 없다(false).
+         * @brief 팩 포함 원본 폴더(`_bPackedSource`, `_folder` 구간 아래)의 파일 @p path 를 팩에서 빼면 true 입니다. 원본 확장자 파일과 그 산출물만 담고 나머지(장부 · 서술)는 뺀다.
+         * @details 원본 도메인 줄과 `_folder` 밖의 파일은 뺄 것이 없다(false). 폴더 판정은 `makePackedOutputID` 와 같은 함수(`isUnderFolder`)다.
          */
-        [[nodiscard]] bool isExcludedFromPack( string_view fileName ) const;
+        [[nodiscard]] bool isExcludedFromPack( string_view path ) const;
         /**
          * @brief 팩 포함 원본 @p sourceID(`game/x/voice/line.wav`)의 산출물 자리(`game/x/voice/line.visemes.xml`)입니다. 원본이 `<@p folder>/` 안(도메인 바로 아래도 된다)에 없거나
          *        @p sourceExtension 으로 끝나지 않거나 원본 도메인(`raw/`) 안이면 빈 글입니다.
@@ -74,6 +74,10 @@ namespace sw
          *          런타임은 개발 정책 파일을 읽지 않으므로 줄 대신 폴더와 확장자를 넘긴다.
          */
         [[nodiscard]] static string makePackedOutputID( string_view sourceID, string_view folder, string_view sourceExtension, string_view outputName );
+
+    private:
+        /** @brief @p path 의 폴더 구간에 @p folder 가 있으면 true 입니다(대소문자 무시, 구간 경계에서만 맞춰 `voices/` · `xvoice/` 는 아니다). 도메인 바로 아래 폴더도 된다. */
+        [[nodiscard]] static bool isUnderFolder( string_view path, string_view folder );
     };
 
     /** @brief 임포트 산출물 자리 하나가 가리킬 수 있는 원본 하나입니다(`AssetIdentityRules::collectImportedSources`). */

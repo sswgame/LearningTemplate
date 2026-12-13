@@ -1198,14 +1198,16 @@ namespace sw::editor
                                     AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found;
         if ( bHasGUIDHeader )
             return 0;
-        const uint64 primaryHash = AssetImportDigestUtil::computeFileHash( importedPath );
-        if ( primaryHash == 0 || hasAllOutputs( importedPath ) == false )
+        // 읽지 못한 결과는 없는 결과(0)다 — 다시 임포트가 그 자리를 새로 쓰고, 쓰지 못하면 그 실패를 알린다.
+        const expected<uint64> primaryHash = AssetImportDigestUtil::computeFileHash( importedPath );
+        const bool             bPrimary    = primaryHash.has_value() && *primaryHash != 0;
+        if ( bPrimary == false || hasAllOutputs( importedPath ) == false )
             return 0;
         vector<AbsolutePath> listFile;
         collectImportedFiles( importedPath, listFile );
         VectorUtil::sort( listFile );
         const string folder = importedPath.getParent().str();
-        Hasher       hasher{ primaryHash };
+        Hasher       hasher{ *primaryHash };
         bool         bMixed = false;
         for ( const AbsolutePath& file : listFile )
         {
@@ -1216,10 +1218,13 @@ namespace sw::editor
                 hasher.add( string_view( file.str() ).substr( folder.size() ), TextCase::Exact );
             else
                 hasher.add( PathText::getFileNamePart( file.str() ), TextCase::Exact );
-            hasher.add( AssetImportDigestUtil::computeFileHash( file ) );
+            const expected<uint64> fileHash = AssetImportDigestUtil::computeFileHash( file );
+            if ( fileHash.has_value() == false )
+                return 0; // 결과 한 벌의 어느 파일이든 읽지 못하면 결과가 없는 것으로 본다(위와 같다)
+            hasher.add( *fileHash );
             bMixed = true;
         }
-        return bMixed ? hasher.finish() : primaryHash; // 결과가 파일 하나면 바이트 해시 그대로라 그 종류의 스탬프가 이 식 때문에 어긋나지 않는다
+        return bMixed ? hasher.finish() : *primaryHash; // 결과가 파일 하나면 바이트 해시 그대로라 그 종류의 스탬프가 이 식 때문에 어긋나지 않는다
     }
 
     void IRawAssetImporter::collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const
@@ -1402,15 +1407,13 @@ namespace sw::editor
         return AssetPaths::joinContentPath( _contentRoot, _domainFolder.empty() ? string( AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ) : AssetIdentityRules::makeImportSourceID( _domainFolder ) );
     }
 
-    uint64 AssetImportDigestUtil::computeFileHash( const DiskPath& path )
+    expected<uint64> AssetImportDigestUtil::computeFileHash( const DiskPath& path )
     {
         FileStat   fileStat{};
         const bool bMissingOrEmpty = FileUtil::getFileStat( path, fileStat ) == false || fileStat._sizeBytes == 0;
         if ( bMissingOrEmpty )
-            return 0;
-        const expected<uint64> hash = ContentHash::computeFile( path );
-        // shortcut: 읽지 못한 파일도 장부에서 0(없음)이다 — 임포트가 그 원본을 다시 읽다 실패를 알린다. 장부 값을 `expected` 로 올리는 일은 임포터 갈래(L2)에서 한다.
-        return hash.has_value() ? *hash : 0;
+            return uint64{ 0 };
+        return ContentHash::computeFile( path );
     }
 
     void AssetImportDigestUtil::readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outListRecord )

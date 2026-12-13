@@ -79,7 +79,13 @@ namespace sw::editor
     uint64 AssetSourceLocator::computeHash( const DiskPath& sourcePath )
     {
         const optional<DiskPath> contentPath = AssetSourceLocatorInternal::resolveOrReport( sourcePath );
-        return contentPath.has_value() ? AssetImportDigestUtil::computeFileHash( *contentPath ) : 0;
+        if ( contentPath.has_value() == false )
+            return 0;
+        const expected<uint64> hash = AssetImportDigestUtil::computeFileHash( *contentPath );
+        if ( hash.has_value() )
+            return *hash;
+        SW_LOG_ERROR_ID( "AssetSourceLocator.SourceUnreadable", "원본 '%#' 의 해시를 구하지 못했습니다: %#", sourcePath.str(), hash.error() );
+        return 0;
     }
 
     void AssetSourceLocator::collectStoredSources( const AbsolutePath& folder, vector<AbsolutePath>& inoutListSourcePath )

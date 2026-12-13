@@ -75,7 +75,7 @@ namespace sw
                                            uint32& outFailedCount )
     {
         using Internal            = SceneNavigationCookerInternal;
-        const CookJobDesc    desc = CookJobDesc::make( "NavMesh", reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
+        const CookJobDesc    desc = CookJobDesc::make( CookerID::NavMesh, reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
         const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { Internal::kSceneSuffix } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string&      relativePath = source.getAssetID();

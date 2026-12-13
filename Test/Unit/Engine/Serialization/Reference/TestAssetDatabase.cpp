@@ -67,16 +67,21 @@ namespace
 
 /**
  * @brief [AssetDatabaseTest] 원본 도메인 줄은 콘텐츠 트리에 원본이 없어 뺄 것이 없고, 팩 포함 폴더는 원본 확장자 파일만 담는다(임포터 장부 · 손 파일은 뺀다)
+ * @details 폴더 판정은 `makePackedOutputID` 와 같은 함수다. 음성 대조: 폴더 밖 · 이름이 비슷한 폴더(`voices/`)의 파일을 빼거나, 폴더 대소문자를 가리면 단언이 진다.
  */
 SW_TEST_CASE( AssetDatabaseTest, PackedSourceFolderKeepsOnlySourceFiles )
 {
     const AssetImportedFolder models{ "models", { ".glb" }, { ".mesh" }, true };
-    SW_EXPECT_FALSE( models.isExcludedFromPack( "rock.glb" ) );
+    SW_EXPECT_FALSE( models.isExcludedFromPack( "models/rock.txt" ) );
     const AssetImportedFolder voice{ "voice", { ".wav", ".ogg" }, { ".visemes.xml" }, false, true };
-    SW_EXPECT_FALSE( voice.isExcludedFromPack( "line.wav" ) );
-    SW_EXPECT_FALSE( voice.isExcludedFromPack( "LINE.OGG" ) ); // 대소문자 무시(`isImportSource` 와 같다)
-    SW_EXPECT_TRUE( voice.isExcludedFromPack( "import.stamp" ) );
-    SW_EXPECT_FALSE( voice.isExcludedFromPack( "line.visemes.xml" ) ); // 산출물은 원본 곁이라 함께 담긴다
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "voice/line.wav" ) );
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "x/Voice/LINE.OGG" ) ); // 대소문자 무시(`isImportSource` 와 같다)
+    SW_EXPECT_TRUE( voice.isExcludedFromPack( "game/x/voice/import.stamp" ) );
+    SW_EXPECT_TRUE( voice.isExcludedFromPack( "VOICE/sub/notes.txt" ) );
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "voice/line.visemes.xml" ) ); // 산출물은 원본 곁이라 함께 담긴다
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "data/notes.txt" ) );         // 폴더 밖
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "voices/notes.txt" ) );       // 구간 경계에서만 맞춘다
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "voice" ) );                  // 폴더 이름과 같은 파일은 그 폴더 안이 아니다
 }
 
 SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )

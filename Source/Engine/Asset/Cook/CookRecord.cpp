@@ -32,6 +32,25 @@ namespace sw
                 return text.size() == CharUtil::kMaxHexDigitCount && CharUtil::tryParseHexFixed( text, outValue );
             }
 
+            /** @brief 찾지 못한 입력의 해시 칸입니다. 해시 칸과 폭이 같아 줄 모양이 하나다(`0000000000000000` 은 해시 0 이라 이 자리에 쓰지 않는다). */
+            static constexpr string_view kMissingHashText{ "----------------" };
+            static_assert( kMissingHashText.size() == CharUtil::kMaxHexDigitCount, "the missing mark keeps the hash column width" );
+
+            /** @brief 입력 줄의 해시 칸(16 자리 hex 또는 `kMissingHashText`)을 읽습니다. 형식이 아니면 false 입니다. */
+            [[nodiscard]] static bool parseInputHash( string_view text, optional<uint64>& outHash )
+            {
+                if ( text == kMissingHashText )
+                {
+                    outHash = nullopt;
+                    return true;
+                }
+                uint64 hash = 0;
+                if ( parseHex( text, hash ) == false )
+                    return false;
+                outHash = hash;
+                return true;
+            }
+
             /** @brief DDC 항목 머리 크기입니다: "SWDDC 1 <서술 길이 hex16> <본문 해시 hex16>\n" — 고정 폭이라 서술 앞까지 글자 수가 정해져 있다. */
             static constexpr size_t kEntryHeaderSize = DerivedDataCache::kEntryHeader.size() + 1 + CharUtil::kMaxHexDigitCount + 1 + CharUtil::kMaxHexDigitCount + 1;
 
@@ -215,7 +234,8 @@ namespace sw
         text.append( "\noutput " ).append( HexUtil::encodeUint64( _outputHash ) );
         for ( const CookInput& input : _listInput )
         {
-            text.append( "\n" ).append( getEnumName( input._kind ) ).append( " " ).append( HexUtil::encodeUint64( input._contentHash ) ).append( " " );
+            const string hashColumn = input._contentHash.has_value() ? HexUtil::encodeUint64( *input._contentHash ) : string( CookRecordInternal::kMissingHashText );
+            text.append( "\n" ).append( getEnumName( input._kind ) ).append( " " ).append( hashColumn ).append( " " );
             if ( input._kind == CookInputKind::Listing )
                 text.append( input._extension ).append( " " );
             text.append( input._source );
@@ -279,7 +299,7 @@ namespace sw
                 CookInput input;
                 input._kind   = *kind;
                 input._source = string( afterHash );
-                bParsed       = CookRecordInternal::parseHex( rest.substr( 0, 16 ), input._contentHash );
+                bParsed       = CookRecordInternal::parseInputHash( rest.substr( 0, 16 ), input._contentHash );
                 outRecord._listInput.push_back( std::move( input ) );
             }
             else if ( kind == CookInputKind::Listing && bHasFolder )
@@ -288,7 +308,7 @@ namespace sw
                 input._kind      = CookInputKind::Listing;
                 input._extension = string( afterHash.substr( 0, extensionEnd ) );
                 input._source    = string( afterHash.substr( extensionEnd + 1 ) );
-                bParsed          = CookRecordInternal::parseHex( rest.substr( 0, 16 ), input._contentHash );
+                bParsed          = CookRecordInternal::parseInputHash( rest.substr( 0, 16 ), input._contentHash );
                 outRecord._listInput.push_back( std::move( input ) );
             }
             if ( bParsed == false )
@@ -321,7 +341,7 @@ namespace sw
     {
         return VectorUtil::findIf( _listInput, [&]( const CookInput& input )
         {
-            const expected<uint64> current = input.computeCurrentHash();
+            const expected<optional<uint64>> current = input.computeCurrentHash();
             return current.has_value() == false || *current != input._contentHash; // 읽지 못한 입력은 바뀐 것이다 — 다시 굽는 길이 읽기 실패를 알린다
         } );
     }

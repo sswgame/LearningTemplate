@@ -139,11 +139,23 @@ namespace sw
         }
     }
 
-    bool AssetImportedFolder::isExcludedFromPack( string_view fileName ) const
+    bool AssetImportedFolder::isUnderFolder( string_view path, string_view folder )
     {
-        if ( _bPackedSource == false )
+        // 앞에 `/` 를 붙여 도메인 바로 아래 폴더도 같은 꼴(`/<폴더>/`)로 찾는다.
+        string wrapped{ "/" };
+        wrapped.append( StringUtil::toLower( PathText::normalizePath( path ).str().c_str() ) );
+        string marker{ "/" };
+        marker.append( StringUtil::toLower( string( folder ).c_str() ) );
+        marker.append( "/" );
+        return folder.empty() == false && wrapped.find( marker ) != string::npos;
+    }
+
+    bool AssetImportedFolder::isExcludedFromPack( string_view path ) const
+    {
+        if ( _bPackedSource == false || isUnderFolder( path, _folder ) == false )
             return false;
-        const auto endsWithAny = [fileName]( const vector<string>& listSuffix )
+        const string_view fileName    = PathText::getFileNamePart( path );
+        const auto        endsWithAny = [fileName]( const vector<string>& listSuffix )
         {
             return std::any_of( listSuffix.begin(), listSuffix.end(), [fileName]( const string& suffix )
             { return StringUtil::endsWith( fileName, suffix, TextCase::IgnoreCase ); } );
@@ -157,16 +169,8 @@ namespace sw
         const bool   bExtension = lowered.size() > sourceExtension.size() && StringUtil::endsWith( lowered, sourceExtension, TextCase::IgnoreCase );
         // 팩 포함 원본은 콘텐츠 트리에만 있다. 원본 도메인(`raw/` · `scratch/raw/`) 안의 같은 자리는 원본이 아니다.
         const bool bInSourceDomain = AssetIdentityRules::findImportSourceContentID( lowered ).empty() == false;
-        const bool bSourceShape    = bExtension && folder.empty() == false;
-        if ( bSourceShape == false || bInSourceDomain )
-            return {};
-        // 폴더는 경로 구간 경계에서만 맞춘다(`voices/` · `xvoice/` 는 아니다). 앞에 `/` 를 붙여 도메인 바로 아래 폴더도 같은 꼴로 찾는다.
-        string wrapped{ "/" };
-        wrapped.append( lowered );
-        string marker{ "/" };
-        marker.append( StringUtil::toLower( string( folder ).c_str() ) );
-        marker.append( "/" );
-        if ( wrapped.find( marker ) == string::npos )
+        const bool bPackedSource   = bExtension && isUnderFolder( lowered, folder );
+        if ( bPackedSource == false || bInSourceDomain )
             return {};
         string stemOutput{ string_view{ lowered }.substr( 0, lowered.size() - sourceExtension.size() ) };
         stemOutput.append( StringUtil::toLower( string( outputName ).c_str() ) );

@@ -38,11 +38,8 @@ namespace
     /** @brief 주 소스와 include 하나를 읽은 셰이더 컴파일의 의존 키입니다(`CookRecord::_key` 와 같은 계산 — `CookJob::computeKey`). */
     uint64 makeDependencyKey( string_view sourceText, string_view includeText )
     {
-        CookJobDesc jobDesc;
-        jobDesc._cookerName = "Shader";
-        jobDesc._codeDigest = 1;
-        jobDesc._target     = "dx12";
-        CookInput source;
+        const CookJobDesc jobDesc = CookJobDesc::makeShader( 1, "dx12", 0 );
+        CookInput         source;
         source._kind         = CookInputKind::Asset;
         source._source       = "engine/shaders/forward_lit.hlsl";
         source._contentHash  = ContentHash::computeBytes( reinterpret_cast<const uint8*>( sourceText.data() ), sourceText.size() );

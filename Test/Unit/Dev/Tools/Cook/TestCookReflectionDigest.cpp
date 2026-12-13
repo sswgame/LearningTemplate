@@ -177,13 +177,6 @@ SW_TEST_CASE( CookReflectionDigestTest, FormatVersionChangesTheCookKey )
     SW_EXPECT_TRUE( plain != CookReflectionDigest::foldFormats( schemaDigest + 1, arrFormat ) );
 
     const auto computeSceneKey = []( const uint64 settingsHash )
-    {
-        CookJobDesc desc;
-        desc._cookerName   = "Scene";
-        desc._codeDigest   = 1;
-        desc._target       = "Any";
-        desc._settingsHash = settingsHash;
-        return CookJob::computeKey( desc, {} );
-    };
+    { return CookJob::computeKey( CookJobDesc::make( CookerID::Scene, settingsHash ), {} ); };
     SW_EXPECT_TRUE( computeSceneKey( plain ) != computeSceneKey( raised ) );
 }

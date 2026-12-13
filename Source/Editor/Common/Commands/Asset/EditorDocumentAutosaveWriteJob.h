@@ -10,6 +10,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
@@ -48,10 +49,10 @@ namespace sw::editor
         /** @brief 문서 @p documentPath 의 사본을 지웁니다(정상 저장 · 다시 읽기 · 복원). 없으면 아무것도 하지 않는다. */
         static void remove( const AbsolutePath& sessionFolder, string_view documentPath );
         /**
-         * @brief 세션 폴더들의 문서 사본을 복구 후보로 모읍니다. @p projectRoot 가 아닌 프로젝트, @p computeSourceHash 가 사본 때와 다른 원본은 거절 이유를 단다.
-         * @param computeSourceHash 후보가 가리키는 원본의 내용 해시(없으면 0). 테스트는 고정 값을 준다.
+         * @brief 세션 폴더들의 문서 사본을 복구 후보로 모읍니다. @p projectRoot 가 아닌 프로젝트, @p computeSourceHash 가 사본 때와 다르거나 읽지 못한 원본은 거절 이유를 단다.
+         * @param computeSourceHash 후보가 가리키는 원본의 내용 해시(없으면 0, 읽지 못하면 오류). 테스트는 고정 값을 준다.
          */
-        static void scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, uint64 ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
+        static void scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
                           vector<EditorDocumentAutosaveEntry>& outListEntry );
         /** @brief 상태 문서가 저장할 파일 @p absolutePath 의 사본 id 입니다 — 프로젝트 아래면 프로젝트 기준 경로, 밖이면 그 경로 그대로입니다. */
         [[nodiscard]] static string makeFileID( string_view absolutePath );

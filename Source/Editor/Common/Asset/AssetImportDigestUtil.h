@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/pair.h"
@@ -341,8 +342,11 @@ namespace sw::editor
          */
         [[nodiscard]] static optional<SourceSite> findSourceSite( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath, string_view folderName );
 
-        /** @brief 파일 바이트 그대로 계산한 FNV-1a 64 해시입니다(`ContentHash::computeFile` — 크기 · 쓰기 시각이 그대로면 읽지 않는다). 파일이 없거나 비어 있으면 0 입니다. */
-        static uint64 computeFileHash( const DiskPath& path );
+        /**
+         * @brief 파일 바이트 그대로 계산한 FNV-1a 64 해시입니다(`ContentHash::computeFile` — 크기 · 쓰기 시각이 그대로면 읽지 않는다). 파일이 없거나 비어 있으면 0 입니다.
+         * @return 있는데 읽지 못하면(잠금 · 권한) 오류입니다. 0(없음)으로 접으면 없던 입력을 적은 장부와 같아져 어긋남을 놓친다. 부르는 쪽이 그 원본 · 결과를 "읽지 못함" 으로 다룬다.
+         */
+        [[nodiscard]] static expected<uint64> computeFileHash( const DiskPath& path );
         /**
          * @brief 워커가 원본 `.meta` 를 고쳐 씁니다 — 쓰기 직전에 다시 읽어 @p readText(고칠 글을 만든 바탕) 그대로일 때만 @p text 를 씁니다.
          * @details 에디터 스레드가 그 사이 쓴 서술(임포트 설정 · 이름 바꾸기)을 워커가 옛 바탕으로 덮어 그 편집이 사라지던 자리다. 에디터의 서술 쓰기도 기대 글 비교 쓰기다
