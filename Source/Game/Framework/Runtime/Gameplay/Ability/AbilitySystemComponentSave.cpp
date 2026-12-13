@@ -211,6 +211,17 @@ namespace sw
                                  ownerName.c_str(), saved._effectID.c_str(), saved._periodTimer, period, saved._remainingTime, saved._duration.toSecondsFloat32() );
                 return false;
             }
+            // 스택 수는 모디파이어 · 주기 실행에 곱해진다. 쌓지 않는 이펙트는 1, 쌓는 이펙트는 상한까지이고 대상에 하나뿐이다(다시 걸 때 앞의 것만 찾는다).
+            const bool  bAggregate   = pDef->_stackingPolicy == EffectStackingPolicy::AggregateByTarget;
+            const int32 maxStack     = bAggregate ? pDef->_stackLimit : 1;
+            const bool  bSecondStack = bAggregate && std::any_of( listDef.begin(), listDef.end(), [&pDef]( const shared_ptr<const AbilityEffectDef>& pSeen )
+             { return pSeen == pDef; } );
+            if ( saved._stackCount > maxStack || bSecondStack )
+            {
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectStackOutOfRange", "'%#' 의 어빌리티 상태: 이펙트 '%#' 의 스택 %# 가 상한 %# 를 넘거나 쌓는 이펙트가 둘 실렸다 - 거절한다", ownerName.c_str(), saved._effectID.c_str(),
+                                 saved._stackCount, maxStack );
+                return false;
+            }
             listDef.push_back( std::move( pDef ) );
         }
         for ( const SavedActiveAbility& saved : state._listActiveAbility )

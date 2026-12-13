@@ -375,3 +375,31 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsEffectTimersOutsideTheDefinition )
     rig._pTarget->setCatalog( &rig._catalog );
     SW_EXPECT_EQUAL( 0u, rig._pTarget->getActiveEffectCount() );
 }
+
+/** @brief [AbilitySystemTest] 결함: 세이브의 스택 수를 정의와 대조하지 않아 쌓지 않는 이펙트가 스택 3 으로 걸려 모디파이어가 세 배가 됐다 — 정의의 상한을 넘는 스택은 거절한다 */
+SW_TEST_CASE( AbilitySystemTest, SaveRejectsStackCountOverTheDefinition )
+{
+    Rig rig;
+    rig.addEffect( "GE_Poison", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 6.0f ), Duration::zero(), CombatAttributes::health(), -1.0f, TagID{} );
+    AbilityCatalog   stackingCatalog;
+    AbilityEffectDef def = *rig._catalog.findEffect( hashed_string( "GE_Poison" ) );
+    def._stackingPolicy  = EffectStackingPolicy::AggregateByTarget;
+    def._stackLimit      = 3;
+    (void)stackingCatalog.addEffect( def );
+    rig._pSource->setCatalog( &stackingCatalog );
+    ActiveEffectHandle handle;
+    for ( int32 apply = 0; apply < 3; ++apply )
+    {
+        handle = rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Poison" ) );
+    }
+    SW_REQUIRE_EQUAL( 3, rig._pSource->getActiveEffectStackCount( handle ) );
+    Archive written;
+    StateIO::writeObject( *rig._pSource, written );
+    rig._pSource->setCatalog( &rig._catalog );
+
+    // 받는 쪽 정의는 쌓지 않는다 — 스택 3 은 그 정의로 만들 수 없는 값이다.
+    Archive reading( written.getData(), written.getSize() );
+    SW_EXPECT_LOG( "AbilitySystemComponent.SavedEffectStackOutOfRange" );
+    SW_EXPECT_FALSE( StateIO::readInPlace( *rig._pTarget, reading ) );
+    SW_EXPECT_EQUAL( 0u, rig._pTarget->getActiveEffectCount() );
+}
