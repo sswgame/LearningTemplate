@@ -160,3 +160,23 @@ SW_TEST_CASE( HTTP1MessageHeadTest, ChunkSizeLineIsStrict )
         SW_EXPECT_TRUE_MSG( HTTP1MessageHead::parseChunkSize( bad, size ) == false, string( bad ).c_str() );
     }
 }
+
+/**
+ * @brief [HTTP1MessageHeadTest] 상태 코드는 숫자 세 자리 100 ~ 599 만 받는다(HTTP/2 `:status` 도 같은 함수)
+ * @details HTTP/2 가 `:status` 를 정수 읽기로 받을 때는 "0" 이 응답 없음(`HTTPResponseKind::TransportFailed`)으로, "-1" 이 거절로 읽혔다.
+ */
+SW_TEST_CASE( HTTP1MessageHeadTest, StatusCodeIsThreeDigitsInRange )
+{
+    int32 status = 0;
+    SW_REQUIRE_TRUE( HTTP1MessageHead::parseStatusCode( "204", status ) );
+    SW_EXPECT_EQUAL( 204, status );
+    SW_REQUIRE_TRUE( HTTP1MessageHead::parseStatusCode( "100", status ) );
+    SW_REQUIRE_TRUE( HTTP1MessageHead::parseStatusCode( "599", status ) );
+    SW_EXPECT_EQUAL( 599, status );
+    for ( const string_view bad : { string_view{ "" }, string_view{ "0" }, string_view{ "000" }, string_view{ "-1" }, string_view{ "-12" }, string_view{ "+20" },
+                                    string_view{ "20" }, string_view{ "2000" }, string_view{ "099" }, string_view{ "600" }, string_view{ "2x0" }, string_view{ " 200" } } )
+    {
+        SW_EXPECT_TRUE_MSG( HTTP1MessageHead::parseStatusCode( bad, status ) == false, string( bad ).c_str() );
+    }
+    SW_EXPECT_EQUAL( 599, status ); // 실패는 출력을 바꾸지 않는다
+}

@@ -72,6 +72,11 @@ namespace sw
         [[nodiscard]] static bool parse( string_view head, HTTPMessageKind kind, HTTP1MessageHead& out );
         /** @brief chunked 구간 머리 줄(CRLF 앞까지)의 크기를 읽습니다. 16 진 1 ~ 15 자리 뒤에는 끝이나 `;확장` 만 온다(공백 거절 — 밀반입 기법이 흔히 쓰는 자리). */
         [[nodiscard]] static bool parseChunkSize( string_view line, uint64& outSize );
+        /**
+         * @brief 상태 코드 글(`3DIGIT`, RFC 9110 15 절)을 읽습니다. 숫자 세 자리이고 100 ~ 599 일 때만 true 이며, 아니면 @p outStatus 는 그대로입니다.
+         * @details HTTP/2 `:status`(RFC 9113 8.3.2)도 이 함수로 읽는다. 0 은 `HTTPClientResponse` 에서 "응답 없음" 이라 받은 값이 그 자리에 들면 안 된다.
+         */
+        [[nodiscard]] static bool parseStatusCode( string_view text, int32& outStatus );
 
         /** @brief 이름이 같은(대소문자 무시) 첫 머리 줄입니다. 없으면 null 이다. */
         const HTTP1Field* findField( string_view name ) const;
