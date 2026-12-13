@@ -99,7 +99,7 @@ namespace sw
         if ( fromColumn == toColumn )
             return false;
         // 옆 열에서 거꾸로 이어진 선이 있으면 X 자로 엇갈린다.
-        const int32 neighborIndex = _listCell[static_cast<size_t>( floor * _columnCount + toColumn )];
+        const int32 neighborIndex = _listCell[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( toColumn )];
         if ( neighborIndex < 0 )
             return false;
         const int32 targetIndex = _listCell[MathUtil::multiplySize( floor + 1, _columnCount ) + static_cast<size_t>( fromColumn )];
@@ -149,7 +149,7 @@ namespace sw
         _columnCount = settings._columnCount;
         _current     = kStart;
         _listNode.clear();
-        _listCell.assign( static_cast<size_t>( _floorCount * _columnCount ), constant::invalid_index::kInt32 );
+        _listCell.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::invalid_index::kInt32 );
 
         // 길을 아래에서 위로 긋는다. 마지막 층 바로 아래까지 긋는다. 첫 두 길은 서로 다른 열에서 시작한다.
         const int32 lastFloor  = _floorCount - 1;
