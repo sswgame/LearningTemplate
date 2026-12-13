@@ -101,7 +101,7 @@ namespace sw
             {
                 const int32 count     = MathUtil::roundToInt<int32>( context._triggerValue );
                 const int32 previous  = context._pIntState[0];
-                const bool  bOccupied = count >= MathUtil::max( 1, static_cast<int32>( context.getNumber( 0 ) ) );
+                const bool  bOccupied = count >= MathUtil::max( 1, MathUtil::roundToIntSaturated<int32>( MathUtil::floor( context.getNumber( 0 ) ) ) ); // minCount 는 데이터 칸이다
                 context.setOutput( 0, bOccupied );
                 context.setOutput( 1, bOccupied == false );
                 context.setOutput( 2, count > previous );
@@ -637,7 +637,7 @@ namespace sw
     {
         if ( _stepTime <= 0.0f )
             return minSteps;
-        return MathUtil::max( minSteps, MathUtil::roundToInt<int32>( seconds / _stepTime ) );
+        return MathUtil::max( minSteps, MathUtil::roundToIntSaturated<int32>( seconds / _stepTime ) ); // 초는 데이터 칸이라 스텝 수가 int32 를 넘을 수 있다
     }
 
     void GimmickNodeContext::setOutput( uint32 port, bool bValue )
