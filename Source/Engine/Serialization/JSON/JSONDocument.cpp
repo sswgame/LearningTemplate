@@ -91,17 +91,38 @@ namespace sw
              */
             static JSONImpl parseStrict( string_view text, TextCase keyCase, sw::string& outProblem )
             {
+                constexpr ReadLimits kLimits = ReadLimits::forDocument();
+                outProblem.clear();
+                if ( kLimits.allowsByteCount( text.size() ) == false )
+                {
+                    // 파서가 값을 짓기 전에 거른다. 돌려주는 빈 값은 부르는 쪽이 문제 글을 보고 버린다.
+                    StringBuilder<constant::buffer::kMax128> message;
+                    message.appendFormat( "문서가 %# 바이트로 상한 %# 바이트를 넘는다", text.size(), ReadLimits::kMaxDocumentByteCount );
+                    outProblem = sw::string( message.view() );
+                    return JSONImpl{};
+                }
                 sw::vector<uint32>      listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
                 sw::vector<string_view> listKeyName;  // 끝난 객체의 키(대소문자만 다른 짝 찾기, 객체마다 다시 쓴다)
+                uint64                  valueCount         = 0;
                 const bool              bRejectCaseVariant = keyCase == TextCase::IgnoreCase;
-                outProblem.clear();
-                const JSONImpl::parser_callback_t callback = [&listKeyCount, &listKeyName, &outProblem, bRejectCaseVariant]( int depth, JSONImpl::parse_event_t event, JSONImpl& parsed ) -> bool
+                const auto              countValue         = [&valueCount, &outProblem, kLimits]()
+                {
+                    ++valueCount;
+                    if ( kLimits.allowsCounted( valueCount ) || outProblem.empty() == false )
+                        return;
+                    StringBuilder<constant::buffer::kMax128> message;
+                    message.appendFormat( "값이 상한 %# 개를 넘는다", ReadLimits::kMaxDocumentNodeCount );
+                    outProblem = sw::string( message.view() );
+                };
+                const JSONImpl::parser_callback_t callback = [&listKeyCount, &listKeyName, &outProblem, &countValue, bRejectCaseVariant]( int depth, JSONImpl::parse_event_t event,
+                                                                                                                                          JSONImpl& parsed ) -> bool
                 {
                     switch ( event )
                     {
                         case JSONImpl::parse_event_t::object_start:
                         case JSONImpl::parse_event_t::array_start:
                         {
+                            countValue();
                             // 값을 걷는 쪽(직렬화 · 상속 합치기)이 재귀라 끝없는 중첩은 C 스택을 넘긴다. 파서가 주는 깊이는 0 이상이다.
                             const bool bTooDeep = static_cast<uint32>( depth ) > ReadLimits::kMaxDocumentDepth;
                             if ( bTooDeep && outProblem.empty() )
@@ -112,6 +133,11 @@ namespace sw
                             }
                             if ( event == JSONImpl::parse_event_t::object_start )
                                 listKeyCount.push_back( 0 );
+                            break;
+                        }
+                        case JSONImpl::parse_event_t::value:
+                        {
+                            countValue(); // 객체 · 배열의 값 사건은 오지 않는다(시작 사건으로 센다)
                             break;
                         }
                         case JSONImpl::parse_event_t::key:

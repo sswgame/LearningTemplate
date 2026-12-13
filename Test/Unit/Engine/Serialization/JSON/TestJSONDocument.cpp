@@ -3,6 +3,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/JSONWriter.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
@@ -278,6 +279,36 @@ SW_TEST_CASE( JSONDocumentTest, StrictReadRejectsDuplicateKeysAndDeepNesting )
         SW_EXPECT_LOG( "JSON.ParseError" );
         SW_EXPECT_FALSE( document.parse( R"({"a":1,"a":2})", "dup.json" ) );
     }
+}
+
+/**
+ * @brief [JSONDocumentTest] 문서 입구는 상한 바이트 · 값 수까지 받고 하나라도 넘으면 거절한다(`parse` · `tryParse` 둘 다)
+ */
+SW_TEST_CASE( JSONDocumentTest, DocumentLimitsRefuseOversizedInput )
+{
+    const auto makeArray = []( uint64 valueCount ) // 배열 하나와 원소 `valueCount - 1` 개
+    {
+        sw::string text( "[" );
+        for ( uint64 index = 1; index < valueCount; ++index )
+        {
+            text.append( index == 1 ? "0" : ",0" );
+        }
+        text.append( "]" );
+        return text;
+    };
+    sw::JSONDocument document;
+    SW_EXPECT_TRUE( document.tryParse( makeArray( sw::ReadLimits::kMaxDocumentNodeCount ) ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( sw::ReadLimits::kMaxDocumentNodeCount - 1 ), document.getRoot().size() );
+    SW_EXPECT_FALSE( document.tryParse( makeArray( sw::ReadLimits::kMaxDocumentNodeCount + 1 ) ) );
+
+    sw::string padded( "[0]" );
+    padded.append( static_cast<size_t>( sw::ReadLimits::kMaxDocumentByteCount ) - padded.size(), ' ' );
+    SW_EXPECT_TRUE( document.tryParse( padded ) );
+    padded.push_back( ' ' );
+    SW_EXPECT_FALSE( document.tryParse( padded ) );
+    SW_EXPECT_LOG( "JSON.ParseError" );
+    SW_EXPECT_FALSE( document.parse( padded, "big.json" ) );
+    SW_EXPECT_TRUE( document.getLastError().find( "big.json" ) != sw::string::npos );
 }
 
 /**
