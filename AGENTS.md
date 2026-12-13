@@ -52,7 +52,7 @@
 - 배포 호스트가 개발 DLL 함수를 부르는 자리(`makeHostDevLayer`)는 `if constexpr ( build::kShipping == false )` 갈래에서만 부른다. 그 DLL 을 링크하지 않는 타깃은 내보내기 속성 없는 선언을 보고(`#if defined( SW_DEV_TOOLS_API )` … `#else`), 버려지는 갈래의 사용이라 정의가 없어도 링크된다.
 - 키트 헤더에서 `SW_GAME_API` 를 쓰지 않는다. 키트 TU 의 `SW_GAME_API` 는 가져오기라 클래스가 import 로 잡힌다.
 - 같은 종류의 다른 키트가 include 하는 키트 헤더는 제 매크로가 필요하다: 공유 매크로는 include 하는 키트의 TU 에서도 dllexport 로 풀린다.
-- 키트 TU 는 내보내기 매크로를 손으로 정의하지 않는다(키트마다 자기 몫 하나를 매니페스트 `_listTarget` 으로 CMake 가 고른다). 순수 인터페이스(순수 가상 · `= default` 만)에는 내보내기 매크로를 붙이지 않는다.
+- 키트 TU 는 내보내기 매크로를 손으로 정의하지 않는다(키트마다 자기 몫 하나를 매니페스트 `_listTarget` 으로 CMake 가 고른다). 순수 인터페이스(순수 가상 · `= default` 만)에는 내보내기 매크로를 붙이지 않는다(`cpp-style` 규칙 30 강제).
 
 ## 빌드
 
