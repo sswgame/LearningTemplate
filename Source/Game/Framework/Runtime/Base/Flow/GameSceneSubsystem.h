@@ -119,7 +119,7 @@ namespace sw
         bool hasPendingSceneLoad() const { return _listPendingSceneLoad.empty() == false; }
         /** @brief 타이틀 씬이 있는 게임이면 true 입니다 — 세션 명령(타이틀로)을 걸지 정한다. */
         bool hasTitleScene() const;
-        /** @brief @p scenePath 가 타이틀 씬이면 true 입니다. */
+        /** @brief @p scenePath 가 타이틀 씬이면 true 입니다. 에셋 id 로 견준다(`PathText::isSameAssetID`). */
         bool isTitleScene( const string& scenePath ) const;
         /**
          * @brief 세션 명령(UI 전역 명령 `StartGame` · `ReturnToTitle`)의 등록 구독 하나를 맡깁니다. 여러 번 맡길 수 있고 `unregisterSessionCommands` 가 모두 거둡니다.
