@@ -86,7 +86,9 @@ namespace sw
 
     bool MonsterCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
-        auto [monsterDef, bValid] = XMLFields::readProperties<MonsterDef>( node, context );
+        PropertyReadResult<MonsterDef> read       = XMLFields::readProperties<MonsterDef>( node, context );
+        MonsterDef&                    monsterDef = read._value; // 아래 람다가 잡으므로 구조적 바인딩이 아닌 참조다(바인딩 잡기는 C++20)
+        bool                           bValid     = read._bValid;
         // 하위 원소의 결과에 어느 몬스터인지 단다(하위 원소에는 id 가 없다). 문맥의 출처 이름(파일)은 그대로 두고 글 머리에 `<Monster id>` 를 붙여 옮긴다.
         StringBuilder<constant::buffer::kMax512> whereBuilder;
         whereBuilder.appendFormat( "<Monster id=\"%#\">", monsterDef._id.c_str() );

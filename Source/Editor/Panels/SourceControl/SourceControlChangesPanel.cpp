@@ -130,7 +130,6 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawContent()
     {
-        using Internal                              = SourceControlChangesPanelInternal;
         EditorSourceControlSubsystem& sourceControl = SourceControlChangesViewModel::getSourceControl();
         if ( _bRequested == SW_FALSE )
         {

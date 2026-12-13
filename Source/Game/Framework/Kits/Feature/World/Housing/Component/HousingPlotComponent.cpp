@@ -373,7 +373,7 @@ namespace sw
             _partViews.show( placement._placementID, PartLook{ placement._partID, placement._transform } );
         }
         _partViews.endCollect();
-        _partViews.flush( [this, &manager]( GameObjectHandle& inoutHandle )
+        _partViews.flush( [&manager]( GameObjectHandle& inoutHandle )
         { destroySpawned( manager, inoutHandle ); }, [this, &manager]( size_t placementID, const PartLook& look )
         { return spawnPart( manager, static_cast<uint32>( placementID ), look ); } );
         syncGhost( manager );

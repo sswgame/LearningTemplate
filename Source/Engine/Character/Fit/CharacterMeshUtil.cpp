@@ -498,7 +498,6 @@ namespace sw
 
     uint32 BodySurfaceTransfer::transfer( const BakeStageKey<BodySurfaceTransfer>& /*key*/, const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
     {
-        using Internal                  = CharacterMeshUtilInternal;
         const uint32 garmentVertexCount = inoutGarment.getVertexCount();
         if ( body.hasSkin() == false )
         {

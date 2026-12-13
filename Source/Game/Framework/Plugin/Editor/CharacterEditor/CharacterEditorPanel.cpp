@@ -723,7 +723,6 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawBodySectionRows( const BodyCustomizationViewState& state )
     {
-        using Internal             = CharacterEditorPanelInternal;
         BodyDataEditModel& visuals = _document.getVisualsModel();
         // 염색 구간 — 별칭 · 묶음 · 염색 여부와 해석이 건 염색 채널 수. 뷰포트에서 집으면 그 구간 줄을 고르고, 드라이브를 고르면 그 include · exclude 가 고르는 구간을 강조한다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "DyeSections" ) );

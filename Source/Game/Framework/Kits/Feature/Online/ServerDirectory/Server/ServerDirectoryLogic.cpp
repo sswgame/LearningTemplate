@@ -485,7 +485,6 @@ namespace sw
 
     void ServerDirectoryLogic::clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
-        using Internal = ServerDirectoryLogicInternal;
         if ( scope != MaintenanceWindow::kScopeAll && ServerRecord::isValidName( scope ) == false )
         {
             _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } );
@@ -543,7 +542,6 @@ namespace sw
 
     void ServerDirectoryLogic::removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )
     {
-        using Internal                      = ServerDirectoryLogicInternal;
         const string        announcementKey = ServiceKeyUtil::makeHex64( announcementID );
         ServiceAuditedWrite pendingJob;
         pendingJob._change.erase( ServerDirectoryLogic::getAnnouncementTable(), announcementKey );

@@ -273,7 +273,7 @@ namespace sw
         const utf8*      pPrefix = ( bRead && folder.empty() == false ) ? folder.c_str() : ".";
         // 잘린 경로는 다른 파일을 가리킨다. 빈 글로 두어 여는 쪽이 실패로 받게 한다.
         if ( formatInto( pOutPath, outSize, "%#/crash_%#.%#", pPrefix, Process::getSessionID(), ( pExtension != nullptr ) ? pExtension : "txt" ).isTruncated() )
-            pOutPath[0] = ' ';
+            pOutPath[0] = '\0';
     }
 
     void CrashHandler::writeContextFile( const utf8* pReason, const void* pFaultAddress, uint64 processID, uint64 threadID )

@@ -104,7 +104,6 @@ namespace sw::editor
 
     void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex )
     {
-        using Internal                       = ProjectSettingsTableViewInternal;
         const ProjectSettingsJSONNode& value = document.getNode( node );
         const EditorTreeNodeScope      tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
         EditorAutomationMarks::recordFormat( "projectsettings.table.%#", path );

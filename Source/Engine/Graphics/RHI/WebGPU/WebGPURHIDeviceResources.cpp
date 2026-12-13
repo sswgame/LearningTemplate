@@ -296,9 +296,9 @@ namespace sw
             entry.buffer.hasDynamicOffset = 1;
             ++dynamicCount;
         };
-        const uint32                    rootBinding = shaderslot::wgpu::kBShift + shaderslot::kRootConstantEmulationSlot;
-        WGPUBindGroupLayoutEntry* const pRoot       = VectorUtil::findIf( listLayoutEntry, [rootBinding]( const WGPUBindGroupLayoutEntry& entry )
-              { return entry.binding == rootBinding; } );
+        constexpr uint32                kRootBinding = shaderslot::wgpu::kBShift + shaderslot::kRootConstantEmulationSlot;
+        WGPUBindGroupLayoutEntry* const pRoot        = VectorUtil::findIf( listLayoutEntry, []( const WGPUBindGroupLayoutEntry& entry )
+               { return entry.binding == kRootBinding; } );
         if ( pRoot != nullptr )
             markDynamic( *pRoot );
         for ( WGPUBindGroupLayoutEntry& entry : listLayoutEntry )
