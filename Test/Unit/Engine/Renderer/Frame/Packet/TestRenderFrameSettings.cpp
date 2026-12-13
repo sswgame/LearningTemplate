@@ -49,24 +49,24 @@ SW_TEST_CASE( RenderFrameSettingsTest, ConsoleChangeReachesTheNextPacketOnly )
 }
 
 /**
- * @brief [RenderFrameSettingsTest] 사본은 렌더 쪽이 쓸 수 있는 범위로 잘라 뜬다 — 그림자 맵 한 변은 1 이상, RCAS 선명도는 0 이상
+ * @brief [RenderFrameSettingsTest] 렌더 쪽이 쓸 수 없는 값(그림자 맵 한 변 0, RCAS 선명도 음수)은 변수 정의가 거절해 사본에 닿지 않는다
  */
-SW_TEST_CASE( RenderFrameSettingsTest, CaptureClampsToUsableRanges )
+SW_TEST_CASE( RenderFrameSettingsTest, OutOfRangeValuesNeverReachTheCopy )
 {
     GlobalVariableManager& variables  = engine::getSubsystem<GlobalVariableManager>();
     GlobalVariableInfo*    pShadowMap = variables.findVariable( "gv_shadowMapResolution" );
     GlobalVariableInfo*    pSharpness = variables.findVariable( "gv_upscalerSharpness" );
     SW_REQUIRE_NOT_NULL( pShadowMap );
     SW_REQUIRE_NOT_NULL( pSharpness );
-    // 케이스가 어떻게 끝나도 두 값을 앞 값으로 되돌린다.
+    const RenderFrameSettings before = RenderFrameSettings::capture();
     const test::ScopedGlobalVariableValue shadowMapValue{ *pShadowMap, "0" };
     const test::ScopedGlobalVariableValue sharpnessValue{ *pSharpness, "-1" };
-    SW_REQUIRE_TRUE( shadowMapValue.isApplied() );
-    SW_REQUIRE_TRUE( sharpnessValue.isApplied() );
+    SW_EXPECT_FALSE( shadowMapValue.isApplied() );
+    SW_EXPECT_FALSE( sharpnessValue.isApplied() );
 
     const RenderFrameSettings settings = RenderFrameSettings::capture();
-    SW_EXPECT_EQUAL( 1u, settings._shadowMapResolution );
-    SW_EXPECT_NEAR( 0.0f, settings._upscalerSharpness, 1.0e-6f );
+    SW_EXPECT_EQUAL( before._shadowMapResolution, settings._shadowMapResolution );
+    SW_EXPECT_NEAR( before._upscalerSharpness, settings._upscalerSharpness, 1.0e-6f );
 }
 
 /**

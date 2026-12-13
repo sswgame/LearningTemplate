@@ -126,7 +126,7 @@ function parseSourceText(relativePath, text, profile) {
         }
         const typeName = CppTextUtil.normalizeTypeName(call.listArgument[index.type]);
         const defaultLiteral = CppTextUtil.parseLiteral(call.listArgument[index.defaultValue]);
-        const descriptionText = index.description < call.listArgument.length ? call.listArgument.slice(index.description).join(', ') : '';
+        const descriptionText = index.description < call.listArgument.length ? call.listArgument[index.description] : '';
         const description = CppTextUtil.parseStringLiteralSequence(descriptionText);
         const macro = globalProfile.listMacro.find((item) => item.name === call.macroName);
         result.listGlobalVariable.push({

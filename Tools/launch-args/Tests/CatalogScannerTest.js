@@ -91,7 +91,7 @@ test('the SW profile on this repository: every macro call under Source is in the
 
     // 매크로 호출 수를 스캐너와 다른 방법(줄 단위 정규식)으로 센다 — 여러 줄 호출도 첫 줄은 한 줄이다.
     let expectedCount = 0;
-    const callRe = /^\s*SW_(?:TEST_)?GLOBAL_VARIABLE\s*\(\s*[A-Za-z_]/;
+    const callRe = /^\s*SW_(?:TEST_)?GLOBAL_VARIABLE(?:_RANGE)?\s*\(\s*[A-Za-z_]/;
     const listPending = [path.join(kRepositoryRoot, 'Source')];
     while (listPending.length > 0) {
         const directoryPath = listPending.pop();
@@ -111,6 +111,8 @@ test('the SW profile on this repository: every macro call under Source is in the
     }
     assert.equal(catalog.listGlobalVariable.length, expectedCount);
 
+    // `_RANGE` 매크로는 설명 뒤에 최솟값 · 최댓값이 더 온다. 설명 칸 하나만 읽어야 따옴표 글이 그대로 남지 않는다.
+    assert.deepEqual(catalog.listGlobalVariable.filter((variable) => variable.description.startsWith('"')).map((variable) => variable.name), []);
     const findVariable = (name) => catalog.listGlobalVariable.find((variable) => variable.name === name);
     assert.equal(findVariable('gv_stressTestMeshes').valueKind, ValueKind.Integer);
     const viewMode = findVariable('gv_viewMode');
