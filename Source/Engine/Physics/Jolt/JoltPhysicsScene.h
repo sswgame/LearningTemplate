@@ -295,7 +295,6 @@ namespace sw
     };
 
     class JoltJobManager;
-    class ByteReader;
 
     /** @class JoltPhysicsScene @brief Jolt 로 도는 3D 물리 씬입니다. 파일 머리말 참고. */
     class JoltPhysicsScene final : public IPhysicsScene3D
@@ -550,15 +549,15 @@ namespace sw
         };
         /** @brief 캐릭터를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
         void collectSimulationCharacters( vector<SimulationCharacter>& outListCharacter ) const;
-        /** @brief 상태 바이트의 캐릭터 한 칸입니다(사용자 값은 지금 id 로 옮긴 값). `_bytes` 는 상태 바이트 안을 가리킨다. */
+        /** @brief 상태 바이트의 캐릭터 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`readSimulationCharacters`). */
         struct SavedSimulationCharacter
         {
-            uint64            _userData{ 0 };
-            uint32            _ordinal{ 0 };
-            float3            _velocity{};
-            float3            _carriedVelocity{};
-            float32           _groundYawRate{ 0.0f };
-            span<const uint8> _bytes{};
+            uint64        _userData{ 0 };
+            uint32        _ordinal{ 0 };
+            float3        _velocity{};
+            float3        _carriedVelocity{};
+            float32       _groundYawRate{ 0.0f };
+            vector<uint8> _bytes{}; ///< Jolt `CharacterVirtual::SaveState`
         };
         /**
          * @brief 상태를 싣는 소프트 바디(천) 하나입니다(바디와 같은 (사용자 값, 차례) 열쇠).
@@ -572,37 +571,55 @@ namespace sw
         };
         /** @brief 소프트 바디를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
         void collectSimulationSoftBodies( vector<SimulationSoftBody>& outListSoftBody ) const;
-        /** @brief 상태 바이트의 소프트 바디 한 칸입니다(사용자 값은 지금 id 로 옮긴 값). `_bytes` 는 상태 바이트 안을 가리킨다. */
+        /** @brief 상태 바이트의 소프트 바디 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`readSimulationSoftBodies`). */
         struct SavedSimulationSoftBody
         {
-            uint64            _userData{ 0 };
-            uint32            _ordinal{ 0 };
-            bool              _bActive{ false }; ///< 깨어 있었다. `Body::SaveState` 는 깨어 있음을 싣지 않는다(바디 관리자의 활성 목록이 든다)
-            span<const uint8> _bytes{};
+            uint64        _userData{ 0 };
+            uint32        _ordinal{ 0 };
+            bool          _bActive{ false }; ///< 깨어 있었다. `Body::SaveState` 는 깨어 있음을 싣지 않는다(바디 관리자의 활성 목록이 든다)
+            vector<uint8> _bytes{};          ///< Jolt `Body::SaveState`
         };
+        /** @brief 상태 바이트의 바디 짝 표 한 칸입니다. */
+        struct SavedSimulationBody
+        {
+            uint64      _userData{ 0 };
+            uint32      _ordinal{ 0 };
+            uint32      _savedIndex{ 0 }; ///< 짝 표에 쓴 자리(접촉 쌍 · 구속이 이 자리로 바디를 적는다). 바이트에 싣지 않고 되돌릴 때 매긴다
+            JPH::BodyID _bodyID{};
+        };
+        /** @brief 상태 바이트의 구속 한 칸입니다(`SimulationConstraint` 의 열쇠와 Jolt 바이트). */
+        struct SavedSimulationConstraint
+        {
+            uint32        _bodyIndexA{ 0 };
+            uint32        _bodyIndexB{ 0 };
+            uint32        _ordinal{ 0 };
+            uint32        _solveOrder{ 0 }; ///< `computeConstraintSolveOrder`
+            vector<uint8> _bytes{};         ///< Jolt `Constraint::SaveState`
+        };
+        /** @brief 시뮬레이션 상태 바이트의 값 형식입니다. 칸 배치(`serializeState`)는 Jolt 형식을 쓰는 `.cpp` 에 둔다. */
+        struct SavedSimulationState;
         /**
-         * @brief 소프트 바디 칸을 읽어 사용자 값을 @p mapUserData 로 옮기고 @p listSoftBody 에서 짝을 찾아 칸마다 산 자리를 @p outListLiveIndex 에 냅니다.
-         *        짝 없는 칸이 있거나 모자라면 오류를 남기고 false 입니다. 짝 없는 산 소프트 바디(뜬 뒤에 선 것)는 그대로 둡니다.
+         * @brief 소프트 바디 칸 @p inoutListSaved 의 사용자 값을 @p mapUserData 로 옮겨 다시 정렬하고, @p listSoftBody 에서 짝을 찾아 칸마다 산 자리를 @p outListLiveIndex 에 냅니다.
+         *        짝 없는 칸이 있거나 칸이 산 수보다 많으면 오류를 남기고 false 입니다. 짝 없는 산 소프트 바디(뜬 뒤에 선 것)는 그대로 둡니다.
          */
-        static bool readSimulationSoftBodies( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody,
-                                              vector<SavedSimulationSoftBody>& outListSaved, vector<uint32>& outListLiveIndex );
+        static bool readSimulationSoftBodies( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody, vector<SavedSimulationSoftBody>& inoutListSaved,
+                                              vector<uint32>& outListLiveIndex );
         /**
          * @brief @p listConstraint 의 구속마다 시스템 안 차례를 0 부터 빈틈 없이 접은 풀이 차례입니다(자리는 @p listConstraint 와 같다).
          * @details Jolt 는 섬 안의 구속을 시스템 안 차례로 푼다(`ConstraintManager::sSortConstraints`). 되돌리기가 이 차례로 구속을 다시 넣어야 첫 스텝이 같다.
          */
         vector<uint32> computeConstraintSolveOrder( const vector<SimulationConstraint>& listConstraint ) const;
         /**
-         * @brief 구속 칸을 읽어 @p listConstraint 와 자리마다 견주고, 구속마다 Jolt 바이트를 @p outListBytes 에, 뜰 때의 풀이 차례를 @p outListSolveOrder 에 냅니다.
-         *        수 · 열쇠가 다르거나, 풀이 차례가 범위 밖이거나 겹치거나, 모자라면 오류를 남기고 false 입니다.
+         * @brief 구속 칸 @p listSaved 를 @p listConstraint 와 자리마다 견줍니다(같은 열쇠 순). 칸의 Jolt 바이트 · 풀이 차례는 되돌리기가 그대로 쓴다.
+         *        수 · 열쇠가 다르거나, 풀이 차례가 범위 밖이거나 겹치면 오류를 남기고 false 입니다.
          */
-        static bool readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes,
-                                               vector<uint32>& outListSolveOrder );
+        static bool readSimulationConstraints( const vector<SavedSimulationConstraint>& listSaved, const vector<SimulationConstraint>& listConstraint );
         /**
-         * @brief 캐릭터 칸을 읽어 사용자 값을 @p mapUserData 로 옮기고 @p listCharacter 에서 짝을 찾아 칸마다 산 자리를 @p outListLiveIndex 에 냅니다.
-         *        짝 없는 칸이 있거나 모자라면 오류를 남기고 false 입니다. 짝 없는 산 캐릭터(뜬 뒤에 선 것)는 그대로 둡니다.
+         * @brief 캐릭터 칸 @p inoutListSaved 의 사용자 값을 @p mapUserData 로 옮겨 다시 정렬하고, @p listCharacter 에서 짝을 찾아 칸마다 산 자리를 @p outListLiveIndex 에 냅니다.
+         *        짝 없는 칸이 있거나 칸이 산 수보다 많으면 오류를 남기고 false 입니다. 짝 없는 산 캐릭터(뜬 뒤에 선 것)는 그대로 둡니다.
          */
-        static bool readSimulationCharacters( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter,
-                                              vector<SavedSimulationCharacter>& outListSaved, vector<uint32>& outListLiveIndex );
+        static bool readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter, vector<SavedSimulationCharacter>& inoutListSaved,
+                                              vector<uint32>& outListLiveIndex );
         /** @brief 바디 @p body 에 관절이 걸려 있는지입니다(다시 지으면 구속이 옛 바디를 가리킨다). */
         bool hasJoint( PhysicsBodyHandle body ) const;
         /**

@@ -193,6 +193,16 @@ namespace sw
         _pArchive         = _pUpgradedArchive.get();
     }
 
+    void StateIO::remainingBytes( vector<uint8>& inoutBytes )
+    {
+        if ( isReading() )
+        {
+            readRemainingBytes( *_pArchive, inoutBytes );
+            return;
+        }
+        _pArchive->writeBytes( inoutBytes.data(), inoutBytes.size() );
+    }
+
     void StateIO::readRemainingBytes( Archive& archive, vector<uint8>& outBytes )
     {
         const uint64 remaining = archive.getRemainingBytes();
