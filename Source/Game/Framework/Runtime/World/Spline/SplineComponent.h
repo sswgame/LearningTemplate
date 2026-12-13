@@ -42,7 +42,7 @@ namespace sw
         void onPostLoad() override;
         /** @brief 읽은 굳힌 점으로 월드 곡선을 다시 세운다. 조절점 수와 맞지 않거나 읽기를 거절했으면 지금 변환으로 굳힌다. */
         void onStateApplied( bool bRestored ) override;
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 받은 상태는 시작이 지금 변환으로 굳힌 뒤에 연다. 언리얼 BeginPlay 뒤 리플레이 스트림 적용, 유니티 `OnAfterDeserialize` 자리다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         void onPropertyChanged( hashed_string propertyName ) override;

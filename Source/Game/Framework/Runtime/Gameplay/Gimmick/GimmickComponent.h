@@ -91,7 +91,7 @@ namespace sw
         void onPostLoad() override;
         void onBeginPlay() override;
         void onEndPlay() override;
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 받은 상태는 `onBeginPlay` 가 노드를 연결하기 전에 연다. 연 결과로 시작의 작동기 적용을 새 판에서만 한다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 받은 회로 상태를 회로에 입힙니다(`applySavedState`). 시작에서 연 것이면 노드 연결 전이라 작동기는 돌지 않는다(`onPostLoad` 와 같은 길). */
