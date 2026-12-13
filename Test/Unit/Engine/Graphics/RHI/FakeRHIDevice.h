@@ -418,7 +418,7 @@ namespace sw::test
         }
         using IRHIDevice::recordBufferKind; // 입구를 거치지 않고 지은 핸들(테스트의 고정 번호)에 종류를 적는다
 
-        /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 패스 상수 링 · 컴퓨트 상수 버퍼가 선다). 백엔드 구현 판을 테스트가 직접 부르게 공개다. */
+        /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 엔진 상수 링 · 컴퓨트 상수 버퍼가 선다). 백엔드 구현 판을 테스트가 직접 부르게 공개다. */
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
             switch ( desc._kind )

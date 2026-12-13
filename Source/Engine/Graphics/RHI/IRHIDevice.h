@@ -108,7 +108,7 @@ namespace sw
         friend class ConstantBufferPagePool;
         friend class IRHICommandContext; // 기록 중 구간 쓰기(`updateConstantBufferSlice`) — 구간 수명은 링이 든다
         friend class MeshRenderData;
-        friend class PassConstantRing;
+        friend class EngineConstantRing;
         friend class Texture2D;
         friend class TransientAttachmentPool;
         friend struct RHIConstantBuffer;
@@ -907,7 +907,7 @@ namespace sw
          * @brief registerBindlessTexture 가 발급한 텍스처 SRV 인덱스를 해제합니다.
          * @details 버퍼 인덱스를 여기에 넘기거나 텍스처 인덱스를 unregisterBindlessResource 에 넘기면
          *          안 된다. 후자는 실제로 사고가 난 적이 있다. 트랜지언트 텍스처 SRV 0, 1, 2 가 버퍼
-         *          프리리스트로 들어가 살아 있는 패스 상수 버퍼 슬롯 0, 1, 2 를 빈 것으로 만들었고, 다음에
+         *          프리리스트로 들어가 살아 있는 엔진 상수 버퍼 슬롯 0, 1, 2 를 빈 것으로 만들었고, 다음에
          *          등록된 인스턴스 구조 버퍼가 슬롯 2 를 차지해 Vulkan set 0 에 STORAGE 세트가 바인딩되었다.
          *          텍스처 해제는 등록을 스스로 정리하므로 파괴 직전이라면 이 호출은 생략해도 된다.
          */
@@ -1281,7 +1281,7 @@ namespace sw
          *       빌드되므로 전역 변수를 export 하지 않는다. 정책은 Engine, 메커니즘은 디바이스가 맡는다.
          */
         void setParallelRecording( bool bEnable ) { _bParallelRecording.store( bEnable, std::memory_order_relaxed ); }
-        /** @brief 지금 병렬 기록 구간인지입니다. 이 구간에서는 버퍼 생성 · bindless 등록이 멈춤 오류다(`setParallelRecording`). 기록 중에 늘어나는 풀(`PassConstantRing`)이 늘려도 되는지 가른다. */
+        /** @brief 지금 병렬 기록 구간인지입니다. 이 구간에서는 버퍼 생성 · bindless 등록이 멈춤 오류다(`setParallelRecording`). 기록 중에 늘어나는 풀(`EngineConstantRing`)이 늘려도 되는지 가른다. */
         bool isParallelRecording() const { return _bParallelRecording.load( std::memory_order_relaxed ); }
 
         /**

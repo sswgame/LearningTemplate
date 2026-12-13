@@ -155,14 +155,14 @@ namespace sw
 
     void FrameRecorder::applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const
     {
-        // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewPassConstants) — 이 패스의 해상도 공간 비트만 바꾼다. 셰이더의 픽셀 거리(PassTexture::getPassRectSize)가 이 비트로 공간을 고른다.
+        // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewEngineConstants) — 이 패스의 해상도 공간 비트만 바꾼다. 셰이더의 픽셀 거리(PassTexture::getPassRectSize)가 이 비트로 공간을 고른다.
         uint32       flags     = 0u;
         uint32       valueSize = 0u;
-        const uint8* pFlags    = context._passValues.find( passConstantNames().get( PassConstant::Flags ), valueSize );
+        const uint8* pFlags    = context._passValues.find( engineConstantNames().get( EngineConstant::Flags ), valueSize );
         if ( pFlags != nullptr && valueSize >= sizeof( flags ) )
             Memory::copy( &flags, pFlags, sizeof( flags ) );
         flags = space == RenderResolutionSpace::Output ? ( flags | shaderslot::kPassFlagOutputSpace ) : ( flags & ~shaderslot::kPassFlagOutputSpace );
-        context._passValues.setUint( passConstantNames().get( PassConstant::Flags ), flags );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::Flags ), flags );
     }
 
     void FrameRecorder::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
@@ -271,7 +271,7 @@ namespace sw
         if ( canMergeShadowTiles( pso, listTile ) )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::ShadowTiles, _state._shadowTileViews );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwShadowTileCount ), static_cast<uint32>( _state._listShadowTileView.size() ) );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwShadowTileCount ), static_cast<uint32>( _state._listShadowTileView.size() ) );
             // 가시 목록은 모든 슬롯이 나눠 쓰는 하나다 — 첫 타일의 슬롯으로 건다(`registerInstanceBuffer`). 타일마다의 인자 구간은 묶음이 고른다(`drawBatchGroup`).
             context._cullViewIndex = listTile[0]._cullSlot;
             drawGPUBatches( context, pso, bTransparentBatch, nullptr, listTile );
@@ -372,7 +372,7 @@ namespace sw
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
         const optional<float4> texel = computeRoleTexel( canonicalName, attachment._width, attachment._height );
         if ( texel.has_value() )
-            context._passValues.setFloat4( passConstantNames().get( PassConstant::SourceTexel ), *texel );
+            context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SourceTexel ), *texel );
     }
 
     optional<float4> FrameRecorder::computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height )
@@ -390,7 +390,7 @@ namespace sw
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return;
 
-        // 주의: 여기서 updatePassConstants 를 부르지 않는다. 이 함수는 드로우 루프 안에서 불리므로 그러면
+        // 주의: 여기서 updateEngineConstants 를 부르지 않는다. 이 함수는 드로우 루프 안에서 불리므로 그러면
         // 드로우마다 라이트와 뷰 행렬을 다시 만들고(정규화, 외적, 4x4 곱 두 번) 카메라를 다시 찾고
         // hashed_string 을 여덟 개씩 intern 한다. 그 값들은 모두 프레임 상수라 execute/executePacket
         // 이 프레임 시드(_state._frameContext)에 한 번만 채우면 되고, 패스 컨텍스트는 그 시드를 복사해 간다.
@@ -539,14 +539,14 @@ namespace sw
         // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭).
         context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Instances,
                                                   _state._gpuScene.getInstanceBuffer(), _state._gpuScene.getInstanceSRV() );
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwInstanceCount ), _state._gpuScene.getInstanceSlotCount() ); // 칸 순 버퍼 — 인스턴스 번호는 칸이다
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwInstanceCount ), _state._gpuScene.getInstanceSlotCount() ); // 칸 순 버퍼 — 인스턴스 번호는 칸이다
 
         // 배치 표. 패스당 한 번 건다. 배치마다 다른 값(인스턴스 시작 · 모프 풀 시작 · 정점 풀 시작)이 모두 여기 있어
         // 드로우는 배치 번호만 실어 나른다. 그래서 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 있다.
         if ( _state._gpuScene.getBatchInfoBuffer() != nullptr && _state._gpuScene.getBatchInfoSRV() != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Batches, _state._gpuScene.getBatchInfoBuffer(), _state._gpuScene.getBatchInfoSRV() );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwBatchCount ), _state._gpuScene.getIndirectCommandCount() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwBatchCount ), _state._gpuScene.getIndirectCommandCount() );
         }
 
         // 모프 결과 풀. 패스당 한 번 건다. 배치는 시작 오프셋을 배치 표에 싣는다(드로우 사이에
@@ -556,7 +556,7 @@ namespace sw
         if ( morphBuffer._buffer != nullptr && morphBuffer._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::MorphVertices, morphBuffer._buffer, morphBuffer._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwMorphVertexCount ), _state._deform._meshMorphPool.getResultVertexCapacity() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMorphVertexCount ), _state._deform._meshMorphPool.getResultVertexCapacity() );
         }
         // 스킨 칸 표는 패스당 한 번 건다. 스키닝을 디스패치할 수 없으면 걸지 않고, 칸이 있는 인스턴스는 그리지 않는다(레스트 포즈로 대신 그리지 않는다, 풀이 오류를 남겼다).
         // 진단(SkipDispatch)이면 스킨 결과가 없어 걸지 않는다 — 칸 있는 인스턴스는 그 진단에서 그려지지 않는다.
@@ -566,10 +566,10 @@ namespace sw
         if ( bSkinResultOffsets )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::SkinResultOffsets, skinResultOffsetBuffer._buffer, skinResultOffsetBuffer._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwSkinResultOffsetCount ), _state._deform._meshMorphPool.getSkinResultOffsetCount() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinResultOffsetCount ), _state._deform._meshMorphPool.getSkinResultOffsetCount() );
             // 스킨 결과는 두 벌이다. 이번 벌의 이동과 지난 프레임 결과가 든 벌의 이동(없으면 무효, 셰이더가 이번 위치를 지난 위치로 쓴다).
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwSkinResultShift ), _state._deform._meshMorphPool.getSkinCurrentShift() );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwSkinPreviousShift ), _state._deform._meshMorphPool.getSkinPreviousShift() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinResultShift ), _state._deform._meshMorphPool.getSkinCurrentShift() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinPreviousShift ), _state._deform._meshMorphPool.getSkinPreviousShift() );
         }
 
         // 지난 월드 행렬 — 패스당 한 번. 화면 속도를 쓰는 패스의 정점 셰이더만 읽는다. 안 걸리면 셰이더가 이번 행렬을 쓴다(속도는 카메라 움직임뿐).
@@ -577,7 +577,7 @@ namespace sw
         if ( previousWorldBuffer._buffer != nullptr && previousWorldBuffer._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::PreviousInstanceWorlds, previousWorldBuffer._buffer, previousWorldBuffer._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwPreviousInstanceWorldCount ), _state._gpuScene.getPreviousInstanceWorldCount() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwPreviousInstanceWorldCount ), _state._gpuScene.getPreviousInstanceWorldCount() );
         }
 
         // 정점 애니메이션(VAT) 표 — 패스당 한 번. 시계는 게임 스레드의 군중 시계(스냅샷)라 인스턴스 시각 오프셋과 더하면 CPU 의 클립 시각이다.
@@ -585,11 +585,11 @@ namespace sw
         if ( vertexAnimationBuffer._buffer != nullptr && vertexAnimationBuffer._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VertexAnimation, vertexAnimationBuffer._buffer, vertexAnimationBuffer._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwVertexAnimationCount ), _state._deform._vertexAnimationPool.getWordCount() );
-            context._passValues.setFloat( passConstantNames().get( PassConstant::SwVertexAnimationTime ), _state._gpuScene.getVertexAnimationTime() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVertexAnimationCount ), _state._deform._vertexAnimationPool.getWordCount() );
+            context._passValues.setFloat( engineConstantNames().get( EngineConstant::SwVertexAnimationTime ), _state._gpuScene.getVertexAnimationTime() );
         }
         // 머티리얼 애니메이션 시계(툰 UV 애니메이션) — VAT 와 같은 장면 애니메이션 시계지만 VAT 표와 무관하게 늘 건다.
-        context._passValues.setFloat( passConstantNames().get( PassConstant::SwMaterialTime ), _state._gpuScene.getVertexAnimationTime() );
+        context._passValues.setFloat( engineConstantNames().get( EngineConstant::SwMaterialTime ), _state._gpuScene.getVertexAnimationTime() );
 
         // 컬링이 실제로 목록을 만들었을 때만 건다. 안 걸리면 셰이더가 g_SwVisibleInstanceIDsIndex 로 알아채고
         // 배치 시작 + 서수를 쓴다(컬링 없음 경로). 반대로 목록만 걸고 컬링을 안 돌리면 **비어 있는
@@ -601,8 +601,8 @@ namespace sw
         if ( bVisibleInstanceListReady )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VisibleInstanceIDs, cullVisible._buffer, cullVisible._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwVisibleSlotCount ), _state._gpuScene.getCullLayout().getVisibleCount() );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwVisiblePerSlot ), _state._gpuScene.getCullLayout()._visiblePerSlot );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCullLayout().getVisibleCount() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVisiblePerSlot ), _state._gpuScene.getCullLayout()._visiblePerSlot );
             return;
         }
         // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록(패스 · 레이어로 거르는 슬롯이 있으면 슬롯별 목록)을 같은 자리에 건다.
@@ -611,13 +611,13 @@ namespace sw
         if ( cpuFilteredList._buffer != nullptr && cpuFilteredList._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VisibleInstanceIDs, cpuFilteredList._buffer, cpuFilteredList._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwVisibleSlotCount ), _state._gpuScene.getCPUFilteredInstanceListCount() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCPUFilteredInstanceListCount() );
         }
     }
 
     void FrameRecorder::registerPostProcessTextures( FramePassContext& context )
     {
-        // 뷰의 후처리 텍스처는 셋업이 이번 프레임에 읽힌 것만 골라 두었다(`applyViewPassConstants`). 걸린 것이 없으면 셰이더는 그 효과를 끈 상수를 받았다.
+        // 뷰의 후처리 텍스처는 셋업이 이번 프레임에 읽힌 것만 골라 두었다(`applyViewEngineConstants`). 걸린 것이 없으면 셰이더는 그 효과를 끈 상수를 받았다.
         const FrameViewTarget& view = *_pActiveView;
         if ( view._pColorGradingLUT != nullptr )
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::ColorGradingLUT ), view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
@@ -634,25 +634,25 @@ namespace sw
         if ( pCookieAtlas != nullptr )
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LightCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
         // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwLightCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
         // 마스크 볼륨(라이트 버퍼 꼬리, mask_volume.hlsli) — 버퍼를 걸지 않으면 0 이라 읽지 않는다.
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwMaskVolumeCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getMaskVolumeCount() : 0u );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMaskVolumeCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getMaskVolumeCount() : 0u );
         // 지금 그리는 뷰의 라이트 그리드(t12). 없으면(생산자 None, 투영이 깨진 뷰) 셰이더는 목록 전체를 돈다.
         // 그리드 첫 단어와 버퍼는 같이 켜지고 같이 꺼진다 — 첫 단어만 있고 버퍼가 없으면 셰이더가 빈 슬롯을 읽는다(LightGrid::hasGrid 가 둘 다 본다).
         const RHIStructuredBuffer* pGridBuffer = _state._lightBuffer.isBindable() ? _state._lightBuffer.findGridBuffer() : nullptr;
         const bool                 bGridReady  = pGridBuffer != nullptr && pGridBuffer->_buffer != nullptr && pGridBuffer->_srv != kInvalidDescriptorIndex;
         const uint32               gridBase    = bGridReady ? _state._lightBuffer.getGridBase( _pActiveView->_lightGridIndex ) : constant::invalid_index::kUint32;
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwLightGridBase ), gridBase );
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwLightGridWordCount ), bGridReady ? pGridBuffer->_capacityElements : 0u );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightGridBase ), gridBase );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightGridWordCount ), bGridReady ? pGridBuffer->_capacityElements : 0u );
         // 라이트 프로브 SH9 · 반사 프로브 · 스카이 라이트(t13) — 올린 원소가 있는 프레임에만 있다. 셰이더는 g_SwLightProbesIndex 로 걸렸는지 본다.
         // 라이트 버퍼와 따로 건다: 스카이 라이트는 라이트가 하나도 없는 장면에도 있다.
         const RHIStructuredBuffer* pProbeBuffer = _state._lightBuffer.findProbeBuffer();
         if ( pProbeBuffer != nullptr )
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LightProbes, *pProbeBuffer );
-        context._passValues.setUint( passConstantNames().get( PassConstant::SwLightProbeElementCount ), pProbeBuffer != nullptr ? pProbeBuffer->_capacityElements : 0u );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightProbeElementCount ), pProbeBuffer != nullptr ? pProbeBuffer->_capacityElements : 0u );
         if ( _state._lightBuffer.isBindable() == false )
             return;
         const RHIStructuredBuffer& buffer = _state._lightBuffer.getBuffer();
@@ -697,7 +697,7 @@ namespace sw
         if ( bSameTable && memo._index != kInvalidDescriptorIndex )
             return memo._index;
         const RHIBufferSRVIndex index = ShaderParameterBinder::resolveSharedConstantBuffer( *context._pCmd, buffer, plan, tableKey, context._resourceRegistry, context._passValues,
-                                                                                            table, _state._passCbRing, context._passName );
+                                                                                            table, _state._engineCbRing, context._passName );
         memo._generation              = table.getGeneration();
         memo._tableKey                = tableKey;
         memo._index                   = index;
@@ -772,8 +772,8 @@ namespace sw
         EngineConstantBufferSlots engineBuffers{};
         engineBuffers._passSlice  = context._passCb;
         engineBuffers._passIndex  = context._passCbIndex;
-        engineBuffers._viewIndex  = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._passCbRing.getViewTable(), context._viewCbMemo );
-        engineBuffers._frameIndex = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._passCbRing.getFrameTable(), context._frameCbMemo );
+        engineBuffers._viewIndex  = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._engineCbRing.getViewTable(), context._viewCbMemo );
+        engineBuffers._frameIndex = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._engineCbRing.getFrameTable(), context._frameCbMemo );
         // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(배치가 칸보다 크다) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(바인더가 이유를 남겼다).
         const bool bViewCbMissing  = pLayout->getEngineCbPlan( EngineConstantBuffer::View ).isEmpty() == false && engineBuffers._viewIndex == kInvalidDescriptorIndex;
         const bool bFrameCbMissing = pLayout->getEngineCbPlan( EngineConstantBuffer::Frame ).isEmpty() == false && engineBuffers._frameIndex == kInvalidDescriptorIndex;

@@ -3,7 +3,7 @@
  * @brief 씬 하나의 표면 변형 층입니다 — 카메라가 보는 앞 둘레의 높이 격자(`SurfaceDeformGrid`)에 도장을 찍고, 그 격자를 텍스처 하나로 렌더러에 냅니다.
  * @details 지나온 길(발자국 · 끌린 자국 · 바퀴 자국), 파묻힘 테두리, 빨려드는 깔때기가 모두 도장(`SurfaceStampDef`)이고 이 서비스 하나가 받는다.
  *          지면 · 지형 머티리얼(`surface_deform.hlsl` · `terrain.hlsl`)이 텍스처를 읽어 정점을 내리고 법선을 기울인다 — 충돌 · 내비 · 높이장은 고치지 않는다(보이는 것만,
- *          높이장 충돌을 다시 짓지 않는다). 텍스처와 창은 렌더 패킷(환경 칸 `SceneEnvironmentSubsystem` 의 값 `SurfaceDeformBinding`)이 엔진 텍스처 칸 `SurfaceDeform` 과 패스 상수
+ *          높이장 충돌을 다시 짓지 않는다). 텍스처와 창은 렌더 패킷(환경 칸 `SceneEnvironmentSubsystem` 의 값 `SurfaceDeformBinding`)이 엔진 텍스처 칸 `SurfaceDeform` 과 엔진 상수
  *          `g_SurfaceDeformParams` 로 모든 씬 지오메트리 패스에 건다 — 머티리얼 인스턴스마다 싣지 않는다(언리얼 런타임 가상 텍스처 · 유니티 `SetGlobalTexture` 자리).
  *
  *          도장 API(지역 프로필의 반응 · 발걸음 · 도장 컴포넌트가 부른다, 모두 게임 스레드):
@@ -90,7 +90,7 @@ namespace sw
         /** @brief 높이 격자입니다(감시 값 · 테스트가 읽는다). */
         const SurfaceDeformGrid& getGrid() const { return _grid; }
 
-        /** @brief 패스 상수 `g_SurfaceDeformParams` 값입니다 — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). 격자가 없으면 0 이다. */
+        /** @brief 엔진 상수 `g_SurfaceDeformParams` 값입니다 — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). 격자가 없으면 0 이다. */
         float4 makeShaderParams() const;
 
     private:

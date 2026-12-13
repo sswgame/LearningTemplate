@@ -377,7 +377,7 @@ namespace sw
         const TransientAttachmentPool::Attachment target  = findTransientAttachment( output._attachment );
         const float3                              sample  = TemporalJitterSequence::computeHistorySample( _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() ) );
         const float32                             divisor = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
 
         const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
         if ( historyRole == EngineTextureRole::Invalid )
@@ -576,7 +576,7 @@ namespace sw
         // 2) 종류마다 간접 그리기 — 인스턴스 하나가 타일 하나(정점 여섯). 타일 목록은 패스 전용 구조버퍼 칸(t11)에 PSO · 공통 바인딩 뒤에 건다(렌즈 플레어와 같다).
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return true;
-        context._passValues.setUint( passConstantNames().get( PassConstant::DeferredTileCapacity ), view._deferredTileCapacity );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::DeferredTileCapacity ), view._deferredTileCapacity );
         const RHIBufferSRVIndex tileListSRV = graphPass.getBufferSRV( ViewGraphResource::deferredTileList() );
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
@@ -644,13 +644,13 @@ namespace sw
                 constants._depthIndex = cmd.bindComputeTextureParameter( EngineTextureRole::SceneDepth, source._srv );
             }
         }
-        // 패스 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다.
+        // 엔진 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다.
         uint32       valueSize     = 0;
         const bool   bDepthOfField = passDesc._type == RenderPassKind::DepthOfField;
-        const uint8* pParam        = context._passValues.find( bDepthOfField ? passConstantNames().get( PassConstant::CameraLens ) : passConstantNames().get( PassConstant::BloomParams ), valueSize );
+        const uint8* pParam        = context._passValues.find( bDepthOfField ? engineConstantNames().get( EngineConstant::CameraLens ) : engineConstantNames().get( EngineConstant::BloomParams ), valueSize );
         if ( pParam != nullptr && valueSize >= sizeof( constants._arrParam ) )
             Memory::copy( constants._arrParam, pParam, sizeof( constants._arrParam ) );
-        const uint8* pInvViewProj = context._passValues.find( passConstantNames().get( PassConstant::InvViewProj ), valueSize );
+        const uint8* pInvViewProj = context._passValues.find( engineConstantNames().get( EngineConstant::InvViewProj ), valueSize );
         if ( pInvViewProj != nullptr && valueSize == sizeof( float4x4 ) )
         {
             // 셰이더는 mul( 행벡터, M ) 이다 — 동차 w 는 M 의 4 열(_14, _24, _34, _44)과의 내적이다(C++ float4x4 는 행 우선 _ij 그대로 올라간다).
@@ -1050,7 +1050,7 @@ namespace sw
         float4     volume    = _state._frameSky._cloudVolume;
         const bool bReadable = declarePassHistoryWeight( context, input._passDesc, volume._z );
         volume._z            = bReadable ? volume._z : 0.0f;
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::SkyCloudVolume ), volume );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudVolume ), volume );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
         // 기록 복사는 패스 끝의 공통 단계다(`copyOutputHistories`).
     }
@@ -1065,7 +1065,7 @@ namespace sw
         {
             // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
             const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
-            context._passValues.setFloat4( passConstantNames().get( PassConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
+            context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
             // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
             if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
                 context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
@@ -1135,8 +1135,8 @@ namespace sw
         const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && volume._texture != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::FogVolumeParams ), volumeParams );
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::FogDebugParams ), FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeParams ), volumeParams );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogDebugParams ), FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
         executeFullscreenOverOutput( input, pso );
     }
 
@@ -1156,8 +1156,8 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SSRWithoutHZB", "Screen space reflection is on but this view has no HZB (depth history, HZBBuild PSO or buffer missing) - reflections are not drawn" );
             return;
         }
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
-                                                                                                             static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
+                                                                                                                 static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
         executeFullscreenOverOutput( input, pso, view._hzb._srv );
     }
 
@@ -1257,7 +1257,7 @@ namespace sw
         {
             const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Decals, _state._decalBuffer );
-            context._passValues.setUint( passConstantNames().get( PassConstant::DecalCount ), decalCount );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::DecalCount ), decalCount );
             const uint32 viewLayerMask = _pActiveView->_settings._renderLayerMask;
             uint32       first         = 0;
             while ( first < decalCount )

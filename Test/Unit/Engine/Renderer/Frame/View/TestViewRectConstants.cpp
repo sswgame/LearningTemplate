@@ -1,9 +1,9 @@
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
@@ -51,7 +51,7 @@ SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
     SW_EXPECT_TRUE( empty._scale._x == 1.0f && empty._size._z == 0.0f );
 }
 
-/** @brief [ViewRectConstantsTest] 셰이더 계약: PassCB 가 C++ 이 채우는 이름(`passConstantNames`)으로 두 상수를 float4 로 선언하고, PassTexture 가 UV 를 바꾼다. */
+/** @brief [ViewRectConstantsTest] 셰이더 계약: PassCB 가 C++ 이 채우는 이름(`engineConstantNames`)으로 두 상수를 float4 로 선언하고, PassTexture 가 UV 를 바꾼다. */
 SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
 {
     const AbsolutePath projectRoot = ProcessRoots::get()._project;
@@ -61,11 +61,11 @@ SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
     string textureText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding_texture.hlsli" ), textureText ).has_value() );
 
-    const PassConstantNames&                names = passConstantNames();
+    const EngineConstantNames&              names = engineConstantNames();
     fixed_string<constant::buffer::kMax128> declaration;
-    declaration.assignFormatTruncated( "float4 %#;", names.get( PassConstant::ViewRectScale ).c_str() );
+    declaration.assignFormatTruncated( "float4 %#;", names.get( EngineConstant::ViewRectScale ).c_str() );
     SW_EXPECT_TRUE( bindingText.find( declaration.c_str() ) != string::npos );
-    declaration.assignFormatTruncated( "float4 %#;", names.get( PassConstant::ViewRectSize ).c_str() );
+    declaration.assignFormatTruncated( "float4 %#;", names.get( EngineConstant::ViewRectSize ).c_str() );
     SW_EXPECT_TRUE( bindingText.find( declaration.c_str() ) != string::npos );
     SW_EXPECT_TRUE( textureText.find( "static float2 PassTexture::toViewRectUV( float2 uv )" ) != string::npos );
     SW_EXPECT_TRUE( textureText.find( "static float4 PassTexture::sampleAlbedoPrevious( float2 uv )" ) != string::npos );

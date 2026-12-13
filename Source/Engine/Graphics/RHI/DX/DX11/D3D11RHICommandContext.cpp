@@ -670,7 +670,7 @@ namespace sw
             setConstantBuffer( kCSStage, slot, pCb, firstConstant, constantCount );
             return;
         }
-        // 변위 머티리얼의 헐 · 도메인도 패스 상수를 읽는다.
+        // 변위 머티리얼의 헐 · 도메인도 엔진 상수를 읽는다.
         for ( const uint32 stage : { kVSStage, kPSStage, kHSStage, kDSStage } )
         {
             setConstantBuffer( stage, slot, pCb, firstConstant, constantCount );

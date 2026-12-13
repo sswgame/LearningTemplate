@@ -9,7 +9,7 @@
  * 무게 = 세기 × 프레넬(Schlick, 금속도로 F0) × 거칠기 감쇠(최대 거칠기에서 0) × 화면 가장자리 · 광선 길이 감쇠. 못 맞힌 픽셀 · 하늘 · G버퍼를 그리지 않은 픽셀은 (0, 0)이라 장면 그대로다.
  * 깊이 · 노멀은 Load 로 읽는다 — 반복 안의 기울기 샘플은 DX11(FXC)이 거절한다.
  *
- * 바인딩 계약: 패스 상수 g_SSRParams(세기, 최대 거리 m, 두께 m, 최대 거칠기) · g_SSRHZBParams(xy HZB 를 지은 깊이 사각형 px, z 밉 수), HZB 피라미드 t11(SW_SLOT_PASS_SRV),
+ * 바인딩 계약: 엔진 상수 g_SSRParams(세기, 최대 거리 m, 두께 m, 최대 거칠기) · g_SSRHZBParams(xy HZB 를 지은 깊이 사각형 px, z 밉 수), HZB 피라미드 t11(SW_SLOT_PASS_SRV),
  * 입력 역할 SceneColorCopy · SceneDepth · GBufferNormal · GBufferAlbedo(필수 — 알파가 셰이딩 모델) · GBufferMaterial(선택). HZB 가 없는 프레임은 C++ 가 패스를 그리지 않는다.
  */
 #include "binding.hlsli"

@@ -66,7 +66,7 @@ namespace sw
         void registerBuffer( EngineStructuredBuffer buffer, const RHIStructuredBuffer& structuredBuffer );
 
         /**
-         * @brief 등록 내용이 바뀔 때마다 증가하는 번호입니다(PassConstantValues::getVersion 과 같은 용도).
+         * @brief 등록 내용이 바뀔 때마다 증가하는 번호입니다(EngineConstantValues::getVersion 과 같은 용도).
          * @details 엔진 상수버퍼의 `g_<Name>Index` 멤버가 이 레지스트리에서 채워지므로, 등록이 그대로면
          *          상수버퍼도 그대로입니다.
          */

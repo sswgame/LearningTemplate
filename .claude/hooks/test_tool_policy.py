@@ -170,10 +170,10 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIsNone(self.pre("Bash", {"command": command}))
 
     def test_skill_rules_cover_every_entry_command(self):
-        """스킬마다 규칙이 있어도 입구 명령이 빠지면 새는 것이다: `-m Scripts preflight` · `ctest` · `scenario-bisect` · `migrate-*` 도 그 스킬을 먼저 부르게 한다."""
+        """스킬마다 규칙이 있어도 입구 명령이 빠지면 새는 것이다: `-m Scripts preflight` · `ctest` · `scenario-bisect` · `move-asset` 도 그 스킬을 먼저 부르게 한다."""
         for command, rule in (("py -3 -m Scripts preflight --from gpu-release", "preflight-before-push"), ("cd build/Ninja-Release && ctest -R Net", "preflight-before-push"),
                               ("py -3 -m Scripts scenario-bisect editor --rerun-failed", "scenario-debug-before-manual-scenario"),
-                              ("py -3 -m Scripts migrate-content-layout --clean-legacy-derived", "migration-skill-before-moving")):
+                              ("py -3 -m Scripts move-asset engine/a.png engine/b.png", "migration-skill-before-moving")):
             self.assertIn(rule, self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
 
     def test_verify_instruction_to_agent_needs_preflight_skill(self):

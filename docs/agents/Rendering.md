@@ -21,7 +21,7 @@
 - 시간 누적은 패스 칸이다. `_historyRole` 은 첫 출력의 지난 기록을 걸 역할 칸(비면 표 기본값, TAA · 볼륨 구름은 `GBufferAlbedo`. 기록을 버리는 프레임은 SourceColor 입력을 건다), `_bTemporalJitter` 는 투영 지터 기준으로 파이프라인에 하나이고 TAA 는 필수다. 기록 출력 패스는 셰이더 칸 `g_TemporalSample`(Halton 자리 · 걸음 시작 · 나눗수)을 받는다. 지터 · 기록을 패스 종류로 찾지 않는다(`findTemporalJitterPass` · `FrameRecorder::bindOutputHistory`).
 - 사용자 컴퓨트 패스 `_inputBinding="Name"` 은 루트 상수를 선언 차례로 받는다: 크기 둘 · `g_<출력>Index` · 출력이 기록 첨부면 `g_<출력>HistoryIndex` · 입력마다 `g_<입력>Index` · `_listValue` 마다 `g_<이름>`(`compute_pass.hlsli` 머리말). 루트 상수 16 칸이 입력 수를 정한다. RW 칸 바인딩(기본)은 입력 둘 · 깊이 없음이다.
 - 사용자 픽셀 패스는 `_type="Fullscreen"` + `_inputBinding="Name"` + `_shaderPath`. 셰이더는 include 전에 `SW_PASS_CB_USER_PARAMS` 로 PassCB 끝에 같은 이름의 칸(`g_<입력>Index` · `g_<출력>HistoryIndex` · `g_<이름>`)을 적고 `PassTexture::sampleNamed` · `sampleNamedPrevious` 로 읽는다(16 개까지). 에뮬 백엔드는 입력 · 기록을 머티리얼 칸 띠에 차례로 건다(웹은 셰이더 머리에 `MATERIAL_TEXTURE_COUNT`). 이름 바인딩 컴퓨트는 `loadNamed` · `getNamedSize`.
-- 엔진 상수 칸의 버퍼는 C++ 가 값을 쓰는 때로 고른다(binding_slots.hlsli 1 절): 프레임 시드만이면 FrameCB, 뷰 시드(`applyView*`)만이면 ViewCB, 패스 기록 중 고쳐 쓰면 PassCB. 선언과 `PassConstantInfo::getBuffer` 를 함께 고친다(굽기 검사가 대조하고, 패스가 뷰 · 프레임 칸을 고쳐 쓰면 바인더가 알린다). 드로우마다 바뀌는 값은 상수 버퍼에 두지 않고 루트 상수(`FramePassContext::_drawRoot` → 셰이더 `SW_ROOT( g_SwDraw* )`, 32 dword 안)나 인스턴스 버퍼에 싣는다.
+- 엔진 상수 칸의 버퍼는 C++ 가 값을 쓰는 때로 고른다(binding_slots.hlsli 1 절): 프레임 시드만이면 FrameCB, 뷰 시드(`applyView*`)만이면 ViewCB, 패스 기록 중 고쳐 쓰면 PassCB. 선언과 `EngineConstantInfo::getBuffer` 를 함께 고친다(굽기 검사가 대조하고, 패스가 뷰 · 프레임 칸을 고쳐 쓰면 바인더가 알린다). 드로우마다 바뀌는 값은 상수 버퍼에 두지 않고 루트 상수(`FramePassContext::_drawRoot` → 셰이더 `SW_ROOT( g_SwDraw* )`, 32 dword 안)나 인스턴스 버퍼에 싣는다.
 
 ### 머티리얼 칸
 
@@ -65,7 +65,7 @@
 
 ### 선택 스테이지 · 변위
 
-- 지오메트리 · 헐 · 도메인은 패스 셰이더 한 파일에서만 쓴다(머티리얼 셰이더 패스 불가). 제어점 위치는 `SV_POSITION` 이 아니라 일반 값으로 넘긴다(GL 에서 오류 없이 아무것도 안 그린다). 패스 상수 · 루트 상수를 받지 않으니 정점 스테이지에서 값으로 넘긴다.
+- 지오메트리 · 헐 · 도메인은 패스 셰이더 한 파일에서만 쓴다(머티리얼 셰이더 패스 불가). 제어점 위치는 `SV_POSITION` 이 아니라 일반 값으로 넘긴다(GL 에서 오류 없이 아무것도 안 그린다). 엔진 상수 · 루트 상수를 받지 않으니 정점 스테이지에서 값으로 넘긴다.
 - 머티리얼 변위는 `_alwaysDefines` 의 `MATERIAL_DISPLACEMENT` + `material_displacement.hlsli`. `_bMaterialTessellation` 이 없는 백엔드는 `DisplacementUnsupported` 오류로 남기고 평면으로 대신 그리지 않는다. 시나리오는 `<SkipUnless watch="RHI.MaterialTessellation">`.
 
 ### 고칠 때

@@ -66,7 +66,7 @@
  * 그 밖의 약속
  * - 셰이더는 `g_ViewProj` 등 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 필드와 진입 함수를 바로 쓴다(접근 함수 인다이렉션 없음).
  * - 엔진(C++ ShaderParameterBinder)이 ShaderReflection 으로 세 버퍼의 멤버 이름을 읽어 값을 채운다.
- *   따라서 이 파일의 필드를 고치면 C++ 는 자동으로 따라온다 (미러 없음). 필드가 어느 버퍼에 드는지만 C++ 표(PassConstantInfo::getBuffer)와 맞춘다.
+ *   따라서 이 파일의 필드를 고치면 C++ 는 자동으로 따라온다 (미러 없음). 필드가 어느 버퍼에 드는지만 C++ 표(EngineConstantInfo::getBuffer)와 맞춘다.
  * - GPUScene(언리얼 방식): 드로우별 데이터는 바인딩이 아니라 버퍼에서 읽는다.
  *     VS: `InstanceData instance = InstanceData::load( instanceSlot )` → instance._world / instance._materialIndex
  *     PS: `SW_MATERIAL( materialIndex )._color`  — VS 가 materialIndex 를 nointerpolation 으로 넘긴다.
@@ -257,10 +257,10 @@ struct ShadowCascade
 
 // ------------------------------------------------------------------------------
 // 1) 엔진 상수 버퍼 — 갱신 빈도로 셋이다(binding_slots.hlsli 1 절). 셰이더가 실제 쓰는 필드만 두고, 엔진이 리플렉션 이름으로 채운다.
-//    필드를 더할 때는 C++ 가 그 값을 쓰는 때(프레임 시드 · 뷰 시드 · 패스)에 맞는 버퍼에 두고 PassConstantInfo::getBuffer 에 같은 버퍼를 적는다(굽기 검사가 대조한다).
+//    필드를 더할 때는 C++ 가 그 값을 쓰는 때(프레임 시드 · 뷰 시드 · 패스)에 맞는 버퍼에 두고 EngineConstantInfo::getBuffer 에 같은 버퍼를 적는다(굽기 검사가 대조한다).
 //    패스가 덮어쓰는 값(플래그 · 원본 텍셀 · 기록 표본 · 패스 전용 매개변수)은 뷰 · 프레임 버퍼에 두지 않는다. 그 버퍼는 뷰 · 프레임마다 한 번만 올라간다.
 // ------------------------------------------------------------------------------
-// 1-1) FrameCB — b4. 프레임 시드(C++ FrameRenderer::updatePassConstants)가 프레임마다 한 번 채운다. 모든 뷰 · 패스가 같은 버퍼를 읽는다(유니티 UnityPerFrame 자리).
+// 1-1) FrameCB — b4. 프레임 시드(C++ FrameRenderer::updateEngineConstants)가 프레임마다 한 번 채운다. 모든 뷰 · 패스가 같은 버퍼를 읽는다(유니티 UnityPerFrame 자리).
 SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
 {
     float4 g_KeyLightDirIntensity;
@@ -303,7 +303,7 @@ SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
     float g_PrevEnvironmentTime;
 };
 
-// 1-2) ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyViewProjection · applyViewPassConstants · applyViewShadowConstants)가 뷰마다 한 번 채운다.
+// 1-2) ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyViewProjection · applyViewEngineConstants · applyViewShadowConstants)가 뷰마다 한 번 채운다.
 //      CCTV 같은 추가 뷰는 제 ViewCB 를 받는다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 자리).
 SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )
 {

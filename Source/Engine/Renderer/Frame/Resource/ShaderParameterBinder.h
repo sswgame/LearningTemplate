@@ -24,8 +24,8 @@ namespace sw
     class FrameResourceRegistry;
     class IRHIPassCommandList;
     class IRHIDevice;
-    class PassConstantRing;
-    class PassConstantValues;
+    class EngineConstantRing;
+    class EngineConstantValues;
     class ShaderBindingLayout;
     class SharedConstantBufferTable;
 
@@ -56,19 +56,19 @@ namespace sw
          * @brief 뷰 · 프레임 상수 버퍼(@p buffer)를 @p table 의 칸 @p tableKey(배치 해시 — 리스트마다 따로 두는 백엔드는 리스트까지 섞은 값)에서 찾고,
          *        없으면 @p ring 의 슬롯을 잡아 @p plan 대로 한 번 올립니다. 올린 슬롯의 bindless 번호를 돌려준다.
          * @details 패스 문맥마다 첫 드로우에서만 부른다(`FrameRecorder::bindForDraw` 가 표의 세대로 기억한다). 바이트는 부를 때마다 이 패스의 값으로 다시 만들어
-         *          표의 바이트와 견준다 — 다르면 패스가 뷰 · 프레임 칸을 고쳐 쓴 것이라 그 칸을 PassCB 로 옮기라고 알린다(`PassConstantInfo::getBuffer`).
+         *          표의 바이트와 견준다 — 다르면 패스가 뷰 · 프레임 칸을 고쳐 쓴 것이라 그 칸을 PassCB 로 옮기라고 알린다(`EngineConstantInfo::getBuffer`).
          *          @p plan 이 비었거나 슬롯을 못 잡으면 무효 번호다(링이 이유를 남겼다).
          */
         [[nodiscard]] static RHIBufferSRVIndex resolveSharedConstantBuffer( IRHIPassCommandList& cmd, EngineConstantBuffer buffer, const ShaderEngineCbPlan& plan, uint64 tableKey,
-                                                                            const FrameResourceRegistry& registry, const PassConstantValues& values,
-                                                                            SharedConstantBufferTable& table, PassConstantRing& ring, const hashed_string& passName );
+                                                                            const FrameResourceRegistry& registry, const EngineConstantValues& values,
+                                                                            SharedConstantBufferTable& table, EngineConstantRing& ring, const hashed_string& passName );
         /** @brief 엔진 상수 버퍼 슬롯을 하나 잡았다고 셉니다(`RT.Bind.cbAcquires.*` — 프레임당 슬롯 수를 버퍼 종류마다 남긴다). */
         static void countConstantBufferAcquire( EngineConstantBuffer buffer );
         /**
          * @brief PassCB 를 @p plan 대로 만들 때 나올 바이트의 해시입니다(배치 해시를 섞는다). 값 · 레지스트리 버전이 바뀐 그리기가 칸을 새로 잡을지 가른다(`FrameRecorder::bindForDraw`).
          * @param pSkipAutoIndexKey 있으면 이 자동 번호 칸은 셈에서 뺍니다. 셰이더가 그 번호를 루트 상수로 읽어 PassCB 칸은 읽지 않을 때 넘긴다.
          */
-        [[nodiscard]] static uint64 hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const PassConstantValues& values,
+        [[nodiscard]] static uint64 hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
                                                             const hashed_string* pSkipAutoIndexKey );
         /**
          * @brief 그래픽스 드로우 바인딩을 합니다.
@@ -86,7 +86,7 @@ namespace sw
         static void bindGraphics( IRHIPassCommandList&             cmd,
                                   const ShaderBindingLayout&       layout,
                                   const FrameResourceRegistry&     registry,
-                                  const PassConstantValues&        values,
+                                  const EngineConstantValues&      values,
                                   const EngineConstantBufferSlots& engineBuffers,
                                   RHIBufferSRVIndex                materialCb,
                                   bool                             bNativeBindless,

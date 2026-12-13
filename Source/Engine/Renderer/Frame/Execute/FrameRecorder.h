@@ -86,7 +86,7 @@ namespace sw
      *        래치 · 컬링 자리표 · 가림 되읽기 · GPU assert · NaN 감시)를 가집니다.
      * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(다른 협력 객체와 같다). 그래프 콜백은 `RenderGraphPassContext` 만 받으므로 지금 그리는 뷰는
      *          이 객체가 기억한다(`_pActiveView` — 프레임 밖에서는 늘 주 시점). 뷰를 바꾸는 곳은 `renderExtraView` 하나다.
-     *          셋업이 쓰는 뷰 상수(`applyViewPassConstants` · `applyViewProjection`)는 뷰를 인자로 받는다.
+     *          셋업이 쓰는 뷰 상수(`applyViewEngineConstants` · `applyViewProjection`)는 뷰를 인자로 받는다.
      *          정의는 세 TU 다 — 그래프 짓기 · 제출 `FrameRecorder.cpp`, 패스 라이브러리(`execute*Pass` · 확장 패스) `FrameRecorderPasses.cpp`,
      *          렌더 패스 열기 · 바인딩 · 드로우 `FrameRecorderDraw.cpp`.
      */
@@ -170,12 +170,12 @@ namespace sw
         [[nodiscard]] static bool hasPassExecutor( RenderPassKind type );
 
         // ------------------------------------------------------------------------------
-        // 3) 뷰 패스 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
+        // 3) 뷰 엔진 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
         // ------------------------------------------------------------------------------
-        /** @brief 뷰 하나의 방향광 그림자 상수(`g_LightViewProj` · `g_ShadowParams` · `g_ShadowCascadeLayout` · `g_ShadowCascade0..3`)를 패스 상수에, 기준 볼륨을 그리기 루트 행렬에 씁니다. */
+        /** @brief 뷰 하나의 방향광 그림자 상수(`g_LightViewProj` · `g_ShadowParams` · `g_ShadowCascadeLayout` · `g_ShadowCascade0..3`)를 엔진 상수에, 기준 볼륨을 그리기 루트 행렬에 씁니다. */
         void applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const;
-        /** @brief 뷰 @p view 에 따라 달라지는 패스 상수를 채웁니다. 외곽선 텍셀 크기, 카메라 후처리 · 렌즈 값, 패스 플래그(후처리 끄기)가 해당합니다. */
-        void applyViewPassConstants( FramePassContext& context, FrameViewTarget& view );
+        /** @brief 뷰 @p view 에 따라 달라지는 엔진 상수를 채웁니다. 외곽선 텍셀 크기, 카메라 후처리 · 렌즈 값, 패스 플래그(후처리 끄기)가 해당합니다. */
+        void applyViewEngineConstants( FramePassContext& context, FrameViewTarget& view );
         /**
          * @brief 뷰 @p view 의 뷰-투영 행렬과 그 역행렬을 함께 적용합니다. 그 뷰의 컬링 입력과 지난 뷰-투영(`_previousViewProj`)도 함께 바꿉니다.
          * @details 둘을 따로 채우면 언젠가 한쪽만 갱신된다. 그러면 디퍼드가 복원한 월드 위치가
@@ -370,7 +370,7 @@ namespace sw
         void executeGenericFullscreenPass( const PassExecuteInput& input );
         /**
          * @brief 일반 풀스크린 패스의 컴퓨트 구현(`_implementation="Compute"` — 블룸 다운샘플 · 피사계 심도)입니다. 원본 · 깊이를 bindless SRV 로, 출력을 RW 로 묶고 8x8 그룹으로 디스패치합니다.
-         * @details 효과의 값(블룸 문턱 · 렌즈 · 역뷰-투영 4 열)은 패스 상수에서 루트 상수로 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다. 네이티브 bindless 에서만 부른다.
+         * @details 효과의 값(블룸 문턱 · 렌즈 · 역뷰-투영 4 열)은 엔진 상수에서 루트 상수로 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다. 네이티브 bindless 에서만 부른다.
          */
         void executeComputeImplementation( const PassExecuteInput& input );
         /**
@@ -578,7 +578,7 @@ namespace sw
         /**
          * @brief 표면 변형 층의 높이 텍스처를 "SurfaceDeform" 이름으로 겁니다. 모든 패스에 겁니다(창 `g_SurfaceDeformParams` 가 프레임 시드로 모든 패스에 가므로 칸도 같이 간다).
          * @details 인스턴스 버퍼 등록에 두었을 때 DX11 · GL 에서 칸이 비었다 — 그 등록은 인스턴스 그리기에서만 불리고 에뮬 칸을 거는 `bindEngineTextures`
-         *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처가 올라가기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updatePassConstants`).
+         *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처가 올라가기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updateEngineConstants`).
          */
         void registerSurfaceDeformLayer( FramePassContext& context ) const;
         /** @brief 지금 그리는 뷰가 이번 프레임에 읽는 후처리 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크)를 역할 이름으로 겁니다. 셋업이 고른 것만 건다. */
@@ -681,7 +681,7 @@ namespace sw
          * @brief 이번 프레임의 패스 상수 버퍼 슬롯을 하나 골라 context 에 붙입니다.
          * @details 커맨드 기록은 지연되고 상수 버퍼 쓰기는 즉시 일어난다. 그래서 올릴 때마다 새 슬롯에 써야
          *          재생 시점에 각 그리기의 상수가 남는다(`bindForDraw` 만 부른다). 커서는 원자적이라
-         *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`PassConstantRing::acquire` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
+         *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`EngineConstantRing::acquire` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
          */
         void acquirePassCb( FramePassContext& context );
         /**
