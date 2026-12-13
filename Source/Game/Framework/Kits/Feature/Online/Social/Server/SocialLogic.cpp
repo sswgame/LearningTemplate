@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
@@ -438,13 +439,14 @@ namespace sw
         for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
         {
             // 실패한 관계 읽기는 여기서만 다시 맡긴다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못하고, 그대로 두면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
-            const bool bRetryDue = local._bLoading == SW_FALSE && now >= local._loadRetryAt;
+            const bool bRetryDue = local._bLoading == SW_FALSE && ServicePeriodicJob::isPeriodDue( now, local._loadRetryAt, SocialLogicInternal::kLinkLoadRetry );
             if ( local._bLoadFailed == SW_TRUE && bRetryDue )
             {
                 local._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
                 listReload.push_back( accountID );
             }
-            if ( local._status == SocialPresenceStatus::Offline || now - local._presenceWritten < SocialLogicInternal::kPresenceRefresh )
+            const bool bPresenceDue = ServicePeriodicJob::isPeriodDue( now, local._presenceWritten + SocialLogicInternal::kPresenceRefresh, SocialLogicInternal::kPresenceRefresh );
+            if ( local._status == SocialPresenceStatus::Offline || bPresenceDue == false )
                 continue;
             local._presenceWritten = now;
             if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )

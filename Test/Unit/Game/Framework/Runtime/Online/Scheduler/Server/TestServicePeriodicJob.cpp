@@ -43,6 +43,13 @@ SW_TEST_CASE( ServicePeriodicJobTest, ClockRewindDoesNotStallThePeriod )
     SW_EXPECT_FALSE( job.tryStart( UnixMilliseconds{ 500 } ) ); // 되돌린 시계에서 다시 주기를 센다
     SW_EXPECT_TRUE( job.tryStart( UnixMilliseconds{ 1000 } ) );
     job.finish();
+
+    // 다음 시각 칸 하나만 드는 키트 타이머가 쓰는 같은 판정
+    const sw::Duration period = sw::Duration::fromMilliseconds( 1000 );
+    SW_EXPECT_FALSE( sw::ServicePeriodicJob::isPeriodDue( UnixMilliseconds{ 500 }, UnixMilliseconds{ 1000 }, period ) );
+    SW_EXPECT_TRUE( sw::ServicePeriodicJob::isPeriodDue( UnixMilliseconds{ 1000 }, UnixMilliseconds{ 1000 }, period ) );
+    SW_EXPECT_FALSE( sw::ServicePeriodicJob::isPeriodDue( UnixMilliseconds{ 0 }, UnixMilliseconds{ 1000 }, period ) );        // 꼭 한 주기 남았다
+    SW_EXPECT_TRUE( sw::ServicePeriodicJob::isPeriodDue( UnixMilliseconds{ -1 }, UnixMilliseconds{ 1000 }, period ) );        // 한 주기보다 더 되돌아갔다
 }
 
 /**

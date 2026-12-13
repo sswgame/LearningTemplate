@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 
 namespace sw
 {
@@ -241,12 +242,12 @@ namespace sw
         }
         publishRemoteRevocations( host );
         _presence.update( now );
-        if ( now >= _nextDelete )
+        if ( ServicePeriodicJob::isPeriodDue( now, _nextDelete, _settings._deleteInterval ) )
         {
             _nextDelete = now + _settings._deleteInterval;
             _pLoginLogic->deleteDueAccounts( now, _settings._deleteCount );
         }
-        if ( now >= _nextRefresh )
+        if ( ServicePeriodicJob::isPeriodDue( now, _nextRefresh, _settings._refreshInterval ) )
         {
             _nextRefresh = now + _settings._refreshInterval;
             _pLoginLogic->refreshOnlineSessions( now, _settings._refreshCount );
