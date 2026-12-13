@@ -82,9 +82,9 @@ namespace sw
             // 서버 상태에서 다시 시작하고 기록도 고친다. 기록은 이어져 있고 서버 틱이 남아 있으므로 그 뒤 틱도 모두 남아 있다.
             TState state        = serverState;
             pEntry->_stateAfter = serverState;
-            for ( uint32 tick = serverTick + 1u; tick <= _latestTick; ++tick )
+            for ( uint64 tick = uint64{ serverTick } + 1u; tick <= _latestTick; ++tick ) // 64 비트 — 마지막 틱이 uint32 끝이면 32 비트 반복은 감긴다
             {
-                Entry* pNext = _listEntry.find( tick );
+                Entry* pNext = _listEntry.find( static_cast<uint32>( tick ) );
                 if ( pNext == nullptr )
                     ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
                 state              = simulate( state, pNext->_input );

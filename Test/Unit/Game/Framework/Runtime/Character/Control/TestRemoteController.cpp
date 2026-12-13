@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
+
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -63,6 +65,19 @@ SW_TEST_CASE( RemoteControllerTest, HoldsTheLastIntentAndTriggersOnce )
     SW_EXPECT_NEAR( 1.0f, rig._pPawn->getIntent()._move._y, 1e-3f );
     SW_EXPECT_NEAR( 0.5f, rig._pPawn->getIntent()._controlYaw, 1e-3f );
     SW_EXPECT_EQUAL( 0u, rig._pRemote->getMissingTickCount().get() ); // 프레임이 네트 틱보다 빠른 것은 빠진 틱이 아니다
+}
+
+/** @brief [RemoteControllerTest] uint32 끝 틱까지 받은 의도를 읽어도 끝난다. 고치기 전에는 32 비트 `<=` 반복이 끝 틱 다음 0 으로 감겨 프레임이 끝나지 않았다. */
+SW_TEST_CASE( RemoteControllerTest, ReadingUpToTheLastTickEnds )
+{
+    RemoteControllerTestRig rig;
+    constexpr uint32        kEnd = constant::invalid_index::kUint32;
+    rig._pRemote->setNextInputTick( kEnd - 1u );
+    rig._pRemote->receiveIntent( kEnd - 1u, RemoteControllerTestRig::makeIntent( 1.0f, 2, false ) );
+    rig._pRemote->receiveIntent( kEnd, RemoteControllerTestRig::makeIntent( -1.0f, 3, false ) );
+    rig.update();
+    SW_EXPECT_TRUE( rig._pPawn->isButtonDown( 2 ) ); // 끝 틱 값은 고리의 빈 칸 표시라 담기지 않는다 — 앞 틱의 의도다
+    SW_EXPECT_NEAR( 1.0f, rig._pPawn->getIntent()._move._y, 1e-3f );
 }
 
 /** @brief [RemoteControllerTest] 한 프레임에 여러 틱이 쌓이면 마지막 값에 그 사이의 발동을 모은다. */

@@ -190,10 +190,10 @@ namespace sw
         vector<NamedTrack> listNamedTrack;
         if ( firstTick == constant::invalid_index::kUint32 )
             return appendIntents( inoutFile, listNamedTrack, 0, history, history.getTrackCount() ); // 의도가 없어도 폰 이름은 싣는다
-        // 다 쌓인 기록을 틱 차례로 쓴다. 트랙 이름은 그 트랙의 의도가 처음 실리는 틱에 싣는다.
-        for ( uint32 tick = firstTick; tick <= lastTick; ++tick )
+        // 다 쌓인 기록을 틱 차례로 쓴다. 트랙 이름은 그 트랙의 의도가 처음 실리는 틱에 싣는다. 64 비트로 세야 마지막 틱이 uint32 끝일 때 감기지 않고 끝난다.
+        for ( uint64 tick = firstTick; tick <= lastTick; ++tick )
         {
-            if ( appendIntents( inoutFile, listNamedTrack, tick, history, 0 ) == false )
+            if ( appendIntents( inoutFile, listNamedTrack, static_cast<uint32>( tick ), history, 0 ) == false )
                 return false;
         }
         return true;
