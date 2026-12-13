@@ -1,17 +1,17 @@
-"""Claude Code 훅이 하는 일 전부. 진입점 `hook_entry.py` 가 `main` 을 부르고, 사건(`hook_event_name`)마다 맡는 일이 다르다. 규칙은 모두 `HookRules.json` 의 절이다(규칙은 데이터, 이 파일은 판정만).
+"""Claude Code 형식 호환 훅이 하는 일 전부. 진입점 `hook_entry.py` 가 `main` 을 부르고, 사건(`hook_event_name`)마다 맡는 일이 다르다. 규칙은 모두 `HookRules.json` 의 절이다(규칙은 데이터, 이 파일은 판정만).
 
 - PreToolUse: 도구 정책(`_rules`)의 조건을 채우지 않은 호출을 거절하고 먼저 할 일을 알린다. Agent 호출은 지시문도 본다(`_agentPrompt`).
 - PostToolUse: 표지를 남긴다. `skill:<이름>`(Skill 도구)과 `_markers` 의 표지(CodeGraph 호출, 규칙 문서 Read 의 `doc:<이름>` — 절만 읽어도 남는다).
-- PostCompact: 스킬 · 문서 표지를 지운다. SubagentStart: 표지를 지우고 먼저 알릴 글(`_subagentStart`)을 넣는다.
+- PreCompact: 스킬 · 문서 표지를 지운다. SubagentStart: 표지를 지우고 먼저 알릴 글(`_subagentStart`)을 넣는다.
 - Stop: 턴을 끝내는 마지막 답을 본다(`_reply`).
 
 훅 계약(code.claude.com/docs/en/hooks 의 "JSON output" · "Decision control"): 판정은 종료 코드 0 과 표준 출력의 JSON 객체 하나로 낸다. PreToolUse 는
 `hookSpecificOutput.permissionDecision`, Stop 은 맨 위 `decision: "block"` + `reason`, SubagentStart 는 `hookSpecificOutput.additionalContext`(10,000 자를 넘으면
-앞머리만 전해진다)이고 PostToolUse · PostCompact 는 아무것도 내지 않는다. 0 · 2 가 아닌 종료 코드는 막지 않는 오류라 호출은 지나가고 기록에 알림만 남는다.
+앞머리만 전해진다)이고 PostToolUse · PreCompact 는 아무것도 내지 않는다. 0 · 2 가 아닌 종료 코드는 막지 않는 오류라 호출은 지나가고 기록에 알림만 남는다.
 
 CLAUDE.md 의 "보조 도구" 는 글로만 있어 세션마다 지켜지지 않았다(2026-11-08 사용자 지적). 에이전트의 행동은 형식으로 막을 수 없어 정책으로 둔다.
 표지 `never` 는 남지 않아 그것을 요구하는 규칙은 언제나 거절한다(금지 명령 · 손으로 고치지 않는 파일). 상태는 에이전트마다(하위 에이전트는 agent_id,
-아니면 session_id) 임시 폴더의 JSON 에 둔다.
+아니면 session_id · conversation_id) 임시 폴더의 JSON 에 둔다.
 
 경로 규칙은 `stemTables` 로 린트 표를 읽어 파일 줄기도 볼 수 있다(`newFileOnly` 면 아직 없는 파일만): 금지 낱말 목록을 훅에 다시 적지 않고 린트와 한 표를 쓴다.
 표는 이 훅과 같은 저장소의 것이다(규칙 표와 같은 판).
@@ -48,6 +48,7 @@ class JsonDefaults:
     strict = True
     object_hook = None
     object_pairs_hook = None
+    array_hook = None
     parse_float = float
     parse_int = int
     parse_constant = float   # NaN · Infinity · -Infinity
@@ -146,7 +147,7 @@ class RuleTable:
                     keys = json.load(stream)[entry["key"]]
                 stems[(entry["table"], entry["key"])] = [(key, re.findall(WORD, key)) for key in keys]
         patterns = {IDENTIFIER, SOURCE_FILE, WORD, STATE_KEY_UNSAFE}
-        patterns |= {item[name] for item in markers + rules for name in ("tool", "shell", "path", "exceptPath", "text") if item.get(name)}
+        patterns |= {item[name] for item in markers + rules for name in ("tool", "shell", "unlessShell", "path", "exceptPath", "text") if item.get(name)}
         patterns |= {pattern for rule in rules for pattern in rule.get("argv", {}).values()}
         arguments = {}
         compile_original = _sre.compile
@@ -386,16 +387,31 @@ class ShellCommand:
 
 
 class ToolPolicy:
-    """도구 사건(PreToolUse · PostToolUse · PostCompact · SubagentStart) 하나의 입력을 읽어 표지를 남기거나, 규칙에 걸리면 거절을 낸다."""
+    """도구 사건(PreToolUse · PostToolUse · PreCompact · SubagentStart) 하나의 입력을 읽어 표지를 남기거나, 규칙에 걸리면 거절을 낸다."""
 
     def __init__(self, payload: dict) -> None:
         self._payload = payload
         self._tool_name = str(payload.get("tool_name", ""))
+        if self._tool_name == "Shell":
+            self._tool_name = "Bash"
+        elif self._tool_name.startswith("MCP:"):
+            tool_name = self._tool_name[4:].strip()
+            server_name = str(payload.get("mcp_server_name", ""))
+            if tool_name.startswith("mcp__"):
+                self._tool_name = tool_name
+            elif "__" in tool_name:
+                self._tool_name = "mcp__" + tool_name
+            elif server_name:
+                self._tool_name = f"mcp__{server_name}__{tool_name}"
+            elif tool_name.startswith("codegraph_"):
+                self._tool_name = f"mcp__codegraph__{tool_name}"
+            elif tool_name in ("run_cdb_command", "run_kd_command"):
+                self._tool_name = f"mcp__mcp-windbg__{tool_name}"
         self._tool_input = payload.get("tool_input") or {}
         self._table = RuleTable()
         self._shell_commands = None
         self._command_texts = None
-        key = str(payload.get("agent_id") or payload.get("session_id") or "unknown")
+        key = str(payload.get("agent_id") or payload.get("session_id") or payload.get("conversation_id") or "unknown")
         self._state_path = os.path.join(STATE_DIR, self._table.regex(STATE_KEY_UNSAFE).sub("_", key) + ".json")
 
     def load_state(self) -> dict:
@@ -498,6 +514,14 @@ class ToolPolicy:
     def matches_command(self, rule: dict) -> bool:
         """명령이 규칙의 `shell`(명령 글의 정규식)이나 `argv`(풀어 낸 낱말)에 맞나."""
         shell = rule.get("shell")
+        unless_shell = rule.get("unlessShell")
+        if shell and unless_shell and self._tool_name in SHELL_TOOLS:
+            for command in self.shell_commands():
+                texts = (command.raw, "".join(word + "\n" for word in command.prefix) + command.text)
+                if (any(self.search(shell, text) is not None for text in texts)
+                        and not any(self.search(unless_shell, text) is not None for text in texts)):
+                    return True
+            return False
         if shell and any(self.search(shell, text) is not None for text in self.command_texts()):
             return True
         if "argv" not in rule or self._tool_name not in SHELL_TOOLS:
@@ -530,7 +554,8 @@ class ToolPolicy:
     def covered_tokens(self) -> set[str]:
         """CodeGraph 호출이 보여 준 파일 — 질의 · 명령에 적은 낱말과 응답에 나온 소스 파일 이름(소문자, 확장자 뗀 것도)."""
         found = {word.lower() for word in self._table.regex(IDENTIFIER).findall(dump_json(self._tool_input))}
-        for name in self._table.regex(SOURCE_FILE).findall(dump_json(self._payload.get("tool_response", ""))):
+        response = self._payload.get("tool_response", self._payload.get("tool_output", self._payload.get("result_json", "")))
+        for name in self._table.regex(SOURCE_FILE).findall(dump_json(response)):
             found.add(name.lower())
             found.add(name.rsplit(".", 1)[0].lower())
         return found
@@ -718,7 +743,7 @@ def on_stop(payload: dict) -> dict | None:
 HANDLERS = {
     "PreToolUse": lambda payload: ToolPolicy(payload).on_pre_tool_use(),
     "PostToolUse": lambda payload: ToolPolicy(payload).on_post_tool_use(),
-    "PostCompact": lambda payload: ToolPolicy(payload).clear_skill_markers(),
+    "PreCompact": lambda payload: ToolPolicy(payload).clear_skill_markers(),
     "SubagentStart": lambda payload: ToolPolicy(payload).on_agent_start(),
     "Stop": on_stop,
 }
@@ -727,7 +752,14 @@ HANDLERS = {
 def main() -> int:
     try:
         payload = parse_json(sys.stdin.buffer.read().decode("utf-8"))
-        handler = HANDLERS[payload.get("hook_event_name")]
+        event_name = payload.get("hook_event_name")
+        event_name = {
+            "preToolUse": "PreToolUse",
+            "postToolUse": "PostToolUse",
+            "preCompact": "PreCompact",
+            "stop": "Stop",
+        }.get(event_name, event_name)
+        handler = HANDLERS[event_name]
     except (ValueError, KeyError, AttributeError) as error:
         # 읽지 못한 입력 · 맡지 않는 사건을 조용히 지나치면 훅이 꺼진 줄 모른다. 막지 않는 오류(종료 코드 1)로 기록에 알림을 남긴다.
         sys.stderr.write(f"hook_policy: 입력을 읽지 못했거나 맡지 않는 사건이다({error!r})\n")

@@ -1,12 +1,14 @@
 /**
  * @file NetSendBudget.h
  * @brief 메시지 하나 안의 비트 예산입니다 — 종류 바이트 · 머리 · 목록 길이 · 항목 · 끝 표시까지 실제로 쓸 비트를 쓰기 전에 셉니다.
- * @details 메시지가 채널 상한(`NetConnection::getMaxMessageSize` — 순서만 · 비신뢰는 `kMaxSingleMessageSize`, 신뢰 순서는 `kMaxReliableMessageSize`)을 넘으면
- *          보내기가 오류와 함께 통째로 버린다. 그래서 예산은 그 상한(생성자의 `limitBytes`, 기본은 조각나지 않는 상한)으로 자르고, 항목 크기는 어림이 아니라
- *          `BitMath::computeVarUintBits` · `computeBlobBits` 로 정확히 센다. 목록 길이처럼 항목보다 먼저 쓰는 필드는 가장 큰 값으로 미리 잡는다.
- *          예산보다 큰 항목도 첫 항목이면 채널 상한 안에서 싣는다 — 회선이 막혀 예산이 항목보다 작아지면(하한 16 KB/s 는 60 Hz 에서 133 바이트) 그 항목은 우선도가 아무리 쌓여도
- *          영영 나가지 못하고 로그도 없었다. 항목마다 하나는 나아가고 넘친 만큼은 송신 속도(토큰)가 거른다(언리얼이 액터를 쓴 뒤에 포화를 보는 것과 같다).
- *          키트 틱 예산의 기본은 `computeTickBudget( 설정값, 연결의 지금 송신 속도(`NetConnectionStats::_sendBytesPerSecond`), 틱 간격 )` — 설정과 그 연결 속도의 할당량 중 작은 것이다(속도는 `NetSendThrottle` 이 RTT · 손실로 조절한다).
+ * @details 예산과 항목 크기는 다음 규칙을 따릅니다.
+ *          - 예산은 생성자의 `limitBytes`로 제한합니다. 기본 한도는 조각나지 않는 `kMaxSingleMessageSize`이며, 신뢰 순서 메시지는
+ *            `kMaxReliableMessageSize`를 지정할 수 있습니다.
+ *          - 항목 크기는 `BitMath::computeVarUintBits` · `computeBlobBits`로 정확히 계산합니다. 항목보다 먼저 쓰는 목록 길이는 최댓값으로 예약합니다.
+ *          - 예산보다 큰 항목도 첫 항목이면 채널 상한까지 허용합니다. 작은 예산 때문에 항목이 계속 밀리는 일을 막고, 예산 초과분은 토큰 기반 송신 제한으로 조절합니다.
+ *          - 키트 틱 예산은 설정값과 연결 할당량 중 작은 값입니다. 할당량은 현재 송신 속도(`NetConnectionStats::_sendBytesPerSecond`)와 틱 간격으로 계산하며,
+ *            `NetSendThrottle`이 RTT · 손실에 따라 송신 속도를 조절합니다.
+ *          메시지가 채널 상한을 넘으면 전송 단계에서 오류와 함께 버립니다.
  * @code
  *     BitWriter&    writer = _messageWriter.begin( kKind );
  *     writer.writeVarUint( tick );

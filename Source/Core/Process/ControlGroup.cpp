@@ -153,8 +153,7 @@ namespace sw
 
     optional<uint32> ControlGroup::findProcessorLimit( string_view procSelfText, const ReadFileFunction& readFile )
     {
-        // shortcut: v1 마운트를 `/sys/fs/cgroup/cpu`(systemd · 도커가 `cpu,cpuacct` 에 거는 링크)로 정해 둔다. 다른 자리에 건 v1 은 못 읽어 제한 없음이 된다,
-        //           그런 구성이 나오면 `/proc/self/mountinfo` 에서 마운트를 찾는다(.NET 자리).
+        // cgroup v1은 systemd · Docker의 기본 경로(`/sys/fs/cgroup/cpu`)만 찾는다. 다른 경로의 마운트도 지원하려면 `/proc/self/mountinfo`에서 실제 위치를 읽어야 한다.
         const optional<ControlGroupInternal::Location> location = ControlGroupInternal::findLocation( procSelfText, "cpu", "/sys/fs/cgroup/cpu" );
         if ( location.has_value() == false )
             return nullopt;

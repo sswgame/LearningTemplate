@@ -1,8 +1,10 @@
 /**
  * @file Process.h
- * @brief 프로세스 한 헤더입니다 — 자식 프로세스(띄우기 · 출력 스트리밍 · 제어 · 종료, 엔진 자식 명령)와 이 프로세스의 값(`Process` 의 정적 함수: 환경 변수 · 세션 ID · 표준 출력, 그리고 스레드 크래시 스택).
- * @details 언리얼 `FPlatformProcess` · Godot `OS` 처럼 프로세스의 일을 한 형식 묶음에 두고, 플랫폼 구현은 플랫폼마다 한 파일(`Windows/WindowsProcess.cpp` ·
- *          `Posix/PosixProcess.cpp` · `Web/WebProcess.cpp`)이다. 표준 입력 읽기(`StandardInputReader.h`, 읽기 스레드를 쥔다)는 따로 둔다. 종료 신호(`Foundation/Process/ShutdownSignal.h`, 서버 메인 루프)는 까닭 열거에 `ENUM()` 을 달려고 Foundation 에 있다.
+ * @brief 자식 프로세스와 현재 프로세스의 정보를 다루는 공용 API입니다.
+ * @details 자식 프로세스 실행·출력·제어·종료, 환경 변수·세션 ID·표준 출력, 스레드 크래시 스택 조회를 제공합니다.
+ *          플랫폼별 구현은 `Windows/WindowsProcess.cpp`, `Posix/PosixProcess.cpp`, `Web/WebProcess.cpp`에 있습니다.
+ *          표준 입력은 읽기 스레드를 소유하는 `StandardInputReader.h`에서 처리합니다.
+ *          서버 종료 신호는 반영 가능한 원인 열거형이 필요해 `Foundation/Process/ShutdownSignal.h`에 둡니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -341,8 +343,8 @@ namespace sw
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         /**
          * @brief 커널 의사 파일(`/proc` · `/sys`) 하나를 끝까지 읽습니다. 열지 못하면(없음 · 권한 · SELinux 거절) `Missing`, 읽기 오류나 1 MB 를 넘으면 `Invalid` 입니다.
-         * @details 로그를 남기지 않고 파일 읽기 관찰자에도 알리지 않는다. 디스크 파일이 아니라 디스크 흉내 · 읽기 기록에 들 까닭이 없고, 없는 그룹 폴더처럼 흔한
-         *          결과는 부르는 쪽이 건너뛴다. 크기를 stat 으로 재는 `FileUtil` 읽기는 procfs(크기 0)에서 빈 글, sysfs(크기 4096)에서 짧은 읽기 오류가 된다.
+         * @details 로그를 남기거나 파일 읽기 관찰자를 호출하지 않습니다. `/proc` · `/sys`는 일반 디스크 파일이 아니며, 없는 cgroup 파일도 흔하므로 호출자가 건너뜁니다.
+         *          파일 크기를 먼저 재는 `FileUtil` 방식은 크기가 0인 procfs에서 빈 결과를, 보통 4096으로 보이는 sysfs에서 짧은 읽기 오류를 낼 수 있습니다.
          */
         [[nodiscard]] static ReadResult readKernelFile( string_view path, string& outText );
 #endif

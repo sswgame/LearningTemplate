@@ -312,8 +312,8 @@ namespace sw
          * @brief 인스턴스 기준 프로퍼티 값의 원시 메모리 시작 포인터를 반환합니다. 비트필드는 nullptr 입니다.
          * @details 보통은 `인스턴스 + _offset` 이다. 값이 객체 밖에 있는 프로퍼티는 `_pValueAccessor` 가 찾은 주소다.
          *          `getValue`, `setValue`, `getValuePointer`, 직렬화기는 모두 이 함수를 거쳐 값에 접근한다.
-         *          비트필드는 값 주소가 없다. 예전에는 그 비트가 든 바이트 주소를 줘서, 그 주소를 값 주소로 받은 쓰기(스키마 이관의 점 경로,
-         *          컴포넌트 기본값 패치)가 bool 을 통째로 써 같은 바이트의 다른 비트필드를 지웠다. 비트필드는 `getValue` · `setValue` 로만 읽고 쓴다.
+         *          비트필드는 주소가 없습니다. 포함 바이트의 주소를 반환하면 그 바이트를 쓰는 과정에서 다른 비트필드까지 덮을 수 있으므로,
+         *          비트필드는 `getValue` · `setValue` 로 읽고 씁니다.
          */
         [[nodiscard]] void* getRawPointer( void* pInstance ) const noexcept
         {

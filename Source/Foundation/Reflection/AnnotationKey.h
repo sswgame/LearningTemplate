@@ -1,10 +1,9 @@
 /**
  * @file AnnotationKey.h
- * @brief 리플렉션 어노테이션 인자 키를 편집기에 알리는 선언입니다.
- * @details 키는 정본 표 `Core/Predefined/PredefinedAnnotationField.xxx`(파서가 읽는 그 표)를 펼쳐 만든다 — 손으로 맞추던 사본이 표와
- *          어긋나 있었다(TickMode · RemovedField · RemovedType · Hidden · CatalogKeyTag 빠짐). 단위는 `ReflectionUnits.h` 의 철자, 넷 역할은
- *          `PredefinedFunctionNetRole.xxx`, 컨테이너 종류는 `PredefinedContainerKind.xxx` 다.
- *          편집기에서만 include 됩니다(`ReflectionIntellisense.h`). 빌드와 ReflectionParser 는 이 파일을 읽지 않습니다.
+ * @brief 리플렉션 어노테이션 키를 편집기 자동완성에 제공합니다.
+ * @details 어노테이션 키는 `PredefinedAnnotationField.xxx`에서, 단위·넷 역할·컨테이너 종류는 각각 `ReflectionUnits.h`,
+ *          `PredefinedFunctionNetRole.xxx`, `PredefinedContainerKind.xxx`의 정본에서 가져옵니다.
+ *          이 파일은 `ReflectionIntellisense.h`에서만 포함하며, 빌드와 ReflectionParser는 읽지 않습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

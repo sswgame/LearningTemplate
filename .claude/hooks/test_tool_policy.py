@@ -55,6 +55,53 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Other.h"}))
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Third.h"}))
 
+    def test_cursor_tool_names_unlock_source_reads(self):
+        policy = hook_policy.ToolPolicy({
+            "hook_event_name": "postToolUse",
+            "conversation_id": "t",
+            "tool_name": "Shell",
+            "tool_input": {"command": "codegraph query Widget --path Source/Engine"},
+            "tool_output": "File: Source/Engine/Widget.h\n12\tclass Widget;",
+        })
+        policy.on_post_tool_use()
+        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Widget.h"}))
+        self.assertIsNone(self.pre("Grep", {"pattern": "Widget", "path": "D:/P/Source/Engine"}))
+
+        mcp_policy = hook_policy.ToolPolicy({
+            "hook_event_name": "postToolUse",
+            "conversation_id": "t",
+            "tool_name": "MCP:codegraph_explore",
+            "tool_input": {"query": "Other"},
+            "tool_output": "File: Source/Engine/Other.h",
+        })
+        mcp_policy.on_post_tool_use()
+        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Other.h"}))
+
+        debugger_policy = hook_policy.ToolPolicy({
+            "tool_name": "MCP:run_cdb_command",
+            "tool_input": {"command": ".shell dir"},
+        })
+        refusal = debugger_policy.on_pre_tool_use()
+        self.assertIn("no-debugger-escape", refusal["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_cursor_pre_tool_event_and_shell_alias_are_supported(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        payload = json.dumps({
+            "hook_event_name": "preToolUse",
+            "conversation_id": "cursor-test",
+            "tool_name": "Shell",
+            "tool_input": {"command": "git push origin abc:main"},
+        }).encode()
+        completed = subprocess.run(
+            [sys.executable, "-I", "-S", os.path.join(here, "hook_entry.py")],
+            input=payload,
+            capture_output=True,
+            check=True,
+        )
+        decision = json.loads(completed.stdout)["hookSpecificOutput"]
+        self.assertEqual(decision["permissionDecision"], "deny")
+        self.assertIn("preflight-before-push", decision["permissionDecisionReason"])
+
     def test_text_search_outside_source_is_allowed(self):
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Scripts/lint"}))
         self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
@@ -101,10 +148,19 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "ponytail"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))
 
+    def test_explicit_push_bypass_applies_to_one_push(self):
+        self.read_docs("Integration")
+        bypass = "git -c sw.skip-preflight=true push origin abc:main"
+        self.assertEqual(self.find_refusal("Bash", {"command": bypass}), "")
+        self.assertEqual(self.find_refusal("PowerShell", {"command": bypass}), "")
+        self.assertIn("preflight-before-push", self.find_refusal("Bash", {"command": "git -c sw.skip-preflight=false push origin abc:main"}))
+        self.assertIn("preflight-before-push", self.find_refusal("Bash", {"command": bypass + "; ctest -R smoke"}))
+        self.assertIn("preflight-before-push", self.find_refusal("Bash", {"command": "git push origin abc:main"}))
+
     def test_context_reset_clears_skill_markers(self):
         """요약 · 재개 뒤에는 스킬을 다시 부르고, 하위 에이전트는 시작 때 써야 할 것을 받는다."""
         target = {"file_path": "D:/P/Scripts/a.py"}
-        for event in ("PostCompact", "SubagentStart"):
+        for event in ("PreCompact", "SubagentStart"):
             self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
             self.post("Skill", {"skill": "humanizer"})
             self.read_docs("NamingCpp")
@@ -386,7 +442,7 @@ class ToolPolicyTest(unittest.TestCase):
         for tool, path in (("Edit", "D:/P/Scripts/lint/a.py"), ("Edit", "D:/P/Content/shaders/a.hlsl"), ("Edit", "D:/P/Test/Unit/Core/TestA.cpp"), ("Write", "D:/P/Config/New.json")):
             self.assertIsNone(self.pre(tool, {"file_path": path}), path)
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))   # 문서 표에 없는 경로
-        hook_policy.ToolPolicy({"hook_event_name": "PostCompact", "session_id": "t"}).clear_skill_markers()
+        hook_policy.ToolPolicy({"hook_event_name": "PreCompact", "session_id": "t"}).clear_skill_markers()
         self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
         self.post("Skill", {"skill": "humanizer"})
         self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
@@ -605,7 +661,7 @@ class HookEntryTest(unittest.TestCase):
         for skill in ("ponytail", "humanizer"):
             self.assertIsNone(self.read_output({"hook_event_name": "PostToolUse", "session_id": "entry-reset", "tool_name": "Skill", "tool_input": {"skill": skill}}))
         self.assertIsNone(self.read_output(target))
-        self.assertIsNone(self.read_output({"hook_event_name": "PostCompact", "session_id": "entry-reset", "trigger": "auto"}))
+        self.assertIsNone(self.read_output({"hook_event_name": "preCompact", "session_id": "entry-reset", "trigger": "auto"}))
         self.assertIn("ponytail", self.read_output(target)["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_agent_start_adds_context_within_the_length_cap(self):

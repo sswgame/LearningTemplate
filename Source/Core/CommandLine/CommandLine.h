@@ -22,7 +22,8 @@ namespace sw
     /**
      * @struct CommandLineDiskPath
      * @brief 디스크 경로 인자의 저장 형식입니다. `ArgumentList.xxx` 에서 기본값을 `CommandLineDiskPath{}` 로 적은 줄이 이 형식이다.
-     * @details `parse` 가 받을 때 한 번 절대화한다 - 상대 경로는 기동 때 넘긴 기준 폴더(그 셸의 작업 폴더) 기준이다(R5). 읽는 쪽은 `AbsolutePath` 로 꺼낸다(글로 꺼내도 늘 절대 경로다). 예전에는 받은 글을 그대로 두어, 읽는 쪽마다 실행 중 작업 폴더로 다시 풀었다(작업 폴더를 바꾸면 산출물 위치가 바뀌었다).
+     * @details `parse`는 상대 경로를 기동 때 받은 기준 폴더에 대해 한 번 절대화합니다. 이후 읽는 쪽은 항상 `AbsolutePath`를 받으므로,
+     *          실행 중 작업 폴더가 바뀌어도 경로가 달라지지 않습니다.
      */
     struct CommandLineDiskPath
     {

@@ -113,7 +113,11 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 단위 철자 전부입니다 — `PROPERTY( Units = … )` 는 `deg` 를 뺀 나머지를 받는다(도로 적는 칸은 `Radians` · `EulerAngles` 다, `DeclarationValidator`). `deg` 는 편집 칸에 친 글을 바꿀 때만 쓴다. 기준 단위는 m · rad · s · ratio · m/s · rad/s · m/s2 · Hz · kg · N · N*m · N*s · K · nits 입니다. */
+    /**
+     * @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다.
+     * @details `PROPERTY( Units = … )`는 `deg`를 받지 않습니다. 도 단위 입력은 `Radians` · `EulerAngles`에서만 허용하며, 값은 라디안으로 저장합니다.
+     *          기준 단위는 m · rad · s · ratio · m/s · rad/s · m/s2 · Hz · kg · N · N*m · N*s · K · nits 입니다.
+     */
     inline constexpr ReflectUnit kArrReflectUnit[] = {
         {           ReflectUnitKind::Millimeter,      "mm",       ReflectUnitDimension::Length,                   0.001},
         {           ReflectUnitKind::Centimeter,      "cm",       ReflectUnitDimension::Length,                    0.01},

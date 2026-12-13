@@ -113,10 +113,9 @@ namespace sw
 } // namespace sw
 
 /*
- * StreamTransportDecorator: 스트림 전송 하나를 감싸는 장식자의 공통 기반입니다 — 호출을 안쪽 전송에 그대로 넘기고, 장식자는 자기가 바꾸는 함수만 덮어씁니다.
- * @details 예전에는 장식자마다(`ProxyProtocolAcceptTransport` · `WebSocketAcceptTransport` · `DelayedStreamTransport`) 같은 통과 함수 여섯~아홉 줄을 따로 적어,
- *          `IStreamTransport` 에 함수가 늘면 세 곳을 함께 고쳐야 했다. `initialize` 는 넘기지 않는다 — 장식자마다 처리기를 끼우는 법이 달라 각자 구현한다.
- *          안쪽 전송은 맨 먼저 만들어지고 맨 나중에 사라진다(기반의 멤버) — 장식자의 소멸자가 안쪽을 내린 뒤 자기 멤버를 지우는 순서가 그대로다.
+ * StreamTransportDecorator: 기본 호출을 안쪽 전송에 위임하는 장식자 기반입니다.
+ * 각 장식자는 바꿀 함수만 재정의합니다. `initialize`는 처리기 등록 방식이 장식자마다 달라 직접 구현합니다.
+ * 안쪽 전송은 `unique_ptr`로 소유하며 장식자와 함께 수명을 관리합니다.
  */
 namespace sw
 {

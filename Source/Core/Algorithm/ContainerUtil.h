@@ -66,7 +66,7 @@ namespace sw
             }
             else
             {
-                // shortcut: 키로 만들 수 없는 조회 형식(`RegistrationNameQuery` 처럼 비교 규칙을 든 것)은 C++17 std 해시 컨테이너에서 찾을 길이 없어 key_eq 로 차례로 훑는다(std 구성만 O(n)). C++20 으로 올리면 멤버 find 로 바꾼다.
+                // C++17 표준 해시 컨테이너는 키 형식으로 바꿀 수 없는 조회를 지원하지 않아 key_eq로 선형 탐색한다. C++20의 이종 조회를 쓰면 멤버 find로 바꿀 수 있다.
                 auto it = container.begin();
                 for ( ; it != container.end(); ++it )
                 {
