@@ -1245,8 +1245,7 @@ namespace sw
 
     bool FractureBaseComponent::advanceGroups( float32 deltaTime, vector<PhysicsBodyHandle>& outListDestroy, uint32& outLiveBodyCount )
     {
-        using Internal = FractureComponentBaseInternal;
-        bool bMoved    = false;
+        bool bMoved = false;
         for ( FractureGroupState& runtime : _listRuntime )
         {
             if ( runtime._bAnchored == SW_TRUE || runtime._bGone == SW_TRUE )

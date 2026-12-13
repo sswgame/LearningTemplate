@@ -149,11 +149,23 @@ namespace sw::editor
     /**
      * @struct MeshModifierParamRange
      * @brief 수 매개변수의 [하한, 상한]입니다. 여러 모디파이어가 함께 쓰는 범위는 `MeshModifier::k*Range` 에 이름을 두고 가져다 씁니다.
+     * @details 생성자를 두어 집합체가 아니다. 매개변수 선언에 하한 · 상한을 중괄호 없이 늘어놓으면(`…, 0.0f, 1.0f, float3{…}`) 컴파일되지 않고 `{ 0.0f, 1.0f }` 로 적어야 한다.
      */
     struct MeshModifierParamRange
     {
-        float32 _min{ 0.0f }; ///< 수 종류의 하한(NumberList 는 원소마다)
-        float32 _max{ 1.0f }; ///< 수 종류의 상한. 목록 종류(`CurveList` · `ReferenceList`)는 항목 수 상한
+        float32 _min; ///< 수 종류의 하한(NumberList 는 원소마다)
+        float32 _max; ///< 수 종류의 상한. 목록 종류(`CurveList` · `ReferenceList`)는 항목 수 상한
+
+        constexpr MeshModifierParamRange()
+            : _min{ 0.0f }
+            , _max{ 1.0f }
+        {
+        }
+        constexpr MeshModifierParamRange( float32 min, float32 max )
+            : _min{ min }
+            , _max{ max }
+        {
+        }
     };
 } // namespace sw::editor
 
@@ -170,7 +182,7 @@ namespace sw::editor
 
         const utf8*                   _pName{ nullptr }; ///< 저장 문서의 키이자 패널 표시 이름(영문, 모디파이어 안에서 유일)
         MeshModifierParamKind         _kind{ MeshModifierParamKind::Float };
-        MeshModifierParamRange        _range{};                           ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 하한 · 상한 두 값)
+        MeshModifierParamRange        _range{};                           ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 `{ 하한, 상한 }`)
         float3                        _default{ 0.0f, 0.0f, 0.0f };       ///< 스칼라 종류는 `_x` 만 씁니다. 곡선은 (0, `_x`) → (1, `_y`) 직선입니다
         uint32                        _stride{ 1 };                       ///< NumberList 의 항목 하나 원소 수
         const utf8*                   _pHint{ nullptr };                  ///< 참조 · 경로 · 목록의 뜻(영문, 패널 도움말 — 예: "Spline object", "x y z radius strength")
@@ -400,7 +412,7 @@ namespace sw::editor
         static constexpr uint32 kGPUTextureResolution = SW_MODIFIER_TEXTURE_RESOLUTION;
         /** @brief 스플라인 입력의 GPU 표본 구간 수입니다(표본은 하나 더 - 위치 · 접선 · 단면 축을 싣는다). */
         static constexpr uint32 kGPUPathSegmentCount = SW_MODIFIER_PATH_SEGMENTS;
-        // 여러 모디파이어가 함께 쓰는 매개변수 범위. 한 모디파이어만 쓰는 범위는 선언 자리에 두 값으로 둔다
+        // 여러 모디파이어가 함께 쓰는 매개변수 범위. 한 모디파이어만 쓰는 범위는 선언 자리에 `{ 하한, 상한 }` 으로 둔다
         static constexpr MeshModifierParamRange kAngleRange{ -360.0f, 360.0f };               ///< 각도 한 바퀴 안(deg)
         static constexpr MeshModifierParamRange kDirectionRange{ -180.0f, 180.0f };           ///< 방향 각도(deg)
         static constexpr MeshModifierParamRange kMultiTurnRange{ -3600.0f, 3600.0f };         ///< 여러 바퀴 각도 · 초당 각속도(deg, deg/s)

@@ -22,11 +22,11 @@ namespace sw::editor
         PageFlipModifier()
             : MeshModifier()
             , _progressParam{
-                  addParam( MeshModifierParamDef{ "Progress", MeshModifierParamKind::Float, 0.0f, 1.0f, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Progress", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "How far the page is turned; 0 is flat, 1 is fully turned" ) )
         },
             _radiusParam{ addParam( MeshModifierParamDef{ "Curl Radius", MeshModifierParamKind::Float, kWavelengthRange, float3{ 0.25f, 0.0f, 0.0f } }.withLayout( nullptr, "Radius of the curl roll", "m" ) ) },
-            _flipAxisParam{ addParam( MeshModifierParamDef{ "Flip Axis", MeshModifierParamKind::Axis, 0.0f, 2.0f, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Axis the page turns across" ) ) }
+            _flipAxisParam{ addParam( MeshModifierParamDef{ "Flip Axis", MeshModifierParamKind::Axis, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Axis the page turns across" ) ) }
         {
         }
 

@@ -697,7 +697,6 @@ namespace sw
             /** @brief 통계와 달성 기록을 읽어 등록한 업적(복사본)마다 진행률 한 줄을 만듭니다. 손상된 기록은 건너뛰지 않고 이 읽기를 실패로 돌려준다. */
             static LeaderboardRead<vector<AchievementProgress>> readAchievementProgress( IServiceStoreConnection& connection, const vector<OnlineAchievementDef>& listDefinition, AccountID accountID )
             {
-                using Internal = LeaderboardLogicInternal;
                 LeaderboardRead<vector<AchievementProgress>> read;
                 vector<ServiceRecord>                        listStatRecord;
                 vector<ServiceRecord>                        listAchievementRecord;

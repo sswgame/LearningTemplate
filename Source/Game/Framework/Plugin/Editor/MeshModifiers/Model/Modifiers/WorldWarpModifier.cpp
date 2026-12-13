@@ -24,7 +24,7 @@ namespace sw::editor
         , _loadedPath{}
         , _bLoadTried{ SW_FALSE }
         , _bLoaded{ SW_FALSE }
-        , _fileParam{ addParam( MeshModifierParamDef{ "Warp File", MeshModifierParamKind::AssetPath, 0.0f, 1.0f, float3{ 0.0f, 0.0f, 0.0f }, 1, "Shared warp definition (modifier stack document)" }.withLayout( "Warp", "Warp definition file shared by every mesh bound to the same warp object" ).withAssetFilter( kFileExtension ) ) }
+        , _fileParam{ addParam( MeshModifierParamDef{ "Warp File", MeshModifierParamKind::AssetPath, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f }, 1, "Shared warp definition (modifier stack document)" }.withLayout( "Warp", "Warp definition file shared by every mesh bound to the same warp object" ).withAssetFilter( kFileExtension ) ) }
     {
         // 워프는 씬 오브젝트(공간 기준)의 자리에서 건다 — 메시 로컬로 시작하면 메시마다 다른 자리에서 휜다.
         setWorldSpace( true );

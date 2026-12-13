@@ -480,7 +480,6 @@ namespace sw
 
     ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/, vector<AccountID>* pOutListCounterpart )
     {
-        using Internal           = SocialLogicInternal;
         constexpr int32 kPage    = 64;
         AccountID       parsedID = kInvalidAccountID; // 열거 접두로 고른 줄이라 첫 칸은 accountID 다
         // 내 줄과 상대 쪽 짝 줄

@@ -25,6 +25,7 @@ namespace sw
     /**
      * @struct PropertyReadResult
      * @brief 스키마 읽기(`XMLFields::readProperties` · `JSONFields::readProperties` 와 그 감싼 판)가 새로 만든 값과 오류 여부입니다. 받는 쪽은 `auto [def, bValid] = …` 로 받는다.
+     *        람다가 잡을 값은 구조적 바인딩으로 받지 않는다(바인딩 잡기는 C++20, clang `-Wc++20-extensions`). 결과를 이름 있는 변수로 받고 `_value` · `_bValid` 를 읽는다.
      * @details 새로 읽기는 값을 돌려주므로 미리 채운 인스턴스 위에 부르는 모양을 쓸 수 없다. 지금 값을 지켜야 하면 `overlayProperties` 다
      *          (유니티 `JsonUtility.FromJson` 이 새 객체를, `FromJsonOverwrite` 가 덮어쓰기를 맡는 나눔과 같다. 언리얼 `FJsonObjectConverter` 는 둘을 가르지 않아 지금 값이 남는다).
      *          오류가 있어도 읽을 수 있는 칸은 채운다.

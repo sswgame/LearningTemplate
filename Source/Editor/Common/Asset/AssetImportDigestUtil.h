@@ -124,10 +124,10 @@ namespace sw::editor
     /** @brief 바뀐 원본 하나와 그 결과입니다(`AssetSourceBatch`). */
     struct AssetSourceBatchItem
     {
-        string               _relativePath;        ///< 콘텐츠 루트 기준 원본 경로
-        bool                 _bRan{ false };       ///< 임포터가 보았다(취소로 건너뛰었으면 false — 부른 쪽이 다시 요청한다)
-        bool                 _bHandled{ false };   ///< 임포터가 원본으로 처리했다 — 임포트했거나 임포트하지 않는다고 알렸다(false 면 부른 쪽이 캐시를 다시 읽어야 한다)
-        vector<AbsolutePath> _listOverwriteTarget; ///< 덮게 될 제 산출물이 아닌 파일(`AssetImportSummary::_listOverwriteRefused`) — 있으면 임포트하지 않았다
+        string               _relativePath{};        ///< 콘텐츠 루트 기준 원본 경로
+        bool                 _bRan{ false };         ///< 임포터가 보았다(취소로 건너뛰었으면 false — 부른 쪽이 다시 요청한다)
+        bool                 _bHandled{ false };     ///< 임포터가 원본으로 처리했다 — 임포트했거나 임포트하지 않는다고 알렸다(false 면 부른 쪽이 캐시를 다시 읽어야 한다)
+        vector<AbsolutePath> _listOverwriteTarget{}; ///< 덮게 될 제 산출물이 아닌 파일(`AssetImportSummary::_listOverwriteRefused`) — 있으면 임포트하지 않았다
     };
 
     /**
