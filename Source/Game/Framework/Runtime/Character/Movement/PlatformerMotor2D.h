@@ -41,7 +41,7 @@ namespace sw
     class SW_GAME_API PlatformTileMap
     {
     public:
-        /** @brief 타일 크기가 0 이하이거나 칸 수가 음수이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
+        /** @brief 타일 크기가 0 이하 · 유한하지 않거나, 칸 수가 음수 · 셀 수가 int32 를 넘거나, 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
         [[nodiscard]] bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
         void               setTile( int32 x, int32 y, PlatformTile tile );
         void               fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile );

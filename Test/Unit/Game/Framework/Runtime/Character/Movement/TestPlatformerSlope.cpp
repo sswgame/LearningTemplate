@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 namespace
 {
     struct PlatformerSlopeTestUtil
@@ -101,4 +103,24 @@ SW_TEST_CASE( PlatformerSlopeTest, SlopePullIsOptIn )
     PlatformerSlopeTestUtil::run( sliding, map, 0.0f, 30, bIgnored );
     SW_EXPECT_TRUE( sliding.getVelocity()._x < -0.5f ); // 오른쪽으로 오르는 경사 — 왼쪽(내리막)으로 빨라진다
     SW_EXPECT_TRUE( sliding.getPosition()._x < 6.5f );
+}
+
+// 타일 크기가 NaN · 무한대이거나 셀 수가 int32 를 넘거나 원점이 유한하지 않으면 맵을 만들지 않는다 — 앞 맵이 그대로 남는다.
+SW_TEST_CASE( PlatformerSlopeTest, TileMapRefusesNonFiniteSizeAndOverflowingCellCount )
+{
+    SW_EXPECT_LOG( "PlatformerMotor2D.PlatformTileMapRefusedXTiles" );
+    constexpr float32   kNaN      = std::numeric_limits<float32>::quiet_NaN();
+    constexpr float32   kInfinity = std::numeric_limits<float32>::infinity();
+    constexpr int32     kHuge     = 1 << 16; // 제곱이 int32 를 넘는다
+    sw::PlatformTileMap map;
+    SW_REQUIRE_TRUE( map.initialize( 4, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+
+    SW_EXPECT_FALSE( map.initialize( 4, 3, kNaN, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( map.initialize( 4, 3, kInfinity, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( map.initialize( kHuge, kHuge, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( map.initialize( 4, 3, 1.0f, sw::float2{ 0.0f, kInfinity } ) );
+
+    SW_EXPECT_EQUAL( 4, map.getWidth() );
+    SW_EXPECT_EQUAL( 3, map.getHeight() );
+    SW_EXPECT_EQUAL( 1.0f, map.getTileSize() );
 }

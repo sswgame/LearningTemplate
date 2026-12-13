@@ -18,7 +18,8 @@ namespace sw
     bool NavGrid::initialize( int32 width, int32 height, float32 cellSize, const float3& origin )
     {
         // 칸 수가 1 미만이거나 칸 크기가 0 이하이면 맞추지 않고 거절한다(예전에는 `max( 1, … )` · 크기 1.0 으로 조용히 바꿨다).
-        const bool bInvalid = width < 1 || height < 1 || cellSize <= 0.0f;
+        // NaN 크기는 `<= 0` 을 지나고, 셀 수가 int32 를 넘으면 `getCellCount` 가 음수라 배열 크기가 터지므로 함께 거절한다.
+        const bool bInvalid = width < 1 || height < 1 || GridTopology::isValidSize( width, height ) == false || MathUtil::isFinite( cellSize ) == false || cellSize <= 0.0f || origin.isFinite() == false;
         if ( bInvalid )
         {
             SW_LOG_ERROR_ID( "NavGrid.NavGridRefusedXCells", "NavGrid: refused %# x %# cells of size %# - both counts must be at least 1 and the size must be positive", width, height, cellSize );

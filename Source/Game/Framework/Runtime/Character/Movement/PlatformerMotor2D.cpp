@@ -42,7 +42,8 @@ namespace sw
     bool PlatformTileMap::initialize( int32 width, int32 height, float32 tileSize, const float2& origin )
     {
         // 타일 크기가 0 이하이거나 크기가 음수이면 맞추지 않고 거절한다(예전에는 `max( 1.0e-3f, tileSize )` 로 조용히 맞췄다).
-        const bool bInvalid = tileSize <= 0.0f || width < 0 || height < 0;
+        // NaN 크기는 `<= 0` 을 지나고, 셀 수가 int32 를 넘으면 `getCellCount` 가 음수라 배열 크기가 터지므로 함께 거절한다.
+        const bool bInvalid = MathUtil::isFinite( tileSize ) == false || tileSize <= 0.0f || GridTopology::isValidSize( width, height ) == false || origin.isFinite() == false;
         if ( bInvalid )
         {
             SW_LOG_ERROR_ID( "PlatformerMotor2D.PlatformTileMapRefusedXTiles", "PlatformTileMap: refused %# x %# tiles of size %# - the size must be positive and the counts must not be negative", width, height, tileSize );

@@ -39,7 +39,13 @@ namespace sw
             : _width{ width > 0 ? width : 0 }
             , _height{ height > 0 ? height : 0 }
         {
-            SW_ASSERT( static_cast<int64>( _width ) * static_cast<int64>( _height ) <= static_cast<int64>( MathUtil::kMaxInt32 ) );
+            SW_ASSERT( isValidSize( _width, _height ) );
+        }
+
+        /** @brief 음수가 아니고 셀 수가 int32 를 넘지 않는 크기이면 true 입니다. 바깥에서 받은 크기(데이터 · 저장 · 호출 인자)는 생성자 앞에서 이것으로 거절한다. */
+        static constexpr bool isValidSize( int32 width, int32 height )
+        {
+            return 0 <= width && 0 <= height && static_cast<int64>( width ) * static_cast<int64>( height ) <= static_cast<int64>( MathUtil::kMaxInt32 );
         }
 
         /** @brief @p cell 의 @p direction 번째 이웃을 반환합니다. 경계는 보지 않습니다. */
@@ -112,8 +118,7 @@ namespace sw
             int32 height = _height;
             io.value( width );
             io.value( height );
-            const bool bValid = 0 <= width && 0 <= height && static_cast<int64>( width ) * static_cast<int64>( height ) <= static_cast<int64>( MathUtil::kMaxInt32 );
-            if ( io.isReading() && io.check( bValid ) )
+            if ( io.isReading() && io.check( isValidSize( width, height ) ) )
             {
                 _width  = width;
                 _height = height;
